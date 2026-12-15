@@ -65,11 +65,13 @@ fn wb_sig(s: Slice[u8], edit p: u32) -> u32:
 		let t=wb_byte(s:, edit p:)
 		if t!=127: mask=1
 	let results=wb_nat(s:, edit p:)
-	if results>1 or p==WB_BAD: return WB_BAD
+	if results>=32767 or p==WB_BAD: return WB_BAD
 	var ret: u32=0
-	if results==1:
+	for j in 0..<results:
 		ret=wb_byte(s:, edit p:)
 		if ret<124 or ret>127: return WB_BAD
+	// The high bit marks a multi-result internal function.
+	if results>1: return n|0x80000000|(results<<16)
 	return n|(ret<<16)|(mask<<24)
 
 fn wb_export(s: Slice[u8], edit index: Slice[u32], edit p: u32) -> bool:

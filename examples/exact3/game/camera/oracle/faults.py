@@ -3,11 +3,21 @@ from pathlib import Path
 w=Path(os.environ['TMPDIR'])
 src=(w/'tests.lsrk').read_text()
 faults=[
+    ('half_limit','if hl<=64.0:', 'if hl<64.0:'),
+    ('margin','and x<0.5): return 372','and x<=0.5): return 372'),
+    ('parallel','gm_v3_length_squared(right)<=0.0: return 365','gm_v3_length_squared(right)<=0.0: return 0'),
+    ('ease','return t*(two-t)','return t*(t-two)'),
+    ('outside','for i in 0..<count:\n\t\tlet q=cam_project','for i in 0..<(count-1):\n\t\tlet q=cam_project'),
+    ('fade','/scale\n\tlet six: f32=6.0','/scale\n\tlet six: f32=5.0'),
+    ('pole','-pole<x and x<=y','-pole<=x and x<=y'),
     ('order','if status!=0: return status\n\t\tlet e=cam_extents','if status==255: return status\n\t\tlet e=cam_extents'),
     ('forward','if op==1: return 0\n\treturn cam_validate(shot.lens)','if op==1: return cam_validate(shot.lens)\n\treturn cam_validate(shot.lens)'),
     ('inactive','var prior=s.last','var prior=s.first'),
     ('saturation','if s.elapsed!=0xffffffff: s.elapsed=s.elapsed+1','s.elapsed=s.elapsed+%1'),
-    ('state','if status>=100:', 'if status>400:'),
+    ('state','if status>=100:\n\t\tlet _=cam_refusal', 'if status>400:\n\t\tlet _=cam_refusal'),
+    ('debug_small','mag!=0 and mag<0x38d1b717','mag!=0 and mag<=0x38d1b717'),
+    ('debug_large','mag>=0x5a0e1bca and','mag>0x5a0e1bca and'),
+    ('choice_high','|(as_u64(fields[3])<<32)','|(as_u64(fields[3])<<31)'),
     ('refusal','fields[1]=209','fields[1]=109'),
     ('reply','w[198]=cam_bit(s.reply.cut)','w[198]=cam_bit(s.reply.moving)'),
     ('configuration','if x>scale: return 377','if x>=scale: return 377'),

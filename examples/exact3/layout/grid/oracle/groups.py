@@ -27,27 +27,27 @@ def coverage_rows():
 
     root = read(Path('coverage.csv'))
     union = {}
+    unassigned = set(root)
     with open('GROUPS.tsv') as f:
         for group in csv.DictReader(f, delimiter='\t'):
             folder = Path(group['group'])
-            local = folder/'coverage.csv'
             paths = group['paths'].split(',')
-            if local.exists():
-                rows = read(local)
-                assert sorted(rows)==sorted(paths), local
+            if folder.name == 'names':
+                rows = root
+                unassigned.difference_update(paths)
             else:
-                rows = {key:root[key] for key in paths}
+                rows = read(folder/'coverage.csv')
+            assert set(rows) == set(paths), folder
             for key,row in rows.items():
                 assert key not in union, key
-                union[key] = row
-                for field in ('rust_lines','kind','status','rung','notes'):
-                    assert row[field]==root[key][field], (key,field)
-                # The root can also name extra joined dependencies. Accept
-                # either a local or a crate-relative implementation path.
+                assert row['k_paths'].split(), key
                 for item in row['k_paths'].split():
-                    files = {Path(item).resolve(),(folder/item).resolve()}
-                    assert any(Path(p).resolve() in files for p in root[key]['k_paths'].split()), (key,item)
-    assert union.keys()==root.keys()
+                    # Some providers name the shared inputs relative to the grid root.
+                    files = (Path(item), folder/item)
+                    assert any(p.is_file() and p.resolve().is_relative_to(Path.cwd())
+                               for p in files), (folder,item)
+                union[key]=row
+    assert not unassigned, unassigned
     return list(union.values())
 
 def inventory(rust=None):
@@ -67,14 +67,10 @@ def inventory(rust=None):
     assert len(files) == len(set(files)) == 22
     coverage = coverage_rows()
     assert sorted(files)==sorted(row['rust_path'] for row in coverage)
-    with open('coverage.csv') as f:
-        manifest = list(csv.DictReader(f))
-    for row in manifest:
-        for path in row['k_paths'].split():
-            assert Path(path).is_file(), path
-        if rust:
+    if rust:
+        for row in coverage:
             source = rust/row['rust_path']
-            assert int(row['rust_lines'])==source.read_bytes().count(b'\n'), source
+            assert int(row['rust_lines']) == source.read_bytes().count(b'\n'), source
     # oracle and vendor are shared build inputs, not solver groups.
     extra = sorted(d.name for d in Path('.').iterdir()
                    if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
@@ -131,7 +127,7 @@ def sources(groups):
                     files.append(file)
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
-        if group.name in ('geometry','place','tracks','sizing','lanes','support','lane_updates','patch','position','simple'):
+        if group.name in ('geometry','place','tracks','sizing','lanes','support','lane_updates','patch','position','simple','frame'):
             expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
             assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
@@ -163,6 +159,18 @@ def production(groups, names, distribution=True):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
     audit_join(text)
     return text
+
+def local_helpers(src):
+    return src.replace('@export_abi\n','').replace('pub fn ','fn ')
+
+def module_source(group):
+    """Export one module's entries. Keep shared helpers local to its archive."""
+    imports={'tracks': [], 'lanes': ['geometry','place'], 'support': ['geometry']}
+    deps=[Path(name) for name in imports[group.name]]
+    prefix=production(deps,schema.read_text(),distribution=False)
+    code=local_helpers(prefix)+'\n'+'\n'.join(p.read_text() for p in sources([group]))
+    audit_join(code)
+    return code
 
 def update_source():
     code=production([Path('geometry')],schema.read_text(),distribution=False)
@@ -204,6 +212,8 @@ def group_directory(group, work):
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
+    from arena_stage import enable
+    enable(stage/group.name)
     return stage/group.name
 
 def track_inputs():
@@ -213,7 +223,7 @@ def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
-            'targets','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
+            'targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
     info={k:data[k] for k in fields if k in data}
     info['command']='cd '+str(group)+' && bash ./check.sh'
     info['staged']=staged
@@ -230,7 +240,7 @@ def checks(groups,work,details=None):
         print('Running',script,flush=True)
         directory=group_directory(group,work)
         env=os.environ.copy()
-        if directory!=group:
+        if directory!=group or group.name in ('geometry','place'):
             target=work/('cargo-'+group.name)
             env['CARGO_TARGET_DIR']=str(target)
             if env.get('GRID_COMPILER_COMMIT'):
@@ -239,7 +249,11 @@ def checks(groups,work,details=None):
         if status or details is None:
             return status, None
         artifact=directory/'evidence.json'
-        if directory!=group:
+        if group.name=='geometry':
+            artifact=target/'geometry-results/evidence.json'
+        elif group.name=='place':
+            (artifact,)=target.glob('grid-place-*/evidence.json')
+        elif directory!=group:
             # Tracks writes beside its sources. Sizing writes under its target.
             outputs=list(target.glob('*/evidence.json'))
             if artifact.exists(): outputs.append(artifact)
@@ -257,14 +271,14 @@ def checks(groups,work,details=None):
 
 def provider_sources():
     """Return the same three units for the build and evidence audit."""
-    track=production([Path('tracks')],schema.read_text(),distribution=False)
-    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    track=module_source(Path('tracks'))
+    owner=local_helpers(track)+'\n'+Path('tracks/owner.lsrk').read_text()
     sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
     sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
     return {
         'tracks': (track, None),
         'session': (owner, 'GdTrackSession'),
-        'sizing': ('\n'.join(p.read_text() for p in sizing), 'GdSizing'),
+        'sizing': (local_helpers('\n'.join(p.read_text() for p in sizing)), 'GdSizing'),
     }
 
 def provider_libraries(run, laser, work, abi):

@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/canvas/commands.rs,91,src,partial,2,replay.lsrk,K owns validation and refusal order. Record decoding and allocation remain Rust
+apple/canvas/min_content.rs,158,src,partial,2,replay.lsrk,K owns wrapping and segment trimming. Line break and grapheme iteration and run projection remain Rust
+apple/canvas/min_content_tests.rs,53,test,partial,2,replay.lsrk,The repeated aa word segment and no-wrap branch are compared. Timing requires the platform callback
+apple/canvas/session.rs,751,src,partial,2,replay.lsrk,K decides backing admission and queued input results. Draw worker retirement and frame ownership remain Rust
+apple/canvas/session_inputs_tests.rs,221,test,partial,2,replay.lsrk,K compares stale and queued verdicts. The displayed identity and input queue remain engine-owned

@@ -3,7 +3,11 @@
 mod k {
     include!(env!("TERM_BINDINGS"));
 }
+include!("expanded.inc");
 mod decoder {
+    pub fn split(d: &mut Decoder, bytes: &[u8], limit: usize) -> Vec<TermInput> {
+        d.feed_windows(bytes, limit)
+    }
     use exact_terminal::{Key, MouseEvent, MouseKind, TermInput};
     include!("decoder.inc");
     pub fn parse(spec: &str) -> Key {
@@ -57,6 +61,9 @@ fn stream(i: usize, seed: &mut Seed) -> Vec<u8> {
     if (256..512).contains(&i) {
         buf = vec![27, 91, i as u8];
     }
+    if (512..544).contains(&i) {
+        buf = format!("\x1b[1;{}R", i - 512).into_bytes();
+    }
     if i % 8192 == 0 {
         buf.extend_from_slice(
             b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
@@ -71,29 +78,44 @@ fn keyboard(count: usize) {
         let bytes = stream(i, &mut seed);
         let mut stock = exact_terminal::Decoder::new();
         let mut k = decoder::Decoder::new();
+        let mut windowed = decoder::Decoder::new();
         let expect = seed.next() % 2 == 1;
         stock.set_expect_cursor_pos(expect);
         k.set_expect_cursor_pos(expect);
+        windowed.set_expect_cursor_pos(expect);
         let split = seed.next() as usize % (bytes.len() + 1);
         for chunk in [&bytes[..split], &bytes[split..], b"\x1b[201~Z"] {
             let left = stock.feed(chunk);
             let right = k.feed(chunk);
+            let by_window = decoder::split(&mut windowed, chunk, i % 9 + 1);
+            assert_eq!(
+                (&left, stock.has_pending_escape(), stock.is_in_interaction()),
+                (
+                    &by_window,
+                    windowed.has_pending_escape(),
+                    windowed.is_in_interaction()
+                ),
+                "window {i} split {split} input {bytes:02x?} chunk {chunk:02x?}"
+            );
             assert_eq!(
                 (&left, stock.has_pending_escape(), stock.is_in_interaction()),
                 (&right, k.has_pending_escape(), k.is_in_interaction()),
                 "case {i} split {split} want CPR {expect} input {bytes:02x?} chunk {chunk:02x?}"
             );
             if seed.next() % 8 == 0 {
+                let flushed = stock.flush_escape();
                 assert_eq!(
-                    stock.flush_escape(),
-                    k.flush_escape(),
-                    "case {i} {bytes:02x?}"
+                    flushed,
+                    windowed.flush_escape(),
+                    "window flush {i} {bytes:02x?}"
                 );
+                assert_eq!(flushed, k.flush_escape(), "case {i} {bytes:02x?}");
             }
         }
         tried += 1;
     }
     println!("decoder {tried}");
+    println!("window {tried}");
 }
 use exact_terminal::{Key, PixelFormat, RasterMode, ScaleFit, grid};
 include!("osc.inc");
@@ -207,6 +229,27 @@ fn rows(i: usize, name: &str) {
         })
         .collect::<Vec<_>>();
     assert_eq!(expected, &words[..3 * n as usize], "rows {i} {name:?}");
+    let line = measure::Line {
+        glyphs: measure::glyphs(0, name).collect(),
+    };
+    let widths: Vec<_> = line.glyphs.iter().map(|g| g.cols as u64).collect();
+    assert_eq!(
+        k::term_measure_line(&widths).unwrap(),
+        line.cols() as u64,
+        "line {i} {name:?}"
+    );
+    use measure::rows;
+    let joined = name;
+    let max_cols = wrap.then_some(max as usize);
+    let preserve_ws = preserve;
+    let rust = include!("metrics.inc");
+    let mut dims = [0.; 3];
+    assert!(k::term_measure_metrics(&words[..3 * n as usize], &mut dims).unwrap());
+    assert_eq!(
+        rust.map(f32::to_bits),
+        dims.map(f32::to_bits),
+        "metrics {i} {name:?}"
+    );
 }
 fn stock_edit(
     mut value: String,
@@ -382,7 +425,8 @@ fn texts(count: usize) {
     }
     for entry in [
         "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "rows", "glyph", "edit", "shortcut", "piece", "trim", "field", "overlay", "fixture",
+        "line", "metrics", "rows", "glyph", "edit", "shortcut", "piece", "trim", "field",
+        "overlay", "fixture",
     ] {
         println!("{entry} {tried}");
     }
@@ -507,6 +551,8 @@ fn scalars() {
     println!("scalar {tried}");
 }
 fn main() {
+    palette_cases();
+    more_cases(1_000_000);
     scalars();
     grapheme();
     limits();

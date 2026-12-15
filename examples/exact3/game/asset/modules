@@ -1,4 +1,5 @@
 vendor/base/006/text.lsrk
+vendor/base/006/number.lsrk
 vendor/game/data/text.lsrk
 vendor/game/data/types.lsrk
 vendor/game/data/digest.lsrk

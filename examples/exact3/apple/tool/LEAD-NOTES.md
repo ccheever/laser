@@ -33,6 +33,9 @@ is in selection/README.md. The result follows AtRequiredLinks exactly.
 An origin passes its extra declaration code ranges after the plan units.
 Pass the result to at_selection_required_rows for catalogue ordinals.
 Use at_selection_opener for the wall and elapsed clock choice.
+For an admitted origin, use at_selection_origin_kind, at_selection_origin_check
+and at_selection_origin_recipe. The registration pair and bit layout
+are in selection/README.md under Origin collections.
 The at_selection_emit_registry frame contains the two strings or the
 first unknown-name diagnostic. Its layout is in selection/README.md.
 Role and state checks, text styling, paint, appearance and grid flags
@@ -53,10 +56,12 @@ Swift registry request separate. The drawer probe at_selection_app_drawers_reque
 manifest path on demand. The at_selection_check_canvas_colour writer
 returns the complete refusal or a negative capacity requirement.
 at_selection_drawer_roster decodes worker stdout and publishes triples
-of name start, exclusive end and 64-bit arity. Its invalid-input status
-does not yet supply the exact serde diagnostic.
+of name start, exclusive end and 64-bit arity. On invalid input pass the same bytes
+and the worker error prefix to at_selection_drawer_error for the complete
+diagnostic.
 at_selection_canvas_selection requests the roster after admission and
 returns the four typed result streams described in selection/README.md.
+The application and resident wrappers share at_selection_canvas_entry.
 The live adapter also uses at_selection_drawing_worker for target selection,
 at_selection_canvas_fetch for the worker command and at_selection_canvas
 for the final list or refusal. See selection/oracle/adapter/canvas_live.rs.
@@ -68,8 +73,10 @@ Canvas and the other 23 kinds, with exact spelling.
 The K scanner exports at_selection_required_inputs. It accepts the
 validated nodes and timer count and returns a Boolean. This is enough
 to start the input and link cases. at_selection_native accepts a canonical
-name, nodes, bindings, derives, code and strings. Style refusals still
-need a separate provider.
+name, nodes, bindings, derives, code and strings. Use at_selection_style_requests
+followed by at_selection_stamp_answers and at_selection_style_rows
+to compose product style refusals. See selection/README.md for the
+catalogue and presentation input columns.
 
 ## capture
 
@@ -79,5 +86,60 @@ at_selection_secure_field_text. The controls emitters are available.
 The four control flags at_selection_select_control, at_selection_slider,
 at_selection_switch_control and at_selection_date_picker accept the
 canvas and all-controls bits. See selection/README.md for their inputs.
-The second case of pan_tests.rs still needs the selection group's
-style refusal implementation.
+Both pan cases pass with at_selection_pan_conflict and
+at_selection_gesture_carried_style. Selection now publishes the final
+style, pan and invalid-handle rows in product order.
+
+## diagnostics
+
+Accepted the indentation request on merge 49a000de2. The joined build
+reproduced “mixed indentation” at line 3029. It now converts each
+leading pair of spaces to a tab in scratch. All 100 production sources
+built together. The shared layouts and vendor bytes remain unchanged.
+The AtFailure tag remains the input to at_failure_class.
+
+On merge 74a884c05 the new sources joined on both sides of the shared
+interfaces. The aggregate retains a failing group exit. It also collects
+the failed control and overlay tests from newly written group evidence.
+Keep both Swift source-limit failures. No ceiling change is requested.
+
+The plain-label adapter is ready. selection/oracle/adapter/rulings.rs
+implements style_refusals_for_product via at_selection_style_requests,
+at_selection_presentation_flags, at_selection_stamp_answers and
+at_selection_style_rows. The original style_refusals(plan) calls this
+with tier and canvas both false. Use oracle/linked.py install_selection
+on the combined archive. The joined check now runs the six original
+label inputs in tests::plain_label_styles_agree_in_per_app_and_stamped_hosts
+separately. The first check on 136 sources passed all six comparisons.
+The stamp side of that assertion remains the Rust reference.
+
+The first diagnostics launch at 74a884c05 passed 301 native replays.
+The lead launcher also passed SDKROOT through to AppKit. This caused
+navigation_insets.rs:60 to reject the macOS 27 beginDraggingSession
+override. The same test passed with the SDK variable unset. The lead
+launcher now clears its compatibility override for Cargo executables.
+Please keep SDKROOT local to the native Laser invocations in the
+standalone checker. The linker still fails on macOS 27 TAPI stubs.
+
+## distribution
+
+The diagnostics slice has landed. This group can start with the frozen
+job records, at_failure_class and at_failure_outcome_of. Report any
+missing command or receipt operation in NOTES.md.
+
+## symbols
+
+Accepted the indentation request on merge 74a884c05. The earlier
+normalization also covers the new group sources. The combined
+136-source archive built with 5,115 approvals and 2,996 residual checks.
+The names, I/O and v0 sources built with the other three groups.
+The reader can keep importing the frozen declarations by name.
+
+On this host the standalone symbols native replay failed in ld64.lld
+while loading MacOSX.sdk/usr/lib/libSystem.tbd at 4:20 with “unknown
+architecture” for arm64e.x1-macos. The root launcher now propagates
+the detected macOS 26 SDK to all group checks. With that environment
+the original symbol replay passed 275 cases on three native arms and
+275 on Wasm. Please apply the same SDKROOT selection to the standalone
+native laser test when the older SDK is installed. The diagnostics
+group already does this in oracle/check.py.

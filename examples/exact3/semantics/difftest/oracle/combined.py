@@ -17,10 +17,14 @@ from records import probe
 
 def groups():
     with open('GROUPS.tsv') as f:
-        rows = list(csv.DictReader(f, delimiter='\t'))
+        table = csv.DictReader(f, delimiter='\t')
+        assert table.fieldnames == ['group','paths','needs','ready','state']
+        rows = list(table)
     seen = set()
     paths = set()
     for row in rows:
+        assert None not in row and row['ready'] in ('yes','no'), row
+        assert row['state'] in ('done','lead','open'), row
         name = row['group']
         assert name not in seen and re.fullmatch('[a-z0-9_]+', name)
         assert row['needs']=='-' or set(row['needs'].split(',')) <= seen, name
@@ -29,6 +33,9 @@ def groups():
             assert path not in paths, path
             paths.add(path)
     assert len(paths)==41
+    # Fixed assignments only. Readiness, state and dependency order may change.
+    claims = sorted(f"{r['group']}\t{p}" for r in rows for p in r['paths'].split(','))
+    assert hashlib.sha256('\n'.join(claims).encode()).hexdigest() == '4454d964ad51d668a451c6d90cb9e9c76d7044986f88783d46d6e3577257b445', 'published path moved'
     return rows
 
 def units(group):
@@ -147,12 +154,19 @@ def main(mode):
     except Exception:
         traceback.print_exc()
         result['checks']['joined'] = 1
+    if mode and mode not in ('k','joined'):
+        assert mode in [r['group'] for r in rows] and Path(mode,'check.sh').is_file()
+        result['checks'][mode] = sp.run(['bash','./check.sh'],cwd=mode).returncode
+        result['checks']['integration'] = sp.run([sys.executable,'-B','oracle/check.py','integration',mode]).returncode
+        aggregate(rows)
+        print(result['checks'], flush=True)
+        return int(any(result['checks'].values()))
     if mode != 'joined':
         for row in rows:
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
-            elif mode=='k' and name=='compare' and Path(name).is_dir():
+            elif mode=='k' and Path(name,'check.sh').is_file():
                 cmd = ['bash','./check.sh','k']
             elif mode=='k' or not Path(name).is_dir():
                 continue

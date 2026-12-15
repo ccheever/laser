@@ -1,0 +1,20 @@
+pub fn test_tool_boundaries() -> bool:
+	var m: FixedArray[u64,7]=fixed_new()
+	var c: FixedArray[u64,7]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	if at_part_name(i: 7,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_part_name(i: 6,edit dst: dst.as_mut_slice())!=12: return false
+	if at_product_text(product: 2,apk: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_product_text(product: 0,apk: false,edit dst: dst.as_mut_slice())!= -1: return false
+	if at_size_text(measured: m.as_slice().take(6),ceiling: c.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if at_size_text(measured: m.as_slice(),ceiling: c.as_slice().take(6),edit dst: dst.as_mut_slice())!= -2: return false
+	m[6]=1
+	return at_size_text(measured: m.as_slice(),ceiling: c.as_slice(),edit dst: dst.as_mut_slice())== -1
+
+pub fn test_preflight_trace() -> bool:
+	if at_preflight(request: 0,ok: true)!=1: return false
+	if at_preflight(request: 1,ok: true)!=2: return false
+	if at_preflight(request: 2,ok: true)!=0: return false
+	if at_preflight(request: 1,ok: false)!=3: return false
+	if at_preflight(request: 2,ok: false)!=4: return false
+	return at_preflight(request: 3,ok: false)==5 and at_preflight(request: 3,ok: true)==5

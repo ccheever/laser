@@ -59,16 +59,7 @@ def carried(code):
     };
     fields_bindings::ce_button_policy(style.is_some(),style.as_deref().unwrap_or("").as_bytes(),
         properties.flag(PropId::Disabled as u16).unwrap_or(false)).unwrap()''')
-    code=body(code,'markdown_text', '''
-    let mut scratch=vec![0;4*(text.len()*160+4096)];
-    let mut bytes=vec![0;text.len()*16+256];
-    loop {
-        let n=fields_bindings::ce_markdown_text(text.as_bytes(),&mut scratch,&mut bytes).unwrap();
-        if n>=0 { bytes.truncate(n as usize); return String::from_utf8(bytes).unwrap(); }
-        assert_eq!(n,-1);
-        scratch.resize(scratch.len()*2,0);
-        bytes.resize(bytes.len()*2,0);
-    }''')
+    code=body(code,'markdown_text',Path('oracle/adapter/markdown.rs').read_text())
     for name,field,var in [('image_is_lazy','Loading','props'),('markdown(','Markup','properties')]:
         code=body(code,name,'''
     use exact_core::scene_delta::columns::Value;
@@ -245,8 +236,8 @@ def keyed(code):
         if cache[0]!=0 {self.repeated.borrow_mut().insert(declared.0,value);}
         value''')
     code=body(code,'holds(','''
-        fields_bindings::ce_fields_keyed_present(node,self.nodes.contains_key(&node),
-            self.backs.contains(&node)).unwrap()''')
+        let (keyed,back)=self.fields_candidates(node);
+        fields_bindings::ce_fields_keyed_present(node,keyed.is_some(),back).unwrap()''')
     code=body(code,'walked_with_key(','''
         self.fields_apply(host.node,true,host.row.properties.string(
             StringProperty::NavigationBack).is_some(),key,host.outlet);''')

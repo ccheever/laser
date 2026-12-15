@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-record.lsrk	8	1	gr_eq(a: s,b: b"v")	false	refused	1	if gr_eq(a: s,b: b"v"): return 0
-record.lsrk	9	1	gr_eq(a: s,b: b"rev")	false	refused	1	if gr_eq(a: s,b: b"rev"): return 1
-record.lsrk	10	1	gr_eq(a: s,b: b"slot")	false	refused	1	if gr_eq(a: s,b: b"slot"): return 2
-record.lsrk	13	1	gr_eq(a: s,b: b"state")	false	refused	1	if gr_eq(a: s,b: b"state"): return 5
-record.lsrk	15	1	gr_eq(a: s,b: b"access_secret")	true	refused	1	if gr_eq(a: s,b: b"access_secret"): return 7
-record.lsrk	37	1	ev==3	false	refused	1	if ev==3:
-record.lsrk	39	1	v!=5	true	refused	1	if v!=5: return false
-record.lsrk	44	1	v==2	true	refused	1	else if v==2:
-record.lsrk	47	1	second	false	refused	1	if second:
-record.lsrk	53	1	(seen&1)!=0	true	refused	1	if (seen&1)!=0: return false
-record.lsrk	65	1	true	false	refused	1	while true:
-record.lsrk	70	1	and	or	refused	1	if slot==0 and mask==0:
-record.lsrk	70	1	slot==0 and mask==0	true	refused	1	if slot==0 and mask==0:
-record.lsrk	80	1	pos==0	false	refused	1	if pos==0: return 0
-record.lsrk	90	1	==	!=	refused	1	if pos==4: return 8
-record.lsrk	91	1	pos==5	true	refused	1	if pos==5: return 9
-record.lsrk	94	1	pos==8	true	refused	1	if pos==8: return 11
-record.lsrk	95	1	pos==9	false	refused	1	if pos==9: return 3
-record.lsrk	113	1	ev!=5	false	SURVIVED	1	if ev!=5: return false
-record.lsrk	115	1	len<0	true	refused	1	if len<0: return false
-record.lsrk	126	1	ev!=9	true	refused	1	if ev!=9: return false
-record.lsrk	128	1	field==4	true	refused	1	else if field==4:
-record.lsrk	135	1	==	!=	refused	1	if ev==7 and (field==10 or field==11): continue
-record.lsrk	135	1	ev==7 and (field==10 or field==11)	true	refused	1	if ev==7 and (field==10 or field==11): continue
-record.lsrk	136	1	!=	==	refused	1	if ev!=6: return false
-record.lsrk	138	1	<	<=	refused	1	if len<0: return false
-record.lsrk	140	1	not gr_eq(a: dst.tail(n).take(as_u32(len)),b: b"signed_out")	true	refused	1	if not gr_eq(a: dst.tail(n).take(as_u32(len)),b: b"signed_out"): return false
-record.lsrk	145	1	or	and	refused	2	if r[0]!=1 or r[1]==0 or r[2]>1: return false
-record.lsrk	145	1	r[0]!=1 or r[1]==0 or r[2]>1	false	refused	1	if r[0]!=1 or r[1]==0 or r[2]>1: return false
-record.lsrk	150	1	(seen&96)!=0 or (seen&903)!=903 or oa_len(r[9])==0	true	refused	1	if (seen&96)!=0 or (seen&903)!=903 or oa_len(r[9])==0: return false
-record.lsrk	151	1	root==1 and pos<9	true	refused	1	if root==1 and pos<9: return false
-record.lsrk	157	1	r.len<12 or dst.len<s.len	true	refused	1	if r.len<12 or dst.len<s.len: return false
-record.lsrk	158	1	oa_parse_record(s:,tomb: false,edit r:,edit dst:)	false	refused	1	if oa_parse_record(s:,tomb: false,edit r:,edit dst:): return true
-record.lsrk	158	1	false	true	refused	1	if oa_parse_record(s:,tomb: false,edit r:,edit dst:): return true
-record.lsrk	165	1	p>dst.len	false	refused	1	if p>dst.len: return gr_NONE
-record.lsrk	167	1	n<0	false	refused	1	if n<0: return gr_NONE
-record.lsrk	167	1	<	<=	SURVIVED	1	if n<0: return gr_NONE
-record.lsrk	182	1	r[0]==2	true	refused	1	if r[0]==2:
-record.lsrk	202	1	r[10]!=0	false	refused	1	if r[10]!=0:
-record.lsrk	209	1	r[4]==2	false	refused	1	if r[4]==2: p=gr_put(edit dst:,p:,s: b"{\"secs\":")
+record.lsrk	11	1	gr_eq(a: s,b: b"turn")	true	refused	3	if gr_eq(a: s,b: b"turn"): return 3
+record.lsrk	16	1	gr_eq(a: s,b: b"issuer")	false	refused	3	if gr_eq(a: s,b: b"issuer"): return 8
+record.lsrk	18	1	gr_eq(a: s,b: b"client_id")	false	refused	2	if gr_eq(a: s,b: b"client_id"): return 10
+record.lsrk	19	1	gr_eq(a: s,b: b"refresh_hash")	false	refused	3	if gr_eq(a: s,b: b"refresh_hash"): return 11
+record.lsrk	27	1	ev==9	false	refused	3	if ev==9:
+record.lsrk	31	1	and	or	refused	2	if ev!=3 and ev!=1: return false
+record.lsrk	37	1	ev==3	false	refused	2	if ev==3:
+record.lsrk	37	1	ev==3	true	refused	2	if ev==3:
+record.lsrk	39	1	v!=5	false	SURVIVED	2	if v!=5: return false
+record.lsrk	42	1	!=	==	refused	3	if not second and (n!=4 or not gr_eq(a: buf.as_slice().take(4),b: b"secs")): return false
+record.lsrk	44	1	v==2	false	refused	2	else if v==2:
+record.lsrk	46	1	v!=9	true	refused	3	if v!=9: return false
+record.lsrk	47	1	second	false	refused	3	if second:
+record.lsrk	56	1	seen!=3	true	refused	3	if seen!=3: return false
+record.lsrk	58	1	secs>(OA_MAX-nanos)/1000000000	true	refused	3	if secs>(OA_MAX-nanos)/1000000000: return false
+record.lsrk	72	1	slot==1 and mask<2	false	refused	3	else if slot==1 and mask<2:
+record.lsrk	80	1	pos==0	false	refused	3	if pos==0: return 0
+record.lsrk	83	1	pos==2	false	refused	3	if pos==2: return 1
+record.lsrk	88	1	pos==2	false	refused	3	if pos==2: return 2
+record.lsrk	89	1	pos==3	false	refused	2	if pos==3: return 1
+record.lsrk	90	1	==	!=	refused	3	if pos==4: return 8
+record.lsrk	94	1	pos==8	false	refused	2	if pos==8: return 11
+record.lsrk	121	1	false	true	refused	3	if field>=12: return false
+record.lsrk	123	1	false	true	refused	2	if (seen&bit)!=0: return false
+record.lsrk	125	1	<	<=	refused	3	if field<4:
+record.lsrk	135	1	ev==7 and (field==10 or field==11)	false	refused	2	if ev==7 and (field==10 or field==11): continue
+record.lsrk	135	1	==	!=	refused	2	if ev==7 and (field==10 or field==11): continue
+record.lsrk	138	1	len<0	false	SURVIVED	3	if len<0: return false
+record.lsrk	144	1	base_pull(s:,edit state: st.as_mut_slice())!=0	true	refused	2	if base_pull(s:,edit state: st.as_mut_slice())!=0: return false
+record.lsrk	145	1	>	>=	refused	2	if r[0]!=1 or r[1]==0 or r[2]>1: return false
+record.lsrk	147	1	seen==227	true	refused	3	if seen==227:
+record.lsrk	147	1	==	!=	refused	3	if seen==227:
+record.lsrk	150	1	!=	==	refused	2	if (seen&96)!=0 or (seen&903)!=903 or oa_len(r[9])==0: return false
+record.lsrk	150	1	or	and	refused	2	if (seen&96)!=0 or (seen&903)!=903 or oa_len(r[9])==0: return false
+record.lsrk	151	1	and	or	refused	3	if root==1 and pos<9: return false
+record.lsrk	151	1	root==1 and pos<9	false	SURVIVED	2	if root==1 and pos<9: return false
+record.lsrk	167	1	<	<=	SURVIVED	3	if n<0: return gr_NONE
+record.lsrk	189	1	r[6]==2	false	refused	3	if r[6]==2: q=gr_put(edit dst:,p: q,s: b"1")
+record.lsrk	211	1	r[4]==2	false	refused	3	if r[4]==2:
+record.lsrk	227	1	true	false	refused	3	return true

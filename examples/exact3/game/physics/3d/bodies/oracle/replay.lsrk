@@ -1,0 +1,193 @@
+fn p3_bt_u(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(4*i)
+
+fn p3_bt_f(d: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(p3_bt_u(d:, i:))
+
+fn p3_bt_v(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: p3_bt_f(d:, i:), y: p3_bt_f(d:, i: i+1), z: p3_bt_f(d:, i: i+2))
+
+fn p3_bt_q(d: Slice[u8], i: u32) -> GMQuat:
+	return GMQuat(x: p3_bt_f(d:, i:), y: p3_bt_f(d:, i: i+1), z: p3_bt_f(d:, i: i+2), w: p3_bt_f(d:, i: i+3))
+
+fn p3_bt_pose(d: Slice[u8], i: u32) -> GMPose:
+	return GMPose(t: p3_bt_v(d:, i:), q: p3_bt_q(d:, i: i+3), s: p3_bt_v(d:, i: i+7))
+
+fn p3_bt_sym(d: Slice[u8], i: u32) -> P3Sym:
+	return P3Sym(xx: p3_bt_f(d:, i:), yy: p3_bt_f(d:, i: i+1), zz: p3_bt_f(d:, i: i+2), xy: p3_bt_f(d:, i: i+3), xz: p3_bt_f(d:, i: i+4), yz: p3_bt_f(d:, i: i+5))
+
+fn p3_bt_mass(d: Slice[u8], i: u32) -> P3Mass:
+	return P3Mass(centre: p3_bt_v(d:, i:), inv_mass: p3_bt_f(d:, i: i+3), inverse: p3_bt_sym(d:, i: i+4))
+
+fn p3_bt_equal(d: Slice[u8], i: u32, x: f32) -> bool:
+	if x!=x: return p3_bt_f(d:, i:)!=p3_bt_f(d:, i:)
+	return p3_bt_u(d:, i:)==f32_to_bits(x)
+
+fn p3_bt_vec(d: Slice[u8], i: u32, v: GMV3) -> bool:
+	return p3_bt_equal(d:, i:, x: v.x) and p3_bt_equal(d:, i: i+1, x: v.y) and p3_bt_equal(d:, i: i+2, x: v.z)
+
+fn p3_bt_quat(d: Slice[u8], i: u32, q: GMQuat) -> bool:
+	return p3_bt_vec(d:, i:, v: GMV3(x: q.x, y: q.y, z: q.z)) and p3_bt_equal(d:, i: i+3, x: q.w)
+
+fn p3_bt_frame(d: Slice[u8], i: u32, p: GMPose) -> bool:
+	return p3_bt_vec(d:, i:, v: p.t) and p3_bt_quat(d:, i: i+3, q: p.q) and p3_bt_vec(d:, i: i+7, v: p.s)
+
+fn p3_bt_inertia(d: Slice[u8], i: u32, s: P3Sym) -> bool:
+	return p3_bt_vec(d:, i:, v: GMV3(x: s.xx, y: s.yy, z: s.zz)) and p3_bt_vec(d:, i: i+3, v: GMV3(x: s.xy, y: s.xz, z: s.yz))
+
+fn p3_bt_state(d: Slice[u8], i: u32, r: P3BodyReply) -> u32:
+	let f=r.frame
+	if f.id!=d.read_u64_le(232) or f.flags!=p3_bt_u(d:, i: 56) or f.quiet!=p3_bt_u(d:, i: 57): return 1
+	if not p3_bt_frame(d:, i:, p: f.pose): return 2
+	if p3_bt_u(d:, i: i+10)!=f.active: return 3
+	if f.active==1 and not p3_bt_frame(d:, i: i+11, p: f.target): return 4
+	if not p3_bt_vec(d:, i: i+21, v: f.mass.centre) or not p3_bt_equal(d:, i: i+24, x: f.mass.inv_mass): return 5
+	if not p3_bt_inertia(d:, i: i+25, s: f.mass.inverse): return 6
+	if not p3_bt_vec(d:, i: i+31, v: f.p): return 7
+	if not p3_bt_quat(d:, i: i+34, q: f.rot): return 8
+	if f.axes!=p3_bt_u(d:, i: i+38): return 9
+	if not p3_bt_vec(d:, i: i+39, v: f.state.rate): return 10
+	if f.state.held!=(p3_bt_u(d:, i: i+42)!=0): return 11
+	if f.state.held:
+		let m=f.state.momentum
+		if f64_to_bits(m.x)!=d.read_u64_le(4*(i+43)) or f64_to_bits(m.y)!=d.read_u64_le(4*(i+45)) or f64_to_bits(m.z)!=d.read_u64_le(4*(i+47)): return 12
+	if not p3_bt_inertia(d:, i: i+49, s: f.inertia): return 13
+	if not p3_bt_vec(d:, i: i+55, v: f.v): return 14
+	if not p3_bt_vec(d:, i: i+58, v: f.prescribed_linear): return 15
+	if f.endpoint_moves!=(p3_bt_u(d:, i: i+61)!=0) or f.wake!=(p3_bt_u(d:, i: i+62)!=0) or not p3_bt_equal(d:, i: i+63, x: f.radius): return 16
+	if r.dynamic!=(p3_bt_u(d:, i: i+64)!=0) or r.moving!=(p3_bt_u(d:, i: i+65)!=0) or r.awake!=(p3_bt_u(d:, i: i+66)!=0): return 17
+	if not p3_bt_vec(d:, i: i+67, v: r.offset): return 18
+	if not p3_bt_equal(d:, i: i+70, x: r.component): return 19
+	return 0
+
+fn p3_bt_input(d: Slice[u8]) -> P3BodyFrame:
+	let zero=gm_v3_zero()
+	return P3BodyFrame(id: d.read_u64_le(232), pose: p3_bt_pose(d:, i: 7), active: p3_bt_u(d:, i: 27), target: p3_bt_pose(d:, i: 17), motion: p3_bt_u(d:, i: 28), ccd_mode: p3_bt_u(d:, i: 29), reserved: p3_bt_u(d:, i: 30), gravity_scale: p3_bt_f(d:, i: 31), linear_damping: p3_bt_f(d:, i: 32), angular_damping: p3_bt_f(d:, i: 33), mass: p3_bt_mass(d:, i: 34), force: p3_bt_v(d:, i: 44), torque: p3_bt_v(d:, i: 47), saved_linear: p3_bt_v(d:, i: 50), saved_angular: p3_bt_v(d:, i: 53), flags: p3_bt_u(d:, i: 56), quiet: p3_bt_u(d:, i: 57), p: zero, rot: gm_identity(), axes: 2, state: p3_turn_straight(zero), inertia: p3_zero_inertia(), v: zero, prescribed_linear: zero, endpoint_moves: false, wake: false, radius: 0.0)
+
+fn p3_bt_properties(d: Slice[u8]) -> u32:
+	let m=p3_bt_mass(d:, i: 2)
+	if p3_validate_inertia(m.inverse)!=p3_bt_u(d:, i: 12): return 201
+	if p3_validate_mass(mass: m, motion: p3_bt_u(d:, i: 1))!=p3_bt_u(d:, i: 13): return 202
+	let r=p3_inertia(m.inverse)
+	if r.status!=p3_bt_u(d:, i: 14): return 203
+	var i: u32=15
+	if r.status==0:
+		if not p3_bt_inertia(d:, i:, s: r.value): return 204
+		i=i+6
+	let inv=p3_invert(m.inverse)
+	if inv.status!=p3_bt_u(d:, i:): return 205
+	if inv.status==0 and not p3_bt_inertia(d:, i: i+1, s: inv.value): return 206
+	return 0
+
+fn p3_bt_prescribe(d: Slice[u8]) -> u32:
+	facets fuel
+	let r=p3_prescribe(pose: p3_bt_pose(d:, i: 2), linear: p3_bt_v(d:, i: 12), angular: p3_bt_v(d:, i: 15), dt: p3_bt_f(d:, i: 1))
+	if r.status!=p3_bt_u(d:, i: 18): return 210
+	if r.status==0 and not p3_bt_frame(d:, i: 19, p: r.pose): return 211
+	return 0
+
+fn p3_bt_assembly(d: Slice[u8]) -> u32:
+	facets fuel
+	let density=p3_bt_f(d:, i: 1)
+	let n=p3_bt_u(d:, i: 2)
+	let i=3+30*n
+	var rows: FixedArray[u32, 90]=fixed_new()
+	var stores: FixedArray[u32, 1]=fixed_new()
+	var tmp: FixedArray[u32, 30]=fixed_new()
+	for j in 0..<30*n: rows[j]=p3_bt_u(d:, i: 3+j)
+	let r=p3_automatic_mass(rows: rows.as_slice().take(30*n), stores: stores.as_slice(), density:, edit tmp: tmp.as_mut_slice().take_mut(10*n))
+	if r.status!=p3_bt_u(d:, i:): return 220+r.status
+	if n>0:
+		let short=p3_automatic_mass(rows: rows.as_slice().take(30*n), stores: stores.as_slice(), density:, edit tmp: tmp.as_mut_slice().take_mut(10*n-1))
+		if short.status!=18: return 241
+	if r.status!=0: return 0
+	if not p3_bt_vec(d:, i: i+1, v: r.value.centre): return 242
+	if not p3_bt_equal(d:, i: i+4, x: r.value.inv_mass): return 243
+	if not p3_bt_inertia(d:, i: i+5, s: r.value.inverse): return 244
+	return 0
+
+fn p3_bt_fields(d: Slice[u8]) -> u32:
+	facets fuel
+	let a=p3_bt_v(d:, i: 1)
+	let b=p3_bt_v(d:, i: 4)
+	let pair=p3_author_pair(a:, b:)
+	var i: u32=14
+	for j in 0..<2:
+		if pair.status!=p3_bt_u(d:, i:): return 250
+		i=i+1
+		if pair.status==0:
+			if not p3_bt_vec(d:, i:, v: pair.first) or not p3_bt_vec(d:, i: i+3, v: pair.second): return 251
+			i=i+6
+	let joint=p3_joint_row(left: d.read_u64_le(28), right: d.read_u64_le(36), a:, b:, length: p3_bt_f(d:, i: 11), hertz: p3_bt_f(d:, i: 12), damping: p3_bt_f(d:, i: 13))
+	if joint.status!=p3_bt_u(d:, i:): return 252
+	i=i+1
+	if joint.status==0:
+		if joint.left!=d.read_u64_le(4*i) or joint.right!=d.read_u64_le(4*i+8): return 253
+		if not p3_bt_vec(d:, i: i+4, v: joint.a) or not p3_bt_vec(d:, i: i+7, v: joint.b): return 254
+		if not p3_bt_vec(d:, i: i+10, v: GMV3(x: joint.length, y: joint.hertz, z: joint.damping)): return 255
+		i=i+13
+	let spin=p3_author_pair(a: b, b: gm_v3_zero())
+	if spin.status!=p3_bt_u(d:, i:): return 256
+	i=i+1
+	if spin.status==0:
+		if not p3_bt_vec(d:, i:, v: spin.first): return 257
+		i=i+3
+	if pair.status==0:
+		let inertia=P3Sym(xx: 1.0, yy: 2.0, zz: 3.0, xy: 0.125, xz: 0.25, yz: -0.5)
+		if not p3_bt_vec(d:, i:, v: p3_moment(arm: a, force: b)): return 258
+		if not p3_bt_vec(d:, i: i+3, v: p3_angular_response(inertia:, torque: b)): return 259
+		i=i+6
+	if i*4!=d.len: return 260
+	return 0
+
+fn p3_bt_source(d: Slice[u8]) -> u32:
+	let kind=p3_bt_u(d:, i: 2)
+	let c=P3GeoInput(tag: 1, radius: p3_bt_f(d:, i: 3), half: gm_v3_zero(), offset: gm_v3_zero(), reference: kind!=255, table: kind!=255, kind:, ordinal: 0, hulls: 0, meshes: 0, motion: p3_bt_u(d:, i: 1))
+	if p3_body_shape(c).status!=p3_bt_u(d:, i: 4): return 261
+	if p3_effective_mass()!=(p3_bt_u(d:, i: 5)!=0): return 262
+	if p3_author_resource(true)!=0 or p3_author_resource(false)!=17: return 263
+	return 0
+
+@export_abi
+pub fn p3_probe_bodies(d: Slice[u8]) -> u32:
+	facets fuel
+	let tag=p3_bt_u(d:, i: 0)
+	if tag==1: return p3_bt_properties(d)
+	if tag==2: return p3_bt_prescribe(d)
+	if tag==4: return p3_bt_fields(d)
+	if tag==5: return p3_bt_source(d)
+	if tag==3: return p3_bt_assembly(d)
+	let dt=p3_bt_f(d:, i: 3)
+	let g=p3_bt_v(d:, i: 4)
+	var f=p3_bt_input(d)
+	var i: u32=60
+	for step in 0..<6:
+		var op: u32=0
+		var h=dt
+		if step==1: op=2
+		if step==2:
+			op=3
+			h=h*0.25
+		if step==3:
+			op=3
+			h=h*0.75
+		if step==4:
+			f.endpoint_moves=true
+			f.wake=true
+			f.radius=1.25
+			op=4
+			h= -h
+		if step==5: op=1
+		let r=p3_body_apply(f:, op:, present: p3_bt_u(d:, i: 1)!=0, parent: p3_bt_u(d:, i: 2)!=0, g:, h:, turn: p3_turn_straight(f.state.rate))
+		if op==0 or op>=3:
+			if p3_bt_u(d:, i:)!=r.status: return 1000+step*32+r.status
+			i=i+1
+			if r.status!=0:
+				if d.len==4*i: return 0
+				return 2000
+		let code=p3_bt_state(d:, i:, r:)
+		if code!=0: return step*32+code
+		i=i+71
+		f=r.frame
+	if d.len!=4*i: return 2001
+	return 0

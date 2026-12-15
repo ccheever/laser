@@ -113,9 +113,19 @@ pub fn gd_intrinsic_stage_value(stage: u32, c: GdContribution, constrained, max_
 
 @export_abi
 pub fn gd_intrinsic_stage_apply(stage: u32, edit track: GdTrack, proposed: i64, group: u32) -> void:
+	let previous=as_u64(track.growing_limit_group)
+	let _=gd_intrinsic_stage_apply_wide(stage:, edit track:, proposed:, group: as_u64(group), previous:)
+
+// The grid exchange record carries the low word. A native caller also
+// receives the full usize for later limit scans.
+@export_abi
+pub fn gd_intrinsic_stage_apply_wide(stage: u32, edit track: GdTrack, proposed: i64, group, previous: u64) -> u64:
+	var selected=previous
 	if gd_intrinsic_stage_grows_base(stage):
 		track.base=gd_unit(proposed)
 	else:
-		if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: track.growing_limit_group=group
+		if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: selected=group
 		track.has_limit=1
 		track.limit=gd_unit(proposed)
+	track.growing_limit_group=as_u32(selected)
+	return selected

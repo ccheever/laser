@@ -1,0 +1,201 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/native/libcorpus.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/measurements.lsrk --release --lean --owner LcMeasurements --static-lib $TMPDIR/native/libmeasurements.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
+    "python3 layout/corpus/tests/flex-seeds/check.py main-auto-margins cross-auto-margins static-baseline text-minimum keyword-preference keyword-basis keyword-contribution fit-content row-basis column-basis percentage-margin percentage-preference baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py text-minimum keyword-preference keyword-basis keyword-contribution fit-content row-basis column-basis percentage-margin percentage-preference baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py keyword-basis keyword-contribution fit-content row-basis column-basis percentage-margin percentage-preference baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py fit-content row-basis column-basis percentage-margin percentage-preference baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py percentage-preference baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py baseline-line-order ratio-cross keyword-stretch intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py intrinsic-bounds wrapped-column-contribution main-minimum-wins main-auto-overflow cross-auto-overflow distributed-overflow row-cross-maximum center-overflow center-reversed-rounding cross-margin-box main-margin-box baseline-margin baseline-synthesized baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py baseline-wrap-reverse baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py baseline-column baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py baseline-auto-margins baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py baseline-line-size static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py static-distribution static-space static-midpoint static-containing-direction basis-caps-contribution basis-floors-contribution ratio-base minimum-transferred-upper minimum-transferred-size target-maximum transferred-cross-bounds contribution-bounds static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion",
+    "python3 layout/corpus/tests/flex-seeds/check.py static-offer frozen-equality below-base-drop below-base-spend skip-frozen omit-epsilon pixel-epsilon omit-carry factor-sum intrinsic-expansion"
+  ],
+  "native": {
+    "approved": 7227,
+    "total": 9425,
+    "residual": 2198
+  },
+  "owner": {
+    "approved": 9,
+    "total": 21,
+    "residual": 12
+  },
+  "sha256": "1f9e49915743f2ba875556a42abaf3fc12b2a0c91c0ea3349bedacd85081f47c",
+  "inline": {
+    "producers": 15,
+    "lean": {
+      "approved": 1241,
+      "total": 1730,
+      "residual": 489
+    }
+  },
+  "missing_anchors": {
+    "static-baseline": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "AlignItems::Baseline => AlignItems::Start,"
+    },
+    "keyword-preference": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "keywords: s.flex_item_keywords,"
+    },
+    "keyword-contribution": {
+      "path": "layout/flex/src/intrinsic.rs",
+      "hits": 0,
+      "source": "match s.flex_item_keywords.preferred(0) {"
+    },
+    "percentage-margin": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "resolve_lengths(s.margin, [basis[0]; 4], calc)"
+    },
+    "percentage-preference": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "resolve_length(s.size[axis], basis[c.main], calc)"
+    },
+    "keyword-stretch": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "&& s.flex_item_keywords.preferred(other).is_none()"
+    },
+    "baseline-synthesized": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "f.baselines.first.unwrap_or(item.natural)"
+    },
+    "baseline-wrap-reverse": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "item.natural - baseline"
+    },
+    "baseline-column": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "} else if c.reverse[b] {"
+    },
+    "baseline-auto-margins": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "if item.align == AlignItems::Baseline && !item.auto[before] && !item.auto[after] {"
+    },
+    "baseline-line-size": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "l.cross = l.cross.max(l.ascent.unwrap_or(ZERO) + l.descent);"
+    },
+    "contribution-bounds": {
+      "path": "layout/flex/src/intrinsic.rs",
+      "hits": 0,
+      "source": "let mut border = item.metrics.clamp(0, value);"
+    }
+  },
+  "added_input": {
+    "layout/parity/replaced-clamp-contexts.tsv": "29915b1749e6785e2249fda3e010afc97dca9d18c20ca428b77589a1905121b9"
+  },
+  "total": 54,
+  "passed": {
+    "main-auto-margins": 126,
+    "cross-auto-margins": 88,
+    "text-minimum": 111,
+    "keyword-basis": 9,
+    "fit-content": 20,
+    "row-basis": 47,
+    "column-basis": 1,
+    "baseline-line-order": 6,
+    "ratio-cross": 40,
+    "intrinsic-bounds": 12,
+    "wrapped-column-contribution": 4,
+    "main-minimum-wins": 24,
+    "main-auto-overflow": 37,
+    "cross-auto-overflow": 8,
+    "distributed-overflow": 8,
+    "row-cross-maximum": 8,
+    "center-overflow": 40,
+    "center-reversed-rounding": 3,
+    "cross-margin-box": 251,
+    "main-margin-box": 411,
+    "baseline-margin": 49,
+    "static-distribution": 213,
+    "static-space": 128,
+    "static-midpoint": 40,
+    "static-containing-direction": 40,
+    "basis-caps-contribution": 34,
+    "basis-floors-contribution": 8,
+    "ratio-base": 2,
+    "minimum-transferred-upper": 4,
+    "minimum-transferred-size": 2,
+    "target-maximum": 56,
+    "transferred-cross-bounds": 26,
+    "static-offer": 134,
+    "frozen-equality": 7,
+    "below-base-drop": 3,
+    "below-base-spend": 6,
+    "skip-frozen": 5,
+    "omit-epsilon": 2,
+    "pixel-epsilon": 7,
+    "omit-carry": 21,
+    "factor-sum": 2,
+    "intrinsic-expansion": 3
+  },
+  "failures": {
+    "static-baseline": {
+      "exit": 1,
+      "reason": "static-baseline: expected exactly one rule in layout.rs: AlignItems::Baseline => AlignItems::Start,"
+    },
+    "keyword-preference": {
+      "exit": 1,
+      "reason": "keyword-preference: expected exactly one rule in item.rs: keywords: s.flex_item_keywords,"
+    },
+    "keyword-contribution": {
+      "exit": 1,
+      "reason": "keyword-contribution: expected exactly one rule in intrinsic.rs: match s.flex_item_keywords.preferred(0) {"
+    },
+    "percentage-margin": {
+      "exit": 1,
+      "reason": "percentage-margin: expected exactly one rule in item.rs: resolve_lengths(s.margin, [basis[0]; 4], calc)"
+    },
+    "percentage-preference": {
+      "exit": 1,
+      "reason": "percentage-preference: expected exactly one rule in item.rs: resolve_length(s.size[axis], basis[c.main], calc)"
+    },
+    "keyword-stretch": {
+      "exit": 1,
+      "reason": "keyword-stretch: expected exactly one rule in item.rs: && s.flex_item_keywords.preferred(other).is_none()"
+    },
+    "baseline-synthesized": {
+      "exit": 1,
+      "reason": "baseline-synthesized: expected exactly one rule in layout.rs: f.baselines.first.unwrap_or(item.natural)"
+    },
+    "baseline-wrap-reverse": {
+      "exit": 1,
+      "reason": "baseline-wrap-reverse: expected exactly one rule in layout.rs: item.natural - baseline"
+    },
+    "baseline-column": {
+      "exit": 1,
+      "reason": "baseline-column: expected exactly one rule in layout.rs: } else if c.reverse[b] {"
+    },
+    "baseline-auto-margins": {
+      "exit": 1,
+      "reason": "baseline-auto-margins: expected exactly one rule in layout.rs: if item.align == AlignItems::Baseline && !item.auto[before] && !item.auto[after] {"
+    },
+    "baseline-line-size": {
+      "exit": 1,
+      "reason": "baseline-line-size: expected exactly one rule in layout.rs: l.cross = l.cross.max(l.ascent.unwrap_or(ZERO) + l.descent);"
+    },
+    "contribution-bounds": {
+      "exit": 1,
+      "reason": "contribution-bounds: expected exactly one rule in intrinsic.rs: let mut border = item.metrics.clamp(0, value);"
+    }
+  }
+}

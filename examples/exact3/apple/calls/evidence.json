@@ -1,0 +1,122 @@
+{
+  "group": "calls",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --symbol-prefix applecalls_ --release --lean --emit-abi ./abi --static-lib ./libapple_calls.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O stock.rs -o stock",
+      "exit": 0
+    },
+    {
+      "command": "./stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O driver.rs -Lnative=. -lstatic=apple_calls -o driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver apple_calls_idle",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_local",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_open",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_pump",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_resume",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_sequence",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_calls_store",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2021 -O million.rs -Lnative=. -lstatic=apple_calls -o million",
+      "exit": 0
+    },
+    {
+      "command": "./million",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 5,
+    "residual": 8
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 155,
+  "native": {
+    "ok": true,
+    "passed": 155,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 759.481
+  },
+  "wasm": 155,
+  "bypasses": [
+    "apple_calls_idle",
+    "apple_calls_local",
+    "apple_calls_open",
+    "apple_calls_pump",
+    "apple_calls_resume",
+    "apple_calls_sequence",
+    "apple_calls_store"
+  ],
+  "generated": {
+    "local": 1000000,
+    "store": 1000000
+  },
+  "seeds": {
+    "refused": 7,
+    "failed_cases": 22
+  }
+}

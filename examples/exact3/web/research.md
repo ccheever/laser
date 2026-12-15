@@ -294,3 +294,21 @@ into the same module, and drops repeated identical vendor inputs. All
 shared Web records remain imported by name. Native and Wasm each had
 948 approved and 543 residual sites for the first two-group graph.
 The 189 embed calls passed on this joined Wasm module.
+
+## Ten-group build
+
+The next merge brought chunks, sanitize, images, styles, draw, records,
+modes and edits. The graph also includes embed and facts. The first
+combined build exported 99 public web functions on each target, with
+3,061 approved and 1,690 residual sites. The 435,077-byte Wasm library
+ran 189 embed calls. Check the per-group counts in joined.json. A
+symbol check is only a linkage test. See the individual ledgers for
+ownership, vector counts and remaining Rust work.
+
+The edits lexer uses the private decimal reader. The assembler joins
+number, radix and fields for it, converts leading tabs to two spaces
+in scratch, and keeps the borrowed vendor files byte-identical. The
+records group needs private diagnostics, host writer and op definitions.
+Its dependency closure is selected by declaration name following the
+group's own recipe. Contract syntax and URL declarations have separate
+owners even though both files are named shared.lsrk.

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/origin/src/attempt.rs,265,src,partial,2,attempt.lsrk begin.lsrk,K path conversion and read requests and poll and retry and message. Rust owns filesystem calls and callback lifetime
-apple/origin/src/clock.rs,226,src,partial,2,clock.lsrk,Boot and bracket retries and wall arithmetic. Rust retains clock callbacks and launch scope
+apple/origin/src/attempt.rs,265,src,complete,2,attempt.lsrk begin.lsrk diagnostic.lsrk,K governs path and begin and poll and wake order and payload access and release. Host performs file and callback requests and holds opaque provider slots
+apple/origin/src/clock.rs,226,src,complete,2,clock.lsrk diagnostic.lsrk,K requests sampling and launch and handles local time and live completions and diagnostics. Host lends dates and scoped samplers and performs libc calls
 apple/origin/src/collection.rs,65,src,complete,2,collection.lsrk,K selects startup entry and reader and writer and drives pre-lease order and partition. Rust lends typed provider slots and invokes requests
 apple/origin/src/directory.rs,171,src,complete,2,directory.lsrk,K selects each request and maps completion to pair or decline or handle or unit or refusal. Store supplies the atomic call and callback
-apple/origin/src/lib.rs,451,src,partial,2,lib.lsrk,Product clock and registry. Rust holds callable links and engine forwarding
-apple/origin/src/presentation.rs,718,src,partial,2,presentation.lsrk queue.lsrk location.lsrk owner.lsrk types.lsrk,Timer FIFO and input decisions. Host retains engine and ABI objects
+apple/origin/src/lib.rs,451,src,partial,2,lib.lsrk,K binds clock and registry and drives styled creation. Rust retains offset-zero callable registry and Collection forwarding
+apple/origin/src/presentation.rs,718,src,partial,2,presentation.lsrk queue.lsrk location.lsrk owner.lsrk types.lsrk diagnostic.lsrk,K owns the arrival queue and clock base and verdict policy. Rust retains revision and error buffers and the engine ABI
 apple/origin/src/startup_tests.rs,826,test,replayed,1,clock.lsrk lib.lsrk collection.lsrk,All original cases called native K. Portable vectors cover selected observations only
 apple/origin/tests/support/identifiers.rs,181,test,replayed,1,lib.lsrk presentation.lsrk location.lsrk,All original cases called native K. Portable vectors cover selected observations only
 apple/origin/tests/support/thread_probe.rs,488,test,untouched,0,,Rust measurement fixture. Exercised with startup-probe but no independent tests

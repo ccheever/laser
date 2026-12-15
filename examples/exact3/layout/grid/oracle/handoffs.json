@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
@@ -18,6 +18,8 @@
     "bash lane_updates/check.sh build",
     "bash patch/check.sh build",
     "bash position/check.sh build",
+    "bash simple/check.sh build",
+    "bash frame/check.sh build",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid --lib harvest_support -- --nocapture --test-threads=1",
@@ -29,6 +31,7 @@
     "bypassed": [
       "layout/grid/src/named_lines.rs",
       "layout/grid/src/style.rs",
+      "layout/grid/src/geometry.rs",
       "layout/grid/src/repeat.rs",
       "layout/grid/src/placement.rs",
       "layout/grid/src/tracks.rs",
@@ -38,29 +41,12 @@
       "layout/grid/src/lanes/incremental.rs",
       "layout/grid/src/simple_inline/patch.rs",
       "layout/grid/src/simple_inline/patch_env.rs",
-      "layout/grid/src/position.rs"
+      "layout/grid/src/position.rs",
+      "layout/grid/src/simple_inline.rs",
+      "layout/grid/src/oof.rs",
+      "layout/grid/src/lib.rs"
     ],
-    "partial": {
-      "layout/grid/src/geometry.rs": [
-        "logical_edges",
-        "logical_sides",
-        "physical_size",
-        "logical_size",
-        "physical_offset",
-        "union",
-        "border_box",
-        "item_alignment",
-        "ItemGeometry.baseline",
-        "ItemGeometry.offset",
-        "box_edges",
-        "row_dependent_ratio",
-        "non_scrolling_overflow",
-        "apply_container_inline_keywords",
-        "cyclic_baseline",
-        "resolve_fit_inline_width",
-        "clamp_stretch"
-      ]
-    },
+    "partial": {},
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",

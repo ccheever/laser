@@ -7,3 +7,15 @@ closure.lsrk
 triggers.lsrk
 diagnostic.lsrk
 escapes.lsrk
+resources.lsrk
+resource_lines.lsrk
+flags.lsrk
+lookup.lsrk
+wide.lsrk
+files.lsrk
+command.lsrk
+command_lines.lsrk
+margin.lsrk
+scope.lsrk
+review.lsrk
+route.lsrk

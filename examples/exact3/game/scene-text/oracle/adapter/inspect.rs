@@ -1,8 +1,218 @@
-    let text = file.1.get(v.span.0..v.span.1);
-    let raw=text.unwrap_or_default().as_bytes();
-    let mut buf=vec![0;(raw.len()+8).max(2*checked.bytes.len())];
-    let n=st_k::st_canonical(&checked.bytes,raw,ctx.faults.is_empty(),&mut buf).unwrap();
-    buf.truncate(usize::try_from(n).unwrap());
-    let canonical=String::from_utf8(buf).unwrap();
-    let (p,f,text)=(q(path),q(&file.0),opt(text));
-    let field=&path[st_k::st_field_start(path.as_bytes()).unwrap() as usize..];
+fn subpath(path: &str, name: &str, index: i64) -> String {
+    let mut buf = vec![0; path.len() + name.len() + 24];
+    let n = st_k::st_subpath(path.as_bytes(), name.as_bytes(), index, &mut buf).unwrap();
+    buf.truncate(n.try_into().unwrap());
+    String::from_utf8(buf).unwrap()
+}
+pub(crate) fn values(desc: &Desc, files: &[(String, String)]) -> String {
+    let mut out = vec![];
+    let near = Near::new(0, Seeds::default());
+    for (file, role, ty, key, v) in trees(files) {
+        if let Ok((node, qualified)) = desc.tool(role, &ty, &near) {
+            visit(
+                desc,
+                node,
+                "",
+                &v,
+                &subpath(&ty, &key, -1),
+                (role as u32, qualified, &key),
+                &files[file].0,
+                &files[file].1,
+                &mut out,
+            );
+        }
+    }
+    let mut end = [0; 2];
+    let n = st_k::st_projection(
+        &[],
+        0,
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        false,
+        out.is_empty(),
+        true,
+        &mut end,
+    )
+    .unwrap();
+    out.extend_from_slice(&end[..n.try_into().unwrap()]);
+    String::from_utf8(out).unwrap()
+}
+
+fn visit(
+    desc: &Desc,
+    node: u32,
+    unit: &str,
+    v: &Value,
+    path: &str,
+    id: (u32, &str, &str),
+    file: &str,
+    source: &str,
+    out: &mut Vec<u8>,
+) {
+    let (kind, item) = match desc.node(crate::describe::unwrapped(desc, node)) {
+        Node::Array { item, .. } => (3, *item),
+        Node::Seq { item, .. } => (2, *item),
+        Node::Record(..) => (5, 0),
+        _ => (0, 0),
+    };
+    let items = match &v.v {
+        V::List(items) => Some(items),
+        _ => None,
+    };
+    let mut frame = [0; 2];
+    loop {
+        match st_k::st_visit(
+            &mut frame,
+            kind,
+            items.map_or(0, |v| v.len().try_into().unwrap()),
+            items.is_some(),
+        )
+        .unwrap()
+        {
+            0 => break,
+            1 => {
+                let near = Near::new(0, Seeds::default());
+                let mut ctx = Ctx::new(desc, Err("a tuning row has no parameters"), &near);
+                let mut checked = Checked::default();
+                ctx.tables = true;
+                ctx.value(node, unit, v, &mut path.into(), &mut checked);
+                let text = source.get(v.span.0..v.span.1);
+                let raw = text.unwrap_or_default().as_bytes();
+                let mut buf = vec![0; (raw.len() + 8).max(2 * checked.bytes.len())];
+                let n = st_k::st_canonical(&checked.bytes, raw, ctx.faults.is_empty(), &mut buf)
+                    .unwrap();
+                buf.truncate(n.try_into().unwrap());
+                let mut dst = vec![
+                    0;
+                    128 + 6
+                        * (2 * path.len()
+                            + id.1.len()
+                            + id.2.len()
+                            + file.len()
+                            + raw.len()
+                            + buf.len())
+                ];
+                let len = st_k::st_projection(
+                    path.as_bytes(),
+                    id.0,
+                    id.1.as_bytes(),
+                    id.2.as_bytes(),
+                    file.as_bytes(),
+                    raw,
+                    &buf,
+                    text.is_some(),
+                    out.is_empty(),
+                    false,
+                    &mut dst,
+                )
+                .unwrap();
+                out.extend_from_slice(&dst[..usize::try_from(len).unwrap()]);
+            }
+            2 => crate::describe::members(desc, node, Some(v), source, |m, text, _| {
+                if let Some((s, child)) =
+                    text.and_then(|s| crate::parse::parsed_value(s).map(|v| (s, v)))
+                {
+                    visit(
+                        desc,
+                        m.node,
+                        &m.unit,
+                        &child,
+                        &subpath(path, &m.name, -1),
+                        id,
+                        file,
+                        s,
+                        out,
+                    )
+                }
+            }),
+            3 => {
+                let i = frame[1] as usize;
+                visit(
+                    desc,
+                    item,
+                    unit,
+                    &items.unwrap()[i],
+                    &subpath(path, "", i as i64),
+                    id,
+                    file,
+                    source,
+                    out,
+                )
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+fn word(dst: &mut Vec<u8>, x: usize) {
+    dst.extend((x as u64).to_le_bytes())
+}
+fn field(dst: &mut Vec<u8>, x: &[u8]) {
+    word(dst, x.len());
+    dst.extend_from_slice(x)
+}
+fn project(dst: &mut Vec<u8>, ty: &str, key: &str, v: &Checked) {
+    field(dst, ty.as_bytes());
+    field(dst, key.as_bytes());
+    field(dst, &v.bytes);
+    word(dst, v.holes.len());
+    for h in &v.holes {
+        use crate::Hole;
+        let path = match h {
+            Hole::Ref { path, to } => {
+                dst.push(u8::from(to.is_some()));
+                field(dst, to.as_deref().unwrap_or_default().as_bytes());
+                path
+            }
+            Hole::Param { path, tag } => {
+                dst.push(2);
+                dst.extend(tag.to_le_bytes());
+                path
+            }
+        };
+        word(dst, path.len());
+        for i in path {
+            dst.extend(i.to_le_bytes())
+        }
+    }
+    word(dst, v.offsets.len());
+    for x in &v.offsets {
+        dst.extend(x.to_le_bytes())
+    }
+    word(dst, v.fields.len());
+    for f in &v.fields {
+        for x in [f.tag, f.bytes.0, f.bytes.1, f.holes.0, f.holes.1] {
+            dst.extend(x.to_le_bytes())
+        }
+    }
+}
+pub(crate) fn same(desc: &Desc, before: &[(String, String)], after: &[(String, String)]) -> bool {
+    let read = |files: &[(String, String)]| -> Option<Vec<u8>> {
+        let mut data = vec![];
+        let near = Near::new(0, Seeds::default());
+        for (_, role, ty, key, v) in trees(files) {
+            let (node, _) = desc.tool(role, &ty, &near).ok()?;
+            let mut ctx = Ctx::new(desc, Err("no parameters"), &near);
+            let mut out = Checked::default();
+            ctx.tables = true;
+            ctx.value(node, "", &v, &mut String::new(), &mut out);
+            if !ctx.faults.is_empty() {
+                return None;
+            }
+            project(&mut data, &ty, &key, &out);
+        }
+        Some(data)
+    };
+    let a = read(before);
+    let b = a.as_ref().and_then(|_| read(after));
+    st_k::st_same(
+        a.as_deref().unwrap_or_default(),
+        b.as_deref().unwrap_or_default(),
+        a.is_some(),
+        b.is_some(),
+    )
+    .unwrap()
+}

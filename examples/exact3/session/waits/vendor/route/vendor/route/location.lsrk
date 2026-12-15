@@ -1,0 +1,82 @@
+// Adapt route vectors to the location snapshot's length-prefixed words.
+// The two allocators take turns on the same region. Save the cursor before
+// lending the low five words to location. The URL result is immutable.
+fn rtFlat(s: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if s==0: return 0
+  let n=rtLen(a: s, h: h)
+  let p=rtAlloc(n: n+1, edit h: h)
+  if p==0: return 0
+  h[p]=n
+  for i in 0..<n:
+    h[p+1+i]=rtAt(a: s, i: i, h: h)
+  return p
+
+fn rtDotSegment(s: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=rtFlat(s: s, edit h: h)
+  let n=loc_dots(a: h,s: p)
+  return n==1 or n==2
+
+fn rtLoc(mode, a, key, tmpl: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let s=rtFlat(s: a, edit h: h)
+  let k=rtFlat(s: key, edit h: h)
+  let t=rtFlat(s: tmpl, edit h: h)
+  if h[5]!=0: return 0
+  h[0]=h[4]
+  h[4]=0
+  var v: u32=0
+  if mode==0: v=loc_url_canonical(edit a: h,s: s)
+  if mode==1: v=loc_component(edit a: h,s: s)
+  if mode==2: v=loc_location_of(edit a: h,raw: s)
+  if mode==3: v=loc_fragment_of(edit a: h,s: s)
+  if mode==4: v=loc_search(edit a: h,s: s,name: k)
+  if mode==5: v=loc_protocol(edit a: h,s: s,name: k,t: t)
+  if mode==6: v=loc_segment(edit a: h,s: s)
+  if mode==7: v=loc_fragment_id(edit a: h,s: s)
+  if mode==8: v=loc_decode(edit a: h,s: s,plus: false,mode: 2)
+  h[4]=h[0]
+  h[5]=h[1]
+  for i in 0..<4:
+    h[i]=0
+  if v==0 or h[5]!=0: return 0
+  let result=rtNew(kind: RT_TEXT, edit h: h)
+  if result==0: return 0
+  h[result+1]=h[v]
+  h[result+2]=v+1
+  h[result+3]=h[v]
+  return result
+
+fn rtCanonical(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 0, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtComponent(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 1, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtIncoming(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 2, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtFragment(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 3, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtSearch(a, key: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 4, a: a, key: key, tmpl: 0, edit h: h)
+
+fn rtProtocol(a, protocol, tmpl: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 5, a: a, key: protocol, tmpl: tmpl, edit h: h)
+
+fn rtSegment(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 6, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtLocation(url, frag: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtLen(a: frag, h: h)==0: return url
+  return rtAppend(dst: rtAdd(a: rtCopy(a: url, edit h: h), v: 35, edit h: h), a: frag, edit h: h)

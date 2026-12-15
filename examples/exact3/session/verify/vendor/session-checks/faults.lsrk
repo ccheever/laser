@@ -1,0 +1,249 @@
+// One table per run. Header 0..8 holds free row, free byte, first/last
+// rule, open delivery, first retired rule, hits, last retired rule.
+// Trie roots 8 (fetch) and 12 (call) never share paths. A node stores
+// incoming byte, first child, next sibling and first rule, in that order.
+// Root nodes have no incoming byte. Keep arm and lookup counters there.
+const SES_FETCH: u32=8
+const SES_CALL: u32=12
+const SES_FIRST: u32=16
+const SES_WIDTH: u32=13
+const SES_NONE: u32=4294967295
+
+// Rule columns are next global, next at node, live, kind, bounded, left,
+// met, response slot, method start/length, restricted, source line, next error.
+@export_abi
+pub fn ses_failure_step(kind: u32, edit step: Slice[u32]) -> bool:
+	if kind>7 or step.len<3: return false
+	step[0]=10
+	step[1]=kind-%1
+	if kind>=5:
+		step[0]=11
+		step[1]=kind-5
+	step[2]=1
+	return true
+
+fn ses_edge(t: Slice[u32], node: u32, byte: u8) -> u32:
+	facets fuel
+	var p=t[node+1]
+	while p!=0:
+		if t[p]==as_u32(byte): return p
+		p=t[p+2]
+	return 0
+
+fn ses_method(t: Slice[u32], pool: Slice[u8], p: u32, method: Slice[u8]) -> bool:
+	if t[p+9]!=method.len: return false
+	return pool.eq_at(t[p+8], method)
+
+fn ses_unmet(t: Slice[u32], p: u32) -> bool:
+	return t[p+4]!=0 and t[p+6]==0
+
+fn ses_retire_rule(edit t: Slice[u32], p: u32) -> bool:
+	t[p+2]=0
+	let last=t[7]
+	if last==0: t[5]=p
+	else: t[last+12]=p
+	t[7]=p
+	return true
+
+// op uses the Contract Step tag. The payload is a typed reply slot for
+// AnswerFetch and a diagnostic word slot for failures. A miss on PassFetch
+// never creates a trie path. Keep old publication on a short loan.
+@export_abi
+pub fn ses_fault_arm(edit t: Slice[u32], edit pool: Slice[u8], op: u32, name: Slice[u8], restricted: bool, method: Slice[u8], kind: u32, bounded: bool, times, line, slot: u32) -> i64:
+	facets fuel
+	if op<9 or op>12: return 0
+	if t.len<SES_FIRST: return -1
+	if t[4]!=0: return -2
+	if base_validate(name)!=as_u64(name.len) or base_validate(method)!=as_u64(method.len): return -2
+	if op==10 and kind!=SES_NONE and kind>=4: return -2
+	if op==11 and kind>=3: return -2
+	if t[0]==0: t[0]=SES_FIRST
+	var node=SES_FETCH
+	if op==11: node=SES_CALL
+	var i: u32=0
+	while i<name.len:
+		let next=ses_edge(t:, node:, byte: name[i])
+		if next==0: break
+		node=next
+		i+=1
+	let pass=op==12
+	if pass and i<name.len: return 1
+	let size=as_u64(t[0])+4*as_u64(name.len-i)+as_u64(SES_WIDTH)
+	if not pass and (size>as_u64(t.len) or as_u64(t[1])+as_u64(method.len)>as_u64(pool.len)): return -1
+	var free=t[0]
+	while i<name.len:
+		t[free]=as_u32(name[i])
+		t[free+1]=0
+		t[free+2]=t[node+1]
+		t[free+3]=0
+		t[node+1]=free
+		node=free
+		free+=4
+		i+=1
+	var link=node+3
+	var p=t[link]
+	while p!=0:
+		if pass or ((t[p+10]!=0)==restricted and ses_method(t:, pool:, p:, method:)):
+			let retired=ses_retire_rule(edit t:, p:)
+			t[link]=t[p+1]
+			if not pass: break
+		else:
+			link=p+1
+		p=t[link]
+	if pass: return 1
+	let pos=t[1]
+	for j in 0..<method.len: pool[pos+j]=method[j]
+	t[1]=pos+method.len
+	t[free]=0
+	t[free+1]=t[link]
+	t[free+2]=1
+	var code: u32=8
+	if op==10: code=kind+%1
+	if op==11: code=5+kind
+	t[free+3]=code
+	t[free+4]=0
+	if op==11 or (op==10 and bounded): t[free+4]=1
+	t[free+5]=times
+	t[free+6]=0
+	t[free+7]=slot
+	t[free+8]=pos
+	t[free+9]=method.len
+	t[free+10]=0
+	if restricted: t[free+10]=1
+	t[free+11]=line
+	t[free+12]=0
+	let last=t[3]
+	if last==0: t[2]=free
+	else: t[last]=free
+	t[3]=free
+	t[link]=free
+	t[0]=free+SES_WIDTH
+	t[SES_FETCH]=t[SES_FETCH]+%1
+	return as_i64(free)
+
+fn ses_candidate(t: Slice[u32], pool: Slice[u8], node: u32, method: Slice[u8]) -> u32:
+	facets fuel
+	var chosen: u32=0
+	var p=t[node+3]
+	while p!=0:
+		if t[p+4]==0 or t[p+5]!=0:
+			if t[p+10]==0: chosen=p
+			else:
+				if ses_method(t:, pool:, p:, method:): return p
+		p=t[p+1]
+	return chosen
+
+// Fetch searches after each byte, excluding the empty root. Calls
+// compare the whole source, including the empty source.
+@export_abi
+pub fn ses_fault_lookup(edit t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: bool, method: Slice[u8]) -> u32:
+	facets fuel
+	if t.len<SES_FIRST: return 0
+	t[SES_CALL]=t[SES_CALL]+%1
+	if base_validate(name)!=as_u64(name.len) or base_validate(method)!=as_u64(method.len): return 0
+	var node=SES_FETCH
+	if not fetch: node=SES_CALL
+	var best: u32=0
+	for i in 0..<name.len:
+		node=ses_edge(t:, node:, byte: name[i])
+		if node==0: return best
+		if fetch:
+			let found=ses_candidate(t:, pool:, node:, method:)
+			if found!=0: best=found
+	if not fetch: return ses_candidate(t:, pool:, node:, method:)
+	return best
+
+@export_abi
+pub fn ses_fault_select(edit t: Slice[u32], pool: Slice[u8], name: Slice[u8], fetch: bool, method: Slice[u8], edit chosen: Slice[u32]) -> i64:
+	if t.len<SES_FIRST: return 0
+	if t[4]!=0 or chosen.len<2: return -1
+	let p=ses_fault_lookup(edit t:, pool:, name:, fetch:, method:)
+	if p==0: return 0
+	t[4]=p
+	chosen[0]=t[p+3]
+	chosen[1]=t[p+7]
+	return as_i64(p)
+
+// Only admission spends a counted rule. Refusal permits immediate retry.
+@export_abi
+pub fn ses_fault_finish(edit t: Slice[u32], p: u32, admitted: bool) -> i64:
+	if t.len<SES_FIRST or p==0 or t[4]!=p: return -1
+	t[4]=0
+	if not admitted: return 0
+	if t[p+4]!=0: t[p+5]=t[p+5]-1
+	t[p+6]=1
+	t[6]+=1
+	return as_i64(t[6])
+
+// Drain after arm. A nonzero low word returns a payload to its owner.
+// Publish its diagnostic before release when the high word is set.
+@export_abi
+pub fn ses_fault_drain(edit t: Slice[u32]) -> u64:
+	if t.len<SES_FIRST or t[5]==0: return 0
+	let p=t[5]
+	t[5]=t[p+12]
+	if t[5]==0: t[7]=0
+	if ses_unmet(t:, p:): return 4294967296+as_u64(p)
+	return as_u64(p)
+
+@export_abi
+pub fn ses_fault_next(t: Slice[u32], prior: u32) -> u32:
+	facets fuel
+	if t.len<SES_FIRST: return 0
+	var p=t[2]
+	if prior!=0: p=t[prior]
+	while p!=0:
+		if t[p+2]!=0 and ses_unmet(t:, p:): return p
+		p=t[p]
+	return 0
+
+@export_abi
+pub fn ses_fault_error(t: Slice[u32], p: u32, word: Slice[u8], refusal: bool, why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if refusal:
+		let at=ses_append(edit dst:, pos: 0, data: word)
+		let then=ses_append(edit dst:, pos: at, data: b": ")
+		return ses_append(edit dst:, pos: then, data: why)
+	let n=ses_append(edit dst:, pos: 0, data: b"line ")
+	if n<0: return -1
+	let wrote=base_digits(bits: as_u64(t[p+11]), is_signed: false, edit dst: dst.tail_mut(as_u32(n)))
+	if wrote<0: return -1
+	let lead=ses_append(edit dst:, pos: n+wrote, data: b": `")
+	let end=ses_append(edit dst:, pos: lead, data: word)
+	return ses_append(edit dst:, pos: end, data: b"` matched no release")
+
+@export_abi
+pub fn ses_fault_word(op: u32, name: Slice[u8], kind: u32, bounded: bool, times: u32, edit dst: Slice[u8]) -> u32:
+	if base_validate(name)!=as_u64(name.len): return SES_NONE
+	if op==9:
+		let at=ses_append(edit dst:, pos: 0, data: b"answer fetch ")
+		if at<0: return SES_NONE
+		let n=ses_debug_word(text: name, edit dst: dst.tail_mut(as_u32(at)))
+		if n==SES_NONE: return SES_NONE
+		return as_u32(at)+n
+	return cs_failure_line(step: op, text: name, kind:, counted: bounded, times:, edit dst:)
+
+// The caller keeps opaque Work and Reply projections keyed by this slot.
+@export_abi
+pub fn ses_fault_slot(t: Slice[u32], p: u32) -> u32:
+	return t[p+7]
+
+// Sort the pending diagnostics by their rendered UTF-8 bytes.
+@export_abi
+pub fn ses_fault_order(data: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> bool:
+	facets fuel
+	if ends.len==0 or ids.len!=ends.len-1: return false
+	for i in 0..<ids.len:
+		let start=ends[i]
+		let end=ends[i+1]
+		if end<start or end>data.len: return false
+		let right=data.tail(start).take(end-start)
+		var j=i
+		while j>0:
+			let before=ids[j-1]
+			let at=ends[before]
+			let size=ends[before+1]-at
+			if base_compare(a: data.tail(at).take(size), b: right)<=0: break
+			ids[j]=before
+			j-=1
+		ids[j]=i
+	return true

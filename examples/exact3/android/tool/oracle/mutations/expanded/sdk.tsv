@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+sdk.lsrk	16	1	base_validate(s)!=as_u64(s.len)	false	refused	9	if base_validate(s)!=as_u64(s.len): return false
+sdk.lsrk	30	1	major>0xffffffff	false	refused	9	if major>0xffffffff: return false
+sdk.lsrk	39	1	>=	>	refused	9	return name.len>=12 and name.eq_at(0,b"libstd-") and name.eq_at(name.len-5,b".rlib")
