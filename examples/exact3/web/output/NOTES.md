@@ -5,7 +5,7 @@
 No record additions. The default lexical order works. Include sanitize to
 provide web_escape_inline_style. The five-group join of chunks, sanitize,
 images, records and output passes laser check. Use one copy each of the
-base 006 digest, JSON, number and text functions. The Contract agent and
+base 007 digest, JSON, number and text functions. The Contract agent and
 delivery dependencies have separate native libraries, staged from
 oracle/adapter/vendor so their private imports cannot enter the web join.
 

@@ -37,7 +37,7 @@ pub fn web_output_result(names: Slice[u8], ends: Slice[u32], raw, sizes: Slice[u
 		start=ends[i]
 		let artifact=WebArtifact(path: i, blob: i, bytes: raw[i], digest: i)
 		let row=WebMeasurement(revision: artifact.digest, raw_bytes: artifact.bytes, brotli_bytes: sizes[i], measured: as_u8(policy==0))
-		if not rows.push(row): return -4
+		if not rows.push(row): return -1
 	if start!=names.len: return -3
 	var n=web_output_put(edit dst:, pos: 0, s: b"{")
 	if testing:

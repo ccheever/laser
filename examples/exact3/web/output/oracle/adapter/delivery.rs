@@ -8,7 +8,8 @@
             .map_or((&[][..],&[][..]),|(k,v)|(k.as_bytes(),v.as_slice()));
         let mut key=vec![0;name.len().max(13)];
         let mut length=[0];
-        let value=crate::output::bytes(|dst|web_output_k::web_output_delivery_entry(
+        let capacity=match tag {0=>canonical.len(),1=>65536,_=>data.len().saturating_add(128)};
+        let value=crate::output::with_space(capacity,|dst|web_output_k::web_output_delivery_entry(
             tag,name,data,&canonical,&mut length,&mut key,dst));
         key.truncate(length[0] as usize);
         (String::from_utf8(key).unwrap(),value)

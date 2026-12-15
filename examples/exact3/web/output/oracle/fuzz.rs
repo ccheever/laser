@@ -14,6 +14,7 @@ fn main(){
         "const [send]=o","typeof /send/","reconcile","land","$","_","?","//","/","/*","*/"];
     let mut seed=0x5eed_u64;
     let mut dst=[0;512];
+    let mut attachments=0;
     for i in 0..1_000_000 {
         let mut s=String::new();
         for _ in 0..next(&mut seed,9) {s.push_str(parts[next(&mut seed,parts.len())]);}
@@ -51,6 +52,7 @@ fn main(){
         let n=k::web_delivery_attach_prepared(path.as_bytes(),&doc,&mut dst).unwrap();
         assert_eq!(n,files[&path].len() as i64,"{i} {path} {doc:?}");
         assert_eq!(&dst[..n as usize],files[&path],"{i} {path} {doc:?}");
+        attachments+=1;
     }
     let mut key=[0;13];
     let mut bytes=vec![0;DELIVERY_JS.len()];
@@ -59,6 +61,7 @@ fn main(){
     assert_eq!(bytes,DELIVERY_JS.as_bytes());
     assert_eq!(&key[..11],b"delivery.js");
     let names=["","a","aa","aac","aa/b","z","é","Σ","\0","λ","a/","ß","SS"];
+    let mut inventories=0;
     for _ in 0..100_000 {
         let count=next(&mut seed,25);
         let files=next(&mut seed,count+1);
@@ -80,6 +83,7 @@ fn main(){
             assert_eq!(&rows[2*i..2*i+2],pair);
             assert_eq!(flags[i],(pair[0]!=0) as u8+2*(pair[1]!=0) as u8);
         }
+        inventories+=1;
     }
     // A host supplies counts in dispatch order. The original publisher
     // indexes them by revision, including non-adjacent duplicates.
@@ -116,5 +120,5 @@ fn main(){
         for i in 0..n {assert_eq!(answer[i],map.get(&keys[i]).map_or(0,|&j|j as u64+11),"{case} {keys:?}");}
         trials+=1;
     }
-    println!("1000000 1000000 {} 100000 {trials} 1000000",bytes.len());
+    println!("{attachments} {attachments} {} {inventories} {trials} {attachments}",bytes.len());
 }

@@ -7,7 +7,7 @@
   encoder alone spans over 25,000 lines. No substitute codec or estimate
   preserves the ratchets. K plans distinct jobs, order, worker cap and
   options. The mixed adapter executes workers and uses brotlic for actual
-  compression and its errors. The host still aggregates the results.
+  compression. K accepts completions and aggregates the results.
 - `web/src/output.rs` needs a single owner of the image cache, recorded
   receipt, ordered file table and outcome. The joined images and records
   modules provide group functions. They do not hand this adapter the
@@ -19,10 +19,10 @@
   materializes a Rust plan and maps diagnostics. Contract agent projection
   and canonical serialization run in K. The opt-in fixture passes.
 - `web/src/delivery.rs` depends on the delivery startup adapter. It still
-  uses typed serde decoding, URL validation and Rust error translation.
+  uses typed serde decoding, URL validation and typed Rust errors.
   No available K dependency owns the exact field diagnostics. K owns
-  canonical encoding, file selection and framing. Rust reads the file,
-  appends to the enclosing digest and retains the map.
+  canonical encoding, file merging, framing and the outer error text.
+  Rust reads files, updates the enclosing digest and converts map rows.
 - `web/src/output_tests.rs` has an early bake diagnostic in another group.
   It completes before any output call. `web/tests/delivery.rs` requires a
   local IP server and has two hourly browser cases ignored by Rust.
@@ -133,15 +133,6 @@ operation 1, serde_json::from_slice, followed by 2, validate_origin_url.
 The adapter also calls std::fs::read and appends K's frame to the caller's
 Sha256. A public record can carry indexes. It does not parse a schema.
 
-### Additional friction
-
-The delivery merge first rebound a byte slice between two literals.
-LSR1013 requires a non-rebindable let. Both delivery names share a prefix,
-so the implementation takes 11 or 13 bytes from one literal. A conditional
-expression for a borrowed constant slice would express the same choice.
-The result replay initially used a literal as a method receiver. LSR0107
-rejected that call target. The generator emits each exact literal now.
-
 ### web/src/agent_manifest.rs, 78 lines
 
 The missing capability is a callable K build_for with the publication
@@ -155,3 +146,12 @@ sidecar key and accepted bytes. A public function parameter probe gives
 See repro/build-for.lsrk. Static selection works for known private K
 targets. It cannot import the live Rust build. The lead's publication and
 census groups own this integration.
+
+### Additional friction
+
+The delivery merge first rebound a byte slice between two literals.
+LSR1013 requires a non-rebindable let. Both delivery names share a prefix,
+so the implementation takes 11 or 13 bytes from one literal. A conditional
+expression for a borrowed constant slice would express the same choice.
+The result replay initially used a literal as a method receiver. LSR0107
+rejected that call target. The generator emits each exact literal now.

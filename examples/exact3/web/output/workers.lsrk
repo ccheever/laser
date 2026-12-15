@@ -31,7 +31,7 @@ pub fn web_output_collect(revisions: Slice[u8], ends, jobs: Slice[u32], counts: 
 	if sizes.len<ends.len: return -1
 	var index: Arena[u32]=arena_new(0)
 	for i in 0..<ends.len:
-		if not index.push(0): return -4
+		if not index.push(0): return -1
 	for j in 0..<jobs.len:
 		let slot=jobs[j]
 		if slot>=index.len or index.at(slot)!=0: return -3

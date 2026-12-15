@@ -233,7 +233,7 @@ substitutions were caught on the new archive.
 3.81 median K/Rust time ratio across nine pairs. The second and eighth
 order statistics were 2.86 and 4.43. Median peak RSS was 3,293,184 bytes
 for K and 2,998,272 bytes for Rust. The control median ratio was 1.03.
-See baseline.json. This workload omits inventory construction. No
+See oracle/update6-before/baseline.json. This workload omits inventory construction. No
 speedup can be attributed to the index change.
 
 ## First whole-workspace check
@@ -280,7 +280,7 @@ against the browser script and complete Unicode tables.
 
 ## Indexed publication timing
 
-[observed] The current publication-baseline.json repeats the same case
+[observed] The earlier oracle/update6-before/publication-baseline.json repeats the same case
 with the saved unmodified Rust binary and the mixed library executable
 from the integration suite. All 29 timed and warmup invocations passed.
 Median elapsed times were 313.30 ms for Rust, 356.95 ms for mixed and
@@ -354,3 +354,51 @@ order, distinct bytes and expanded sizes with a Rust BTreeMap model.
 They include zero lengths, repeated revisions, raw mode and reordered
 jobs. Synthetic counts isolate result routing. The original Rust tests
 exercise the actual codec. No codec parity follows from the model.
+
+## Changes after the repeated check
+
+[observed] The publication now builds WebMeasurement rows over the
+ordered names, checks cardinality, emits result JSON and the terminal
+summary, and formats output IO failures. K chooses the asset digest
+on shared paths. The Rust adapter converts the JSON back to the
+Value required by Outcome. It creates the value before rename. The
+test build independently checks in-memory revisions with the original
+K SHA entry. The original method of selecting a cache object, the file
+buffers, the receipt and the filesystem lifetimes still involve Rust.
+
+[observed] The compression driver lends a single cursor and per-worker
+job slots while holding the host mutex. A completion must name its
+worker's pending job. K retires the job and either assigns another job
+or records the first refusal. A K arena indexes completion sizes by
+first revision. The publisher consumes a flat list of sizes in input
+order. The original map is materialized only for the original map test.
+The driver has no revision sort or size cache. Its foreign operations
+are scoped thread creation, locking and Brotli streaming.
+
+[observed] K merges the two reserved delivery keys into sorted input
+rows, replacing collisions and assigning one source per result.
+The host lends each source buffer separately so the contents of a site
+do not have to fit in one u32-sized store. Key lengths are explicit.
+For the sidecar, K returns either accepted path and bytes or diagnostic
+and repair. Contract projection failures take precedence over collisions.
+These decisions leave the plan and live census with their upstream owners.
+
+[observed] One joined check read the previous windows/order partway
+through the local merge. Its decimal path was already gone. The failure
+is in oracle/during-merge.txt. After the merge the correct order file
+was present. The nine imported base files matched the new 007 snapshot
+byte for byte. I restarted the full check with that snapshot.
+
+[observed] The optimized attachment benchmark now compiles the actual
+map adapter, including allocation and conversion. Starting every buffer
+at 256 bytes produced a paired median K/Rust ratio of 12.81, with the
+second and eighth observations at 9.67 and 16.91. The repeated growth
+included the 59,218-byte browser module. Reserving 65,536 bytes for the
+module, the input size for the config and 128 bytes of extra space for
+a document reduced this to 4.56 with observations at 4.07 and 5.12.
+The Rust control ratio was 0.99. Median peak RSS was 3,342,336 bytes
+for K and 3,129,344 for Rust. Each run retains the checked growth path.
+See oracle/update6-before/first-merge-baseline.json and baseline.json.
+The two runs were successive on a shared machine. The earlier 3.81
+comparison used a different adapter. The current regression precludes
+adoption even if the full suites pass in a future environment.
