@@ -6,12 +6,18 @@
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-pkg-notifications --example vectors"
   ],
-  "source_sha256": "624ace32439a376889b1e0c415f9debfacd4b245b2ac61ae5f341e65ef50cdf2",
+  "source_sha256": "41f9c30c839c6260f716475c3a62ea599ad3322d28612a2a908701a3ccd1e92d",
   "rung2": {
-    "vectors": 101,
-    "sha256": "bc82dfea110ee01d234399d28e5dab611529664779a043d10011b32a535834c8",
+    "vectors": 176,
+    "sha256": "d9a40cf78e11c62f87466f86d611d6cf3009ed37ab8dedf4570dc12fe9b72c95",
     "commands": [
       "$LASER test $SCRATCH/notifications/replay.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
       "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
       "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
       "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
@@ -43,14 +49,20 @@
       "if scheduled.len>2|if scheduled.len>1",
       "count>=128|count>128",
       "cmp>=0|cmp<0",
-      "b\"exact.\"|b\"other.\""
+      "b\"exact.\"|b\"other.\"",
+      "if queued: return 4|if queued: return 2",
+      "if queued: return 5|if queued: return 0",
+      "if real: return 5|if real: return 3",
+      "if a: return 112|if a: return 96",
+      "if op==6: return nt_text|if op==5: return nt_text",
+      "op==10 and at!=0|op==10 and at==0"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 101
+    "passed": 176
   },
   "rung1": {
     "commands": [
@@ -61,14 +73,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 557,
-      "residual": 372
+      "approved": 585,
+      "residual": 377
     },
     "wasm32": {
-      "approved": 557,
-      "residual": 372
+      "approved": 585,
+      "residual": 377
     },
-    "wasm_tests": 101
+    "wasm_tests": 176
   },
   "rung3": {
     "commands": [
@@ -85,17 +97,17 @@
       "store.rs": "387e8606cd2e225f0e0b1aa1cf9e02f0c9bc7f58b352c96f37ffeaf96bb9b399"
     },
     "crate": [
-      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
-      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
-      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
-      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
-      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
       "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
-      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
-      "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
+      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
       "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
     ],
     "crate_passed": 12,
@@ -104,8 +116,8 @@
       "tests::swift_adapter_typechecks_against_generated_stub"
     ],
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",

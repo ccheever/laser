@@ -110,22 +110,23 @@ binding. The private Rust implementation outside those bodies stays in
 the upstream suite. The dependent crates are exact-color and
 exact-game-math. The latter also runs its normally ignored exhaustive
 binary32 square-root test in release mode. Its comparison allows any
-pair of NaNs. The word comparisons in the other checks require exact bits.
+pair of NaNs. The default check also compares all 2^32 inputs to libm::sqrtf on
+optimized native K with exact bits, including NaN payloads.
 
 The benchmark reports nine rotating Rust/K/Rust samples on 262,144
-hypot calls. The full command runs both preceding commands, the 8192
-case Pilot shards and the 200 million case streams. It regenerates
+hypot calls. The full command runs both preceding commands, 65,536 random
+cases per function on Pilot and 200 million on the other targets. It regenerates
 [volume.json](volume.json) and takes substantially longer. For individual
 ranges or functions use the following forms.
 
 ```sh
 ./check.sh volume 200000000 hypot hypotf
 ./check.sh pilot 8192 0 hypot hypotf
-./check.sh pilot 199991808 8192
+./check.sh pilot 199934464 65536
 ```
 
-The last command continues the full set from index 8192. It is a
-multi-day run. Only the first 8192 random cases per function were
+The last command continues the full set from index 65,536. It is a
+multi-day run. Only the first 65,536 random cases per function were
 measured on Pilot in addition to the default suite. Each shard uses
 128 inputs per test to stay within Pilot's fuel limit. The two native
 builds and Wasm check the same longer stream against Rust. The driver
@@ -158,8 +159,8 @@ inputs and platform dispatch. No Linux measurements were made here.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and boundary generation | 425 |
-| Python runner, replay and volume validation | 395 |
+| Rust oracle and boundary generation | 434 |
+| Python runner, replay and volume validation | 403 |
 | Python adapter and test overlay | 176 |
 | JavaScript Wasm drivers | 37 |
 | Shell entry | 17 |

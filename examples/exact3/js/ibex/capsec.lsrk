@@ -33,3 +33,30 @@ pub fn ibx_turn_reset(edit usage: Slice[u64]) -> bool:
 pub fn ibx_release(epoch, current: u64, held: bool, active: u32) -> u32:
 	if not held or epoch!=current or active==0: return active
 	return active-1
+
+// Under the session lock. Return the next operation for both ledgers.
+// 1 resets cumulative spending, 2 clears and restores grants, 3 clears
+// and requests VM revocation and transport teardown after unlocking.
+@export_abi
+pub fn ibx_epoch(edit words: Slice[u64], event: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if words.len!=3 or event<1 or event>3: return 0
+	if event==1:
+		words[1]=ibx_add(a: words[1], b: 1)
+		return 1
+	words[0]=ibx_add(a: words[0], b: 1)
+	if event==2:
+		words[1]=1
+		words[2]=0
+		return 2
+	words[2]=1
+	return 3
+
+@export_abi
+pub fn ibx_live(current, expected: u64, check, revoked: bool) -> bool:
+	return not revoked and (not check or current==expected)
+
+@export_abi
+pub fn ibx_commit(app, package: bool) -> bool:
+	return app and package

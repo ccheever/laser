@@ -15,11 +15,6 @@ pub(super) fn encode_advance_with_observe<G:Game,A:PlaytestAdapter<G>>(s:&mut Pl
     wire.render(1)
 }
 
-pub(super) fn encode_owner(owner:&Owner)->String{
-    let mut wire=Wire::default();
-    wire.owner(owner);
-    wire.render(2)
-}
 
 pub(super) fn encode_json_scalar(v:Json)->String{
     let mut wire=Wire::default();

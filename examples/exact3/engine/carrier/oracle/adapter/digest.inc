@@ -15,6 +15,8 @@ impl CacheKey {
     }
     fn finish(mut self) -> String {
         self.update(2, &[]);
-        self.2.iter().map(|b| format!("{b:02x}")).collect()
+        let mut hex = [0; 64];
+        assert_eq!(ffi::base_hex(&self.2, &mut hex).unwrap(), 64);
+        String::from_utf8(hex.to_vec()).unwrap()
     }
 }

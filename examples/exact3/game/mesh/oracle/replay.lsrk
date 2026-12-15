@@ -223,10 +223,13 @@ fn gmsh_edges() -> bool:
 fn replay_gmsh_shader(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,2048]=fixed_new()
-	let n=gmsh_shader(edit dst: dst.as_mut_slice())
+	let buf=dst.as_mut_slice()
+	if gmsh_shader(edit dst: buf.take_mut(0))!=data.len: return false
+	if gmsh_shader(edit dst: buf.take_mut(data.len-1))!=data.len or buf[0]!=0: return false
+	let n=gmsh_shader(edit dst: buf.take_mut(data.len))
 	if n!=data.len: return false
 	for i in 0..<n:
-		if dst[i]!=data[i]: return false
+		if buf[i]!=data[i]: return false
 	var s: FixedArray[u32,7]=fixed_new()
 	var cmd: FixedArray[u32,12]=fixed_new()
 	let linear=gmsh_linear(edit s: s.as_mut_slice())

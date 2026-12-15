@@ -1,0 +1,88 @@
+// 40 target tuple, 41 journal (seq, target, revision, name, payload,
+// replay, pending, latest), 42 retired, 43 discarded, 44 current output.
+// A rejected commit never advances the sequence. A retired target does.
+fn door_discard(edit r: Arena[DoorRow], v: DoorRow, reason: u64) -> u64:
+	facets no_gc
+	var d=v
+	d.t=43
+	d.c=reason
+	let saved=door_put(edit r:,v: d)
+	d.t=44
+	return as_u64(door_put(edit r:,v: d))
+
+fn door_view(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==40:
+		for i in 1..<r.len:
+			let v=r.at(i)
+			if v.t==40 and v.a==x[0] and v.b==x[1] and v.c==x[2] and v.d==x[3]: return as_u64(i)
+		return as_u64(door_put(edit r:,v: door_input(t: 40,x:)))
+	let reset=door_clear(edit r:,t: 44)
+	let target=x[0]
+	let retired=door_first(r:,t: 42,a: target)!=0
+	if op==41:
+		if x[5]==0: return 0
+		var clock=door_nth(r:,t: 45,n: 0)
+		if clock==0: clock=door_put(edit r:,v: door_row(t: 45,a: 0,b: 0))
+		let prev=r.at(clock)
+		let seq=prev.a+1
+		r[clock].a=seq
+		let item=DoorRow(t: 41,a: seq,b: target,c: x[1],d: x[2],e: x[3],f: x[4],g: 1,h: 1)
+		if retired:
+			let dropped=door_discard(edit r:,v: item,reason: 1)
+			return 0
+		if item.f==2:
+			for i in 1..<r.len:
+				let old=r.at(i)
+				if old.t==41 and old.b==target and old.d==item.d and old.f==2:
+					r[i].g=0
+					r[i].h=0
+		let journal=door_put(edit r:,v: item)
+		return seq
+	if op==42 and retired: return 0
+	if op==43 and not retired:
+		let saved=door_put(edit r:,v: door_row(t: 42,a: target,b: 0))
+	var n: u64=0
+	let limit=r.len
+	for i in 1..<limit:
+		var v=r.at(i)
+		if v.t!=41: continue
+		if op==46:
+			n+=v.g
+			continue
+		if op!=44 and v.b!=target: continue
+		if op==45:
+			if v.f==0 or v.h==0: continue
+		else:
+			if v.g==0: continue
+			if op==42 and v.c>x[1]: continue
+			r[i].g=0
+		if op==43 or op==44:
+			let reason=as_u64(op-41)
+			let d=door_discard(edit r:,v:,reason:)
+		else:
+			v.t=44
+			let pushed=door_put(edit r:,v:)
+		n+=1
+	return n
+
+// 47 snapshot (package, name, frozen payload, staged payload).
+fn door_snapshot(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==48:
+		for i in 1..<r.len:
+			let v=r.at(i)
+			if v.t==47 and v.d!=0:
+				let staged=v.d
+				r[i].c=staged
+				r[i].d=0
+		return 0
+	var p=door_find(r:,t: 47,a: x[0],b: x[1])
+	if op==49:
+		if p==0: return 0
+		let found=r.at(p)
+		return found.c
+	if p==0: p=door_put(edit r:,v: door_row(t: 47,a: x[0],b: x[1]))
+	let payload=x[2]
+	r[p].d=payload
+	return 0

@@ -119,3 +119,100 @@ fn gd_fit_bits(clamp, pref, low, high, sizing: u32, edges, gutter, offer, a, b, 
 		value=gd_resolve_fit_inline_width(preferred: gd_probe_length(pref), minimum:, maximum:, pref_reply: gd_probe_reply(pref_raw), min_reply:, max_reply:, sizing:, edges:, gutter:, offer:, sizes: LaMinMaxSizes(min_content: a, max_content: b))
 	if not value.ok: return (as_u64(1)<<32)|as_u64(value.diagnostic)
 	return as_u64(as_u32(value.value.raw))
+
+@export_abi
+fn gd_container_bits(part, mode, direction, pref, block_size, low, high, ratio_kind, flags: u32) -> u64:
+	facets fuel
+	let writing=LaWriting(mode:, direction:)
+	var space=gd_default_space(writing:, env: 71)
+	space.percent_basis=LaBasis(first: LaOptionalUnit(present: true, raw: 927), second: LaOptionalUnit(present: true, raw: 335))
+	space.available=LaOffer(first: LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: 781), second: LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0))
+	space.fixed_inline=LaFixed(present: (flags&1)!=0, raw: 725, definite: (flags&2)!=0)
+	space.fixed_block=LaFixed(present: (flags&4)!=0, raw: 411, definite: true)
+	if (flags&8)!=0:
+		let input=LaIntrinsicInput(writing:, epoch: 0, env: 71, percent_basis: space.percent_basis, definite_block: LaOptionalUnit(present: (flags&4)!=0, raw: 411), ignore_preferred_inline_size: false, ignore_inline_bounds: true)
+		let _=gd_box_intrinsic_space(edit space:, input:)
+	var geom=gd_box_slots(writing: 1, padding: 2, border: 3, ratio: 4, available_inline: 5, available_block: 6)
+	geom.env=37
+	var offer=space.available
+	let size=LaLengthPair(first: gd_probe_length(pref), second: gd_probe_length(block_size))
+	let minimum=LaLengthPair(first: gd_probe_length(low), second: gd_probe_length(0))
+	let maximum=LaLengthPair(first: gd_probe_length(high), second: gd_probe_length(7))
+	var ratio=LaAspectRatio(width: 0x40400000, height: 0x40000000)
+	if ratio_kind==2: ratio.width=0
+	if ratio_kind==3: ratio.width=0x7fc00001
+	if ratio_kind==4: ratio.width=0x7f800000
+	let zero=gd_sides(top: 0, right: 0, bottom: 0, left: 0)
+	let padding=gd_sides(top: 64, right: 0, bottom: 128, left: 0)
+	let border=gd_sides(top: 11, right: 13, bottom: 17, left: 19)
+	let missing=gd_none()
+	let result=gd_box_geometry_new(edit geom:, edit available: offer, space:, display: LA_DISPLAY_GRID, sizing: (flags>>4)&1, justify: LA_JUSTIFY_CONTENT_CENTER, align: LA_ALIGN_CONTENT_LAST_BASELINE, size:, minimum:, maximum:, style_writing: writing, overflow: LaIndexPair(first: 0, second: 2), padding:, border:, gutter: zero, margins: zero, margin_status: missing, has_ratio: ratio_kind!=0, ratio:, content_box: false, pref_i: missing, min_i: missing, max_i: missing, pref_b: missing, min_b: missing, max_b: missing)
+	if not result.ok:
+		if geom.env!=37 or geom.has_basis!=0: return 99
+		return (as_u64(1)<<40)|as_u64(result.diagnostic)
+	if part==0: return gd_pack_units(a: geom.start_inline, b: geom.start_block)
+	if part==1: return gd_pack_units(a: geom.edges_inline, b: geom.edges_block)
+	if part==2: return gd_pack_units(a: geom.basis_inline, b: geom.basis_block)
+	if part==3: return gd_pack_units(a: geom.min_inline, b: geom.max_inline)
+	if part==4: return gd_pack_units(a: geom.min_block, b: geom.max_block)
+	let a=as_u32(geom.has_basis)|(as_u32(geom.definite_block)<<2)|(as_u32(geom.ratio_minimum)<<3)
+	let b=(offer.first.tag<<5)|(geom.align_inline<<7)|(geom.align_block<<10)
+	return as_u64(a|b)|(geom.env<<16)
+
+@export_abi
+fn gd_child_bits(part, pm, pd, cm, ai, ab, flags, ma, low, high, block_size: u32) -> u64:
+	facets fuel
+	let parent=LaWriting(mode: pm, direction: pd)
+	let child=LaWriting(mode: cm, direction: 0)
+	let inline_area=GdArea(start: -109, size: 719)
+	let block_area=GdArea(start: 57, size: 313)
+	let absent=gd_none()
+	let edges=LaUnitPair(first: 30, second: 30)
+	let gutters=LaUnitPair(first: 0, second: 0)
+	let size=LaLengthPair(first: gd_probe_length(0), second: gd_probe_length(block_size))
+	let minimum=LaLengthPair(first: gd_probe_length(0), second: gd_probe_length(low))
+	let maximum=LaLengthPair(first: gd_probe_length(0), second: gd_probe_length(high))
+	let ratio=LaAspectRatio(width: 0x40400000, height: 0x40000000)
+	let sizing=(flags>>4)&1
+	var left=gd_some(7)
+	var bottom=gd_some(3)
+	if (ma&1)!=0: left=gd_none()
+	if (ma&2)!=0: bottom=gd_none()
+	var item=gd_item_slot(170)
+	var space=gd_default_space(writing: parent, env: 41)
+	let status=gd_item_geometry_new(edit item:, edit space:, parent:, child:, env: 81, inline_area:, block_area:, align_i: GdAlignment(align_self: ai, safe: 1), align_b: GdAlignment(align_self: ab, safe: 0), measured: (flags&1)!=0, measure: (flags&2)!=0, replaced: (flags&4)!=0, size:, minimum:, maximum:, sizing:, has_ratio: (flags&8)!=0, ratio:, content_box: false, margin_t: gd_some(11), margin_r: gd_some(-5), margin_b: bottom, margin_l: left, edge_status: absent, edges:, gutters:, block_calc: absent, min_i: absent, max_i: absent, min_b: absent, max_b: absent)
+	if not status.ok:
+		if space.env!=41 or item.space!=170: return 99
+		return (as_u64(1)<<40)|as_u64(status.diagnostic)
+	if part==0: return gd_pack_units(a: space.fixed_inline.raw, b: space.fixed_block.raw)
+	if part==1: return gd_pack_units(a: space.available.first.raw, b: space.available.second.raw)
+	if part==2: return gd_pack_units(a: space.percent_basis.first.raw, b: space.percent_basis.second.raw)
+	if part==3: return gd_pack_units(a: item.margin_inline_start, b: item.margin_inline_end)
+	if part==4: return gd_pack_units(a: item.margin_block_start, b: item.margin_block_end)
+	if part==5:
+		let r=gd_item_geometry_ratio_block_size(item:, space:, size: size.second, minimum: minimum.second, maximum: maximum.second, sizing:, edges: 30, clamp_edges: 30, gutter: 0, edge_status: absent, size_calc: absent, min_calc: absent, max_calc: absent)
+		if not r.ok: return (as_u64(1)<<40)|as_u64(r.diagnostic)
+		if not r.value.present: return 0
+		return (as_u64(1)<<32)|as_u64(as_u32(r.value.raw))
+	var bits=as_u32(item.has_margin)|(as_u32(item.fit_inline)<<4)|(as_u32(item.safe)<<5)
+	if space.fixed_inline.present: bits=bits|128
+	if space.fixed_block.present: bits=bits|256
+	if space.percent_basis.first.present: bits=bits|512
+	if space.percent_basis.second.present: bits=bits|1024
+	if space.new_formatting_context: bits=bits|2048
+	if item.origin_inline!=-109 or item.origin_block!=57 or item.space!=170: return 99
+	return as_u64(bits|(space.available.first.tag<<12)|(space.available.second.tag<<14))|(space.env<<16)
+
+@export_abi
+fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u32, 2508]=fixed_new()
+	var rows: FixedArray[u32, 128]=fixed_new()
+	if data.len%4!=0 or words>data.len/4 or words>2508: return 0xffffffff
+	let n=data.len/4-words
+	if n>128: return 0xffffffff
+	for i in 0..<words: nodes[i]=data.read_u32_le(i*4)
+	for j in 0..<n: rows[j]=data.read_u32_le((words+j)*4)
+	let result=gd_natural_walk(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0, depth:, budget:, check_hint: false)
+	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
+	return result

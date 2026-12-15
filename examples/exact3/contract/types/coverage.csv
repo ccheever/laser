@@ -32,7 +32,7 @@ contract/types/src/injects.rs,665,src,untouched,0,,patterns group
 contract/types/src/lib.rs,1497,src,untouched,0,,driver group
 contract/types/src/list_maximum.rs,199,src,untouched,0,,algebra group
 contract/types/src/lists.rs,654,src,untouched,0,,algebra group
-contract/types/src/literals.rs,129,src,untouched,0,,lead group
+contract/types/src/literals.rs,129,src,complete,3,lead/literals.lsrk,Style and digit checks plus scalar edit distance and currency diagnostics.
 contract/types/src/match_arms.rs,858,src,untouched,0,,patterns group
 contract/types/src/media.rs,112,src,untouched,0,,events group
 contract/types/src/mutations.rs,40,src,untouched,0,,events group
