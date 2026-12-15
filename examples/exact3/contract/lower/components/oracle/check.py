@@ -26,11 +26,13 @@ def harvest():
     run([sys.executable,'-B',root/'stage.py'],'stage')
     env['CL_VECTORS']=str(work/'answers')
     env['CL_SHARE']=str(work/'share.tsv')
+    env['CL_PROJECT']=str(work/'project.tsv')
+    (work/'project.tsv').unlink(missing_ok=True)
     (work/'share.tsv').unlink(missing_ok=True)
     (work/'answers').unlink(missing_ok=True)
     out=run(cargo+['--lib','components_oracle'],'harvest',work/'reference')
     assert 'components_oracle ... ok' in out
-    return (work/'answers').read_bytes()+(work/'share.tsv').read_bytes()
+    return (work/'answers').read_bytes()+(work/'share.tsv').read_bytes()+(work/'project.tsv').read_bytes()
 
 def lit(s):
     return 'b"'+''.join('\\x%02x'%c for c in s.encode())+'"'
@@ -49,6 +51,24 @@ def tests(raw):
         elif tag in ('counts','prune'):
             a,b,want=map(words,row)
             check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='style':
+            vals=', '.join(k+': '+words(v) for k,v in zip('abcde',row[:5]))
+            check=f'cl_components_test_style({vals}, numeric: {str(row[5]=="1").lower()})'
+        elif tag=='view':
+            t,d,c,p,f=row
+            check=f'cl_components_test_view(text: {lit(t)}, data: {words(d)}, classes: {str(c=="1").lower()}, display: {p}, framed: {f})'
+        elif tag=='instances':
+            a,b,w=map(words,row)
+            check=f'cl_components_test_instances(a: {a}, b: {b}, want: {w})'
+        elif tag=='base':
+            a,b=row
+            check=f'(cl_components_base({lit(a)})=={b})'
+        elif tag=='reads':
+            e,r,o,y=row
+            check=f'cl_components_test_reads(data: {words(e)}, reader: {r},owner: {o},want: {y})'
+        elif tag=='buckets':
+            d,w,m=row
+            check=f'cl_components_test_buckets(data: {words(d)}, want: {words(w)}, maximum: {m})'
         elif tag=='admit':
             a,b,c,n,r,k,m=row
             check=f'cl_components_test_admit(a: {words(a)}, b: {words(b)}, c: {words(c)}, nodes: {n}, reps: {r}, want: {words(k)}, work: {words(m)})'
@@ -58,6 +78,10 @@ def tests(raw):
         checks[tag].append(f'  if not {check}: return false\n')
     text=(root/'replay.lsrk').read_text()
     text+='\n'+(root/'arrays.lsrk').read_text()
+    if 'style' in checks: text+='\n'+(root/'style.lsrk').read_text()
+    if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
+    if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
+    if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
             text+=f'\npub fn test_cl_components_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -75,9 +99,13 @@ def main(mode):
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']
-    if mode not in ('record','replay','integrate'):
+    if mode not in ('record','replay','faults'):
         proof=lean(run([laser,*native],'build'))
     if mode=='build': return
+    if mode=='faults':
+        from mutate import verify
+        print(verify(run,laser,work,source,tests((root/'vectors.tsv').read_bytes())[0]))
+        return
     if mode=='integrate':
         from adapter import integrate
         print(integrate(work,run,stage))
@@ -108,20 +136,19 @@ def main(mode):
     wasm=['build','wasm.lsrk','--release','--lean','--target=wasm32']
     wp=lean(run([laser,*wasm,*[x for f in exports for x in ['--wasm-export','laser_'+f]]],'wasm'))
     run(['node',root/'wasm.js',str(n)],'node')
-    mutations=[('key>=2','key>2')]
-    for i,(old,new) in enumerate(mutations):
-        assert body.count(old)==1
-        (work/'mutant.lsrk').write_text(source.replace(old,new)+'\n'+suite)
-        out=run([laser,'test','mutant.lsrk'],'fault'+str(i),negative=True)
-        assert 'FAIL test_cl_components_' in out,out[-1000:]
+    from mutate import verify
+    mutations=verify(run,laser,work,source,suite)
     assert compiler==digest(Path(shutil.which(laser)).read_bytes())
     if mode=='k': return
     version=run([laser,'--version'],'version').strip()
     assert 'git='+env['K_PIN'] in version
-    ev=dict(compiler_version=version,pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
+    from adapter import integrate
+    integration=integrate(work,run,stage)
+    assert compiler==digest(Path(shutil.which(laser)).read_bytes())
+    ev=dict(rung3=integration,compiler_version=version,pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         compiler_sha256=compiler,host=platform.platform(),rust=run(['rustc','--version'],'rust',tree).strip(),
         joined_sha256=digest(source.encode()),vectors_sha256=digest(raw),
         rung1=dict(commands=['laser '+' '.join(native),'laser '+' '.join(wasm)+' --wasm-export laser_test_cl_components_*'],native=proof,wasm=wp),
-        rung2=dict(commands=[' '.join(cargo)+' --lib components_oracle','laser test suite.lsrk','node oracle/wasm.js '+str(n),'laser test mutant.lsrk'],passed=n,wasm=n,cases=counts,mutations_refused=len(mutations)))
+        rung2=dict(commands=[' '.join(cargo)+' --lib components_oracle','laser test suite.lsrk','node oracle/wasm.js '+str(n),'laser test mutant.lsrk'],passed=n,wasm=n,cases=counts,mutations_refused=len(mutations),refused=mutations))
     (group/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'full')

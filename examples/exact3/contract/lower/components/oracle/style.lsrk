@@ -1,0 +1,45 @@
+fn cl_components_test_style(a,b,c,d,e: Slice[u8], numeric: bool) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,256]=fixed_new()
+  var r: FixedArray[u32,32]=fixed_new()
+  var dst: FixedArray[u32,64]=fixed_new()
+  var types: FixedArray[u32,32]=fixed_new()
+  if not cl_components_unpack(bytes: a,edit dst: t.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: b,edit dst: r.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: e,edit dst: types.as_mut_slice()): return false
+  let tree=t.as_slice().take(a.len/4)
+  if cl_components_results(tree:, edit dst: dst.as_mut_slice().take_mut(c.len/4))!=c.len/4: return false
+  if not cl_components_compare(bytes: c, dst: dst.as_slice()): return false
+  if cl_components_style_reads(tree:, derives: r.as_slice().take(b.len/4),edit names: dst.as_mut_slice().take_mut(d.len/4))!=0: return false
+  if not cl_components_compare(bytes: d, dst: dst.as_slice()): return false
+  return cl_components_numeric(tree: tree.take(tree[1]*3),types: types.as_slice().take(e.len/4))==numeric
+
+pub fn test_cl_components_families() -> bool:
+  facets no_gc, fuel
+  if cl_components_family(explicit: 0,resolved: 0,usage: 0)!=2: return false
+  if cl_components_family(explicit: 1,resolved: 0,usage: 0)!=3: return false
+  if cl_components_family(explicit: 2,resolved: 0,usage: 1)!=1: return false
+  if cl_components_family(explicit: 0,resolved: 3,usage: 1)!=1: return false
+  if cl_components_family(explicit: 0,resolved: 2,usage: 1)!=0: return false
+  if cl_components_family(explicit: 0,resolved: 1,usage: 2)!=1: return false
+  for i in 0..<16:
+    if cl_components_symbol(member: (i&1)!=0, identifier: (i&2)!=0, prop: (i&4)!=0, derived: (i&8)!=0)!=(i==7): return false
+  return true
+
+pub fn test_cl_components_reads() -> bool:
+  facets no_gc, fuel
+  var events: FixedArray[u32,16]=fixed_new()
+  var names: FixedArray[u32,8]=fixed_new()
+  var props: FixedArray[u32,2]=fixed_new()
+  for i in 0..<8:
+    events[i*2]=i
+    events[i*2+1]=i
+  if cl_components_pure(events.as_slice()): return false
+  if not cl_components_pure(events.as_slice().take(10)): return false
+  if cl_components_reads(events: events.as_slice(),props: props.as_slice(),all: false,edit names: names.as_mut_slice())!=0: return false
+  for i in 0..<8:
+    if (names[i]!=0)!=(i<=4): return false
+  props[1]=6
+  if cl_components_reads(events: events.as_slice(),props: props.as_slice(),all: true,edit names: names.as_mut_slice())!=0: return false
+  props[1]=7
+  return cl_components_reads(events: events.as_slice(),props: props.as_slice(),all: true,edit names: names.as_mut_slice())==1

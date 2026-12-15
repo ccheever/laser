@@ -4,6 +4,8 @@ fn components_oracle() {
     use std::io::Write;
     let mut file = std::fs::File::create(std::env::var_os("CL_VECTORS").unwrap()).unwrap();
     graph_cases(&mut file);
+    view_cases(&mut file);
+    style_cases(&mut file);
     for base in ["", "Badge", "Écran", "Badge$pop"] {
         for flags in 0..4 {
             let key = ContextKey { popover_child: flags & 2 != 0, a11y_merged: flags & 1 != 0 };

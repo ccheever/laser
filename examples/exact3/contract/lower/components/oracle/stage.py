@@ -30,6 +30,10 @@ if __name__=='__main__':
         out.write(original[original.index('    let mut source'):original.index('    let checked')])
         out.write('file\n}\n')
         out.write((root/'inputs.rs').read_text())
+        out.write((root/'view.rs').read_text()+(root/'view_cases.rs').read_text())
+        out.write((root/'adapter/style.rs').read_text().split('pub(crate) fn style_results')[0]+(root/'style_cases.rs').read_text())
     sharing=src/'sharing.rs'
     text=sharing.read_text()
     sharing.write_text(text[:text.rindex('}')]+(root/'reads.rs').read_text()+(root/'share_cases.rs').read_text()+'\n}\n')
+    with (src/'components_frames.rs').open('a') as out:
+        out.write((root/'project_cases.rs').read_text())

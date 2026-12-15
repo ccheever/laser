@@ -12,11 +12,19 @@ def install(lower):
     code=replace(p.read_text(),'    pub(crate) fn def_name','\n}',(here/'name.rs').read_text())
     code=replace(code,'    let mut use_counts =','    if keep.is_empty()', (here/'admit.rs').read_text())
     code=replace(code,'            let mut by_ctx:', '        }\n        if allow_frames', (here/'select.rs').read_text())
-    p.write_text(code+'\n'+(here.parent/'inputs.rs').read_text())
+    code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
+    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+(here.parent/'inputs.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
-    p.write_text(code)
+    code=replace(code,'fn checked_instances(', '/// Whether `value` on a', (here/'project.rs').read_text())
+    code=replace(code,'pub(crate) fn framed_candidate(', 'fn stmts_pure_local', (here/'frames.rs').read_text())
+    code=replace(code,'pub(crate) fn has_children_slot(', '/// Filter', (here/'targets.rs').read_text())
+    code=replace(code,'pub(crate) fn split_action_arg(', '/// Collect identifiers', (here/'split.rs').read_text())
+    code=replace(code,'fn stmts_pure_local(', '/// Whether `c` has any', (here/'reads.rs').read_text())
+    code=replace(code,'/// Collect identifiers', '/// Link each selectively','')
+    code=code[:code.index('/// Whether `value` on a')]+(here/'style.rs').read_text()
+    p.write_text(code+'\n'+(here.parent/'view.rs').read_text())
     (lower/'components_frames').mkdir(exist_ok=True)
     shutil.copy(here.parent/'graph.rs',lower/'components_frames/graph.rs')
 
@@ -71,4 +79,29 @@ def integrate(work,run,stage):
         print(pkg,passed,ignored,reached,flush=True)
         assert passed>0 and not failed and reached
         results[pkg]=dict(command=' '.join(cmd),passed=passed,ignored=ignored,reached=reached)
+    cmd=['cargo','test','--offline','--locked','-p','contract-lower','--test','operand_limits','--','--ignored','--test-threads=1']
+    log=run(cmd,'width',overlay)
+    count=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
+    assert count==results['contract-lower']['ignored']
+    results['width']=dict(command=' '.join(cmd),passed=count)
+    results['bypasses_rejected']=bypasses(work,run)
     return results
+
+def bypasses(work,run):
+    import subprocess
+    probe=here/'probes.rs'
+    run(['rustc','--edition=2021',probe,'--extern','cl_ffi=libcl_ffi.rlib','-L','.', '-o','probe'],'probe_build')
+    trace=work/'trace_probe'
+    if trace.exists():shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['CL_TRACE']=str(trace)
+    run(['./probe'],'probe_control')
+    names=set(re.findall(r'pub fn (cl_(?:components|sharing)\w*)\(',(work/'abi/components.rs').read_text()))
+    assert names=={p.name for p in trace.iterdir()},names-{p.name for p in trace.iterdir()}
+    del os.environ['CL_TRACE']
+    for name in sorted(names):
+        marker=trace/name
+        marker.unlink()
+        p=subprocess.run(['./probe'],cwd=work,env=dict(os.environ,CL_BYPASS=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        assert p.returncode and b'assertion' in p.stdout and not marker.exists(),name
+    return sorted(names)

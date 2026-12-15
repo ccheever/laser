@@ -1,0 +1,4 @@
+file	line	was	became	reason
+graph.lsrk	63	false	true	Only disables early exit on a stable layer. Repeating the same set to layer 16 cannot enable a vertex.
+graph.lsrk	80	not changed	false	All remaining layers repeat the same set after the first layer with no additions.
+admission.lsrk	100	<	<=	Every span used in this loop occurs in the first loop. Its value is 0 through 3 or CL_NONE. The initial 4 cannot remain.

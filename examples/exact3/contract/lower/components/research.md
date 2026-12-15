@@ -48,3 +48,43 @@ provider. Syntax expansion, literals and style checks still run in Rust.
 The oracle sends the full checked inputs of all five tests through their
 generation-local projection. The work and design rows in vectors.tsv
 retain human-readable Rust output next to the machine replay rows.
+
+## Projection and shared bodies
+
+The declaration projection uses sibling ordinals within an equal
+(parent, component, span) group. Different multiplicities leave all
+siblings unmatched. This first implementation rescans rows and has
+quadratic worst-case cost. It needs a keyed index before production.
+The type equality projection still relies on the checked Rust generation.
+
+The cache and lookup use one-based links so a zeroed borrowed array
+is already empty. Five key words preserve all coordinates used by Rust
+Span equality. Body entry and completion are separate calls to avoid
+recursion across the ABI. The test overlay retains the original test-only
+bad sibling and global scan seeds and uses the actual compiler for code
+and type completion. It also keeps the SVG seed and SVG path in Rust.
+A counted binder search in the scope loop failed Lean cutpoint checking.
+Extracting just the search kept the same event stream and passed.
+
+The initial dependent returned 25 passes with an empty trace. The driver
+rejected that result. Forwarding ordered node dispatch to K gave an
+observed cl_sharing_nodes call from exact-core-eval. An overlapping
+reference build caused the doctest to report “extern location for
+exact_kernel_style does not exist” and the same for exact_svg_file,
+status 101. The runner now stages and finishes the reference harvest
+before starting the overlay. The serial run passed the doctest, 205
+default lower tests and 25 dependent tests. The default tests do not
+exercise every ABI function. Separate probes reject silent bypasses.
+
+## Frame reads
+
+The frame pass borrows syntax walks, class resolution, inferred type
+completeness, statements, effects and font-use results. K consumes tag
+and attribute text, chooses the view tier, collects reads and selects
+result expressions. The derive queue marks names before appending so
+a cycle cannot grow the queue a second time. Stage helpers still create
+the borrowed tables and convert selected ordinals to Rust references.
+No vendored copy was needed beyond the lead's base and frozen types.
+The syntax and type generations, class rows, fonts, full expression
+visitor, host Plan and sites builder remain providers. No external
+crate hash or serialization API occurs in these four source files.
