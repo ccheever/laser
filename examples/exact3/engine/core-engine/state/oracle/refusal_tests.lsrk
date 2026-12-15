@@ -88,3 +88,22 @@ pub fn test_ce_state_format_capacity() -> bool:
 		for j in 0..<size:
 			if ce_state_error_bound(kind:, x:, y: 5, field: b"\x00\t\n\r\x01\x5c\x22x", t: t.as_slice(), size: j)!=CE_SPACE: return false
 	return true
+
+@export_abi
+pub fn test_ce_state_nested_status() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 4]=fixed_new()
+	var bad: FixedArray[u32, 8]=fixed_new()
+	var a=ce_writer(4)
+	if ce_state_debug(s: b"\x01", edit dst: buf.as_mut_slice(), edit w: a) or a.err!=CE_LONG: return false
+	var b=ce_writer(9)
+	if ce_state_core(x: 0, y: 2, edit dst: buf.as_mut_slice(), edit w: b) or b.err!=CE_LONG: return false
+	var c=ce_writer(35)
+	if ce_state_event(x: 0, y: 12, field: b"", chain: t.as_slice(), edit dst: buf.as_mut_slice(), edit w: c) or c.err!=CE_LONG or c.pos!=35: return false
+	t[0]=24
+	var d=ce_writer(128)
+	if not ce_state_event(x: 3, y: 0, field: b"", chain: t.as_slice(), edit dst: buf.as_mut_slice(), edit w: d): return false
+	bad[0]=24
+	bad[4]=11
+	var e=ce_writer(128)
+	return not ce_state_event(x: 3, y: 0, field: b"", chain: bad.as_slice(), edit dst: buf.as_mut_slice(), edit w: e) and e.pos==0
