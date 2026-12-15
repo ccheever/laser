@@ -175,3 +175,102 @@ pub fn test_web_transaction_pure_constants() -> bool:
 	ops[0]=47
 	if web_transaction_expr_pure_static(ops: ops.as_slice(),constant: false,local_item: false,selected: false,has_router: false,router: 0)!=0: return false
 	return web_transaction_expr_pure_static(ops: ops.as_slice(),constant: true,local_item: false,selected: false,has_router: false,router: 0)==1
+
+pub fn test_web_transaction_keep() -> bool:
+	facets fuel
+	var m: FixedArray[u32,8]=fixed_new()
+	m[1]=1
+	m[2]=1
+	m[4]=1
+	m[6]=1
+	if web_transaction_keep_requested(rows: m.as_slice(), data: b"a")!=1: return false
+	m[0]=1
+	if web_transaction_keep_requested(rows: m.as_slice(), data: b"a")!=0: return false
+	m[0]=0
+	m[1]=3
+	if web_transaction_keep_requested(rows: m.as_slice(), data: b"a")!=-3: return false
+	var dst: FixedArray[u8,27]=fixed_new()
+	if web_transaction_kept(plan: b"a", edit prefix: dst.as_mut_slice().take_mut(26))!=-1: return false
+	if web_transaction_kept(plan: b"a", edit prefix: dst.as_mut_slice())!=27: return false
+	return dst.as_slice().eq_at(0,b"exact:kept:v1:164358c9e1ac:")
+
+fn web_transaction_batch_fixture(edit docs: Slice[u8]) -> bool:
+	facets fuel
+	var n: u32=0
+	if not web_transaction_append(edit dst: docs, edit used: n, part: b"<head></head><script>(()=>{const r=document.currentScript.parentElement;coldPatch=true;document.currentScript.remove();if(!startupBoundary(activate))activate();"): return false
+	for i in n..<24100: docs[i]=32
+	n=24100
+	if not web_transaction_append(edit dst: docs, edit used: n, part: b"})();</script>"): return false
+	for j in 0..<n: docs[j+n]=docs[j]
+	return n==24114
+
+pub fn test_web_transaction_batch() -> bool:
+	facets fuel
+	var docs: FixedArray[u8,48228]=fixed_new()
+	if not web_transaction_batch_fixture(edit docs: docs.as_mut_slice()): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=24114
+	ends[1]=48228
+	var rows: FixedArray[u32,8]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	var leaders: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,52000]=fixed_new()
+	var tmp: FixedArray[u8,52000]=fixed_new()
+	if web_transaction_lazy_batch(docs: docs.as_slice(),ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3),edit tmp: tmp.as_mut_slice())!=-1: return false
+	if web_transaction_lazy_batch(docs: docs.as_slice(),ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=2: return false
+	if rows[0]!=0 or rows[4]!=1 or rows[3]<24000 or rows[7]!=0 or rows[6]!=rows[2]: return false
+	if rows[5]!=rows[2]+54+rows[3]: return false
+	if not dst.as_slice().eq_at(rows[2],b"regions/"): return false
+	return dst.as_slice().eq_at(rows[5],dst.as_slice().take(rows[2]))
+
+pub fn test_web_transaction_bad_batch() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	var leaders: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var tmp: FixedArray[u8,1]=fixed_new()
+	ends[0]=1
+	if web_transaction_lazy_batch(docs: b"\xff",ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=-3: return false
+	ends[1]=1
+	if web_transaction_lazy_batch(docs: b"ab",ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=-3: return false
+	if web_transaction_lazy_batch(docs: b"\xff",ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice().take_mut(5),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=-1: return false
+	return web_transaction_lazy_batch(docs: b"\xff",ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())==0
+
+pub fn test_web_transaction_negative_cache() -> bool:
+	facets fuel
+	var docs: FixedArray[u8,48228]=fixed_new()
+	if not web_transaction_batch_fixture(edit docs: docs.as_mut_slice()): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=24114
+	ends[1]=48228
+	var rows: FixedArray[u32,8]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	var leaders: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,52000]=fixed_new()
+	var tmp: FixedArray[u8,52000]=fixed_new()
+	let extra=b"document.currentScript"
+	for i in 0..<extra.len:
+		docs[200+i]=extra[i]
+		docs[24314+i]=extra[i]
+	return web_transaction_lazy_batch(docs: docs.as_slice(),ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())==0
+
+pub fn test_web_transaction_mutation_row_limits() -> bool:
+	facets fuel
+	var refs: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if web_transaction_mutation_row(slot: 1, mode: 3, compact: false, dormant: false, refs: refs.as_slice(), then_fn: b"", decoder: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_mutation_row(slot: 1, mode: 1, compact: false, dormant: false, refs: refs.as_slice(), then_fn: b"", decoder: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_transaction_mutation_row(slot: 1, mode: 1, compact: false, dormant: false, refs: refs.as_slice(), then_fn: b"", decoder: b"", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_transaction_hoist_mutations_eligible(split: true,newest: true,selected: true,count: 1): return false
+	return web_transaction_hoist_mutations_eligible(split: true,newest: true,selected: true,count: 2)
+
+pub fn test_web_transaction_distinct_paths() -> bool:
+	facets fuel
+	var starts: Arena[u32]=arena_new(0)
+	var sizes: Arena[u32]=arena_new(0)
+	if not starts.push(0) or not sizes.push(1): return false
+	if not web_transaction_batch_fresh(i: 1,external: b"\x01",tmp: b"a",key: b"b",edit starts:,edit sizes:): return false
+	if web_transaction_batch_fresh(i: 1,external: b"\x01",tmp: b"a",key: b"a",edit starts:,edit sizes:): return false
+	return web_transaction_batch_fresh(i: 1,external: b"\x00",tmp: b"a",key: b"a",edit starts:,edit sizes:)

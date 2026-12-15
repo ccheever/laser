@@ -17,3 +17,18 @@ Measure eight alternating pairs after warming each implementation. Time 2,000 co
 [observed] The writer corpus compares 35 results from the pinned private functions, including exact HTML, boot module, URL and SRI on either side of the interactive floor. A small Rust plan fixture supplies fields and switch values to private functions. It does not implement the rewrite. The K tests also compare cache refusal, retry, digest-word differences, dynamic capacity and sharing. Separate direct replay compiles the same test expressions under Lean into a native library and wasm32. A long test dispatcher hit a Lean cutpoint limit. Batching ten predicates preserved all cases. The first eligibility mutants survived. Direct one-flag exclusions killed them.
 
 [observed] The [paired sample](baseline.txt) has a K to matched Rust ratio of 1.273× (range 1.021–2.086). The repeated Rust control ratio is 1.143× (range 0.512–1.804). The already-validated Rust ratio is 0.996× (range 0.448–3.554). Both scanners borrow 3,800 bytes and return one u64 with no heap scratch. This is noisy evidence of a possible regression. No integrated cost or parity claim. Keep Rust.
+
+## Next baseline
+
+The second primary workload is the cold patch writer, measured on every
+successful patch fixture, in order, for 100 traversals per sample.
+Warm all three paths and check their bytes first. Compare eight pairs
+in alternating order and repeat the shipping Rust writer as a noise
+control. Compare a second K path with reusable caller buffers to isolate
+some allocation and UTF-8 conversion cost. The complete comparison
+includes making the Rust string on entry and returning one owned string
+on both paths. Use each input length plus 4,096 bytes per buffer in the
+adapter path. Report the largest of those reservations and the largest
+Rust returned string capacity. These are observable memory bounds for
+different parts of the call. They exclude temporary Rust replacements,
+allocator overhead and process RSS. Keep Rust on an inconclusive result.

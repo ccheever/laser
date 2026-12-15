@@ -10,37 +10,156 @@
       "$LASER build $TMPDIR/transaction.lsrk --release --lean --target=wasm32 -o $TMPDIR/tx.wasm"
     ],
     "native64": {
-      "approved": 2037,
-      "residual": 1078
+      "approved": 2214,
+      "residual": 1211
     },
     "wasm32": {
-      "approved": 2037,
-      "residual": 1078
+      "approved": 2214,
+      "residual": 1211
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "production_sha256": "d406de5223a37dda372a521b6162706fa1004f2f7cf9a09281538b6da2444bc9",
   "rung2": {
     "commands": [
-      "rustc --edition=2021 -Cpanic=abort -O oracle/harvest.rs -L $TMPDIR -lstatic=transaction -o $TMPDIR/oracle",
+      "cargo build --release --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -Cpanic=abort -O oracle/harvest.rs -L $TMPDIR -lstatic=transaction @$TMPDIR/link.args -o $TMPDIR/oracle",
+      "$TMPDIR/oracle writers",
       "$TMPDIR/oracle patch",
       "$TMPDIR/oracle vectors",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
-      "$TMPDIR/oracle fuzz"
+      "$TMPDIR/oracle fuzz",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --static-lib $TMPDIR/libprobe.a",
+      "cc -ffp-contract=off oracle/runner.c $TMPDIR/libprobe.a -lm -o $TMPDIR/probe",
+      "$TMPDIR/probe",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o $TMPDIR/probe.wasm",
+      "node oracle/run.mjs $TMPDIR/probe.wasm",
+      "oracle/mutations.sh"
     ],
     "fixture_count": 28,
+    "writer_records": 72,
     "patch_vectors": 32,
-    "tests": 105,
+    "writer_vectors": 81,
+    "tests": 200,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "span_vectors": 408,
-    "generated_comparisons": 5000000
+    "generated_comparisons": 5000000,
+    "probe_tests": 200,
+    "wasm_tests": 200,
+    "mutation_seed": 1,
+    "mutation_max_per_file": 4,
+    "mutations": {
+      "activation_cache": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          5,
+          5,
+          20,
+          24
+        ]
+      },
+      "navigation": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          13,
+          30,
+          52,
+          60
+        ]
+      },
+      "plan_ops": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          14,
+          25,
+          45,
+          49
+        ]
+      },
+      "region_tx": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          63,
+          66,
+          97,
+          121
+        ]
+      },
+      "spans": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          19,
+          36,
+          51,
+          68
+        ]
+      },
+      "tx_lazy": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          120,
+          138,
+          141,
+          162
+        ]
+      },
+      "tx_opt": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          88,
+          96,
+          102,
+          113
+        ]
+      },
+      "tx_patch": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          48,
+          64,
+          66,
+          165
+        ]
+      },
+      "tx_wake": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          11,
+          25,
+          58,
+          124
+        ]
+      }
+    },
+    "mutation_exit": 0
   },
   "rung3": {
-    "commands": [],
-    "tests": 0
-  },
-  "mode": "dev"
+    "commands": [
+      "python3 -B oracle/adapter/stage.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx"
+    ],
+    "suites": {
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx",
+        "code": 0,
+        "suites": 2,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0
+      }
+    }
+  }
 }

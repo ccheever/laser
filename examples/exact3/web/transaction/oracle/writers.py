@@ -25,7 +25,7 @@ def harvest(src,work):
     return '\n'.join([
         'use std::collections::BTreeMap;',
         'const TX_COLD_NAV_MARK:&str="/*tx.cold.nav*/";',
-        *[function('tx_opt',name) for name in ('cold_nav_core','cold_nav_intercept','build_nav_module','no_delivery_routed')],
+        *[function('tx_opt',name) for name in ('mutation_row','emit_cold_boot','cold_nav_core','cold_nav_intercept','build_nav_module','no_delivery_routed')],
         'mod resource {pub mod sources {pub(crate) fn platforms(_: &crate::Plan)->bool{false}}'+function('resource','quote')+'}',
         'fn weight(weights:Vec<usize>,codes:Vec<usize>)->bool{'+weight+'}',
         function('region_tx','extract_inlined_classes'),
@@ -65,7 +65,13 @@ def tests():
 	return web_transaction_worth_splitting(weights: weights.as_slice(), codes: codes.as_slice())=={str(expected).lower()}
 '''
             continue
-        if kind=='core':
+        if kind=='row':
+            setup='\tvar refs: FixedArray[u32,2]=fixed_new()\n\trefs[0]=10\n'
+            variant=flags[0]
+            call=f'web_transaction_mutation_row(slot: 42,mode: {max(0,variant-1)},compact: {str(variant==0).lower()},dormant: false,refs: refs.as_slice().take({0 if variant==1 else 2}),then_fn: b"null",decoder: b"v",edit dst: dst.as_mut_slice())'
+        elif kind=='boot':
+            call=f'web_transaction_emit_cold_boot(hydrate: {b[0]},edit dst: dst.as_mut_slice())'
+        elif kind=='core':
             setup='\tvar ends: FixedArray[u32,2]=fixed_new()\n\tends[0]=3\n\tends[1]=6\n'
             call=f'web_transaction_cold_nav_core(session: {lit(raw)},roots: {lit(extra)},ends: ends.as_slice(),expanded: {b[0]},dynamic: {b[1]},edit dst: dst.as_mut_slice())'
         elif kind=='intercept':

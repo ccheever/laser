@@ -9,12 +9,16 @@ mod exact_plan {
     #[derive(PartialEq)]
     pub enum EventKind {Navigate}
     #[derive(PartialEq)]
-    pub enum MutationMode {Newest, Queue}
+    pub enum MutationMode {Newest, Queue, Parallel}
+    pub struct Range {pub start:u32,pub len:u32}
+    pub struct MutationsRow {pub mode:MutationMode,pub refreshes:Range}
+    pub struct Id(pub u32);
+    pub struct Refresh {pub resource:Id}
 }
 struct Mutation {mode:exact_plan::MutationMode}
 #[derive(Default)]
 struct Plan {
-    full:String, routes:Vec<Route>,handlers:Vec<Handler>,fetches:Vec<()>,expanded:bool,
+    mutation_refreshes:Vec<exact_plan::Refresh>,full:String, routes:Vec<Route>,handlers:Vec<Handler>,fetches:Vec<()>,expanded:bool,
     facts:Facts, visit:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
     resources:Vec<()>,module_events:Vec<()>,tools:Vec<()>,sequences:Vec<()>
 }
@@ -29,7 +33,28 @@ mod routes {
     pub(super) fn expanded(p:&super::Plan)->bool{p.expanded}
     pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
 mod window_mode {pub(super) fn enabled(_:&super::Plan)->bool{false}}
+mod control {
+    pub struct Hooks;
+    impl Hooks {pub fn finish_adoption(&self,_:&mut String,_:bool,_:&str){}}
+}
 fn writer_vectors(){
+    use exact_plan::{MutationsRow,MutationMode,Range,Refresh,Id};
+    for i in 0..4 {
+        let mut p=Plan::default();
+        p.facts.tx_split=true;
+        p.mutations.push(Mutation{mode:MutationMode::Newest});
+        p.mutation_refreshes=vec![Refresh{resource:Id(10)},Refresh{resource:Id(0)}];
+        let mode=match i{2=>MutationMode::Queue,3=>MutationMode::Parallel,_=>MutationMode::Newest};
+        let r=MutationsRow{mode,refreshes:Range{start:0,len:if i==1{0}else{2}}};
+        let output=mutation_row(&p,i!=0,&r,42,"null","v");
+        println!("{}",serde_json::json!(["row","",[i],output,"","",""]));
+        if i<2 {
+            let mut boot=String::new();
+            emit_cold_boot(&mut boot,&control::Hooks,false,i==1);
+            println!("{}",serde_json::json!(["boot","",[i],boot,"","",""]));
+        }
+    }
+
     for i in 0..4 {
         let raw="xconst scopeKey='abc';y";
         let mut p=Plan::default();

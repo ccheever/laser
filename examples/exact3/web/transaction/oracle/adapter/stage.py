@@ -26,7 +26,14 @@ def install():
         files[module]=s[:i+1]+'\n'+body.rstrip()+s[j:]
     files['tx_patch']+='\n'+(adapter/'bridge.rs').read_text()
     files['tx_patch']+='\n// K archive '+hashlib.sha256((work/'libtransaction.a').read_bytes()).hexdigest()+'\n'
+    opt=files['tx_opt'].replace('crate::mutation::request(', 'tx_request(').replace('crate::mutation::resource_gate(', 'tx_gate(')
+    a=opt.index('            js.push_str(&format!(',opt.index('if !reach_m.contains'))
+    b=opt.index('        } else {',a)
+    files['tx_opt']=opt[:a]+"""            js.push_str(&crate::tx_patch::write_tx(128,|dst|transaction_k::web_transaction_mutation_row(
+                slot.try_into().unwrap(),0,true,true,&[],b"",b"",dst)).unwrap());
+"""+opt[b:]
     files['tx_opt']+='\n'+(adapter/'ops.rs').read_text()
+    files['tx_lazy']+='\n'+(adapter/'keep.rs').read_text()
     files['tx_lazy']+='\n'+(adapter/'lazy.rs').read_text()
     files['tx_opt']+="""
 fn tx_modes(plan:&Plan)->Vec<u8>{

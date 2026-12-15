@@ -121,8 +121,18 @@ def replay(arm=mode):
 
 shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
 for path in Path('vendor').glob('*/*.lsrk'):
-    if path.parent.name in ('regions','events'): continue
+    if path.parent.name in ('regions','events','history','mutation'): continue
     shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
+history=Path('vendor/history')
+pieces=(history/'bytes.lsrk').read_text()+'\n'+(history/'web_keep.lsrk').read_text()
+decls=[]
+for line in pieces.splitlines():
+    if line.startswith('from '):
+        src,names=line.split(' import ')
+        used=[n for n in names.split(', ') if pieces.count(n+'(')]
+        if used: decls.append(src+' import '+', '.join(used))
+    else:decls.append(line)
+(work/'history_keep.lsrk').write_text('\n'.join(decls)+'\n')
 # Select the unchanged hook formatter and helpers from the events snapshot.
 events=Path('vendor/events')
 edits=(events/'edits.lsrk').read_text()
@@ -139,6 +149,10 @@ from "codec.lsrk" import base_decode64, base_encode64
 '''+policy.read_text())
 (work/'cold.lsrk').write_text('\n'.join(p.read_text() for p in sorted(Path('vendor/regions').glob('*.lsrk'))))
 source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+# These siblings already export the request and gate ABI used by the adapter.
+mutation=Path('vendor/mutation')
+source+='\n'+(mutation/'gates.lsrk').read_text().split('@export_abi\npub fn web_mutation_guard_gates')[0]
+source+='\n'+(mutation/'request.lsrk').read_text()
 src=work/'transaction.lsrk'
 src.write_text(source)
 if mode in ('probe','wasm','replay'):
@@ -167,24 +181,33 @@ def save():
 
 save()
 if mode=='differential':sys.exit()
-stage['commands'].append('oracle/mutations.sh')
+differential=stage
+differential['commands'].append('bash oracle/mutations.sh')
 log=work/'seeds.log'
 with log.open('w') as out:
-    result=subprocess.run(['oracle/mutations.sh'],stdout=out,stderr=subprocess.STDOUT)
+    result=subprocess.Popen(['bash','oracle/mutations.sh'],stdout=out,stderr=subprocess.STDOUT)
+# The seeded copies have their own K output directory. Start the
+# integrated run independently and preserve either failure.
+from adapter import stage as bridge
+stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites={})
+failed=False
+try:
+    for name,report in bridge.checks():
+        stage['commands'].append(report['command'])
+        stage['suites'][name]=report
+        failed=failed or report['code']!=0 or report['passed']==0
+        save()
+finally:
+    result.wait()
 print(log.read_text(),flush=True)
 faults={}
 for p in sorted((work/'mutations').glob('*.tsv')):
     with p.open() as f: rows=list(csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE))
     faults[p.stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
                        sites=[int(r['line']) for r in rows])
-stage.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
-failed=result.returncode!=0 or any(r['seeded']!=r['refused'] for r in faults.values())
+differential.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
+required={p.stem for p in Path('.').glob('*.lsrk') if 'fn web_' in p.read_text()}
+failed=failed or result.returncode!=0 or set(faults)!=required
+failed=failed or any(r['seeded']==0 or r['seeded']!=r['refused'] for r in faults.values())
 save()
-from adapter import stage as bridge
-stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites={})
-for name,report in bridge.checks():
-    stage['commands'].append(report['command'])
-    stage['suites'][name]=report
-    failed=failed or report['code']!=0 or report['passed']==0
-    save()
 sys.exit(int(failed))

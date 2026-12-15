@@ -95,37 +95,39 @@
 // tx_lazy maybe_wrap_documents
     if !eligible_plan(plan,options,census){return}
     let mut names=Vec::new();
-    let mut hashes=Vec::new();
-    let mut info=Vec::new();
+    let mut input=Vec::new();
+    let mut ends=Vec::new();
     for file in document_files {
-        let Some(html)=files.get(file) else {continue};
-        if let Some((hash,words))=analyze_k(plan,html){
+        if let Some(bytes)=files.get(file){
             names.push(file);
-            hashes.extend(hash);
-            info.extend(words);
+            input.extend_from_slice(bytes);
+            ends.push(u32::try_from(input.len()).unwrap());
         }
     }
-    if names.is_empty(){return}
-    let kept=if crate::web_keep::eligible_indices(plan,census).is_empty(){String::new()}
-        else {format!("exact:kept:v1:{}:",crate::web_keep::plan_digest12(plan))};
+    let keep=TxKeepInput::keep(plan,census);
+    let encoded=match transaction_k::web_transaction_keep_requested(&keep.m,&keep.data).unwrap(){
+        0=>Vec::new(),1=>plan.encode(),other=>panic!("keep indices {other}")
+    };
+    let mut rows=vec![0;4*names.len()];
+    let mut info=vec![0;3*names.len()];
     let mut leaders=vec![0;names.len()];
-    let mut external=vec![0;names.len()];
-    let count=transaction_k::web_transaction_maybe_wrap_documents(&hashes,&info,&mut leaders,&mut external).unwrap();
-    assert_eq!(count,names.len() as i64);
-    let mut payloads=Vec::new();
-    let mut pending=Vec::new();
-    for (i,name) in names.iter().enumerate(){
-        let html=&files[*name];
-        let row=&info[i*3..][..3];
-        let lead=leaders[i] as usize;
-        let owner=i==lead;
-        payloads.push(if owner{payload_k(plan,html,row,&kept,external[i]!=0,true)}else{None});
-        if let Some((data,path,sri))=&payloads[lead]{
-            pending.push(((*name).clone(),wrap_k(html,row,data,path,sri,true).into_bytes()));
-            if owner && !path.is_empty(){pending.push((path.clone(),data.clone()))}
+    let mut size=input.len()+4096;
+    loop{
+        let (mut dst,mut tmp)=(vec![0;size],vec![0;size]);
+        let count=transaction_k::web_transaction_lazy_batch(&input,&ends,!plan.resources.is_empty(),
+            plan.router.is_some(),&encoded,&mut info,&mut leaders,&mut rows,&mut dst,&mut tmp).unwrap();
+        if count==-1{size=size.checked_mul(2).unwrap();continue}
+        for row in rows.chunks_exact(4).take(usize::try_from(count).unwrap()){
+            let a=row[1] as usize;
+            let b=a+row[2] as usize;
+            files.insert(names[row[0] as usize].clone(),dst[a..b].to_vec());
+            if row[3]!=0{
+                let path=String::from_utf8(dst[b..b+54].to_vec()).unwrap();
+                files.insert(path,dst[b+54..b+54+row[3] as usize].to_vec());
+            }
         }
+        return
     }
-    for (file,bytes) in pending {files.insert(file,bytes);}
 // tx_lazy wrap_document
     let (_,row)=analyze_k(plan,html.as_bytes())?;
     let (data,path,sri)=payload_k(plan,html.as_bytes(),&row,"",row[2]!=0,false)?;
@@ -217,3 +219,18 @@
     })?;
     href?;
     Ok(generated)
+// tx_opt mutation_row
+    let compact=newest_only_no_resources(plan,development);
+    let mode=match row.mode{
+        exact_plan::MutationMode::Newest=>0,exact_plan::MutationMode::Queue=>1,_=>2
+    };
+    let refs=plan.mutation_refreshes[row.refreshes.start as usize..(row.refreshes.start+row.refreshes.len) as usize]
+        .iter().map(|r|r.resource.0).collect::<Vec<_>>();
+    crate::tx_patch::write_tx(then_fn.len()+dec.len(),|dst|transaction_k::web_transaction_mutation_row(
+        slot.try_into().unwrap(),mode,compact,false,&refs,then_fn.as_bytes(),dec.as_bytes(),dst)).unwrap()
+// tx_opt emit_cold_boot
+    js.push_str(&crate::tx_patch::write_tx(256,|dst|transaction_k::web_transaction_emit_cold_boot(keep_hydration,dst)).unwrap());
+    controls.finish_adoption(js,presses,"verdict!=='Accepted'");
+// tx_opt hoist_mutations_eligible
+    transaction_k::web_transaction_hoist_mutations_eligible(plan.facts.tx_split,newest_only_no_resources(plan,development),
+        plan.facts.route_arms.is_some(),plan.mutations.len() as u32).unwrap()
