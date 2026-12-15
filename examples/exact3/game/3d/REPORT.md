@@ -8,10 +8,10 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 17 | 3,869 | 1 sources (467), 15 test files (3,367), 1 example (35) |
+| Awaiting evidence | 15 | 3,367 | 15 test files (3,367) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 12 | 5,078 | 7 sources (2,734), 4 test files (2,336), 1 example (8) |
-| 3, integrated | 113 | 28,426 | 33 sources (10,199), 74 test files (18,085), 6 examples (142). Includes the partial animation_states test file. |
+| 2 only | 9 | 3,805 | 5 sources (2,386), 2 test files (1,376), 2 examples (43) |
+| 3, integrated | 118 | 30,201 | 36 sources (11,014), 76 test files (19,045), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1335,3 +1335,19 @@ space for the erroneous extra operations. Both original fault edits
 are retained. The numeric harness adds 48 rows with separate direct
 terms and both glossy coefficients. The initial K replay passed.
 The coverage ledger still reflects the earlier published checks.
+
+## Compiler 335a4d45 through sky
+
+The joined check at 12:27 passed 320 batches across the root and ten
+child receipts. All 1,176 directed changes and 371 native early returns
+were rejected. Both targets recorded 4,325 Lean approvals and 3,342
+residual checks. The release run passed 232 3D and five sky tests,
+with 31 ignored. Terrain and foliage passed four tests apiece. The
+sky development trace includes 13 cases. This snapshot predates
+the atlas and producer adapters. All child pins and hashes matched.
+
+The standalone producer check on the same pin passed 21 batches on
+both native builds, Pilot and Wasm, rejecting 169 directed changes.
+Lean recorded 517 approvals and 216 residual checks on both targets.
+This supersedes the failed pipeline mutation run described above.
+The complete combined run began at 12:27.

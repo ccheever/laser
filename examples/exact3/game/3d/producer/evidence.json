@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit laser_test_g3_producer_config laser_test_g3_producer_shadows laser_test_g3_producer_shape laser_test_g3_producer_material laser_test_g3_producer_cache laser_test_g3_producer_publish",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit laser_test_g3_producer_config laser_test_g3_producer_shadows laser_test_g3_producer_shape laser_test_g3_producer_material laser_test_g3_producer_cache laser_test_g3_producer_publish laser_test_g3_solids_lights laser_test_g3_solids_records laser_test_g3_solids_geometry laser_test_g3_solids_programs laser_test_g3_solids_batch laser_test_g3_solids_payload laser_test_g3_solids_light_changes laser_test_g3_solids_register laser_test_g3_solids_triangles laser_test_g3_solids_schedule laser_test_g3_solids_draw laser_test_g3_solids_page laser_test_g3_solids_radiance",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -304,7 +304,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -436,7 +436,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -503,7 +503,8 @@
             "state[6]=0"
           ],
           "cases": [
-            "test_g3_producer_config"
+            "test_g3_producer_config",
+            "test_g3_solids_register"
           ]
         },
         {
@@ -514,7 +515,8 @@
             "state[7]=2\n\tstate[10]=1"
           ],
           "cases": [
-            "test_g3_producer_config"
+            "test_g3_producer_config",
+            "test_g3_solids_register"
           ]
         },
         {
@@ -562,7 +564,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -684,7 +686,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -806,7 +808,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -928,7 +930,7 @@
           ]
         }
       ],
-      "passed": 18,
+      "passed": 31,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1015,9 +1017,1129 @@
           "cases": [
             "test_g3_producer_publish"
           ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_solids_cross",
+          "mutation": [
+            "flags&(as_u64(1)<<22)",
+            "flags&(as_u64(1)<<21)"
+          ],
+          "cases": [
+            "test_g3_solids_geometry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_solids_handed",
+          "mutation": [
+            "if enabled and scale.len>=3",
+            "if not enabled and scale.len>=3"
+          ],
+          "cases": [
+            "test_g3_solids_geometry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_solids_handed",
+          "mutation": [
+            "return key&0xfbffffffffffffff",
+            "return key"
+          ],
+          "cases": [
+            "test_g3_solids_geometry"
+          ]
         }
       ],
-      "passed": 15,
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_80.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_solids_class",
+          "mutation": [
+            "if m.alpha==1: bits=bits|2",
+            "if m.alpha==2: bits=bits|2"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_solids_class",
+          "mutation": [
+            "if m.casts==0: bits=bits|8",
+            "if m.casts!=0: bits=bits|8"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_solids_class",
+          "mutation": [
+            "if m.alpha==2: bits=bits|16",
+            "if m.alpha==2: bits=bits|8"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "depth and kind>=2",
+            "depth and kind>2"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "((flags>>27)&1)==0",
+            "((flags>>27)&1)!=0"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "not depth and local: op=op|2",
+            "not depth and not local: op=op|2"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "entry.len==10 and entry.eq_at",
+            "entry.len!=10 and entry.eq_at"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "if not hot and ((flags>>47)&1)==0",
+            "if not hot or ((flags>>47)&1)==0"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_solids_pipeline",
+          "mutation": [
+            "(kind&1)==0 or ((flags>>5)&1)!=0",
+            "(kind&1)==0 and ((flags>>5)&1)!=0"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_solids_text",
+          "mutation": [
+            "i==2 and mip!=0x3f800000",
+            "i==2 or mip!=0x3f800000"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_90.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_solids_text",
+          "mutation": [
+            "ops[n]=11",
+            "ops[n]=10"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_solids_text",
+          "mutation": [
+            "ops[n]=13",
+            "ops[n]=12"
+          ],
+          "cases": [
+            "test_g3_solids_programs"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "let beam=GMV3(x: f32_from_bits(sun.dx)",
+            "let beam=GMV3(x: f32_from_bits(sun.dy)"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "w[11]=fill.illuminance",
+            "w[11]=fill.blue"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "w[7]=env.sun_disc",
+            "w[7]=env.ambient"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "w[27]=env.falloff",
+            "w[27]=env.ambient"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "w[29]=mip",
+            "w[29]=radius"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_solids_lights",
+          "mutation": [
+            "w[31]=g3_sun_constant(3)",
+            "w[31]=radius"
+          ],
+          "cases": [
+            "test_g3_solids_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_solids_tint",
+          "mutation": [
+            "scale: 255.0, low: 0.0, high: 255.0",
+            "scale: 127.0, low: 0.0, high: 255.0"
+          ],
+          "cases": [
+            "test_g3_solids_geometry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_solids_tint",
+          "mutation": [
+            "return second&0xffffff",
+            "return second&0xffff"
+          ],
+          "cases": [
+            "test_g3_solids_geometry"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_100.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_solids_batch",
+          "mutation": [
+            "if blended: kind=4|(cls&1)",
+            "if blended: kind=4"
+          ],
+          "cases": [
+            "test_g3_solids_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_101",
+          "target": "g3_solids_batch",
+          "mutation": [
+            "((flags>>34)&1)==0",
+            "((flags>>34)&1)!=0"
+          ],
+          "cases": [
+            "test_g3_solids_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_102",
+          "target": "g3_solids_batch",
+          "mutation": [
+            "if (cls&4)!=0: q.first=held[1]",
+            "if (cls&4)==0: q.first=held[1]"
+          ],
+          "cases": [
+            "test_g3_solids_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_103",
+          "target": "g3_solids_batch",
+          "mutation": [
+            "q.offset=q.serial+(as_u64(1)<<32)",
+            "q.offset=q.serial+(as_u64(1)<<31)"
+          ],
+          "cases": [
+            "test_g3_solids_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_104",
+          "target": "g3_solids_batch",
+          "mutation": [
+            "q.count=held[2]",
+            "q.count=held[1]"
+          ],
+          "cases": [
+            "test_g3_solids_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_105",
+          "target": "g3_solids_previous",
+          "mutation": [
+            "((flags>>14)&1)!=0: op=2",
+            "((flags>>14)&1)==0: op=2"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_106",
+          "target": "g3_solids_previous",
+          "mutation": [
+            "if row: op=op|4",
+            "if row: op=op|1"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_107",
+          "target": "g3_solids_scan",
+          "mutation": [
+            "if matches[i]!=0: return G3Progress",
+            "if matches[i]==0: return G3Progress"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_108",
+          "target": "g3_solids_payload",
+          "mutation": [
+            "let plain=mask==0 and not glow",
+            "let plain=mask==0 or not glow"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_solids_payload",
+          "mutation": [
+            "((flags>>15)&1)==0",
+            "((flags>>15)&1)!=0"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_110.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_110",
+          "target": "g3_solids_payload",
+          "mutation": [
+            "if own: return op|8",
+            "if own: return op|16"
+          ],
+          "cases": [
+            "test_g3_solids_payload"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_111",
+          "target": "g3_solids_record",
+          "mutation": [
+            "if m.pattern==8 or m.surface_fx!=0",
+            "if m.pattern==8 and m.surface_fx!=0"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_112",
+          "target": "g3_solids_record",
+          "mutation": [
+            "if private: q.target=q.target|0x80000000",
+            "if private: q.target=q.target|0x40000000"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_113",
+          "target": "g3_solids_record",
+          "mutation": [
+            "if release: q.op=q.op|4",
+            "if release: q.op=q.op|2"
+          ],
+          "cases": [
+            "test_g3_solids_records"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_114",
+          "target": "g3_solids_check_light",
+          "mutation": [
+            "if not removal and held!=0",
+            "if removal and held!=0"
+          ],
+          "cases": [
+            "test_g3_solids_light_changes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_115",
+          "target": "g3_solids_check_light",
+          "mutation": [
+            "if incoming==2: return 3",
+            "if incoming==1: return 3"
+          ],
+          "cases": [
+            "test_g3_solids_light_changes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_116",
+          "target": "g3_solids_light",
+          "mutation": [
+            "if pass==0 and not value and same",
+            "if pass==0 and value and same"
+          ],
+          "cases": [
+            "test_g3_solids_light_changes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_117",
+          "target": "g3_solids_light",
+          "mutation": [
+            "if sky and not found: op=op|8",
+            "if sky and found: op=op|8"
+          ],
+          "cases": [
+            "test_g3_solids_light_changes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_118",
+          "target": "g3_solids_light",
+          "mutation": [
+            "if late: op=op|16",
+            "if late: op=op|8"
+          ],
+          "cases": [
+            "test_g3_solids_light_changes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_119",
+          "target": "g3_solids_register",
+          "mutation": [
+            "state[0]=1\n\tvar n: u32=0\n\tfor i in 1..<29",
+            "state[0]=0\n\tvar n: u32=0\n\tfor i in 1..<29"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_120.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_120",
+          "target": "g3_solids_register",
+          "mutation": [
+            "i==4: take=g3_solids_has(mask:, bit: 10)",
+            "i==4: take=false"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_121",
+          "target": "g3_solids_register",
+          "mutation": [
+            "i==13: take=g3_solids_has(mask:, bit: 2) and state[6]!=0x3f800000",
+            "i==13: take=false"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_122",
+          "target": "g3_solids_register",
+          "mutation": [
+            "i==23: take=state[2]==0",
+            "i==23: take=state[2]!=0"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_123",
+          "target": "g3_solids_register",
+          "mutation": [
+            "i==25: take=state[8]!=0",
+            "i==25: take=state[8]==0"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_124",
+          "target": "g3_solids_register",
+          "mutation": [
+            "ops[n+j]=32+j",
+            "ops[n+j]=33+j"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_125",
+          "target": "g3_solids_register",
+          "mutation": [
+            "ops[n]=29",
+            "ops[n]=28"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_126",
+          "target": "g3_solids_selection",
+          "mutation": [
+            "chosen[1]=(mask>>1)&1",
+            "chosen[1]=(mask>>2)&1"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_127",
+          "target": "g3_solids_selection",
+          "mutation": [
+            "chosen[2]=(mask>>3)&1",
+            "chosen[2]=(mask>>4)&1"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_128",
+          "target": "g3_solids_selection",
+          "mutation": [
+            "as_u32((flags>>11)&1)<<1",
+            "as_u32((flags>>11)&1)<<2"
+          ],
+          "cases": [
+            "test_g3_solids_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_129",
+          "target": "g3_solids_ranges",
+          "mutation": [
+            "completed: 28, remaining: 3",
+            "completed: 24, remaining: 3"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_130.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_130",
+          "target": "g3_solids_ranges",
+          "mutation": [
+            "detail: state[4]+first",
+            "detail: state[4]"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_131",
+          "target": "g3_solids_ranges",
+          "mutation": [
+            "completed: as_u64(state[5])*28",
+            "completed: as_u64(state[5])*24"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_132",
+          "target": "g3_solids_geometry",
+          "mutation": [
+            "indices[forward+p+1]=indices[p+2]",
+            "indices[forward+p+1]=indices[p+1]"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_133",
+          "target": "g3_solids_geometry",
+          "mutation": [
+            "indices[forward+p+2]=indices[p+1]",
+            "indices[forward+p+2]=indices[p+2]"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_134",
+          "target": "g3_solids_geometry",
+          "mutation": [
+            "if i==2 or i==5: x=0x40400000",
+            "if i==2 and i==5: x=0x40400000"
+          ],
+          "cases": [
+            "test_g3_solids_triangles"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_135",
+          "target": "g3_solids_frame",
+          "mutation": [
+            "if (mask&24)==24:",
+            "if (mask&24)!=24:"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_136",
+          "target": "g3_solids_frame",
+          "mutation": [
+            "if i>=3 and phase==1: break",
+            "if i>3 and phase==1: break"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_137",
+          "target": "g3_solids_until",
+          "mutation": [
+            "first and (not second or a>=b)",
+            "first and (not second or a>b)"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_138",
+          "target": "g3_solids_sync",
+          "mutation": [
+            "if i<=3: take=((flags>>16)&1)==0",
+            "if i<3: take=((flags>>16)&1)==0"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_139",
+          "target": "g3_solids_sync",
+          "mutation": [
+            "if i==4: take=casts and (mask&1)==0",
+            "if i==4: take=casts or (mask&1)==0"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_140.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_140",
+          "target": "g3_solids_sync",
+          "mutation": [
+            "if i==8: take=(mask&68)==68",
+            "if i==8: take=(mask&68)!=68"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_141",
+          "target": "g3_solids_sync",
+          "mutation": [
+            "if i==15: take=((flags>>8)&1)==0",
+            "if i==15: take=((flags>>8)&1)!=0"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_142",
+          "target": "g3_solids_sync_options",
+          "mutation": [
+            "if ((flags>>43)&1)!=0: part=65534",
+            "if ((flags>>43)&1)!=0: part=65533"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_143",
+          "target": "g3_solids_sync_options",
+          "mutation": [
+            "if light!=0: op=op|2",
+            "if light==0: op=op|2"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_144",
+          "target": "g3_solids_stand",
+          "mutation": [
+            "let bits=(second&0xdfffffff)|(model&0x20000000)",
+            "let bits=second"
+          ],
+          "cases": [
+            "test_g3_solids_schedule"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_145",
+          "target": "g3_solids_draw",
+          "mutation": [
+            "if colour and not linear: return q",
+            "if colour and linear: return q"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_146",
+          "target": "g3_solids_draw",
+          "mutation": [
+            "if cascade or ((mask&1)!=0 and atlas)",
+            "if cascade and ((mask&1)!=0 and atlas)"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_147",
+          "target": "g3_solids_draw",
+          "mutation": [
+            "if colour and sky: q.op=q.op|4",
+            "if not colour and sky: q.op=q.op|4"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_148",
+          "target": "g3_solids_prefix",
+          "mutation": [
+            "if prefix>=0x20000000:",
+            "if prefix>0x20000000:"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_149",
+          "target": "g3_solids_report",
+          "mutation": [
+            "if (sort>>56)<32: op=1",
+            "if (sort>>56)<=32: op=1"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_150.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_150",
+          "target": "g3_solids_report",
+          "mutation": [
+            "(sort>>56)==127: op=op|8",
+            "(sort>>56)!=127: op=op|8"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_151",
+          "target": "g3_solids_socket",
+          "mutation": [
+            "bounds[j]=p-2.0",
+            "bounds[j]=p-1.0"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_152",
+          "target": "g3_solids_socket",
+          "mutation": [
+            "bounds[j+2]=p+2.0",
+            "bounds[j+2]=p+1.0"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_153",
+          "target": "g3_solids_layer",
+          "mutation": [
+            "detail: binding, completed: as_u64(layer)",
+            "detail: layer, completed: as_u64(binding)"
+          ],
+          "cases": [
+            "test_g3_solids_draw"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_154",
+          "target": "g3_solids_page",
+          "mutation": [
+            "if mode==1: count=2",
+            "if mode==2: count=2"
+          ],
+          "cases": [
+            "test_g3_solids_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_155",
+          "target": "g3_solids_page",
+          "mutation": [
+            "row.read_u32_le(0)!=row.len-4",
+            "row.read_u32_le(0)==row.len-4"
+          ],
+          "cases": [
+            "test_g3_solids_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_156",
+          "target": "g3_solids_page",
+          "mutation": [
+            "dst[4+used+i]=row[i]",
+            "dst[4+used+i]=0"
+          ],
+          "cases": [
+            "test_g3_solids_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_157",
+          "target": "g3_solids_polynomial",
+          "mutation": [
+            "c[12]= -0.83250",
+            "c[12]= -0.83251"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_158",
+          "target": "g3_solids_polynomial",
+          "mutation": [
+            "c[10]=13.19774",
+            "c[10]=13.19775"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_159",
+          "target": "g3_solids_polynomial",
+          "mutation": [
+            "value=value+c[i*4+j]*rp*tp",
+            "value=value+c[i*4+j]*tp"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        }
+      ],
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_160.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_160",
+          "target": "g3_solids_rough",
+          "mutation": [
+            "if x<0.045: return 0.045",
+            "if x<0.045: return 0.04"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_161",
+          "target": "g3_solids_glossy",
+          "mutation": [
+            "if n<0.0001: n=0.0001",
+            "if n<0.0001: n=0.01"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_162",
+          "target": "g3_solids_glossy",
+          "mutation": [
+            "let t=n/(n+r*r)",
+            "let t=n/(n+r)"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_163",
+          "target": "g3_solids_glossy",
+          "mutation": [
+            "dst[0]=f64_to_bits(e-b)",
+            "dst[0]=f64_to_bits(e+b)"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_164",
+          "target": "g3_solids_direct",
+          "mutation": [
+            "let f0=0.04+(base-0.04)*metal",
+            "let f0=0.04+(base-0.04)*base"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_165",
+          "target": "g3_solids_direct",
+          "mutation": [
+            "let dd=nh*nh*(a2-1.0)+1.0",
+            "let dd=nh*(a2-1.0)+1.0"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_166",
+          "target": "g3_solids_direct",
+          "mutation": [
+            "if nv<0.0001: nv=0.0001",
+            "if nv<0.0001: nv=0.001"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_167",
+          "target": "g3_solids_direct",
+          "mutation": [
+            "g3_solids_transmit(nv)*base/pi",
+            "g3_solids_transmit(nl)*base/pi"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_168",
+          "target": "g3_solids_direct",
+          "mutation": [
+            "distribution*visible*fresnel*nl",
+            "distribution*visible*fresnel*nv"
+          ],
+          "cases": [
+            "test_g3_solids_radiance"
+          ]
+        }
+      ],
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1028,18 +2150,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 284,
-        "residual": 152
+        "approved": 517,
+        "residual": 216
       },
       "wasm32": {
-        "approved": 284,
-        "residual": 152
+        "approved": 517,
+        "residual": 216
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 8,
+        "passed": 21,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1049,9 +2171,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 8
+        "wasm": 21
       },
-      "mutations_refused": 77
+      "mutations_refused": 169
     }
   },
   "base_snapshots": {
@@ -1077,13 +2199,19 @@
     ],
     "sources": [
       "producer/faults.lsrk",
-      "producer/config.lsrk"
+      "producer/config.lsrk",
+      "producer/core.lsrk",
+      "producer/schedule.lsrk",
+      "producer/lighting.lsrk"
     ]
   },
   "vectors": {
     "shaders": 48,
     "shadow": 96,
     "mip": 16,
-    "mesh": 20
+    "mesh": 20,
+    "lights": 16,
+    "classes": 12,
+    "integral": 48
   }
 }
