@@ -139,4 +139,32 @@ pub fn cases() {
             check_all(&ck).err().unwrap_or_default(),
         );
     }
+    for chord in [
+        "Escape",
+        "Delete",
+        "Insert",
+        "Backspace",
+        "Tab",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "F:",
+        "F/",
+        "F1:",
+        "F09",
+        "F:0",
+        "Meta+Meta+a",
+        "Control+Control+b",
+    ] {
+        super::chord_case(chord);
+    }
+    for keys in [
+        "Meta+Meta+a",
+        "Meta+Shift+Shift+b",
+        "Meta+Control+c",
+        "Meta+Meta+a Control+a",
+    ] {
+        let f=parse(&format!("component App\n  view\n    button \"go\" aria-keyshortcuts=\"{keys}\" action=\"fire\"\n")).unwrap();
+        emit(15, &Doc::file(&f), check_windows_shortcuts(&f));
+    }
 }
