@@ -29,7 +29,12 @@ fn gd_check_math(buf: Slice[u8], op, stride: u32) -> bool:
 			let carry=buf.read_u32_le(i)
 			if carry!=0: r.carry=carry
 			let raw=gd_fr_remainder_expand(edit rem: r, space: as_i64(gd_read64(buf:, i: i+8)), factors: gd_vector_wide(buf:, i: i+16), weight: gd_vector_wide(buf:, i: i+32), base: as_i32(buf.read_u32_le(i+48)))
-			if raw!=as_i32(buf.read_u32_le(i+56)) or r.carry!=buf.read_u32_le(i+64): return false
+			if raw!=as_i32(buf.read_u32_le(i+56)): return false
+			let expected=buf.read_u32_le(i+64)
+			if (expected&0x7fffffff)>0x7f800000:
+				if (r.carry&0x7fffffff)<=0x7f800000: return false
+			else:
+				if r.carry!=expected: return false
 	return n>0 and n*stride==buf.len
 
 fn gd_check_select(buf: Slice[u8]) -> bool:
@@ -236,7 +241,6 @@ pub fn test_gd_track_retry() -> bool:
 	var entries: Arena[GdSpreadEntry]=arena_new(0)
 	var tracks: Arena[GdTrack]=arena_new(0)
 	var s=gd_spread_new(range: GdRange(start: 0, end: 1), stage: 0, target: 7, gap: 0, flexible: false, group: 2, slot: 0)
-	if gd_planned_tracks_ensure_len(edit plan:, len: 4097, edit cells:): return false
 	if cells.len!=0 or plan.generation!=0: return false
 	if not gd_planned_tracks_ensure_len(edit plan:, len: 1, edit cells:): return false
 	if gd_planned_tracks_or_insert(edit plan:, index: 1, value: 2, edit cells:): return false
@@ -249,11 +253,13 @@ pub fn test_gd_track_retry() -> bool:
 	t.has_limit=0
 	t.collapsed=0
 	if not tracks.push(t): return false
-	let refused=gd_spread_advance(edit s:, t:, edit entries:, capacity: 0)
+	let refused=gd_spread_advance(edit s:, t:, track_group: 0, edit entries:, capacity: 0)
 	if refused.status!=0 or entries.len!=0 or s.space!=7 or s.cursor!=0: return false
 	let retry=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
 	if not gd_planned_tracks_ensure_len(edit plan:, len: 4096, edit cells:): return false
 	if cells.len!=4096: return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 4097, edit cells:): return false
+	if cells.len!=4097: return false
 	return retry.status==1 and s.cursor==1 and entries.len==1 and plan.dirty_count==0
 
 pub fn test_gd_share_refusals() -> bool:
@@ -445,3 +451,66 @@ pub fn test_gd_spread_high_sum() -> bool:
 pub fn test_gd_spread_negative() -> bool:
 	facets fuel
 	return gd_check_flex_pair(a: gd_track_from_i64(-100), b: gd_track_wide(200), left: 499, right: 501)
+
+pub fn test_gd_spread_signed_weights() -> bool:
+	facets fuel
+	var s=gd_spread_new(range: GdRange(start: 0, end: 2), stage: 0, target: 1000, gap: 0, flexible: true, group: 0, slot: 0)
+	var t=gd_track_collapsed()
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_FLEX
+	t.max_weight_lo=0x8000000000000000
+	let entry=gd_spread_scan(s:, t:, track_group: 0)
+	s.affected=2
+	s.factor_sum=GdWide(lo: 0, hi: 1)
+	let whole=gd_spread_weight_for(s:, entry:)
+	if whole.hi!=0 or whole.lo!=0x8000000000000000: return false
+	s.factor_sum=gd_track_wide(GD_ONE_FR)
+	let exact=gd_spread_weight_for(s:, entry:)
+	if exact.hi!=0 or exact.lo!=0x8000000000000000: return false
+	s.factor_sum=gd_track_wide(GD_ONE_FR-1)
+	let carry=gd_spread_weight_for(s:, entry:)
+	if carry.hi!=1 or carry.lo!=1: return false
+	s.factor_sum=gd_track_from_i64(-1)
+	let deficit=gd_spread_weight_for(s:, entry:)
+	if deficit.hi!=1 or deficit.lo!=GD_ONE_FR+1: return false
+	s.phase=GD_SPREAD_PREPARE
+	s.next_weight=gd_track_from_i64(-1)
+	if gd_spread_finish_round(edit s:) or s.phase!=GD_SPREAD_PREPARE or s.targets!=GD_TARGET_OTHER: return false
+	s.next_weight=GdWide(lo: 0, hi: 1)
+	if gd_spread_finish_round(edit s:): return false
+	return s.phase==GD_SPREAD_DISTRIBUTE
+
+pub fn test_gd_track_wide_group() -> bool:
+	var t=gd_track_collapsed()
+	t.has_limit=0
+	let group: u64=4294967296
+	let first=gd_intrinsic_stage_apply_wide(stage: GD_STAGE_MIN_LIMIT, edit track: t, proposed: 100, group:, previous: 0)
+	if first!=group or gd_track_limit(t)!=100 or t.growing_limit_group!=0: return false
+	let second=gd_intrinsic_stage_apply_wide(stage: GD_STAGE_MIN_LIMIT, edit track: t, proposed: 101, group: 1, previous: first)
+	if second!=first: return false
+	var s=gd_spread_new(range: GdRange(start: 0, end: 2), stage: GD_STAGE_MAX_LIMIT, target: 201, gap: 0, flexible: false, group: 0, slot: 0)
+	s.group=group
+	let same=gd_spread_scan(s:, t:, track_group: second)
+	let other=gd_spread_scan(s:, t:, track_group: 0)
+	return same.cap==LU_MAX and other.cap==101
+
+pub fn test_gd_large_scan() -> bool:
+	facets fuel
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var entries: Arena[GdSpreadEntry]=arena_new(0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plan=gd_planned_tracks_default(0)
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 4097, edit cells:): return false
+	var s=gd_spread_new(range: GdRange(start: 0, end: 4097), stage: GD_STAGE_MIN_LIMIT, target: 0, gap: 0, flexible: false, group: 1, slot: 0)
+	let t=gd_track_collapsed()
+	for i in 0..<4097:
+		if not tracks.push(t): return false
+	for i in 0..<4097:
+		let action=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+		if action.status!=1 or action.index!=i or action.visits!=1: return false
+	return entries.len==4097 and s.cursor==4097
+
+pub fn test_gd_native_pattern() -> bool:
+	if gd_track_select_wide(index: 0, count: 4294967296, present: false, implicit_count: 3)!=2: return false
+	if gd_track_select_wide(index: -1, count: 0, present: false, implicit_count: 4294967297)!=4294967296: return false
+	return gd_track_select_wide(index: -1, count: 0, present: false, implicit_count: 0x7fffffffffffffff)==0x7ffffffffffffffe

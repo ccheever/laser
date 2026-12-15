@@ -95,11 +95,13 @@ def session_replay(abi):
 
 def capture():
     dst=work/"overlay"
-    shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    if not dst.exists():
+        from instrument import expose
+        shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+        expose(dst)
     path=dst/"layout/grid/src/tracks.rs"
     text=path.read_text()
-    from instrument import instrument, hooks, expose
-    expose(dst)
+    from instrument import instrument, hooks
     text=hooks(instrument(text))
     path.write_text(text+"\n"+"\n".join(Path("oracle",f+".rs").read_text() for f in ("format","trace","extra")))
     log=run("cargo","test","--offline","--locked","-p","exact-layout-grid","--",
@@ -109,8 +111,10 @@ def capture():
     print(len(rows),"distinct inputs",flush=True)
     (work/"inputs").write_text("\n".join(rows)+"\n")
     passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
-    assert passed==68
-    evidence["harvest"]=dict(distinct=len(rows),passed=passed,stock=65,supplemental=3)
+    supplemental = re.findall(r"#\[test\]\s+fn (\w+)", Path("oracle/extra.rs").read_text())
+    assert supplemental and all(f"tracks::{name} ... " in log for name in supplemental)
+    evidence["harvest"]=dict(distinct=len(rows),passed=passed,stock=passed-len(supplemental),
+                             supplemental=len(supplemental))
     return rows
 
 def rust_flags():
@@ -177,6 +181,7 @@ def replay(prod,rows):
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         name,old,new=line.split("\t")
+        new=new.replace(r"\n","\n").replace(r"\t","\t")
         print("Mutating",name,flush=True)
         assert prod.count(old)==1,old
         file.write_text(prod.replace(old,new)+"\n"+"\n".join(t for k,t in tests if k==name.split(".")[0]))
@@ -203,12 +208,18 @@ if __name__=="__main__":
         raise SystemExit("./check.sh [build|bench]")
     evidence["abi_guards"]=abi_replay(abi)
     evidence["owner_traces"]=session_replay(abi)
+    from edges import edges, skip_faults
+    reference=edges(run,rust,work,None)
     rows=harvest(capture())
+    evidence["audit_edges"]=edges(run,rust,work,abi)
+    assert evidence["audit_edges"]==reference
+    evidence["skipped_calls_refused"]=skip_faults(run,work)
     from wasm import wasm
     evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)),private_tests())
     replay(prod,rows)
     from integration import integrate
     evidence["rung3"]=integrate(run,rust,work,abi)
+    assert evidence["harvest"]["stock"]==evidence["rung3"]["exact-layout-grid"]["passed"]
     from extra_checks import mixed
     evidence["additional_ignored_block"]=mixed(run,rust,work)
     print("Results",work,flush=True)
