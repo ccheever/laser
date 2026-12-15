@@ -4,17 +4,17 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "rung1": {
-    "sha256": "d5234f5042320bbbaaff5b2df501a79b9b2588209d9e42cd9f3d7224db386bf2",
+    "sha256": "c8893906395fa6a3e79fc3dd8bdf7346a108cb821f7132711c8e66072734e814",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
       "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
     ],
     "native64": {
-      "approved": 1663,
-      "residual": 423,
-      "functions": 358,
-      "fully_verified": 275
+      "approved": 1756,
+      "residual": 444,
+      "functions": 387,
+      "fully_verified": 300
     }
   },
   "rung2": {
@@ -38,6 +38,8 @@
       "$LANE_ROOT/scratch/motion/harvest_color",
       "rustc --edition=2021 $LANE_ROOT/scratch/motion/path.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest_path",
       "$LANE_ROOT/scratch/motion/harvest_path",
+      "rustc --edition=2021 $LANE_ROOT/scratch/motion/transition.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest_transition",
+      "$LANE_ROOT/scratch/motion/harvest_transition",
       "$LASER test $LANE_ROOT/scratch/motion/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_color_css_alpha.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_color_css_canvas_alpha.lsrk --json",
@@ -102,6 +104,26 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_rest.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_stiffness.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_under.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_adjusted.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_border.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_delayed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_diagnostic.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_done.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_finite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_frames.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_governing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_match.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_names.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_negative.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_pending.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_progress.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_reversal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_settle.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_shadow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_slope.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_transition_starts.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_band.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bounce_error.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bracket.lsrk --json",
@@ -138,14 +160,15 @@
       "uikit": 22755,
       "property": 593,
       "color": 609,
-      "path": 352
+      "path": 352,
+      "transition": 645
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 14,
+    "passed": 16,
     "refused": [
       "velocity/window",
       "velocity/order",
@@ -234,7 +257,27 @@
       "color/motion_link",
       "color/legacy",
       "color/motion_css",
-      "color/straight"
+      "color/straight",
+      "transition/shadow",
+      "transition/border",
+      "transition/names",
+      "transition/match",
+      "transition/limit",
+      "transition/order",
+      "transition/negative",
+      "transition/finite",
+      "transition/governing",
+      "transition/starts",
+      "transition/diagnostic",
+      "transition/reversal",
+      "transition/adjusted",
+      "transition/settle",
+      "transition/pending",
+      "transition/progress",
+      "transition/slope",
+      "transition/delayed",
+      "transition/done",
+      "transition/frames"
     ]
   },
   "rung3": {
@@ -248,7 +291,8 @@
       "motion/src/property.rs",
       "motion/src/color/css.rs",
       "motion/src/color.rs",
-      "motion/src/path.rs"
+      "motion/src/path.rs",
+      "motion/src/transition.rs"
     ],
     "commands": [
       "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-motion -- --test-threads=4",
@@ -262,18 +306,18 @@
   "wasm32": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=wasm32 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --target=wasm32 --wasm-shim oracle/wasm_abi.c -o $LANE_ROOT/scratch/motion/motion.wasm --json",
-      "$LASER build $LANE_ROOT/scratch/motion/replay.lsrk --release --lean --target=wasm32 --wasm-shim oracle/wasm_abi.c -o $LANE_ROOT/scratch/motion/replay.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-shim oracle/wasm_abi.c -o $LANE_ROOT/scratch/motion/motion.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/motion/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-shim oracle/wasm_abi.c -o $LANE_ROOT/scratch/motion/replay.wasm --json",
       "node oracle/wasm.mjs $LANE_ROOT/scratch/motion/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1663,
-      "residual": 423,
-      "functions": 358,
-      "fully_verified": 275
+      "approved": 1756,
+      "residual": 444,
+      "functions": 387,
+      "fully_verified": 300
     },
-    "motion_bytes": 284172,
-    "replay_bytes": 3524541,
+    "motion_bytes": 301295,
+    "replay_bytes": 3706976,
     "tests": [
       "laser_test_motion_velocity",
       "laser_test_motion_word",
@@ -288,7 +332,9 @@
       "laser_test_motion_color",
       "laser_test_motion_color_refuse",
       "laser_test_motion_path",
-      "laser_test_motion_path_retry"
+      "laser_test_motion_path_retry",
+      "laser_test_motion_transition",
+      "laser_test_motion_transition_refuse"
     ],
     "wide_products": 1024
   },

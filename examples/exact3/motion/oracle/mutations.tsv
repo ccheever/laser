@@ -86,3 +86,23 @@ color	motion_link	(links&2)==0	(links&2)!=0
 color	legacy	b: rgb.z, a: p.alpha	b: rgb.x, a: p.alpha
 color	motion_css	b" / "	b"/"
 color	straight	x=v/a	x=v
+transition	shadow	p==22 or p==23	p==22
+transition	border	p>=17 and p<=20	p>=17 and p<=19
+transition	names	t: b"border-color"	t: b"border-colour"
+transition	match	let i=selectors.len-1-offset	let i=offset
+transition	limit	statuses.len>MOTION_TRANSITION_MAX_TRANSITIONS	statuses.len>=MOTION_TRANSITION_MAX_TRANSITIONS
+transition	order	if not motion_finite(d.duration): return 2	if not motion_finite(d.duration): return 3
+transition	negative	if d.delay<0.0: return 6	if d.delay<0.0: return 5
+transition	finite	if finite[i]==0: return false	if finite[i]==0: return true
+transition	governing	or motion_property_springs(p): return 0	or not motion_property_springs(p): return 0
+transition	starts	motion_nonnegative(d.duration)+d.delay>0.0	motion_nonnegative(d.duration)+d.delay>=0.0
+transition	diagnostic	b"a duration is 0 or more"	b"a duration is positive"
+transition	reversal	delay=delay*factor	delay=delay
+transition	adjusted	rev=motion_value_to_oklab(rev)	rev=motion_value_to_oklab(to)
+transition	settle	if t>end: end=t	if t>end: end=t+0.1
+transition	pending	return motion_nonnegative(now-pending)	return 0.0
+transition	progress	if t<=r.start: return motion_easing_progress	if t<=r.start: return 1.0+motion_easing_progress
+transition	slope	let slope=(after-before)/(2.0*step)	let slope=(after-before)/step
+transition	delayed	return MotionRunningSample(value: r.origin, velocity:, done: false)	return MotionRunningSample(value: r.origin, velocity: zero, done: false)
+transition	done	value: r.to, velocity: zero, done: true	value: r.to, velocity: zero, done: false
+transition	frames	v: r.to, at: count*5+1	v: r.origin, at: count*5+1

@@ -12,4 +12,3 @@ Traceback (most recent call last):
     raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
 RuntimeError: $LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json exited 1
 motion: duplicate Lean function 315
-

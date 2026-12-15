@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition"]
 module_paths = {k:("color/css" if k=="color_css" else k)+".rs" for k in entries}
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
@@ -191,7 +191,8 @@ def replay(body):
             "property": num+color+["velocity"],
             "color_css": num+color+["velocity","property","color"],
             "color": num+color+["velocity","property","color_css"],
-            "path": num+["velocity"]
+            "path": num+["velocity"],
+            "transition": num+color+["velocity","word","easing","math","spring","property"]
         }[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
@@ -214,7 +215,8 @@ def replay(body):
     verify(d/"motion.lsrk","wasm32")
     for module in ("motion","replay"):
         meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
-                               "--target=wasm32","--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
+                               "--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576",
+                               "--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
         stage[module+"_bytes"]=meta["wasm_bytes"]
     stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
     stage["wide_products"]=1024
@@ -274,6 +276,16 @@ def integrate():
         dest=base/"motion/src"/module_paths[entry]
         original=dest.read_text()
         impl=(adapt/(entry+".rs")).read_text()
+        if entry=="transition":
+            decl=declarations(original,["TransitionProperty","TimingFunction","Transition","TransitionError"],["MAX_TRANSITIONS"])
+            for name,following in [("pub struct Transitions","impl Transitions"),("pub(crate) struct Running","impl Running")]:
+                start=original.rindex("\n\n",0,original.index(name))
+                decl+=original[start:original.index(following)]
+            names="".join(re.search(r"MOTION_"+name+r'_NAMES: Slice\[u8\]=b"([^"]*)"',source([name.lower()]))[1]
+                          for name in ["PROPERTY","TRANSITION"])
+            decl+='\nconst NAMES:&str="'+names+'";\n'
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="color_css":
             impl=impl.replace("// DECLARATIONS",declarations(original,["Rgba","Parsed"]))
         if entry=="property":

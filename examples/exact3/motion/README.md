@@ -2,7 +2,7 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 1929 lines of harness and 883 lines of adapter, excluding vector data and generated bindings. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 2494 lines of harness and 1250 lines of adapter, excluding vector data and generated bindings. Neither earns port credit.
 
 ## Replay
 
@@ -949,7 +949,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | transition.rs | `TransitionError::Easing(0)` | `MotionTransitionError.Easing + MotionTransitionErrorEasingData` | declaration holder |
 | transition.rs | `TransitionError::Spring(0)` | `MotionTransitionError.Spring + MotionTransitionErrorSpringData` | declaration holder |
 | transition.rs | `TransitionError::Display::fmt` | `motion_transition_error_fmt` | declaration holder |
-| transition.rs | `Transition::INITIAL` | `MOTION_TRANSITION_INITIAL` | static |
+| transition.rs | `Transition::INITIAL` | `motion_transitions_initial` | static |
 | transition.rs | `Transition::new` | `motion_transition_new` | declaration holder |
 | transition.rs | `Transition::validate` | `motion_transition_validate` | declaration holder |
 | transition.rs | `Transition::is_finite` | `motion_transition_is_finite` | declaration holder |
