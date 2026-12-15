@@ -21,8 +21,9 @@ for name in argument_routes arguments content_headers default_codec delivery_lay
 done
 # Compare all terminal results, including the candidate hash, borrowed
 # report and a refusal that arrives only after identity acceptance.
+bash "$adapter/stock.sh" "$out"
 stock=()
-while IFS= read -r arg; do stock+=("$arg"); done < "$out/libs"
+while IFS= read -r arg; do stock+=("$arg"); done < "$out/stock-libs"
 rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../adoption.rs" -o "$out/probe_stock"
 rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../adoption.rs" -o "$out/probe_integrated"
 "$out/probe_stock" > "$out/probe_stock.tsv"
