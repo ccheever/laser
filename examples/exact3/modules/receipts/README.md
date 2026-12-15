@@ -46,7 +46,7 @@ Each logical row is a sequence of u32 length-prefixed UTF-8 fields. The projecti
 |---|---|---|
 | 0 | rc_pin_message and rc_pin | Empty success or complete error |
 | 1 | rc_bar | Qualification bit |
-| 2 | rc_promote and rc_lookup | Admission bit and ordered map inserts and failures |
+| 2 | rc_promote, rc_support and rc_receipt | Admission bit and ordered map inserts and failures |
 | 3 | rc_scan | Ordered kind, item and fix triples |
 | 4 | rc_roster | Thirteen constant spec rows |
 | 5 | rc_verify_beta_roster | Qualification bit and tagged missing, extra and failure lists |
