@@ -100,10 +100,43 @@ fn compare_indices(rng: &mut Rng, value: &str) {
     let mut omissions = BTreeMap::new();
     let mut index = [0; 12];
     let mut arena = vec![0; first.len() + second.len() + value.len() + 12];
+    // A parameterized homonym before every declaration must not publish
+    // a row. Interleave selection with stores so later duplicates see it.
+    let mut decls = Vec::new();
+    for name in keys {
+        for params in [1u32, 0] {
+            decls.extend(params.to_le_bytes());
+            decls.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+            decls.extend(name.as_bytes());
+        }
+    }
+    let mut cursor = [0; 4];
+    let mut offset = 0;
     for (i, &name) in keys.iter().enumerate() {
+        let duplicate = u32::from(classes.contains_key(name));
+        let next = k::cl_styles_class_index(&index, &arena, &decls, &mut cursor).unwrap();
+        assert_eq!(next, 1, "{i} {keys:?}");
+        let len = name.len() as u32;
+        offset += 2 * (8 + len);
+        assert_eq!(cursor, [offset, 2 * i as u32 + 1, duplicate, offset - len - 4]);
         let id = (classes.len() + 1) as u32;
         let handle = *classes.entry(name).or_insert(id);
         let hidden = rng.next() & 1 == 1;
+        let mut bytes = vec![0; name.len() + 64];
+        let result = k::cl_styles_class_publish(
+            name.as_bytes(),
+            duplicate,
+            u32::from(hidden),
+            &mut bytes,
+        )
+        .unwrap();
+        assert_eq!(result >> 32, 1 + u64::from(hidden));
+        let message = if duplicate == 0 {
+            String::new()
+        } else {
+            format!("lower-style-duplicate\0`style {name}` is declared twice")
+        };
+        assert_eq!(&bytes[..result as u32 as usize], message.as_bytes());
         if hidden {
             omissions.insert(name, handle);
         } else {
@@ -130,6 +163,11 @@ fn compare_indices(rng: &mut Rng, value: &str) {
             );
         }
     }
+
+    assert_eq!(
+        k::cl_styles_class_index(&index, &arena, &decls, &mut cursor).unwrap(),
+        0
+    );
 
     let mut roots = HashMap::new();
     let mut names = Vec::new();
@@ -333,6 +371,17 @@ fn main() {
                 k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
                 u32::MAX,
                 "{i} {bad:?}"
+            );
+            let mut decls = vec![0; 4];
+            decls.extend(u32::try_from(bad.len()).unwrap().to_le_bytes());
+            decls.extend(&bad);
+            assert_eq!(
+                k::cl_styles_class_index(&[0; 3], &[], &decls, &mut [0; 4]).unwrap(),
+                u32::MAX
+            );
+            assert_eq!(
+                k::cl_styles_class_publish(&bad, 0, 0, &mut bytes).unwrap(),
+                u64::MAX
             );
             assert_eq!(
                 k::cl_styles_class_store(&bad, 1, &mut [0; 6], &mut bytes).unwrap(),
