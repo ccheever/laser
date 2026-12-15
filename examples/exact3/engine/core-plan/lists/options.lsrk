@@ -1,0 +1,104 @@
+from "types.lsrk" import CpMargin, CpOptions
+
+// Tables are checked at cp_lists_query. Offsets address u32 words.
+fn cp_lists_node(id:u32) -> u32:
+	return 18+id*10
+
+fn cp_lists_binding(d:Slice[u32],id:u32) -> u32:
+	return cp_lists_node(d[0])+12*id
+
+fn cp_lists_region(d:Slice[u32],id:u32) -> u32:
+	return cp_lists_binding(d:,id:d[1])+5*id
+
+fn cp_lists_first(d:Slice[u32],id:u32) -> u32:
+	return d[cp_lists_node(id)+5]
+
+fn cp_lists_end(d:Slice[u32],id:u32) -> u32:
+	return cp_lists_first(d:,id:)+d[cp_lists_node(id)+6]
+
+fn cp_lists_number(d:Slice[u32],v:u32) -> f64:
+	return f64_from_bits(as_u64(d[v+1])|(as_u64(d[v+2])<<32))
+
+fn cp_lists_word(d:Slice[u32],s:Slice[u8],v:u32,t:Slice[u8]) -> bool:
+	return d[v]==2 and d[v+2]==t.len and s.eq_at(d[v+1],t)
+
+@export_abi
+pub fn cp_lists_owned_option(key:u32) -> bool:
+	return key==CP_LISTS_VIRTUALIZED or key==CP_LISTS_INITIAL_ITEM_COUNT or key==CP_LISTS_REACH_MARGIN or key==CP_LISTS_SCROLL_FOLLOW_END
+
+fn cp_lists_true(d:Slice[u32],first,end,key:u32) -> bool:
+	for i in first..<end:
+		let b=cp_lists_binding(d:,id:i)
+		let v=d[b+2]
+		if d[b]==key and d[v]==3 and d[v+1]==1: return true
+	return false
+
+fn cp_uses_window(d:Slice[u32]) -> bool:
+	return cp_lists_true(d:,first:0,end:d[1],key:CP_LISTS_VIRTUALIZED)
+
+fn cp_lists_enabled(d:Slice[u32],id:u32) -> bool:
+	return d[cp_lists_node(id)]==4 and cp_lists_true(d:,first:cp_lists_first(d:,id:),end:cp_lists_end(d:,id:),key:CP_LISTS_VIRTUALIZED)
+
+fn cp_lists_policy(d:Slice[u32],s:Slice[u8],b:u32) -> u32:
+	let key=d[b]
+	if key==CP_LISTS_DISPLAY and not cp_lists_word(d:,s:,v:d[b+2],t:b"block"): return 21
+	if key==CP_LISTS_SCROLL_START and not cp_lists_word(d:,s:,v:d[b+2],t:b"start"): return 23
+	if key==CP_LISTS_SCROLL_RESTORATION or key==CP_LISTS_KEEP_MOUNTED or key==CP_LISTS_ESTIMATED_ITEM_WIDTH: return 23
+	return 0
+
+fn cp_lists_vertical(key:u32) -> bool:
+	return key==CP_LISTS_PADDING_TOP or key==CP_LISTS_PADDING_BOTTOM
+
+fn cp_lists_inset(d:Slice[u32],s:Slice[u8],b:u32) -> bool:
+	if d[b+1]==0: return false
+	let key=d[b]
+	let horizontal=key==CP_LISTS_PADDING_LEFT or key==CP_LISTS_PADDING_RIGHT
+	if not horizontal and not cp_lists_vertical(key) and key!=CP_LISTS_ROW_GAP and key!=CP_LISTS_COLUMN_GAP: return false
+	let v=d[b+2]
+	if d[v]==1: return cp_lists_number(d:,v:)!=0.0
+	if horizontal and cp_lists_word(d:,s:,v:,t:b"0%"): return false
+	return not (cp_lists_word(d:,s:,v:,t:b"0") or cp_lists_word(d:,s:,v:,t:b"0px") or cp_lists_word(d:,s:,v:,t:b"normal"))
+
+fn cp_lists_fallback(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		if cp_lists_policy(d:,s:,b:)!=0 or cp_lists_inset(d:,s:,b:): return true
+	return false
+
+fn cp_options(d:Slice[u32],s:Slice[u8],id:u32,edit opts:CpOptions,edit margin:CpMargin) -> u32:
+	var estimate:f64=32.0
+	var initial:u32=0
+	var follow:u8=0
+	var m=cp_margin_default()
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		let key=d[b]
+		var v=d[b+2]
+		if key==CP_LISTS_ESTIMATED_ITEM_HEIGHT:
+			if d[b+7]==7:
+				if d[b+8]!=0: return 25
+				v=d[b+9]
+			if d[v]!=1: return 25
+			let n=cp_lists_number(d:,v:)
+			if not (n>0.0) or d[v+2]>=2146435072: return 25
+			let units=n*64.0
+			if units!=i64_to_f64(as_i64(f64_to_i32_sat(units))): return 26
+			estimate=n
+		else if key==CP_LISTS_INITIAL_ITEM_COUNT:
+			if d[v]!=1: return 27
+			let n=cp_lists_number(d:,v:)
+			if n<1.0 or n>64.0 or n!=i64_to_f64(as_i64(f64_to_i32_sat(n))): return 27
+			initial=as_u32(f64_to_i32_sat(n))
+		else if key==CP_LISTS_REACH_MARGIN:
+			if d[v]!=2 or not cp_lists_parse(text:s.tail(d[v+1]).take(d[v+2]),edit margin:m): return 28
+		else if key==CP_LISTS_SCROLL_FOLLOW_END:
+			if d[v]!=3: return 29
+			follow=as_u8(d[v+1])
+	if initial==0:
+		let ratio=512.0/estimate
+		initial=1
+		for i in 1..<16:
+			if i64_to_f64(as_i64(i))<ratio: initial=i+1
+	opts=CpOptions(estimate_bits:f64_to_bits(estimate),initial:,margin:0,follow_end:follow)
+	margin=m
+	return 0

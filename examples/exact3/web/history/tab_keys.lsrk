@@ -1,0 +1,84 @@
+const WEB_HISTORY_TAB_INPUT: Slice[u8]=b"let i=[\"ArrowUp\",\"ArrowLeft\",\"ArrowDown\",\"ArrowRight\"].indexOf(e.key);if(i<0||e.defaultPrevented||e.exactTabs||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||e.isComposing||e.keyCode==229)return;let n=e.target,p=n.closest?.(\"[role=tablist]\");if(!p||!(i%2)!=(p.ariaOrientation==\"vertical\")||n!=document.activeElement||n.isContentEditable)return;"
+const WEB_HISTORY_TAB_BODY: Slice[u8]=b"let m=[...p.querySelectorAll(\"[role=tab]:is(button:enabled,a[href]):not(:scope [role=tablist] *,dialog:not([open]) *)\")];if(i<2!=(i%2&&getComputedStyle(p).direction==\"rtl\"))m.reverse();for(let j=m.indexOf(n);j>=0;){let l=m[++j%m.length];if(l==n)return;if(!p.contains(l.closest(\"[aria-disabled=true],[inert]\"))&&l.checkVisibility({visibilityProperty:1})&&[...l.getClientRects()].some(r=>r.width*r.height)){l.focus();if(l==document.activeElement)e.preventDefault();return}}"
+
+// m = [authored, root present]. A present empty id still selects a root.
+@export_abi
+pub fn web_tab_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len!=2 or m[0]>1 or m[1]>1: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	var n=web_history_add(edit dst:, pos: 0, s: b"<script>")
+	if m[1]==1:
+		n=web_history_add(edit dst:, pos: n, s: b"(()=>{const h=document.getElementById(")
+		n=web_history_quote(edit dst:, pos: n, s: data, inline_js: true)
+		n=web_history_add(edit dst:, pos: n, s: b");const r=document.currentScript?h:h?.shadowRoot;if(!r||h.hasAttribute('data-exact-tabs'))return;h.setAttribute('data-exact-tabs','');r.")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"document.")
+	n=web_history_add(edit dst:, pos: n, s: b"addEventListener(\"keydown\",e=>{")
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"const document=r.getRootNode();")
+	n=web_history_add(edit dst:, pos: n, s: WEB_HISTORY_TAB_INPUT)
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"if(!r.isConnected||!r.contains(p)||(n.closest('[data-exact-tabs]')??r.host)!==h)return;e.exactTabs=1;")
+	if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b"if(p.hasAttribute('data-exact-key'))return;")
+	n=web_history_add(edit dst:, pos: n, s: WEB_HISTORY_TAB_BODY)
+	n=web_history_add(edit dst:, pos: n, s: b"});")
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"})();")
+	return web_history_add(edit dst:, pos: n, s: b"</script>")
+
+@export_abi
+pub fn web_tab_install(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if m.len!=1 or m[0]>1 or data.len!=0: return -3
+	var n=web_history_add(edit dst:, pos: 0, s: b"if(!r._exactTabs){r._exactTabs=1;document.addEventListener(\"keydown\",e=>{")
+	n=web_history_add(edit dst:, pos: n, s: WEB_HISTORY_TAB_INPUT)
+	if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b"if(p.hasAttribute('data-exact-key'))return;")
+	n=web_history_add(edit dst:, pos: n, s: WEB_HISTORY_TAB_BODY)
+	return web_history_add(edit dst:, pos: n, s: b"});}")
+
+// Nodes and arms form a single parent table. Row = parent+1, role mask
+// (tablist, tab, other), keyboard handler. Region rows have no roles.
+@export_abi
+pub fn web_tab_select(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len%3!=0 or data.len!=0: return -3
+	let count=m.len/3
+	if dst.len<=count: return -1
+	var a: u32=0
+	while a<count:
+		let i=a
+		a+=1
+		if m[i*3]>count or m[i*3+1]>7 or m[i*3+2]>1: return -3
+		dst[i+1]=0
+	var b: u32=0
+	while b<count:
+		let i=b
+		b+=1
+		let role=m[i*3+1]
+		if m[i*3+2]==0: continue
+		if (role&1)!=0: dst[i+1]=1
+		if (role&2)==0: continue
+		let _=web_history_mark(m:, edit dst:, i:, count:)
+	var c: u32=0
+	while c<count:
+		let i=c
+		c+=1
+		if (m[i*3+1]&1)!=0 and dst[i+1]==0:
+			dst[0]=1
+			return as_i64(count)+1
+	dst[0]=0
+	while c>0:
+		dst[c]=0
+		c-=1
+	return as_i64(count)+1
+
+fn web_history_mark(m: Slice[u32], edit dst: Slice[u8], i, count: u32) -> bool:
+	facets fuel
+	var p=m[i*3]
+	var j: u32=0
+	while j<count:
+		j+=1
+		if p==0: break
+		let parent=(p-1)*3
+		let mask=m[parent+1]
+		if (mask&1)!=0: dst[p]=1
+		if mask==1: break
+		p=m[parent]
+	return true

@@ -1,0 +1,144 @@
+// A replay step returns the UTF-8 byte count. Negative lengths below
+// -2 carry a refusal, -1 requests more output and -2 rejects bad UTF-8.
+@export_abi
+pub fn vfy_step(input: Slice[u8], quote: bool, edit dst: Slice[u8]) -> i64:
+  if quote: return base_quote(s: input,edit dst:)
+  var offset: u32=0
+  var n: u64=0
+  if vfy_prefix(s: input,needle: b"open "):
+    offset=5
+    n=vfy_append(edit dst:,at: 0,data: b"at ")
+  else if vfy_prefix(s: input,needle: b"press ") and not vfy_prefix(s: input,needle: b"press node "):
+    offset=6
+    n=vfy_append(edit dst:,at: 0,data: b"tap ")
+  else if vfy_same(a: input,b: b"back") or vfy_prefix(s: input,needle: b"clock +"):
+    if input.len>dst.len: return -1
+    return as_i64(vfy_append(edit dst:,at: 0,data: input))
+  else:
+    n=vfy_append(edit dst:,at: 0,data: b"Contract needs a named test step for `")
+    n=vfy_append(edit dst:,at: n,data: input)
+    n=vfy_append(edit dst:,at: n,data: b"`")
+    if n>as_u64(dst.len): return -1
+    return 0-as_i64(n)
+  if n>as_u64(dst.len): return -1
+  let written=base_quote(s: input.tail(offset),edit dst: dst.tail_mut(as_u32(n)))
+  if written<0: return written
+  return as_i64(n)+written
+
+// The host supplies process ID, seconds and nanos. A fresh directory
+// consumes up to 1000 exclusive create attempts. A code of 0 refuses
+// an invalid clock. Empty or pre-epoch time is represented by zero.
+@export_abi
+pub fn vfy_directory(pid: u32, seconds: u64, nanos, attempt: u32, edit dst: Slice[u8]) -> u64:
+  if nanos>=1000000000 or attempt>=1000: return 0
+  var p=vfy_append(edit dst:,at: 0,data: b"exact-verify-")
+  p=vfy_decimal(edit dst:,at: p,value: as_u64(pid))
+  p=vfy_append(edit dst:,at: p,data: b"-")
+  if seconds!=0:
+    p=vfy_decimal(edit dst:,at: p,value: seconds)
+    var scale: u32=100000000
+    for i in 0..<8:
+      if nanos>=scale: break
+      p=vfy_append(edit dst:,at: p,data: b"0")
+      scale=scale/10
+  p=vfy_decimal(edit dst:,at: p,value: as_u64(nanos))
+  p=vfy_append(edit dst:,at: p,data: b"-")
+  return vfy_decimal(edit dst:,at: p,value: as_u64(attempt))
+
+// Integer codes for replay and session lifecycle. One call per completed
+// operation. Use tags for handles rather than retaining borrows across calls.
+@export_abi
+pub fn vfy_replay(step: u32, ok, flag: bool, count: u64) -> u64:
+  if step==0:
+    if ok and flag: return 1
+    if flag and count==0: return 2
+    if flag: return 3
+    return 4
+  if step==1:
+    if flag: return 5
+    return 6
+  if step==2:
+    if not ok: return 7
+    return 8
+  if step==3:
+    if ok and flag: return 9
+    return 10
+  if step==4:
+    if ok: return 11
+    return 12
+  if step==5:
+    if ok: return 13
+    if not flag: return 14
+    if count>=999: return 15
+    return 16
+  if step==6:
+    if flag: return 17
+    if ok: return 18
+    return 19
+  if step==7:
+    if ok and not flag: return 20
+    return 21
+  if step==8:
+    if not ok: return 22
+    return 23
+  if step==9:
+    if not ok: return 24
+    return 25
+  if step==11:
+    if ok: return 28
+    return 29
+  if step==12:
+    if ok: return 30
+    return 31
+  return 0
+
+@export_abi
+pub fn vfy_record_input(input: Slice[u8]) -> bool:
+  return not vfy_prefix(s: input,needle: b"deliver")
+
+@export_abi
+pub fn vfy_viewport(field: u32) -> f32:
+  if field==0: return 390.0
+  if field==1: return 844.0
+  return 17.0
+
+@export_abi
+pub fn vfy_replay_error(kind: u32, a,b: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if kind==2: return vfy_append(edit dst:,at: 0,data: b"attempt to subtract with overflow")
+  if kind==7: return vfy_append(edit dst:,at: 0,data: b"a session already answered at a fresh directory")
+  if kind==14:
+    let p=vfy_append(edit dst:,at: 0,data: b"no directory for a replay's session: ")
+    return vfy_append(edit dst:,at: p,data: a)
+  if kind==15: return vfy_append(edit dst:,at: 0,data: b"no free directory for a replay's session")
+  if kind==19: return vfy_append(edit dst:,at: 0,data: b"an open after launch")
+  if kind==22: return vfy_append(edit dst:,at: 0,data: b"the session published no revision")
+  if kind==24: return vfy_append(edit dst:,at: 0,data: b"the session answered its record with something else")
+  if kind==29:
+    var p=vfy_append(edit dst:,at: 0,data: b"`")
+    p=vfy_append(edit dst:,at: p,data: a)
+    p=vfy_append(edit dst:,at: p,data: b"` did not end the session: ")
+    return vfy_append(edit dst:,at: p,data: b)
+  return 0
+
+// Schedule the drive. The ending is either empty or a single input.
+// job[0] names the input to send, job[1] the prefix length. Requests
+// alternate sends with settlements. Only the prefix enters the key.
+@export_abi
+pub fn vfy_drive(step: u32, length: u64, panics: bool, edit job: Slice[u64]) -> u32:
+  if job.len<2: return 0
+  if step==0:
+    job[0]=0
+    job[1]=length
+    if panics:
+      if length==0: return 0
+      job[1]=length-1
+  if step==0 or step==2:
+    if step==2: job[0]+=1
+    if job[0]<job[1]: return 1
+    return 3
+  if step==1 or step==3 or step==4 or step==6: return step+1
+  if step==5:
+    if panics: return 6
+    return 8
+  if step==7 or step==8: return 9
+  return 0

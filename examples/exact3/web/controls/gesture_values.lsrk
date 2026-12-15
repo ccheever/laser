@@ -1,0 +1,12 @@
+// A wrapper and its document share the same map owner. Zero denotes
+// a missing handle, never a plan slot.
+pub fn web_control_slots(admission: WebAdmission) -> u32:
+	return admission.frozen
+
+@export_abi
+pub fn web_control_maps(source, decision, interactive, fields, frozen: u32) -> u32:
+	let admission=WebAdmission(source:, decision:, interactive:, fields:, frozen:)
+	return web_control_slots(admission)
+
+pub fn web_control_outside(decision: WebDecision) -> bool:
+	return decision.awaited!=0

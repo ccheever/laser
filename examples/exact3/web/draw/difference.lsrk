@@ -71,7 +71,7 @@ fn web_draw_difference(edit buf: Arena[u8],a,b: Slice[u8],left,right: Arena[WebD
 				return true
 			let g=right.at(p)
 			let src=a.tail(f.name.start)
-			if f.name.count!=g.name.count or not b.eq_at(g.name.start,src.take(f.name.count)):
+			if f.name.count!=g.name.count or not web_draw_matches(s: b,at: g.name.start,word: src.take(f.name.count)):
 				if not web_draw_at(edit buf:,arg:,list:): return false
 				if not web_draw_put(edit buf:, s: b"."): return false
 				if not web_draw_put_span(edit buf:,s: b,span: g.name): return false

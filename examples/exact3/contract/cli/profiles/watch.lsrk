@@ -1,0 +1,210 @@
+const CLI_WATCH_TAGS: Slice[u8]=b"view|box|row|column|text|image|link|main|section|header|footer|article|aside|hr|time|progress|scroll|button|input"
+
+fn cli_watch_simple(s: Slice[u8], i: u32, id, msg: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	let q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i:), id:)
+	let end=cli_pr_put(edit dst:, p: q, text: msg)
+	return cli_pr_finish(edit dst:, p:, end:, unique: true)
+
+fn cli_watch_image_path(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len>=7 and text.eq_at(0,b"symbol:"): return true
+	var start: u32=0
+	if text.len>=5 and text.eq_at(0,b"app:/"): start=5
+	if start==text.len or text[start]==47: return false
+	var part=start
+	for i in start..<text.len:
+		if text[i]==58 or text[i]==92: return false
+		if text[i]==47:
+			if i-part==2 and text.eq_at(part,b".."): return false
+			part=i+1
+	return text.len-part!=2 or not text.eq_at(part,b"..")
+
+fn cli_watch_calc(text: Slice[u8]) -> bool:
+	return base_find(s: text, needle: b"calc(", start: 0)>=0 or base_find(s: text, needle: b"env(", start: 0)>=0
+
+// Images follow let bodies, matches and interpolations. Calculated lengths
+// follow only ternary arms and the literal chunks of a template.
+fn cli_watch_expression(s: Slice[u8], value: u32, image: bool) -> bool:
+	facets no_gc, fuel
+	var i=value
+	let end=cli_pr_end(s:, i:)
+	while i<end:
+		let kind=cli_pr_kind(s:, i:)
+		let text=s.tail(i+13).take(cli_pr_len(s:, i:))
+		if kind==CLI_PR_STR:
+			if image and not cli_watch_image_path(text): return true
+			if not image and cli_watch_calc(text): return true
+		if kind==CLI_PR_TEXT and image and base_find(s: text, needle: b"://", start: 0)>=0: return true
+		if kind==CLI_PR_TEMPLATE and not image:
+			var j=cli_pr_first(s:, i:)
+			while j<cli_pr_end(s:, i:):
+				if cli_pr_kind(s:, i: j)==CLI_PR_TEXT and cli_watch_calc(s.tail(j+13).take(cli_pr_len(s:, i: j))): return true
+				j=cli_pr_end(s:, i: j)
+		if kind==CLI_PR_BRANCH or (image and (kind==CLI_PR_TEMPLATE or kind==CLI_PR_BIND)):
+			i=cli_pr_first(s:, i:)
+		else: i=cli_pr_end(s:, i:)
+	return false
+
+fn cli_watch_image(s: Slice[u8], tag: u32, edit dst: Slice[u8], p: u32) -> u32:
+	var src=cli_pr_attr(s:, parent: tag, key: b"src")
+	if src==s.len: src=cli_pr_get(s:, parent: tag, kind: CLI_PR_POSITION, key: b"")
+	let value=cli_pr_child(s:, i: src)
+	if value==s.len or not cli_watch_expression(s:, value:, image: true): return p
+	return cli_watch_simple(s:, i: value, id: b"watch-image", msg: b"the watch draws an image from the app: an `app:/` path, a bundle-relative path, or a `symbol:` source", edit dst:, p:)
+
+fn cli_watch_scroll(s: Slice[u8], row: u32) -> bool:
+	facets no_gc, fuel
+	if not cli_pr_is(s:, i: row, key: b"overflow_x"): return false
+	let child=cli_pr_child(s:, i: row)
+	if child==s.len: return true
+	let v=cli_pr_end(s:, i: child)
+	if v>=cli_pr_end(s:, i: row) or cli_pr_kind(s:, i: v)!=CLI_PR_STR: return true
+	let text=s.tail(v+13).take(cli_pr_len(s:, i: v))
+	let rest=text.tail(ks_trim_start(text:, at: 0))
+	return pa_find(s: b"scroll|auto", key: rest.take(cli_pr_trim(rest)))!=PA_FULL
+
+fn cli_watch_issue(s: Slice[u8], tag, span: u32, name, id, message: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	var q=cli_pr_start(edit dst:, p:, span:, id:)
+	q=cli_pr_put(edit dst:, p: q, text: b"`")
+	q=cli_pr_put(edit dst:, p: q, text: name)
+	q=cli_pr_put(edit dst:, p: q, text: b"` on `")
+	if cli_pr_kind(s:, i: tag)==CLI_PR_STYLE:
+		q=cli_pr_put(edit dst:, p: q, text: b"style ")
+	q=cli_pr_copy(s:, i: tag, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"`: ")
+	q=cli_pr_put(edit dst:, p: q, text: message)
+	return cli_pr_finish(edit dst:, p:, end: q, unique: true)
+
+fn cli_watch_styles(s: Slice[u8], tag, span, value, target: u32, name: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let end=cli_pr_end(s:, i: target)
+	var i=cli_pr_first(s:, i: target)
+	var row=false
+	var scroll=false
+	while i<end:
+		if cli_pr_kind(s:, i:)==36:
+			if cli_watch_admits(cli_pr_bit(s:, i:))==0: row=true
+			if cli_watch_scroll(s:, row: i): scroll=true
+		i=cli_pr_end(s:, i:)
+	var q=p
+	if row:
+		q=cli_watch_issue(s:, tag:, span:, name:, id: b"watch-row", message: b"the watch driver cannot draw this row; remove it from the watch entry", edit dst:, p: q)
+	else if scroll:
+		q=cli_watch_issue(s:, tag:, span:, name:, id: b"watch-scroll-x", message: b"the watch scrolls vertically only; write overflow-y, or overflow-x=\"hidden\"", edit dst:, p: q)
+	if cli_watch_expression(s:, value:, image: false):
+		q=cli_watch_issue(s:, tag:, span:, name:, id: b"watch-calc", message: b"the watch driver draws boxes at plain lengths; write points or a percentage, not calc() or env()", edit dst:, p: q)
+	i=cli_pr_first(s:, i: target)
+	while i<end:
+		if cli_pr_kind(s:, i:)==37: q=cli_pr_forward(s:, i:, edit dst:, p: q)
+		i=cli_pr_end(s:, i:)
+	return q
+
+fn cli_watch_attr(s: Slice[u8], tag, attr: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let span=cli_pr_span(s:, i: attr)
+	let raw=s.tail(attr+13).take(cli_pr_len(s:, i: attr))
+	var offset: u32=0
+	while offset<raw.len:
+		let rest=raw.tail(offset)
+		let sep=cs_state_of(rest)
+		if sep==CS_NONE: break
+		if pa_find(s: b":disabled|:checked", key: rest.take(sep))==PA_FULL:
+			return cli_watch_issue(s:, tag:, span:, name: rest, id: b"watch-state", message: b"the watch draws no pressed, hovered or focus paint; remove this state from the watch entry", edit dst:, p:)
+		offset+=sep+1
+	let name=raw.tail(offset)
+	if name.len==5 and name.eq_at(0,b"hatch"):
+		return cli_watch_issue(s:, tag:, span:, name:, id: b"watch-hatch", message: b"the watch has no native hatch; remove it from the watch entry", edit dst:, p:)
+	let value=cli_pr_child(s:, i: attr)
+	if value==s.len: return p
+	let target=cli_pr_end(s:, i: value)
+	if target>=cli_pr_end(s:, i: attr): return p
+	let kind=cli_pr_kind(s:, i: target)
+	if kind==30:
+		let event=s.tail(target+13).take(cli_pr_len(s:, i: target))
+		if pa_find(s: b"press|input|navigate", key: event)==PA_FULL:
+			return cli_watch_issue(s:, tag:, span:, name:, id: b"watch-handler", message: b"the watch delivers press, input and the platform's Back; remove this handler from the watch entry", edit dst:, p:)
+	if kind==31:
+		return cli_watch_issue(s:, tag:, span:, name:, id: b"watch-prop", message: b"the watch driver cannot offer a drag; remove it from the watch entry", edit dst:, p:)
+	if kind==32:
+		return cli_watch_issue(s:, tag:, span:, name:, id: b"watch-surface", message: b"the watch has no GPU surface or media player; remove it from the watch entry", edit dst:, p:)
+	if kind==33 and cli_watch_admits_prop(cli_pr_bit(s:, i: target))==0:
+		return cli_watch_issue(s:, tag:, span:, name:, id: b"watch-prop", message: b"the watch driver does not draw this prop; remove it from the watch entry", edit dst:, p:)
+	if kind==35: return cli_watch_styles(s:, tag:, span:, value:, target:, name:, edit dst:, p:)
+	return p
+
+fn cli_watch_named(s: Slice[u8], owner_tag, name: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var q=p
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_STYLE and cli_pr_same(s:, i:, j: name):
+			var a=cli_pr_first(s:, i:)
+			while a<cli_pr_end(s:, i:):
+				let key=s.tail(a+13).take(cli_pr_len(s:, i: a))
+				if cli_pr_attr(s:, parent: owner_tag, key:)==s.len:
+					q=cli_watch_attr(s:, tag: i, attr: a, edit dst:, p: q)
+				a=cli_pr_end(s:, i: a)
+		i=cli_pr_end(s:, i:)
+	return q
+
+fn cli_watch_class(s: Slice[u8], tag, attr: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let v=cli_pr_child(s:, i: attr)
+	let kind=cli_pr_kind(s:, i: v)
+	if kind==CLI_PR_IDENT: return cli_watch_named(s:, owner_tag: tag, name: v, edit dst:, p:)
+	if kind==CLI_PR_BRANCH:
+		let yes=cli_pr_child(s:, i: v)
+		if cli_pr_kind(s:, i: yes)==CLI_PR_IDENT:
+			let no=cli_pr_end(s:, i: yes)
+			if no<cli_pr_end(s:, i: v) and cli_pr_kind(s:, i: no)==CLI_PR_IDENT:
+				let q=cli_watch_named(s:, owner_tag: tag, name: yes, edit dst:, p:)
+				return cli_watch_named(s:, owner_tag: tag, name: no, edit dst:, p: q)
+		return cli_watch_simple(s:, i: attr, id: b"watch-class", msg: b"choose named styles with `class=(condition ? A : B)`, so the bake can check each", edit dst:, p:)
+	return cli_watch_simple(s:, i: attr, id: b"watch-class", msg: b"write a style name or `class=(condition ? A : B)`, so the bake can check each", edit dst:, p:)
+
+fn cli_watch_element(s: Slice[u8], i: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let tag=s.tail(i+13).take(cli_pr_len(s:, i:))
+	var q=p
+	if cli_pr_is(s:, i:, key: b"image"): q=cli_watch_image(s:, tag: i, edit dst:, p: q)
+	if pa_find(s: CLI_WATCH_TAGS, key: tag)==PA_FULL:
+		var r=cli_pr_start(edit dst:, p: q, span: cli_pr_span(s:, i:), id: b"watch-tag")
+		r=cli_pr_put(edit dst:, p: r, text: b"`")
+		r=cli_pr_put(edit dst:, p: r, text: tag)
+		r=cli_pr_put(edit dst:, p: r, text: b"` has no watch drawing; replace it with boxes, text, an image, a button, a field or a scroller")
+		q=cli_pr_finish(edit dst:, p: q, end: r, unique: true)
+	let end=cli_pr_end(s:, i:)
+	var a=cli_pr_first(s:, i:)
+	while a<end and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:
+		q=cli_watch_attr(s:, tag: i, attr: a, edit dst:, p: q)
+		a=cli_pr_end(s:, i: a)
+	a=cli_pr_first(s:, i:)
+	while a<end and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:
+		if cli_pr_is(s:, i: a, key: b"class"): q=cli_watch_class(s:, tag: i, attr: a, edit dst:, p: q)
+		a=cli_pr_end(s:, i: a)
+	return q
+
+fn cli_watch_tabs(s: Slice[u8], routes: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var first=false
+	var i=cli_pr_first(s:, i: routes)
+	while i<cli_pr_end(s:, i: routes):
+		if cli_pr_get(s:, parent: i, kind: 27, key: b"")!=s.len:
+			if first:
+				return cli_watch_simple(s:, i: routes, id: b"watch-tabs", msg: b"the watch shows one tab's routes; declare one `tab` in the watch entry's routes", edit dst:, p: 0)
+			first=true
+		i=cli_pr_end(s:, i:)
+	return 0
+
+@export_abi
+pub fn cli_watch_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pr_valid(s): return -2
+	var p: u32=0
+	if cli_pr_kind(s:, i: 0)==38: return cli_pr_result(cli_pr_forward(s:, i: 0, edit dst:, p: 0))
+	if cli_pr_kind(s:, i: 0)==CLI_PR_ROUTES: p=cli_watch_tabs(s:, routes: 0, edit dst:)
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT: p=cli_watch_element(s:, i:, edit dst:, p:)
+		i=cli_pr_first(s:, i:)
+	return cli_pr_result(p)

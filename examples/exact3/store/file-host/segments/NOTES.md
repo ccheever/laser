@@ -17,6 +17,7 @@ decoder, staged allocations and buffers, layout and root publication,
 barrier execution and original error payloads. K consumes scalar
 observations of these objects. The generated Rust code leaves the
 original errors at each rejected branch.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust
@@ -25,7 +26,7 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 2 sites and retained 1 checks.
+* Lean approved 2 sites and retained 1 check.
 * All three arms replayed 490 fixed and seeded vectors and 260 distinct observations.
 * The check rejected 28 targeted changes and 11 skipped calls.
 * The independent kmutate sweep rejected 39 of 40 changes.

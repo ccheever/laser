@@ -1,0 +1,99 @@
+from "text.lsrk" import base_validate
+
+// A private draft can grow beyond the final buffer during expansion.
+fn web_hooks_add(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn web_hooks_publish(buf: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if buf.len>dst.len: return -1
+	for i in 0..<buf.len:
+		dst[i]=buf.at(i)
+	return as_i64(buf.len)
+
+fn web_hooks_match(buf: Arena[u8], at: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if at>buf.len or s.len>buf.len-at: return false
+	for i in 0..<s.len:
+		if buf.at(at+i)!=s[i]: return false
+	return true
+
+// Scan before moving any bytes. A replacement can introduce a later anchor.
+fn web_hooks_replace(edit buf: Arena[u8], name, body: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(body)!=as_u64(body.len): return -2
+	if buf.len<12 or name.len>buf.len-12: return -4
+	let width=name.len+12
+	var found=buf.len
+	let limit=buf.len-width+1
+	for i in 0..<limit:
+		if buf.at(i)!=47: continue
+		if not web_hooks_match(buf:, at: i, s: b"/*control."): continue
+		if not web_hooks_match(buf:, at: i+10, s: name): continue
+		if not web_hooks_match(buf:, at: i+10+name.len, s: b"*/"): continue
+		if found!=buf.len: return -4
+		found=i
+	if found==buf.len: return -4
+	return web_hooks_splice(edit buf:, found:, width:, body:)
+
+fn web_hooks_splice(edit buf: Arena[u8], found, width: u32, body: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let old=buf.len
+	let tail=old-found-width
+	if body.len>width:
+		if not web_hooks_grow(edit buf:, growth: body.len-width, tail:): return -1
+	else:
+		for i in 0..<tail:
+			let b=buf.at(found+width+i)
+			buf[found+body.len+i]=b
+		if not web_hooks_trim(edit buf:, size: old-width+body.len): return -1
+	for i in 0..<body.len:
+		buf[found+i]=body[i]
+	return 0
+
+// Pairs are little endian u32 name length and body length, then both UTF-8 strings.
+pub fn web_hooks_parts(template, pairs: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(template)!=as_u64(template.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: template): return -1
+	var at: u32=0
+	var ordinal: i64=0
+	while at<pairs.len:
+		invariant at<=pairs.len
+		if pairs.len-at<8: return -3
+		let n=pairs.read_u32_le(at)
+		let m=pairs.read_u32_le(at+4)
+		at+=8
+		if n>pairs.len-at: return -3
+		let name=pairs.tail(at).take(n)
+		at+=n
+		if m>pairs.len-at: return -3
+		let body=pairs.tail(at).take(m)
+		at+=m
+		let status=web_hooks_replace(edit buf:, name:, body:)
+		if status==-4: return -4-ordinal
+		if status!=0: return status
+		ordinal+=1
+	return web_hooks_publish(buf:, edit dst:)
+
+fn web_hooks_trim(edit buf: Arena[u8], size: u32) -> bool:
+	facets no_gc, fuel
+	if size>buf.len: return false
+	while buf.len>size:
+		invariant buf.len>=size
+		buf.pop()
+	return true
+
+fn web_hooks_grow(edit buf: Arena[u8], growth, tail: u32) -> bool:
+	facets no_gc, fuel
+	let old=buf.len
+	for i in 0..<growth:
+		if not buf.push(0): return false
+	for i in 0..<tail:
+		let b=buf.at(old-1-i)
+		buf[buf.len-1-i]=b
+	return true

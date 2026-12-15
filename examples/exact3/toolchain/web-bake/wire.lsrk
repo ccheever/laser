@@ -1,0 +1,43 @@
+// App-side Value view. The foreign bridge lends one variant at a time.
+// Unit, Bool, None, Some, Number, String, Record and List in that order.
+// The high word requests that many children. The low word publishes
+// the prefix in dst. Zero fails without publishing any bytes.
+@export_abi
+pub fn wb_wire(kind: u32, payload: u64, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len==0: return 0
+	if kind==0:
+		dst[0]=3
+		return 1
+	if kind==1:
+		if dst.len<2: return 0
+		dst[0]=1
+		dst[1]=as_u8(payload)
+		return 2
+	if kind==2:
+		dst[0]=4
+		return 1
+	if kind==3:
+		dst[0]=5
+		return 0x100000001
+	if kind==4:
+		if dst.len<9: return 0
+		dst[0]=0
+		for i in 0..<8: dst[1+i]=as_u8(payload>>(i*8))
+		return 9
+	if dst.len<5: return 0
+	var count=payload
+	if kind==5:
+		dst[0]=2
+		count=as_u64(text.len)
+	else if kind==6:
+		dst[0]=7
+	else if kind==7:
+		dst[0]=6
+	else:
+		return 0
+	for j in 0..<4: dst[j+1]=as_u8(count>>(j*8))
+	if kind!=5: return (count<<32)|5
+	if text.len>dst.len-5: return 0
+	for k in 0..<text.len: dst[k+5]=text[k]
+	return count+5

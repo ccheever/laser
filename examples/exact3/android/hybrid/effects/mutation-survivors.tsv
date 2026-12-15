@@ -1,2 +1,3 @@
 file	line	was	became	reason
 effects/http.lsrk	7	false	true	The second false is the upper argument to base_padded. Decimal formatting uses 48 plus each digit and only hexadecimal mode reads upper. The hex argument mutation failed.
+effects/deadlines.lsrk	101	>	>=	At equality the clamp assigns exactly the same finite IEEE value.

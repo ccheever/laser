@@ -1,0 +1,201 @@
+from "types.lsrk" import WebRustBakeRefusal, WebRustBakeEntry
+
+pub fn web_data_refusal_new(id, detail: u32) -> WebRustBakeRefusal:
+	return WebRustBakeRefusal(id:, detail:, source: 0)
+
+pub fn web_data_refusal_at(error: WebRustBakeRefusal, source: u32) -> WebRustBakeRefusal:
+	return WebRustBakeRefusal(id: error.id, detail: error.detail, source:)
+
+pub fn web_rust_bake_entry_names(entry: WebRustBakeEntry) -> u32:
+	return entry.names
+
+@export_abi
+pub fn web_data_app_source(name: Slice[u8], fetch, module: bool) -> bool:
+	facets no_gc, fuel
+	return not fetch and not module and base_validate(name)==as_u64(name.len) and not plan_host_owned_source(name)
+
+@export_abi
+pub fn web_data_fixed(reader, keep, transient, placeholder: bool, each, gate: u32) -> bool:
+	return not reader and not keep and not transient and not placeholder and each==0 and gate==0
+
+// Return no input, Rust evaluator, literal candidate, or general ESM.
+@export_abi
+pub fn web_data_specialize(names: u32, package: bool, mutations: u32, bytes: u64) -> u32:
+	if names==0: return 0
+	if package: return 1
+	if names==1 and mutations==0 and bytes<=1024: return 2
+	return 3
+
+// The pinned format gives these instructions exactly one resource operand.
+fn web_data_resource_op(op: u8) -> bool:
+	return op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60)
+
+// Keep read order and PC, including refresh and page status instructions.
+// A negative result publishes no prefix. Call again with more room on -1.
+@export_abi
+pub fn web_data_reads(code: Slice[u8], edit reads: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var n: u32=0
+	while r.pos<code.len:
+		let step=plan_bytecode_decode(edit r:, data: code)
+		if plan_sticky_failed(r): return -2-as_i64(step.pc)
+		if web_data_resource_op(step.op):
+			if reads.len-n<3: return -1
+			reads[n]=step.pc
+			reads[n+1]=as_u32(step.op)
+			reads[n+2]=as_u32(step.arg0)
+			n+=3
+	return as_i64(n)
+
+fn web_data_dynamic(op: u8, index: u32) -> bool:
+	if op==33:
+		return index==0 or index==60 or index==25 or index==31 or index==32 or index==59 or (index>=42 and index<=44)
+	return (op>=9 and op<=11) or op==47 or op==46 or op==44 or op==51 or op==52
+
+// Resources have source id (PLAN_NONE outside app), lifetime flags
+// (1 nonfixed, 2 paged), placeholder and a range into the input spans.
+// Slots and derives have an exclusion flag followed by a code span.
+// Initializers extend the knownness walk only. A write to a slot reached
+// solely through another slot's initializer does not invalidate a carrier.
+record WebDataBody:
+	offset: u32
+	count: u32
+	initial: bool
+
+fn web_data_enqueue(rows: Slice[u32], index: u32, initial: bool, edit todo: Arena[WebDataBody]) -> bool:
+	if index>=rows.len/3: return false
+	let p=index*3
+	return todo.push(WebDataBody(offset: rows[p+1], count: rows[p+2], initial:))
+
+fn web_data_inputs(resources, inputs: Slice[u32], index: u32, initial: bool, edit todo: Arena[WebDataBody]) -> bool:
+	facets no_gc, fuel
+	if index>=resources.len/5: return false
+	let start=resources[index*5+3]
+	let count=resources[index*5+4]
+	if start>inputs.len/2 or count>inputs.len/2-start: return false
+	for i in 0..<count:
+		let p=2*(start+i)
+		if not todo.push(WebDataBody(offset: inputs[p], count: inputs[p+1], initial:)): return false
+	return true
+
+// 0 unknown, 1 fixed, 2 fixed but written, 3 invalid descriptor.
+fn web_data_known(code: Slice[u8], resources, inputs, slots, derives: Slice[u32], writes: Arena[u8], root: u32) -> u8:
+	facets no_gc, fuel
+	var todo: Arena[WebDataBody]=arena_new(0)
+	var seen: Arena[WebDataBody]=arena_new(0)
+	if not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:): return 3
+	var status: u8=1
+	while todo.len>0:
+		let body=todo.at(todo.len-1)
+		todo.pop()
+		var duplicate=false
+		for j in 0..<seen.len:
+			let old=seen.at(j)
+			if old.offset==body.offset and old.count==body.count and old.initial==body.initial:
+				duplicate=true
+				break
+		if duplicate: continue
+		// Each distinct span originates in one table and has two possible modes.
+		if as_u64(seen.len)>=2*(as_u64(inputs.len/2)+as_u64(slots.len/3)+as_u64(derives.len/3)): return 3
+		if not seen.push(body): return 3
+		if body.offset>code.len or body.count>code.len-body.offset: return 3
+		let data=code.tail(body.offset).take(body.count)
+		var r=plan_reader_new()
+		while r.pos<data.len:
+			let step=plan_bytecode_decode(edit r:, data:)
+			if plan_sticky_failed(r): return 3
+			let op=step.op
+			let index=as_u32(step.arg0)
+			if web_data_dynamic(op:, index:): return 0
+			if op==6:
+				if index>=slots.len/3: return 3
+				if slots[index*3]!=0: return 0
+				if not body.initial and writes.at(index)!=0: status=2
+				if not web_data_enqueue(rows: slots, index:, initial: true, edit todo:): return 3
+			if op==7:
+				if index>=derives.len/3: return 3
+				if derives[index*3]!=0: return 0
+				if not web_data_enqueue(rows: derives, index:, initial: body.initial, edit todo:): return 3
+			if web_data_resource_op(op):
+				if index>=resources.len/5: return 3
+				if (resources[index*5+1]&2)!=0: return 0
+				if op!=42 and op<54:
+					if resources[index*5]==PLAN_NONE or resources[index*5+1]!=0: return 0
+				if not web_data_inputs(resources:, inputs:, index:, initial: body.initial, edit todo:): return 3
+	return status
+
+// Input identities are string-table indices. out[0] names the first source,
+// out[1] the refusal row or mutation, out[2..] the selection bitmap.
+// Status 1 no source, 2 unknown arguments, 3 runtime carrier, 4 mutation,
+// 5 malformed input, 6 allocation failure. No partial entry escapes.
+@export_abi
+pub fn web_rust_bake_entry_new(code: Slice[u8], sources, resources, inputs, slots, derives, mutations, refreshes: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=resources.len/5
+	if result.len<n+2 or resources.len%5!=0 or inputs.len%2!=0 or slots.len%3!=0 or derives.len%3!=0: return 5
+	if sources.len==0: return 1
+	result[0]=sources[0]
+	result[1]=PLAN_NONE
+	var writes: Arena[u8]=arena_new(0)
+	var refresh: Arena[u8]=arena_new(0)
+	for i in 0..<slots.len/3:
+		if not writes.push(0): return 6
+	for i in 0..<n:
+		if not refresh.push(0): return 6
+	for i in 0..<n:
+		let placeholder=resources[5*i+2]
+		if placeholder!=PLAN_NONE:
+			if placeholder>=n: return 5
+			refresh[placeholder]=1
+	for i in 0..<mutations.len:
+		let slot=mutations[i]
+		if slot>=writes.len: return 5
+		writes[slot]=1
+	for i in 0..<refreshes.len:
+		let index=refreshes[i]
+		if index>=n: return 5
+		refresh[index]=1
+	var send=PLAN_NONE
+	var r=plan_reader_new()
+	while r.pos<code.len:
+		let step=plan_bytecode_decode(edit r:, data: code)
+		if plan_sticky_failed(r): return 5
+		let index=as_u32(step.arg0)
+		if step.op==34:
+			if index>=writes.len: return 5
+			writes[index]=1
+		if step.op==42:
+			if index>=n: return 5
+			refresh[index]=1
+		if step.op==41 and send==PLAN_NONE:
+			for j in 0..<sources.len:
+				if sources[j]==as_u32(step.arg1):
+					send=index
+					result[0]=sources[j]
+					break
+	var first=PLAN_NONE
+	var any=false
+	for i in 0..<n:
+		result[i+2]=0
+		let name=resources[5*i]
+		if name==PLAN_NONE: continue
+		var known: u8=0
+		if resources[5*i+1]==0:
+			known=web_data_known(code:, resources:, inputs:, slots:, derives:, writes:, root: i)
+			if known==3: return 5
+		if known!=0:
+			any=true
+			result[i+2]=1
+		if first==PLAN_NONE and (known!=1 or refresh.at(i)!=0): first=i
+	if not any:
+		result[0]=sources[0]
+		return 2
+	if first!=PLAN_NONE:
+		result[0]=resources[first*5]
+		result[1]=first
+		return 3
+	if send!=PLAN_NONE:
+		result[1]=send
+		return 4
+	return 0

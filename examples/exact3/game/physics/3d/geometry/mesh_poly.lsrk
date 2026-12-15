@@ -1,0 +1,52 @@
+fn p3_geo_tri_corner(t: P3GeoTriangle, j: u32) -> GMV3:
+	if j==0: return t.a
+	if j==1: return t.b
+	return t.c
+
+fn p3_geo_tri_feature(t: P3GeoTriangle, p: GMV3) -> u32:
+	facets fuel
+	var feature: u32=6
+	for j in 0..<3:
+		let a=p3_geo_tri_corner(t:, j:)
+		let b=p3_geo_tri_corner(t:, j: (j+1)%3)
+		let edge=gm_v3_sub(a: b, b: a)
+		let d=gm_v3_sub(a: p, b: a)
+		if gm_v3_length_squared(d)<1.0e-10: return j
+		if gm_v3_length_squared(gm_cross(a: edge, b: d))<1.0e-10*gm_v3_length_squared(edge): feature=3+j
+	return feature
+
+fn p3_geo_add_hit(edit hits: Slice[u32], count: u32, hit: P3Witness) -> u32:
+	facets fuel
+	for i in 0..<count:
+		if p3_convex_same(a: p3_convex_hit(s: hits, i:), b: hit): return count
+	if count>=hits.len/8: return 0xffffffff
+	return p3_convex_write(edit dst: hits, i: count, w: hit)
+
+fn p3_geo_poly_step(c: P3GeoCarrier, s: Slice[u32], i: u32, other: P3Geometry, points: Slice[u32], used: u32, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> u32:
+	facets fuel
+	let inc=p3_convex_incident(g: other, s: points, n: c.n)
+	let n=p3_convex_face_len(g: other, s: points, face: inc)
+	if n>poly.len/3: return 0xffffffff
+	for j in 0..<n:
+		let q=p3_clip_corner(g: other, s: points, face: inc, j:)
+		let done=p3_convex_store(edit dst: poly, at: 3*j, v: q)
+	let t=p3_geo_triangle(g: c.g, s:, m: c.m, i:)
+	var size=n
+	for j in 0..<3:
+		let a=p3_geo_tri_corner(t:, j:)
+		let b=p3_geo_tri_corner(t:, j: (j+1)%3)
+		let inward=gm_cross(a: c.n, b: gm_v3_sub(a: b, b: a))
+		size=p3_clip_plane(src: poly.take(3*size), origin: a, inward:, edit dst: buffer)
+		if size>poly.len/3: return 0xffffffff
+		for k in 0..<3*size: poly[k]=buffer[k]
+	var count=used
+	for k in 0..<size:
+		let q=p3_convex_vec(s: poly, at: k*3)
+		let p=p3_mesh_project(p: q, n: c.n, origin: t.a)
+		let feature=p3_geo_tri_feature(t:, p:)
+		let own=p3_clip_feature(g: other, s: points, face: inc, p: q)
+		if feature<6 and (s[c.m.interior.start+i]&(1<<feature))!=0 and own>=0x40000000: continue
+		let id=p3_mesh_canonical(s:, m: c.m, cluster: c.cluster, feature: i*7+feature)
+		count=p3_geo_add_hit(edit hits:, count:, hit: P3Witness(a: p, b: q, i: id, j: own))
+		if count==0xffffffff: return count
+	return count

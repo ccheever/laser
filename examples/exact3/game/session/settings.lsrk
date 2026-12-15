@@ -37,67 +37,100 @@ pub fn gs_settings_size(bytes, count: u32) -> u64:
 	return 18+as_u64(bytes)+(10*%as_u64(count))
 
 @export_abi
-pub fn gs_encode_settings(edit dst: Slice[u8], present: u32, text: Slice[u8], rows: Slice[u64]) -> u32:
-	facets fuel
-	let n=rows.len/2
-	if rows.len%2!=0 or present>1 or (present==0 and text.len!=0): return 0
-	if gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len): return 0
-	if not gd_utf8(text): return 0
-	for i in 0..<n:
-		if rows[2*i+1]>1000: return 0
-		if i>0 and rows[2*i]<=rows[2*i-2]: return 0
+pub fn gs_encode_prefix(edit dst: Slice[u8], present, text_len: u32) -> u32:
+	if present>1 or (present==0 and text_len!=0) or dst.len<14: return 0
 	let magic=b"EXACT3PS\x01"
 	for i in 0..<9: dst[i]=magic[i]
 	dst[9]=as_u8(present)
-	let start=gs_put(edit dst:, at: 10, width: 4, word: as_u64(text.len))
-	for i in 0..<text.len: dst[start+i]=text[i]
-	var at=gs_put(edit dst:, at: start+text.len, width: 4, word: as_u64(n))
+	return gs_put(edit dst:, at: 10, width: 4, word: as_u64(text_len))
+
+@export_abi
+pub fn gs_encode_volumes_chunk(edit dst: Slice[u8], rows: Slice[u64], has_prev: bool, prev_bus: u64) -> bool:
+	facets fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or 10*%as_u64(n)>as_u64(dst.len): return false
+	for i in 0..<n:
+		if rows[2*i+1]>1000: return false
+		if i>0 and rows[2*i]<=rows[2*i-2]: return false
+		if i==0 and has_prev and rows[0]<=prev_bus: return false
+	var at: u32=0
 	for i in 0..<n:
 		at=gs_put(edit dst:, at:, width: 8, word: rows[2*i])
 		at=gs_put(edit dst:, at:, width: 2, word: rows[2*i+1])
-	return at
+	return true
+
+@export_abi
+pub fn gs_encode_settings(edit dst: Slice[u8], present: u32, text: Slice[u8], rows: Slice[u64]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len): return 0
+	if present>1 or (present==0 and text.len!=0) or not gd_utf8(text): return 0
+	if not gs_encode_volumes_chunk(edit dst: dst.tail_mut(18+text.len), rows:, has_prev: false, prev_bus: 0): return 0
+	let start=gs_encode_prefix(edit dst:, present:, text_len: text.len)
+	for i in 0..<text.len: dst[start+i]=text[i]
+	return gs_put(edit dst:, at: start+text.len, width: 4, word: as_u64(n))+n*10
 
 // Parse the binding before taking the count. A parse refusal takes priority
 // over truncation or a bad volume in the following section.
 @export_abi
-pub fn gs_settings_header(src: Slice[u8]) -> GsSettings:
+pub fn gs_settings_prefix(head: Slice[u8], total: u64) -> GsSettings:
 	var h=GsSettings(error: 1, present: 0, end: 0, count: 0, bus: 0, level: 0)
-	if src.len<9 or not src.eq_at(0, b"EXACT3PS\x01"): return h
+	if head.len<9 or not head.eq_at(0, b"EXACT3PS\x01"): return h
 	h.error=2
-	if src.len<10: return h
-	if src[9]>1:
+	if head.len<10: return h
+	if head[9]>1:
 		h.error=3
 		return h
-	h.present=as_u32(src[9])
-	if src.len<14: return h
-	let n=src.read_u32_le(10)
-	if n>src.len-14: return h
-	let tail=src.tail(14)
-	if not gd_utf8(tail.take(n)):
-		h.error=4
-		return h
-	if h.present==0 and n!=0:
-		h.error=5
-		return h
-	h.end=14+n
+	h.present=as_u32(head[9])
+	if head.len<14: return h
+	let n=head.read_u32_le(10)
+	if total<14 or as_u64(n)>total-14: return h
+	h.end=n
 	h.error=0
 	return h
 
 @export_abi
-pub fn gs_decode_volumes(src: Slice[u8], header: GsSettings, edit rows: Slice[u64]) -> GsSettings:
-	facets fuel
+pub fn gs_settings_text(text: Slice[u8], header: GsSettings) -> GsSettings:
 	var h=header
 	if h.error!=0: return h
-	let start=h.end
-	h.error=2
-	if start>src.len or src.len-start<4: return h
-	let n=src.read_u32_le(start)
-	var at=start+4
-	if n>(src.len-at)/10:
+	if not gd_utf8(text):
+		h.error=4
+		return h
+	if h.present==0 and text.len!=0:
+		h.error=5
+		return h
+	return h
+
+@export_abi
+pub fn gs_settings_header(src: Slice[u8]) -> GsSettings:
+	var h=gs_settings_prefix(head: src, total: as_u64(src.len))
+	if h.error!=0: return h
+	let n=h.end
+	h=gs_settings_text(text: src.tail(14).take(n), header: h)
+	if h.error==0: h.end=14+n
+	return h
+
+@export_abi
+pub fn gs_volume_header(tail: Slice[u8], remaining: u64) -> GsSettings:
+	var h=GsSettings(error: 2, present: 0, end: 0, count: 0, bus: 0, level: 0)
+	if tail.len<4 or remaining<4: return h
+	let n=tail.read_u32_le(0)
+	if as_u64(n)>(remaining-4)/10:
 		h.error=6
 		return h
-	h.count=0
-	for i in 0..<n:
+	h.count=n
+	h.error=0
+	return h
+
+@export_abi
+pub fn gs_decode_volume_chunk(src: Slice[u8], live, count: u32, edit rows: Slice[u64]) -> GsSettings:
+	facets fuel
+	var h=GsSettings(error: 0, present: 0, end: 0, count: live, bus: 0, level: 0)
+	if as_u64(count)*%10>as_u64(src.len):
+		h.error=2
+		return h
+	var at: u32=0
+	for i in 0..<count:
 		let bus=as_u64(src.read_u32_le(at))|(as_u64(src.read_u32_le(at+4))<<32)
 		let level=as_u32(src.read_u16_le(at+8))
 		let size=gs_set_volume(edit rows:, n: h.count, bus:, level: as_u64(level))
@@ -111,8 +144,30 @@ pub fn gs_decode_volumes(src: Slice[u8], header: GsSettings, edit rows: Slice[u6
 			return h
 		h.count=size
 		at=at+10
-	h.error=0
-	if at!=src.len: h.error=7
+	h.end=at
+	return h
+
+@export_abi
+pub fn gs_decode_volumes(src: Slice[u8], header: GsSettings, edit rows: Slice[u64]) -> GsSettings:
+	facets fuel
+	var h=header
+	if h.error!=0: return h
+	if h.end>src.len:
+		h.error=2
+		return h
+	let tail=src.tail(h.end)
+	let meta=gs_volume_header(tail:, remaining: as_u64(tail.len))
+	if meta.error!=0:
+		h.error=meta.error
+		return h
+	let decoded=gs_decode_volume_chunk(src: tail.tail(4), live: 0, count: meta.count, edit rows:)
+	if decoded.error!=0:
+		h.error=decoded.error
+		h.bus=decoded.bus
+		h.level=decoded.level
+		return h
+	h.count=decoded.count
+	if 4+decoded.end!=tail.len: h.error=7
 	return h
 
 // A restore is a transaction. Request installation (1) or rebinding (2)

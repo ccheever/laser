@@ -1,0 +1,232 @@
+// every_solver.rs, positioned. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_positioned(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=60 or row.len<4: return false
+	row[0]=as_i32((index/20))
+	row[1]=as_i32((index/10)%2)
+	row[2]=as_i32((index/5)%2)
+	row[3]=as_i32(index%5)
+	return true
+
+// every_solver.rs, paragraph. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_paragraph(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<3: return false
+	row[0]=as_i32((index/3))
+	row[1]=as_i32(index%3)*6+7
+	row[2]=1
+	if index%3==1: row[2]=65
+	if index%3==2: row[2]=159
+	return true
+
+// every_solver.rs, forms. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_forms(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// every_solver.rs, break word. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_break_word(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=1
+	if index==2: row[0]=2
+	if index==3: row[0]=2
+	row[1]=0
+	if index==1: row[1]=17
+	if index==3: row[1]=41
+	return true
+
+// every_solver.rs, fit. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_fit(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=20 or row.len<3: return false
+	row[0]=as_i32((index/10))
+	row[1]=as_i32((index/5)%2)
+	row[2]=-2
+	if index%5==1: row[2]=0
+	if index%5==2: row[2]=1
+	if index%5==3: row[2]=2
+	if index%5==4: row[2]=3
+	return true
+
+// every_solver.rs, mirror seed. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_mirror_seed(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)*156+9167
+	return true
+
+// every_solver.rs, offer. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_offer(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=20 or row.len<3: return false
+	row[0]=as_i32((index/10))
+	row[1]=as_i32((index/5)%2)*21+140
+	row[2]=110
+	if index%5==1: row[2]=120
+	if index%5==2: row[2]=126
+	if index%5==3: row[2]=131
+	if index%5==4: row[2]=140
+	return true
+
+// every_solver.rs, border. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_border(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// every_solver.rs, line. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_line(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=18 or row.len<5: return false
+	row[0]=7
+	if (index/3)==4: row[0]=13
+	if (index/3)==5: row[0]=13
+	row[1]=1
+	if (index/3)==2: row[1]=2
+	if (index/3)==3: row[1]=5
+	if (index/3)==5: row[1]=2
+	row[2]=5
+	if (index/3)==3: row[2]=3
+	row[3]=3167
+	if (index/3)==1: row[3]=3295
+	if (index/3)==2: row[3]=3615
+	if (index/3)==3: row[3]=4063
+	if (index/3)==4: row[3]=5855
+	if (index/3)==5: row[3]=6687
+	row[4]=as_i32(index%3)
+	return true
+
+// every_solver.rs, inset. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_inset(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))*6+7
+	row[1]=as_i32(index%2)*6+3
+	return true
+
+// every_solver.rs, cyclic. Fastest axis last.
+@export_abi
+pub fn lc_equivalence_cyclic(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=36 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=as_i32((index/6)%2)
+	row[2]=as_i32((index/2)%3)
+	row[3]=as_i32(index%2)
+	return true
+
+fn lceq_display(index: i32) -> i32:
+	if index==1: return 5
+	if index==2: return 7
+	return 2
+
+fn lceq_positioned(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_equivalence_positioned(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_box(edit w:, width: 111+296*p[1], height: 78+113*p[1])
+	let display=lceq_display(index: p[0])
+	let _=lcg_put(edit w:, id: root, key: 0, t: display, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: p[2], a: 0)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let svg=lcg_node(edit w:)
+	w[svg]=4
+	w[svg+1]=2+71*p[1]
+	w[svg+2]=1+30*p[1]
+	let _=lcg_put(edit w:, id: svg, key: 1, t: 2, a: 0)
+	if p[3]==1 or p[3]==2:
+		let _=lcg_put(edit w:, id: svg, key: 26, t: 1, a: 17)
+	if p[3]==2:
+		let _=lcg_put(edit w:, id: svg, key: 24, t: 1, a: 29)
+	if p[3]==3:
+		let _=lcg_put(edit w:, id: svg, key: 6, t: 1, a: 33)
+	if p[3]==4:
+		let _=lcg_put(edit w:, id: svg, key: 9, t: 1, a: 51)
+	let _=lcg_attach(edit w:, parent: root, child: svg)
+	return root
+
+fn lceq_fit(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_equivalence_fit(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let font=10+3*p[1]
+	let width=(5+p[1])*font*64-p[2]
+	if p[1]==0:
+		let _=lcg_text(edit w:, id: root, s: b"XX XX XX XX XX", copies: 1)
+	else:
+		let _=lcg_text(edit w:, id: root, s: b"X XXX XX X XXXX X", copies: 1)
+	let _=lcg_put(edit w:, id: root, key: 78, t: 0, a: font)
+	let _=lcg_put(edit w:, id: root, key: 85, t: 2*p[0], a: 0)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 2, a: width)
+	return root
+
+fn lceq_offer(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_equivalence_offer(index:, edit row: p.as_mut_slice()): return 0
+	let leaf=lcg_box(edit w:, width: p[2], height: 80)
+	let item=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: item, key: 6, t: 1, a: 50)
+	let _=lcg_put(edit w:, id: item, key: 34, t: 0, a: 4)
+	let _=lcg_put(edit w:, id: item, key: 27, t: 4, a: 0)
+	let _=lcg_attach(edit w:, parent: item, child: leaf)
+	let container=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: container, key: 0, t: 7-2*p[0], a: 0)
+	let tr=lcg_put(edit w:, id: container, key: 59, t: 0, a: 0)
+	let _=lcg_track(edit w:, p: tr, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+	let _=lcg_attach(edit w:, parent: container, child: item)
+	let root=lcg_box(edit w:, width: p[1], height: 100)
+	let _=lcg_put(edit w:, id: root, key: 27, t: 4, a: 0)
+	let _=lcg_attach(edit w:, parent: root, child: container)
+	let last=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: last, key: 6, t: 1, a: 120)
+	let _=lcg_attach(edit w:, parent: root, child: last)
+	return root
+
+fn lceq_cyclic(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_equivalence_cyclic(index:, edit row: p.as_mut_slice()): return 0
+	let leaf=lcg_node(edit w:)
+	w[leaf]=4
+	w[leaf+1]= -1
+	w[leaf+2]= -1
+	let _=lcg_put(edit w:, id: leaf, key: 0, t: 2, a: 0)
+	if p[2]==0:
+		let _=lcg_put(edit w:, id: leaf, key: 5, t: 3, a: 41)
+	if p[2]==1:
+		let _=lcg_put(edit w:, id: leaf, key: 5, t: 3, a: 100)
+	if p[2]==2:
+		let _=lcg_put(edit w:, id: leaf, key: 9, t: 3, a: 50)
+	let _=lcg_put(edit w:, id: leaf, key: 15, t: 1, a: 17-4*p[1])
+	let _=lcg_put(edit w:, id: leaf, key: 18, t: 1, a: 5)
+	let _=lcg_put(edit w:, id: leaf, key: 4, t: p[3], a: 0)
+	let _=lcg_prop(edit w:, id: leaf, key: 58, t: 0, a: 7+82*p[1], b: 1+p[1])
+	let container=lcg_node(edit w:)
+	let tag=lceq_display(index: p[0])
+	let _=lcg_put(edit w:, id: container, key: 0, t: tag, a: 0)
+	let _=lcg_put(edit w:, id: container, key: 1, t: 2, a: 0)
+	let _=lcg_attach(edit w:, parent: container, child: leaf)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 117+290*p[1])
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_attach(edit w:, parent: root, child: container)
+	return root
+
+@export_abi
+pub fn lc_equivalence_tree(kind,index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var w: FixedArray[i32,512]=fixed_new()
+	w[0]=16
+	var root: u32=0
+	if kind==0: root=lceq_positioned(edit w: w.as_mut_slice(), index:)
+	if kind==1: root=lceq_fit(edit w: w.as_mut_slice(), index:)
+	if kind==2: root=lceq_offer(edit w: w.as_mut_slice(), index:)
+	if kind==3: root=lceq_cyclic(edit w: w.as_mut_slice(), index:)
+	if root==0: return -2
+	return lcg_publish(w: w.as_slice(), root:, edit dst:)

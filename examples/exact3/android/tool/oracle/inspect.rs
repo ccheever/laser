@@ -1,4 +1,10 @@
 fn inspect_vectors() {
+    assert_eq!(ffi::at_verify_next(2, true).unwrap(), 3);
+    let mut buf = [0; 128];
+    assert_eq!(
+        ffi::at_verify_text(7, &mut buf).unwrap(),
+        b"verify APK ZIP alignment\0-c\0-P\x0016\0-v\x004".len() as i64
+    );
     assert_eq!(attribute("", "", ""), None);
     emit("attribute",b"","var slots: FixedArray[u64,1]=fixed_new()|return at_attribute(tree: s,element: s,name: s,edit spans: slots.as_mut_slice())== -1".into());
     let elem = "      E: application ";
@@ -19,6 +25,7 @@ fn inspect_vectors() {
         template.replace("A: ", " A: "),
         "".into(),
     ] {
+        assert_eq!(native_extraction(&tree), adapted::native_extraction(&tree));
         let result = attribute(&tree, elem, key);
         assert_eq!(result, adapted::attribute(&tree, elem, key));
         let n = result.as_ref().map_or(-1, |v| v.len() as i64);
@@ -45,6 +52,7 @@ fn inspect_vectors() {
         badge.replace('\n', "\r\n"),
         String::new(),
     ] {
+        assert_eq!(ffi::at_badging(text.as_bytes(),0).unwrap(),ffi::at_launch(text.as_bytes(),package.as_bytes(),activity.as_bytes(),31,36).unwrap());
         let result = launchable(&text, package, 31, 36, activity);
         assert_eq!(
             result,
@@ -79,6 +87,7 @@ fn inspect_vectors() {
         "0 w Java_exact_android_DynamicPaletteNative_unused",
         "f W Java_exact_android_DynamicPaletteNative_setDynamicPalette",
         "a\nDEV_DRIVER p\r\nnext",
+        "exact_runner::runner::modules::agent::",
         "AgentDriver",
         "x\nlibNaGa\r\n",
         "4naga",
@@ -141,6 +150,16 @@ fn inspect_vectors() {
         })
         .collect();
     assert_eq!(names.len(), 28);
+    for delivery in [false, true] {
+        let mut allowed = if delivery {
+            names.clone()
+        } else {
+            names[19..].to_vec()
+        };
+        allowed.sort();
+        let bytes = allowed.join("\0");
+        emit("expected_names",bytes.as_bytes(),format!("var dst: FixedArray[u8,{}]=fixed_new()|return at_export_names(delivery: {delivery},edit dst: dst.as_mut_slice())=={} and dst.as_slice().eq_at(0,s)",bytes.len(),bytes.len()));
+    }
     let core = names[19..].join("\n");
     for text in [
         core.clone(),
@@ -150,6 +169,7 @@ fn inspect_vectors() {
         String::new(),
     ] {
         for delivery in [false, true] {
+            assert_eq!(exports(&text, delivery), adapted::exports(&text, delivery));
             let ok = exports(&text, delivery).is_ok();
             assert_eq!(ok, ffi::at_exports(text.as_bytes(), delivery).unwrap());
             emit(
@@ -172,6 +192,12 @@ fn inspect_vectors() {
         .enumerate()
     {
         let needle = line.split('"').next().unwrap();
+        assert!(no_wgsl_payload(needle.as_bytes()).is_err());
+        emit(
+            "marker",
+            needle.as_bytes(),
+            format!("return at_wgsl(s)=={}", i + 1),
+        );
         let data = format!("prefix {needle} suffix");
         assert!(no_wgsl_payload(data.as_bytes()).is_err());
         emit(

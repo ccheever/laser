@@ -1,0 +1,47 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rungs": {
+    "1": [
+      {
+        "name": "native",
+        "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 10,
+        "total": 17,
+        "residual": 7
+      }
+    ],
+    "2": [
+      {
+        "name": "harvest",
+        "command": "cargo run --quiet --locked --offline -p contract --example harvest",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "replay",
+        "command": "$LASER test tests.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 77,
+        "tests": 77
+      },
+      {
+        "name": "reverse_time",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 50,
+        "tests": 77,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "failed_steps": [],
+  "vectors": 77
+}

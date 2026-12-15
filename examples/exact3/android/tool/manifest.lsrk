@@ -47,8 +47,7 @@ pub fn at_attribute(tree, element, name: Slice[u8], edit spans: Slice[u64]) -> i
 				if found: return -1
 				found=true
 				reading=true
-		if stop==tree.len: break
-		pos=stop+1
+		pos=at_after_line(stop:,size: tree.len)
 	if not found: return -1
 	return as_i64(n)
 
@@ -91,8 +90,7 @@ pub fn at_launch(badge, package, activity: Slice[u8], minimum, target: u32) -> u
 		counts[2]+=at_badge_field(line:,prefix: b"targetSdkVersion:",value: maxbuf.as_slice().tail(high))
 		counts[3]+=at_badge_field(line:,prefix: b"launchable-activity: name=",value: activity)
 		if at_eq(a: line,b: b"application-debuggable"): debug=true
-		if stop==badge.len: break
-		pos=stop+1
+		pos=at_after_line(stop:,size: badge.len)
 	for j in 0..<4:
 		if counts[j]!=1: return j+1
 	if debug: return 5
@@ -109,3 +107,17 @@ pub fn at_scheme(report: Slice[u8]) -> bool:
 		if line.len>=6 and line.eq_at(line.len-6,b": true"):
 			if at_prefix(s: line,value: b"Verified using v2 scheme") or at_prefix(s: line,value: b"Verified using v3 scheme") or at_prefix(s: line,value: b"Verified using v3.1 scheme"): return true
 	return false
+
+@export_abi
+pub fn at_badging(badge: Slice[u8], product: u32) -> u32:
+	var activity: FixedArray[u8,64]=fixed_new()
+	let written=at_product_text(product:,apk: false,edit dst: activity.as_mut_slice())
+	if written<0: return 6
+	let n=as_u32(written)
+	let suffix=at_write(s: b".MainActivity",edit dst: activity.as_mut_slice().tail_mut(n))
+	if suffix<0: return 6
+	return at_launch(badge:,package: activity.as_slice().take(n),activity: activity.as_slice().take(n+as_u32(suffix)),minimum: 31,target: 36)
+
+fn at_after_line(stop,size: u32) -> u32:
+	if stop<size: return stop+1
+	return size

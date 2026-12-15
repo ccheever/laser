@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-admission.lsrk	5	3	10	9	refused	5	var digits: FixedArray[u8,10]=fixed_new()
+admission.lsrk	5	3	10	9	refused	4	var digits: FixedArray[u8,10]=fixed_new()
 admission.lsrk	5	3	10	11	refused	5	var digits: FixedArray[u8,10]=fixed_new()
 admission.lsrk	7	3	10	11	refused	5	var start: u32=10
 admission.lsrk	7	3	10	9	refused	6	var start: u32=10
-admission.lsrk	8	1	true	false	refused	5	while true:
-admission.lsrk	8	1	true	false	refused	5	while true:
-admission.lsrk	9	3	1	2	refused	5	start-=1
+admission.lsrk	8	1	true	false	refused	6	while true:
+admission.lsrk	8	1	true	false	refused	6	while true:
+admission.lsrk	9	3	1	2	refused	4	start-=1
 admission.lsrk	9	3	1	0	refused	5	start-=1
-admission.lsrk	10	2	+	-	refused	5	digits[start]=as_u8(48+rest%10)
+admission.lsrk	10	2	+	-	refused	6	digits[start]=as_u8(48+rest%10)
 admission.lsrk	10	3	10	9	refused	5	digits[start]=as_u8(48+rest%10)
 admission.lsrk	10	3	48	49	refused	5	digits[start]=as_u8(48+rest%10)
-admission.lsrk	10	3	48	47	refused	7	digits[start]=as_u8(48+rest%10)
-admission.lsrk	11	3	10	9	refused	5	rest=rest/10
+admission.lsrk	10	3	48	47	refused	5	digits[start]=as_u8(48+rest%10)
+admission.lsrk	11	3	10	9	refused	4	rest=rest/10
 admission.lsrk	11	3	10	11	refused	6	rest=rest/10
-admission.lsrk	12	1	==	!=	refused	5	if rest==0: break
+admission.lsrk	12	1	==	!=	refused	4	if rest==0: break
 admission.lsrk	12	1	rest==0	false	refused	5	if rest==0: break
-admission.lsrk	12	1	rest==0	true	refused	5	if rest==0: break
-admission.lsrk	12	3	0	1	refused	6	if rest==0: break
-admission.lsrk	18	1	missing	false	refused	5	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
-admission.lsrk	18	1	missing	true	refused	5	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
+admission.lsrk	12	1	rest==0	true	refused	4	if rest==0: break
+admission.lsrk	12	3	0	1	refused	5	if rest==0: break
+admission.lsrk	18	1	missing	false	refused	4	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
+admission.lsrk	18	1	missing	true	refused	4	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
 admission.lsrk	18	3	0	1	refused	5	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
-admission.lsrk	20	1	code==as_u64(data.len)	false	refused	5	if code==as_u64(data.len): return 0
+admission.lsrk	20	1	code==as_u64(data.len)	false	refused	6	if code==as_u64(data.len): return 0
 admission.lsrk	20	1	code==as_u64(data.len)	true	refused	5	if code==as_u64(data.len): return 0
-admission.lsrk	20	1	==	!=	refused	5	if code==as_u64(data.len): return 0
+admission.lsrk	20	1	==	!=	refused	4	if code==as_u64(data.len): return 0
 admission.lsrk	20	3	0	1	refused	5	if code==as_u64(data.len): return 0
-admission.lsrk	21	2	>>	<<	refused	5	let n=as_u32(code>>32)
-admission.lsrk	21	3	32	31	refused	5	let n=as_u32(code>>32)
+admission.lsrk	21	2	>>	<<	refused	7	let n=as_u32(code>>32)
+admission.lsrk	21	3	32	31	refused	6	let n=as_u32(code>>32)
 admission.lsrk	21	3	32	33	refused	5	let n=as_u32(code>>32)
 admission.lsrk	22	3	0	1	refused	5	var pos: u64=0
-admission.lsrk	23	1	n==0	false	refused	5	if n==0:
-admission.lsrk	23	1	==	!=	refused	5	if n==0:
-admission.lsrk	23	1	n==0	true	refused	5	if n==0:
+admission.lsrk	23	1	n==0	false	refused	6	if n==0:
+admission.lsrk	23	1	==	!=	refused	4	if n==0:
+admission.lsrk	23	1	n==0	true	refused	4	if n==0:
 admission.lsrk	23	3	0	1	refused	5	if n==0:
+admission.lsrk	34	1	and	or	refused	4	return have and stamp and current==session and prepared==generation
 admission.lsrk	34	1	and	or	refused	5	return have and stamp and current==session and prepared==generation
+admission.lsrk	34	1	==	!=	refused	4	return have and stamp and current==session and prepared==generation
 admission.lsrk	34	1	and	or	refused	5	return have and stamp and current==session and prepared==generation
-admission.lsrk	34	1	==	!=	refused	5	return have and stamp and current==session and prepared==generation
-admission.lsrk	34	1	and	or	refused	5	return have and stamp and current==session and prepared==generation
-admission.lsrk	34	1	==	!=	refused	5	return have and stamp and current==session and prepared==generation
-admission.lsrk	38	1	==	!=	refused	5	return found and actual==expected
+admission.lsrk	34	1	==	!=	refused	6	return have and stamp and current==session and prepared==generation
+admission.lsrk	38	1	==	!=	refused	8	return found and actual==expected
 admission.lsrk	38	1	and	or	refused	5	return found and actual==expected
