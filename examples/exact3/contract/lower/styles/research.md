@@ -1449,3 +1449,14 @@ passed first and the variants were refused for atom_form, class_store,
 fold_link and atom_paint. This sample is separate from the targeted
 mutation set. The file map checks for a missing program or fixture
 family before it can silently disappear from the audit.
+
+At 3eaa01a475 the same declaration parser measures and gathers
+selected kinds and paints. Empty paint lists include a base row.
+Repeated aliases count once per selection for kinds and once per
+state for paint. The Rust adapter lends two exact buffers. The
+generated check reconstructs both byte streams from the original
+declaration inputs, then changes the second ordinal to a missing
+one. It matched one million cases per entry and caught 29 individual
+skipped bindings. The 49 registry, 730 declaration, 144 store and 128
+paint inputs passed in 141 native and 141 Wasm tests with the private
+probes. See sizes335 for the library and portable check counts.
