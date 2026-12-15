@@ -39,7 +39,8 @@ impl Reservations {
         self.apply(id, Some(&value)).unwrap();
     }
 }""")
-    append("leaf.rs",read("leaf.rs")+read("select.rs"))
+    append("leaf.rs",read("leaf.rs").replace("d.intrinsic.get(&id).copied()", "d.intrinsic.get(id)").replace(
+        "d.intrinsic.len() as u64 | ((d.intrinsic_before.is_some() as u64)<<32)", "d.intrinsic.control(5,0)")+read("select.rs"))
     append("text_edit.rs",read("text.rs").replace("copy.advance(value);","copy.advance(value).unwrap();")+"""
 pub(crate) fn check_size() {
     // Force an impossible String allocation, without allocating a 4 GiB fixture.
@@ -75,6 +76,7 @@ pub fn check_limits() { text_edit::check_size(); undo::check_settle(); }
             "cl_undo_settle":"out_ret=0;",
             "cl_undo_transfer":"out_ret=0;",
             "cl_columns_query":"out_ret=1;",
+            "cl_sizes":"if op==0 && out_ret!=0 {out_ret^=1;}",
             "cl_lines":"if op==0 && out_ret!=0 {out_ret^=1;}",
             "cl_hist_words":"out_ret=0;",
             "cl_window_slots":"out_ret=0;",
@@ -110,7 +112,7 @@ pub fn check_limits() { text_edit::check_size(); undo::check_settle(); }
     out=work/"traced"
     out.mkdir(exist_ok=True)
     subprocess.run(["rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi",
-        "trace.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","--out-dir",out],cwd=work,check=True)
+        "trace.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","-lstatic=sizes","--out-dir",out],cwd=work,check=True)
     os.environ["CL_LIB"]=str(out)
     cmd=["cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
         "--","--extern","cl_abi="+str(out/"libcl_abi.rlib")]

@@ -11,6 +11,29 @@ mod generated {
         *s ^= *s << 17;
         *s as u32
     }
+    fn size_checks() -> usize {
+        let mut seed=SEED;
+        let mut model=exact_core_layout::size_driver();
+        let mut table=sizes::host::Session::new(1).unwrap();
+        table.create(0).unwrap();
+        let edges=[0,0x80000000,0x7f800000,0xff800000,0x7fc00001,1,0x7f7fffff,0xbf800000,0x3f800000];
+        for i in 0..1_000_000 {
+            let x=draw(&mut seed);
+            let slot=x%33;
+            let node=if slot==0 {0} else {1+(x>>9)%3};
+            let op=match x>>26 {0=>3,1=>4,2..=5=>2,_=>1};
+            let kind=if x&256==0 {(x>>15)%35} else {[2,5,12,14,23,26][(x as usize>>15)%6]};
+            let present=x&64!=0;
+            let w=if i<90_000 {edges[i%9]} else {draw(&mut seed)};
+            let h=if i<90_000 {edges[(i/9)%9]} else {draw(&mut seed)};
+            let expected=model(op,slot,node,kind,present,w,h);
+            let code=table.step(0,op,true,slot,9,node,kind,present,w,h).unwrap();
+            let pair=table.step(0,0,false,slot,9,0,0,false,0,0).unwrap();
+            let state=table.step(0,5,false,0,0,0,0,false,0,0).unwrap();
+            assert_eq!((code,pair,state),expected,"{i} {op} {slot} {node} {kind} {present} {w:x} {h:x}");
+        }
+        1_000_000
+    }
     fn line_checks() -> usize {
         let mut seed = SEED;
         let mut owner = lines::host::Session::new(2).unwrap();
@@ -506,8 +529,9 @@ mod generated {
             cases += 1;
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
+        let sizes = size_checks();
         let lines = line_checks();
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"size_operations\":{sizes},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
     }
 }

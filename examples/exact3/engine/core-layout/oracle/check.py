@@ -2,7 +2,7 @@
 import collections
 from concurrent.futures import ThreadPoolExecutor
 import audit
-import inline_cases
+import inline_cases, size_cases
 from tree import orphan_source
 import hashlib
 import json
@@ -48,7 +48,7 @@ def join(paths):
 
 production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk","windows.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
-    "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk","paragraph.lsrk"])+"\n"+inline_cases.owner_source()
+    "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk","paragraph.lsrk"])+"\n"+inline_cases.owner_source()+"\n"+size_cases.owner_source()
 def unique_names(k):
     names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([a-zA-Z_]\w*)", k, re.M)
     duplicates = [name for name,n in collections.Counter(names).items() if n>1]
@@ -87,13 +87,16 @@ for target in ("native64", "wasm32"):
     ok,total = map(int,re.search(r"LEAN CHECKED .*? (\d+)/(\d+) sites Lean-certified", output).groups())
     proof[target] = {"approved":ok,"residual":total-ok}
 run(laser,"build","cl.lsrk","--target=native64","--release","--lean","--emit-abi","abi","--static-lib","abi/libcl.a")
-for module in ["line_types.lsrk","linemap.lsrk"]:
+for module in ["line_types.lsrk","linemap.lsrk","size_types.lsrk","sizes.lsrk"]:
     shutil.copyfile(root/module, work/module)
 run(laser,"build","linemap.lsrk","--owner","ClLines","--release","--lean","--emit-abi","abi","--static-lib","abi/liblines.a")
+run(laser,"build","sizes.lsrk","--owner","ClSizes","--release","--lean","--emit-abi","abi","--static-lib","abi/libsizes.a")
 with (abi/"cl.rs").open("a") as binding:
     binding.write("\npub mod lines {\n"+(abi/"linemap.rs").read_text()+"\n}\n")
     binding.write((root/"oracle/adapter/line_binding.rs").read_text())
-run("rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi","abi/cl.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","--out-dir","abi")
+    binding.write("\npub mod sizes {\n"+(abi/"sizes.rs").read_text()+"\n}\n")
+    binding.write((root/"oracle/adapter/size_binding.rs").read_text())
+run("rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi","abi/cl.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","-lstatic=sizes","--out-dir","abi")
 rung = "2"
 if not ref.exists():
     shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
@@ -111,7 +114,7 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::{scroll,interior};pub use inline::{font_index,line_history,line_driver};pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::{leaf_policy,size_driver};pub use modal::{scroll,interior};pub use inline::{font_index,line_history,line_driver};pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal","observations","undo"]:
     name=module+".rs"
@@ -141,6 +144,7 @@ if bench:
     print(run(exe,"bench"),end="")
     sys.exit()
 generated=json.loads(run(exe,"generated"))
+assert generated['size_operations']==1_000_000
 assert generated['line_operations']==1_000_000
 assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
 generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
@@ -174,7 +178,7 @@ for index,line in enumerate(vectors.splitlines()):
     literal="".join(f"\\x{x:02x}" for x in data)
     case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
     suite+=case
-suite+="\n"+inline_cases.line_cases()
+suite+="\n"+inline_cases.line_cases()+"\n"+size_cases.cases()
 unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))

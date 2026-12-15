@@ -92,6 +92,11 @@ fn main() {
     tables();
     geometry();
     assert_eq!(exact_core_layout::line_history(),[0,u32::MAX,0,0,14]);
+    let mut size = exact_core_layout::size_driver();
+    assert_eq!(size(1,3,1,12,true,1,2),(4,4294967298,4294967297));
+    assert_eq!(size(3,3,1,12,false,0,0),(0,4294967298,1));
+    assert_eq!(size(2,3,1,12,false,0,0),(6,0,4294967296));
+    assert_eq!(size(4,3,1,12,false,0,0),(0,4294967298,1));
     fonts();
     text_cases();
     turns();

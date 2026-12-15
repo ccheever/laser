@@ -18,6 +18,28 @@ pub fn driver_bench(name: &str) {
     let style = ComputedStyle::default();
     let text = "ab\n".repeat(2731);
     match name {
+        "sizes" => {
+            let mut d = inspectable_driver();
+            d.begin();
+            for slot in 1..=32 {
+                assert!(d.mount(SlotId::initial(slot), None, LayoutKind::Image, &style, "", None).unwrap());
+            }
+            while !d.commit() {}
+            run(1000, |i| {
+                d.begin();
+                for slot in 1..=32 {
+                    d.set_image_intrinsic(SlotId::initial(slot),
+                        Some((black_box(i+1) as f32, slot as f32))).unwrap();
+                }
+                let n = d.releafed.len();
+                if i % 2 == 0 {
+                    while d.rollback().is_none() {}
+                } else {
+                    while !d.commit() {}
+                }
+                n
+            })
+        }
         "lines" => {
             let mut session = inline::line_driver();
             run(200_000, |i| {

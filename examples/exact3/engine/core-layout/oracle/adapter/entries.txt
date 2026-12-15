@@ -30,6 +30,7 @@ cl_scroll_bounds
 cl_select_measure
 cl_select_refresh
 cl_shift
+cl_sizes
 cl_summary
 cl_terminal_kind
 cl_text_work

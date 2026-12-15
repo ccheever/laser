@@ -24,6 +24,9 @@ modules = {
 
 
 def suite(name, selected=None):
+    if name=="sizes":
+        import size_cases
+        return size_cases.owner_source()+"\n"+size_cases.cases()
     if name in ("linemap","paragraph"):
         from inline_cases import suite as line_suite
         return line_suite()

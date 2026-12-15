@@ -59,6 +59,8 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
         cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()
     }
 """))
+from adapter.sizes import install as install_sizes
+install_sizes(src,save,substitute,adapter)
 save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
 text=substitute(source("text_edit.rs"),"struct TextCopy {","impl TextEdit {",(adapter/"text.rs").read_text())
 text=text.replace("use alloc::collections::BTreeMap;","").replace("use exact_core::layout_seam::Collapsed;","")
