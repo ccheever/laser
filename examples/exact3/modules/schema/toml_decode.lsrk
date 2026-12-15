@@ -1,6 +1,7 @@
 fn ms_t_match(e: Slice[u32], w: Slice[u8], p, tag: u32) -> u32:
 	facets no_gc, fuel
-	let key=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+	var key=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+	if tag==54 and e[p]==5: key=e[p+10]
 	if key==0 or e[key]!=14: return MS_NONE
 	let start=e[key+5]
 	return ms_t_variant(text: w.tail(start).take(e[key+7]), tag:)
@@ -10,7 +11,7 @@ fn ms_t_key_name(tag, variant, col: u32, edit dst: Slice[u8], edit n: u32) -> bo
 	if tag==27 and col==15: return ms_put(edit dst:, edit n:, v: b"response_predicates")
 	return ms_key(tag:, variant:, index: col, edit dst:, edit n:)
 
-fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
 	facets no_gc, fuel
 	var nodes: FixedArray[u32,512]=fixed_new()
 	var tags: FixedArray[u32,512]=fixed_new()
@@ -20,6 +21,9 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32],
 	var depth: u32=0
 	var enter=true
 	tags[0]=27
+	if predicates!=0:
+		nodes[0]=predicates
+		tags[0]=156
 	while depth<512:
 		let p=nodes[depth]
 		let tag=tags[depth]
@@ -43,17 +47,20 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32],
 				depth-=1
 				continue
 			else:
-				if kind<1 or kind>4: return 13
+				if (kind<1 or kind>4) and not (kind==5 and tag==54): return 13
 				if not ms_put(edit dst:, edit n:, v: b"{"): return -1
 				next[depth]=0
 				variants[depth]=0
 				if tag>=50:
 					let v=ms_t_match(e:, w:, p:, tag:)
 					if v==MS_NONE:
-						let item=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+						var item=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+						if kind==5: item=e[p+10]
 						if item!=0:
 							err[0]=item
-							if e[item]!=14: return 13
+							if e[item]!=14:
+								err[1]=8
+								return 13
 							return 12
 						err[2]=0
 						err[3]=0
@@ -76,6 +83,15 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32],
 			var rule=ms_t_rule(tag:, v: variant, col: index)
 			if tag==27 and protocol and index==15: rule=156+(108<<8)
 			if rule==0:
+				if kind==5:
+					var item=e[e[p+10]+11]
+					var count: u32=0
+					while item!=0:
+						count+=1
+						item=e[item+11]
+					if count>1:
+						err[2]=count
+						return 61
 				if not ms_put(edit dst:, edit n:, v: b"}"): return -1
 			else:
 				next[depth]=index+1
@@ -88,6 +104,12 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32],
 				if not ms_put(edit dst:, edit n:, v: name): return -1
 				if not ms_put(edit dst:, edit n:, v: b"\x22:"): return -1
 				child=base_toml_get(events: e, text: w, parent: p, key: name)
+				if kind==5:
+					child=e[p+10]
+					if index!=0: child=e[child+11]
+					if child==0:
+						err[2]=variant
+						return 60
 				if child==0:
 					if rule<256:
 						err[2]=variant
@@ -181,6 +203,14 @@ fn ms_t_unknown(name: Slice[u8], tag: u32, edit dst: Slice[u8], edit n: u32) -> 
 
 fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
+	if code==60:
+		if not ms_put(edit dst:, edit n:, v: b"invalid length 0, expected struct variant PredicateTerm::"): return false
+		if not ms_word(words: b"RequestField ReplyField IntLit StrLit BoolLit", index: err[2], edit dst:, edit n:): return false
+		return ms_put(edit dst:, edit n:, v: b" with 1 element")
+	if code==61:
+		if not ms_put(edit dst:, edit n:, v: b"invalid length "): return false
+		if not ms_dec(edit dst:, edit n:, value: as_u64(err[2])): return false
+		return ms_put(edit dst:, edit n:, v: b", expected 1 element in sequence")
 	if code==59: return ms_put(edit dst:, edit n:, v: b"missing comma between array elements, expected \x60,\x60")
 	if code>=64:
 		if not ms_put(edit dst:, edit n:, v: b"cannot extend value of type "): return false
@@ -208,7 +238,10 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 		if e[p]>=15: return ms_put(edit dst:, edit n:, v: b"integer")
 		return ms_word(words: b"integer float boolean datetime datetime datetime datetime string", index: e[p]-7, edit dst:, edit n:)
 	if code==14: return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
-	if not ms_put(edit dst:, edit n:, v: b"invalid type: "): return false
+	if e[p]==15 and err[1]==4:
+		if not ms_put(edit dst:, edit n:, v: b"invalid value: "): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"invalid type: "): return false
 	let k=e[p]
 	if k==7 or k==8:
 		var digits: i64=0
@@ -319,13 +352,28 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 				if tape[p]==18: code=58
 				break
 			p+=13
+		// serde consumes the non-flattened field first. Flattened fields
+		// lose their individual source spans during Content buffering.
+		var predicates: u32=0
+		if protocol: predicates=base_toml_get(events: tape.take(as_u32(result)), text: work, parent: 0, key: b"response_predicates")
+		var direct=not protocol or err[1]==7
+		if code==0 and predicates!=0:
+			code=ms_t_write(e: tape.take(as_u32(result)), w: work, protocol:, predicates:, edit err: err.as_mut_slice(), edit dst:, edit n:)
+			if code!=0: direct=true
+			n=0
 		if code==0:
-			code=ms_t_write(e: tape.take(as_u32(result)), w: work, protocol:, edit err: err.as_mut_slice(), edit dst:, edit n:)
+			code=ms_t_write(e: tape.take(as_u32(result)), w: work, protocol:, predicates: 0, edit err: err.as_mut_slice(), edit dst:, edit n:)
 		if code==0: return as_i64(n)
 		if code<0: return as_i64(code)
-		if (not protocol or err[1]==7) and err[0]!=0:
-			at=tape[err[0]+5]
-			width=tape[err[0]+6]-at
+		if direct and err[0]!=0:
+			var span=err[0]
+			// A tagged term buffers the variant payload. Its payload
+			// diagnostics point at the term, while the tag keeps its span.
+			if protocol and code==13 and err[1]<6:
+				let parent=tape[span+1]
+				if parent!=0 and tape[parent+1]!=predicates: span=parent
+			at=tape[span+5]
+			width=tape[span+6]-at
 			if code==50:
 				at=tape[err[0]+2]
 				width=tape[err[0]+3]-at

@@ -165,4 +165,9 @@ module_schema_from_toml	if code==54: return ms_put	if code==53: return ms_put
 module_schema_from_toml	invalid time, expected minute	invalid time, expected month
 module_schema_from_toml	if child==0: return 53	if child==0: return 54
 module_schema_from_toml	cannot extend value of type	cannot append value of type
-module_schema_from_toml	if code==59: return ms_put	if code==60: return ms_put
+module_schema_from_toml	if code==59: return ms_put	if code==62: return ms_put
+protocol_schema_from_toml	if code!=0: direct=true	if code!=0: direct=false
+protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[child+11]
+protocol_schema_from_toml	if count>1:	if count>2:
+protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
+protocol_schema_from_toml	and tape[parent+1]!=predicates: span=parent	and tape[parent+1]==predicates: span=parent
