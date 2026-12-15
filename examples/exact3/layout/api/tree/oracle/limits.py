@@ -15,7 +15,7 @@ replay="\n".join([source,Path("oracle/trace.lsrk").read_text(),trace(vector),ext
                   *((tree.api/p).read_text() for p in services),
                   Path("oracle/journal.lsrk").read_text(),peer])
 (tree.out/"limits.lsrk").write_text(replay)
-result=json.loads(tree.run(tree.laser,"test","limits.lsrk","--json"))
+result=tree.test_entry("limits.lsrk")
 assert result["ok"] and result["passed"]==replay.count("pub fn test_la_") and len(result["arms"])==3
 print("Limits and public trace",result,flush=True)
 if not os.environ.get("KMUTATE_ROOT"):

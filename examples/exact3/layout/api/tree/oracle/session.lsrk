@@ -64,3 +64,25 @@ pub fn test_la_tree_style_holds() -> u32:
 	if wire[3]!=0 or views[0]==0 or views[1]==0 or views[2]!=0: return 16
 	if la_tree_release_hold(edit h: h.as_mut_slice(), identity: 73, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 17
 	return 0
+
+pub fn test_la_tree_leaf_tickets() -> u32:
+	facets fuel
+	var stack: FixedArray[u64, 13]=fixed_new()
+	var refs: FixedArray[u32, 4]=fixed_new()
+	if la_tree_leaf_save(edit stack: stack.as_mut_slice().take_mut(4), edit refs: refs.as_mut_slice(), tree: 6, index: 3, generation: 1, state: 1)!=0: return 1
+	for i in 0..<4:
+		let code=la_tree_leaf_save(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: i, generation: 1, state: i)
+		if stack[0]!=as_u64(i): return 2
+		if i<2 and (code!=1+i or refs[0]!=0): return 3
+		if i>=2 and (code!=3 or refs[i-1]!=1): return 4
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 7, index: 3, generation: 1, member: true, retire: false, state: 2)!=0: return 5
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 2, generation: 1, member: true, retire: false, state: 2)!=0: return 6
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 3, generation: 1, member: true, retire: false, state: 2)!=4: return 7
+	if refs[2]!=0 or refs[3]!=0 or refs[1]!=1: return 8
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 0, generation: 0, member: true, retire: true, state: 0)!=5: return 9
+	if refs[1]!=0 or stack[0]!=1: return 10
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 1, generation: 1, member: true, retire: false, state: 2)!=4: return 11
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 0, generation: 1, member: false, retire: false, state: 2)!=2: return 12
+	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 0, generation: 1, member: true, retire: true, state: 0)!=6: return 13
+	if refs[0]!=0 or stack[0]!=0: return 14
+	return 0

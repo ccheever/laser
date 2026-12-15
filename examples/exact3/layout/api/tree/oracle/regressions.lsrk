@@ -157,3 +157,18 @@ pub fn test_la_tree_audit_pages() -> u32:
 	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: bytes.as_slice())!=1 or q[0]!=2: return 7
 	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: b"x")!=2 or q[0]!=3 or q[1]!=3: return 8
 	return 0
+
+pub fn test_la_tree_audit_flex_float() -> u32:
+	facets fuel
+	var h: FixedArray[u64, 410]=fixed_new()
+	for i in 115..<117:
+		h[i]=0x80000000
+		if not la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 1
+		h[i]=0x3f800000
+		if la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 2
+		h[i]=0x7fc00000
+		h[i+205]=0x7fc00000
+		if la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 3
+		h[i]=0
+		h[i+205]=0
+	return 0

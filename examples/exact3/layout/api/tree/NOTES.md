@@ -154,3 +154,11 @@ ticket. It moves displaced typed views on demand. A u32 LaStyleHold
 length cannot represent more than 4 GiB minus one byte. Please publish
 a paged StoredText handle with a u64 length for that case. The stock
 adapter keeps the full typed view and lends the first page for its ID.
+
+For the integrated job the provider imports shared/leaves.lsrk. Its
+K stack owns member depth and returns the transfer or retire action to
+the typed provider. The provider lends each saved source a slot at its
+undo ordinal. Dynamic MeasureLeaf objects still require a Rust view.
+The stock journal exposes only the membership bit for absence. A
+persistent LaLeafSave on the txn side is needed to validate the original
+depth of an absent ticket independently of that journal's exclusivity.

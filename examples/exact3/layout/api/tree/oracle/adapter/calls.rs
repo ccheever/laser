@@ -1,7 +1,7 @@
 use exact_layout::*;
 
 fn main() {
-    if std::env::args().len()==1 {contents_trace();}
+    if std::env::args().len()==1 {contents_trace();leaf_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -119,6 +119,36 @@ fn contents_trace() {
                 if let Some(k)=step {keys.push((k.index,k.generation));}
             }
             println!("contents {text:?} {steps} {keys:?}");
+        }
+    }
+}
+
+fn leaf_trace() {
+    struct Leaf;
+    impl MeasureLeaf for Leaf {
+        fn measure(&self,_:[Option<LayoutUnit>;2])->Result<LeafMetrics,LeafFailure>{
+            Ok(LeafMetrics::fixed([LayoutUnit::ZERO;2]))
+        }
+    }
+    let mut t=SimpleTree::default();
+    let node=t.insert(None,BoxStyle::default());
+    let other=t.insert(None,BoxStyle::default());
+    let source:std::rc::Rc<dyn MeasureLeaf>=std::rc::Rc::new(Leaf);
+    t.set_measured_leaf(node,t.epoch(node),Some(source.clone())).unwrap();
+    let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
+    for commit in [false,true] {
+        job.begin_txn();
+        job.txn_set_text_style(node,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
+        job.txn_set_paragraph_limit(node,core::num::NonZeroU32::new(5));
+        job.txn_set_text(other,"blank".into());
+        for poll in 1..=16 {
+            let ready=if commit {job.commit_txn(&mut Budget::new(1))}
+                else {job.rollback_txn(&mut Budget::new(1)).is_some()};
+            if ready {
+                let present=job.tree().leaf_source(node).unwrap();
+                println!("leaf {commit} {poll} {} {}",present.is_some_and(|s|std::rc::Rc::ptr_eq(s,&source)),std::rc::Rc::strong_count(&source));
+                break
+            }
         }
     }
 }

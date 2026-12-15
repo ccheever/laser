@@ -23,6 +23,15 @@ def run(*args, cwd=out, fail=False, env=None):
         raise RuntimeError(cmd)
     return p.stdout
 
+def test_entry(name,fail=False):
+    data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail))
+    assert data["test_report_version"]==2 and not data["entry_errors"]
+    entry,=data["entries"]
+    assert entry["path"]==name and entry["status"]=="complete",entry
+    assert data["ok"]!=fail and (data["failed"]>0)==fail
+    assert all(t["status"] in ("passed","failed") for t in entry["tests"])
+    return data
+
 def flags():
     data=run("cargo","build","--offline","--locked","-p","exact-layout","--release",
              "--message-format=json", cwd=rust,env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"false"})
@@ -36,11 +45,12 @@ def production():
     paths=Path("SOURCES").read_text().split()
     if not os.environ.get("TREE_PORTABLE"):
         paths[paths.index("portable.lsrk")]="session.lsrk"
+        paths.append("provider.lsrk")
     return paths
 
 def siblings():
     if os.environ.get("TREE_PORTABLE"): return []
-    return ["tree.lsrk","styles.lsrk"]
+    return ["tree.lsrk","styles.lsrk","leaves.lsrk"]
 
 def stage(folder):
     for name in siblings():
@@ -187,7 +197,7 @@ def check():
         stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256((digest()+str(evidence.get("modules"))+replay).encode()).hexdigest()
         if not stamp.exists():
             Path(out/"fault.lsrk").write_text(replay)
-            result=json.loads(run(laser,"test","fault.lsrk","--json"))
+            result=test_entry("fault.lsrk")
             assert result["ok"] and result["passed"]==replay.count("pub fn test_la_")
             stamp.touch()
         return
@@ -222,7 +232,7 @@ def check():
         return
     replay=replay_source(src)
     (out/"replay.lsrk").write_text(replay)
-    r=json.loads(run(laser,"test","replay.lsrk","--json"))
+    r=test_entry("replay.lsrk")
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
     evidence["rung2"]={k:r[k] for k in ["passed","failed","arms"]}
     print(evidence["rung2"])
@@ -291,7 +301,7 @@ def check():
         assert "pub fn test_la_" in focused, a
         name=f"mutant_{index:02}.lsrk"
         (out/name).write_text(focused.replace(a,b))
-        m=json.loads(run(laser,"test",name,"--json",fail=True))
+        m=test_entry(name,fail=True)
         assert m["failed"]>0
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as pool:

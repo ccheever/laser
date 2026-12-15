@@ -4,7 +4,7 @@ import re
 def install(src, folder):
     style=src/"style.rs"
     undo=src/"style/undo.rs"
-    s=style.read_text().replace("directory: Vec<u64>,","directory: Vec<u64>,\n    heap: TreeHeapOwner,")
+    s=style.read_text().replace("directory: Vec<u64>,","directory: Vec<u64>,\n    heap: TreeHeapOwner, has_journal: bool,")
     s=s.replace("self.node_mut(key).text = text;","self.write_text_view(key,text);")
     u=undo.read_text()
     def moves(body):
