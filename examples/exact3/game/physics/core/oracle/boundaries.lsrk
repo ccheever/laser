@@ -384,6 +384,13 @@ pub fn test_extra_authoring() -> bool:
 	return s.kind==3 and s.table_kind==7 and s.ordinal==11 and gm_v3_eq(a: s.extent, b: gm_v3_zero())
 
 pub fn test_extra_tier_sweep_paths_clamp() -> bool:
+	var v: FixedArray[u64, 3]=fixed_new()
+	var out: FixedArray[u64, 3]=fixed_new()
+	var plane: FixedArray[u64, 5]=fixed_new()
+	var weights: FixedArray[u64, 1]=fixed_new()
+	var workspace: FixedArray[u64, 8]=fixed_new()
+	out[0]=1
+	if pc_project(src: v.as_slice(), planes: plane.as_slice(), inv: weights.as_slice(), edit s: workspace.as_mut_slice(), edit best: out.as_mut_slice())!=2 or out[0]!=1: return false
 	if pc_clamp_eligible(prescribed: true, carried: false) or pc_clamp_eligible(prescribed: false, carried: true): return false
 	if pc_clamp_inverse(dynamic: true, clamped: false, inverse: 2.0)!=2.0: return false
 	if pc_clamp_inverse(dynamic: true, clamped: true, inverse: 2.0)!=0.0: return false
