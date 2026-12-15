@@ -188,3 +188,8 @@ pub fn ast_options(style,category: Slice[u8],game,local: u32, usage,arbitrary,de
 	if arbitrary: flags=flags|16
 	if development: flags=flags|32
 	return flags
+
+@export_abi
+pub fn ast_stacks(rows: Slice[u32],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return cl_serialize_custom_font_stacks(rows:,pool:,edit dst:)

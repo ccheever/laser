@@ -86,6 +86,7 @@ def host(s):
     return cut(s,'    pub fn load_and_verify','    pub fn default_for(sdk:')
 
 def plist(s):
+    s=cut(s,'pub fn serialize_custom_font_stacks','pub fn derive_plan_grants')
     s=cut(s,'use std::fmt::Write','pub fn xml_escape')
     s=cut(s,'pub fn derive_plan_grants','#[derive(Clone, Copy, Default)]')
     s=cut(s,'pub fn xml_escape','pub fn validate_bundle_id')

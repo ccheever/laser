@@ -275,3 +275,100 @@ pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
     }
     (words, refused)
 }
+// Font loan projection from engine/core-link/oracle/projection.rs.
+use exact_plan::Plan;
+#[derive(Default)]
+pub(crate) struct Query {
+    pub a: Vec<u32>,
+    pub text: Vec<u8>,
+}
+
+pub(crate) fn size(n: usize) -> u32 {
+    n.try_into().expect("display table exceeds u32")
+}
+
+impl Query {
+    pub fn push(&mut self, s: &str) -> u32 {
+        self.text.extend_from_slice(s.as_bytes());
+        size(self.text.len())
+    }
+}
+pub fn font_rows(p: &Plan) -> Query {
+    let mut q = Query::default();
+    q.a.extend([size(p.stacks.len()), size(p.families.len())]);
+    for fam in &p.families {
+        let start = size(q.text.len());
+        let end = q.push(p.str(fam.name));
+        q.a.extend([start, end]);
+    }
+    for stack in &p.stacks {
+        q.a.push(stack.members.len);
+        for id in stack.members.iter() {
+            let m = p.stack_member(id);
+            q.a.extend([m.kind as u32, m.family.map_or(u32::MAX, |x| x.0)]);
+        }
+    }
+    for fam in &p.families {
+        q.a.push(fam.faces.len);
+        for id in fam.faces.iter() {
+            let f = p.face(id);
+            let start = size(q.text.len());
+            let end = q.push(p.str(f.source));
+            q.a.extend([
+                start,
+                end,
+                f.weight.into(),
+                f.weight_max.into(),
+                u32::from(f.italic),
+            ]);
+        }
+    }
+    q
+}
+
+// module-schema length/tag rows for check_ota_containment. All enum
+// discriminants come from the schema's field order.
+pub fn surface_rows(
+    linked: &exact_module_schema::closure::ArtifactSurfaceSet,
+    candidate: &exact_module_schema::closure::ArtifactSurfaceSet,
+) -> Vec<u8> {
+    fn row(out: &mut Vec<u8>, tag: u8, body: impl FnOnce(&mut Vec<u8>)) {
+        let start = out.len();
+        out.extend([0, 0, 0, 0, tag]);
+        body(out);
+        let size = u32::try_from(out.len() - start - 4).unwrap();
+        out[start..start + 4].copy_from_slice(&size.to_le_bytes());
+    }
+    fn text(out: &mut Vec<u8>, s: &str) {
+        row(out, 1, |o| o.extend(s.as_bytes()))
+    }
+    let mut result = Vec::new();
+    row(&mut result, 7, |o| {
+        for set in [linked, candidate] {
+            row(o, 6, |o| {
+                row(o, 7, |o| {
+                    row(o, 2, |o| o.extend((set.artifact_kind as u64).to_le_bytes()));
+                    text(o, &set.artifact_id);
+                    row(o, 6, |o| {
+                        for e in &set.entries {
+                            row(o, 7, |o| {
+                                for s in [&e.package_id, &e.provider, &e.slice, &e.symbol_kind] {
+                                    text(o, s);
+                                }
+                                row(o, 6, |o| {
+                                    for command in &e.view_commands {
+                                        text(o, command)
+                                    }
+                                });
+                                text(o, &e.symbol_name);
+                                text(o, &e.target_schema_digest);
+                            });
+                        }
+                    });
+                    text(o, &set.surface_digest);
+                })
+            })
+        }
+    });
+    result
+}

@@ -81,3 +81,19 @@ fn apple_category(raw: &str) -> Option<String> {
     let category = written(|d| crate::ast::ast_category(raw.as_bytes(), d).unwrap());
     (!category.is_empty()).then_some(category)
 }
+
+pub fn serialize_custom_font_stacks(plan: &Plan) -> Option<Vec<u8>> {
+    let q = crate::wire::font_rows(plan);
+    let mut buf = vec![0; 128];
+    loop {
+        let n = crate::ast::ast_stacks(&q.a, &q.text, &mut buf).unwrap();
+        match n {
+            0 => return None,
+            u32::MAX => buf.resize(buf.len().checked_mul(2).unwrap(), 0),
+            _ => {
+                buf.truncate(n as usize);
+                return Some(buf);
+            }
+        }
+    }
+}
