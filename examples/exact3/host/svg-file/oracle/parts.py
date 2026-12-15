@@ -4,8 +4,11 @@ def joined():
     files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
     files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
     # Wasm takes one module. Resolve the number import once in this join.
-    return "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
-                     if not line.startswith('from "fields.lsrk" import '))
+    code = "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
+                     if not line.startswith(('from "fields.lsrk" import ', 'from "base_text.lsrk" import ')))
+    names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code)
+    assert len(names)==len(set(names)), "duplicate K declaration"
+    return code
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
     tests=xml[xml.index("fn template_only"):xml.index("fn the_root_tag")]
@@ -21,14 +24,20 @@ def collect(lib,xml):
     return body+"}\n"
 def lit(raw):
     return 'b"'+''.join("\\x%02x"%b for b in bytes.fromhex(raw))+'"'
-def make_cases(log):
+def vector_path(tag):
+    return Path("oracle/"+("css_cases.txt" if tag=="CSS" else tag.lower()+"s.txt"))
+
+def make_cases(log=None):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
     for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK"):
-        vectors=re.findall(tag+r" ([^\n]*)",log)
+        if log is None:
+            vectors = vector_path(tag).read_text().splitlines()
+        else:
+            vectors = re.findall(tag+r" ([^\n]*)",log)
+            vector_path(tag).write_text("\n".join(vectors)+"\n")
         counts[tag]=len(vectors)
         assert vectors
-        Path("oracle/"+(tag.lower()+"_cases.txt" if tag=="CSS" else tag.lower()+"s.txt")).write_text("\n".join(vectors)+"\n")
         for i,row in enumerate(vectors):
             if tag=="WORK":
                 s,start,left,rc=row.split(":")

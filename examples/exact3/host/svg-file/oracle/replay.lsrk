@@ -297,3 +297,26 @@ pub fn test_svg_sheet_retry() -> bool:
 	m[8]=2
 	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=0: return false
 	return m[0]==12 and m[2]==10 and m[3]==8 and m[4]==2 and buf[0]==97 and decl[0]==2
+
+@export_abi
+pub fn test_svg_tree_limits() -> bool:
+	facets no_gc, fuel
+	// Resume just before the last admissible element. Neither refusal
+	// may publish a new node or advance its id.
+	let s=b"<svg/>"
+	var data: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var meta: FixedArray[u32,5]=fixed_new()
+	var ops: FixedArray[u32,64]=fixed_new()
+	if svg_xml(s:,mode: 0,limit: 0,edit dst: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	var t=SvgTree(used: 0,top: 4294967295,depth: 257,count: 49999,next: 1,root: 4294967295,text: 0)
+	var err: u32=0
+	if svg_tree(s:,rows: rows.as_slice(),edit ops: ops.as_mut_slice(),edit t:,edit err:)!=29: return false
+	if t.used!=0 or t.next!=1 or t.count!=49999: return false
+	t.depth=256
+	t.count=50000
+	if svg_tree(s:,rows: rows.as_slice(),edit ops: ops.as_mut_slice(),edit t:,edit err:)!=30: return false
+	if t.used!=0 or t.next!=1 or t.count!=50000: return false
+	t.count=49999
+	if svg_tree(s:,rows: rows.as_slice(),edit ops: ops.as_mut_slice(),edit t:,edit err:)!=0: return false
+	return t.count==50000 and ops[7]==4294967295 and ops[11]==4294967295

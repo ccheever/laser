@@ -19,9 +19,16 @@ laser = os.environ["LASER"]
 tree = d / "tree"
 svg = tree / "host/svg-file"
 os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
-results = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-               compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-               host=platform.platform(),commands=[])
+def identify():
+    root = Path(laser).resolve().parent
+    compiler = subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()
+    rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    return dict(rust=os.environ["EXACT3_PIN"],compiler=compiler,rustc=rustc,
+                host=platform.platform(),commands=[])
+
+
+results = identify()
 
 
 def run(*args, cwd=None, reject=False):
