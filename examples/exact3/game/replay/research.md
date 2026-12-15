@@ -622,3 +622,28 @@ rustc metadata trial with release libraries reported E0432 and E0433 for
 exact_game_drift and E0599 for debug input_log_usage. Linking the debug
 test dependencies together fixed that trial. The full integration runs
 through Cargo with the pinned lock file.
+
+## Clean build of 3e730c25b
+
+The check used a Git archive with fresh target and compiler cache
+directories. RUST_TREE pointed at the pinned disposable copy, and the
+lane variables were unset. A second build in another empty directory
+pointed RUST_TREE at a nonexistent path. Its production join matched
+the first one byte for byte. Lean approved 1,446 sites and retained
+846 on each of native64 and wasm32. The largest local array totals
+were 1,920 bytes in production and 8,064 in tests. The declaration scan
+and its negative controls passed. Every copied K dependency matched its
+provider in the merged checkout.
+
+The regenerated 1,643 rows in 57 families matched the committed bytes.
+All 69 batches passed on optimized native, ASan/UBSan, Pilot and Node
+Wasm. All 109 seeded changes failed the intended batch. The example
+matched the ten malformed cases, legacy, three growth limits and the
+starting limit. All 1,112,064 scalar whitespace comparisons passed.
+
+The release overlay passed 101 replay and 61 scenario tests. Among
+the replay cases, 18 observed both gr_timeline_find and
+gr_timeline_change, 44 observed gr_recovery, 49 observed gr_input_gate,
+64 observed gr_inspect_slot and 80 observed gr_fingerprint. The counts
+refer to test names that reached an operation at least once. They
+overlap and do not measure the fraction of work performed in K.
