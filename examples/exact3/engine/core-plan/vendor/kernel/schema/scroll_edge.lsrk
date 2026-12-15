@@ -1,0 +1,109 @@
+fn sc_negative(p: u32) -> bool:
+	return sc_len(p)>=3 and SC_ROM.eq_at(p+5,b"no-")
+
+fn sc_keyword(rows,id: u32) -> u32:
+	if id==0: return 0
+	var no: u32=0
+	var all: u32=0
+	var own: u32=1
+	let n=sc_len(rows)
+	for i in 1..<n:
+		let p=sc_child(p:rows,i:)
+		if sc_is(p:,s:b"none"): continue
+		if id==i: return own
+		if sc_negative(p): no=no|own
+		all=all|own
+		own=own<<1
+	if no!=0: return no
+	return all
+
+fn sc_keywords(family: Slice[u8]) -> u32:
+	if not sc_eq(a:family,b:b"SafeAreaEdges") and not sc_eq(a:family,b:b"SafeArea") and not sc_eq(a:family,b:b"FontVariantNumeric") and not sc_eq(a:family,b:b"FontVariantLigatures"): return 0
+	return sc_values(family)
+
+@export_abi
+fn sc_bits(family,s: Slice[u8]) -> u32:
+	facets fuel
+	if not sc_utf8(s): return SC_NONE
+	let rows=sc_keywords(family)
+	var pos: u32=0
+	var bits: u32=0
+	var count: u32=0
+	while pos<s.len:
+		let w=sc_word(s:,pos:)
+		if w.a==s.len: break
+		let word=s.tail(w.a).take(w.b-w.a)
+		let id=sc_locate(rows:,key:word,col:SC_NONE)
+		if id==SC_NONE: return SC_NONE
+		pos=w.b
+		if (id==0 or sc_eq(a:word,b:b"none")) and (count!=0 or sc_skip(s:,pos:)!=s.len): return SC_NONE
+		let flags=sc_keyword(rows:,id:)
+		if (bits&flags)!=0: return SC_NONE
+		bits=bits|flags
+		count+=1
+	if count==0: return SC_NONE
+	if count>1:
+		let n=sc_len(rows)
+		for i in 0..<n:
+			let p=sc_child(p:rows,i:)
+			if not sc_negative(p): continue
+			let id=sc_locate(rows:,key:SC_ROM.tail(p+8).take(sc_len(p)-3),col:SC_NONE)
+			if id!=SC_NONE and (bits&sc_keyword(rows:,id:))!=0 and (bits&sc_keyword(rows:,id:i))!=0: return SC_NONE
+	return bits
+
+@export_abi
+fn sc_keywords_css(family: Slice[u8],bits: u32,edit dst: Slice[u8]) -> u32:
+	let rows=sc_keywords(family)
+	if rows==0: return SC_NONE
+	let none=sc_locate(rows:,key:b"none",col:SC_NONE)
+	if bits!=0 and none!=SC_NONE and sc_keyword(rows:,id:none)==bits: return sc_copy(edit dst:,pos:0,s:b"none")
+	var pos: u32=0
+	let n=sc_len(rows)
+	for i in 1..<n:
+		if i==none or (sc_keyword(rows:,id:i)&bits)==0: continue
+		let p=sc_child(p:rows,i:)
+		if pos>0: pos=sc_byte(edit dst:,pos:,c:32)
+		pos=sc_copy(edit dst:,pos:,s:SC_ROM.tail(p+5).take(sc_len(p)))
+	if pos==0: return sc_output(p:sc_child(p:rows,i:0),edit dst:)
+	return pos
+
+@export_abi
+fn sc_scroll_edge(s: Slice[u8]) -> u32:
+	facets fuel
+	if not sc_utf8(s): return SC_NONE
+	let t=sc_trim(s)
+	let family=b"ScrollEdgeEffect"
+	let uniform=sc_find(family:,name:s.tail(t.a).take(t.b-t.a))
+	if uniform!=SC_NONE: return uniform
+	var automatic: u32=0
+	var soft: u32=0
+	var hard: u32=0
+	var pos: u32=0
+	while true:
+		let end=sc_delim(s:,pos:,c:44)
+		let raw=s.tail(pos).take(end-pos)
+		let r=sc_trim(raw)
+		let item=raw.tail(r.a).take(r.b-r.a)
+		var at=item.len
+		while at>0 and not sc_space(item[at-1]):
+			at-=1
+		if at==0: return SC_NONE
+		let bits=sc_bits(family:b"SafeAreaEdges",s:item.take(at-1))
+		if bits==0 or bits==SC_NONE or ((soft|hard|automatic)&bits)!=0: return SC_NONE
+		let id=sc_find(family:,name:item.tail(at))
+		if id==0: automatic=automatic|bits
+		else if id==1: soft=soft|bits
+		else if id==2: hard=hard|bits
+		else: return SC_NONE
+		if end==s.len: break
+		pos=end+1
+	if (automatic&48)!=0 and ((soft|hard)&10)!=0: return SC_NONE
+	return (soft<<2)|(hard<<8)
+
+@export_abi
+fn sc_unpack(code: u32,edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	dst[0]=code&3
+	dst[1]=(code>>2)&63
+	dst[2]=(code>>8)&63
+	return true

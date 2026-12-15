@@ -1,3 +1,4 @@
+include!("curves.rs");
 include!("fonts.rs");
 include!("images.rs");
 include!("context.rs");
@@ -22,6 +23,8 @@ fn scan(b: &[u8]) {
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    curves();
+    svg_inputs();
     fonts();
     image_traces();
     record_cases();

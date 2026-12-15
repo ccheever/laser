@@ -8,7 +8,13 @@ mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export PATH="$d:$PATH"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$d/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
-cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
+cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
+# Duplicate declarations may otherwise be accepted silently in a join.
+duplicates=$(grep -hoE '^(pub )?(fn|const|record|sum|owner) +[A-Za-z_][A-Za-z_0-9]*' "$d/value.lsrk" oracle/adapter/transfer.lsrk | awk '{print $NF}' | sort | uniq -d)
+if [[ -n "$duplicates" ]]; then
+    printf 'Duplicate K names\n%s\n' "$duplicates" >&2
+    exit 1
+fi
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"
 }

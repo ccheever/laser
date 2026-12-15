@@ -12,3 +12,6 @@ if revision==0:	if revision==7:
 tags[i]==0	tags[i]==1
 b"  level="	b" level="
 b" paint="	b" painted="
+b"clip facts are unspecified; publish clip and spatial records before rasterizing"	b"missing"
+value/divisor	value%divisor
+b"owned="	b"owner="

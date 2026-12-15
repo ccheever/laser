@@ -1,3 +1,4 @@
+mod feedback;
 mod drives;
 use exact_game_scenario::*;
 use std::fmt::Write;
@@ -12,6 +13,7 @@ fn history(name: &str) {
 }
 fn main() {
     drives::vectors();
+    feedback::vectors();
     // tests/wasm_drive.rs, the_three_histories_give_one_drives_pins
     for h in History::ALL { history(h.name()); }
     for word in ["run", "", " loaded", "Loaded", "restarted\0", "🔥"] { history(word); }

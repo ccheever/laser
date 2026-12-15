@@ -36,6 +36,14 @@ def integrate(run):
     tests = original[original.index("#[cfg(test)]"):]
     assert tests.count("#[test]") == 2
     g.write_text((adapter / "grapheme.rs").read_text() + "\n" + tests)
+    lb = engine / "linebreak.rs"
+    original = lb.read_text()
+    suffix = original[original.index("mod css;"):]
+    assert suffix.count("#[test]") == 1
+    lb.write_text((adapter / "linebreak.rs").read_text() + "\n" + suffix)
+    raw = (src / "text/tables/src/gen_lb.rs").read_text()
+    classes = raw.split("LINE_BREAK_VALUES,")[1].split(");")[0].split(",", 1)[1]
+    (engine / "lb_classes.rs").write_text("static CLASSES: [C; 49] = [" + classes + "];\n")
     w = engine / "work.rs"
     before = w.read_text()
     w.write_text(before[:before.index("    #[inline]")].replace("    steps: u8,", "    pub(crate) steps: u8,")

@@ -7,7 +7,7 @@ store/file-host/examples/store_probe/barriers.rs,110,example,untouched,0,,group 
 store/file-host/examples/store_probe/cache.rs,128,example,untouched,0,,group L
 store/file-host/powercut/guest.rs,555,src,untouched,0,,group L
 store/file-host/powercut/ledger.rs,368,src,untouched,0,,group L
-store/file-host/src/debt.rs,357,src,partial,2,A/request.lsrk,Light request bounds only. Rust retains measurement admission and service.
+store/file-host/src/debt.rs,357,src,partial,2,A/request.lsrk A/service.lsrk,Admission and pricing replayed. Test-only charge snapshot still projected by Rust.
 store/file-host/src/disk.rs,807,src,untouched,0,,group D
 store/file-host/src/fault.rs,424,src,untouched,0,,group B
 store/file-host/src/held_tests.rs,439,test,untouched,0,,group D
@@ -71,8 +71,8 @@ store/file-host/src/native/spares_tests.rs,501,test,untouched,0,,group I
 store/file-host/src/native/stopped_tests.rs,361,test,untouched,0,,group B
 store/file-host/src/native/volume.rs,1341,src,untouched,0,,group I
 store/file-host/src/native/witness.rs,211,src,untouched,0,,group H
-store/file-host/src/pool.rs,3,src,complete,2,A/pool.lsrk,Web tear unit reexport.
-store/file-host/src/service_tests.rs,317,test,untouched,0,,group A
+store/file-host/src/pool.rs,3,src,complete,3,A/pool.lsrk,Web tear unit reexport.
+store/file-host/src/service_tests.rs,317,test,replayed,3,A/request.lsrk A/service.lsrk,All five through group A including hourly. Other store bodies remain Rust.
 store/file-host/tests/collection_probe.rs,6,test,untouched,0,,group L
 store/file-host/tests/comparison/isolated.rs,244,test,untouched,0,,group L
 store/file-host/tests/comparison/main.rs,29,test,untouched,0,,group L

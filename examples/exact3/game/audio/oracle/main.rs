@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+mod stream;
+mod vectors;
 mod k {
     include!(env!("K_BINDINGS"));
 }
@@ -84,6 +86,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    vectors::emit();
     let case = include_str!(concat!(env!("R"), "/src/reverse.rs"));
     let values = case
         .split("ring.push_interleaved(&[")

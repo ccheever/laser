@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+s="$EA_BUILD"
+export TMPDIR="$s"
+linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/host: //p')/bin/gcc-ld/wasm-ld"
+ln -sf "$linker" "$s/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+export PATH="$s:$PATH"
+grep -hv '^from ' $(cat order) tests/*.lsrk | unexpand --first-only -t2 > "$s/api.lsrk"
+python3 oracle/audit.py "$s/api.lsrk"
+if [[ ${1:-} == replay ]]; then
+    cat "$s/api.lsrk" oracle/replay.lsrk "$s/replay.lsrk" > "$s/replay_all.lsrk"
+else
+    cp "$s/api.lsrk" "$s/replay_all.lsrk"
+fi
+python3 oracle/audit.py "$s/replay_all.lsrk"
+"$LASER" test "$s/replay_all.lsrk" --target=native64
+for target in native64 wasm32; do
+    "$LASER" verify "$s/api.lsrk" --target="$target" --lean --json > "$s/$target.json"
+done
+"$LASER" build "$s/api.lsrk" --target=native64 --release --lean --emit-abi "$s/abi" > "$s/native.log"
+head -3 "$s/native.log"
+"$LASER" build "$s/replay_all.lsrk" --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$s/api.wasm"
+node oracle/wasm.js "$s/api.wasm"

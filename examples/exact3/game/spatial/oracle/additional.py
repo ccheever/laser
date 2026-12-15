@@ -44,3 +44,21 @@ for prefix in ['bounds-a_point','bounds-a_box_about','history-what','history-a_t
         test(prefix.replace('-','_')+str(world),f'game_space_script_at(rows: {literal(initial)}, requests: {literal(cmds)}, expected: {literal(expected)}, size: {size}, coarse: 8)')
         world+=1
     if prefix.startswith('dense'):assert world==24
+for prefix,num,refused in [('extremes-a_nearest',1,1),('extremes-rays',16,2)]:
+    data=get(prefix)
+    at=rejects=0
+    for i in range(num):
+        size,marker,count=struct.unpack_from('<III',data,at)
+        assert marker==0xffffffff
+        at+=12
+        rows=data[at:at+count*36]
+        at+=len(rows)
+        q=data[at:at+52]
+        at+=52
+        n=struct.unpack_from('<I',data,at)[0]
+        if n==0xffffffff:rejects+=1
+        length=4+(0 if n==0xffffffff else n*(12 if q[0]==2 else 36))
+        out=data[at:at+length]
+        at+=length
+        test(prefix.replace('-','_')+str(i),f'game_space_narrow(rows: {literal(rows)}, requests: {literal(q)}, expected: {literal(out)}, size: f32_from_bits({size}))')
+    assert at==len(data) and refused==rejects

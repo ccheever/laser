@@ -1,26 +1,32 @@
-import struct, hashlib, json, os, platform, shlex, subprocess, sys
+import gzip, re, struct, hashlib, json, os, platform, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
 src = Path(__file__).resolve().parents[1]
-root = Path(env['LANE_ROOT'])
-pins = Path(env['KPORT'])
-work = root/'scratch'/'values'
+rust_tree = Path(env['RUST_TREE'])
+work = Path(env['TMPDIR'])/('bench' if sys.argv[1:]==['bench'] else 'values')
 work.mkdir(exist_ok=True)
 laser = env['LASER']
 os.chdir(work)
-receipt = dict(compiler_pin=(pins/'compiler-pin').read_text().strip(),
-               exact3_pin=(pins/'exact3-pin').read_text().strip(),
+receipt = dict(compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+               exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
+
+def portable(s):
+    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(laser,'LASER'),
+                     (env['PLAN_RUSTC'],'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
+        s=s.replace(str(path),'$'+key)
+    return s
 
 def run(rung, *args, cwd=work, expect_fail=None):
     args = list(map(str, args))
     if args[0]==laser and '--target=native64' in args and Path(args[2]).read_text().startswith('from '):
         args.remove('--target=native64')
-    name = shlex.join(args).replace(str(root), '$LANE_ROOT')
+    name = portable(shlex.join(args))
     print(name,flush=True)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    track = dict(command=name, exit=p.returncode, cwd=str(cwd.relative_to(root)))
+    track = dict(command=name, exit=p.returncode, cwd=portable(str(cwd)))
     receipt['rungs'][str(rung)].append(track)
     if expect_fail and p.returncode and 'FAIL test_plan_'+expect_fail in p.stdout:
         track['rejected']=expect_fail
@@ -59,6 +65,7 @@ def build(name,body):
 
 def replay(name,body,vectors):
     blob=Path(name+'.bin').read_bytes()
+    assert gzip.decompress((src/'oracle'/(name+'.bin.gz')).read_bytes())==blob
     receipt.setdefault('vectors',{})[name]=dict(count=vectors,sha256=hashlib.sha256(blob).hexdigest())
     data=''.join(f'\\x{x:02x}' for x in blob)
     test=body+join('oracle/'+name)+f'\npub fn test_plan_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_values_{name}s(b"{data}")\n'
@@ -88,6 +95,7 @@ def batches(name,body,runner):
     assert i==len(data)
     path=Path(name+'_test.lsrk')
     path.write_text(test)
+    assert gzip.decompress((src/'oracle'/(name+'.bin.gz')).read_bytes())==data
     receipt['vectors'][name]=dict(count=count,sha256=hashlib.sha256(data).hexdigest())
     print(name,count,flush=True)
     run(2,laser,'test',path,'--json')
@@ -97,23 +105,33 @@ def integrate(name):
     import re
     from adapter.prepare import prepare
     dest=work/'integrated'
-    prepare(root/'rust',dest)
+    prepare(rust_tree,dest)
     run(3,env['PLAN_RUSTC'],'--edition=2024','-O','--crate-name','plan_values_k','--crate-type','rlib',
         name+'abi/'+name+'.rs','-Lnative='+str(work),'-lstatic='+name,'--out-dir',work)
     env['RUSTFLAGS']=env['RUSTDOCFLAGS']='-Ldependency='+str(work)+' --extern plan_values_k='+str(work/'libplan_values_k.rlib')
-    receipt['flags']=env['RUSTFLAGS'].replace(str(root),'$LANE_ROOT')
+    receipt['flags']=portable(env['RUSTFLAGS'])
     log=run(3,'cargo','test','--offline','--locked','--release','--target-dir',work/'integrated-target',
             '-p','exact-plan','-p','exact-plan-observe',cwd=dest)
     Path('integrated.log').write_text(log)
     totals=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
     assert totals and 'state_schema_is_deterministic_on_empty_plan' in log
+    for test in ['page_bridge','shape_bridge','shared_bridge']:
+        assert 'test '+test+' ... ok' in log
+    receipt['rungs']['3'][-1].update(bridge=3, unmodified=sum(int(p) for p,_ in totals)-3)
     receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
 
 def main():
-    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
-    page=join('../types','../entry','../reader','scalar','page')
-    Path('slots.lsrk').write_text((src/'slots.lsrk').read_text())
-    core='from "slots.lsrk" import PlanValuesSlot\n'+join('../types','../entry','../reader','../writer','scalar','page','shared','text','value','encode')
+    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
+    base=['../types','../entry','../vendor/base/text','../reader']
+    page=join(*base,'scalar','page','fields')
+    order=[p.removesuffix('.lsrk') for p in (src/'order').read_text().split()]
+    assert set(order)=={p.stem for p in src.glob('*.lsrk')}
+    lead=base+['../writer','../debug','../pool']
+    core=join(*lead,*order[:order.index('shape')])
+    full=join(*lead,*order)
+    declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)',full)
+    assert len(declarations)==len(set(declarations))
+    assert not set(re.findall(r'\b((?:plan_|num_|base_)\w+)\(',full))-set(declarations)
     if sys.argv[1:]==['bench']:
         build('page',page)
         env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
@@ -121,6 +139,9 @@ def main():
         build('wire',core)
         env['PLAN_BINDINGS']=str(work/'wireabi/wire.rs')
         print(rust('wirebench','-L.','-lstatic=wire'))
+        build('values',full)
+        env['PLAN_BINDINGS']=str(work/'valuesabi/values.rs')
+        print(rust('pathbench','-L.','-lstatic=values'))
         return
     rust('harvest')
     page_test=replay('page',page,290)
@@ -129,6 +150,7 @@ def main():
     run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
     run(1,laser,'build','page.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     assert int(run(2,'node',src/'oracle/page.js'))==290
+    receipt['rungs']['2'][-1]['matched']=290
     build('wire',core)
     rust('codec')
     rust('texts')
@@ -139,8 +161,46 @@ def main():
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
     mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
-    integrate('wire')
-    receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':2,'plan/src/value.rs':2}
+    build('values',full)
+    run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
+    info=json.loads(Path('imports.json').read_text())
+    assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
+    receipt['imports']=info['used']
+    imported=Path('imported.lsrk').read_text()
+    slot=join('slots')
+    assert imported.count(slot)==1
+    with open('fields.lsrk','a') as f:
+        f.write('\n'+slot)
+    imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
+    build('imported',imported)
+    rust('shapes')
+    controls=full+join('oracle/codec','oracle/controls')
+    Path('controls.lsrk').write_text(controls)
+    run(2,laser,'test','controls.lsrk','--json')
+    mutate('values',controls,[
+        ('inline_output','dst[i]=plan_values_byte(v:, i:)\n\treturn plan_value_str_identity(v)','dst[i]=0\n\treturn plan_value_str_identity(v)'),
+        ('cancel','let dropped=plan_value_release(edit slots:, cells:, v: stack.at(i))','let dropped=true'),
+        ('status','status[1]=99','status[1]=0')])
+    typed=full+join('oracle/codec','oracle/shape')
+    shape=batches('shape',typed,'plan_values_shapes')
+    display=batches('display',typed,'plan_values_displays')
+    traits=batches('traits',typed,'plan_values_traits')
+    items=batches('items',typed,'plan_values_items')
+    mutate('traits',traits,[('debug_page','b"background: "','b"foreground: "')])
+    mutate('items',items,[('debug_items','bare: true, edit dst:)','bare: false, edit dst:)')])
+    mutate('shape',shape,[
+        ('finite','not finite or plan_values_finite(v.payload)','plan_values_finite(v.payload)'),
+        ('maximum','span.len>limit','span.len>=limit'),
+        ('field_index','return i\n\treturn PLAN_NONE\n\nfn plan_values_member','return 0\n\treturn PLAN_NONE\n\nfn plan_values_member'),
+        ('path','b" answered"','b" answer"'),
+        ('truncate','chars==40','chars==39'),
+        ('enum','if n==0: return true\n\tfor i in 0..<n:\n\t\tlet field=fields','if n==0: return false\n\tfor i in 0..<n:\n\t\tlet field=fields')])
+    mutate('display',display,[
+        ('json_zero','if (bits<<1)==0: return dst.push(48)','if (bits<<1)==0: return dst.push(49)'),
+        ('pretty','s: b"    "): return false','s: b"   "): return false'),
+        ('escape','if cp==9: return dst.push(116)','if cp==9: return dst.push(110)')])
+    integrate('imported')
+    receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
     receipt['ok']=True
 
 try:

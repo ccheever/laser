@@ -1,0 +1,8 @@
+from "shared.lsrk" import GdLine
+from "edge.lsrk" import gd_edge_bits
+
+pub fn test_gd_edge() -> bool:
+	let x=GdLine(tag: 1, value: -2147483648)
+	if gd_edge_bits(tag: x.tag, value: x.value)!=6442450944: return false
+	if gd_edge_bits(tag: 2, value: 4294967295)!=12884901887: return false
+	return gd_edge_bits(tag: 1, value: 0)==12884901888

@@ -20,3 +20,9 @@ pub fn win_dispatch(prev, event, a, b, w, h, flags: u32, stale, visible, failed,
 @export_abi
 pub fn win_coordinate(value: i32) -> f32:
 	return f64_to_f32(i32_to_f64(value))
+
+fn win_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len

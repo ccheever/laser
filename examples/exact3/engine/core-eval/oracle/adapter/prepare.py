@@ -16,7 +16,7 @@ data=data.replace('version.workspace = true','version="0.1.0"').replace('edition
 for filename in ['Cargo.lock','eval/build.rs']:
     path=home/Path(filename).name
     if path.exists(): shutil.copy(path,root/filename)
-decl=(src/'lib.rs').read_text().splitlines(True)
+decl=(src/'lib.rs').read_text().replace("Opcode, Operand, Plan","Opcode, Plan").splitlines(True)
 harvest=Path('oracle/harvest.rs').read_text()
 with (root/'eval/lib.rs').open('w') as out:
     out.write('extern crate alloc;\n')
@@ -32,3 +32,41 @@ with (root/'eval/lib.rs').open('w') as out:
         original=(src/(mod+'.rs')).read_text()
         out.write(original[original.index('#[cfg(test)]'):])
         out.write('}\n')
+
+# Handler addresses are ABI tokens. Build the two symbol tables from K.
+import ast
+wire=Path('wire.lsrk').read_text().splitlines()
+with (root/'eval/lib.rs').open('a') as out:
+    entries=[]
+    for module,table in [('op','CE_HANDLERS'),('calls','CE_CALLS')]:
+        names=ast.literal_eval(next(l for l in wire if l.startswith('const '+table+':')).split('=')[1]).decode().split('\0')
+        out.write('pub mod '+module+' {use super::*;\n')
+        if module=='calls':
+            out.write('pub fn supports(id:exact_plan::Stdlib)->bool{k::ce_roster(id as u32).unwrap()!=BAD}\npub fn handler(id:exact_plan::Stdlib)->Option<Handler>{symbol(33|((id as u32)<<8))}\n')
+        for index,name in enumerate(names):
+            if not name: continue
+            token=index if module=='op' else 33|(index<<8)
+            if name not in names[:index]:
+                out.write(f'#[inline(never)] pub fn {name}(f:&mut Frame<\'_>,_:&Step)->Result<(),Trap>{{f.token={token};Ok(())}}\n')
+            entries.append(f'({token},{module}::{name})')
+        out.write('}\n')
+    entries.append('(62,projected)')
+    out.write('static SYMBOLS:&[(u32,Handler)]=&['+','.join(entries)+'];\n')
+
+# Type check every successful linked_body literal that the K replay
+# compares byte for byte, including both op:: and calls:: handlers.
+import struct
+data=(root.parent/'ref/vectors/link.bin').read_bytes()
+bodies=[]
+while data:
+    a,b,c,n=struct.unpack_from('<IIII',data,28)
+    z=44+a+b+c+n
+    if not data[20]:
+        bodies.append(data[z-n:z].decode())
+    data=data[z:]
+with (root/'eval/lib.rs').open('a') as out:
+    out.write('#[cfg(test)] mod linked_literals {use crate as exact_core_eval;\n')
+    out.write('const _: &[&[crate::Step]]=&[\n'+',\n'.join(bodies)+'];}\n')
+(root/'literal_count').write_text(str(len(bodies)))
+(root/'eval/tests').mkdir(exist_ok=True)
+shutil.copy(home/'abi.rs',root/'eval/tests/zz_abi.rs')
