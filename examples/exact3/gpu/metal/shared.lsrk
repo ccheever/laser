@@ -160,7 +160,7 @@ pub record GmChunk:
 	used: u64
 pub record GmReadback:
 	kind: u32
-	id: u32
+	id: u64
 	buffer: u64
 	offset: u64
 	length: u64
