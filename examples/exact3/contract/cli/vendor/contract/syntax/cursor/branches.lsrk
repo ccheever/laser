@@ -15,6 +15,7 @@ const CS_IF_EMPTY_ELSE: u32=40
 const CS_IF_EMPTY_SKIP: u32=41
 const CS_IF_BODY_BRACE: u32=42
 
+@export_abi
 fn cs_p_if_then(head, condition, body, count: u32, edit arms: Slice[u32]) -> CsResult:
   if count>=arms.len/3: return CsResult(status: CS_TOKEN_FULL, value: count)
   let i=count*3
@@ -138,3 +139,34 @@ pub fn cs_p_if_suffix(start, depth: u32, first: bool, tokens: Slice[u32], text: 
   state[1]=suffix.value
   state[2]=p.stmt_depth
   return CsResult(status: suffix.status, value: n)
+
+// Child loans name expressions and statement lists independently.
+// The else list is the last input list. Each new non-root statement
+// becomes a singleton list at the next handle. Publish inner rows first.
+@export_abi
+pub fn cs_p_if_chain(arms: Slice[u32], otherwise: u32, edit rows: Slice[u64]) -> CsResult:
+  facets no_gc, fuel
+  let count=arms.len/3
+  let invalid=CsResult(status: CS_NONE, value: count)
+  if count==0 or arms.len%3!=0 or count>rows.len/4: return invalid
+  if otherwise>CS_NONE-count: return invalid
+  var fields: FixedArray[u64, 4]=fixed_new()
+  var index=count
+  var tail=otherwise
+  while index>0:
+    index-=1
+    let row=cs_p_if_fold(arms:, index:, otherwise: tail, span: arms[index*3], edit cells: fields.as_mut_slice())
+    if row.status!=0: return invalid
+    let at=(count-index-1)*4
+    for i in 0..<4:
+      rows[at+i]=fields[i]
+    if index>0: tail+=1
+  return CsResult(status: CS_ST_IF, value: count)
+
+// Restore the caller's depth for a successful or failed branch child.
+@export_abi
+pub fn cs_p_if_return(depth, entered: u32) -> u32:
+  var p=cs_p_init(1)
+  p.stmt_depth=depth
+  let child=cs_p_if_finish(edit p:, entered:, child: CsResult(status: CS_OK, value: 0))
+  return p.stmt_depth

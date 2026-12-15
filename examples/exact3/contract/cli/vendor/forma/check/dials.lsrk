@@ -1,0 +1,115 @@
+const FORMA_BAD_DIAL: u64=0x7ff8000000000000
+
+// Only a single number or px dimension can succeed. Longer item
+// streams or oversized error text cannot produce a numeric dial.
+fn forma_dial_number(text: Slice[u8],kind: u32) -> u64:
+	var items: FixedArray[u8,64]=fixed_new()
+	let n=forma_css(op: 0,s: text,x: b"",edit dst: items.as_mut_slice())
+	if n!=16 and n!=22: return FORMA_BAD_DIAL
+	let b=items.as_slice()
+	if b.read_u32_le(0)!=0: return FORMA_BAD_DIAL
+	let tag=b.read_u32_le(4)
+	let bits=b.read_u64_le(8)
+	if n==16 and tag==2:
+		if kind==2: return bits
+		if kind==1 and (bits<<1)==0: return 0
+	if n==22 and tag==4 and kind==1 and b.read_u32_le(16)==2 and b.eq_at(20,b"px"): return bits
+	return FORMA_BAD_DIAL
+
+fn forma_inherit_word(text: Slice[u8]) -> bool:
+	let start=forma_skip(s: text,start: 0,stop: text.len)
+	let end=forma_trim(s: text,start:,end: text.len)
+	return end-start==7 and text.eq_at(start,b"inherit")
+
+// Request only literal color folds. The adapter forwards their callback
+// names here and preserves the folded result in its typed slot.
+@export_abi
+pub fn forma_dial_request(s: Slice[u8],i: u32) -> bool:
+	let row=forma_entry(s:,field: 8,i:)
+	if s.read_u32_le(row+24)!=0: return false
+	return not forma_reserved(s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))) and not forma_inherit_word(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+
+@export_abi
+pub fn forma_literal(s,key: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if color_parse(key).tag!=0: return forma_write(edit dst:,pos: 0,v: 0)
+	let r=forma_role_id(s:,key:,bare: false)
+	if r==0: return forma_cword(edit dst:,tag: 2,word: key,reason: b"`: a dial's value is a literal")
+	let p=forma_write(edit dst:,pos: 0,v: 1)
+	return forma_role_row(s:,r:,edit dst:,pos: p)
+
+fn forma_store_real(edit tab: Slice[u32],at: u32,bits: u64) -> u32:
+	tab[at]=as_u32(bits)
+	tab[at+1]=as_u32(bits>>32)
+	return at+2
+
+fn forma_load_real(tab: Slice[u32],at: u32) -> u64:
+	return as_u64(tab[at])|(as_u64(tab[at+1])<<32)
+
+fn forma_dial_shape(s: Slice[u8],row,kind: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if kind==2:
+		return forma_diag(s:,loc: row+16,edit dst:,pos:,id: b"forma-dial",a: b"`",b: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),c: b"`: a number dial's value is a number",d: b"",e: b"")
+	return forma_diag(s:,loc: row+16,edit dst:,pos:,id: b"forma-dial",a: b"`",b: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),c: b"`: a length dial's value is a length in px",d: b"",e: b"")
+
+fn forma_dial_closed(s: Slice[u8],row,kind: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var name: FixedArray[u8,16]=fixed_new()
+	let n=forma_kind_name(kind:,edit dst: name.as_mut_slice())
+	return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-dial-range",a: b"a ",b: name.as_slice().take(n),c: b" dial has a closed range: `in low..high`",d: b"",e: b"")
+
+fn forma_dial_reversed(s: Slice[u8],row,kind,r: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if kind==2:
+		return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-dial-range",a: b"`in ",b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)),c: b"..",d: s.tail(s.read_u32_le(r+4)+4).take(forma_count(s:,field: r+4)),e: b"`: a range is two numbers, low first")
+	return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-dial-range",a: b"`in ",b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)),c: b"..",d: s.tail(s.read_u32_le(r+4)+4).take(forma_count(s:,field: r+4)),e: b"`: a range is two px lengths, low first")
+
+// d[0] is zero for a refusal, 1..3 for an authored value and 4..6
+// for an inherited one. Keep the numeric endpoints for probe generation.
+@export_abi
+pub fn forma_check_dial(s,x: Slice[u8],i: u32,edit tab: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	let row=forma_entry(s:,field: 8,i:)
+	let k=forma_bind(s:,field: row,mode: 0,edit tab:)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	tab[k+4]=1
+	if forma_reserved(name):
+		return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-name-reserved",a: b"`",b: name,c: b"` is a CSS word; name the dial otherwise",d: b"",e: b"")
+	let d=forma_dial_at(tab:,i:)
+	let kind=s.read_u32_le(row+24)
+	let text=s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))
+	let range=s.read_u32_le(row+28)
+	let inherited=forma_inherit_word(text)
+	var bits: u64=0
+	if not inherited:
+		if kind==0:
+			let reply=x.read_u32_le(0)
+			if reply==2:
+				let len=x.read_u32_le(4)
+				let p=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(row+16),col: s.read_u32_le(row+20),id: x.tail(8).take(len))
+				return forma_add(edit dst:,pos: p,s: x.tail(8+len))
+			if reply==1:
+				return forma_diag(s:,loc: row+16,edit dst:,pos:,id: b"forma-dial",a: b"`",b: x.tail(4),c: b"` is the host's; a dial is a colour the design sets",d: b"",e: b"")
+			if range!=0:
+				return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-dial-range",a: b"a colour dial has no range",b: b"",c: b"",d: b"",e: b"")
+		else:
+			bits=forma_dial_number(text:,kind:)
+			if bits==FORMA_BAD_DIAL: return forma_dial_shape(s:,row:,kind:,edit dst:,pos:)
+			if range==0: return forma_dial_closed(s:,row:,kind:,edit dst:,pos:)
+	if range!=0 and kind!=0:
+		let lo=forma_dial_number(text: s.tail(s.read_u32_le(range)+4).take(forma_count(s:,field: range)),kind:)
+		let hi=forma_dial_number(text: s.tail(s.read_u32_le(range+4)+4).take(forma_count(s:,field: range+4)),kind:)
+		if lo!=FORMA_BAD_DIAL and hi!=FORMA_BAD_DIAL:
+			tab[d+3]=1
+			let high=forma_store_real(edit tab:,at: d+4,bits: lo)
+			let end=forma_store_real(edit tab:,at: high,bits: hi)
+		if not inherited:
+			if tab[d+3]==0 or f64_from_bits(lo)>f64_from_bits(hi): return forma_dial_reversed(s:,row:,kind:,r: range,edit dst:,pos:)
+			if f64_from_bits(bits)<f64_from_bits(lo) or f64_from_bits(bits)>f64_from_bits(hi):
+				return forma_diag(s:,loc: row+16,edit dst:,pos:,id: b"forma-dial-range",a: b"`",b: text,c: b"` is outside `",d: name,e: b"`'s range; a value out of range is refused, not clamped")
+	let stored=forma_store_real(edit tab:,at: d+1,bits:)
+	tab[d]=kind+1
+	if inherited:
+		tab[d]=kind+4
+		tab[4]=1
+	let old=tab[k+3]
+	tab[k+3]=i+1
+	tab[k+4]=0
+	if old!=0:
+		return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-duplicate",a: b"a second dial `",b: name,c: b"`",d: b"",e: b"")
+	return pos
