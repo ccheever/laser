@@ -16,3 +16,14 @@ outside selected fields and unescaped ASCII identifiers. It does not
 replace serde_json for arbitrary documents. Node handles filesystem and
 Wasm buffers. Dynamic eq_at silently accepted the wrong key (see lane
 BLOCKERS.md). A K byte loop fixed it. No compiler edits or Rust fallback.
+
+Colours. Adapted examples/decimal/decimal.lsrk as decimal.lsrk for
+exact-num and the needed keyword, component and channel computations
+from examples/color/color.lsrk as css_color.lsrk for exact-color. K reads
+numeric spans directly. Only the validity of wide colours is needed.
+Freestanding f64_fmod failed compilation (lane BLOCKERS.md), so K reduces
+hue by powers of two. 2,277 cases compared four APIs including 50,000
+adjacent URLs on a 512 KiB thread. URL ranges borrow original text and
+save the String allocation. A consumer keeping a URL must copy its bytes
+or keep the original input alive.
+View boxes. 522 strings with seven preserve values agreed, including signed zeros, empty boxes, unicode separators, inversion and application. Intermediate components and vectors fit fixed K stack storage.
