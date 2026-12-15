@@ -44,10 +44,10 @@ for d in sorted(target.glob(profile+"/build/*/*/out")):
 for name in names:
     name = name.replace('-','_')
     deps.extend(['--extern',f'{name}={target}/{profile}/lib{name}.rlib'])
-run('rustc','--edition=2024','-O',oracle/'vectors.rs',*deps,*(['-C','panic=abort','--cfg','bench','-L','.','-l','static=term'] if bench else []),'-o','vectors',log='driver')
+run('rustc','--edition=2024','-O',oracle/'vectors.rs',*deps,*(['-C','panic=abort','-C','lto=thin','--cfg','bench','-L','.','-l','static=term'] if bench else []),'-o','vectors',log='driver')
 if bench:
     print('admitted counts / Rust ns / K ns')
-    print(run('/usr/bin/time','-f','peak_rss_kib=%M',work/'vectors',cwd=tree,log='bench'))
+    print(run('/usr/bin/time',*(['-l'] if sys.platform=='darwin' else ['-f','peak_rss_kib=%M']),work/'vectors',cwd=tree,log='bench'))
     sys.exit(0)
 raw = run(work/'vectors',cwd=tree,log='limits')
 vectors = oracle/'limits.txt'

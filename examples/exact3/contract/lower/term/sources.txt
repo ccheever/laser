@@ -6,3 +6,6 @@ calls.lsrk
 code.lsrk
 inputs.lsrk
 coverage.lsrk
+render.lsrk
+pass.lsrk
+analysis.lsrk
