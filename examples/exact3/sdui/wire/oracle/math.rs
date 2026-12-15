@@ -95,7 +95,7 @@ pub fn capture() {
         19.,
         false,
     );
-    for size in [0x418d609a, 0x4149e390, 0x41b08213, 0x424821d2, 0x42c8cf55] {
+    for size in [0x418d609a, 0x4149e390, 0x41b08213, 0x424821d2, 0x42c8cf55, 0x7f7fffff] {
         let size = f32::from_bits(size);
         sample(
             Sub {
