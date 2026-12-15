@@ -342,3 +342,21 @@ arm, seven original cases in the adapter and the contract. Disabling
 each of 17 entries in turn failed that contract. The two targets each
 reported 277 approvals and 336 residual sites. The stricter absent-field
 assertions then passed on all 269 distinct inputs in each K arm.
+
+## Argument grammar
+
+The three lists of permitted switches and values in flags.lsrk are
+owned by K. The Rust adapter supplies the domain and words. The packet
+replay checks ordered positional values before success or error, the
+status, and the original error bytes. The domain selects one of the
+three original tables in the oracle. The adapter ignores those tables.
+Caller-supplied callbacks in this crate always accept their positional
+argument. Rust still chooses the domains, splits at the harness
+separator and validates files.
+
+The initial standalone capture uses the original Rust flags function
+and constants. It exercised 1,065 lists in 67 batches per arm. The
+automatic sweep exited 1 after rejecting 298 of 299 mutations with
+no timeouts. Its one equivalent mutation starts the search for an
+equals sign after the initial hyphen. The branch requires that hyphen.
+The separate ten targeted changes all failed a comparison.

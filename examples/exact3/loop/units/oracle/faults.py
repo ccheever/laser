@@ -52,5 +52,6 @@ def ledger(paths, mode='fault', prefix=''):
     command = f"kmutate $FILE --root . --run 'bash check.sh {mode}'"
     if mode=='message':
         command = "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message'"
-    return dict(command=command+" --max 500 --jobs 2 --timeout 40",
+    jobs=1 if mode=='flags' else 2
+    return dict(command=command+f" --max 500 --jobs {jobs} --timeout 40",
                 seeded=len(rows),refused=len(rows)-len(survivors),explained=len(survivors),timeout=0)

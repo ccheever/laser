@@ -18,6 +18,14 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == flags ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk resource_lines.lsrk flags.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/flags.js "$probe/check.wasm" oracle/flags.tsv
+    exit
+fi
 if [[ ${1:-} == resources ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

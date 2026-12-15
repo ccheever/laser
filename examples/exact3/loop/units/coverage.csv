@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/units.rs,1122,src,partial,2,catalog.lsrk closure.lsrk triggers.lsrk diagnostic.lsrk escapes.lsrk resources.lsrk resource_lines.lsrk,Gate host price hard-over paths closure triggers and cache ownership. Rust owns tables discovery selection interning and artifact keys.
 loop/src/units/budget.rs,320,src,partial,2,budget.lsrk rank.lsrk,Active membership charge coverage path ranking and median. Rust owns path and copy events whole-workspace sum and diagnostics.
 loop/src/units/game_scope.rs,193,src,partial,2,game_scope.lsrk,Game path membership only. Rust owns workspace discovery and step checks.
-loop/src/units/table_checks.rs,259,src,partial,2,table_checks.lsrk,Literal and prepare checks. Rust owns selection flag parsing and diagnostics.
+loop/src/units/table_checks.rs,259,src,partial,2,table_checks.lsrk flags.lsrk resource_lines.lsrk,Literal and prepare checks plus Cargo harness and Bun argument parsing. Rust owns step splitting assignments and paths.
 loop/src/units/census_tests.rs,115,test,untouched,0,,Pending catalog implementation or whole-file replay.
 loop/src/units/legacy_tests.rs,251,test,untouched,0,,Pending catalog implementation or whole-file replay.
 loop/src/units/reader_tests.rs,274,test,untouched,0,,Pending catalog implementation or whole-file replay.

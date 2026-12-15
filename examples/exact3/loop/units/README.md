@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 1,208 Rust lines of capture and
-measurement, 294 lines of adapters and their local contracts, 22 lines
-of query contract, 1,116 Python lines, 539 JavaScript lines and 64 Bash
+Scaffolding outside the K port totals 1,366 Rust lines of capture and
+measurement, 349 lines of adapters and their local contracts, 23 lines
+of query contract, 1,257 Python lines, 634 JavaScript lines and 72 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -201,3 +201,23 @@ can be released when the caller has copied the line.
 Use resources in the mutation command for resources.lsrk and
 resource_lines.lsrk. The artifacts group owns the check key. The Rust
 fixture supplies the presence flag until that parser is available in K.
+
+## Blocking test arguments
+
+lo_units_flags scans the words of one flag list. Kind 0 is Cargo,
+1 is the test harness and 2 is Bun. Borrow a packed text span per
+word and lend 2+n u32 state slots for n words. K handles bare switches,
+following and inline values and the allowed Cargo profiles. It stops
+at the first bad word. Slots zero and one contain the rejecting word
+index (or all ones on success) and positional count. The following
+indices identify positional words encountered before the stop. In the
+three Rust callers the positional callback always accepts. Bun uses it
+to collect test paths. No arbitrary callback is part of this interface.
+
+Return 0 accepts. Return 1 names an inadmissible flag or value and 2
+rejects the Cargo profile. For either refusal, lo_units_flag_message
+takes the kind, status and original bad word. A short byte loan returns
+the required size. Unknown kinds return 3 from the scanner. A short
+state loan returns 4. Both leave the loan unchanged. The caller still
+splits commands and harness sections and validates filesystem coverage.
+Use flags in the automatic mutation command with one worker.

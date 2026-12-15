@@ -32,7 +32,8 @@ record default for rerunning the lead overlay once the dispatch group lands.
 
 The lead owns this group. See units/README.md for the nine queries,
 active budget sweep, path ranking, package dependencies and declared
-trigger paths. Product checks use an artifacts check-key presence flag.
+trigger paths. The flag parser now checks Cargo, harness and Bun arguments
+and returns ordered positional indices. Product checks use an artifacts check-key presence flag.
 Discovery, selection and the rest of the report remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.

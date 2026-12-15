@@ -19,6 +19,7 @@ import graph
 import shutil
 import triggers
 import resources
+import flags
 import budget
 import replay
 
@@ -68,6 +69,9 @@ def observe():
     graph.instrument(dest)
     triggers.instrument(dest)
     resources.instrument(dest)
+    flags.instrument(dest)
+    options=work/'flags.tsv'
+    options.write_text('')
     products=work/'resources.jsonl'
     products.write_text('')
     cases = work/'triggers.jsonl'
@@ -80,12 +84,12 @@ def observe():
     events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::blocking_policy::lo_flag_cases','units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
                CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
                LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks),
                LOOP_GRAPH_OBSERVATIONS=str(graphs),LOOP_TRIGGER_OBSERVATIONS=str(cases),
-               LOOP_PRODUCT_OBSERVATIONS=str(products))
+               LOOP_PRODUCT_OBSERVATIONS=str(products),LOOP_FLAG_OBSERVATIONS=str(options))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test ((?:units|hourly)::\S+) \.\.\. ok$',output,re.M)
     assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
@@ -94,18 +98,20 @@ def observe():
     assert 'units::lo_graph_cases' in names
     assert 'units::lo_trigger_cases' in names
     assert 'units::lo_resource_cases' in names
-    return live,events,ranks,graphs,cases,products,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::blocking_policy::lo_flag_cases' in names
+    return live,events,ranks,graphs,cases,products,options,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files, transcripts, rankings, graphs, cases, products):
+def compare(path, files, transcripts, rankings, graphs, cases, products, options):
     count, tests = replay.tests(files)
     prices, additions = budget.events(transcripts)
     rank_count, rank_tests = rank.vectors(rankings)
     graph_count, graph_tests = graph.replay(graphs)
     trigger, trigger_tests = triggers.vectors(cases)
     product_count, product_tests = resources.vectors(products)
-    tests += additions + rank_tests + graph_tests + trigger_tests + product_tests
+    option_count, option_tests = flags.vectors(options)
+    tests += additions + rank_tests + graph_tests + trigger_tests + product_tests + option_tests
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
@@ -124,7 +130,10 @@ def compare(path, files, transcripts, rankings, graphs, cases, products):
     resource = dict(distinct=product_count,
                     wasm=int(run(['node','oracle/resources.js',path/'units.wasm',*products])),
                     command='node oracle/resources.js units.wasm oracle/resources.jsonl resources.jsonl')
-    return dict(resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+    policies = dict(distinct=option_count,
+                    wasm=int(run(['node','oracle/flags.js',path/'units.wasm',*options])),
+                    command='node oracle/flags.js units.wasm oracle/flags.tsv flags.tsv')
+    return dict(arguments=policies,resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
                 budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
                 ' '.join(f.name for f in files))
@@ -151,6 +160,7 @@ def main():
                     exact3=pin,rustc=run(['rustc','--version']).strip(),
                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                     base_text_sha256=hashlib.sha256(shared.read_bytes()).hexdigest(),
+                    flags_sha256=hashlib.sha256(Path('oracle/flags.tsv').read_bytes()).hexdigest(),
                     products_sha256=hashlib.sha256(Path('oracle/resources.jsonl').read_bytes()).hexdigest(),
                     trigger_sha256=hashlib.sha256(Path('oracle/triggers.jsonl').read_bytes()).hexdigest(),
                     graph_sha256=hashlib.sha256(Path('oracle/graph.jsonl').read_bytes()).hexdigest(),
@@ -162,13 +172,16 @@ def main():
             path = Path(tmp)
             evidence['rung1'] = build(path)
             evidence['unicode'] = triggers.escape_table(run,path)
-            live,events,ranks,graphs,cases,products,evidence['oracle'] = observe()
+            live,events,ranks,graphs,cases,products,options,evidence['oracle'] = observe()
             evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks],
                                              [Path('oracle/graph.jsonl'),graphs],
                                              [Path('oracle/triggers.jsonl'),cases],
-                                             [Path('oracle/resources.jsonl'),products])
+                                             [Path('oracle/resources.jsonl'),products],
+                                             [Path('oracle/flags.tsv'),options])
             print(evidence['comparison'],flush=True)
             assert paths[3:6]==[Path('budget.lsrk'),Path('rank.lsrk'),Path('closure.lsrk')]
+            evidence['argument_sweep'] = faults.ledger([Path('flags.lsrk')],'flags','flags-')
+            evidence['argument_faults'] = flags.faults(run,laser,path)
             evidence['resource_sweep'] = faults.ledger([Path('resources.lsrk')],'resources','resources-')
             evidence['reason_sweep'] = faults.ledger([Path('resource_lines.lsrk')],'resources','resource_lines-')
             evidence['product_faults'] = resources.faults(run,laser,path)
