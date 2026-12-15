@@ -4,14 +4,14 @@
   "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-host-engine",
-  "source_sha256": "187d16747f736d9c648e94566b05e1d7f9d535cb38b7be1d4274ca88fd7c0948",
+  "source_sha256": "ff3ac17d9aef7e4169c99524adc61bcabca84a0468877871888fb908c9655fde",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
     ],
-    "approved": 257,
-    "residual": 115
+    "approved": 284,
+    "residual": 136
   },
   "rung2": {
     "commands": [
@@ -46,14 +46,17 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
-    "vectors_sha256": "73a51230a255a26db1ce7202a45f8e525666146cb31218fa934a85e3376f5d66",
-    "vectors": 160,
-    "private_tests": 8,
-    "tests": 160,
+    "vectors_sha256": "89cf3d82afa9a3e074d6c150a36c6c61a77351e413ced7c32cf325d91988f128",
+    "vectors": 161,
+    "private_tests": 9,
+    "tests": 161,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -93,7 +96,7 @@
       [
         "expected!=actual",
         "expected==actual",
-        1
+        2
       ],
       [
         "ticket==other_ticket",
@@ -199,6 +202,21 @@
         "p: p+path.len",
         "p: p",
         1
+      ],
+      [
+        "if request!=0: return (item<<32)",
+        "if request==0: return (item<<32)",
+        1
+      ],
+      [
+        "previous!=0 and matched",
+        "previous!=0 and not matched",
+        1
+      ],
+      [
+        "if previous==count: return SE_INVALID",
+        "if previous==count: return 0",
+        1
       ]
     ]
   },
@@ -207,7 +225,7 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 160
+    "passed": 161
   },
   "rung3": {
     "commands": [

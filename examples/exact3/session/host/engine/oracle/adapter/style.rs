@@ -22,46 +22,63 @@ impl Interim {
         }
     }
     fn replay(&mut self, rows: &Journal) -> Done<(String, Pending)> {
-        for i in 0..rows.len() {
-            let (mut r, want) = rows.get(i).ok_or_else(other)?;
-            let t = tag(&r);
-            let expected = want.map_or(99, |v| v as u32);
-            match k::se_replay(t, expected, 99, false).unwrap() {
-                0 => continue,
-                2 => {
-                    let Record::Reply { capability: c, .. } = &mut r else {
-                        return Err(other());
-                    };
-                    *c = self
-                        .work()?
-                        .into_iter()
-                        .map(|w| w.capability)
-                        .find(|a| {
-                            k::se_live(
-                                c.ticket,
-                                c.session,
-                                c.owner,
-                                a.ticket,
-                                a.session,
-                                a.owner,
-                                c.kind == a.kind,
-                            )
-                            .unwrap()
-                        })
-                        .ok_or_else(|| refuse(note(8, &c.ticket.to_string(), "")))?;
+        let mut action = k::se_walk(&rows.rows, 0, 99).unwrap();
+        loop {
+            let item = (action >> 32) as usize;
+            match action as u32 {
+                1 | 2 => {
+                    let (mut r, want) = rows.get(item).ok_or_else(other)?;
+                    if action as u32 == 2 {
+                        let Record::Reply { capability: c, .. } = &mut r else {
+                            return Err(other());
+                        };
+                        let mut pending = self.work()?;
+                        let count = u32::try_from(pending.len()).map_err(|_| other())?;
+                        let mut previous = 0;
+                        let mut matched = false;
+                        loop {
+                            let next = k::se_find(count, previous, matched).unwrap();
+                            match next {
+                                0 => {
+                                    *c = pending.swap_remove(previous as usize - 1).capability;
+                                    break;
+                                }
+                                u32::MAX => return Err(refuse(note(8, &c.ticket.to_string(), ""))),
+                                _ => {
+                                    let a = &pending[next as usize - 1].capability;
+                                    matched = k::se_live(
+                                        c.ticket,
+                                        c.session,
+                                        c.owner,
+                                        a.ticket,
+                                        a.session,
+                                        a.owner,
+                                        c.kind == a.kind,
+                                    )
+                                    .unwrap();
+                                    previous = next;
+                                }
+                            }
+                        }
+                    }
+                    let answer = self.act(&r, &mut 0)?;
+                    let actual = answer.reply_verdict().map_or(99, |v| v as u32);
+                    action = k::se_walk(&rows.rows, action, actual).unwrap();
+                    if action as u32 == 4 {
+                        return Err(refuse(note(
+                            9,
+                            &format!("{answer:?}"),
+                            &format!("{:?}", want.unwrap()),
+                        )));
+                    }
                 }
-                _ => {}
+                3 => {
+                    self.present()?;
+                    action = k::se_walk(&rows.rows, action, 99).unwrap();
+                }
+                5 => break,
+                _ => return Err(other()),
             }
-            let answer = self.act(&r, &mut 0)?;
-            let actual = answer.reply_verdict().map_or(99, |v| v as u32);
-            if k::se_replay(t, expected, actual, true).unwrap() == 4 {
-                return Err(refuse(note(
-                    9,
-                    &format!("{answer:?}"),
-                    &format!("{:?}", want.unwrap()),
-                )));
-            }
-            self.present()?;
         }
         let mut step = 0;
         let mut url = String::new();

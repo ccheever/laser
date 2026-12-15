@@ -68,3 +68,36 @@ pub fn se_clear(edit rows: Slice[u64]) -> u32:
 	for i in 0..<SE_HEADER:
 		rows[i]=0
 	return release
+
+// High word is a journal index. Low word requests act (1), remint
+// then act (2), present (3), reject a verdict (4), or drain (5).
+// Never advance past a record until the carrier has presented it.
+@export_abi
+pub fn se_walk(rows: Slice[u64], previous: u64, actual: u32) -> u64:
+	facets no_gc, fuel
+	if rows.len<SE_HEADER or rows[0]>as_u64((rows.len-SE_HEADER)/SE_WIDTH): return SE_NONE
+	let step=as_u32(previous)
+	var item=previous>>32
+	if previous!=0:
+		if item>=rows[0]: return SE_NONE
+		if step==1 or step==2:
+			let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+			let result=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual:, after: true)
+			return (item<<32)|as_u64(result)
+		if step!=3: return SE_NONE
+		item+=1
+	while item<rows[0]:
+		let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+		let request=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual: 99, after: false)
+		if request!=0: return (item<<32)|as_u64(request)
+		item+=1
+	return 5
+
+// The host lends one opaque capability per request. Zero transfers
+// the previous match. SE_INVALID refuses the replay without a match.
+@export_abi
+pub fn se_find(count, previous: u32, matched: bool) -> u32:
+	if count==SE_INVALID or previous>count: return SE_INVALID
+	if previous!=0 and matched: return 0
+	if previous==count: return SE_INVALID
+	return previous+1

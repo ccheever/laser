@@ -4,6 +4,7 @@ actions.lsrk
 vendor/base/002/text.lsrk
 storage.lsrk
 vendor/diag/sha.lsrk
+vendor/host/build.lsrk
 vendor/host/launch.lsrk
 diagnostic.lsrk
 capture.lsrk

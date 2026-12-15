@@ -109,3 +109,29 @@ pub fn test_se_capture() -> bool:
 	if se_spawn(index: words.as_slice(), previous: action, exists: true)!=4: return false
 	if se_token(held: true, result: 0)!=20 or se_token(held: false, result: 0)!=35: return false
 	return se_token(held: true, result: 1)==1 and se_token(held: false, result: 1)==2
+
+pub fn test_replay_progress() -> bool:
+	var words: FixedArray[u64, 21]=fixed_new()
+	words[0]=3
+	words[3]=21
+	words[9]=13
+	words[10]=15
+	words[15]=4
+	words[16]=99
+	let rows=words.as_slice()
+	let first=se_walk(rows:, previous: 0, actual: 99)
+	if first!=0x100000002: return false
+	if se_walk(rows:, previous: first, actual: 99)!=0x100000004: return false
+	let show=se_walk(rows:, previous: first, actual: 15)
+	if show!=0x100000003: return false
+	let second=se_walk(rows:, previous: show, actual: 99)
+	if second!=0x200000001: return false
+	let last=se_walk(rows:, previous: second, actual: 99)
+	if last!=0x200000003 or se_walk(rows:, previous: last, actual: 99)!=5: return false
+	if se_walk(rows:, previous: 5, actual: 99)!=SE_NONE: return false
+	if se_walk(rows: rows.take(20), previous: 0, actual: 99)!=SE_NONE: return false
+	if se_find(count: 0, previous: 0, matched: false)!=SE_INVALID: return false
+	if se_find(count: 2, previous: 0, matched: false)!=1: return false
+	if se_find(count: 2, previous: 1, matched: false)!=2: return false
+	if se_find(count: 2, previous: 2, matched: false)!=SE_INVALID: return false
+	return se_find(count: 2, previous: 2, matched: true)==0
