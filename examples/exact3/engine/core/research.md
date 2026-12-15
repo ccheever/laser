@@ -286,13 +286,20 @@ Erasure recycles key blocks and row offsets. The table stores fixed
 strides, so alignment applies to offsets. The K compiler cannot express
 the original borrow of a physically aligned row. See BLOCKERS.md.
 
-Ten storage tests passed on all three builds and 29 mutations failed
+Seventeen storage tests passed on all three builds and 37 mutations failed
 their designated tests. The emitted bindings matched 2,506,631 bytes
-across short and long traces. Lean approved 528 of 1,017 storage replay
+across short and long traces. Lean approved 564 of 1,054 storage replay
 sites. The current native production join of A and storage approved
 430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
+
+The byte budget change in 378c10b8 allowed targeted refusal tests for
+all six storage modules. One decoder case fills a two-element arena
+with a marker and the first of two new fields, then checks that the
+failed second append removes only the first new field. After removing
+the marker the same input fits. Both under-rollback and over-rollback
+edits fail that test.
 
 
 ## Integrated binary record slice

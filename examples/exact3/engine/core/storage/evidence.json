@@ -198,6 +198,46 @@
       "test": "test_core_storage_table",
       "before": "(align&(align-1))!=0",
       "after": "align==0"
+    },
+    {
+      "test": "test_core_shared_budget",
+      "before": "cells.len>slot:",
+      "after": "cells.len>slot+1:"
+    },
+    {
+      "test": "test_core_dir_budget",
+      "before": "links.len>mark:",
+      "after": "links.len>mark+1:"
+    },
+    {
+      "test": "test_core_ordered_budget",
+      "before": "CoreOrderedChange(ok: false",
+      "after": "CoreOrderedChange(ok: true"
+    },
+    {
+      "test": "test_core_wire_budget",
+      "before": "result.pop()\n\t\t\treturn CORE_ALLOCATION_REFUSED",
+      "after": "result.pop()\n\t\t\treturn CORE_MALFORMED_RECORD"
+    },
+    {
+      "test": "test_core_wire_rollback",
+      "before": "result.len>mark:",
+      "after": "result.len>mark+1:"
+    },
+    {
+      "test": "test_core_wire_rollback",
+      "before": "result.len>mark:",
+      "after": "result.len>0:"
+    },
+    {
+      "test": "test_core_index_budget",
+      "before": "keys.len>mark:",
+      "after": "keys.len>mark+1:"
+    },
+    {
+      "test": "test_core_table_budget",
+      "before": "dst.len>mark:",
+      "after": "dst.len>mark+1:"
     }
   ],
   "production_sha256": "57dd09f81c247b68c7a9d5ea94c3b089da5106eeb6773b76a08f8e26d17a9884",
@@ -216,11 +256,11 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1017,
-    "lean_approved_sites": 528
+    "lean_total_sites": 1054,
+    "lean_approved_sites": 564
   },
   "tests": {
-    "passed": 10,
+    "passed": 17,
     "failed": 0,
     "arms": [
       "native-o3",
