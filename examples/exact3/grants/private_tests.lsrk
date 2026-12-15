@@ -570,3 +570,12 @@ pub fn test_gr_exhausted_cursor() -> u32:
 	if (err>>32)==0 or (err>>32)==4294967295: return 1
 	if state[0]!=24: return 2
 	return 0
+
+pub fn test_gr_terminal_offsets() -> u32:
+	facets no_gc, fuel
+	if gr_after_separator(at: 0,end: 0)!=0 or gr_after_separator(at: 0,end: 2)!=1: return 1
+	if gr_after_separator(at: 4294967294,end: gr_NONE)!=gr_NONE: return 2
+	if gr_after_separator(at: gr_NONE,end: gr_NONE)!=gr_NONE: return 3
+	var dst: FixedArray[u8,8]=fixed_new()
+	if gr_public_prefix(drive: 65,parts: b"",count: 4294967295,component: true,edit dst: dst.as_mut_slice())!=5: return 4
+	return 0
