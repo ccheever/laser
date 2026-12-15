@@ -2,9 +2,9 @@
 
 ## Results
 
-All 133 differential vectors and 14 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 24 manually seeded mutations. A separate kmutate run rejected 277 of 280 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 3 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
+All 133 differential vectors and 20 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 24 manually seeded mutations. A separate kmutate run rejected 277 of 280 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 3 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
-Lean verification passed with 415/815 approved and 400 residual sites on native64 and 415/815 approved and 400 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
+Lean verification passed with 420/821 approved and 401 residual sites on native64 and 420/821 approved and 401 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
 The reference and integrated id-pass suites each passed 8 tests. The integrated suite recorded 8 named test threads and 40 distinct observed K functions. The playtest suite passed 19 tests with 3 named K callers. The function and thread lists in evidence.json are independent. Neither tracing nor seeded mutations establish exhaustive branch coverage.
 
@@ -18,10 +18,12 @@ Vectors compare all bytes of eight geometry frames, including empty, masked, mul
 
 An early combined geometry helper failed the Wasm Lean gate. Splitting the work and checking the upload lengths allowed certification. A checked u64 product can call an unavailable __multi3 on Wasm. The stride check uses two limbs. Branch-sensitive f32 operations use typed locals.
 
+Tests compare padded rows and cover validation order from object ID through mask size. Table publication is transactional at the u32 storage limit. Additional K guards cover command and upload sizing, mask extent and overflow of wire credit. Storage beyond the K slice limit is refused even where a 64-bit Rust allocation might have succeeded.
+
 ## Reproduction limits
 
-The dependency snapshots come from integration 95645d51. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+The dependency snapshots come from integration d45a2a5d. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 encode_id calls, Rust took a median 155,250 ns and K including the ABI took 218,834 ns (1.41 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
+In 11 paired runs of 100,000 encode_id calls, Rust took a median 55,209 ns and K including the ABI took 90,167 ns (1.63 times Rust). Every checksum matched. Maximum resident size was 1,966,080 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

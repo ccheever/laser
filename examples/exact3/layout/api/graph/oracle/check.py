@@ -11,12 +11,7 @@ from join import sources, prod, paths, abi_source, peer_abi, names as check_name
 from run import LASER, RUST, build, run, rust, verify
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
-import subprocess
-git = subprocess.run(["git","-C",str(Path(LASER).resolve().parent),"rev-parse","HEAD"],text=True,capture_output=True)
-if git.returncode:
-    compiler = (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-else:
-    compiler = git.stdout.strip()
+compiler = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
 e = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
          laser=compiler, host=platform.platform(),peer_abi=peer_abi)
 src = OUT/"graph.lsrk"
@@ -74,7 +69,6 @@ e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-l
     "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
     "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"],
     vectors=len(data.splitlines())+sum(counts.values()),groups=counts,test=result)
-Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 build(test,"wasm32",["-o",OUT/"test.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"])
 run("node",HERE/"oracle/wasm.mjs",OUT/"test.wasm",str(len(names)))
 e["rung2"]["wasm_batches"]=len(names)
@@ -84,5 +78,5 @@ from harvest import harvest
 e["rung2"]["fixture_trace"]=harvest()
 from adapter.integrate import integrate
 e["rung2"]["mutations_rejected"]=len(e["rung2"]["mutations"])
-e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"Graph with K list and line services. Separate graph-only trace comparison."}
+e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

@@ -338,8 +338,18 @@ pub(crate) fn lower(module: &mut IrModule) {
 }
 
 fn insert(body: &mut Vec<IrStmt>, site: &mut usize, before: &mut BTreeMap<usize, Vec<IrStmt>>) {
+    insert_with_guard(body, site, before, &mut 0);
+}
+
+fn insert_with_guard(
+    body: &mut Vec<IrStmt>,
+    site: &mut usize,
+    before: &mut BTreeMap<usize, Vec<IrStmt>>,
+    guard_len: &mut usize,
+) {
     let mut out = Vec::with_capacity(body.len());
-    for mut stmt in std::mem::take(body) {
+    let boundary = *guard_len;
+    for (index, mut stmt) in std::mem::take(body).into_iter().enumerate() {
         if matches!(stmt, IrStmt::If { .. } | IrStmt::ForCounted { .. }) {
             if let Some(lets) = before.remove(site) {
                 out.extend(lets);
@@ -355,12 +365,16 @@ fn insert(body: &mut Vec<IrStmt>, site: &mut usize, before: &mut BTreeMap<usize,
                 insert(then_body, site, before);
                 insert(else_body, site, before);
             }
-            IrStmt::ForCounted { body, .. } | IrStmt::While { body, .. } => {
-                insert(body, site, before)
-            }
+            IrStmt::ForCounted { body, .. } => insert(body, site, before),
+            IrStmt::While {
+                body, guard_len, ..
+            } => insert_with_guard(body, site, before, guard_len),
             _ => {}
         }
         out.push(stmt);
+        if index + 1 == boundary {
+            *guard_len = out.len();
+        }
     }
     *body = out;
 }

@@ -75,13 +75,42 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[0]=as_u32(h)
 		dst[1]=as_u32(h>>32)
 		return 2
-	if op==11:
-		let bytes=text.tail(v[1])
-		dst[0]=as_u32(base_compare(a: text.take(v[1]), b: bytes))
+	if op==15:
+		let action=la_shaper_fallback_window(id: 1, store: text, target: LaRange(start: v[1], end: v[2]))
+		dst[0]=action.op
+		dst[1]=action.target.start
+		dst[2]=action.target.end
+		return 3
+	if op==11 or op==16:
+		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[1]), hash: la_text_wide(lo: v[2], hi: v[3]))
+		if op==11:
+			dst[0]=la_text_bit(la_shape_paragraph_partial_eq_ref_str_eq(p: x, store: text, text: text.tail(v[1])))
+			return 1
+		let y=LaShapeParagraph(id: v[6], text: LaSpan(start: v[1], count: text.len-v[1]), hash: la_text_wide(lo: v[4], hi: v[5]))
+		dst[0]=la_text_bit(la_shape_paragraph_partial_eq(a: x, b: y, store: text))
 		return 1
 	let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
 	let input=la_text_input(v: v.tail(1), p:)
 	let req=la_shape_input_request(input)
+	if op==13:
+		dst[0]=req.target.start
+		dst[1]=req.target.end
+		dst[2]=req.context.start
+		dst[3]=req.context.end
+		dst[4]=req.font.index
+		dst[5]=req.font.size_bits
+		dst[6]=req.features
+		dst[7]=as_u32(req.level)
+		dst[8]=req.script
+		dst[9]=req.lang
+		dst[10]=la_text_bit(req.shared.present)
+		dst[11]=req.paragraph.start
+		dst[12]=req.paragraph.count
+		return 13
+	if op==14:
+		let action=la_shaper_poll_shape(id: 1, req:)
+		dst[0]=action.op
+		return 1
 	if op==5:
 		dst[0]=la_text_bit(la_shape_request_is_valid(req:, store: text))
 		return 1
@@ -102,11 +131,14 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[1]=run.font.size_bits
 		dst[2]=run.glyphs.count
 		return 3+run.glyphs.count*5
-	if op==9:
+	if op==9 or op==17:
 		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[25]), hash: la_text_wide(lo: v[26], hi: v[27]))
 		let y=LaShapeParagraph(id: 1, text: LaSpan(start: v[25], count: text.len-v[25]), hash: la_text_wide(lo: v[28], hi: v[29]))
 		let a=la_text_input(v: v.tail(1), p: x)
 		let b=la_text_input(v: v.tail(13), p: y)
+		if op==17:
+			dst[0]=as_u32(la_shape_input_partial_ord_partial_cmp(a:, b:, store: text))
+			return 1
 		dst[0]=as_u32(la_shape_input_ord_cmp(a:, b:, store: text))
 		return 1
 	return 0
@@ -157,4 +189,43 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 	if op==6:
 		let k=la_lines_id_page_key_slot(as_u32(a))
 		return k.lo
+	if op==7:
+		let f=LaFontInstance(index: as_u32(a), size_bits: as_u32(b))
+		return as_u64(f32_to_bits(la_font_instance_size(f)))
+	if op==8:
+		let f=la_font_instance_default()
+		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
+	if op==9:
+		var slots: FixedArray[u32, 3]=fixed_new()
+		if a>0xffffffff: return 0
+		if b!=0:
+			let d=la_shape_paragraph_default(edit slots: slots.as_mut_slice(), limit: 0)
+			return as_u64(la_text_bit(d.ok))
+		let r=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: as_u32(a), capacity: as_u32(a))
+		if not r.ok: return 0
+		return as_u64(slots[2])+1
+	let span=LaSpan(start: 0, count: as_u32(a))
+	let p=LaShapeParagraph(id: 0, text: span, hash: b)
+	if op==10:
+		let q=LaShapeParagraph(id: as_u32(a), text: span, hash: b)
+		return as_u64(la_text_bit(la_shape_paragraph_ptr_eq(a: p, b: q)))
+	if op==11: return as_u64(la_shape_paragraph_as_str(p).count)
+	if op==12: return as_u64(la_shape_paragraph_as_ref(p).count)
+	if op==13: return as_u64(la_shape_paragraph_deref(p).count)
+	if op==14: return la_shape_paragraph_hash(p)
+	if op==15: return as_u64(la_text_bit(a<=0xffffffff))
 	return 0
+
+@export_abi
+pub fn la_text_from(text: Slice[u8], edit store: Slice[u8], owned: bool, edit dst: Slice[u32]) -> bool:
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var a=la_text_failure()
+	if owned:
+		a=la_shape_paragraph_from_string(edit slots: slots.as_mut_slice(), edit store:, text:)
+	else:
+		a=la_shape_paragraph_from_ref_str(edit slots: slots.as_mut_slice(), edit store:, text:)
+	if not a.ok: return false
+	dst[0]=as_u32(a.value.hash)
+	dst[1]=as_u32(a.value.hash>>32)
+	dst[2]=a.value.text.count
+	return la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value)

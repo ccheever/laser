@@ -7,6 +7,7 @@ import re
 import struct
 import subprocess as sp
 import tempfile
+import guards
 
 
 def entries():
@@ -23,12 +24,18 @@ def pack(folder):
     return records
 
 
+def freeze(folder):
+    records = pack(folder)
+    Path('oracle/vectors.bin.gz').write_bytes(gzip.compress(records,mtime=0))
+    return len(records)//40
+
+
 def check():
     src = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     with tempfile.TemporaryDirectory() as path:
         d = Path(path)
         k = d/'probe.lsrk'
-        k.write_text(src)
+        k.write_text(src+'\n'+guards.tests())
         sp.run([os.environ['LASER'],'build',k,'--release','--lean','--emit-abi',d],check=True)
         header = (d/'probe.h').read_text()
         body = ['''#include "probe.h"
@@ -64,13 +71,22 @@ int main(void) {
     }
     return n==0;
 }''')
+        probes = re.findall(r'uint32_t (laser_test_probe_\w+)\(', header)
+        assert len(probes) == guards.tests().count('pub fn test_probe_') > 0
+        checks = ['    bool ok;']
+        for probe in probes:
+            checks.append(f'    if ({probe}(&ok) || !ok) {{ fprintf(stderr,"{probe} failed\\n"); return 4; }}')
+        body[-1] = body[-1].replace('    return n==0;', '\n'.join(checks)+'\n    return n==0;')
         c = d/'test.c'
         c.write_text('\n'.join(body))
         sp.run(['clang','-ffp-contract=off','-fno-fast-math','-O0',d/'probe.c',c,
                 '-lm','-o',d/'test'],check=True)
         data = gzip.decompress(Path('oracle/vectors.bin.gz').read_bytes())
         assert len(data)%40 == 0 and data
-        return sp.run([d/'test'],input=data,timeout=5).returncode
+        result = sp.run([d/'test'],input=data,timeout=10)
+        if not result.returncode:
+            print('Passed',len(data)//40,'frozen vectors')
+        return result.returncode
 
 
 if __name__ == '__main__':

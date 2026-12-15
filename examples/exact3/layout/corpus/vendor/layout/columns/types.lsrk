@@ -1,0 +1,303 @@
+const LC_NONE: u32=4294967295
+const LC_DEPTH: u32=64
+const LC_PASSES: u32=64
+const LC_FULL: u32=999
+
+// Breadth-first fragment snapshot. Children of each parent form a span.
+// The graph keeps all ids live while the frame holds the content root.
+record LcBox:
+	node: LaNodeKey
+	id: u32
+	parent: u32
+	first: u32
+	n: u32
+	x: i32
+	y: i32
+	w: i32
+	h: i32
+	index: u32
+	overflow: LaLayoutRect
+	clipx: bool
+	clipy: bool
+	pt: i32
+	pb: i32
+	bt: i32
+	bb: i32
+	decorated: bool
+	bases: LaBaselines
+	lines: bool
+	line: u32
+	length: u32
+	orphans: u32
+	widows: u32
+	normal: bool
+	display: u32
+	position: u32
+	floating: bool
+	scroll: bool
+	columns: bool
+	button: bool
+	replaced: bool
+	measured: bool
+	text: bool
+	kids: u32
+	oof: bool
+	before: u32
+	after: u32
+	avoid: bool
+	clone_edges: bool
+	spans: bool
+	inline_box: bool
+	aligned: bool
+	direction: u32
+	wrap: bool
+	auto_fill: bool
+	one: bool
+	width: u32
+	height: u32
+	insets: u32
+	percent_h: bool
+	percent_m: bool
+	margin: i32
+	margin_ok: bool
+	collapsed: i32
+	collapse_ok: bool
+	basis: bool
+	margin_px: bool
+	margin_auto: bool
+	margin_percent: bool
+	padding_zero: bool
+	height_px: f64
+	scroll_y: i32
+	scroll_h: i32
+	real_parent: LaNodeKey
+	has_positioned: bool
+	direct_seq: bool
+	nested_button: bool
+	intrinsic_item: bool
+	margin_positive: bool
+	anchor_ok: bool
+	block_parent_flex: bool
+	flow: bool
+
+record LcLine:
+	y: i32
+	h: i32
+	base: i32
+	bounds: LaLayoutRect
+
+record LcBreak:
+	node: LaNodeKey
+	ordinal: u32
+	forced: bool
+	valid: bool
+
+record LcOpen:
+	node: LaNodeKey
+	index: u32
+
+record LcResume:
+	column: u32
+	start: i32
+	after: LcBreak
+	open: u32
+	length: u32
+
+record LcCandidate:
+	at: LcBreak
+	pos: i32
+	fit: i32
+	appeal: u32
+
+record LcColumn:
+	start: i32
+	reach: i32
+	next: LcResume
+	more: bool
+	first: u32
+	n: u32
+
+record LcCut:
+	at: LcResume
+	end: i32
+	left: u32
+	right: u32
+	purpose: u32
+	done: bool
+	started: bool
+	nested: bool
+	tallest: i32
+	stop: LcCandidate
+	shortage: i32
+	violates: bool
+	reach: i32
+	first: bool
+	begin: u32
+
+record LcScan:
+	box: u32
+	top: i32
+	avoid: bool
+	i: u32
+	previous: u32
+	fit: i32
+	holds: bool
+	end: i32
+	resuming: bool
+
+// Postorder fragment requests. A plain borrow is kind 0, a sliced
+// fragment 1, an overflow adjustment 2, a resized clone 3, a rebuilt
+// containing block 4. Child and sibling indices stay local to the frame.
+record LcPiece:
+	source: u32
+	id: u32
+	kind: u32
+	index: u32
+	x: i32
+	y: i32
+	h: i32
+	overflow: LaLayoutRect
+	bases: LaBaselines
+	first: u32
+	last: u32
+	next: u32
+	from_y: i32
+	to_y: i32
+	dy: i32
+	continues: bool
+	temporary: bool
+	hold: bool
+	base_piece: u32
+
+record LcVisit:
+	piece: LcPiece
+	i: u32
+	top: i32
+	local: i32
+	lifted: bool
+
+record LcPlaced:
+	piece: u32
+	x: i32
+	y: i32
+	column: u32
+	original: u32
+	flow: bool
+
+record LcFlow:
+	source: u32
+	entry: u32
+	x: i32
+	y: i32
+	cb: bool
+	simple: bool
+	block_parent: bool
+	parent_columns: bool
+	nested: bool
+	direct: bool
+	local_x: i32
+	local_y: i32
+	local: bool
+	anchor: u32
+	exported: bool
+
+record LcRun:
+	height: i64
+	count: i64
+
+record LcScroll:
+	rect: LaLayoutRect
+	x: i32
+	y: i32
+	mode: u32
+
+record LcFrame:
+	width: i32
+	count: u32
+	advance: u64
+	inner_width: i32
+	sx: i32
+	sy: i32
+	inner: i32
+	edges: i32
+	minimum: i32
+	maximum: i32
+	size: i32
+	fixed: bool
+	grows: bool
+	definite: bool
+	rtl: bool
+	divisor: i32
+	contains: bool
+	relative: bool
+	check_baseline: bool
+	left: u32
+	right: u32
+	single: bool
+	phase: u32
+	row: i32
+	block: i32
+	extent: i32
+	column: u32
+	at: LcResume
+	start: LcResume
+	end: i32
+	cap: i32
+	target: u32
+	passes: u32
+	least: i32
+	broken: bool
+	height: i32
+	bases: LaBaselines
+	old: u32
+	top: i32
+	new_tail: u32
+	old_tail: u32
+	delta: i32
+	tail: u32
+	prefix: bool
+	oof: u32
+	pending: bool
+	answers: u32
+	placed: u32
+	retained: u32
+	tracks: u32
+	static_probes: u32
+	anchors: u32
+	probes: u32
+	parts: u32
+
+record LcBoundary:
+	id: u32
+	offset: i32
+	i: u32
+	left: bool
+	right: bool
+
+record LcBand:
+	index: u32
+	start: i32
+	end: i32
+
+record LcStyle:
+	node: LaNodeKey
+	first: u32
+	n: u32
+	display: u32
+	position: u32
+	button: bool
+	width: u32
+	height: u32
+	percent_h: bool
+	float_side: bool
+	empty: bool
+	auto_break: bool
+	clamp: bool
+	columns: bool
+	insets: u32
+	scroll: bool
+	auto_fill: bool
+	direction: u32
+	align: u32
+	self_align: u32
+	items: u32

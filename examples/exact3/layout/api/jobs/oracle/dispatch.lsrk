@@ -271,3 +271,14 @@ pub fn test_la_jobs_isolated() -> bool:
 	if q.action!=LA_TXN_RELEASE or not q.isolated or slots[7]!=2 or counts.nodes_revalidated!=1: return false
 	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: as_u32(answers[0])): return false
 	return la_txn_release_answer(edit q:) and q.action==LA_TXN_ESCALATE and slots[7]==1
+
+pub fn test_la_jobs_release_prefix() -> bool:
+	facets fuel
+	let r=la_job_invalid_length(27)
+	if r.detail!=27 or r.name.count!=0 or la_jobs_refusal(r.tag)!=8: return false
+	var rows: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8:
+		rows[i]=as_u64(i)+1
+	let _=la_session_order(edit answers: rows.as_mut_slice(), n: 4, prefix: 3)
+	if rows[0]!=3 or rows[1]!=2 or rows[2]!=1 or rows[3]!=4: return false
+	return rows[4]==7 and rows[5]==6 and rows[6]==5 and rows[7]==8

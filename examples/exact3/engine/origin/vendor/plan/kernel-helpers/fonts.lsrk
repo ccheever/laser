@@ -1,0 +1,227 @@
+// Plan's CSS identifier rule. Only ASCII punctuation is significant,
+// so non-ASCII continuation bytes can pass through unmodified.
+fn kh_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn kh_initial(c: u8) -> bool:
+	return gr_alpha(c) or c==95 or c>=128
+
+fn kh_escape(s: Slice[u8], i: u32) -> bool:
+	if s[i]!=92: return false
+	if i+1==s.len: return true
+	let c=s[i+1]
+	return c!=10 and c!=12 and c!=13
+
+fn kh_css_name(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var first: u32=0
+	while i<s.len:
+		if s[i]==45:
+			i+=1
+			if i==s.len or (s[i]!=45 and not kh_initial(s[i]) and not kh_escape(s:,i:)): return false
+		else:
+			if not kh_initial(s[i]) and not kh_escape(s:,i:): return false
+		while i<s.len:
+			if kh_escape(s:,i:):
+				i+=1
+				let base=i
+				while i<s.len and i-base<6 and gr_hex(s[i])<16: i+=1
+				if i<s.len and (base==i or kh_space(s[i])): i+=1
+				continue
+			if kh_space(s[i]): break
+			if not kh_initial(s[i]) and not gr_digit(s[i]) and s[i]!=45: return false
+			i+=1
+		if first==0: first=i
+		while i<s.len and kh_space(s[i]): i+=1
+	if first==0: return false
+	if first==s.len:
+		return not (gr_ci(a:s,b:b"inherit") or gr_ci(a:s,b:b"initial") or gr_ci(a:s,b:b"unset") or gr_ci(a:s,b:b"revert") or gr_ci(a:s,b:b"revert-layer") or gr_ci(a:s,b:b"default"))
+	let a=s.take(first)
+	return not (gr_ci(a:,b:b"serif") or gr_ci(a:,b:b"sans-serif") or gr_ci(a:,b:b"cursive") or gr_ci(a:,b:b"fantasy") or gr_ci(a:,b:b"monospace") or gr_ci(a:,b:b"system-ui") or gr_ci(a:,b:b"math"))
+
+fn kh_family_end(s: Slice[u8], runtime: bool) -> u32:
+	facets no_gc, fuel
+	var quote: u8=0
+	var escaped=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if escaped:
+			escaped=false
+			continue
+		if runtime and c==92:
+			escaped=true
+			continue
+		if quote!=0:
+			if c==quote: quote=0
+			continue
+		if c==34 or c==39: quote=c
+		if c==44: return i
+	if runtime and (escaped or quote!=0): return KH_NO
+	return s.len
+
+fn kh_quoted_name(s: Slice[u8]) -> bool:
+	return s.len>=2 and (s[0]==34 or s[0]==39) and s[0]==s[s.len-1]
+
+// Zero means refusal. Publish the triples only on success.
+@export_abi
+pub fn kh_runtime_family_members(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 0
+	var start: u32=0
+	for i in 0..<64:
+		let end=kh_family_end(s:s.tail(start),runtime:true)
+		if end==KH_NO: return 0
+		let span=sc_trim(s.tail(start).take(end))
+		let a=start+span.a
+		let b=start+span.b
+		let part=s.tail(a).take(b-a)
+		if part.len==0: return 0
+		var q: u32=0
+		if kh_quoted_name(part):
+			if part.len==2: return 0
+			q=1
+		else:
+			if gr_find(s:part,c:34)<part.len or gr_find(s:part,c:39)<part.len or not kh_css_name(part): return 0
+		if i*3+2>=dst.len: return KH_NO
+		dst[i*3]=a+q
+		dst[i*3+1]=b-q
+		dst[i*3+2]=q
+		if start+end==s.len: return i+1
+		start+=end+1
+	return 0
+
+// Session journal. rows[0] counts live names. Each following pair
+// stores an exclusive byte end and the ID chosen at first insertion.
+@export_abi
+pub fn kh_intern(edit rows: Slice[u32], edit names: Slice[u8], s: Slice[u8], compiled: u64) -> u32:
+	facets no_gc, fuel
+	let n=rows[0]
+	var start: u32=0
+	for i in 0..<n:
+		let end=rows[2*i+1]
+		if end-start==s.len:
+			var same=true
+			for j in 0..<s.len:
+				if names[start+j]!=s[j]: same=false
+			if same: return rows[2*i+2]
+		start=end
+	if compiled>65535 or as_u64(n)+compiled>65535: return KH_NO
+	var tmp: FixedArray[u32,192]=fixed_new()
+	if kh_runtime_family_members(s:,edit dst:tmp.as_mut_slice())==0: return KH_NO
+	if 2*n+2>=rows.len or s.len>names.len-start: return KH_NO-1
+	let id=as_u32(compiled)+n
+	for j in 0..<s.len:
+		names[start+j]=s[j]
+	rows[2*n+1]=start+s.len
+	rows[2*n+2]=id
+	rows[0]=n+1
+	return id
+
+@export_abi
+pub fn kh_truncate(edit rows: Slice[u32], n: u32) -> u32:
+	if n>rows[0]: return KH_NO
+	rows[0]=n
+	if n==0: return 0
+	return rows[2*n-1]
+
+fn kh_before(rows: Slice[u32], names: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	if a!=0: i=rows[2*a-1]
+	if b!=0: j=rows[2*b-1]
+	while i<rows[2*a+1] and j<rows[2*b+1]:
+		if names[i]!=names[j]: return names[i]<names[j]
+		i+=1
+		j+=1
+	return j<rows[2*b+1]
+
+@export_abi
+pub fn kh_interned(rows: Slice[u32], names: Slice[u8], edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rows[0]
+	if n>order.len: return KH_NO
+	for i in 0..<n:
+		var j=i
+		while j>0 and kh_before(rows:,names:,a:i,b:order[j-1]):
+			order[j]=order[j-1]
+			j-=1
+		order[j]=i
+	return n
+
+fn kh_generic(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_ci(a:s,b:b"system-ui") or gr_ci(a:s,b:b"ui-sans-serif") or gr_ci(a:s,b:b"sans-serif") or gr_ci(a:s,b:b"ui-serif") or gr_ci(a:s,b:b"serif") or gr_ci(a:s,b:b"ui-monospace") or gr_ci(a:s,b:b"monospace") or gr_ci(a:s,b:b"ui-rounded")
+
+// Compiled stack keys have a different grammar from runtime lists.
+fn kh_family_match(member, name: Slice[u8], family: bool) -> bool:
+	facets no_gc, fuel
+	let span=sc_trim(member)
+	let s=member.tail(span.a).take(span.b-span.a)
+	if kh_quoted_name(s): return family and gr_ci(a:s.tail(1).take(s.len-2),b:name)
+	if gr_ci(a:s,b:b"-apple-system"): return not family and gr_ci(a:name,b:b"system-ui")
+	return family!=kh_generic(s) and gr_ci(a:s,b:name)
+
+@export_abi
+pub fn kh_plan_stack(p, family: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(family): return KH_NO
+	let n=kh_count(p:,t:19)
+	var at=kh_at(p:,t:19,i:0)
+	for id in 0..<n:
+		let m=p.read_u32_le(at)
+		at+=4
+		var ok=m!=0
+		var start: u32=0
+		for i in 0..<m:
+			let size=p.read_u32_le(at+4)
+			if ok:
+				let end=kh_family_end(s:family.tail(start),runtime:false)
+				ok=kh_family_match(member:family.tail(start).take(end),name:p.tail(at+8).take(size),family:p.read_u32_le(at)!=0)
+				if (i+1==m)!=(start+end==family.len): ok=false
+				start+=end+1
+			at+=8+size
+		if ok: return id&65535
+	return KH_NO
+
+@export_abi
+pub fn kh_names_font_token(p, s: Slice[u8], varying: bool) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(s): return false
+	let t=sc_trim(s)
+	let text=s.tail(t.a).take(t.b-t.a)
+	let n=kh_count(p:,t:15)
+	for i in 0..<n:
+		let at=kh_at(p:,t:15,i:i*6)
+		let kind=p.read_u32_le(at+12)
+		if kind!=5 and kind!=6: continue
+		if varying and p.read_u32_le(at+20)==0: continue
+		if kh_is(p:,a:kh_str(p:,id:p.read_u32_le(at)),text:): return true
+	return false
+
+// Bit 0 selects the option child. Bit 1 requests session interning.
+@export_abi
+pub fn kh_family_binding(p, value: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	if id!=KH_StyleId_FontFamily: return 0
+	var a: u32=0
+	if value.read_u32_le(0)==6 and value.read_u32_le(4)!=0: a=8
+	let unwrap=a/8
+	if value.read_u32_le(a)!=1: return unwrap
+	let s=value.tail(a+8).take(value.read_u32_le(a+4))
+	if kh_names_font_token(p:,s:,varying:false): return unwrap
+	return unwrap+2
+
+@export_abi
+pub fn kh_inherited_varying(p, s: Slice[u8], id, kind, node: u32) -> bool:
+	facets no_gc, fuel
+	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
+	if not kh_names_font_token(p:,s:,varying:true): return false
+	let n=kh_count(p:,t:3)
+	for i in 0..<n:
+		if kh_get(p:,t:3,i:i*7+1)==node: return true
+	let r=kh_count(p:,t:5)
+	for i in 0..<r:
+		if kh_get(p:,t:5,i:i*2)==node: return true
+	return false

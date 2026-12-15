@@ -69,12 +69,14 @@ fn exclusive(scopes: &mut Scopes) -> &mut Deadlines {
         .unwrap()
 }
 fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Registration) {
-    let n = k::gc_motion_header().unwrap() as usize;
+    let n = usize::try_from(k::gc_motion_header().unwrap()).unwrap();
     if scopes.deadlines.as_mut().and_then(Rc::get_mut).is_none() {
         let mut d = Deadlines::default();
         if let Some(old) = read(scopes) {
-            d.root
-                .resize(k::gc_motion_size(&old.root).unwrap() as usize, 0);
+            d.root.resize(
+                usize::try_from(k::gc_motion_size(&old.root).unwrap()).unwrap(),
+                0,
+            );
             assert!(k::gc_motion_copy(&old.root, &mut d.root).unwrap());
         } else {
             d.root.resize(n, 0);
@@ -114,7 +116,7 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
                     break;
                 }
                 assert!(need > 1);
-                b.resize(u32::try_from(need).unwrap() as usize, 0);
+                b.resize(usize::try_from(u32::try_from(need).unwrap()).unwrap(), 0);
             }
         };
         if request == 2 {
@@ -125,7 +127,8 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
     }
     let d = exclusive(scopes);
     d.batch = b;
-    let need = k::gc_motion_seal(&mut d.root, &mut d.batch, &d.prior).unwrap() as usize;
+    let need =
+        usize::try_from(k::gc_motion_seal(&mut d.root, &mut d.batch, &d.prior).unwrap()).unwrap();
     assert_ne!(need, 0);
     if d.root.len() < need {
         d.root.resize(need, 0);
@@ -138,13 +141,17 @@ fn publish(scopes: &mut Scopes, looks: &Looks) {
     if k::gc_motion_replay(&d.root, b).unwrap() {
         std::mem::swap(b, &mut d.prior);
     }
-    let keep =
-        k::gc_motion_retain(&d.root, false, d.root.len().try_into().unwrap()).unwrap() as usize;
+    let keep = usize::try_from(
+        k::gc_motion_retain(&d.root, false, d.root.len().try_into().unwrap()).unwrap(),
+    )
+    .unwrap();
     if keep < d.root.len() {
         d.root.truncate(keep);
         d.root.shrink_to_fit();
     }
-    let keep = k::gc_motion_retain(&d.root, true, b.len().try_into().unwrap()).unwrap() as usize;
+    let keep =
+        usize::try_from(k::gc_motion_retain(&d.root, true, b.len().try_into().unwrap()).unwrap())
+            .unwrap();
     if keep < b.len() {
         b.truncate(keep);
         b.shrink_to_fit();
@@ -192,14 +199,14 @@ fn latest(s: &[u64], looks: &Looks) -> Option<Tick> {
 fn row(s: &[u64], p: u32) -> (RowKey, Tick) {
     let mut f = [0; 6];
     assert!(k::gc_motion_row(s, p, &mut f).unwrap());
-    let (a, b) = (f[1] as u32, f[2] as u32);
+    let (a, b) = (u32::try_from(f[1]).unwrap(), u32::try_from(f[2]).unwrap());
     let owner = if f[0] == 0 {
         Owner::Entity(Entity {
             index: a,
             generation: b,
         })
     } else {
-        let mut key = vec![0; f[5] as usize];
+        let mut key = vec![0; usize::try_from(f[5]).unwrap()];
         assert!(k::gc_motion_key(s, p, &mut key).unwrap());
         Owner::Instance {
             scope: (a, b),
@@ -225,7 +232,7 @@ impl Sim {
     }
     #[cfg(debug_assertions)]
     pub fn deadline_storage(&self) -> usize {
-        k::gc_sim_deadline_storage(words(&self.scopes)).unwrap() as usize
+        usize::try_from(k::gc_sim_deadline_storage(words(&self.scopes)).unwrap()).unwrap()
     }
     #[cfg(debug_assertions)]
     pub(crate) fn running(&self) -> impl Iterator<Item = (Owner, u64, Tick)> + '_ {

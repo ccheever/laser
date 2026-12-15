@@ -6,6 +6,7 @@ export CARGO_TARGET_DIR="$PWD/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 python3 "$GROUP/oracle/adapter/overlay.py"
 export CONTENT_ABI="$PWD/abi/traced.rs"
 cd integrated/game
+: > "$TMPDIR/content.calls"
 for package in exact-game-core exact-game-scene; do
     cargo test --offline --locked -p "$package" -- --test-threads=2 > "$TMPDIR/$package.log" 2>&1 || {
         tail -45 "$TMPDIR/$package.log"

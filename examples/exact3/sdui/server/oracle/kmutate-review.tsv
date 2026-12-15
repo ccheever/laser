@@ -1,0 +1,106 @@
+file	line	class	was	became	result	seconds	source	follow_up
+diagram.lsrk	7	1	base_compare(a: name,b: b"sequence")==0 or base_compare(a: name,b: b"seq")==0	false	refused	8	if base_compare(a: name,b: b"sequence")==0 or base_compare(a: name,b: b"seq")==0: return 1	-
+diagram.lsrk	7	1	base_compare(a: name,b: b"sequence")==0 or base_compare(a: name,b: b"seq")==0	true	refused	7	if base_compare(a: name,b: b"sequence")==0 or base_compare(a: name,b: b"seq")==0: return 1	-
+diagram.lsrk	15	1	not	(removed)	refused	4	if not sw_utf8(b: s,s: span):	-
+diagram.lsrk	38	1	rect	true	refused	8	if rect:	-
+diagram.lsrk	52	1	dash	false	refused	6	if dash:	-
+diagram.lsrk	82	1	dash	false	refused	8	if dash: width=1.0	-
+diagram.lsrk	83	1	false	true	refused	6	let i=ss_shape(edit r:,edit scene:,rect: false,dash:,width:)	-
+diagram.lsrk	103	1	!=	==	refused	8	if edges[2*j]!=v: deg[v]+=1	-
+diagram.lsrk	109	1	<	<=	refused	0	for i in 0..<n:	-
+diagram.lsrk	110	1	>=	>	refused	4	if i>=end: break	-
+diagram.lsrk	117	1	==	!=	refused	15	if deg[v]==0:	-
+diagram.lsrk	122	1	>	>=	SURVIVED	9	if deg[u]>0:	mutation-survivors.tsv
+diagram.lsrk	122	1	deg[u]>0	true	SURVIVED	7	if deg[u]>0:	mutation-survivors.tsv
+diagram.lsrk	123	1	<	<=	refused	0	for j in 0..<m:	-
+diagram.lsrk	125	1	==	!=	refused	8	if edges[2*j]==u and v>u and rank[v]<=rank[u]: rank[v]=rank[u]+1	-
+diagram.lsrk	177	1	==	!=	refused	5	if k==0:	-
+diagram.lsrk	177	1	k==0	false	refused	4	if k==0:	-
+diagram.lsrk	187	1	<	<=	refused	0	for i in 0..<n:	-
+diagram.lsrk	193	1	<	<=	refused	0	for row in 0..<rows:	-
+diagram.lsrk	196	1	<	<=	refused	0	for i in 0..<n:	-
+diagram.lsrk	197	1	rank[i]!=row	false	refused	8	if rank[i]!=row: continue	-
+diagram.lsrk	211	1	m==0	true	refused	5	if m==0: h=pt_158	-
+diagram.lsrk	262	1	==	!=	refused	8	if sx==ex:	-
+diagram.lsrk	280	1	ex<sx	true	refused	6	if ex<sx:	-
+diagram.lsrk	287	1	==	!=	refused	6	if k==0: from_y+=pt_42	-
+diagram.lsrk	287	1	k==0	false	refused	22	if k==0: from_y+=pt_42	-
+diagram.lsrk	306	1	text!=0	true	refused	8	if text!=0:	-
+diagram.lsrk	306	1	text!=0	false	refused	9	if text!=0:	-
+diagram.lsrk	316	1	==	!=	refused	3	if n==0: return 1	-
+diagram.lsrk	327	1	c.err!=0	false	SURVIVED	9	if c.err!=0: return 6	test_ss_diagramguard_0
+diagram.lsrk	327	1	c.err!=0	true	refused	4	if c.err!=0: return 6	-
+diagram.lsrk	328	1	sw_len(id)==0	false	refused	5	if sw_len(id)==0: return (as_u64(i)<<32)|4	-
+diagram.lsrk	328	1	==	!=	refused	4	if sw_len(id)==0: return (as_u64(i)<<32)|4	-
+diagram.lsrk	333	1	<	<=	refused	0	for side in 0..<2:	-
+diagram.lsrk	336	1	false	true	refused	9	var found=false	-
+diagram.lsrk	338	1	sw_same(b: s,a: id,d: ids[j])	true	refused	9	if sw_same(b: s,a: id,d: ids[j]):	-
+diagram.lsrk	342	1	not	(removed)	refused	3	if not found: return (as_u64(i)<<32)|5	-
+diagram.lsrk	343	1	true	false	refused	7	texts[n+i]=ss_string(s:,edit c:,optional: true)	-
+diagram.lsrk	344	1	c.err!=0	false	SURVIVED	7	if c.err!=0: return 6	test_ss_diagramguard_0
+diagram.lsrk	357	1	!=	==	SURVIVED	8	if as_u32(result)!=0: return result	test_ss_diagramguard_0
+contract_screen.lsrk	20	1	not	(removed)	refused	6	if not sw_utf8(b: s,s: p[a+8]): return 7	-
+contract_screen.lsrk	79	1	false	true	SURVIVED	6	var horizontal=false	test_ss_planguard_0
+contract_screen.lsrk	208	1	kind==6 or kind==8 or (action!=SS_NONE and kind!=1)	true	refused	5	if kind==6 or kind==8 or (action!=SS_NONE and kind!=1):	-
+contract_screen.lsrk	256	1	<	<=	SURVIVED	7	if rows.len/12<=n or names.len<n: return 7	test_ss_planguard_0
+contract_screen.lsrk	304	1	!=	==	refused	6	let island=p[a+8]!=SS_NONE	-
+demo.lsrk	2	1	c.err==0	false	refused	3	if c.err==0:	-
+demo.lsrk	4	1	end==0	false	refused	3	if end==0: c.err=5	-
+demo.lsrk	31	1	!=	==	refused	3	if c.err!=0: return 0	-
+demo.lsrk	31	1	c.err!=0	false	SURVIVED	4	if c.err!=0: return 0	test_ss_demoguard_0
+demo.lsrk	161	1	c.err!=0	false	SURVIVED	3	if c.err!=0: return 0	test_ss_demoguard_0
+demo_payload.lsrk	16	1	k==2	false	refused	37	if k==2:	-
+demo_payload.lsrk	18	1	k==3	false	refused	27	if k==3:	-
+demo_payload.lsrk	30	1	==	!=	refused	78	if k==0:	-
+demo_payload.lsrk	44	1	left[top]!=0	true	refused	36	if left[top]!=0:	-
+demo_payload.lsrk	55	1	and	or	SURVIVED	31	return top==0 and c.err==0	test_ss_payloadguard_0
+demo_screen.lsrk	60	1	style[j]!=124	false	refused	3	if style[j]!=124: continue	-
+demo_screen.lsrk	108	1	c.err!=0	false	SURVIVED	4	if c.err!=0: return 0	test_ss_frameguard_0
+demo_screen.lsrk	125	1	==	!=	refused	5	if next==0: next=1	-
+demo_screen.lsrk	148	1	or	and	SURVIVED	5	if mode>3 or meta.len<9 or slots.len<24: return 31	test_ss_frameguard_0
+demo_screen.lsrk	160	1	as_u32(size)!=0	false	SURVIVED	5	if as_u32(size)!=0: return size	test_ss_frameguard_0
+demo_widgets.lsrk	16	1	doc[i]!=10	false	refused	81	if doc[i]!=10: continue	-
+demo_widgets.lsrk	19	1	r!=0 or d[11]!=0	true	refused	29	if r!=0 or d[11]!=0: return 0	-
+demo_widgets.lsrk	19	1	or	and	SURVIVED	25	if r!=0 or d[11]!=0: return 0	test_ss_widgetguard_0
+demo_widgets.lsrk	21	1	sizes[1]==0	false	SURVIVED	33	if sizes[1]==0: return 0	test_ss_widgetguard_0
+demo_widgets.lsrk	21	1	==	!=	refused	30	if sizes[1]==0: return 0	-
+expr_parser.lsrk	11	1	and	or	refused	5	if ch!=32 and ch!=9 and ch!=10 and ch!=12 and ch!=13: break	-
+expr_parser.lsrk	178	1	p.tag==91	true	refused	4	if p.tag==91:	-
+expr_parser.lsrk	265	1	!=	==	refused	4	if e!=0: return e	-
+expr_parser.lsrk	269	1	ss_next(edit b:,edit p:)!=0 or p.tag!=46	true	refused	5	if ss_next(edit b:,edit p:)!=0 or p.tag!=46: return ss_expected(edit p:,detail: 46)	-
+expr_parser.lsrk	454	1	buf[i]==46	true	refused	5	if buf[i]==46:	-
+hub.lsrk	6	1	or	and	refused	10	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0	-
+hub.lsrk	6	1	<	<=	SURVIVED	5	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0	mutation-survivors.tsv
+hub.lsrk	47	1	>	>=	refused	8	if state.len<3 or event>3: return 18446744073709551615	-
+hub.lsrk	50	1	==	!=	refused	8	if pos>n or (pos==0)!=(event==0): return 18446744073709551615	-
+hub.lsrk	55	1	pos==n	false	refused	5	if pos==n:	-
+math.lsrk	38	1	ss_alpha(as_u32(s[i]))	true	SURVIVED	13	else if ss_alpha(as_u32(s[i])):	test_ss_mathguard_0
+math.lsrk	220	1	tag==14	true	refused	13	if tag==14:	-
+math.lsrk	253	1	stage==11	false	refused	56	if stage==11:	-
+math.lsrk	266	1	==	!=	refused	12	if stage==12:	-
+math.lsrk	438	1	==	!=	SURVIVED	14	if err==0 and nodes<=256:	test_ss_mathguard_0
+parser_messages.lsrk	21	1	>=	>	SURVIVED	5	if i>=s.len: return 0	mutation-survivors.tsv
+parser_messages.lsrk	30	1	and	or	refused	8	if (s[i]<48 or s[i]>57) and s[i]!=46: break	-
+parser_messages.lsrk	37	1	code==2	true	refused	6	if code==2: return ss_msg_put(edit b:,at: 0,s: b"TeX token budget exceeded")	-
+parser_messages.lsrk	45	1	==	!=	refused	9	if code==10: return ss_msg_put(edit b:,at: 0,s: b"missing \\right delimiter")	-
+parser_messages.lsrk	52	1	code==121	false	refused	6	if code==121: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: RBrace")	-
+push.lsrk	78	1	<	<=	refused	4	if ring.len<132 or ring[0]>=64 or ring[1]>64: return 66	-
+push.lsrk	107	1	sorted[j]==0	false	refused	4	if sorted[j]==0: continue	-
+push.lsrk	119	1	==	!=	refused	6	if chunks==0 and latest!=0: chunks=1	-
+push.lsrk	180	1	op==6 and kind!=0	false	refused	5	if op==6 and kind!=0: return 13	-
+push.lsrk	225	1	ring.len<132	true	refused	4	if ring.len<132: return false	-
+builder.lsrk	43	1	false	true	SURVIVED	4	if cursor.len<6 or not sw_utf8(b: pool,s: id) or not sw_utf8(b: pool,s: title): return false	test_ss_builderguard_0
+builder.lsrk	58	1	(r>>32)==0	true	refused	4	if (r>>32)==0: return 0	-
+builder.lsrk	61	1	deferred[0]!=SS_NONE	false	SURVIVED	4	if deferred[0]!=SS_NONE: cursor[5]+=1	test_ss_builderguard_0
+capabilities.lsrk	24	1	k==6 and sw_len(p[a+2])!=0	true	SURVIVED	6	if k==6 and sw_len(p[a+2])!=0:	test_ss_typeguard_0
+capabilities.lsrk	71	1	<	<=	refused	6	if p.len<5 or p[0]!=5 or p.len>0x10000000: return 1	-
+capabilities.lsrk	125	1	j==2 and sw_len(field)>=skip and sw_eq(b: s,p: as_u32(field),text: s.tail(as_u32(key)).take(sw_len(key))) and sw_eq(b: s,p: as_u32(field)+skip-2,text: b"::")	true	refused	7	if j==2 and sw_len(field)>=skip and sw_eq(b: s,p: as_u32(field),text: s.tail(as_u32(key)).take(sw_len(key))) and sw_eq(b: s,p: as_u32(field)+skip-2,text: b"::"):	-
+manifest.lsrk	112	1	and	or	refused	5	if not ss_digit(x) and not ss_alpha(x) and not (mode==2 and x==45): x=95	-
+manifest.lsrk	150	1	!=	==	refused	3	if j!=0:	-
+manifest.lsrk	158	1	and	or	refused	4	if not ss_alpha(x) and not (k>0 and ss_digit(x)) and x!=95 and x!=36: ident=false	-
+sdk.lsrk	9	1	or	and	SURVIVED	3	if gap or i+1>=host.len or host[i+1]!=58: return false	test_ss_urlguard_0
+sdk.lsrk	32	1	host.len==9 and host[0]!=49	false	refused	2	if host.len==9 and host[0]!=49:	-
+sdk.lsrk	35	1	!=	==	refused	2	if (as_u32(host[j])|32)!=as_u32(name[j]): return false	-
+template.lsrk	112	1	not found	false	refused	5	if not found: return (as_u64(i)<<32)|1	-
+template.lsrk	130	1	cnt>64	true	refused	4	if cnt>64: return (as_u64(cnt)<<32)|3	-
+template.lsrk	175	1	!=	==	refused	4	if as_u32(result)!=0: return 5	-
