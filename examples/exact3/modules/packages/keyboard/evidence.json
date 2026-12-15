@@ -10,16 +10,17 @@
     "laser test $WORK/replay.lsrk --lean",
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
-    "laser test seed.lsrk --lean"
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm"
   ],
   "rung1": {
-    "approved": 0,
+    "approved": 3,
     "residual": 2
   },
   "rung2": {
-    "vectors": 10,
-    "parity": "10/10 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 10,
+    "vectors": 11,
+    "parity": "11/11 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 11,
     "refused": [
       "kind==1 => kind==0"
     ]

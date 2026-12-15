@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/local-auth/src/lib.rs,406,src,partial,2,lib.lsrk,First differential slice only
+modules/packages/local-auth/src/lib.rs,406,src,partial,2,lib.lsrk schema.lsrk,Initial slice and immutable schema bytes
 modules/packages/local-auth/src/native.rs,215,src,untouched,0,,Rust reference
 modules/packages/local-auth/src/tests.rs,397,test,untouched,0,,Rust reference

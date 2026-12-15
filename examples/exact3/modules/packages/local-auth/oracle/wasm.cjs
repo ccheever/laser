@@ -1,4 +1,4 @@
-const moduleBytes = require("fs").readFileSync("replay.wasm")
+const moduleBytes = require("fs").readFileSync(process.argv[2] || "replay.wasm")
 const api = new WebAssembly.Instance(new WebAssembly.Module(moduleBytes)).exports
 let passed = 0
 for (const [name, test] of Object.entries(api)) {
