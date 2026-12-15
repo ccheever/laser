@@ -563,3 +563,147 @@ is itself a copyable value. Bound that full layout. For the
 remaining length question, treat q.buf.len as a read while
 checking loans even when its value can be folded. Revisit
 field splitting only after checking the grid case.
+
+## Revision plan after the December 15 lane reports
+
+[observed] The [request list](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/feedback/COMPILER-REQUESTS.md)
+still measures 2f0700f0. At 2cd2451f3 the Exact3 tree contains
+19644 tracked .lsrk paths, including 13593 under vendor directories.
+These count files, including tests and copies. They do not count
+distinct programs, authors, or successful builds. The last merge
+series starting at f871cbfb9 changed 121 research.md files.
+This is a targeted second sample. Count an independent consumer
+separately from the files that copy the same workaround.
+
+[observed] Replayed the following on 07bfba9. The compiler work
+remains on compiler/k-checked-windows. Use the port's
+[examples](https://github.com/ccheever/laser/tree/2cd2451f3/examples/exact3/feedback/repro)
+and the lane notes below. Local reproductions and logs are under
+compiler-next/finish.EAPQkP/report/revision.
+
+| Evidence | What actually works | Limit to address |
+| --- | --- | --- |
+| 09 and 10 | Both freestanding container builds succeed. The two-file float record checks. | This does not provide a persistent Wasm owner or arbitrary imported types. |
+| 12 and [grid](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/layout/grid/research.md#owner-ergonomics) | The u8 arena example checks. Ordinary functions can take i64 slices. | Grid's Arena[i64] loan still fails. The signed host owner fails even after renaming signed-owner.lsrk to depth.lsrk to isolate the signature. |
+| 18 | Record slices, local arrays of records and direct owner arrays check. | Fixed arrays in ordinary records still fail. The oversized array still exceeds the declared length limit. |
+| [Rendering](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/game/render-core/BLOCKERS.md#frame-verifier-friction) | A direct nested numeric field assignment passes in all three test arms. | Pair(b:2,a:1) fails if a is declared first. Lean rejects no_trap on the widened sum and the six-word indexing loop below. |
+| [Publication](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/engine/core-engine/fields/BLOCKERS.md#iterating-over-a-literal) | Passing the prefix as a parameter replays 4/7 sites. | Naming a byte literal inside the function revokes the whole proof mask. The diagnostic now names both loops. |
+
+[observed] Minimal verification cases, using laser verify --lean.
+The sum gets 0/1 sites. The loop gets 1/3. The index can only be
+2 or 3. The sum is at most 8589934590. Do not certify either on
+that observation alone.
+
+```k
+pub fn add(first,at:u32) -> u64:
+  facets no_gc
+  certify no_alloc, no_trap
+  return as_u64(first)+as_u64(at)
+
+pub fn read(grid:Slice[u32]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  requires grid.len==6
+  var outv:u32=0
+  for i in 0..<4:
+    let axis=i%2
+    outv=grid[2+axis]
+  return outv
+```
+
+### Revised execution order
+
+[inferred] First replay fixes against the actual compiler selected
+by the coordinator. Report compiler commit, target, checked source
+and retained checks. Keep the new
+[layout multiplication case](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/feedback/layout-api/README.md)
+on the compiler track. Clang 22.1.8 requests a missing runtime
+helper on wrapping limb products even after the checked product
+fix. A language construct for that optimizer choice would leak a
+toolchain detail. Keep wrong answers ahead of convenience changes.
+
+[inferred] Use the following as separate decisions. Each change
+gets a bounded trial and independent review before it binds.
+
+1. **Make ordinary bounds replay.** Separate literal-loop replay
+   repair from new proofs about lossless unsigned widening and
+   remainders with positive constant divisor. Recheck the functions
+   above and the original consumers. A narrowing cast, a changed
+   divisor, a shorter input or a wider source that may overflow must
+   retain any needed check. Compare Lean time and residual checks.
+   Withhold each deletion until its independent replay succeeds.
+2. **Carry signed data through one call.** Test Slice[i64] in the
+   nonpaged native owner interface before an arena loan. Require
+   both extrema, empty slices, overlap rejection and no retained
+   address. Seek another independent caller for an initialized shared
+   Arena[i64] loan and assess that separately.
+   Reject growth and writes during the loan. Measure copying,
+   alignment, peak bytes and the real grid call. Do not generalize
+   the byte representation to typed views by assumption.
+3. **Finish storing data with its owner.** Execute
+   [0043.014](0043.014-fixed-record-fields.rfc.md) for private
+   records. Separate whole values and indexed operations from
+   projected loans. Compare the same two-array grid transition with split
+   locals, the existing owner trial and the Rust solver. Check
+   prior copies and failed writes independently. Keep the cap until
+   there is a measured case for larger inline storage.
+4. **Test one source join.** Use the actual nested
+   geometry from [engine/api](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/engine/api/research.md#authoring-friction)
+   and [dash](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/canvas-painter/dash/research.md#compiler-and-harness-friction).
+   First isolate the smallest remaining type that forces a join.
+   Trial one nominal, numeric child across two modules. Require
+   agreement on field order, padding, defining module and changed
+   dependencies. Count files or duplicated declarations actually
+   removed, cold and one-file rebuild time, proofs and call cost.
+   Retain a negative test for two unrelated types of the same shape.
+5. **Defer field reordering.** If another consumer needs it,
+   trial named record creation in any order. Preserve source evaluation order, first trap and
+   earlier by-value operands, then assemble in declaration order.
+   Reject duplicate, missing, unknown and mixed positional fields.
+   Test a later expression that edits an earlier argument. Leave
+   call labels, generics and the public ABI unchanged.
+
+[inferred] Start with one client per mechanism. Look for a second
+independent client before expanding it. Drop a proposed surface
+feature if existing spelling becomes clear after a compiler repair. Keep the
+smallest useful subset if a wider version regresses compile time,
+runtime, storage, ownership or verification. Continue independent
+Rust comparisons at section and integrated boundaries. The measured
+[grid deficit](0043.013-fixed-owner-storage.rfc.md#guard-placement-and-cost)
+rules out switching production.
+
+### Review and follow-up controls
+
+[observed] [Astra](reviews/0043-revision229.astra.md) and
+[Neon](reviews/0043-revision229.neon.md) both put correctness
+and proof repair first, and both deferred changing field order.
+Astra preferred the signed arena experiment first. Neon preferred
+the existing signed host boundary. Fable was unavailable.
+This is a proposed sequence of experiments.
+
+[observed] On 07bfba9 the grid indexing reduction without its
+precondition or certification read the fourth word at length four
+and trapped at length three on all three arms. The sum of two
+maximum u32 inputs was 8589934590. The flat float import and byte
+loan passed three-arm tests. As a concrete module control,
+[DashPiece](https://github.com/ccheever/laser/blob/2cd2451f3/examples/exact3/canvas-painter/dash/types.lsrk)
+has one u32 and four gp_P points, each two f32 values. A scratch
+test reading d.y passed in the joined version. The public point
+alone checked. The public shape containing it failed on field a
+before reaching the call. This example isolates nesting from bool,
+array storage and arena parameters.
+
+[observed] Replacing the grid loan with a length check after
+push still returned false with the original one-byte arena
+budget on all three arms. Changing just the budget to eight
+bytes made the push and length test pass.
+
+[inferred] Prefer the existing native slice convention first.
+Use the eight-byte version to test a successful loan and the
+one-byte original to test refusal. Keep the DashPiece experiment narrow and verify removed joins
+before expanding it to engine records with booleans. Profile
+resize separately from any language experiment. The 446 emitted
+native checks and 1671 Lean sites count different things. Neither
+number measures how often a check executes. Do not promise that
+two new arithmetic rules can remove all those checks or permit
+stronger alias assumptions.
