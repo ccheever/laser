@@ -1,4 +1,4 @@
-from fixtures import wharf
+from fixtures import wharf,bundle
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
 from reference import publication,command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
@@ -55,6 +55,7 @@ if 'record' in sys.argv:
     if len(sys.argv)>2:
         for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
         sys.exit()
+    print(vectors('bundle',bundle(rust)))
     print(vectors('wharf',wharf(rust)))
     print(vectors('publication',publication(rust)))
     print(vectors('pacing',pacing(rust)))
@@ -116,7 +117,7 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'bundle':vectors('bundle',bundle(rust)),'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
@@ -137,6 +138,7 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('bundle','if missing: return 3','if not missing: return 3'),
      ('wharf','index>=7','index>=6'),
      ('publication','rounds: 1)\n\treturn gd_finish(v: h','rounds: 2)\n\treturn gd_finish(v: h'),
      ('publication','if (bits&0x7f800000)!=0x7f800000','if (bits&0x7f800000)==0x7f800000'),

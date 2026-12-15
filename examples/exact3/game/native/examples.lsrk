@@ -20,18 +20,6 @@ pub fn gn_example(game: u32, drift: u64, width, height: u32, edit plan: Slice[u6
 		plan[3]=200
 	return true
 
-// Operation 0 locate exe, 1 read file, 2 supply bytes, 3 absent,
-// 4 report path failure, 5 report read failure, 6 missing required.
-@export_abi
-pub fn gn_bundle(request: u32, ok, missing, required: bool) -> u32:
-	if request==0:
-		if not ok: return 4
-		return 1
-	if ok: return 2
-	if not missing: return 5
-	if required: return 6
-	return 3
-
 // The renderer decodes the table and lends the exact remainder. Only
 // the lowercase hexadecimal digest of that remainder is accepted.
 @export_abi

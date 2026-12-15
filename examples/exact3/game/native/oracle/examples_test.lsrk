@@ -8,6 +8,4 @@ pub fn test_gn_example_plans() -> bool:
 	if not gn_window_flag(b"--check-window"): return false
 	if gn_example_platform(metal: true,mac: false,linux: true): return false
 	if not gn_example_platform(metal: false,mac: false,linux: true): return false
-	if gn_bundle(request: 0,ok: false,missing: false,required: false)!=4: return false
-	if gn_bundle(request: 0,ok: true,missing: false,required: false)!=1: return false
-	return gn_bundle(request: 1,ok: false,missing: true,required: true)==6
+	return not gn_window_flag(b"--check-windox")

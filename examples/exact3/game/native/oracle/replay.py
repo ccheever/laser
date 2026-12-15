@@ -169,8 +169,25 @@ def replay(line):
         yield f'return GN_WHARF_WIDTH=={row[0]} and GN_WHARF_HEIGHT=={row[1]}'
     elif op=='pin':
         yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='shader':
+        start,case,trace,status,name,reason,msg=row
+        first='0' if trace.startswith('1') else '1'
+        yield f'if gn_bundle(request: {start},ok: true,missing: false)!={first}: return false'
+        if first=='0':
+            nxt='4' if trace=='1' else '1'
+            yield f'if gn_bundle(request: 0,ok: {str(case!="0").lower()},missing: false)!={nxt}: return false'
+        if trace.endswith('2'):
+            yield f'if gn_bundle(request: 1,ok: {str(int(case)>=3).lower()},missing: {str(case=="1").lower()})!={status}: return false'
+        if msg!='-':
+            n=len(msg)//2
+            yield f'var buf: FixedArray[u8, {n}]=fixed_new()'
+            fn=f'gn_bundle_error(tag: {status},name: {literal(name)},cause: {literal(reason)},edit dst: buf.as_mut_slice()'
+            yield f'if {fn}.take_mut({n-1}))!={n} or buf[0]!=0: return false'
+            yield f'if {fn})!={n}: return false'
+            yield f'return buf.as_slice().eq_at(0,{literal(msg)})'
+        else: yield 'return true'
     elif op=='bundle':
-        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]},required: false)=={row[2]}'
+        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]})=={row[2]}'
     elif op=='admit':
         yield f'return gn_metal_admit(made: {row[0]},apple: {row[1]})=={row[2]}'
     elif op=='prepare':
@@ -236,8 +253,8 @@ def replay(line):
         raise ValueError(op)
 
 def joined(files):
-    deps={'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
-    names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
+    deps={'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['bundle','vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    names=list(dict.fromkeys([d for f in files for d in deps.get(f,[])]+files))
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 
 def program(files):

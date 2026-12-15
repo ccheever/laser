@@ -36,3 +36,9 @@ def key_adapter():
         number=re.search(r'(?m)^const GN_WHARF_'+dim+r': u32=(\d+)$',source)[1]
         text=text.replace(dim,number+'.0')
     return text
+
+def bundle(src):
+    # Use the original functions with a deterministic I/O error message.
+    raw=(src.parent/'examples/support/bundle.rs').read_text()
+    raw=raw[raw.index('use std::path::Path;'):]
+    return raw.replace('std::env::current_exe()', 'executable()').replace('std::fs::read(path)', 'load(path)')+Path('oracle/bundle.rs').read_text()

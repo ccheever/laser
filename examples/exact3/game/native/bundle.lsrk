@@ -1,0 +1,37 @@
+// Start at 6 (beside) or 7 (direct). 0 asks for the executable path
+// and replacement of its last component. 1 asks for a file read.
+// 2 passes the byte handle, 3 drops the NotFound error, 4 and 5
+// publish diagnostics. The host retains native paths and I/O handles.
+@export_abi
+pub fn gn_bundle(request: u32, ok, missing: bool) -> u32:
+	if request==6: return 0
+	if request==7: return 1
+	if request==0:
+		if not ok: return 4
+		return 1
+	if request!=1: return 8
+	if ok: return 2
+	if missing: return 3
+	return 5
+
+fn gn_append_text(s: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+fn gn_message(a,b,c,d,e: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let need=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+	if as_u64(dst.len)<need: return need
+	let p=gn_append_text(s: a,at: 0,edit dst:)
+	let q=gn_append_text(s: b,at: p,edit dst:)
+	let r=gn_append_text(s: c,at: q,edit dst:)
+	let t=gn_append_text(s: d,at: r,edit dst:)
+	return as_u64(gn_append_text(s: e,at: t,edit dst:))
+
+// Both strings are lent by the platform's Display implementation.
+@export_abi
+pub fn gn_bundle_error(tag: u32, name,cause: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if tag==4:
+		return gn_message(a: b"this executable's path, which ",b: name,c: b" is beside, was not read: ",d: cause,e: b"",edit dst:)
+	if tag==5:
+		return gn_message(a: b"the shader bundle ",b: name,c: b" is there and was not read: ",d: cause,e: b"; fix: make it a file this user can read, or remove it",edit dst:)
+	return 0

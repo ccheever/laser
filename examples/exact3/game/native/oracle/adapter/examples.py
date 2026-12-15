@@ -42,20 +42,8 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     edit('live-atlas.rs','a == "--check-window"','gn::gn_window_flag(a.as_bytes()).unwrap()')
     from fixtures import key_adapter
     (root/'support/wharf_keys.rs').write_text(key_adapter())
-    body('support/bundle.rs','    match std::fs::read(path)', '\n}', '''    let result=std::fs::read(path);
-    let missing=result.as_ref().err().is_some_and(|e|e.kind()==std::io::ErrorKind::NotFound);
-    match gn::gn_bundle(1,result.is_ok(),missing,false).unwrap(){
-        2=>Ok(Some(result.unwrap())),
-        3=>Ok(None),
-        5=>Err(format!("the shader bundle {} is there and was not read: {}; fix: make it a file this user can read, or remove it",path.display(),result.unwrap_err())),
-        _=>unreachable!()
-    }''')
-    body('support/bundle.rs','    let exe = std::env::current_exe()', '\n}', '''    let exe=std::env::current_exe();
-    match gn::gn_bundle(0,exe.is_ok(),false,false).unwrap(){
-        1=>read(&exe.unwrap().with_file_name(name)),
-        4=>Err(format!("this executable's path, which {name} is beside, was not read: {}",exe.unwrap_err())),
-        _=>unreachable!()
-    }''')
+    from pathlib import Path
+    (root/'support/bundle.rs').write_text(Path('oracle/adapter/bundle.rs').read_text())
     body('wharf-metal.rs','    let pin = pin.ok_or(', '\n}', '''    match gn::gn_wharf_pin(manifest,pin.unwrap_or_default().as_bytes(),pin.is_some()).unwrap(){
         0=>Ok(()),
         1=>Err("Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake".into()),

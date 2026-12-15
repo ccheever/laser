@@ -1,5 +1,5 @@
 rust_path	required_native_calls
-examples/support/bundle.rs	gn_bundle
+examples/support/bundle.rs	gn_bundle gn_bundle_error
 examples/support/wharf_keys.rs	gn_wharf_key
 src/chosen.rs	gn_choice
 src/display.rs	gn_display_same gn_display_poll gn_recover
