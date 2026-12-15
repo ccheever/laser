@@ -88,3 +88,11 @@ pub fn test_cli_scenario_exact_size() -> bool:
 	if not cli_scenario_begin(n: 1,allowed: allowed.as_slice(),edit state: h.as_mut_slice()): return false
 	if cli_scenario_store(slot: 0,edit state: h.as_mut_slice())!=1: return false
 	return cli_scenario_store(slot: 1,edit state: h.as_mut_slice())==0xfffffffe
+
+pub fn test_cli_lift_and_route_windows() -> bool:
+	facets no_gc, fuel
+	if cli_assert_lifted(name: b"ask#0",orig: b"act",owned: false)!=0: return false
+	if cli_assert_lifted(name: b"act#0",orig: b"act",owned: false)!=1: return false
+	if cli_assert_lifted(name: b"act",orig: b"action",owned: false)!=0: return false
+	if cli_assert_effect(name: b"nax",route: b"nav",call: false,routing: true)!=0: return false
+	return cli_assert_effect(name: b"nav",route: b"nav",call: false,routing: true)==1

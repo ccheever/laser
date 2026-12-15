@@ -47,3 +47,11 @@ pub fn test_cli_page_chain() -> bool:
 	h[1]=0
 	h[2]=0
 	return cli_page_path(mode: 2,pattern: b"/:s",raw: b"",edit h: h.as_mut_slice())==0 and h[2]==9
+
+pub fn test_cli_enum_windows() -> bool:
+	facets no_gc, fuel
+	if cli_validate_typed_param(raw: b"RED",kind: 4,variants: b"Red\x00")!=13: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red\x00")!=0: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red")!=6: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"\xff\x00")!=6: return false
+	return cli_validate_typed_param(raw: b"ree",kind: 4,variants: b"Blue\x00red\x00")==13

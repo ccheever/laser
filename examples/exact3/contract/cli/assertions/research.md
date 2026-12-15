@@ -198,3 +198,24 @@ failure reported a Table refusal for regions.container. This is one
 observed symptom. No common cause for all 116 failures was established.
 The repository gate passed, including 22 caps tests and the issue and
 reference checks. The group remains partial on rung 2.
+
+## Compiler update 4 audit
+
+The integration branch and active environment select 9d7587d8. The
+silent findings inventory for contract/cli lists three unchecked
+invariants and 110 false alarms. No such invariant occurs in this
+group's joined source. The duplicate scan is clean and the join has
+no signed i64 slice, arena export, large Wasm frame or arithmetic on
+unbound f32 literals. The active compiler rejects unresolved calls.
+Three nonliteral eq_at comparisons are guarded for length. Explicit
+negative and positive windows exercise enum variants, lifted action
+prefixes and the route slot. Snapshot 006 matches all six base files.
+The oracle rebuilds the Unicode Debug ranges over every scalar using
+the pinned Rust toolchain and compares the vendored K bytes.
+
+A deterministic generator composes nested values, controls, invalid
+UTF-8, numeric bits, route spellings, reader edges and preview syntax.
+The initial million iterations matched, including 32,259 short writer
+checks. Each of 23 early-return changes to the generated ABI bindings
+caused the comparison to fail. The instrumentation is confined to the
+oracle. Negative controls never edit production bindings or the tests.

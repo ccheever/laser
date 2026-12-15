@@ -1,5 +1,6 @@
 from pathlib import Path
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import json, os, platform, re, shlex, shutil, subprocess, sys, resource
+resource.setrlimit(resource.RLIMIT_CORE,(0,0))
 
 root=Path.cwd()
 rust=Path(os.environ['RUST_TREE']).resolve()
@@ -17,10 +18,10 @@ def pin(name,key):
         return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
     return os.environ[key]
 
-report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'),
+report=dict(host=platform.platform(),compiler_pin=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
             exact3_pin=pin('exact3-pin','EXACT3_PIN'),rungs={'1':[],'2':[],'3':[]},failed_steps=[])
 def clean(s):
-    for path,short in [(work,'$WORK'),(root,'$GROUP'),(rust,'$RUST_TREE'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
+    for path,short in [(work,'$WORK'),(Path(os.environ['CARGO_TARGET_DIR'])/'assertions','$WORK'),(root.parent/'oracle','$CLI_ORACLE'),(root,'$GROUP'),(rust,'$RUST_TREE'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
         s=s.replace(str(path),short)
     return s
 
@@ -40,6 +41,10 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
     if mutant:
         ok=not ok and 'FAIL test_cli_' in s
         entry['refused']=ok
+    if name.startswith('skip_cli_'):
+        skipped=name[len('skip_'):]
+        ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
+        entry['refused']=ok
     if not ok:
         entry['output']=clean(s[-1600:])
         report['failed_steps'].append(name)
@@ -49,21 +54,31 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
 def prepare():
     report['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
-    run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
+    vendor=run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
+    latest=max((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    report['base_snapshot']=latest.name
+    print(clean(vendor))
     for p in (root/'vendor/base').glob('*.lsrk'):
+        assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
-    for p in ('join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/name,work/name)
     source=join(work)
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source,re.M)
+    assert len(set(declarations))==len(declarations),'duplicate joined declaration'
+    report['declarations']=len(declarations)
     (work/'assertions.lsrk').write_text(source)
     run(1,'verify',[laser,'verify','assertions.lsrk','--lean'])
     run(1,'build',[laser,'build','assertions.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libassertions.a'])
     return source
 
 def harvest():
+    run(2,'unicode_build',['rustc','--edition=2024',root/'oracle/debug_table.rs','-O','-o','debug_table'])
+    table=run(2,'unicode',['./debug_table'])
+    assert table==(work/'vendor/core_eval/debug_ranges.lsrk').read_text(),'Unicode debug table differs'
     cli=rust/'contract/cli'
     page=(cli/'src/route_pages.rs').read_text()
     original='use contract_syntax::{File,RouteParamKindAst};\n'
@@ -115,6 +130,8 @@ use contract::CompileError;
         args+=['--extern',name+'='+str(lib)]
     (work/'args').write_text('\n'.join(args)+'\n')
     (work/'harvest').unlink(missing_ok=True)
+    from skip import instrument
+    report['bindings']=instrument(work)
     run(2,'oracle',['rustc','@args'])
     if report['failed_steps']: raise RuntimeError('failed build')
     answers=run(2,'harvest',['./harvest'])
@@ -150,13 +167,23 @@ def main():
         differential(source)
     if phase in ('all','audit'):
         from audit import audit
-        audit(root,work,run,report,modules)
+        audit(root,work,run,report,modules,sys.argv[2:])
     if phase in ('all','suites'):
         from suites import suites
         suites(root,work,rust,run,report)
 
 def differential(source):
-    run(2,'replay',['python3','replay.py'])
+    s=run(2,'replay',['python3','replay.py'])
+    if '3-arm parity' not in s or not report['rungs']['2'][-1].get('passed'):
+        report['failed_steps'].append('missing K replay')
+    generated=run(2,'generated',['./harvest','generated','1000000'])
+    match=re.search(r'seed (\w+) generated (\d+) short (\d+)',generated)
+    if not match or int(match[2])<1000000:
+        report['failed_steps'].append('missing generated comparison')
+    else:
+        report['rungs']['2'][-1].update(seed=match[1],iterations=int(match[2]),short=int(match[3]))
+    for number,name in enumerate(report['bindings'],1):
+        run(2,'skip_'+name,['./harvest','generated','128',str(number)])
     exports=re.findall(r'@export_abi\npub fn (cli_\w+)\(',source)
     flags=[arg for name in exports for arg in ('--wasm-export','laser_'+name)]
     (work/'assertions.wasm').unlink(missing_ok=True)
