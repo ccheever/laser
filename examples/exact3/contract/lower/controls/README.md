@@ -7,7 +7,7 @@ in order. All operations are synchronous.
 
 | Rust | K | State and publication |
 |---|---|---|
-| fields::Profile (Web, Terminal) | ClProfile (0, 1) | Job owns profile, Web is the default |
+| fields::Profile (Web, Terminal) | ClProfile (0, 1), cl_fields_default | Job owns profile, Web is the default |
 | controls::PICKER_ADMISSION | CL_CONTROLS_PICKER_ADMISSION | Immutable K bytes |
 | controls::accept_tokens | cl_controls_accept_tokens | K writes normalized tokens in order into a caller loan |
 | controls::media_accept | cl_controls_media_accept | Pure predicate on borrowed UTF-8 |
@@ -37,10 +37,19 @@ With the pinned port environment and RUST_TREE pointing at Exact3, run
 `bash check.sh`. This builds the library, harvests fresh replies, compares
 both committed files, tests native, sanitizers, Pilot and Wasm, runs both
 crates through the adapter, checks bypass detection and seeds K faults.
-The command writes [evidence.json](evidence.json). The full run also invokes the three normally ignored operand-limit cases in both binaries and checks that every observed packet was replayed. The optional
+The full run writes fresh evidence under
+`$CARGO_TARGET_DIR/lower_controls/evidence.json`. It also runs the
+normally ignored operand-limit tests in both binaries and checks that
+every observed packet was replayed. The lead stages a copy without an
+evidence file to receive a copy of that output. The optional
 `bash check.sh bench` stops after the optimized media workload.
 `bash check.sh k-only` uses the committed inputs without the Rust checkout.
-Only `bash check.sh harvest` updates the committed TSVs.
+The driver compares fresh captures against both TSVs without modifying them.
+For a deliberate refresh, review picker.log and test.tsv in the scratch
+directory. Per-file seed 41 sweep records in oracle/mutations.json include
+the compiler output, K file hash, generated replay hash and actual kmutate
+rows. Changed inputs rerun their sweep. `bash check.sh resweep` forces
+all sweeps. Review the scratch mutations.json before publishing a refresh.
 `python3 -B oracle/anatomy.py` runs the supplemental joined fixture.
 
 Use the parent's oracle/groups.py and [sources.txt](sources.txt) for
@@ -51,7 +60,7 @@ byte copies from the lower snapshot. The root assembler deduplicates
 those paths. The controls adapter installs with
 `oracle/adapter/install.py`'s `install(lower)`, where lower is the
 scratch copy of contract/lower/src. It expects generated cl_ffi bindings
-for cl_controls_run and the two public picker functions.
+for cl_controls_run, cl_fields_default and the two public picker functions.
 
 ## Ownership at the call
 
@@ -74,6 +83,9 @@ envelope or selector. A diagnostic begins with byte 255, the blame offset,
 the error identifier, a zero separator and the message. Offset-only replies
 use the operation's own schema. Request replies let the job supply class
 and child projections or composed motion before the final decision.
+The default surface operation returns code 4 when a conditional class
+arm violates the checked-input contract. The adapter restores the Rust
+panic after the absence, menu and authored-surface guards.
 
 The adapter converts syntax, plan IDs and spans, materializes selected
 attribute and node edits, invokes external services and stores ordered
@@ -94,10 +106,18 @@ bodies in a scratch copy, with extra private probes. It records unique
 calls and complete observable decision replies. The public picker example
 links an untouched Rust library. The integrated pass uses a separate copy
 without the observer or extra probes for both stock suites. Afterwards
-it adds the probes, traces the generated bindings and deliberately blocks
-each of 40 operations separately. These probes are counted separately.
+it adds the probes and traces the generated bindings. A separate process
+skips each entry by returning an empty reply, false, or the wrong profile.
+The probes compare private replies to the reference trace before decoding
+and check public results directly. The stock suites never load that trace.
 
-Scaffolding has 1,505 lines directly under oracle, 834 in oracle/adapter
-including capture, and 13 in check.sh. The two TSVs hold data. Generated
-bindings and the vendored dependencies are excluded from the 1,998 lines
-of controls K and from coverage credit.
+The seeded generator streams fresh Rust observations to the native K
+library. It checks valid and invalid picker bytes, every Unicode scalar's
+whitespace classification, menu placement, removal and key grammar, file
+inputs, local drop types, heading levels, transitions and animations.
+The seed and the failing packet identify the first mismatch. Numeric
+results here are public strings or decision codes. NaN payloads are never
+compared. Raw UTF-8 bytes and all other reply bytes must match exactly.
+
+Scaffolding, captured data, generated bindings and vendored dependencies
+are excluded from the controls implementation and coverage totals.

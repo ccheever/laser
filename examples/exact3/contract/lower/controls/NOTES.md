@@ -16,12 +16,12 @@ the only pending pair. The production library and pending lists stay with
 anatomy. None of the nine Rust modules independently walks those lists.
 
 The adapter exposes install(lower) where lower is the scratch src path.
-Set RUST_TREE to the pinned checkout. The generated crate needs the three
-runtime exports cl_controls_run, cl_controls_accept_tokens and
-cl_controls_media_accept. There is no separate runtime or shared layout
+Set RUST_TREE to the pinned checkout. The generated crate needs the four
+runtime exports cl_controls_run, cl_fields_default,
+cl_controls_accept_tokens and cl_controls_media_accept. There is no separate runtime or shared layout
 request. The controls manifest uses the shared vendor paths, including
 motion and color. The lane check compares the unmodified stock suites
-separately from seven extra probes and 40 negative runs.
+separately from eight extra probes and 41 negative runs.
 
 ### Integration conflict at 549c1a092f
 

@@ -7,7 +7,7 @@ import csv
 def fingerprint(key):
     ops=set(families[key])
     chosen='\n'.join(line for line in (here/'vectors.tsv').read_text().splitlines() if int(line.split('\t',1)[0]) in ops)
-    tests=replay((here/'picker.tsv').read_text())+packets(chosen,256)+((here/'limits.lsrk').read_text() if len(ops)==38 else '')
+    tests=replay((here/'picker.tsv').read_text())+packets(chosen,256)+((here/'limits.lsrk').read_text() if len(ops)==38 or key=='fields' else '')
     return dict(module=sha((src/(key+'.lsrk')).read_bytes()),tests=sha(tests.encode()))
 
 def read_rows(path):

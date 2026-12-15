@@ -34,7 +34,7 @@ def main(name):
     ops=set(families[name])
     data=(here/'vectors.tsv').read_text()
     chosen='\n'.join(line for line in data.splitlines() if int(line.split('\t',1)[0]) in ops)
-    suite=replay((here/'picker.tsv').read_text())+packets(chosen,256)+((here/'limits.lsrk').read_text() if len(ops)==38 else '')
+    suite=replay((here/'picker.tsv').read_text())+packets(chosen,256)+((here/'limits.lsrk').read_text() if len(ops)==38 or name=='fields' else '')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
     code=program()+suite+'\npub fn main() -> u32:\n  facets no_gc, fuel\n'
     code+=''.join(f'  if not {n}(): return {i+1}\n' for i,n in enumerate(names))+'  return 0\n'
