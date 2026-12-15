@@ -151,7 +151,10 @@ of the compiler checkout, the binary SHA-256 and the actual rustc version.
 No silent finding named this crate. There are no f32 expressions in the
 local K. The test generators read Rust inline inputs only for replay.
 The production build uses committed K, including the layout and device
-tables. The archive comparison hashes all files in this crate before
+tables. With RUST_TREE unset, a scratch directory containing only
+the K files, vendor, order and join.py produced the same joined source,
+native archive and Wasm module byte for byte as the full archive run
+on 2f0700f0. The archive comparison hashes all files in this crate before
 and after the complete check. Verification was on Linux x86-64.
 macOS arm64 was unavailable.
 
