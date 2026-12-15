@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stock
 import struct
 import sys
 import check as c
@@ -16,9 +17,7 @@ source = join.base + join.tabs + join.join('paint/index', 'windows/bounds', *('e
 
 
 def harvest():
-    build = c.run('cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
-                  '--lib', '--no-run', '--message-format=json', cwd=c.rust)
-    (c.scratch / 'libraries.jsonl').write_text(build)
+    stock.artifacts(c)
     src = c.scratch / 'capture.rs'
     shutil.copy(base / 'capture.rs', src)
     return driver(c, src)
@@ -231,7 +230,7 @@ def main():
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
                           'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',
-                          'cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
+                          stock.description,
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
     c.report['passed'] = True
 

@@ -1,6 +1,7 @@
 """Generate scene snapshots using the original private stacking module."""
 from pathlib import Path
 import shutil
+import stock
 import json
 import struct
 from sides import literal
@@ -29,9 +30,7 @@ def driver(c, src, flags=(), extra=()):
 
 def harvest(c):
     pkg = c.rust / 'engine/core-engine'
-    build = c.run('cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
-                  '--lib', '--no-run', '--message-format=json', cwd=c.rust)
-    (c.scratch / 'libraries.jsonl').write_text(build)
+    stock.artifacts(c)
     src = c.scratch / 'ce_stack.rs'
     src.write_text(Path("oracle/stack.rs").read_text().replace(
         "mod stacking;", '#[path="private/stacking.rs"] mod stacking;').replace(
@@ -171,7 +170,7 @@ def replay(c, source, text, mutate=True):
     entry = c.replay('stack', source, tests, mutants() if mutate else [])
     entry.update(vectors=len(rows), kinds={kind:sum(r[0] == kind for r in rows)
                  for kind in sorted(set(r[0] for r in rows))})
-    entry['commands'].append('cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json then rustc ce_stack.rs')
+    entry['commands'].append(stock.description + ' then rustc ce_stack.rs')
 
 
 def expressions(c):

@@ -807,3 +807,15 @@ sentinel and both sides of the doubling cap without allocating billions
 of words. Changing the doubling comparison from >= to > alone is
 equivalent. On equality both returns have exactly the requested value.
 The updated tests require a new sampled run.
+
+## Pinned debug libraries
+
+[observed] Reusing a prior Cargo artifact list across a group overlay
+failed with E0460 on exact_core_eval. A fresh capture also lost
+libexact_kernel_style and libexact_core between Cargo and rust-lld.
+Cargo serializes compilations. It does not keep a library available
+after returning its path to a separate driver. The lead now reserves
+core-engine/stock under CARGO_TARGET_DIR for the pinned --lib --no-run
+command. The engine, stack and paint drivers use its artifact list.
+The joined adapter has its own cache with a lock held across package
+checks. A two-process probe verified exclusive entry.
