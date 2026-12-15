@@ -124,6 +124,10 @@ fn main() {
         }
     }
     let (selected, skipped, literals, expressions) = canvas_cases(&mut rng);
+    let (reads, ignored) = window_cases(&mut rng);
+    let (refresh, keep) = terminal_cases(&mut rng);
+    println!("{refresh} {keep}");
+    println!("{reads} {ignored}");
     println!("{selected} {skipped} {literals} {expressions}");
     println!("{} {} {} {} {}", counts.iter().sum::<usize>(), counts[0], counts[1], counts[2], invalid);
 }
@@ -196,4 +200,83 @@ fn canvas_cases(rng: &mut Seed) -> (usize, usize, usize, usize) {
         if want.is_some() { literals += 1; } else { expressions += 1; }
     }
     (selected, skipped, literals, expressions)
+}
+
+include!("window.rs");
+
+fn window_cases(rng: &mut Seed) -> (usize, usize) {
+    use exact_plan::page::Page;
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut msg = [0; 10];
+    msg[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut msg).unwrap(), 0);
+    let mut reads = 0;
+    let mut ignored = 0;
+    for fields in [
+        "hasFocus: bool", "visibilityState: string", "persisted: bool", "restores: number",
+        "onLine: bool", "hasFocus: bool, restores: number", "persisted: bool, onLine: bool",
+        "hasFocus: bool, visibilityState: string, restores: number, persisted: bool",
+    ] {
+        let source = format!("type Page = {{ {fields} }}\ncomponent App:\n  resource page = exactPage() as shape Page\n  view:\n    text \"window\"\n");
+        let p = contract::compile(&source).unwrap();
+        let (text, ends) = window_schema(&p, &[0]);
+        for i in 0..125_000 {
+            let from = rng.next() as u32;
+            let to = match i%4 {
+                0 => from,
+                1 => from ^ (1 << (rng.next()%32)),
+                2 => from ^ (rng.next() as u16 as u32),
+                _ => rng.next() as u32,
+            };
+            let old = Page::from_bits(from);
+            let next = Page::from_bits(to);
+            let want = exact_core_data::host_facts::reads_window(&p, &p.resources[0], Some((old, next)));
+            msg.fill(0);
+            msg[0] = old.bits().into();
+            msg[1] = next.bits().into();
+            let status = session.send(0, 73, &text, &ends, &mut msg).unwrap();
+            assert_eq!((status, msg[0], msg[1], msg[2]), (0, 0, want as u64, 0),
+                "window fields {fields} old {from} next {to}");
+            if want { reads += 1; } else { ignored += 1; }
+        }
+    }
+    (reads, ignored)
+}
+
+fn terminal_cases(rng: &mut Seed) -> (usize, usize) {
+    use exact_plan::{RUNNER_OWNED_SOURCES, runner_owned_source};
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut msg = [0; 10];
+    msg[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut msg).unwrap(), 0);
+    let mut refresh = 0;
+    let mut ignored = 0;
+    for i in 0..1_000_000 {
+        let flags = rng.next();
+        let other = rng.text();
+        let name = match flags % 4 {
+            0 => RUNNER_OWNED_SOURCES[i % RUNNER_OWNED_SOURCES.len()],
+            1 => "exactAccount",
+            2 => "exactpage",
+            _ => other.text(),
+        };
+        let data = flags & 8 == 0;
+        let mut sources = Vec::new();
+        if flags & 16 == 0 { sources.push(other.text()); }
+        if flags & 32 == 0 { sources.push(name); }
+        if flags & 64 == 0 { sources.push("exactPage"); }
+        let mut text = name.as_bytes().to_vec();
+        let ends = sources.iter().map(|s| {
+            text.extend(s.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let want = data && !runner_owned_source(name) && (sources.is_empty() || sources.contains(&name));
+        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
+        let status = session.send(0, 74, &text, &ends, &mut msg).unwrap();
+        assert_eq!((status, msg[0]), (0, want as u64), "terminal {i} {name:?} {sources:?} data {data}");
+        if want { refresh += 1; } else { ignored += 1; }
+    }
+    (refresh, ignored)
 }

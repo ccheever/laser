@@ -849,3 +849,23 @@ The original Rust Scan::literal and the bytecode group agreed on
 mutations all changed replay outcomes. Both targets passed 215/215
 on 3,116 operations. The initial Rust overlay failed E0599 when
 asking MountedState for is_some. Borrow its option through as_ref.
+
+## Changes to window pages and terminal sources
+
+The mounted run matched 60 page requests and 24 source decisions
+in 3,206 operations with SHA-256
+01dcf940a367286ceab593e5b365125b090bb519b73586813bcd1a5de1bd8eda.
+It also confirmed 38 preorder steps, 26 surface requests and 194
+site reads after the canvas adapter correction. No static surface
+literal ran in that overlay. The original cases passed routes 5/5,
+state 2/2, regions 34/34, page 1/1 and design 1/1. The cost phases
+passed four and ignored one, with 153,318 bytes at one row and
+81,681,964 at 10,000 rows.
+
+Of one million generated changes to page bits, 316,832 required a
+refresh. Of one million generated terminal filters, 265,002 selected
+the resource. Rust and K agreed throughout. All six window and four
+terminal mutations changed replay outcomes. The first page in the
+private continuation test omits an unrelated source, fills all eight
+output positions and leaves one matching source to fetch on resume.
+Both targets passed 223/223 and the scalar subset passed 221 cases.

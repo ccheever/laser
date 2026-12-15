@@ -1127,3 +1127,45 @@ impl Port {
         })
     }
 }
+
+include!("window.rs");
+
+impl Port {
+    pub(super) fn window_rows(
+        &self, plan: &super::Plan, rows: &[usize], old: u32, next: u32,
+    ) -> Vec<usize> {
+        let (text, ends) = window_schema(plan, rows);
+        let mut cursor = 0;
+        let mut result = Vec::new();
+        loop {
+            let mut msg = [0; 10];
+            msg[..3].copy_from_slice(&[old.into(), next.into(), cursor]);
+            assert_eq!(self.0.borrow_mut().send(0, 73, &text, &ends, &mut msg).unwrap(), 0);
+            let page = &msg[..2+msg[1] as usize];
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K window {old} {next} {cursor} {page:?}");
+            }
+            result.extend(page[2..].iter().map(|&j| rows[j as usize]));
+            if msg[0] == 0 { return result; }
+            assert!(msg[0] > cursor);
+            cursor = msg[0];
+        }
+    }
+}
+
+impl Port {
+    pub(super) fn refresh(&self, name: &str, data: bool, sources: &[&str]) -> bool {
+        let mut text = name.as_bytes().to_vec();
+        let ends = sources.iter().map(|s| {
+            text.extend(s.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let mut msg = [0; 10];
+        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
+        assert_eq!(self.0.borrow_mut().send(0, 74, &text, &ends, &mut msg).unwrap(), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K refresh {name} {}", msg[0]);
+        }
+        msg[0] != 0
+    }
+}

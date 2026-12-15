@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2013,
-        "lean_residual": 965
+        "lean_approved": 2109,
+        "lean_residual": 989
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -34,8 +34,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2013,
-        "lean_residual": 965
+        "lean_approved": 2109,
+        "lean_residual": 989
       }
     ],
     "2": [
@@ -84,6 +84,10 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "terminal_refresh": 265002,
+        "terminal_skip": 734998,
+        "window_refresh": 316832,
+        "window_skip": 683168,
         "selected_drawers": 129391,
         "skipped_drawers": 870609,
         "literals": 750167,
@@ -99,28 +103,28 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 178,
-        "operations": 3116,
-        "private": 37,
-        "passed": 215,
-        "tests": 215
+        "traces": 184,
+        "operations": 3206,
+        "private": 39,
+        "passed": 223,
+        "tests": 223
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 215",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 223",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 3116,
-        "traces": 178,
-        "private": 37,
-        "passed": 215,
-        "tests": 215
+        "operations": 3206,
+        "traces": 184,
+        "private": 39,
+        "passed": 223,
+        "tests": 223
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 215
+        "vectors": 221
       }
     ],
     "3": []

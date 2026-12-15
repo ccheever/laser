@@ -146,6 +146,7 @@ include!("canonical.rs");
 include!("components.rs");
 include!("visits.rs");
 include!("order.rs");
+include!("pages.rs");
 include!("parameters.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
@@ -189,6 +190,8 @@ fn main() {
     canvas_walks();
     canvas_constants();
     canvas_booleans();
+    window_pages();
+    terminal_refreshes();
     parameter_cases();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

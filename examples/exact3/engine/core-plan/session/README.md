@@ -554,3 +554,20 @@ Trace op 72 calls the bytecode group's cp_literal on an argument
 body. Successful answers include the instruction count, tag and
 payload. The adapter calls the same ABI for a stateless surface.
 Stateful expression lowering and arbitrary evaluation still use Rust.
+
+## Refreshes
+
+Op 73 receives previous and proposed page bits and the first row
+to inspect. The host lends its subscription list in book order.
+Each row appends a source name and a core-data field table. The
+offset word packs the end of the source name above the end of the
+table. K uses cd_host_reads_window and returns the resume position
+or zero, a count and that many matching positions. Unrelated changes
+never replace the current page. Rust still owns the book, the
+settlement turn and rollback of its page on refusal.
+
+Op 74 receives a resource source followed by an optional list of
+source names and their exclusive ends. Words 0 and 1 supply the
+length of the source and whether data is linked. Word 0 returns
+membership in the refresh set. An empty list selects all eligible
+sources. The runner exclusion comes from plan_runner_owned_source.

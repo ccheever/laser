@@ -226,6 +226,16 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
+    refresh = [(bytes.fromhex(r[2])[:int(r[4].split(",")[0])].decode(), r[6]) for r in
+               (line.split("\t") for line in expected.splitlines()) if r[1] == "74"]
+    if not refresh or re.findall(r"^K refresh (\S+) (\d+)$", log, re.M) != refresh:
+        raise RuntimeError("terminal refresh rows differ from Rust")
+    item.update(terminal_rows=len(refresh))
+    windows = [(r[4], r[6]) for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "73"]
+    replies = re.findall(r"^K window (\d+) (\d+) (\d+) \[([0-9, ]+)\]$", log, re.M)
+    if not windows or [(f"{a},{b},{c}", d.replace(" ", "")) for a,b,c,d in replies] != windows:
+        raise RuntimeError("window demand set differs from stock")
+    item.update(window_pages=len(windows))
     surfaces = []
     literals = []
     import itertools

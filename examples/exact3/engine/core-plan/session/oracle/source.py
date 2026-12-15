@@ -77,6 +77,35 @@ def region_declarations():
         yield str(Path("vendor") / path), block
 
 
+def data_declarations():
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
+    for module, names in [
+        ("types", "CdField"),
+        ("fields", "cd_eq cd_empty_field cd_field"),
+        ("host_facts", "cd_host_reads_window"),
+    ]:
+        path = vendor / (module + ".lsrk")
+        source = path.read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|record) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield "vendor/engine/core-data/" + path.name, block
+
+
+def runner_declarations():
+    # The bytecode group supplies these same declarations to the joined graph.
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
+    for module, names in [
+        ("types", "PLAN_NONE"),
+        ("semantics/sources", "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_runner_owned_source"),
+    ]:
+        source = (vendor / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield block
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -84,6 +113,8 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    chunks.extend(runner_declarations())
+    chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))

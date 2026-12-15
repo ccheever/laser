@@ -1116,3 +1116,13 @@ entries. The unmodified and adapted tests both returned 101 with
 457 passes and the same census mismatch. Both cost suites passed
 25 and ignored six. Both candidate hashes remained
 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+
+## Host page and terminal demand selection
+
+The standalone session now includes the host subscription reader
+from core-data and runner source declarations from plan. The
+whole build uses bytecode's identical source declarations. Every
+selected declaration matches verbatim. The ten stages passed on
+eleven groups. Session replay passed 223/223 on both targets and the
+adapter observed all 3,206 operations. Two new sets of a million
+generated page and source comparisons matched the reference.

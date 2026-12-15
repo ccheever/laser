@@ -970,3 +970,41 @@ pub fn test_cp_surface_cancel() -> bool:
 	if cp_session_surface(text: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
 	msg[6]=3
 	return cp_session_surface(text: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_window_page() -> bool:
+	facets no_gc, fuel
+	let field=b"exactPage\x01\x00\x00\x00\x01\x08\x00\x00\x00hasFocus\x00\x00\x00\x00"
+	var text: FixedArray[u8,300]=fixed_new()
+	var ends: FixedArray[u64,10]=fixed_new()
+	for i in 0..<10:
+		for j in 0..<field.len: text[i*30+j]=field[j]
+		ends[i]=(as_u64(i*30+9)<<32)|as_u64((i+1)*30)
+	text[0]=0
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[1]=16
+	if cp_session_window(text: text.as_slice(), ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=9 or msg[1]!=8: return false
+	for i in 0..<8:
+		if msg[2+i]!=as_u64(i+1): return false
+	msg[0]=0
+	msg[1]=16
+	msg[2]=9
+	if cp_session_window(text: text.as_slice(), ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0 or msg[1]!=1 or msg[2]!=9: return false
+	msg[0]=0
+	msg[1]=16
+	msg[2]=0
+	ends[0]=0x100000000
+	return cp_session_window(text: text.as_slice(), ends: ends.as_slice(), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_terminal_refresh() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,1]=fixed_new()
+	var msg: FixedArray[u64,2]=fixed_new()
+	msg[0]=12
+	if cp_session_refresh(text: b"exactAccount", ends: empty.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0: return false
+	msg[0]=12
+	msg[1]=1
+	if cp_session_refresh(text: b"exactAccount", ends: empty.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==1

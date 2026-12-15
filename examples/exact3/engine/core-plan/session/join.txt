@@ -18,5 +18,6 @@ settlement.lsrk
 parameters.lsrk
 actions.lsrk
 turns.lsrk
+window.lsrk
 dispatch.lsrk
 owner.lsrk

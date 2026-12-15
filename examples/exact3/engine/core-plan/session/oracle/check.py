@@ -67,7 +67,13 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    selected, skipped, literals, expressions, total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    refresh, keep, reads, ignored, selected, skipped, literals, expressions, total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    if refresh + keep < 1_000_000 or min(refresh, keep) <= 0:
+        raise ValueError("incomplete terminal comparison")
+    evidence["rungs"]["2"][-1].update(terminal_refresh=refresh, terminal_skip=keep)
+    if reads + ignored < 1_000_000 or min(reads, ignored) <= 0:
+        raise ValueError("incomplete window comparison")
+    evidence["rungs"]["2"][-1].update(window_refresh=reads, window_skip=ignored)
     if min(selected, skipped, literals, expressions) <= 0 or min(selected + skipped, literals + expressions) < 1_000_000:
         raise ValueError("incomplete canvas comparison")
     evidence["rungs"]["2"][-1].update(selected_drawers=selected, skipped_drawers=skipped,

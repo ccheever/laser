@@ -416,3 +416,19 @@ EDITS.update({
     "canvas_new_mode": ("if next<count: msg[0]=1+state", "if next<count: msg[0]=1"),
     "canvas_new_end": ("if next<count: msg[0]=1+state", "if next<=count: msg[0]=1+state"),
 })
+
+EDITS.update({
+    "window_new_bit": ("changed: true, old:, next:", "changed: false, old:, next:"),
+    "window_new_flip": ("if cd_host_reads_window(source:", "if not cd_host_reads_window(source:"),
+    "window_new_resume": ("msg[0]=as_u64(row)\n\t\t\t\tbreak", "msg[0]=as_u64(row+1)\n\t\t\t\tbreak"),
+    "window_new_index": ("msg[used]=as_u64(row)", "msg[used]=as_u64(row+1)"),
+    "window_new_count": ("msg[1]=as_u64(used-2)", "msg[1]=as_u64(used-1)"),
+    "window_new_full": ("if used==msg.len:", "if used+1==msg.len:"),
+})
+
+EDITS.update({
+    "terminal_new_owner": ("included and not plan_runner_owned_source(name)", "included and plan_runner_owned_source(name)"),
+    "terminal_new_unlinked": ("if data and included", "if true and included"),
+    "terminal_new_names": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=ends.len==0"),
+    "terminal_new_empty": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=msg[0]!=0xffffffff"),
+})

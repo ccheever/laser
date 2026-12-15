@@ -16,6 +16,7 @@ def install(root):
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
+    shutil.copyfile(Path(__file__).with_name("window.rs"), directory / "window.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
     replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
@@ -205,6 +206,7 @@ def install(root):
     install_walk(hooks)
     install_order(hooks)
     install_canvas(hooks)
+    install_window(directory)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -593,3 +595,14 @@ def install_canvas(hooks):
                 let result = if let Some(v) = evaluated { values.push(v); 1 } else { 2 };
                 request = self.port.surface(&[], &[], [0, 0, 0, count, stateful, result, index as u64]);
             }""" + source[end:])
+
+
+def install_window(directory):
+    replace(directory / "turns.rs", "        if current == page {", "        if demands.is_empty()", """        let demands: alloc::collections::BTreeMap<usize, Demand> = self.port
+            .window_rows(&self.plan, data.host_fact_rows(), current.bits(), page.bits())
+            .into_iter().map(|i| (i, Demand::Refresh)).collect();
+""")
+    replace(directory / "turns.rs", "        if !DATA {\n            return Ok(false);\n        }\n        let refresh:", "        if refresh.is_empty()", """        let refresh: alloc::collections::BTreeMap<usize, Demand> = self.plan.resources.iter()
+            .enumerate().filter(|(_, row)| self.port.refresh(self.plan.str(row.source), DATA, sources))
+            .map(|(i, _)| (i, Demand::Refresh)).collect();
+""")
