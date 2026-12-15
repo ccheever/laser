@@ -108,6 +108,7 @@ pub fn ga_batch(edit state: Slice[u64], edit places: Slice[u64], edit undo: Slic
 		let p=i*GA_CMD
 		let tag=rows[p+2]
 		if tag==4:
+			if n>(undo.len-j)/2: return 2
 			for k in 0..<n:
 				undo[j]=places[k]
 				undo[j+1]=1
@@ -119,6 +120,7 @@ pub fn ga_batch(edit state: Slice[u64], edit places: Slice[u64], edit undo: Slic
 			let old=n
 			n=ga_place(edit places:, n:, id:, placed:)
 			if old!=n:
+				if undo.len-j<2: return 2
 				undo[j]=id
 				undo[j+1]=0
 				if not placed: undo[j+1]=1
@@ -154,7 +156,7 @@ pub fn ga_retry(edit state: Slice[u64], edit places: Slice[u64], undo: Slice[u64
 @export_abi
 pub fn ga_stream_room(state: Slice[u64], count: u32, edit request: Slice[u64]) -> bool:
 	request[0]=state[6]+as_u64(count)
-	request[1]=request[0]*2
+	request[1]=(request[0]+as_u64(count))*2
 	return request[1]<=4294967295
 
 @export_abi
@@ -167,3 +169,27 @@ pub fn ga_command_at(tick: u64, edit stamp: Slice[u64]) -> u32:
 	stamp[0]=tick
 	stamp[1]=0
 	return 2
+
+// Header plus a possible leading command. The host projects the returned
+// prefix and borrows the already ordered input tail without re-encoding it.
+@export_abi
+pub fn ga_batch_finish(edit state: Slice[u64], edit places: Slice[u64], edit undo: Slice[u64], rows: Slice[u64], edit header: Slice[u64], edit prefix: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if prefix.len<GA_CMD or header.len<5 or state.len<9 or rows.len%GA_CMD!=0: return 2
+	let n=ga_batch(edit state:, edit places:, edit undo:, rows:, edit header:)
+	if n==1:
+		for i in 0..<GA_CMD:
+			prefix[i]=0
+		prefix[0]=header[1]
+		prefix[2]=8
+	return n
+
+@export_abi
+pub fn ga_voice_key(instance: bool, id, scope, serial: u64, key: Slice[u8], edit pair: Slice[u64]) -> u32:
+	if pair.len<2: return 8
+	pair[0]=0
+	pair[1]=id
+	if instance:
+		pair[0]=1
+		pair[1]=ga_key_of(scope:, serial:, key:)
+	return 0
