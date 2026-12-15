@@ -35,6 +35,10 @@ would fail the baseline with exit 43 and cannot pass as a refusal.
 Five further processes suppress just one of the repeated calls. Each
 extent and each visit failed separately with its sibling calls left
 active. The receipt lists all 27 entry skips and five individual skips.
+I also seeded a scratch height call that invokes K, discards the
+result and uses the original Rust answer. All whole-entry checks
+passed. Skipping height alone then exited normally, so the driver
+rejected the change at `view.rs:638 gc_views_extent`.
 
 ### F3. NaN anchor words
 

@@ -297,3 +297,17 @@ for the unused Rust Scopes::since. Both library readers now select
 compiler-artifact messages. Reusing the exact message stream and
 libraries from the failed run produced 15 distinct render traces.
 The final check starts from a fresh archive with the fix.
+
+The complete check at dc32b499e passed with BUN, LANE and LANE_ROOT
+unset and a fresh Cargo target. All 108 ordinary checks and 64 named
+faults passed on native, sanitized native, Pilot and wasm32. The
+combined archive approved 1,965 of 3,431 sites with 1,466 remaining
+runtime checks. The baseline recorded all 30 native locations.
+All 27 whole-entry skips and five individual skips failed by behavior.
+The original Rust tests passed 887 Core cases with 19 ignored and
+147 Camera cases with none ignored. All 15 render cases returned
+from K, three through Tree alone. The Views checkout hashes matched
+before and after the check. The K-only joined source, library,
+binding and wasm each matched the clean build byte for byte.
+[evidence.json](evidence.json) comes from that run on Linux x86-64.
+macOS arm64 was unavailable.
