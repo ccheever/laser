@@ -1,2 +1,44 @@
 pub fn test_at_diagnostics_invalid_tag() -> bool:
 	return at_failure_class(6)==0
+
+pub fn test_at_diagnostics_cancel() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=97
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	if job[3]!=27 or job[1]!=1: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	for i in 0..<4:
+		done[i]+=1
+		if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=3: return false
+		done[i]-=1
+	if job[1]!=1 or job[6]!=0: return false
+	done[4]=256
+	done[7]=20000
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	if job[2]!=2 or job[15]!=10240: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	job[5]=1
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=4: return false
+	return job[3]==0 and job[8]==1 and at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)==2
+
+pub fn test_at_diagnostics_normal() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: false)!=0: return false
+	if job[3]!=21 or job[16]!=3: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[5]=15
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: false)!=0: return false
+	return job[4]==15 and job[8]==1 and job[6]==1 and job[3]==0
+
+pub fn test_at_diagnostics_limits() -> bool:
+	if at_limit(soft: 256, hard: 257)!=257 or at_limit(soft: 257, hard: 257)!=0: return false
+	if at_limit(soft: 10240, hard: 10241)!=0 or at_limit(soft: 10239, hard: 10240)!=10240: return false
+	var d: FixedArray[u8,32]=fixed_new()
+	if at_swift_module_cache(dir: b"path", override_path: b"", present: true, edit d: d.as_mut_slice())!=0: return false
+	if at_root(manifest: b"/workspace/apple/tool", edit d: d.as_mut_slice())!=27: return false
+	return d.as_slice().eq_at(0,b"/workspace/apple/tool/../..")

@@ -1,0 +1,178 @@
+const AT_DIAGNOSTICS_USAGE: Slice[u8]=b"exact-apple-tool <prebuild|build> <simulator|device> [--app <name|path>] [development] [reference] [core|core-seed|tier2], prebuild host, test host, test simulator, stage device core <directory>, or launch device core <core-identifier> <core-seed-identifier>"
+const AT_DIAGNOSTICS_BAD: Slice[u8]=b"[\"cli.unexpected-argument\",\""
+const AT_DIAGNOSTICS_MISSING: Slice[u8]=b"[\"cli.missing-argument\",\""
+
+record AtDiagnosticsApp:
+	kind: u32
+	lo: u32
+	hi: u32
+	start: u32
+	end: u32
+
+fn at_diagnostics_error(head,text: Slice[u8], usage: bool, edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: 0, s: head)
+	p=op_write(edit dst: d, p:, s: text)
+	if usage: p=op_write(edit dst: d, p:, s: AT_DIAGNOSTICS_USAGE)
+	return op_write(edit dst: d, p:, s: b"\"]")
+
+fn at_diagnostics_bad(text: Slice[u8], edit d: Slice[u8]) -> u32:
+	return at_diagnostics_error(head: AT_DIAGNOSTICS_BAD, text:, usage: false, edit d:)
+
+// Positions in canonical JSON exclude quotes. Escaped ASCII controls
+// consume a whole escape. A UTF-8 scalar consumes all its bytes.
+fn at_parse_app_target(b: Slice[u8], t: Slice[u32], a: u32) -> AtDiagnosticsApp:
+	facets fuel
+	var x=AtDiagnosticsApp(kind: 0, lo: 0, hi: 0, start: 0, end: 0)
+	var j=t[a]+1
+	while j<t[a+1]-1:
+		let i=j
+		var pair=base_scalar(s: b, at: i)
+		if b[i]==92: pair=op_key_byte(b:, i:)
+		j=as_u32(pair>>32)
+		if base_whitespace(as_u32(pair)): continue
+		if x.lo==0: x.lo=i
+		x.hi=j
+	if x.lo==0: return x
+	x.kind=1
+	if x.hi-x.lo>=9 and b.eq_at(x.hi-9,b".contract"): x.kind=2
+	var start=x.lo
+	for i in start..<x.hi:
+		if x.kind==1:
+			if b[i]==47 or (b[i]==92 and b[i+1]==92) or (b[i]==46 and i+1<x.hi and b[i+1]==46):
+				x.kind=3
+				return x
+		else if b[i]==47:
+			if i!=start and not op_eq(s: b, lo: start, hi: i, key: b"."):
+				x.start=start
+				x.end=i
+				if op_eq(s: b, lo: start, hi: i, key: b".."): x.start=i
+			start=i+1
+	return x
+
+fn at_diagnostics_app_error(b: Slice[u8], x: AtDiagnosticsApp, edit d: Slice[u8]) -> u32:
+	if x.kind==0: return at_diagnostics_bad(text: b"--app requires a non-empty app name or .contract path", edit d:)
+	var p=op_write(edit dst: d, p: 0, s: AT_DIAGNOSTICS_BAD)
+	p=op_write(edit dst: d, p:, s: b"invalid app name \\\"")
+	for i in x.lo..<x.hi:
+		if b[i]==92 or b[i]==34: p=op_write(edit dst: d, p:, s: b"\\\\")
+		else: p=op_copy(edit dst: d, p:, s: b, lo: i, hi: i+1)
+	return op_write(edit dst: d, p:, s: b"\\\"; pass an apps/<name> folder name or a .contract path\"]")
+
+fn at_diagnostics_app(b: Slice[u8], x: AtDiagnosticsApp, start: u32, edit d: Slice[u8]) -> u32:
+	if x.kind==0: return op_write(edit dst: d, p: start, s: b"null,null]")
+	var p=op_write(edit dst: d, p: start, s: b"\"")
+	if x.kind==1:
+		p=op_copy(edit dst: d, p:, s: b, lo: x.lo, hi: x.hi)
+		return op_write(edit dst: d, p:, s: b"\",null]")
+	if x.start==x.end: p=op_write(edit dst: d, p:, s: b"app")
+	else: p=op_copy(edit dst: d, p:, s: b, lo: x.start, hi: x.end)
+	p=op_write(edit dst: d, p:, s: b"\",\"")
+	p=op_copy(edit dst: d, p:, s: b, lo: x.lo, hi: x.hi)
+	return op_write(edit dst: d, p:, s: b"\"]")
+
+fn at_diagnostics_flag(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	if op_is(b:, t:, a:, key: b"\"development\""): return 2
+	if op_is(b:, t:, a:, key: b"\"reference\""): return 4
+	if op_is(b:, t:, a:, key: b"\"core\""): return 8
+	if op_is(b:, t:, a:, key: b"\"core-seed\""): return 16
+	if op_is(b:, t:, a:, key: b"\"tier2\""): return 32
+	if op_is(b:, t:, a:, key: b"\"--ibex-carrier\""): return 64
+	return 0
+
+fn at_diagnostics_build(b: Slice[u8], flags: u32, app: AtDiagnosticsApp, edit d: Slice[u8]) -> u32:
+	let arm=flags&56
+	if arm!=0 and arm!=8 and arm!=16 and arm!=32:
+		return at_diagnostics_bad(text: b"core, core-seed and tier2 are distinct builds; name one", edit d:)
+	if app.kind!=0 and (flags&4)!=0: return at_diagnostics_bad(text: b"--app cannot combine with reference", edit d:)
+	if app.kind!=0 and arm==32:
+		return at_diagnostics_bad(text: b"tier2 builds apps/tier2-text directly; omit --app (other apps auto-promote Tier-2 when needed)", edit d:)
+	if app.kind==2 and arm==16:
+		return at_diagnostics_bad(text: b"core-seed accepts an in-tree --app <name>, not a custom path", edit d:)
+	var p=op_write(edit dst: d, p: 0, s: b"[\"build")
+	if app.kind!=0: p=op_write(edit dst: d, p:, s: b"_app")
+	if arm==8: p=op_write(edit dst: d, p:, s: b"_core")
+	if arm==16: p=op_write(edit dst: d, p:, s: b"_core_seed")
+	if arm==32: p=op_write(edit dst: d, p:, s: b"_tier2")
+	if app.kind==2: p=op_write(edit dst: d, p:, s: b"_from")
+	p=op_write(edit dst: d, p:, s: b"\",")
+	p=at_diagnostics_decimal(x: as_u64(flags&7), start: p, edit d:)
+	p=op_write(edit dst: d, p:, s: b",")
+	return at_diagnostics_app(b:, x: app, start: p, edit d:)
+
+fn at_diagnostics_pack(b: Slice[u8], t: Slice[u32], verb,target: u32, edit d: Slice[u8]) -> u32:
+	if target==0:
+		var p=op_write(edit dst: d, p: 0, s: AT_DIAGNOSTICS_MISSING)
+		p=at_diagnostics_inner(b:, t:, a: verb, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b" requires an output directory: exact-apple-tool ")
+		p=at_diagnostics_inner(b:, t:, a: verb, p:, edit d:)
+		return op_write(edit dst: d, p:, s: b" <out> [--commit <40-hex>]\"]")
+	let option=op_nth(t:, a: 4, i: 2)
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	p=op_emit(edit dst: d, p:, b:, t:, a: verb)
+	p=op_write(edit dst: d, p:, s: b",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: target)
+	if not op_is(b:, t:, a: option, key: b"\"--commit\""): return op_write(edit dst: d, p:, s: b",null]")
+	let commit=op_nth(t:, a: 4, i: 3)
+	if commit==0: return at_diagnostics_error(head: AT_DIAGNOSTICS_MISSING, text: b"--commit requires a 40-hex commit", usage: false, edit d:)
+	p=op_write(edit dst: d, p:, s: b",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: commit)
+	return op_write(edit dst: d, p:, s: b"]")
+
+// A child request carries the operation and the precise arguments to lend.
+// The launch owner validates its device identifiers and the product owner
+// validates reference builds. Neither is called during option scanning.
+fn at_operation(b: Slice[u8], t: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets fuel
+	let verb=op_nth(t:, a: 4, i: 0)
+	let target=op_nth(t:, a: 4, i: 1)
+	let size=at_diagnostics_count(b:, t:, a: 4)
+	var j: u32=8
+	while j<t[6]:
+		if b[t[j]]!=34: return 0
+		if op_is(b:, t:, a: j, key: b"\"stage\""): return op_write(edit dst: d, p: 0, s: b"[\"stage\"]")
+		if op_is(b:, t:, a: j, key: b"\"launch\""): return op_write(edit dst: d, p: 0, s: b"[\"launch\"]")
+		j=t[j+2]
+	let prebuild=op_is(b:, t:, a: verb, key: b"\"prebuild\"")
+	let testing=op_is(b:, t:, a: verb, key: b"\"test\"")
+	if size==2 and op_is(b:, t:, a: target, key: b"\"host\""):
+		if prebuild: return op_write(edit dst: d, p: 0, s: b"[\"prebuild_host\"]")
+		if testing: return op_write(edit dst: d, p: 0, s: b"[\"test_host\"]")
+	if op_is(b:, t:, a: verb, key: b"\"pack-dev-sim\"") or op_is(b:, t:, a: verb, key: b"\"pack-dev-device\""):
+		return at_diagnostics_pack(b:, t:, verb:, target:, edit d:)
+	if target==0: return at_diagnostics_error(head: AT_DIAGNOSTICS_MISSING, text: b"name a target: ", usage: true, edit d:)
+	var flags: u32=0
+	if op_is(b:, t:, a: target, key: b"\"simulator\""): flags=1
+	else if not op_is(b:, t:, a: target, key: b"\"device\""):
+		var p=op_write(edit dst: d, p: 0, s: AT_DIAGNOSTICS_BAD)
+		p=at_diagnostics_inner(b:, t:, a: target, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b" is not a target; use ")
+		p=op_write(edit dst: d, p:, s: AT_DIAGNOSTICS_USAGE)
+		return op_write(edit dst: d, p:, s: b"\"]")
+	let build=op_is(b:, t:, a: verb, key: b"\"build\"")
+	var app=AtDiagnosticsApp(kind: 0, lo: 0, hi: 0, start: 0, end: 0)
+	j=t[target+2]
+	while j<t[6]:
+		let a=j
+		j=t[j+2]
+		if op_is(b:, t:, a:, key: b"\"--app\""):
+			if not build: return at_diagnostics_error(head: AT_DIAGNOSTICS_BAD, text: b"--app is only supported with `build`; use ", usage: true, edit d:)
+			if app.kind!=0: return at_diagnostics_bad(text: b"pass --app at most once", edit d:)
+			if j==t[6]: return at_diagnostics_error(head: AT_DIAGNOSTICS_MISSING, text: b"--app requires an app name or .contract path", usage: false, edit d:)
+			app=at_parse_app_target(b:, t:, a: j)
+			if app.kind==0 or app.kind==3: return at_diagnostics_app_error(b:, x: app, edit d:)
+			j=t[j+2]
+			continue
+		let bit=at_diagnostics_flag(b:, t:, a:)
+		if bit==0:
+			var p=op_write(edit dst: d, p: 0, s: b"[\"cli.unknown-flag\",\"unknown Apple build option ")
+			p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+			return op_write(edit dst: d, p:, s: b"; use --app <name|path>, development, reference, core, core-seed, tier2 or --ibex-carrier\"]")
+		flags=flags|bit
+	if prebuild:
+		var p=op_write(edit dst: d, p: 0, s: b"[\"prebuild\",")
+		if (flags&64)!=0: p=op_write(edit dst: d, p: 0, s: b"[\"prebuild_ibex_carrier\",")
+		p=at_diagnostics_decimal(x: as_u64(flags&1), start: p, edit d:)
+		return op_write(edit dst: d, p:, s: b"]")
+	if build: return at_diagnostics_build(b:, flags:, app:, edit d:)
+	if testing and flags==1 and size==2: return op_write(edit dst: d, p: 0, s: b"[\"qualify\"]")
+	return at_diagnostics_error(head: b"[\"cli.unknown-verb\",\"", text: b"unknown Apple operation; use ", usage: true, edit d:)

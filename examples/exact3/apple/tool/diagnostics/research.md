@@ -41,3 +41,15 @@ sets it to 1032 after the Rust call so timing does not change the
 fixture. The adapter still reconstructs Rust types through serde.
 The first mutation survey killed 36/36 class mutants. I stopped the
 next survey because the file set was changing underneath its copies.
+
+## Command and process
+
+[Observed] The 31 argv literals in main_tests.rs reached K. For phone
+commands the comparison checks the chosen launch owner, then the
+original command supplies its refusal. For reference products it checks
+the build request and the product owner's message. K also handled
+standalone app names and paths, failed starts, command status, lossy
+captures, trimming, empty cache overrides and SHA-256 block boundaries.
+There were 173 differential vectors and four state probes before
+request integration. The first 177 assertions passed. The file-limit
+request checks identity before moving the cursor, including cancellation.

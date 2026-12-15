@@ -5,6 +5,8 @@ use serde_json::json;
 fn main() {
     failure_vectors();
     outcome_vectors();
+    command_vectors();
+    process_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [
         Failure::usage(ids::CLI_UNKNOWN_FLAG, "unknown option"),
@@ -151,5 +153,108 @@ fn outcome_vectors() {
         let mut e=envelope_of("test",argv.clone(),Instant::now(),Ok(o));
         e.receipt.elapsed_ms=1032;
         vector(22,("test",&input[0],&input[1],f,n,a,(argv,&e.receipt.version,e.receipt.elapsed_ms)),&e);
+    }
+}
+
+#[allow(dead_code)]
+mod program {
+    include!("../src/main.rs");
+
+    pub fn app(s:&str) -> serde_json::Value {
+        match parse_app_target(s) {
+            Ok(AppTarget::Named(n)) => serde_json::json!([n,null]),
+            Ok(AppTarget::Path(n,p)) => serde_json::json!([n,p]),
+            Err(Failure::Usage(id,m)) => serde_json::json!([id.name,m]),
+            _ => panic!(),
+        }
+    }
+    pub fn refusal(a:&[String]) -> (&'static str,String) {
+        match operation(a).unwrap_err() {
+            Failure::Usage(id,m) => (id.name,m),
+            e=>panic!("{e:?}"),
+        }
+    }
+}
+
+fn command_vectors() {
+    let cases:Vec<Vec<String>>=serde_json::from_str(include_str!("diagnostic_args.json")).unwrap();
+    for a in cases {
+        let refusal=program::refusal(&a);
+        if let Some(cmd)=exact_apple_tool::launch::Command::of(&a) {
+            vector(30,&a,[cmd.verb()]);
+            vector(0,(&refusal.1,cmd.template(),refusal.0,"usage","error"),
+                Failure::usage(exact_diag::catalog::find(refusal.0).unwrap().id,refusal.1.clone())
+                .outcome_of(cmd.template().into_iter().map(String::from).collect()).findings);
+        } else if a.iter().any(|s|s=="reference") && a.iter().any(|s|s=="core"||s=="core-seed") {
+            let arm=if a.iter().any(|s|s=="core") {"build_core"} else {"build_core_seed"};
+            vector(30,&a,json!([arm,4+u32::from(a[1]=="simulator"),null,null]));
+            vector(14,[&refusal.1],&refusal.1);
+        } else {
+            vector(30,&a,refusal);
+        }
+    }
+    for s in ["plant-life","apps/plant-life/app.contract","", " \t ", "  🧭\t", "a..", "/foo.contract",
+        "a//./file.contract","../a.contract","a/../x.contract","a\\b", "x/y"," .contract ","\u{3000}A ","/x/b.contract"] {
+        vector(31,[s],program::app(s));
+    }
+    for args in [
+        &["build","device","core","tier2"][..],
+        &["build","device","core-seed","tier2"],
+        &["build","device","--app","hello","core","tier2","reference"],
+        &["test","simulator","reference"], &["test","device"],
+        &["prebuild","host","development"],&["build","device","foo\nbar"],
+    ] {
+        let a=exact_apple_tool::strings(args);
+        vector(30,&a,program::refusal(&a));
+    }
+}
+
+fn process_vectors() {
+    use exact_apple_tool::{run,sdk_tool,root,swift_module_cache,artifact,strings};
+    use std::process::Command;
+    for (mode,program,args) in [
+        (40,"exact-no-such-tool",vec![]),
+        (40,"/usr/bin/false",vec![]),
+        (41,"/usr/bin/false",vec![]),
+        (41,"exact-no-such-tool",vec![]),
+        (40,"/bin/sh",vec!["-c","printf '  hello  \\n'"]),
+        (40,"/bin/sh",vec!["-c","printf '  \\n'"]),
+        (40,"/bin/sh",vec!["-c","printf ' 🚀  🧭\u{3000}'"]),
+        (40,"/bin/sh",vec!["-c","printf 'out'; printf 'err' >&2; exit 7"]),
+        (40,"/bin/sh",vec!["-c","printf '\\377x\\342\\202'"]),
+    ] {
+        let args=strings(&args);
+        let (status,stdout,stderr,error,ok)=match Command::new(program).args(&args).current_dir(root()).output() {
+            Ok(o)=>(o.status.to_string(),String::from_utf8_lossy(&o.stdout).into_owned(),String::from_utf8_lossy(&o.stderr).into_owned(),None,o.status.success()),
+            Err(e)=>(String::new(),String::new(),String::new(),Some(e.to_string()),false),
+        };
+        let result=if mode==41 {sdk_tool(program,&args)} else {run(program,&args)};
+        let answer=match result { Ok(s)=>(0,s), Err(Failure::Internal(s))=>(4,s), Err(Failure::Environment(s))=>(3,s), _=>unreachable!() };
+        vector(mode,(program,&args,status,stdout,stderr,error,ok),answer);
+        vector(44,(&args,),&args);
+    }
+    for pid in [i32::MAX-1,1,0,-1,i32::MIN] {
+        vector(43,[pid],("/bin/kill",strings(&["-TERM",&pid.to_string()])));
+    }
+    for raw in [vec![],vec![0xff],vec![0xe2,0x82],vec![0xe0,0x80,0x81],vec![0xf4,0x90,b'x'],vec![0xc3,0xa9,0xf0,0x9f,0x9a,0x80]] {
+        println!("{}",json!(["lossy",raw,String::from_utf8_lossy(&raw)]));
+    }
+    for path in ["","local","local/","out dir"] {
+        let cache=swift_module_cache(std::path::Path::new(path));
+        println!("{}",json!(["cache",path,null,cache]));
+        for args in [vec![],vec!["one","two"]] {
+            let mut v=args.clone();
+            v.extend(["-module-cache-path",cache.to_str().unwrap()]);
+            vector(45,(&args,&cache),v);
+        }
+    }
+    for size in [0,1,55,56,63,64,65,128] {
+        let data=(0..size).map(|i|(i*31) as u8).collect::<Vec<_>>();
+        let path=root().join("target/diagnostic-artifact");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path,&data).unwrap();
+        let a=artifact(&path).unwrap();
+        println!("{}",json!(["artifact",data,a]));
+        std::fs::remove_file(path).unwrap();
     }
 }

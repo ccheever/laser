@@ -8,11 +8,28 @@ pub fn at_diagnostics(mode: u32, s: Slice[u8], edit buf: Slice[u8], edit t: Slic
 	if op_parse(s:, edit buf:, edit t:)==0 or buf[0]!=91: return 0
 	let a=op_nth(t:, a: 4, i: 0)
 	let argv=op_nth(t:, a: 4, i: 1)
+	if mode==30: return at_operation(b: buf, t:, edit d: dst)
+	if mode==31:
+		if a==0 or buf[t[a]]!=34: return 0
+		let app=at_parse_app_target(b: buf, t:, a:)
+		if app.kind==0 or app.kind==3: return at_diagnostics_app_error(b: buf, x: app, edit d: dst)
+		let p=op_write(edit dst:, p: 0, s: b"[")
+		return at_diagnostics_app(b: buf, x: app, start: p, edit d: dst)
 	if mode==20: return at_suite(edit d: dst)
 	if mode==22: return at_envelope_of(b: buf, t:, edit seen:, edit d: dst)
 	if a==0: return 0
 	if mode>=10 and mode<=15: return at_failure_display(tag: mode-10, b: buf, t:, a:, edit d: dst)
+	if mode==33: return at_diagnostics_lines(b: buf, t:, result: a, edit d: dst)
+	if mode==43: return at_terminate(b: buf, t:, pid: a, edit d: dst)
+	if mode==44: return at_strings(b: buf, t:, a:, edit d: dst)
 	if argv==0: return 0
+	if mode==32: return at_main(b: buf, t:, args: a, argv:, edit d: dst)
+	if mode==34: return at_diagnostics_finished(b: buf, t:, kind: a, value: argv, edit d: dst)
+	if mode==50: return at_build_request(b: buf, t:, host: a, target: argv, edit d: dst)
+	if mode==51: return at_test_request(b: buf, t:, host: a, target: argv, edit d: dst)
+	if mode==52: return at_qualify(b: buf, t:, doc: a, status: argv, edit d: dst)
+	if mode==45: return at_run_swift(b: buf, t:, a:, cache: argv, edit d: dst)
+	if mode>=40 and mode<=42: return at_run(b: buf, t:, program: a, args: argv, mode:, edit d: dst)
 	if mode==21: return at_qualification_outcome(b: buf, t:, evidence: a, artifacts: argv, edit d: dst)
 	if mode<=5: return at_failure_outcome_of(tag: mode, b: buf, t:, a:, argv:, edit d: dst)
 	if mode==6: return at_check_failed(b: buf, t:, a:, argv:, start: 0, compile_error: false, edit d: dst)

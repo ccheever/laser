@@ -39,10 +39,15 @@ def workspace():
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
+    from inputs import commands
+    (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
 
 def literal(s):
     return 'b"' + ''.join(f'\\x{c:02x}' for c in s.encode()) + '"'
+
+def binary(data):
+    return 'b"' + ''.join(f'\\x{c:02x}' for c in data) + '"'
 
 def replay(rows):
     tests = []
@@ -62,6 +67,29 @@ def replay(rows):
 \tvar dst: FixedArray[u8,{n}]=fixed_new()
 \tlet count=at_diagnostics(mode: {kind}, s: {literal(arg)}, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: dst.as_mut_slice())
 \treturn count=={n} and dst.as_slice().eq_at(0,{literal(expected)})
+"""
+        elif name == "lossy":
+            _,raw,text = row
+            n = len(text.encode())
+            body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tlet n=at_lossy(raw: {binary(raw)}, edit d: d.as_mut_slice())
+\treturn n=={n} and d.as_slice().eq_at(0,{literal(text)})
+"""
+        elif name == "cache":
+            _,path,override,text = row
+            n = len(text.encode())
+            body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tlet n=at_swift_module_cache(dir: {literal(path)}, override_path: {literal(override or "")}, present: {str(override is not None).lower()}, edit d: d.as_mut_slice())
+\treturn n=={n} and d.as_slice().eq_at(0,{literal(text)})
+"""
+        elif name == "artifact":
+            _,raw,expected = row
+            assert len(raw)==expected["bytes"]
+            path=expected["path"]
+            body += f"""\tvar d: FixedArray[u8,{len(path)}]=fixed_new()
+\tvar hash: FixedArray[u8,71]=fixed_new()
+\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice())
+\treturn n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
 """
         else:
             raise ValueError(name)
@@ -95,20 +123,22 @@ def main():
         print(output,end="")
         print("peak RSS bytes",usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
         return
-    raw = run(command,tree)
+    ref_env = os.environ.copy()
+    ref_env.pop("EXACT_HOURLY_SWIFT_CACHE",None)
+    raw = run(command,tree,ref_env)
     path = Path("oracle/vectors.jsonl")
     if mode == ["harvest"]:
         path.write_text(raw)
     if path.read_text() != raw:
         raise ValueError("Rust oracle changed")
     rows = [json.loads(line) for line in raw.splitlines()]
-    tests = replay(rows)
+    tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
     result = run([laser,"test","tests.lsrk"],env=native)
     print(result[-350:])
     passed, count = map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
-    assert passed == count == len(rows) and "3-arm parity" in result
+    assert passed == count == tests.count("pub fn test_") and "3-arm parity" in result
     (work/"bad.lsrk").write_text(source.replace("if tag==1: return 3","if tag==0: return 3",1)+"\n"+tests)
     bad = subprocess.run([laser,"test","bad.lsrk"],cwd=work,capture_output=True,text=True,env=native)
     assert bad.returncode and "FAIL test_at_" in bad.stdout+bad.stderr
