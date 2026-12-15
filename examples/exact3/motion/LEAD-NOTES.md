@@ -11,3 +11,5 @@ Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 2f0700f0 supp
 ## Requests and decisions
 
 The first merge of origin/port/exact3 brought no motion group directories and no requests under a group's “For the lead” heading. No changes to shared layouts were requested or made. Any future request belongs in the owning group's NOTES.md. Decisions and integration failures will be recorded here under the matching group name.
+
+The follow-up merge of f871cbfb9 contains the published manifest and all motion work through b01b25d7d. The motion tree is identical on both commits. There were no separate group directories, failed group checks or requests for types. All twelve groups remain ready and done. The 14 files vendored from base 005 compare byte for byte with the same paths in snapshot 006.
