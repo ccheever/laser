@@ -1,0 +1,42 @@
+// Test the session's unpublished proposal and private epoch/counter rows.
+@export_abi
+pub fn test_session_boundaries() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	let session=door_put(edit r:,v: door_row(t: 80,a: 1,b: 2))
+	let pkg=door_put(edit r:,v: door_row(t: 81,a: 1,b: 0))
+	var op=door_row(t: 82,a: 1,b: 2)
+	op.c=3
+	op.d=1
+	let def=door_put(edit r:,v: op)
+	let binding=door_put(edit r:,v: door_row(t: 85,a: 1,b: 4))
+	var support=door_row(t: 83,a: 1,b: 4)
+	support.c=3
+	support.e=1
+	let supported=door_put(edit r:,v: support)
+	x[0]=1
+	x[1]=2
+	if door_start(edit r:,x: x.as_slice())!=14: return false
+	let linked=door_put(edit r:,v: door_row(t: 116,a: 1,b: 3))
+	x[7]=1
+	if door_start(edit r:,x: x.as_slice())!=13: return false
+	x[7]=0
+	if door_start(edit r:,x: x.as_slice())!=1: return false
+	x[0]=3
+	x[1]=1
+	x[2]=2
+	if door_callback(edit r:,op: 110,x: x.as_slice())!=1: return false
+	let n=door_cancel(edit r:,req: 3,stale: false)
+	if door_count(r:,t: 92)!=0: return false
+	x[0]=11
+	x[1]=0
+	if door_durable(edit r:,x: x.as_slice())!=0: return false
+	x[1]=20
+	let saved=door_durable(edit r:,x: x.as_slice())
+	x[1]=0
+	let at=door_durable(edit r:,x: x.as_slice())
+	if at==0: return false
+	let got=r.at(as_u32(at))
+	return got.b==20 and got.a==11

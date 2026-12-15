@@ -20,7 +20,7 @@ fn door_admit(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	let p=door_first(r:,t: 85,a: pkg)
 	if p==0: return 14
 	let binding=r.at(p)
-	let support=door_support(r:,pkg:,provider: binding.b,slice: op.c,target: s.c,options: 0)
+	let support=door_support(r:,pkg:,provider: binding.b,slice: op.c,target: s.c)
 	if not door_supported(r:,index: support) and not (binding.c==0 and x[11]!=0):
 		r[0]=door_row(t: 0,a: as_u64(support),b: binding.b)
 		let slice=op.c

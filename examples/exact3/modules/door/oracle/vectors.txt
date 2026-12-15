@@ -1,9 +1,11 @@
+observe Some("[module.schema.id] package_id: invalid package_id \"no namespace\" (fix: use '@exact/<slug>' for first-party packages or 'local/<slug>' for app-local modules); [module.schema.operation] operations.outerRetained: operation name must be a unique identifier (fix: rename duplicate or invalid operation names)")
 observe Err(InvalidArgument { field: "operation", reason: "unknown operation \"bad\" in @exact/demo" })
 observe Ok((CallContext { session_id: 1, generation: 1, owner: 0, request_id: 2, origin: App, user_activation: false, foreground: false, parent_lease: None, presentation_id: None }, Acquired(LeaseId(1))))
 observe Err(ProviderFallbackRefused { package_id: "@exact/demo", reason: "package binding is atomic per session and cannot change mid-session" })
 observe AvailabilityState { declared_support: DeclaredRefusal { reason: "@exact/demo (default/missing) is undeclared for target ios" }, linked: false, granted: false, runtime_ready: true, permission: Granted }
 observe AvailabilityState { declared_support: DeclaredRefusal { reason: "package not bound in session" }, linked: false, granted: false, runtime_ready: false, permission: Denied }
 observe [CallRefused { request_id: 1, package_id: "@exact/demo", operation: "bad", error: "InvalidArgument { field: \"operation\", reason: \"unknown operation \\\"bad\\\" in @exact/demo\" }" }, CallAdmitted { request_id: 2, package_id: "@exact/demo", operation: "innerAllowed", binding: Real, inherited_lease: false }]
+observe SessionGrants { capabilities: {"demo.use"}, path_prefixes: {"file": [PathPrefix(["doc:", "safe"]), PathPrefix(["doc:", "safe"])]}, url_origins: {"net": [Origin { scheme: "http", host: "a.example", port: 80 }, Origin { scheme: "http", host: "a.example", port: 80 }]} }
 observe Ok(())
 observe Err(InvalidArgument { field: "x", reason: "expected URL string for granted scope check" })
 observe Err(PathScopeDenied { capability: "file", path: "http://a.example" })

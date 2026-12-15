@@ -1,3 +1,4 @@
 file	line	was	became	why
 bytes.lsrk	28	12	13	The extra zeroed scratch word is never read. door_start consumes only words 0 through 11 and never tests the length.
 streams.lsrk	17	<=	<	At equality the sum is exactly u64::MAX which is already the initialized deadline.
+session.lsrk	97	p!=0 and pending.d!=0	true	Absent or queued requests have lease 0. Cancellation already cleared the wake list. Releasing lease 0 clears the same list and cannot find any active lease because ids start at 1.

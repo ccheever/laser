@@ -1,5 +1,5 @@
 """Rebuild in an isolated copy. No generated code goes in the reference tree."""
-import struct, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import ctypes, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -25,7 +25,9 @@ def pin(name):
     return value
 version=subprocess.check_output(['rustc','--version'],text=True).strip()
 assert version.split()[1]==re.search(r'channel\s*=\s*"([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1],version
-report = dict(rust_pin=pin('exact3-pin'), compiler_pin=pin('compiler-pin'), rustc=version,
+compiler_pin=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or pin('compiler-pin')
+assert compiler_pin==pin('compiler-pin')
+report = dict(rust_pin=pin('exact3-pin'), compiler_pin=compiler_pin, rustc=version,
               provenance=['cat $KPORT/exact3-pin','cat $KPORT/compiler-pin','rustc --version'],
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform())
@@ -91,6 +93,19 @@ stage['schema'] = dict(approved=proof['lean_approved_sites'],residual=proof['lea
 stage['audit'] = dict(owner=audit(core),schema=audit(dependency.read_text()))
 stage['store']['sha256']=hashlib.sha256(core.encode()).hexdigest()
 stage['schema']['sha256']=hashlib.sha256(dependency.read_bytes()).hexdigest()
+run('rustc','--edition=2021','-O',root/'oracle/unicode.rs','-o',work/'unicode')
+table=run(work/'unicode')
+assert table==(schema_root/'unicode.lsrk').read_text(), 'Debug ranges disagree with pinned Rust'
+stage['unicode_table_sha256']=hashlib.sha256(table.encode()).hexdigest()
+import native_checks
+for unit in ('store','dependency'):
+    run('clang','-shared','-fPIC','-O0','-ffp-contract=off',unit+'.c','-o',unit+'.so')
+    module=ctypes.CDLL(str(work/(unit+'.so')))
+    if unit=='store':
+        native_checks.owner(module,(work/'store.c').read_text())
+    else:
+        native_checks.bridge(module,'doorms')
+    stage[unit if unit=='store' else 'schema']['abi_checks']=True
 stage = report['rung2'] = dict(commands=[])
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/lease.rs',examples/'lease.rs')
@@ -104,36 +119,9 @@ assert re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',base
 stage.update(reference_door=15,reference_doubles=4)
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
-tests = {}
-cases = {}
-for line in raw.splitlines():
-    if line.startswith('observe '):
-        continue
-    if line.startswith('message '):
-        _,code,reason=line.split(' ',2)
-        n,m=(17,16) if code=='3' else (1,0)
-        literal=''.join(f'\\x{x:02x}' for x in reason.encode())
-        tests['message'+code] = f'@export_abi\npub fn test_message{code}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,256]=fixed_new()\n\tlet n=door_reason(code: {code},n: {n},m: {m},a: b"@exact/demo",b: b"outerRetained",c: b"limit",edit dst: dst.as_mut_slice())\n\tif n!={len(reason.encode())}: return false\n\treturn dst.as_slice().eq_at(0,b"{literal}")\n'
-    elif line.startswith(('path ', 'url ')):
-        name,ok,raw_input = line.split(' ',2)
-        key = name+str(sum(n.startswith(name) for n in tests))
-        literal = ''.join(f'\\x{x:02x}' for x in raw_input.encode())
-        if name=='path':
-            call = f'door_path(prefix: b"app:/allowed",raw: b"{literal}",edit dst: dst.as_mut_slice())'
-        else:
-            call = f'door_origin(raw: b"{literal}",scheme: b"https",host: b"api.example",port: 443)'
-        tests[key] = f'@export_abi\npub fn test_{key}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\treturn {call}=={ok}\n'
-    elif line.startswith('origin '):
-        name,x,result = line.split()
-        tests[name+x] = f'@export_abi\npub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n'
-    elif line.startswith('case '):
-        case = line.split()[1]
-        cases[case] = bytearray()
-    else:
-        op,expected,values = line.split(' ',2)
-        args = json.loads(values)
-        cases[case] += struct.pack('<BB'+'Q'*(len(args)+1),int(op),len(args),*args,int(expected))
-portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
+from testdata import vectors
+tests,cases = vectors(raw)
+portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/base/text','vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
 wasm = work/'portable.lsrk'
 wasm.write_text(portable+'\n'+'\n'.join(tests.values()))
 stage['audit']=audit(wasm.read_text())
@@ -159,6 +147,10 @@ print('replayed',v['passed'],'cases',flush=True)
 for line in Path('oracle/mutations').read_text().splitlines():
     name,old,new = line.split('\t')
     src = portable if name.startswith(('origin','message','url','path')) else body
+    # The unrelated Unicode case table and its functions are unused by
+    # these mutations. The complete unit runs in the three arms above.
+    text=Path('vendor/base/text.lsrk').read_text()
+    src=src.replace(text,text.split('const BASE_PAIRS:')[0])
     assert src.count(old)==1 and name in tests and old!=new,(name,old)
     mutant = work/('mutant'+str(len(stage['refused']))+'.lsrk')
     mutant.write_text(src.replace(old,new,1)+'\n'+tests[name])

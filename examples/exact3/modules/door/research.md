@@ -211,3 +211,38 @@ delivery code and projects derived equality from K rows. A private test
 covers boundaries in the indexed loan and release protocols. The two
 rung 3 packages passed with 1,925 matching output lines. The default
 40 stream mutations left only the equal-to-MAX saturation edit.
+
+## Schema integration and grant construction
+
+The integration at e1c90be60 supplied the missing K dependencies. I
+vendored the files through support.lsrk in schema build order, the
+matching typed loan adapter and updated grants and engine declarations.
+The support library now checks ModuleSchema, generates digests, evaluates
+declared support and computes effective resources. Every ordered row and
+the lookup index live in K. This retired the local support predicate
+stand-in, resource sorter and Rust validation. The adapter only projects
+typed loans. An invalid schema with multiple errors checks concatenation.
+The K bridge also spells each refusal in the recorded trace. A duplicate
+capability and repeated path and origin grants check set and list behavior.
+The public scalar fields are imported at calls that consume them.
+
+Two development builds failed on the new compiler.
+
+```
+native K build: LSR0102 unknown K function `base_compare`
+LSR0102 unknown K function `base_validate`
+native K build: K line 2572: use a simple index and bind the new field value before assignment
+```
+
+The updated grants K uses base text. Both manifests now include that
+unchanged file. A private test distinguishes equal and unequal UTF-8
+names and invalid byte sequences. The public field sync now loads and
+writes back a whole session row. The second error also stopped three
+unchanged-copy mutation preflights. They were restarted with the corrected
+source. No failed preflight contributes to the counts.
+
+On Rust 1.100.1 the complete projected example matched 1,926 lines,
+including 111 whole-value observations. The runtime adapter cannot
+present CallOrigin::allows_interactive_auth as a Rust const fn. The
+private native owner tests also cover the three copy channels and both
+short and exact spelling and blob loans.

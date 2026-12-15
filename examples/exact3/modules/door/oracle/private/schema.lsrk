@@ -1,0 +1,39 @@
+@export_abi
+pub fn test_binding_transaction() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	let session=door_put(edit r:,v: door_row(t: 80,a: 1,b: 2))
+	x[0]=42
+	let cap=door_step(edit r:,op: 128,x: x.as_slice())
+	if cap==0 or door_step(edit r:,op: 128,x: x.as_slice())!=0: return false
+	x[1]=2
+	let first=door_step(edit r:,op: 128,x: x.as_slice())
+	let second=door_step(edit r:,op: 128,x: x.as_slice())
+	if first==0 or second<=first or door_count(r:,t: 128)!=3: return false
+	x[1]=0
+	let slice=door_put(edit r:,v: door_row(t: 89,a: 1,b: 3))
+	x[0]=1
+	x[1]=2
+	x[2]=2
+	let candidate=door_put(edit r:,v: door_row(t: 84,a: 1,b: 3))
+	if door_bind(edit r:,x: x.as_slice())!=3: return false
+	if door_count(r:,t: 116)!=0 or door_count(r:,t: 85)!=0: return false
+	var support=door_row(t: 83,a: 1,b: 2)
+	support.c=3
+	let p=door_put(edit r:,v: support)
+	let second=door_put(edit r:,v: door_row(t: 84,a: 1,b: 3))
+	if door_bind(edit r:,x: x.as_slice())!=2: return false
+	r[p].e=1
+	let third=door_put(edit r:,v: door_row(t: 84,a: 1,b: 3))
+	if door_bind(edit r:,x: x.as_slice())!=0: return false
+	if door_bind(edit r:,x: x.as_slice())!=1: return false
+	x[1]=3
+	if door_availability(edit r:,x: x.as_slice())!=1: return false
+	let result=r.at(0)
+	if result.a!=as_u64(p) or result.b!=1 or result.c!=1 or result.f!=0: return false
+	let op=door_put(edit r:,v: door_row(t: 82,a: 1,b: 4))
+	let edge=door_put(edit r:,v: door_row(t: 95,a: as_u64(op),b: 5))
+	if door_reserve(edit r:,operation: op,req: 1,parent: 0,has_parent: 0)!=1: return false
+	return door_count(r:,t: 57)==1

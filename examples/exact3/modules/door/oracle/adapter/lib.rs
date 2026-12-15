@@ -7,6 +7,7 @@ use exact_module_schema::*;
 use rows::Loan;
 use store::reason;
 mod reply;
+mod schema;
 mod store;
 mod values;
 use store::Store;
@@ -35,13 +36,37 @@ impl AvailabilityState {
 }
 impl SessionGrants {
     pub fn allow_capability(&mut self, name: impl Into<String>) {
-        self.capabilities.insert(name.into());
+        let k = Store::default();
+        for cap in &self.capabilities {
+            k.call(128, &[k.name(cap)]);
+        }
+        k.call(128, &[k.name(&name.into())]);
+        self.capabilities = k.rows(128).map(|p| k.text(k.get(p, 0))).collect();
+    }
+    fn append<T>(map: &mut BTreeMap<String, Vec<T>>, name: String, kind: u64, value: T) {
+        let k = Store::default();
+        let symbol = k.name(&name);
+        let mut loans = map
+            .remove(&name)
+            .unwrap_or_default()
+            .into_iter()
+            .chain(std::iter::once(value))
+            .map(Some)
+            .collect::<Vec<_>>();
+        for i in 0..loans.len() {
+            k.call(128, &[symbol, kind, i as u64]);
+        }
+        let items = k
+            .rows(128)
+            .map(|p| loans[k.get(p, 2) as usize].take().unwrap())
+            .collect();
+        map.insert(k.text(symbol), items);
     }
     pub fn allow_path_prefix(&mut self, name: impl Into<String>, p: PathPrefix) {
-        self.path_prefixes.entry(name.into()).or_default().push(p);
+        Self::append(&mut self.path_prefixes, name.into(), 1, p);
     }
     pub fn allow_url_origin(&mut self, name: impl Into<String>, o: Origin) {
-        self.url_origins.entry(name.into()).or_default().push(o);
+        Self::append(&mut self.url_origins, name.into(), 2, o);
     }
     fn load(&self, k: &Store) {
         for (cap, prefixes) in &self.path_prefixes {
@@ -157,21 +182,13 @@ impl ModuleDoor {
         grants: SessionGrants,
         active_prewarm: bool,
     ) -> Result<Self, String> {
-        let errors = schemas
-            .iter()
-            .filter_map(|s| s.validate().err())
-            .flatten()
-            .map(|e| e.to_string())
-            .collect::<Vec<_>>();
-        if !errors.is_empty() {
-            return Err(errors.join("; "));
-        }
         let leases = LeaseManager::default();
         let k = &leases.0;
         k.call(
             80,
             &[session_id, generation, target as u64, active_prewarm as u64],
         );
+        k.support_table(&schemas)?;
         grants.load(k);
         for s in &schemas {
             k.schema(s);
@@ -193,6 +210,18 @@ impl ModuleDoor {
             seed_allow_double_widen_support: false,
         })
     }
+    // Mirror public fields, including direct writes by the caller.
+    fn import_fields(&self) {
+        self.leases.0.call(
+            129,
+            &[
+                self.session_id,
+                self.generation,
+                self.target as u64,
+                self.active_prewarm as u64,
+            ],
+        );
+    }
     fn seed(&self) -> u64 {
         #[cfg(test)]
         {
@@ -212,6 +241,7 @@ impl ModuleDoor {
         runtime_ready: bool,
         permission: PermissionState,
     ) -> Result<(), DoorError> {
+        self.import_fields();
         let k = &self.leases.0;
         let pkg = k.name(package_id);
         for name in &linked_slices {
@@ -262,56 +292,16 @@ impl ModuleDoor {
         let pkg = k.name(package_id);
         (k.first(85, pkg) != 0).then(|| &self.bindings[&pkg])
     }
-    fn support(
-        &self,
-        mut p: u64,
-        pkg: &str,
-        provider: &str,
-        slice: &str,
-        options: &BTreeMap<String, String>,
-    ) -> DeclaredSupportStatus {
-        use DeclaredSupportStatus::*;
-        let k = &self.leases.0;
-        let target = self.target.as_str();
-        let path = reason(48, 0, 0, pkg, provider, slice);
-        if p == 0 {
-            return DeclaredRefusal {
-                reason: reason(49, 0, 0, &path, target, ""),
-            };
-        }
-        if k.get(p, 8) == 90 {
-            if k.get(p, 2) == 0 {
-                let field = k.text(k.get(p, 1));
-                let value = &options[&field];
-                let allowed = store::joined(
-                    k.rows(115)
-                        .filter(|&i| k.get(i, 0) == p)
-                        .map(|i| k.text(k.get(i, 1))),
-                );
-                let detail = reason(52, 0, 0, &field, &store::debug_string(value), &allowed);
-                return DeclaredRefusal {
-                    reason: reason(51, 0, 0, &path, target, &detail),
-                };
-            }
-            p = k.get(p, 0);
-        } else if k.get(p, 4) != 0 {
-            return Supported {
-                binding: k.text(k.get(p, 5)),
-            };
-        }
-        DeclaredRefusal {
-            reason: reason(50, 0, 0, &path, target, &k.text(k.get(p, 6))),
-        }
-    }
     pub fn availability(
         &self,
         pkg: &str,
         slice: &str,
         options: &BTreeMap<String, String>,
     ) -> AvailabilityState {
+        self.import_fields();
         let k = &self.leases.0;
-        let opts = k.value(0, 0, &serde_json::json!(options));
-        let bound = k.call(86, &[k.name(pkg), k.name(slice), opts, self.seed()]);
+
+        let bound = k.call(86, &[k.name(pkg), k.name(slice), 0, self.seed()]);
         let declared_support = if bound == 0 {
             DeclaredSupportStatus::DeclaredRefusal {
                 reason: reason(53, 0, 0, "", "", ""),
@@ -406,6 +396,7 @@ impl ModuleDoor {
         parent: Option<LeaseId>,
         presentation: Option<u64>,
     ) -> Result<(CallContext, Admission), DoorError> {
+        self.import_fields();
         let k = &self.leases.0;
         let input = k.arguments(args, bytes.unwrap_or(&[]));
         let code = k.transaction(
@@ -507,10 +498,11 @@ impl ModuleDoor {
             );
             (context, adm)
         });
-        self.sync_events(result.as_ref().err().map(|err| format!("{err:?}")), None);
+        self.sync_events(result.as_ref().err().map(schema::trace_error), None);
         result
     }
     pub fn run_opted_in_activations(&mut self, roots: &[(String, String)]) {
+        self.import_fields();
         let k = &self.leases.0;
         for (pkg, name) in roots {
             k.call(97, &[k.name(pkg), k.name(name)]);
@@ -518,6 +510,7 @@ impl ModuleDoor {
         self.sync_events(None, None);
     }
     pub fn end_prewarm(&mut self) -> Vec<(String, String)> {
+        self.import_fields();
         let k = &self.leases.0;
         k.call(100, &[]);
         self.active_prewarm = k.get(1, 3) != 0;
@@ -605,6 +598,7 @@ impl ModuleDoor {
         (id != 0).then(|| &self.completions[&id])
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
+        self.import_fields();
         let k = &self.leases.0;
         if k.call(109, &[request_id]) == 0 {
             return None;
@@ -623,6 +617,7 @@ impl ModuleDoor {
         authority: CallbackAuthority,
         name: &str,
     ) -> Result<(), DoorError> {
+        self.import_fields();
         let k = &self.leases.0;
         let valid = k.call(
             110,
@@ -685,9 +680,11 @@ impl ModuleDoor {
         items
     }
     pub fn advance_generation(&mut self) {
+        self.import_fields();
         self.generation = self.leases.0.call(107, &[]);
     }
     pub fn destroy(&mut self, reg: &mut HostCoordinatorRegistry) -> Vec<HandleId> {
+        self.import_fields();
         self.leases.0.transaction(reg, 108, &[self.session_id]);
         self.calls.clear();
         let ids = self.handles.destroy_session(self.session_id);

@@ -1,6 +1,6 @@
 use crate::*;
 
-struct Wire<'a>(&'a [u8]);
+pub(crate) struct Wire<'a>(pub(crate) &'a [u8]);
 impl Loan for Wire<'_> {
     fn lend(&self, dst: &mut Vec<u8>) {
         dst.extend_from_slice(self.0)
@@ -53,6 +53,7 @@ impl ModuleDoor {
         self.update_calls(req)
     }
     pub fn retire_stale_call(&mut self, reg: &mut HostCoordinatorRegistry, req: u64) -> bool {
+        self.import_fields();
         if self.leases.0.transaction(reg, 106, &[req]) == 0 {
             return false;
         }
@@ -94,6 +95,7 @@ impl ModuleDoor {
         value: Option<&Json>,
     ) -> (Result<(), DoorError>, Vec<(u64, LeaseId)>) {
         let k = &self.leases.0;
+        self.import_fields();
         let key = k.name("result");
         let v = value.map_or(0, |v| k.value(0, key, v));
         let mut cursor = 0;

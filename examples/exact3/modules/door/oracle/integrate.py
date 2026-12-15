@@ -19,7 +19,7 @@ def install(work, rust, crate, root):
         'streams': [(9, 25), (184, 198)],
         'bytes': [(15, 16), (71, 74)],
     }
-    for module in pieces.keys() | {'store','reply','values'}:
+    for module in pieces.keys() | {'store','reply','values','schema'}:
         filename=module+'.rs'
         code=''
         if module in pieces:
