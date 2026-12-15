@@ -13,11 +13,14 @@ use crate::types::*;
 use crate::constants::magnitude;
 
 // Only a literal, optionally negated or complemented, can be lowered
-// after its peer. A named constant already has an integer type.
+// after its peer. A named constant already has a declared width.
+// @ref LLP 0041#exact3-correctness-reports — in a comparison there is
+// no outer expected width. A left literal takes it from its typed peer.
 fn literal_operand(expr: &Expr) -> bool {
     match expr {
-        Expr::Int(..) => true,
+        Expr::Int(..) | Expr::Float(..) => true,
         Expr::Paren(inner, _) => literal_operand(inner),
+        Expr::Unary { op: UnaryOp::Neg, expr, .. } if matches!(**expr, Expr::Float(..)) => true,
         Expr::Unary {
             op: UnaryOp::Neg | UnaryOp::BitNot,
             expr,

@@ -391,10 +391,12 @@ impl SunfishCache {
         }
         hash_aggregates(module, false, &mut s);
         for f in &module.functions {
+            // @ref LLP 0041#exact3-correctness-reports — export status
+            // changes native linkage and entry checks even for identical bodies.
             let _ = writeln!(
                 s,
-                "f:{}:{:?}:{:?}:{:?}",
-                f.name, f.ret_ty, f.facets, f.certify
+                "f:{}:pub={}:abi={}:{:?}:{:?}:{:?}",
+                f.name, f.is_pub, f.export_abi, f.ret_ty, f.facets, f.certify
             );
             for req in &f.requires {
                 s.push_str("  req:");

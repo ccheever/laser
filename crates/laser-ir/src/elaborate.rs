@@ -323,12 +323,40 @@ impl<'a> Elaborator<'a> {
     }
 
     fn elaborate_file(&mut self, file: &FileAst) -> IrModule {
-        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        // @ref LLP 0041#exact3-correctness-reports — all passes must see the
+        // same first declaration. Replacing only the name lookup can pair
+        // an earlier function body with a later, incompatible signature.
+        let mut first = BTreeMap::new();
+        let mut items = Vec::with_capacity(file.items.len());
         for item in &file.items {
+            let (kind, name, span) = match item {
+                Item::Const(c) => ("constant", &c.name, c.span),
+                Item::Fn(f) => ("function", &f.name, f.header_span),
+                Item::Record(r) => ("type", &r.name, r.span),
+                Item::Sum(s) => ("type", &s.name, s.span),
+                _ => {
+                    items.push(item);
+                    continue;
+                }
+            };
+            match first.entry((kind, name)) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(span);
+                    items.push(item);
+                }
+                std::collections::btree_map::Entry::Occupied(slot) => {
+                    self.err("LSR0102", span, format!("duplicate {kind} `{name}`"), None);
+                    self.err("LSR0102", *slot.get(), format!("first declaration of {kind} `{name}`"), None);
+                }
+            }
+        }
+
+        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        for &item in &items {
             match item {
                 Item::Record(r) => {
-                    if self.sum_by_name.contains_key(&r.name) {
-                        self.err("LSR0102", r.span, format!("type {} already names a sum", r.name), None);
+                    if self.record_by_name.contains_key(&r.name) || self.sum_by_name.contains_key(&r.name) {
+                        self.err("LSR0102", r.span, format!("duplicate type {}", r.name), None);
                     }
                     let id = RecordId(self.records.len() as u32);
                     self.record_by_name.insert(r.name.clone(), id);
@@ -374,7 +402,7 @@ impl<'a> Elaborator<'a> {
         }
 
         // Pass 2: resolve record fields, sum variants, type aliases, externs, and function headers.
-        for item in &file.items {
+        for &item in &items {
             match item {
                 Item::Record(r) => {
                     let id = self.record_by_name[&r.name];
@@ -510,7 +538,7 @@ impl<'a> Elaborator<'a> {
 
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
-        for item in &file.items {
+        for &item in &items {
             if let Item::Fn(f) = item {
                 functions.push(self.elaborate_fn(f));
             }

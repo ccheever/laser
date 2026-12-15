@@ -269,6 +269,9 @@ impl<'a> CEmitter<'a> {
                 Ty::Scalar(ScalarTy::U8) => format!("(uint8_t){n}u"),
                 _ => format!("{n}"),
             },
+            // @ref LLP 0041#exact3-correctness-reports — an unsuffixed literal
+            // promotes the entire enclosing expression to double in C.
+            PureExpr::Float(v, Ty::Scalar(ScalarTy::F32), _) => format!("{v:.17e}f"),
             PureExpr::Float(v, _, _) => format!("{v:.17e}"),
             PureExpr::Bool(b, _) => if *b { "true" } else { "false" }.to_string(),
             PureExpr::Byte(b, _) => format!("(uint8_t){b}u"),

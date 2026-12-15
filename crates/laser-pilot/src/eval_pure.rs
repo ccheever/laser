@@ -117,6 +117,9 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             _ => Err(PilotTrap::Unsupported(format!("float op {op:?}"))),
         },
         (Val::Bool(a), Val::Bool(b)) => match op {
+            BinOp::BitAnd => Ok(Val::Bool(a & b)),
+            BinOp::BitOr => Ok(Val::Bool(a | b)),
+            BinOp::BitXor => Ok(Val::Bool(a ^ b)),
             BinOp::Eq => Ok(Val::Bool(a == b)),
             BinOp::Ne => Ok(Val::Bool(a != b)),
             _ => Err(PilotTrap::Unsupported(format!("bool op {op:?}"))),

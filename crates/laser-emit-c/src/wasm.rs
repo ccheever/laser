@@ -86,6 +86,32 @@ pub fn compile_c_to_wasm32(
     )
 }
 
+// @ref LLP 0041#exact3-correctness-reports — check the optimized frame
+// against the same byte count as the linker. This is a per-frame check,
+// not a proof of the maximum simultaneous depth of the call chain.
+fn stack_bytes(args: &[String]) -> Result<u32, String> {
+    let mut size = None;
+    let mut after_z = false;
+    for arg in args.iter().flat_map(|arg| arg.split(',')) {
+        if matches!(arg, "--no-stack-first" | "-no-stack-first") {
+            return Err("wasm32 requires --stack-first to protect static data".into());
+        }
+        let option = if after_z { Some(arg) } else { arg.strip_prefix("-z") };
+        if let Some(raw) = option.and_then(|opt| opt.strip_prefix("stack-size=")) {
+            let n = if let Some(hex) = raw.strip_prefix("0x") {
+                u32::from_str_radix(hex, 16)
+            } else {
+                raw.parse::<u32>()
+            }.map_err(|_| format!("invalid wasm32 stack size `{raw}`"))?;
+            if n == 0 || n % 16 != 0 || size.replace(n).is_some() {
+                return Err("specify one positive wasm32 stack size aligned to 16 bytes".into());
+            }
+        }
+        after_z = arg == "-z";
+    }
+    Ok(size.unwrap_or(65536))
+}
+
 /// Compile freestanding ISO C11 source (optionally concatenated with a consumer C ABI shim)
 /// into a standalone zero-import `.wasm` module (`LLP 0020.000 §1.5`).
 ///
@@ -110,6 +136,7 @@ pub fn compile_c_to_wasm32_with_opts(
             let _ = std::fs::create_dir_all(parent);
         }
     }
+    let stack = stack_bytes(&opts.ld_args)?;
     let cc = find_wasm_clang();
     let mut cmd = Command::new(&cc);
     cmd.args([
@@ -149,6 +176,10 @@ pub fn compile_c_to_wasm32_with_opts(
     for arg in &opts.ld_args {
         cmd.arg(format!("-Wl,{arg}"));
     }
+    cmd.arg("-Werror=frame-larger-than")
+        .arg(format!("-Wframe-larger-than={stack}"))
+        .arg("-Wl,--stack-first")
+        .arg(format!("-Wl,-z,stack-size={stack}"));
     if opts.strip {
         cmd.arg("-Wl,--strip-all");
     }
@@ -168,11 +199,13 @@ pub fn compile_c_to_wasm32_with_opts(
         .wait_with_output()
         .map_err(|e| format!("failed waiting for `{cc}`: {e}"))?;
     if !output.status.success() {
-        return Err(format!(
-            "wasm32 clang failed ({}):\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        ));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let hint = if stderr.contains("frame-larger-than") {
+            "\nReduce local storage or increase the stack with --wasm-ld-arg=-zstack-size=131072 (bytes, 16-byte aligned)."
+        } else {
+            ""
+        };
+        return Err(format!("wasm32 clang failed ({}):\n{stderr}{hint}", output.status));
     }
     if !opts.custom_sections.is_empty() {
         let mut wasm_bytes = std::fs::read(out_wasm)

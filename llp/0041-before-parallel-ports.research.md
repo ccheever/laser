@@ -335,3 +335,60 @@ against Exact3 fa6a2bcc passed in Pilot and both native modes. Changing
 the wire stride, iterator, row count or cell store broke respectively
 four, three, five and four tests. The unpatched compiler failed the
 rollback test. No production change follows from these results.
+
+## Exact3 correctness reports
+
+[observed] The [port report at 4c2a6677](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+groups 55 lanes into 43 requests. On c0cffe59 the isolated comparison
+and eight in-range forms in 01 passed all three execution modes. The
+three invalid forms reported LSR0102, LSR0105 and LSR0106. The two
+short windows in that file expect false. [Checked windows](0041.005-byte-windows-and-calls.rfc.md#checked-windows)
+instead require a bounds trap, which all modes produced. Check,
+verify, build and test rejected both undefined functions, the unknown
+method in 02 and a reference to an unimported sibling function.
+On 378c10b the C host in 05 returned −5 with the typed slice and
+all five budgets in 06 matched explicit integer expectations.
+
+[observed] The [additional driver cases](../crates/laser-cli/tests/outcomes/reports.rs)
+cover the following repairs on 2026-12-15.
+
+- For 03 the C emitter prints f32 literals with a float suffix.
+  With no outer numeric context a left floating literal takes the
+  width of its typed peer. Check the half-ulp tie at one and the next
+  representable increment, in both operand orders, keeping f64 separate.
+  All four reduced comparisons passed in native, Pilot and Wasm.
+  Pilot also implements eager boolean bitwise operations (28).
+- For 04 the Wasm link places the stack first. Clang rejects an
+  optimized frame larger than the configured stack, by default 65536
+  bytes. This is a per-frame diagnostic. It does not establish total
+  stack use. The 65552-byte frame failed at default size. With 131072
+  or 1048576 bytes and host memory grown to provide an output slot,
+  it returned 49. Both separate and inline linker arguments work.
+  Unknown Wasm build flags now fail (30).
+- For 05 the Rust generator omits both declarations and wrappers
+  when no matching type exists. This removes formerly emitted
+  signatures using u64 in place of arena and fixed-array storage.
+  The C API remains available. Existing one-word frame handles retain
+  the unsafe Rust interface.
+- For 07 the name table diagnoses both declaration sites before
+  elaborating bodies. For 08 record and sum member recovery consumes
+  an unexpected keyword. The port's field input terminated with
+  LSR0002 under a bounded runner.
+- For 19 the freestanding Wasm u64 product uses 32-bit halves.
+  Two nonzero high halves imply overflow. Otherwise at most one
+  cross term survives. Adding the low carry fits u64. Check that
+  high word before writing the result. The linked module has no
+  imports. Compare valid products, refusal status and prior output
+  against BigInt just below and above the limit in both orders.
+- For 32 the native object key now includes function visibility and
+  export status. A caller linked after adding the export, failed
+  after removal and linked again after a warm restoration.
+
+[observed] A scratch game/math build at 4c2a6677 used Exact3 fa6a2bcc.
+All 15 suite tests passed across Pilot and both native modes. The Rust
+oracle agreed on 103,512 native and 103,512 Wasm cases, 16,384 downstream
+sampling cases, four record schemas, 20,480 codec windows, array checks
+and two overflow refusals. The build retained 139 checks of 743.
+Evidence lives under Laser-Exact3.ANQppM/compiler-next/finish.EAPQkP/report,
+including game6.log, critical6.log, wasm6.log and published/check.log.
+These tests establish neither performance parity nor adoption.

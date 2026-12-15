@@ -304,6 +304,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                     wasm_ld_args.push(args[i + 1].clone());
                     i += 2;
                 }
+                arg if arg.starts_with("--wasm-ld-arg=") => {
+                    wasm_ld_args.push(arg["--wasm-ld-arg=".len()..].to_owned());
+                    i += 1;
+                }
                 "--wasm-shim" if i + 1 < args.len() => {
                     wasm_shim_path = Some(PathBuf::from(&args[i + 1]));
                     i += 2;
@@ -328,8 +332,19 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                     wasm_custom_sections.push((sec_name.to_string(), payload));
                     i += 2;
                 }
-                _ => i += 1,
+                "--target" | "--symbol-prefix" | "--std-dir" | "-o" | "--out" if i + 1 < args.len() => i += 2,
+                "--release" | "--dev" | "--lean" | "--tier1-only" | "--json"
+                | "--force-all-checks" | "--wasm-opt-size" => i += 1,
+                arg if arg.starts_with("--target=") || arg == path => i += 1,
+                arg => {
+                    eprintln!("unknown or incomplete wasm32 build argument `{arg}`");
+                    return 2;
+                }
             }
+        }
+        if wasm_ld_args.iter().any(String::is_empty) {
+            eprintln!("--wasm-ld-arg requires a nonempty argument");
+            return 2;
         }
         let lean_info = if let Some(lb) = lean_bin.as_deref() {
             let _ = verify_module(&mut m);

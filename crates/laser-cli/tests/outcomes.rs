@@ -3,6 +3,8 @@ use std::{fs, path::PathBuf, process::Command};
 
 #[path = "outcomes/native.rs"]
 mod native;
+#[path = "outcomes/reports.rs"]
+mod reports;
 #[path = "outcomes/windows.rs"]
 mod windows;
 
