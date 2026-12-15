@@ -273,3 +273,107 @@ reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`
 and `2 check(s) failed in 60.02s.` Running the four parts separately
 passed caps, all 22 cap tests, issue format and 2,169 references across
 328 LLP documents in 49,119 files. Zero errors and zero unchecked.
+
+## Update 6 follow-up for LLP 0042
+
+[observed] The unchanged lane at 335a4d45 produced 3,207 cases per arm,
+10,106,496 generated comparisons, 927 matching files and the same failed
+integration gate. See a3354cd578. The four-group build now includes the
+unchanged plan decoder, reader, types and layout with base 007 text.
+The base text must be in the same unit as the reader to certify no_alloc.
+The imported version failed certification for plan_utf8 and plan_reader_str.
+
+[observed] The earlier source gap closed at the hook boundary. The adapter
+transports every view site, event and binding in order. K chooses which
+sites count, owns WebHooksRow storage, interprets dataset bytecode, selects
+the first input and renders both gesture lists. It decides focus from
+reachability and the expression tag, folds the extended-handler predicate,
+constructs all eight row fields and publishes the page and any continuation.
+A capacity retry can discard the draft without undoing any shifts. Sibling
+Plan, admission, expression and focus providers are still Rust in the Cargo
+experiment. Their implementations belong to the other web groups. The host
+owns the lifetime of published page strings and runs the JavaScript.
+
+[observed] The first attempt used Arena[u32]. Its as_slice call got
+LSR0107. Passing the typed arena directly to the reducer keeps all records
+private to one module and removes a transport allocation. Two requires
+clauses express the bounds of the private site reader and reduction.
+A named predicate works for an uncaptured event check. A separate callback
+object would add lifetime management with no benefit here. No language
+change is necessary to finish this section. The lane excludes the
+Astra, Fable and Neon panel, so their seats remain open.
+
+[observed] The generated owner driver compiles the original control
+methods with synthetic sibling facts, the actual exact-plan decoder and
+the original range shifting bodies. A million two-site plans compare
+hook flags, reader ordinals and gesture bytes. Another three million
+comparisons cover actions, focus and readonly. There are 8,192 row and
+8,192 page comparisons with edits, absence and refusal. Numeric bytecode
+includes both zeros, infinities, a NaN, a subnormal and arbitrary bits.
+The writer has no floating-point parameters. The first generator appended
+an opcode to an incomplete operand, producing an out-of-pool string ID
+that panicked in the fixture provider. The corrected corpus inserts bad
+opcodes at boundaries and tests truncation separately.
+
+[observed] Six unchanged source files retain their original mutation
+records. The first new sweep missed a failed append, the checked type
+branch and three continuing-edit changes. A one-byte arena exercises
+the allocation refusal. The tests now distinguish all four control type
+families, empty continuations and the two distinct bodies at mask 513.
+The three changed files rejected all 18 sampled faults. Across nine files
+53 of 54 were rejected. The remaining placement audit change is equivalent.
+Each of 31 direct-call probes rejects a skipped binding. Cargo calls the
+batches, so internal helper coverage is reported separately from observed
+Cargo returns.
+
+[observed] The six optimized pairs in owner-335a4d45.txt measured relative
+elapsed time per pair before taking the median. The ranges show host noise.
+
+| Workload | Median | Min | Max |
+|---|---:|---:|---:|
+| Visit | +0.6% | −0.4% | +3.8% |
+| Individual writer calls | −63.0% | −80.2% | −9.2% |
+| Writers with one batch for all rows | −68.7% | −82.9% | −23.6% |
+| Repeat Rust | −17.6% | −43.6% | −2.5% |
+
+The combined process peaked at 4,571,136 bytes RSS. K reuses a byte
+buffer. Each writer path builds the same returned strings and compares
+them. The second Rust pass is faster in every round. No isolated RSS,
+shipping cost or statistical parity is established. The integrated
+experiment must account for copying the string pool, the extra page
+draft and gathering immutable inputs for excluded sites. Profile them
+in the separate subsystem pass. Keep shipping Rust.
+
+## Follow-up integration checks
+
+[observed] A clean install missed the sibling facts::retires called by
+text::drops_controls. Cargo reported E0599. Restoring the provider
+fixed the build. The harness now stops after an incomplete build before
+it can run any probe against an earlier binary. The 13 control cases,
+root submit and the original exchange passed. Five form cases passed,
+two failed at the release bound and the browser wrapper stopped at that
+bound. Both paths accepted 342 of 344 publications and the 927 compared
+files were identical. The assigned adapter run logged 92,173 binding
+returns, including 699 projections, 487 action bindings, 1,724 row
+batches and 4,266 page patches. The two range probes exercised focus
+and the plan scan. The combined four-group build retained 31 public
+hook functions with 3,854 approvals and 1,217 residual checks per
+target. Its 189 Wasm calls exercise embed.
+
+[observed] Additional probes cover inputs the stock tests could not
+supply. The original form test was never edited. A separate scratch
+target includes it and invokes its helpers. It produced 16 matching
+HTML documents and reached 1,227 K returns. The original retained_source
+helper panicked on both paths at form.rs:205. Its prefix expects a
+newline immediately after component App. The fixture now has a colon.
+Keep this independent probe failing. The 9,664-byte release remains
+755 bytes over the original limit.
+
+The unmodified control differential test also consumed 160 generated
+schedules, giving 1,012 runner frames and 397 distinct settled builds.
+The 2,068 files compared identically across stock and adapter, including
+five publication refusals. These replayed inputs cover the trace and
+rebuild branches. Actual hourly Chromium events and browser frame
+comparisons remain unavailable. The browser owns its observations.
+The independent form and generated exchange results appear in
+evidence.json outside the original fixture count.

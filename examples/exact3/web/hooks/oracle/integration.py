@@ -18,6 +18,8 @@ def adapter():
     env['HOOK_CALLS']=str(calls)
     data=assigned('adapter',env)
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
+    if not all(name in data for name in ['hooks','submit','form','exchange']):
+        raise RuntimeError('Incomplete adapter build. Check the last adapter log before running probes.')
     probe.probe()
     browser.browser()
     form_inputs.collect('adapter')

@@ -58,6 +58,7 @@ def summarize(e):
     e['rung3']['adapter_command']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
     e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
     e['rung3']['history']=['First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.',
+        'The first owner adapter build missed facts::retires used by drops_controls (E0599). Restored that sibling provider and stopped probes after incomplete builds.',
         'Range probe setup failed without app.json, then with manifest-required /app. Retried with the upstream fixture manifest.']
     encoded=json.dumps(e,indent=2)
     for k in ('TMPDIR','CARGO_TARGET_DIR','HOME'):

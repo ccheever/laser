@@ -68,6 +68,7 @@ def install(work,src,rust):
     facts=(src/'control/facts.rs').read_text()
     providers=section(facts,'use super::','/// `if(a||b)').replace('pick, ','')
     providers+=section(facts,'impl ColdControls {','impl Hooks {')
+    providers+=section(facts,'impl Hooks {','    /// The selector')+'}\n'
     header=header.replace('#[path = "control/facts.rs"]\nmod facts;', 'mod facts {\n'+providers+'}\n')
     header+='mod text {use super::Hooks;\n'+section(text,'#[derive','    pub(super) fn text_activation')+'}}\n'
     header+=section(s,'use crate::control_emission','/// A request kernel')

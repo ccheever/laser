@@ -106,6 +106,13 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
   `$CARGO_TARGET_DIR/hookcheck` and run `python3 -B oracle/stock.py`.
   This restores the scratch crate and runs the exact cases listed in
   oracle/stock-tests.json. A failed stock assertion gives a nonzero exit.
+* In addition to the original tests, oracle/form_inputs.rs includes
+  the pinned form helpers in a disposable Cargo target. It compares
+  16 publications and checks retained_source independently. The target
+  is removed before the full suite. Neither failing gate is waived.
+  oracle/exchange_inputs.mjs uses 160 generated input schedules to
+  exercise the runner and rebuild arms. The native Chromium schedules
+  remain outstanding. These checks are reported separately.
 * The sibling plan, projection, admission, expression and focus
   providers supply frozen input facts. The Rust adapter converts
   these and the caller's Page and Edit ranges. It invokes the sibling
@@ -118,8 +125,8 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
   binding must fail its own skipped-call probe.
 
 The nine production files contain 1,869 K lines. Separately, the
-handwritten adapter in oracle/adapter has 622 lines, the test harness
-has 2130 lines including the private K tests, and check.sh has 10.
+handwritten adapter in oracle/adapter has 623 lines, the test harness
+has 2,336 lines including the private K tests, and check.sh has 10.
 The two TSVs hold 3,201 data rows. Generated bindings and vendored
 base and plan code are excluded. The adapter returns a borrowed Cow in
 normal mode after checking the K bytes and an owned Cow for audit mode.
