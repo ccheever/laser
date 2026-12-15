@@ -63,6 +63,8 @@ def main():
     commands.clear()
     from stage import closure
     assert Path('vendor/modes_join.lsrk').read_text()==closure()
+    for name in ['types.lsrk','bridge.lsrk']:
+        assert (Path('vendor/plan')/name).read_bytes()==(Path('../../plan/kernel-helpers')/name).read_bytes(), name
     if mode not in ('k','dev'):
         evidence['rustc']=run('rustc','--version').strip()
         run('rustc','--edition=2021','oracle/debug_data.rs','-o',work/'debug_table')
@@ -136,8 +138,9 @@ def main():
     observed=(work/'linked-api/answers').read_text()
     asserted=sorted(line.split('\t',1)[0] for line in observed.splitlines())
     skipped=sorted(re.findall(r'skip refused (\w+)',(work/'linked-api.log').read_text()))
-    api=dict(entries=len(asserted),refused=len(skipped),answers_equal=observed==(work/'stock-api/answers').read_text(),
-             all_exercised=api_names==asserted==skipped,command='cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_entries:: -- --nocapture')
+    incidental=sorted(re.findall(r'incidental refused (\w+)',(work/'linked-api.log').read_text()))
+    api=dict(entries=len(asserted),refused=len(skipped),incidental_refused=len(incidental),answers_equal=observed==(work/'stock-api/answers').read_text(),
+             all_exercised=api_names==asserted==skipped==incidental,command='cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_entries:: -- --nocapture')
     report['adapter']=api
     if not api['all_exercised'] or not api['answers_equal']: status|=1
     if mode=='report':
