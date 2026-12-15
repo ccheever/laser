@@ -2,13 +2,19 @@
 
 Twelve launch groups partition all 110 files. The lead owns core and
 the common records. GROUPS.tsv was committed at f4712c07. No other
-file-host group had landed through 57ddbe47c. The shared import probe
+file-host group had landed through 9a723f226. The shared import probe
 passed 36 records and all 273 fields. All 67 dependency files match
 their providers. The new compiler accepts the system archive tool.
 
 ## Current build
 
-The latest complete integration evidence below covers the 14 sources
+The root coverage file lists nine lead rows and pending.csv holds
+the other 101 paths. The later 15-source check passed 39,059 rows,
+199 mutations and 1,065 Rust cases on the previous compiler.
+The new 2f0700f0 build passed all 36 read-only record exchanges
+across modules. An optional wasm32 build of the full K sources
+failed with unknown type name LaserArena. Native checks continue.
+The committed integration evidence below covers the 14 sources
 before the SAPI_ rename and the observer correction. The reader and
 metadata changes at e3e0f59e4 are under combined test. The new 17-source
 control build passed 39,178 rows in 651 K tests and matched an isolated

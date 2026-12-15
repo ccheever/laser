@@ -62,7 +62,8 @@ its directory. Put requests for shared declarations under `## For the lead`.
 Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
 the aggregate results. Core uses the lead's coverage.csv. Each other
 writer publishes only its assigned paths in its own coverage.csv. The
-lead retires the corresponding untouched rows when that ledger lands.
+lead keeps the other assignments in pending.csv and retires the
+corresponding untouched rows when a group's own ledger lands.
 The combined check validates the union against the 110 assignments.
 Maintain join.txt with one group-relative production
 K path per line in dependency order. List no oracle, test, vendor or

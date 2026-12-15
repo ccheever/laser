@@ -686,3 +686,17 @@ independent repeat on control rejected all 40 changes. The prior
 feature check with powercut-native and profile-reads compiled the
 adapter with seven dead-code warnings. The repository checks passed
 all 22 budget tests and checked 1,538 references before the merge.
+
+## Independent ledgers and read integration
+
+The lead coverage file holds only the nine owned paths. The 101
+unclaimed rows are in pending.csv under the same schema until another
+group publishes them. The gate rejects duplicate paths and checks the
+full 50,452-line inventory. The 15-source integration on 378c10b8
+passed all 645 K tests and 39,059 observations. All 199 targeted
+changes failed. Both Rust suites matched the original names and
+outcomes on 1,187 entries. The two additional cases brought the pass
+count to 1,065 with 122 remaining ignored. The hourly explorer injected
+5,459 failures and reported zero findings. Only the four expected
+production paths changed in that integration. The 514 other store
+files matched the pin.

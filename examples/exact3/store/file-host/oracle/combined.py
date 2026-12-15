@@ -22,9 +22,15 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         entries = list(table)
-    # The lead carries core and as-yet unclaimed paths. Retire a pending
-    # row when the corresponding writer publishes its own ledger.
-    ledger = []
+    # Only the lead's own claims belong in the root coverage file.
+    # Keep unstarted work visible even without the reference tree.
+    lead = {p for g in entries if g["state"]=="lead" or g["group"]=="core"
+            for p in g["paths"].split(",")}
+    with Path("pending.csv").open() as stream:
+        ledger = list(csv.DictReader(stream))
+    for row in ledger:
+        assert row["rust_path"] not in lead and row["rung"]=="0"
+        assert row["status"]=="untouched" and not row["k_paths"]
     for g in [None, *entries]:
         if g:
             assert re.fullmatch("[a-z0-9_]+", g["group"])
@@ -37,6 +43,8 @@ def groups():
             for row in table:
                 if g:
                     assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
+                else:
+                    assert row["rust_path"] in lead, (path,row["rust_path"])
                 ledger.append(row)
     assert len(ledger) == 110, f"expected 110 coverage rows, found {len(ledger)}"
     paths = {r["rust_path"]: int(r["rust_lines"]) for r in ledger}
