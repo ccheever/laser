@@ -140,3 +140,28 @@ pub(crate) fn record_nodes(record: &Record) -> Vec<u64> {
     gd_ffi::gd_measure(&mut words).unwrap();
     words
 }
+
+// The declaration's names in node preorder, one length-prefixed entry
+// per node, as K's path_names reads them. Variants carry their own name.
+fn shape_names(s: &Shape, out: &mut Vec<u8>, name: &str) {
+    out.extend(crate::codec::index(name.len()).to_le_bytes());
+    out.extend(name.as_bytes());
+    match s {
+        Shape::Seq(x, _) | Shape::Array(x, _) | Shape::Option(x) => shape_names(x, out, ""),
+        Shape::Record(r) => {
+            for f in &r.fields {
+                shape_names(&f.shape, out, f.name)
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                out.extend(crate::codec::index(v.name.len()).to_le_bytes());
+                out.extend(v.name.as_bytes());
+                for f in &v.fields {
+                    shape_names(&f.shape, out, f.name)
+                }
+            }
+        }
+        _ => {}
+    }
+}

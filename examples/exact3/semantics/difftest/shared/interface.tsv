@@ -1,0 +1,323 @@
+module	name	declaration
+cases.lsrk	dt_case_add	fn(edit rows: Arena[DtCase], value: DtCase, limit: u32) -> u32
+cases.lsrk	dt_case_find	fn(rows: Arena[DtCase], name: u32, start: u32) -> u32
+cases.lsrk	dt_case_events	fn(edit rows: Arena[DtCase], id: u32, events: u32) -> unit
+cases.lsrk	dt_case_variant	fn(edit rows: Arena[DtCase], id: u32, name: u32, stored: bool, fallback: u64, limit: u32) -> u32
+cases.lsrk	dt_event_row_find	fn(rows: Arena[DtEvent], tag: u32, start: u32) -> u32
+cases.lsrk	dt_event_row_add	fn(edit rows: Arena[DtEvent], value: DtEvent, limit: u32) -> u32
+cases.lsrk	dt_event_row_set	fn(edit rows: Arena[DtEvent], id: u32, value: DtEvent) -> bool
+cases.lsrk	dt_scripted_row_find	fn(rows: Arena[DtScripted], case_id: u32, start: u32) -> u32
+cases.lsrk	dt_scripted_row_add	fn(edit rows: Arena[DtScripted], value: DtScripted, limit: u32) -> u32
+cases.lsrk	dt_scripted_row_set	fn(edit rows: Arena[DtScripted], id: u32, value: DtScripted) -> bool
+cases.lsrk	dt_delivery_row_find	fn(rows: Arena[DtDelivery], events: u32, start: u32) -> u32
+cases.lsrk	dt_delivery_row_add	fn(edit rows: Arena[DtDelivery], value: DtDelivery, limit: u32) -> u32
+cases.lsrk	dt_delivery_row_set	fn(edit rows: Arena[DtDelivery], id: u32, value: DtDelivery) -> bool
+cases.lsrk	dt_script_item_find	fn(rows: Arena[DtItem], tag: u32, start: u32) -> u32
+cases.lsrk	dt_script_item_add	fn(edit rows: Arena[DtItem], value: DtItem, limit: u32) -> u32
+cases.lsrk	dt_script_item_set	fn(edit rows: Arena[DtItem], id: u32, value: DtItem) -> bool
+cases.lsrk	dt_expect_row_find	fn(rows: Arena[DtExpect], tag: u32, start: u32) -> u32
+cases.lsrk	dt_expect_row_add	fn(edit rows: Arena[DtExpect], value: DtExpect, limit: u32) -> u32
+cases.lsrk	dt_expect_row_set	fn(edit rows: Arena[DtExpect], id: u32, value: DtExpect) -> bool
+generator.lsrk	dt_size_row_find	fn(rows: Arena[DtSize], depth: u32, start: u32) -> u32
+generator.lsrk	dt_size_row_add	fn(edit rows: Arena[DtSize], value: DtSize, limit: u32) -> u32
+generator.lsrk	dt_size_row_set	fn(edit rows: Arena[DtSize], id: u32, value: DtSize) -> bool
+generator.lsrk	dt_size_row_default	fn() -> DtSize
+generator.lsrk	DtGenState	record(rng: u32, size: u32, shapes: u32, fns: u32, actions: u32, mutations: u32, children: u32, targets: u32, uses: u64, routes: u8, formats: u8, then_action: u32, callable: u32, calls: u8, called: u8, sent: u32, sending: u32, sends: u32, written: u32, snapshots: u32, reads: u32, writes: u32, next_name: u32, persist: u32)
+generator.lsrk	dt_gen_row_find	fn(rows: Arena[DtGenState], size: u32, start: u32) -> u32
+generator.lsrk	dt_gen_row_add	fn(edit rows: Arena[DtGenState], value: DtGenState, limit: u32) -> u32
+generator.lsrk	dt_gen_row_set	fn(edit rows: Arena[DtGenState], id: u32, value: DtGenState) -> bool
+generator.lsrk	DtGenTy	record(tag: u32, child: u32)
+generator.lsrk	dt_gen_ty_find	fn(rows: Arena[DtGenTy], tag: u32, start: u32) -> u32
+generator.lsrk	dt_gen_ty_add	fn(edit rows: Arena[DtGenTy], value: DtGenTy, limit: u32) -> u32
+generator.lsrk	dt_gen_ty_set	fn(edit rows: Arena[DtGenTy], id: u32, value: DtGenTy) -> bool
+generator.lsrk	dt_gen_ty_persistable	fn(rows: Arena[DtGenTy], id: u32) -> bool
+generator.lsrk	dt_gen_ty_needs_list	fn(rows: Arena[DtGenTy], id: u32) -> bool
+generator.lsrk	DtGenEnv	record(vars: u32, now: u8, fns: u32)
+generator.lsrk	dt_gen_env_find	fn(rows: Arena[DtGenEnv], vars: u32, start: u32) -> u32
+generator.lsrk	dt_gen_env_add	fn(edit rows: Arena[DtGenEnv], value: DtGenEnv, limit: u32) -> u32
+generator.lsrk	dt_gen_env_set	fn(edit rows: Arena[DtGenEnv], id: u32, value: DtGenEnv) -> bool
+generator.lsrk	DtGenFn	record(name: u32, params: u32, result_ty: u32)
+generator.lsrk	dt_gen_fn_find	fn(rows: Arena[DtGenFn], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_fn_add	fn(edit rows: Arena[DtGenFn], value: DtGenFn, limit: u32) -> u32
+generator.lsrk	dt_gen_fn_set	fn(edit rows: Arena[DtGenFn], id: u32, value: DtGenFn) -> bool
+generator.lsrk	DtGenShape	record(name: u32, fields: u32)
+generator.lsrk	dt_gen_shape_find	fn(rows: Arena[DtGenShape], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_shape_add	fn(edit rows: Arena[DtGenShape], value: DtGenShape, limit: u32) -> u32
+generator.lsrk	dt_gen_shape_set	fn(edit rows: Arena[DtGenShape], id: u32, value: DtGenShape) -> bool
+generator.lsrk	DtGenAction	record(name: u32, params: u32)
+generator.lsrk	dt_gen_action_find	fn(rows: Arena[DtGenAction], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_action_add	fn(edit rows: Arena[DtGenAction], value: DtGenAction, limit: u32) -> u32
+generator.lsrk	dt_gen_action_set	fn(edit rows: Arena[DtGenAction], id: u32, value: DtGenAction) -> bool
+generator.lsrk	DtGenRoot	record(decls: u32, states: u32, untyped: u32, resources: u32, env: u32, states_env: u32)
+generator.lsrk	dt_gen_root_find	fn(rows: Arena[DtGenRoot], decls: u32, start: u32) -> u32
+generator.lsrk	dt_gen_root_add	fn(edit rows: Arena[DtGenRoot], value: DtGenRoot, limit: u32) -> u32
+generator.lsrk	dt_gen_root_set	fn(edit rows: Arena[DtGenRoot], id: u32, value: DtGenRoot) -> bool
+generator.lsrk	DtGenTargets	record(press: u32, inputs: u32, inert: u32, clock: u8)
+generator.lsrk	dt_gen_targets_find	fn(rows: Arena[DtGenTargets], press: u32, start: u32) -> u32
+generator.lsrk	dt_gen_targets_add	fn(edit rows: Arena[DtGenTargets], value: DtGenTargets, limit: u32) -> u32
+generator.lsrk	dt_gen_targets_set	fn(edit rows: Arena[DtGenTargets], id: u32, value: DtGenTargets) -> bool
+generator.lsrk	DtGenWrites	record(slots: u32, send: u8, nav: u8)
+generator.lsrk	dt_gen_writes_find	fn(rows: Arena[DtGenWrites], slots: u32, start: u32) -> u32
+generator.lsrk	dt_gen_writes_add	fn(edit rows: Arena[DtGenWrites], value: DtGenWrites, limit: u32) -> u32
+generator.lsrk	dt_gen_writes_set	fn(edit rows: Arena[DtGenWrites], id: u32, value: DtGenWrites) -> bool
+generator.lsrk	DtGenSends	record(action_id: u32, mutations: u32)
+generator.lsrk	dt_gen_sends_find	fn(rows: Arena[DtGenSends], action_id: u32, start: u32) -> u32
+generator.lsrk	dt_gen_sends_add	fn(edit rows: Arena[DtGenSends], value: DtGenSends, limit: u32) -> u32
+generator.lsrk	dt_gen_sends_set	fn(edit rows: Arena[DtGenSends], id: u32, value: DtGenSends) -> bool
+generator.lsrk	DtGenWriteSet	record(name: u32, slots: u32)
+generator.lsrk	dt_gen_write_set_find	fn(rows: Arena[DtGenWriteSet], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_write_set_put	fn(edit rows: Arena[DtGenWriteSet], value: DtGenWriteSet, limit: u32) -> u32
+generator.lsrk	DtGenMutation	record(name: u32, source: u32, args: u32, queue: u8)
+generator.lsrk	dt_gen_mutation_find	fn(rows: Arena[DtGenMutation], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_mutation_add	fn(edit rows: Arena[DtGenMutation], value: DtGenMutation, limit: u32) -> u32
+generator.lsrk	dt_gen_mutation_set	fn(edit rows: Arena[DtGenMutation], id: u32, value: DtGenMutation) -> bool
+generator.lsrk	DtGenChild	record(name: u32, props: u32, cb: u32, inits: u32, press: u32, inert: u32)
+generator.lsrk	dt_gen_child_find	fn(rows: Arena[DtGenChild], name: u32, start: u32) -> u32
+generator.lsrk	dt_gen_child_add	fn(edit rows: Arena[DtGenChild], value: DtGenChild, limit: u32) -> u32
+generator.lsrk	dt_gen_child_set	fn(edit rows: Arena[DtGenChild], id: u32, value: DtGenChild) -> bool
+generator.lsrk	DtGenContext	record(env: u32, heads: u32, ixs: u32, states: u32)
+generator.lsrk	dt_gen_context_find	fn(rows: Arena[DtGenContext], env: u32, start: u32) -> u32
+generator.lsrk	dt_gen_context_add	fn(edit rows: Arena[DtGenContext], value: DtGenContext, limit: u32) -> u32
+generator.lsrk	dt_gen_context_set	fn(edit rows: Arena[DtGenContext], id: u32, value: DtGenContext) -> bool
+jobs.lsrk	DtMemo	record(request: u32, result: u32, phase: u32, cache: u32)
+jobs.lsrk	dt_memo_start	fn(module_id: u32, enabled: bool, cached: u32) -> DtMemo
+jobs.lsrk	dt_memo_finish	fn(edit state: DtMemo, success: bool, result: u32) -> bool
+jobs.lsrk	DtCommandJob	record(tag: u32, cases: u32, label: u32, batch: u64, strict: u32, build_first: u32, script_errors: u32, expectation_errors: u32)
+jobs.lsrk	dt_expansion_job_finish	fn(job: DtCommandJob, passed: bool) -> bool
+jobs.lsrk	dt_expansion_job_start	fn(cases: u32, label: u32, batch: u64, errors: u32) -> DtCommandJob
+jobs.lsrk	dt_lean_job_finish	fn(job: DtCommandJob, passed: bool) -> bool
+jobs.lsrk	dt_lean_job_start	fn(cases: u32, label: u32, expectations: u32, errors: u32) -> DtCommandJob
+jobs.lsrk	dt_lowering_job_finish	fn(job: DtCommandJob, passed: bool) -> bool
+jobs.lsrk	dt_lowering_job_start	fn(cases: u32, label: u32, errors: u32) -> DtCommandJob
+oracles.lsrk	dt_oracle_row_find	fn(rows: Arena[DtOracle], plan_id: u32, start: u32) -> u32
+oracles.lsrk	dt_oracle_row_add	fn(edit rows: Arena[DtOracle], value: DtOracle, limit: u32) -> u32
+oracles.lsrk	dt_oracle_row_set	fn(edit rows: Arena[DtOracle], id: u32, value: DtOracle) -> bool
+oracles.lsrk	dt_oracle_row_bind	fn(edit value: DtOracle, program: DtCase, fallback: u64, persisted: u32, empty: u32) -> unit
+oracles.lsrk	DtStoredFact	record(name: u32, ty: u32, value: u32)
+oracles.lsrk	dt_stored_fact_find	fn(rows: Arena[DtStoredFact], name: u32, start: u32) -> u32
+oracles.lsrk	dt_stored_fact_add	fn(edit rows: Arena[DtStoredFact], value: DtStoredFact, limit: u32) -> u32
+oracles.lsrk	dt_stored_fact_set	fn(edit rows: Arena[DtStoredFact], id: u32, value: DtStoredFact) -> bool
+oracles.lsrk	DtTranscriptEntry	record(source: u32, call_id: u32)
+oracles.lsrk	dt_transcript_find	fn(rows: Arena[DtTranscriptEntry], source: u32, start: u32) -> u32
+oracles.lsrk	dt_transcript_add	fn(edit rows: Arena[DtTranscriptEntry], value: DtTranscriptEntry, limit: u32) -> u32
+oracles.lsrk	dt_transcript_set	fn(edit rows: Arena[DtTranscriptEntry], id: u32, value: DtTranscriptEntry) -> bool
+oracles.lsrk	dt_oracle_call_find	fn(rows: Arena[DtCall], source: u32, start: u32) -> u32
+oracles.lsrk	dt_oracle_call_add	fn(edit rows: Arena[DtCall], value: DtCall, limit: u32) -> u32
+oracles.lsrk	dt_oracle_call_set	fn(edit rows: Arena[DtCall], id: u32, value: DtCall) -> bool
+oracles.lsrk	DtHostFact	record(name: u32, ty: u32, value: u32)
+oracles.lsrk	dt_host_fact_find	fn(rows: Arena[DtHostFact], name: u32, start: u32) -> u32
+oracles.lsrk	dt_host_fact_add	fn(edit rows: Arena[DtHostFact], value: DtHostFact, limit: u32) -> u32
+oracles.lsrk	dt_host_fact_set	fn(edit rows: Arena[DtHostFact], id: u32, value: DtHostFact) -> bool
+oracles.lsrk	DtSignature	record(name: u32, params: u32, result_ty: u32)
+oracles.lsrk	dt_oracle_signature_find	fn(rows: Arena[DtSignature], name: u32, start: u32) -> u32
+oracles.lsrk	dt_oracle_signature_add	fn(edit rows: Arena[DtSignature], value: DtSignature, limit: u32) -> u32
+oracles.lsrk	dt_oracle_signature_set	fn(edit rows: Arena[DtSignature], id: u32, value: DtSignature) -> bool
+oracles.lsrk	DtLaunchEntry	record(epoch: u32, zone: u32, failed: u8, result: u32)
+oracles.lsrk	dt_launch_entry_find	fn(rows: Arena[DtLaunchEntry], epoch: u32, zone: u32, start: u32) -> u32
+oracles.lsrk	dt_launch_entry_put	fn(edit rows: Arena[DtLaunchEntry], value: DtLaunchEntry, limit: u32) -> u32
+ordered.lsrk	DtPaths	record(rows: DtStrings, count: u32)
+ordered.lsrk	dt_paths_new	fn() -> DtPaths
+ordered.lsrk	dt_paths_push	fn(edit paths: DtPaths, edit data: Slice[u8], name: Slice[u8]) -> bool
+ordered.lsrk	dt_paths_find	fn(paths: DtPaths, data: Slice[u8], name: Slice[u8]) -> u32
+ordered.lsrk	dt_paths_next	fn(edit paths: DtPaths, data: Slice[u8]) -> DtStrings
+ordered.lsrk	dt_set_insert	fn(edit rows: DtStrings, edit data: Slice[u8], value: Slice[u8]) -> u32
+ordered.lsrk	dt_set_rank	fn(rows: DtStrings, data: Slice[u8], value: Slice[u8]) -> u32
+outcomes.lsrk	dt_outcome_row_find	fn(rows: Arena[DtOutcome], case_id: u32, start: u32) -> u32
+outcomes.lsrk	dt_outcome_row_add	fn(edit rows: Arena[DtOutcome], value: DtOutcome, limit: u32) -> u32
+outcomes.lsrk	dt_outcome_row_set	fn(edit rows: Arena[DtOutcome], id: u32, value: DtOutcome) -> bool
+outcomes.lsrk	dt_verdict_row_find	fn(rows: Arena[DtVerdict], tag: u32, start: u32) -> u32
+outcomes.lsrk	dt_verdict_row_add	fn(edit rows: Arena[DtVerdict], value: DtVerdict, limit: u32) -> u32
+outcomes.lsrk	dt_verdict_row_set	fn(edit rows: Arena[DtVerdict], id: u32, value: DtVerdict) -> bool
+outcomes.lsrk	dt_lean_case_row_find	fn(rows: Arena[DtLeanCase], name: u32, start: u32) -> u32
+outcomes.lsrk	dt_lean_case_row_add	fn(edit rows: Arena[DtLeanCase], value: DtLeanCase, limit: u32) -> u32
+outcomes.lsrk	dt_lean_case_row_set	fn(edit rows: Arena[DtLeanCase], id: u32, value: DtLeanCase) -> bool
+outcomes.lsrk	DtCompareBatch	record(done: u32, ready: u32)
+outcomes.lsrk	dt_compare_batch_find	fn(rows: Arena[DtCompareBatch], done: u32, start: u32) -> u32
+outcomes.lsrk	dt_compare_batch_add	fn(edit rows: Arena[DtCompareBatch], value: DtCompareBatch, limit: u32) -> u32
+outcomes.lsrk	dt_compare_batch_set	fn(edit rows: Arena[DtCompareBatch], id: u32, value: DtCompareBatch) -> bool
+outcomes.lsrk	dt_prepared_row_find	fn(rows: Arena[DtPrepared], lean: u32, start: u32) -> u32
+outcomes.lsrk	dt_prepared_row_add	fn(edit rows: Arena[DtPrepared], value: DtPrepared, limit: u32) -> u32
+outcomes.lsrk	dt_prepared_row_set	fn(edit rows: Arena[DtPrepared], id: u32, value: DtPrepared) -> bool
+outcomes_gate.lsrk	DtGateRecord	record(version: u32, inputs: u32, programs: u32, cases: u32)
+outcomes_gate.lsrk	dt_gate_record_find	fn(rows: Arena[DtGateRecord], inputs: u32, start: u32) -> u32
+outcomes_gate.lsrk	dt_gate_record_add	fn(edit rows: Arena[DtGateRecord], value: DtGateRecord, limit: u32) -> u32
+outcomes_gate.lsrk	dt_gate_record_set	fn(edit rows: Arena[DtGateRecord], id: u32, value: DtGateRecord) -> bool
+property_rows.lsrk	dt_property_report_find	fn(rows: Arena[DtReport], counts: u32, start: u32) -> u32
+property_rows.lsrk	dt_property_report_add	fn(edit rows: Arena[DtReport], value: DtReport, limit: u32) -> u32
+property_rows.lsrk	dt_property_report_set	fn(edit rows: Arena[DtReport], id: u32, value: DtReport) -> bool
+property_rows.lsrk	dt_property_count_find	fn(rows: Arena[DtCount], checked: u64, start: u32) -> u32
+property_rows.lsrk	dt_property_count_add	fn(edit rows: Arena[DtCount], value: DtCount, limit: u32) -> u32
+property_rows.lsrk	dt_property_count_set	fn(edit rows: Arena[DtCount], id: u32, value: DtCount) -> bool
+property_rows.lsrk	dt_suggest_precision_find	fn(rows: Arena[DtPrecision], observed: u32, start: u32) -> u32
+property_rows.lsrk	dt_suggest_precision_add	fn(edit rows: Arena[DtPrecision], value: DtPrecision, limit: u32) -> u32
+property_rows.lsrk	dt_suggest_precision_set	fn(edit rows: Arena[DtPrecision], id: u32, value: DtPrecision) -> bool
+property_rows.lsrk	DtJudgment	record(property_id: u32, line: u32, step: u32, holds: u8)
+property_rows.lsrk	dt_judged_find	fn(rows: Arena[DtJudgment], property_id: u32, line: u32, step: u32, start: u32) -> u32
+property_rows.lsrk	dt_judged_put	fn(edit rows: Arena[DtJudgment], value: DtJudgment, limit: u32) -> u32
+property_rows.lsrk	dt_property_failure_find	fn(rows: Arena[DtFailure], property: u32, line: u32, start: u32) -> u32
+property_rows.lsrk	dt_property_failure_add	fn(edit rows: Arena[DtFailure], value: DtFailure, limit: u32) -> u32
+property_rows.lsrk	dt_property_failure_set	fn(edit rows: Arena[DtFailure], id: u32, value: DtFailure) -> bool
+property_rows.lsrk	DtSuggestions	record(values: u32, frames: u32, scripts: u64, steps: u64)
+property_rows.lsrk	dt_suggestions_find	fn(rows: Arena[DtSuggestions], values: u32, start: u32) -> u32
+property_rows.lsrk	dt_suggestions_add	fn(edit rows: Arena[DtSuggestions], value: DtSuggestions, limit: u32) -> u32
+property_rows.lsrk	dt_suggestions_set	fn(edit rows: Arena[DtSuggestions], id: u32, value: DtSuggestions) -> bool
+property_rows.lsrk	DtPropertyStep	record(lines: u32, label: u32, ran: u32, config: u8, omitted: u8)
+property_rows.lsrk	dt_property_step_find	fn(rows: Arena[DtPropertyStep], label: u32, start: u32) -> u32
+property_rows.lsrk	dt_property_step_add	fn(edit rows: Arena[DtPropertyStep], value: DtPropertyStep, limit: u32) -> u32
+property_rows.lsrk	dt_property_step_set	fn(edit rows: Arena[DtPropertyStep], id: u32, value: DtPropertyStep) -> bool
+property_rows.lsrk	DtSlotValue	record(slot: u32, value: u32)
+property_rows.lsrk	dt_slot_value_find	fn(rows: Arena[DtSlotValue], slot: u32, start: u32) -> u32
+property_rows.lsrk	dt_slot_value_put	fn(edit rows: Arena[DtSlotValue], value: DtSlotValue, limit: u32) -> u32
+property_rows.lsrk	dt_pred_rank	fn(rows: Arena[DtPredicate], value: DtPredicate) -> u32
+property_rows.lsrk	dt_pred_insert	fn(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32
+property_rows.lsrk	dt_finding_predicate_find	fn(rows: Arena[DtPredicate], tag: u32, first: u32, start: u32) -> u32
+property_rows.lsrk	dt_finding_predicate_add	fn(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32
+property_rows.lsrk	dt_finding_predicate_set	fn(edit rows: Arena[DtPredicate], id: u32, value: DtPredicate) -> bool
+property_rows.lsrk	DtObservedValue	record(tag: u32, bits: u64, text: u32)
+property_rows.lsrk	dt_observed_value_find	fn(rows: Arena[DtObservedValue], tag: u32, start: u32) -> u32
+property_rows.lsrk	dt_observed_value_add	fn(edit rows: Arena[DtObservedValue], value: DtObservedValue, limit: u32) -> u32
+property_rows.lsrk	dt_observed_value_set	fn(edit rows: Arena[DtObservedValue], id: u32, value: DtObservedValue) -> bool
+property_rows.lsrk	DtDropCount	record(rule: u32, count: u64)
+property_rows.lsrk	dt_drop_count_find	fn(rows: Arena[DtDropCount], rule: u32, start: u32) -> u32
+property_rows.lsrk	dt_drop_count_put	fn(edit rows: Arena[DtDropCount], value: DtDropCount, limit: u32) -> u32
+property_rows.lsrk	DtFrame	record(name: u32, count: u64, changed: u32)
+property_rows.lsrk	dt_frame_row_find	fn(rows: Arena[DtFrame], name: u32, start: u32) -> u32
+property_rows.lsrk	dt_frame_row_put	fn(edit rows: Arena[DtFrame], value: DtFrame, limit: u32) -> u32
+property_rows.lsrk	DtSuggestionValues	record(name: u32, kind: u32, enum_values: u32, seen: u32, writers: u32, not_some: u8, after_boot: u64, broken_stays: u32, became: u32)
+property_rows.lsrk	dt_suggest_values_find	fn(rows: Arena[DtSuggestionValues], name: u32, start: u32) -> u32
+property_rows.lsrk	dt_suggest_values_put	fn(edit rows: Arena[DtSuggestionValues], value: DtSuggestionValues, limit: u32) -> u32
+receipts.lsrk	dt_verify_options_find	fn(rows: Arena[DtOptions], walks: u32, start: u32) -> u32
+receipts.lsrk	dt_verify_options_add	fn(edit rows: Arena[DtOptions], value: DtOptions, limit: u32) -> u32
+receipts.lsrk	dt_verify_options_set	fn(edit rows: Arena[DtOptions], id: u32, value: DtOptions) -> bool
+receipts.lsrk	DtReceiptDelivery	record(settle_bounds: u64, until_met: u64, until_not_met: u64, mutation_events: u64, mutation_bounds: u64, whole: u64, partial: u32, skipped: u32, walks: u64, stores: u64)
+receipts.lsrk	dt_receipt_delivery_find	fn(rows: Arena[DtReceiptDelivery], whole: u64, start: u32) -> u32
+receipts.lsrk	dt_receipt_delivery_add	fn(edit rows: Arena[DtReceiptDelivery], value: DtReceiptDelivery, limit: u32) -> u32
+receipts.lsrk	dt_receipt_delivery_set	fn(edit rows: Arena[DtReceiptDelivery], id: u32, value: DtReceiptDelivery) -> bool
+receipts.lsrk	DtIdentity	record(app: u32, tests: u32, embedding: u32, commit: u32)
+receipts.lsrk	dt_receipt_identity_find	fn(rows: Arena[DtIdentity], app: u32, start: u32) -> u32
+receipts.lsrk	dt_receipt_identity_add	fn(edit rows: Arena[DtIdentity], value: DtIdentity, limit: u32) -> u32
+receipts.lsrk	dt_receipt_identity_set	fn(edit rows: Arena[DtIdentity], id: u32, value: DtIdentity) -> bool
+receipts.lsrk	DtReceipt	record(file: u32, options: u32, seed: u64, identity: u32, delivery: u32, census: u32, plan: u32, never: u32, properties: u32, property_files: u32, report: u32, semantics: u32, runner_time_bits: u64, candidates: u64, precision: u32)
+receipts.lsrk	dt_receipt_row_find	fn(rows: Arena[DtReceipt], file: u32, start: u32) -> u32
+receipts.lsrk	dt_receipt_row_add	fn(edit rows: Arena[DtReceipt], value: DtReceipt, limit: u32) -> u32
+receipts.lsrk	dt_receipt_row_set	fn(edit rows: Arena[DtReceipt], id: u32, value: DtReceipt) -> bool
+receipts.lsrk	DtReceiptSemantics	record(reason: u32, run: u64, agreed: u64, outside: u32, trace_disagreed: u8, seconds_bits: u64, candidates: u64)
+receipts.lsrk	dt_receipt_semantics_find	fn(rows: Arena[DtReceiptSemantics], reason: u32, start: u32) -> u32
+receipts.lsrk	dt_receipt_semantics_add	fn(edit rows: Arena[DtReceiptSemantics], value: DtReceiptSemantics, limit: u32) -> u32
+receipts.lsrk	dt_receipt_semantics_set	fn(edit rows: Arena[DtReceiptSemantics], id: u32, value: DtReceiptSemantics) -> bool
+receipts.lsrk	DtFound	record(located: u32, observation: u32, predicate: u32, store_only: u8)
+receipts.lsrk	dt_found_row_find	fn(rows: Arena[DtFound], located: u32, start: u32) -> u32
+receipts.lsrk	dt_found_row_add	fn(edit rows: Arena[DtFound], value: DtFound, limit: u32) -> u32
+receipts.lsrk	dt_found_row_set	fn(edit rows: Arena[DtFound], id: u32, value: DtFound) -> bool
+receipts.lsrk	DtLocated	record(scripted: u32, steps: u32)
+receipts.lsrk	dt_located_row_find	fn(rows: Arena[DtLocated], scripted: u32, start: u32) -> u32
+receipts.lsrk	dt_located_row_add	fn(edit rows: Arena[DtLocated], value: DtLocated, limit: u32) -> u32
+receipts.lsrk	dt_located_row_set	fn(edit rows: Arena[DtLocated], id: u32, value: DtLocated) -> bool
+runner.lsrk	dt_driver_row_find	fn(rows: Arena[DtDriver], plan_id: u32, start: u32) -> u32
+runner.lsrk	dt_driver_row_add	fn(edit rows: Arena[DtDriver], value: DtDriver, limit: u32) -> u32
+runner.lsrk	dt_driver_row_set	fn(edit rows: Arena[DtDriver], id: u32, value: DtDriver) -> bool
+runner.lsrk	dt_live_control_find	fn(rows: Arena[DtControl], id: u32, start: u32) -> u32
+runner.lsrk	dt_live_control_add	fn(edit rows: Arena[DtControl], value: DtControl, limit: u32) -> u32
+runner.lsrk	dt_live_control_set	fn(edit rows: Arena[DtControl], id: u32, value: DtControl) -> bool
+runner.lsrk	DtPersistedSlot	record(name: u32, bytes: u32)
+runner.lsrk	dt_persisted_slot_find	fn(rows: Arena[DtPersistedSlot], name: u32, start: u32) -> u32
+runner.lsrk	dt_persisted_slot_put	fn(edit rows: Arena[DtPersistedSlot], value: DtPersistedSlot, limit: u32) -> u32
+runner.lsrk	dt_core_runner_find	fn(rows: Arena[DtCoreRunner], session: u32, start: u32) -> u32
+runner.lsrk	dt_core_runner_add	fn(edit rows: Arena[DtCoreRunner], value: DtCoreRunner, limit: u32) -> u32
+runner.lsrk	dt_core_runner_set	fn(edit rows: Arena[DtCoreRunner], id: u32, value: DtCoreRunner) -> bool
+runner.lsrk	DtDeliveryError	record(tag: u32, runner_error: u32)
+runner.lsrk	dt_delivery_error_find	fn(rows: Arena[DtDeliveryError], tag: u32, start: u32) -> u32
+runner.lsrk	dt_delivery_error_add	fn(edit rows: Arena[DtDeliveryError], value: DtDeliveryError, limit: u32) -> u32
+runner.lsrk	dt_delivery_error_set	fn(edit rows: Arena[DtDeliveryError], id: u32, value: DtDeliveryError) -> bool
+runner.lsrk	DtHeldInput	record(slot: u32, generation: u32, event_kind: u32, payload: u32, target_bits: u64, action_name: u32, remaining_fires: u64)
+runner.lsrk	dt_held_input_find	fn(rows: Arena[DtHeldInput], slot: u32, start: u32) -> u32
+runner.lsrk	dt_held_input_add	fn(edit rows: Arena[DtHeldInput], value: DtHeldInput, limit: u32) -> u32
+runner.lsrk	dt_held_input_set	fn(edit rows: Arena[DtHeldInput], id: u32, value: DtHeldInput) -> bool
+runner.lsrk	dt_observe_error_find	fn(rows: Arena[DtObserveError], tag: u32, start: u32) -> u32
+runner.lsrk	dt_observe_error_add	fn(edit rows: Arena[DtObserveError], value: DtObserveError, limit: u32) -> u32
+runner.lsrk	dt_observe_error_set	fn(edit rows: Arena[DtObserveError], id: u32, value: DtObserveError) -> bool
+runner.lsrk	dt_stepped_row_find	fn(rows: Arena[DtStepped], receipts: u32, start: u32) -> u32
+runner.lsrk	dt_stepped_row_add	fn(edit rows: Arena[DtStepped], value: DtStepped, limit: u32) -> u32
+runner.lsrk	dt_stepped_row_set	fn(edit rows: Arena[DtStepped], id: u32, value: DtStepped) -> bool
+semantic_rows.lsrk	DtTypeItem	record(label: u32, source: u32, description: u32, rust_error: u32, program: u32)
+semantic_rows.lsrk	dt_type_item_find	fn(rows: Arena[DtTypeItem], label: u32, start: u32) -> u32
+semantic_rows.lsrk	dt_type_item_add	fn(edit rows: Arena[DtTypeItem], value: DtTypeItem, limit: u32) -> u32
+semantic_rows.lsrk	dt_type_item_set	fn(edit rows: Arena[DtTypeItem], id: u32, value: DtTypeItem) -> bool
+semantic_rows.lsrk	dt_type_kind_find	fn(rows: Arena[DtKind], tag: u32, start: u32) -> u32
+semantic_rows.lsrk	dt_type_kind_add	fn(edit rows: Arena[DtKind], value: DtKind, limit: u32) -> u32
+semantic_rows.lsrk	dt_type_kind_set	fn(edit rows: Arena[DtKind], id: u32, value: DtKind) -> bool
+semantic_rows.lsrk	DtTypeRole	record(tag: u32)
+semantic_rows.lsrk	dt_type_role_find	fn(rows: Arena[DtTypeRole], tag: u32, start: u32) -> u32
+semantic_rows.lsrk	dt_type_role_add	fn(edit rows: Arena[DtTypeRole], value: DtTypeRole, limit: u32) -> u32
+semantic_rows.lsrk	dt_type_role_set	fn(edit rows: Arena[DtTypeRole], id: u32, value: DtTypeRole) -> bool
+semantic_rows.lsrk	DtArithmeticCase	record(a_bits: u64, b_bits: u64, n: u64, numeral: u32, from_text: u32, to_text: u32, d: u32, g: u32)
+semantic_rows.lsrk	dt_arithmetic_case_find	fn(rows: Arena[DtArithmeticCase], numeral: u32, start: u32) -> u32
+semantic_rows.lsrk	dt_arithmetic_case_add	fn(edit rows: Arena[DtArithmeticCase], value: DtArithmeticCase, limit: u32) -> u32
+semantic_rows.lsrk	dt_arithmetic_case_set	fn(edit rows: Arena[DtArithmeticCase], id: u32, value: DtArithmeticCase) -> bool
+semantic_rows.lsrk	dt_digest_row_find	fn(rows: Arena[DtDigest], left: u64, start: u32) -> u32
+semantic_rows.lsrk	dt_digest_row_add	fn(edit rows: Arena[DtDigest], value: DtDigest, limit: u32) -> u32
+semantic_rows.lsrk	dt_digest_row_set	fn(edit rows: Arena[DtDigest], id: u32, value: DtDigest) -> bool
+strings.lsrk	DtStrings	record(start: u32, end: u32)
+strings.lsrk	dt_strings_new	fn(at: u32) -> DtStrings
+strings.lsrk	dt_strings_next	fn(data: Slice[u8], edit rows: DtStrings) -> DtStrings
+strings.lsrk	dt_strings_find	fn(data: Slice[u8], rows: DtStrings, value: Slice[u8]) -> u32
+strings.lsrk	dt_strings_push	fn(edit data: Slice[u8], edit rows: DtStrings, value: Slice[u8]) -> bool
+strings.lsrk	dt_strings_include	fn(edit data: Slice[u8], edit rows: DtStrings, value: Slice[u8]) -> bool
+strings.lsrk	dt_strings_close	fn(edit data: Slice[u8], edit rows: DtStrings, inner: DtStrings) -> bool
+validation_rows.lsrk	DtLowerEntry	record(case_id: u32, ready: u32, failure: u32)
+validation_rows.lsrk	dt_lower_entry_find	fn(rows: Arena[DtLowerEntry], case_id: u32, start: u32) -> u32
+validation_rows.lsrk	dt_lower_entry_add	fn(edit rows: Arena[DtLowerEntry], value: DtLowerEntry, limit: u32) -> u32
+validation_rows.lsrk	dt_lower_entry_set	fn(edit rows: Arena[DtLowerEntry], id: u32, value: DtLowerEntry) -> bool
+validation_rows.lsrk	DtPrepFailure	record(tag: u32, message: u32)
+validation_rows.lsrk	dt_prep_failure_find	fn(rows: Arena[DtPrepFailure], tag: u32, start: u32) -> u32
+validation_rows.lsrk	dt_prep_failure_add	fn(edit rows: Arena[DtPrepFailure], value: DtPrepFailure, limit: u32) -> u32
+validation_rows.lsrk	dt_prep_failure_set	fn(edit rows: Arena[DtPrepFailure], id: u32, value: DtPrepFailure) -> bool
+validation_rows.lsrk	DtLowerReady	record(lean: u32, plan: u32)
+validation_rows.lsrk	dt_lower_ready_find	fn(rows: Arena[DtLowerReady], lean: u32, start: u32) -> u32
+validation_rows.lsrk	dt_lower_ready_add	fn(edit rows: Arena[DtLowerReady], value: DtLowerReady, limit: u32) -> u32
+validation_rows.lsrk	dt_lower_ready_set	fn(edit rows: Arena[DtLowerReady], id: u32, value: DtLowerReady) -> bool
+validation_rows.lsrk	DtLowerReport	record(lines: u32, sums: u32, boot_refused: u8)
+validation_rows.lsrk	dt_lower_report_find	fn(rows: Arena[DtLowerReport], lines: u32, start: u32) -> u32
+validation_rows.lsrk	dt_lower_report_add	fn(edit rows: Arena[DtLowerReport], value: DtLowerReport, limit: u32) -> u32
+validation_rows.lsrk	dt_lower_report_set	fn(edit rows: Arena[DtLowerReport], id: u32, value: DtLowerReport) -> bool
+validation_rows.lsrk	DtLowerCategory	record(name: u32, count: u64, examples: u32)
+validation_rows.lsrk	dt_lower_category_find	fn(rows: Arena[DtLowerCategory], name: u32, start: u32) -> u32
+validation_rows.lsrk	dt_lower_category_put	fn(edit rows: Arena[DtLowerCategory], value: DtLowerCategory, limit: u32) -> u32
+validation_rows.lsrk	dt_expansion_outcome_find	fn(rows: Arena[DtExpansionOutcome], case_id: u32, start: u32) -> u32
+validation_rows.lsrk	dt_expansion_outcome_add	fn(edit rows: Arena[DtExpansionOutcome], value: DtExpansionOutcome, limit: u32) -> u32
+validation_rows.lsrk	dt_expansion_outcome_set	fn(edit rows: Arena[DtExpansionOutcome], id: u32, value: DtExpansionOutcome) -> bool
+validation_rows.lsrk	DtExpandedProgram	record(flat: u32, comp: u32, oracle: u32, runner: u32, has_component_defs: u8, events: u32)
+validation_rows.lsrk	dt_expanded_program_find	fn(rows: Arena[DtExpandedProgram], flat: u32, start: u32) -> u32
+validation_rows.lsrk	dt_expanded_program_add	fn(edit rows: Arena[DtExpandedProgram], value: DtExpandedProgram, limit: u32) -> u32
+validation_rows.lsrk	dt_expanded_program_set	fn(edit rows: Arena[DtExpandedProgram], id: u32, value: DtExpandedProgram) -> bool
+validation_rows.lsrk	dt_expansion_verdict_find	fn(rows: Arena[DtExpansionVerdict], tag: u32, start: u32) -> u32
+validation_rows.lsrk	dt_expansion_verdict_add	fn(edit rows: Arena[DtExpansionVerdict], value: DtExpansionVerdict, limit: u32) -> u32
+validation_rows.lsrk	dt_expansion_verdict_set	fn(edit rows: Arena[DtExpansionVerdict], id: u32, value: DtExpansionVerdict) -> bool
+visitors.lsrk	DtSeen	record(tag: u32, used: u32)
+visitors.lsrk	dt_seen_apply	fn(edit state: DtSeen, id: u32, edit log: Slice[u32]) -> bool
+visitors.lsrk	DtCommitTrace	record(active: u32, used: u32)
+visitors.lsrk	dt_trace_start	fn() -> DtCommitTrace
+visitors.lsrk	dt_trace_emit	fn(edit state: DtCommitTrace, line: u32, edit log: Slice[u32]) -> bool
+visitors.lsrk	dt_trace_finish	fn(edit state: DtCommitTrace) -> u32
+visitors.lsrk	dt_holds_test	fn(target: DtPredicate, rows: Arena[DtPredicate]) -> bool
+visitors.lsrk	DtListItem	record(tag: u32, env: u32, ty: u32, depth: u32, pinned: u32, index: u32)
+visitors.lsrk	dt_list_item_next	fn(edit item: DtListItem, count: u32) -> bool
+visitors.lsrk	DtVisitSite	record(phase: u32, seen: u32, target: u32, found: u32)
+visitors.lsrk	dt_visit_site_step	fn(edit state: DtVisitSite, node: u32, applies: bool) -> bool
+walk_rows.lsrk	DtWalkInputs	record(authored: u32, literals: u32)
+walk_rows.lsrk	dt_walk_inputs_find	fn(rows: Arena[DtWalkInputs], authored: u32, start: u32) -> u32
+walk_rows.lsrk	dt_walk_inputs_add	fn(edit rows: Arena[DtWalkInputs], value: DtWalkInputs, limit: u32) -> u32
+walk_rows.lsrk	dt_walk_inputs_set	fn(edit rows: Arena[DtWalkInputs], id: u32, value: DtWalkInputs) -> bool
+walk_rows.lsrk	DtAuthoredInput	record(name: u32, values: u32)
+walk_rows.lsrk	dt_authored_input_find	fn(rows: Arena[DtAuthoredInput], name: u32, start: u32) -> u32
+walk_rows.lsrk	dt_authored_input_put	fn(edit rows: Arena[DtAuthoredInput], value: DtAuthoredInput, limit: u32) -> u32
+walk_rows.lsrk	dt_walk_row_find	fn(rows: Arena[DtWalk], scripted: u32, start: u32) -> u32
+walk_rows.lsrk	dt_walk_row_add	fn(edit rows: Arena[DtWalk], value: DtWalk, limit: u32) -> u32
+walk_rows.lsrk	dt_walk_row_set	fn(edit rows: Arena[DtWalk], id: u32, value: DtWalk) -> bool
+walk_rows.lsrk	DtMutationClock	record(cursor: u64)
+walk_rows.lsrk	dt_clock_row_find	fn(rows: Arena[DtMutationClock], cursor: u64, start: u32) -> u32
+walk_rows.lsrk	dt_clock_row_add	fn(edit rows: Arena[DtMutationClock], value: DtMutationClock, limit: u32) -> u32
+walk_rows.lsrk	dt_clock_row_set	fn(edit rows: Arena[DtMutationClock], id: u32, value: DtMutationClock) -> bool
+walk_rows.lsrk	DtVisitCount	record(id: u32, count: u64)
+walk_rows.lsrk	dt_walk_visits_find	fn(rows: Arena[DtVisitCount], id: u32, start: u32) -> u32
+walk_rows.lsrk	dt_walk_visits_put	fn(edit rows: Arena[DtVisitCount], value: DtVisitCount, limit: u32) -> u32

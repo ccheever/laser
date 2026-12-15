@@ -5,6 +5,40 @@ use std::{env, fs, path::Path};
 fn main() {
     let path = env::var("RUST_TREE").unwrap() + "/contract/lower/src/dataset.rs";
     let src = fs::read_to_string(path).unwrap();
+    for row in dataset::PAINT_PARTS {
+        println!("paint {row:?}");
+    }
+    for row in contract_lower::part_colors::COLORS {
+        println!("color {row:?}");
+    }
+    for row in vocab::COMPILE_ATTRS {
+        println!("compile {:?}", (row.name, row.accepts, row.only, row.note));
+    }
+    println!(
+        "notes {:?}",
+        (vocab::CONTEXTUAL, vocab::TAG_NOTES, vocab::TRANSFER_FIELDS)
+    );
+    println!(
+        "messages {:?}",
+        (
+            vocab::BUTTON_DEFAULT_NOTE,
+            vocab::BOX_TRANSFORM_REFUSAL,
+            vocab::MODULE_NOTE,
+            vocab::DATA_NOTE
+        )
+    );
+    for (name, value) in [
+        ("box-shadow", "0 1px 2px red"),
+        ("box-shadow", "bad"),
+        ("transition", "box-shadow 110ms ease"),
+        ("transition", "all 1s"),
+    ] {
+        let source = format!("component App\n  view\n    input type=\"range\"\n      ::slider-thumb\n        {name}=\"{value}\"\n");
+        println!(
+            "slider {name} {value} {:?}",
+            editor_grammar::check_source(&source, None)
+        );
+    }
     let examples = src.split("fn gesture_attr_lowers_to_").nth(1).unwrap();
     for case in examples.split("r#\"component App").skip(1) {
         let source = format!("component App{}", case.split("\"#").next().unwrap());

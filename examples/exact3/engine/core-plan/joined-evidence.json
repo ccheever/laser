@@ -19,145 +19,253 @@
   ],
   "group_base": {
     "catalogue/vendor/base/006/json.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "catalogue/vendor/base/006/libm/integral.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "catalogue/vendor/base/006/pull.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "catalogue/vendor/base/006/radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "catalogue/vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "bytecode/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "clocks/vendor/base/004/text.lsrk": [
+    "clocks/vendor/base/006/fields.lsrk": [
       "003",
-      "004"
-    ],
-    "clocks/vendor/base/005/libm/integral.lsrk": [
+      "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "clocks/vendor/base/005/libm/remainder.lsrk": [
+    "clocks/vendor/base/006/libm/integral.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
+    ],
+    "clocks/vendor/base/006/libm/remainder.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "clocks/vendor/base/006/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "clocks/vendor/base/006/text.lsrk": [
+      "005",
+      "006",
+      "007"
     ],
     "paint/vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/binary.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/cube.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/elementary.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/fused.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/integral.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/logarithm.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/power.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/remainder.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/roots.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/selection.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/single.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/libm/trig.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "links/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "display/vendor/base/radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "display/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "sites/vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "native/vendor/base/ascii.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "native/vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/binary.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/cube.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/elementary.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/fused.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/logarithm.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/power.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/remainder.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/roots.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/selection.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/single.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "native/vendor/base/libm/trig.lsrk": [
+      "005",
+      "006",
+      "007"
     ],
     "native/vendor/base/number.lsrk": [
-      "003",
-      "004",
-      "005"
+      "006",
+      "007"
+    ],
+    "native/vendor/base/radix.lsrk": [
+      "006",
+      "007"
     ],
     "native/vendor/base/text.lsrk": [
-      "003",
-      "004"
+      "005",
+      "006",
+      "007"
     ],
     "lists/vendor/base/006/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "lists/vendor/base/006/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "lists/vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
@@ -220,6 +328,100 @@
       "exit": 0
     },
     {
+      "step": "admission_tests",
+      "command": "$LASER test admission_tests.lsrk",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "admission_tests_wasm",
+      "command": "$LASER build admission_tests.lsrk --release --lean --target=wasm32 -o admission_tests.wasm",
+      "exit": 0,
+      "lean_approved": 5,
+      "lean_residual": 0
+    },
+    {
+      "step": "admission_tests_node",
+      "command": "node $BUILD/schema/wasm.js admission_tests.wasm --suite admission_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "image_tests",
+      "command": "$LASER test image_tests.lsrk",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "image_tests_wasm",
+      "command": "$LASER build image_tests.lsrk --release --lean --target=wasm32 -o image_tests.wasm",
+      "exit": 0,
+      "lean_approved": 15,
+      "lean_residual": 9
+    },
+    {
+      "step": "image_tests_node",
+      "command": "node $BUILD/schema/wasm.js image_tests.wasm --suite image_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "run_tests",
+      "command": "$LASER test run_tests.lsrk",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "run_tests_wasm",
+      "command": "$LASER build run_tests.lsrk --release --lean --target=wasm32 -o run_tests.wasm",
+      "exit": 0,
+      "lean_approved": 8,
+      "lean_residual": 1
+    },
+    {
+      "step": "run_tests_node",
+      "command": "node $BUILD/schema/wasm.js run_tests.wasm --suite run_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "run_tests_contract",
+      "command": "node run_contract.js run_tests.wasm",
+      "exit": 0
+    },
+    {
+      "step": "settings_tests",
+      "command": "$LASER test settings_tests.lsrk",
+      "exit": 0,
+      "passed": 4,
+      "tests": 4
+    },
+    {
+      "step": "settings_tests_wasm",
+      "command": "$LASER build settings_tests.lsrk --release --lean --target=wasm32 -o settings_tests.wasm",
+      "exit": 0,
+      "lean_approved": 21,
+      "lean_residual": 3
+    },
+    {
+      "step": "settings_tests_node",
+      "command": "node $BUILD/schema/wasm.js settings_tests.wasm --suite settings_tests.lsrk 4",
+      "exit": 0,
+      "passed": 4,
+      "tests": 4
+    },
+    {
+      "step": "settings_tests_contract",
+      "command": "node settings_contract.js settings_tests.wasm",
+      "exit": 0
+    },
+    {
       "step": "joined",
       "command": "$LASER verify joined.lsrk --lean",
       "exit": 0,
@@ -236,16 +438,16 @@
         "lists",
         "session"
       ],
-      "sha256": "c76a259f4c0e78ac21c17815eb7012a282309712c60bb507c4b1d007a2333972",
-      "lean_approved": 7869,
-      "lean_residual": 7669
+      "sha256": "ad1337d2dea5967badcf01a7b43622fddec0c990c49ba6f084d1d5d4dbe94e4b",
+      "lean_approved": 9146,
+      "lean_residual": 6703
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 7869,
-      "lean_residual": 7669
+      "lean_approved": 9146,
+      "lean_residual": 6703
     },
     {
       "step": "regions",

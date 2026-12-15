@@ -9,6 +9,13 @@ all seven groups. Each source path appears once. The public interface
 table describes the design. The [report](REPORT.md) and coverage tables
 identify the implemented parts and [blockers](BLOCKERS.md).
 
+[SEAMS.tsv](SEAMS.tsv) ranks the Rust data and callbacks by the line
+counts of their original consumers. Those counts overlap. Three of
+the 63 interfaces have live K consumers. The other 60 are published
+for adoption. [EXPORTS.md](EXPORTS.md) lists the API and lifetime
+rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
+[NEEDS.md](NEEDS.md) lists types owned by other crates.
+
 ## Current ownership
 
 | Rust file | Status | What runs |
@@ -18,9 +25,10 @@ identify the implemented parts and [blockers](BLOCKERS.md).
 | src/wire.rs | partial, rung 2 | K selects signatures, decodes Plan arguments, admits typed conversions and encodes canonical reply bytes. Rust traverses the heap, holds transient roots and the result buffer and formats VM diagnostics. |
 | src/surface_js.rs | partial, rung 2 | K validates frames, controls staging, wake decisions, listener retirement, native method names and property order. Rust retains VM effects, JS arrays, typed array borrowing, terminal store operations and dispatch. |
 | src/lib.rs | untouched, rung 0 | Rust exposes modules and feature-gated reexports. K users import the frozen declarations directly. |
-| [serve](serve/README.md) · serve_js.rs, helpers.rs, net_rt.rs | partial, rung 2 | K normalizes authorities, checks admission and manages byte reservations and latest-frame credit. Rust owns VM registration, HTTP, WebSockets and scheduling. |
+| [serve](serve/README.md) · serve_js/helpers.rs | complete, rung 2 | K owns policy entries, matching, conversion choices, VM request order and cleanup. Rust supplies argument conversion, heap access and requested VM effects. |
+| [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K normalizes authorities, checks admission and manages byte reservations and latest-frame credit. Rust owns VM registration, HTTP, WebSockets and scheduling. |
 | [kernel](kernel/README.md) · kernel_override.rs | partial, rung 2 | K evaluates numeric intrinsics and selects buffer reuse and fault transitions. Rust retains the live actor, heap, GC and raster calls. |
-| [build](build/README.md) · ipc.rs, supervisor.rs, bin/exact_tui_build.rs | partial, rung 2 | K validates frame boundaries, filters names, splits embed specs and checks option conflicts. Rust retains WireHeader and WireDiag serde, compiler, watcher, process and socket operations. |
+| [build](build/README.md) · ipc.rs, supervisor.rs, bin/exact_tui_build.rs | partial, rung 2 | K validates frame boundaries, splits plan and bytecode into owned ranges, filters names, splits embed specs and checks option conflicts. Rust retains WireHeader and WireDiag serde, compiler, watcher, process and socket operations. |
 | [worker](worker/README.md) · worker.rs | partial, rung 2 | K advances refresh cells and selects scheduling, wake and timeout actions. Rust owns maps, channels, thread, Promise roots and VM execution. |
 | [driver](driver/README.md) · dev_driver.rs, bin/exact_tui_stub.rs | partial, rung 2 | K selects reload actions, poll times, profiles and chords and parses mode and dimensions. Rust retains the staged payload, swap, terminal and executable startup. |
 | tests/*.rs | untouched, rung 0 | Fifteen tests exercise the mixed package. Two additional tests need TCP. No file has every input replayed by a K implementation. |
@@ -42,21 +50,23 @@ the adapter into a private checkout.
 | Files | Lines |
 | --- | ---: |
 | reload and surface K | 796 |
-| serve, kernel, build, worker and driver K | 346 |
+| serve, kernel, build, worker and driver K | 600 |
+| shared K implementations | 2,197 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 3,387 |
-| Rust adapters | 1,228 |
-| Python adapter installation | 503 |
-| Rust probes and benchmark | 2,918 |
-| K replay helpers | 725 |
-| Other Python, JavaScript and shell harness | 1,191 |
+| Unchanged vendor K | 3,395 |
+| Rust adapters | 1,573 |
+| Python adapter installation | 553 |
+| Rust probes and benchmark | 3,176 |
+| K replay helpers | 2,730 |
+| Other Python, JavaScript and shell harness | 1,694 |
 | Generated oracle/vectors.txt files | 3,233 |
 
 ## Public interface
 
 Rust names are grouped by module. The crate root reexports the same
 objects without allocating or copying. Each K function below has a
-`tui_` prefix. Types are in [types.lsrk](types.lsrk). A name in the
+`tui_` prefix. Descriptors are in [types.lsrk](types.lsrk). Their
+owners import rows from [shared](shared/README.md). A name in the
 table can denote a command of its owner's step function. The caller
 owns byte loans for the duration of a call. K owns the indices, logical
 lengths, publication and release. A host slot retains the corresponding
@@ -79,7 +89,7 @@ OS descriptor or VM root while live.
 | dispose_hot_gen, run_on_commit_for_gen, settle_reload_request | hot_take. Detach generation listeners and hooks or the request root before invoking user code |
 | current_stub_profile | profile, label. Immutable build flags |
 | GenerationEntry, GenerationTuple, GenerationRing, new, push, current, can_rollback, pop_to_previous | TuiGeneration, ring. Driver owns bounded history and transfers cloned artifact references to rollback |
-| ipc::MAX_FRAME_BYTES, ControlMsg { Hello, Status, ReloadBundle, DtsUpdated, ReloadAck, RequestReload, SetAutoReload, RequestRollback, KernelOverride, ClearKernelOverride, KernelStatus }, encode_msg, decode_frame | TuiControl, build_frame for lengths. Rust retains encode_msg and decode_frame JSON. Sender owns frame until queued. Receiver accepts at most 32 MiB per body |
+| ipc::MAX_FRAME_BYTES, ControlMsg { Hello, Status, ReloadBundle, DtsUpdated, ReloadAck, RequestReload, SetAutoReload, RequestRollback, KernelOverride, ClearKernelOverride, KernelStatus }, encode_msg, decode_frame | TuiControl, build_frame for lengths, build_payload for received bundles and overrides. Rust retains encode_msg and decode_frame JSON. Sender owns frame until queued. Receiver accepts at most 32 MiB per body |
 | ignore_sigpipe, ReloadSocket, from_stream, from_inherited_fd, raw_fd, is_closed, has_pending_write, send, flush_writes, poll_read | build_frame for polling. Socket adopts validated fd, owns cursors, queues and close |
 | dev_driver::DevReloadDriver, new, status, trigger_rollback | driver_profile and driver_advance. Driver owns pending swap, deadline, history, undo and status |
 | InteractiveDriver::wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | driver_key and driver_deadline. Terminal supplies ticks, keys and completions, borrows deadline and overlay |
@@ -113,8 +123,14 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   runs all group checks in TSV order, builds the joint archive,
   runs the lead cases on three K arms and Wasm,
   challenges explicit mutations and parser inputs, runs both Cargo suites
-  and checks that bypassing each K binding fails. It writes evidence.json
-  only after success. An expected K mutant failure has an explicit entry.
+  and checks that bypassing each K binding fails. For the two complete
+  files and the IPC payload it also discards successful K answers.
+  It writes evidence.json only after success. The command log marks
+  each expected K mutant failure.
+* `./check.sh seam` checks waiting counts, exports and per-group handoffs
+  and tests any changed sibling contract. `./check.sh prefixes` repeats
+  the combined import tests at each step of the publication order.
+  See [shared/README.md](shared/README.md) for individual mutations.
 * `./check.sh k` builds both verified archives without the Exact3 source.
   `./check.sh replay` runs the combined reload and surface vectors without a Rust build.
 * `./check.sh record` refreshes vectors from the unmodified crate before
@@ -124,6 +140,9 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   Optionally name a module, for example `./check.sh mutate wake`, to focus
   the run without replacing the aggregate. In each of the other five
   directories, run that group's ./check.sh mutate for its own sample.
+* `./check.sh payload-bench` compares the original IPC receive expressions
+  with the K payload adapter in an optimized binary. See
+  [build/research.md](build/research.md) for the costs at three sizes.
 * `./check.sh bench` measures generation history at capacity eight, prints
   nine paired triples and writes bench.csv. The Rust control uses the same
   workload as the first Rust arm.

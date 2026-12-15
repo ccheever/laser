@@ -1,0 +1,33 @@
+from "shared.lsrk" import GmObject
+from "gm_directory.lsrk" import gm_directory_find
+
+// GmObject.kind is a borrowed device discriminant. The SDK token and
+// data row are resolved only after checking the full key at the slot.
+// Arenas are per invocation. Rebuilds move the entire row at once.
+pub fn gm_object_write(edit rows: Arena[GmObject], at: u32, object: GmObject) -> bool:
+	requires at<=rows.len
+	if at==rows.len: return rows.push(object)
+	rows[at]=object
+	return true
+
+pub fn gm_object_read(rows: Arena[GmObject], at, kind, index: u32, edit result: GmObject) -> bool:
+	if at>=rows.len: return false
+	let row=rows.at(at)
+	if row.kind!=kind or row.index!=index: return false
+	result.kind=row.kind
+	result.index=row.index
+	result.native=row.native
+	result.data=row.data
+	return true
+
+// Use the same table loan as gm_directory_edit. Bit 32 addresses staged
+// retains. A missing object never aliases either loan at slot zero.
+@export_abi
+pub fn gm_object_resolve(staged: Slice[u64], staged_marks: Slice[u32], live: Slice[u64], live_marks: Slice[u32], key: u64) -> u64:
+	requires staged.len==staged_marks.len and live.len==live_marks.len
+	facets fuel
+	let first=gm_directory_find(keys: staged,marks: staged_marks,key:)
+	if first<staged.len: return 0x100000000+as_u64(first)
+	let second=gm_directory_find(keys: live,marks: live_marks,key:)
+	if second<live.len: return as_u64(second)
+	return 0xffffffffffffffff

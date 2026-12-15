@@ -1,0 +1,14 @@
+run 1: churn 38.9/38.3  refuse 1.8/1.9  poison 12.1/9.3
+run 2: churn 30.8/34.9  refuse 1.7/1.7  poison 11.4/9.1
+run 3: churn 28.5/39.9  refuse 1.3/1.9  poison 7.5/8.8
+run 4: churn 29.2/36.9  refuse 1.4/1.9  poison 9.4/8.9
+churn: stock median 30.7 ms min 25.4; K median 37.7 min 26.9; K/stock 1.227 95% [1.098, 1.319]
+refuse: stock median 1.6 ms min 1.2; K median 1.9 min 1.3; K/stock 1.172 95% [1.093, 1.464]
+poison: stock median 11.0 ms min 6.8; K median 9.0 min 4.9; K/stock 0.818 95% [0.758, 1.038]
+run 1: churn 35.8/37.5  refuse 1.7/1.9  poison 13.0/9.0
+run 2: churn 35.7/27.8  refuse 1.7/1.9  poison 10.7/5.0
+run 3: churn 30.6/37.4  refuse 1.6/1.9  poison 9.1/9.2
+run 4: churn 28.2/38.5  refuse 1.3/1.9  poison 7.3/9.5
+churn: stock median 34.0 ms min 25.4; K median 37.4 min 25.4; K/stock 1.100 95% [1.048, 1.223]
+refuse: stock median 1.6 ms min 1.2; K median 1.9 min 1.2; K/stock 1.141 95% [1.102, 1.266]
+poison: stock median 10.8 ms min 6.7; K median 9.1 min 4.7; K/stock 0.841 95% [0.702, 1.151]

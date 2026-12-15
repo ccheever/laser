@@ -1,0 +1,8 @@
+kmutate: native_views/resources.lsrk: 85 possible faults, trying 85; unchanged copy passed in 1 s
+kmutate: native_views/resources.lsrk: 85 seeded, 79 refused, 0 timed out, 6 SURVIVED
+  SURVIVED native_views/resources.lsrk:5  `<` -> `<=`   if name.len<7 or not name.eq_at(0,b"res/"): return false
+  SURVIVED native_views/resources.lsrk:5  `7` -> `8`   if name.len<7 or not name.eq_at(0,b"res/"): return false
+  SURVIVED native_views/resources.lsrk:5  `7` -> `6`   if name.len<7 or not name.eq_at(0,b"res/"): return false
+  SURVIVED native_views/resources.lsrk:7  `0` -> `1`   var ext: u32=0
+  SURVIVED native_views/resources.lsrk:20  `file==0` -> `false`   if file==0: return false
+  SURVIVED native_views/resources.lsrk:20  `0` -> `1`   if file==0: return false

@@ -4,7 +4,7 @@
 //! - `laser check <file.lsr> [--json]`
 //! - `laser verify <file.lsr> [--explain] [--json]`
 //! - `laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--json]`
-//! - `laser test <file.lsr> [--json]` (3-arm differential parity + PBT falsification!)
+//! - `laser test <file.lsr|file.lsrk>... [--json]` (three-arm differential parity)
 //! - `laser fmt <file.lsr> [--check] [--stdout]`
 //! - `laser query facts <file.lsr|file.lsrk>:<line>`
 //! - `laser query layout <file.lsr> <Type>`
@@ -21,6 +21,7 @@ mod owner_cmd;
 mod feedback;
 mod thin_lto;
 mod target;
+mod test_cmd;
 use target::Target;
 #[cfg(test)]
 mod compact_tests;
@@ -30,14 +31,11 @@ mod effects;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process;
 use std::time::Instant;
 
-use laser_emit_c::{
-    compile_c_to_executable, compile_c_to_object, emit_module, link_objects_with_c_driver,
-    EmitOptions,
-};
 use laser_ir::*;
+#[cfg(test)]
 use laser_pilot::{ExecOutcome, PilotState, Val};
 use laser_syntax::format_source;
 use laser_verify::{audit_spec_vacuity, verify_module};
@@ -53,7 +51,12 @@ fn elaborate_input(path: &str, name: &str, src: &str, target: Target) -> IrModul
 }
 
 fn main() {
-    let args: Vec<String> = env::args().skip(1).collect();
+    let args: Vec<String> = env::args_os().skip(1).map(|s| {
+        s.into_string().unwrap_or_else(|_| {
+            eprintln!("arguments must be UTF-8");
+            process::exit(2)
+        })
+    }).collect();
     if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
         print_help();
         return;
@@ -89,6 +92,10 @@ fn main() {
             .any(|s| s == "--pilot-fuel" || s.starts_with("--pilot-fuel="))
     {
         eprintln!("--pilot-fuel applies to laser test only");
+        process::exit(2);
+    }
+    if args[0] != "test" && options.iter().any(|s| s.starts_with("--native-timeout-ms")) {
+        eprintln!("--native-timeout-ms applies to laser test only");
         process::exit(2);
     }
     let target = Target::parse(&args[0], options).unwrap_or_else(|e| {
@@ -157,7 +164,7 @@ fn main() {
         "verify" => verify_cmd::cmd_verify(&args[1..], json, target),
         "bridge" => bridge::command(&args[1..]),
         "build" => build_cmd::cmd_build(&args[1..], json, target),
-        "test" => cmd_test(&args[1..], json, target),
+        "test" => test_cmd::run(&args[1..], json, target),
         "fmt" => cmd_fmt(&args[1..]),
         "query" => verify_cmd::cmd_query(&args[1..], json, target),
         "spec-lock" => verify_cmd::cmd_spec_lock(&args[1..], json),
@@ -192,7 +199,7 @@ fn print_help() {
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
-           laser test <file.lsr|file.lsrk> [--std-dir <dir>] [--pilot-fuel <steps>] [--json]\n\
+           laser test <file.lsr|file.lsrk>... [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
@@ -227,6 +234,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
             "--std-dir"
                 | "--owner"
                 | "--pilot-fuel"
+                | "--native-timeout-ms"
                 | "--prefix-output"
                 | "--emit-abi"
                 | "--emit-object-listing"
@@ -539,326 +547,6 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
         }
     }
     if ok { 0 } else { 1 }
-}
-
-// @ref LLP 0041#pilot-test-costs — each case starts with the same
-// finite allowance. Neither native execution nor proof replay uses it.
-fn test_fuel(args: &[String]) -> Result<u64, &'static str> {
-    let mut limit = None;
-    let mut it = args.iter();
-    const BAD: &str = "--pilot-fuel needs a positive integer step count";
-    while let Some(arg) = it.next() {
-        let raw = if arg == "--pilot-fuel" {
-            it.next().ok_or(BAD)?.as_str()
-        } else if let Some(value) = arg.strip_prefix("--pilot-fuel=") {
-            value
-        } else {
-            continue;
-        };
-        if limit.is_some() {
-            return Err("specify --pilot-fuel only once");
-        }
-        if !raw.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(BAD);
-        }
-        limit = Some(raw.parse::<u64>().ok().filter(|&n| n > 0).ok_or(BAD)?);
-    }
-    Ok(limit.unwrap_or(5_000_000))
-}
-
-fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
-    if args.iter().any(|a| a == "--symbol-prefix" || a.starts_with("--symbol-prefix=")) {
-        eprintln!("error: `--symbol-prefix` is only supported on `laser build` (not `laser test`)");
-        return 2;
-    }
-    let pilot_fuel = match test_fuel(args) {
-        Ok(limit) => limit,
-        Err(e) => {
-            eprintln!("error: {e}");
-            return 2;
-        }
-    };
-    let Some(path) = first_positional(args) else {
-        eprintln!(
-            "usage: laser test <file.lsr|file.lsrk> [--std-dir <dir>] [--pilot-fuel <steps>] [--json]"
-        );
-        return 2;
-    };
-    let std_dir = std_dir_arg(args);
-    let t0 = Instant::now();
-    let p = Path::new(path);
-    let is_multi = file_has_imports(p);
-
-    let (mut modules, entry_idx) = if is_multi {
-        let prog = match load_program_from_disk_with_std(p, std_dir.as_deref()) {
-            Ok(pr) => pr,
-            Err(e) => {
-                eprintln!("{e}");
-                return 2;
-            }
-        };
-        if prog.has_errors() {
-            for d in &prog.diagnostics {
-                eprintln!("[{}] {}", d.code, d.message);
-            }
-            for m in &prog.modules {
-                for d in &m.diagnostics {
-                    eprintln!("{}", project::diagnostic(&prog, &m.name, d));
-                }
-            }
-            return 1;
-        }
-        let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
-        let idx = prog
-            .modules
-            .iter()
-            .position(|m| m.name == entry_stem)
-            .unwrap_or(prog.modules.len().saturating_sub(1));
-        (prog.modules, idx)
-    } else {
-        let (name, src) = match load_module(path) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("{e}");
-                return 2;
-            }
-        };
-        let m = crate::elaborate_input(path, &name, &src, target);
-        if m.has_errors() {
-            for d in &m.diagnostics {
-                eprintln!("[{}] {}", d.code, d.message);
-            }
-            return 1;
-        }
-        (vec![m], 0)
-    };
-
-    for m in &mut modules {
-        let _rep = verify_module(m);
-    }
-
-    let size = target::label(&modules[entry_idx], json);
-    let test_fns: Vec<(String, Ty)> = modules[entry_idx]
-        .functions
-        .iter()
-        .filter(|f| f.name.starts_with("test_") && f.params.is_empty())
-        .map(|f| (f.name.clone(), f.ret_ty))
-        .collect();
-
-    if test_fns.is_empty() {
-        println!("no zero-arg `test_*` functions found in {path}");
-        return 0;
-    }
-
-    // Arm 3: Pilot checked reference interpreter (single- or multi-module!).
-    let mut pilot_results = Vec::new();
-    let mut fuel_exhausted = 0;
-    for (tf, _) in &test_fns {
-        let mut pilot = if modules.len() > 1 {
-            PilotState::new_program(&modules[entry_idx], &modules, pilot_fuel)
-        } else {
-            PilotState::new(&modules[entry_idx], pilot_fuel)
-        };
-        let out = pilot.eval_fn(tf, &mut []);
-        if matches!(
-            out,
-            ExecOutcome::Trap(laser_pilot::PilotTrap::FuelExhausted)
-        ) {
-            fuel_exhausted += 1;
-        }
-        let val = match out {
-            ExecOutcome::Return(Val::Bool(b)) => Ok(i128::from(b)),
-            ExecOutcome::Return(Val::Int(n)) => Ok(n),
-            other => Err(format!("{other:?}")),
-        };
-        pilot_results.push((tf.clone(), val));
-    }
-
-    // @ref LLP 0041#exact3-correctness-reports — use one result
-    // type for both the prototype and the destination of each test.
-    let mut driver = String::from("\n#include <stdio.h>\n#include <stdint.h>\n#include <stdbool.h>\n");
-    let mut calls = String::new();
-    for (tf, rty) in &test_fns {
-        use std::fmt::Write as _;
-        let (c_ret, conversion, cast) = match rty.representation() {
-            Ty::Scalar(ScalarTy::Bool) => ("bool", "%d", "int"),
-            Ty::Scalar(ScalarTy::U8) => ("uint8_t", "%u", "unsigned"),
-            Ty::Scalar(ScalarTy::U32) => ("uint32_t", "%u", "unsigned"),
-            Ty::Scalar(ScalarTy::U64) => ("uint64_t", "%llu", "unsigned long long"),
-            Ty::Scalar(ScalarTy::I32) => ("int32_t", "%lld", "long long"),
-            Ty::Scalar(ScalarTy::I64) => ("int64_t", "%lld", "long long"),
-            _ => {
-                eprintln!("{tf}: expected a bool or integer test result");
-                return 1;
-            }
-        };
-        if modules.len() > 1 {
-            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
-        }
-        let _ = writeln!(calls,
-            r#"    {{ {c_ret} r = 0; uint32_t st = laser_{tf}(&r); printf("{tf} %u {conversion}\n", st, ({cast})r); }}"#);
-    }
-    driver.push_str("int main(void) {\n");
-    driver.push_str(&calls);
-    driver.push_str("    return 0;\n}\n");
-
-    let tmp = env::temp_dir().join(format!("laser_3arm_{}", process::id()));
-    let _ = fs::create_dir_all(&tmp);
-    let bin_o3 = tmp.join("arm1_o3");
-    let bin_ubsan = tmp.join("arm2_ubsan");
-
-    if modules.len() == 1 {
-        let m = &modules[0];
-        let fast = emit_module(
-            m,
-            EmitOptions {
-                force_all_checks: false,
-                static_internal: false,
-                header_inline: false,
-                ..EmitOptions::default()
-            },
-        );
-        let checked = emit_module(
-            m,
-            EmitOptions {
-                force_all_checks: true,
-                static_internal: false,
-                header_inline: false,
-                ..EmitOptions::default()
-            },
-        );
-        if let Err(e) =
-            compile_c_to_executable(&format!("{}{driver}", fast.c_source), &bin_o3, "-O3", false)
-        {
-            eprintln!("Arm 1 (-O3) compile error: {e}");
-            let _ = fs::remove_dir_all(&tmp);
-            return 1;
-        }
-        if let Err(e) = compile_c_to_executable(
-            &format!("{}{driver}", checked.c_source),
-            &bin_ubsan,
-            "-O0",
-            true,
-        ) {
-            eprintln!("Arm 2 (ASan/UBSan) compile error: {e}");
-            let _ = fs::remove_dir_all(&tmp);
-            return 1;
-        }
-    } else {
-        let mut objs_o3 = Vec::with_capacity(modules.len());
-        let mut objs_san = Vec::with_capacity(modules.len());
-        for (idx, m) in modules.iter().enumerate() {
-            let is_entry = idx == entry_idx;
-            let fast = emit_module(
-                m,
-                EmitOptions {
-                    force_all_checks: false,
-                    static_internal: !is_entry,
-                    header_inline: false,
-                    ..EmitOptions::default()
-                },
-            );
-            let checked = emit_module(
-                m,
-                EmitOptions {
-                    force_all_checks: true,
-                    static_internal: !is_entry,
-                    header_inline: false,
-                    ..EmitOptions::default()
-                },
-            );
-            let o1 = tmp.join(format!("m_{idx}_o3.o"));
-            let o2 = tmp.join(format!("m_{idx}_san.o"));
-            if let Err(e) = compile_c_to_object(&fast.c_source, &o1, "-O3", false) {
-                eprintln!("Arm 1 (-O3) module `{}` compile error: {e}", m.name);
-                let _ = fs::remove_dir_all(&tmp);
-                return 1;
-            }
-            if let Err(e) = compile_c_to_object(&checked.c_source, &o2, "-O0", true) {
-                eprintln!("Arm 2 (ASan/UBSan) module `{}` compile error: {e}", m.name);
-                let _ = fs::remove_dir_all(&tmp);
-                return 1;
-            }
-            objs_o3.push(o1);
-            objs_san.push(o2);
-        }
-        if let Err(e) = link_objects_with_c_driver(&objs_o3, &driver, &bin_o3, "-O3", false) {
-            eprintln!("Arm 1 (-O3) link error: {e}");
-            let _ = fs::remove_dir_all(&tmp);
-            return 1;
-        }
-        if let Err(e) = link_objects_with_c_driver(&objs_san, &driver, &bin_ubsan, "-O0", true) {
-            eprintln!("Arm 2 (ASan/UBSan) link error: {e}");
-            let _ = fs::remove_dir_all(&tmp);
-            return 1;
-        }
-    }
-    let out_o3 = Command::new(&bin_o3).output().expect("run arm1");
-    let out_ubsan = Command::new(&bin_ubsan).output().expect("run arm2");
-    let _ = fs::remove_dir_all(&tmp);
-
-    let s1 = String::from_utf8_lossy(&out_o3.stdout).to_string();
-    let s2 = String::from_utf8_lossy(&out_ubsan.stdout).to_string();
-    let mut passed = 0usize;
-    let mut failed = 0usize;
-    let mut failures = Vec::new();
-    let mut o3_lines = s1.lines();
-    let mut checked_lines = s2.lines();
-
-    for (i, (tf, pval)) in pilot_results.iter().enumerate() {
-        let l1 = o3_lines.next().unwrap_or("");
-        let l2 = checked_lines.next().unwrap_or("");
-        let expected_line = match pval {
-            Ok(v) => format!("{tf} 0 {v}"),
-            Err(_) => "TRAP".to_string(),
-        };
-        let is_pass = matches!(pval, Ok(1) | Ok(0))
-            && out_o3.status.success()
-            && out_ubsan.status.success()
-            && l1 == expected_line
-            && l2 == expected_line
-            && match test_fns[i].1 {
-                Ty::Scalar(ScalarTy::Bool) => pval == &Ok(1),
-                _ => pval == &Ok(0),
-            };
-        if is_pass {
-            passed += 1;
-        } else {
-            failed += 1;
-            if json {
-                failures.push(format!(
-                    r#"{{"test":{},"pilot":{},"native-o3":{},"native-asan-ubsan":{},"o3_success":{},"checked_success":{}}}"#,
-                    jstr(tf), jstr(&format!("{pval:?}")), jstr(l1), jstr(l2),
-                    out_o3.status.success(), out_ubsan.status.success()
-                ));
-            } else {
-                println!("  FAIL {tf}: pilot={pval:?} arm1=`{l1}` arm2=`{l2}`");
-            }
-        }
-    }
-    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    if json {
-        println!(
-            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"pilot_fuel\":{pilot_fuel},\"fuel_exhausted\":{fuel_exhausted},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"failures\":[{}],\"elapsed_ms\":{:.3}{size}}}",
-            failed == 0,
-            passed,
-            failed,
-            failures.join(","),
-            elapsed_ms
-        );
-    } else {
-        if fuel_exhausted > 0 {
-            println!(
-                "  {fuel_exhausted} test(s) exhausted {pilot_fuel} Pilot steps. Raise --pilot-fuel <steps> to rerun."
-            );
-        }
-        println!(
-            "3-arm parity test {path}: {passed}/{} passed (Native -O3 == ASan/UBSan == Pilot) in {:.2} ms",
-            test_fns.len(),
-            elapsed_ms
-        );
-    }
-    if failed == 0 { 0 } else { 1 }
 }
 
 fn cmd_fmt(args: &[String]) -> i32 {

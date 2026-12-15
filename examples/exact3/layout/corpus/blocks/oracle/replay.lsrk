@@ -19,3 +19,24 @@ pub fn test_lc_blocks_limits() -> bool:
 	if lc_blocks_minimum(index: 0, edit row: dst.as_mut_slice().take_mut(3)): return false
 	if lc_blocks_viewport_tree(index: 24, edit dst: dst.as_mut_slice())!= -2: return false
 	return lc_blocks_margin_tree(index: 78, edit dst: dst.as_mut_slice())== -2
+
+fn lcb_viewport_expect(expected: Slice[u8]) -> bool:
+	facets fuel
+	var outbox: FixedArray[i32,5500]=fixed_new()
+	let n=expected.len/4
+	outbox[0]= -1234
+	if lc_blocks_viewport_cases(edit dst: outbox.as_mut_slice().take_mut(n-1))!= -1 or outbox[0]!= -1234: return false
+	if lc_blocks_viewport_cases(edit dst: outbox.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	for i in 0..<n:
+		if outbox[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	return true
+
+pub fn test_lc_blocks_viewport_family() -> bool:
+	facets fuel
+	let family=b"viewport-containing-direction"
+	var dst: FixedArray[u8,40]=fixed_new()
+	if lc_blocks_viewport_family(edit dst: dst.as_mut_slice().take_mut(family.len-1))!= -1: return false
+	if lc_blocks_viewport_family(edit dst: dst.as_mut_slice())!=as_i64(family.len): return false
+	for i in 0..<family.len:
+		if dst[i]!=family[i]: return false
+	return true

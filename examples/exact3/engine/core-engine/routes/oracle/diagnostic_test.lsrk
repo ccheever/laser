@@ -1,0 +1,17 @@
+pub fn test_ce_routes_refusal() -> bool:
+	var a: FixedArray[u8,80]=fixed_new()
+	let want=b"the location table refuses `/a` (route `r`): duplicate"
+	let size=want.len
+	if ce_routes_refusal(url: b"/a", name: b"r", reason: b"duplicate", edit dst: a.as_mut_slice().take_mut(size-1))!=as_u64(size): return false
+	for i in 0..<a.len:
+		if a[i]!=0: return false
+	if ce_routes_refusal(url: b"/a", name: b"r", reason: b"duplicate", edit dst: a.as_mut_slice().take_mut(size))!=as_u64(size): return false
+	if not a.as_slice().eq_at(0,want): return false
+	var slot: FixedArray[u32,1]=fixed_new()
+	if ce_routes_diagnostic(op: 1, present: true, edit slot: slot.as_mut_slice().take_mut(0))!=2: return false
+	if ce_routes_diagnostic(op: 3, present: true, edit slot: slot.as_mut_slice())!=2: return false
+	for i in 0..<3:
+		if ce_routes_diagnostic(op: 1, present: true, edit slot: slot.as_mut_slice())!=0 or slot[0]!=1: return false
+		let status=ce_routes_diagnostic(op: i, present: false, edit slot: slot.as_mut_slice())
+		if (status==1)!=(i==2) or slot[0]!=0: return false
+	return ce_routes_diagnostic(op: 2, present: true, edit slot: slot.as_mut_slice())==0

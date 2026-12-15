@@ -1,0 +1,67 @@
+from "mutation_rows.lsrk" import WebMutationStyle
+
+// ids contains the transition id followed by the styles whose CSS names
+// are only exposed if the plan has a matching style binding.
+fn web_mutation_has_css(row: WebMutationStyle, ids, bindings: Slice[u32], transition: u8) -> bool:
+	requires ids.len>0
+	if row.flag!=0: return false
+	if row.id==ids[0]: return transition==1
+	for i in 1..<ids.len:
+		if row.id==ids[i]:
+			for j in 0..<bindings.len:
+				if row.id==bindings[j]: return true
+			return false
+	return true
+
+fn web_mutation_style_string(text: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	let size=base_quote(s: text, edit dst: dst.tail_mut(as_u32(pos)))
+	if size<0: return size
+	return pos+size
+
+// Merge the two ordered input streams. The base JSON tape sorts the
+// completed schema by UTF-8 property name and normalizes the defaults.
+@export_abi
+pub fn web_mutation_schema(rows, css: Slice[WebMutationStyle], bytes: Slice[u8], ids, bindings: Slice[u32], transition: u8, edit raw: Slice[u8], edit tape: Slice[u32], edit sorted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var owned: Arena[WebMutationStyle]=arena_new(0)
+	for i in 0..<rows.len:
+		if not owned.push(rows[i]): return -1
+	return web_mutation_style_rows(rows: owned, css:, bytes:, ids:, bindings:, transition:, edit raw:, edit tape:, edit sorted:, edit dst:)
+
+fn web_mutation_style_rows(rows: Arena[WebMutationStyle], css: Slice[WebMutationStyle], bytes: Slice[u8], ids, bindings: Slice[u32], transition: u8, edit raw: Slice[u8], edit tape: Slice[u32], edit sorted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ids.len==0 or transition>1: return -3
+	var n=web_mutation_put(edit dst: raw, pos: 0, text: b"{")
+	var j: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.id!=i or row.start>row.middle or row.middle>=row.end or row.end>bytes.len or row.flag>1: return -3
+		if i!=0: n=web_mutation_put(edit dst: raw, pos: n, text: b",")
+		n=web_mutation_style_string(text: bytes.tail(row.start).take(row.middle-row.start), pos: n, edit dst: raw)
+		n=web_mutation_put(edit dst: raw, pos: n, text: b":[")
+		n=web_mutation_put(edit dst: raw, pos: n, text: bytes.tail(row.middle).take(row.end-row.middle))
+		var printed=false
+		if j<css.len and css[j].id==i:
+			let name=css[j]
+			if name.start>name.end or name.end>bytes.len or name.flag>1: return -3
+			printed=web_mutation_has_css(row: name, ids:, bindings:, transition:)
+			if printed:
+				n=web_mutation_put(edit dst: raw, pos: n, text: b",")
+				n=web_mutation_style_string(text: bytes.tail(name.start).take(name.end-name.start), pos: n, edit dst: raw)
+			j+=1
+		if row.flag==1:
+			if not printed: n=web_mutation_put(edit dst: raw, pos: n, text: b",null")
+			n=web_mutation_put(edit dst: raw, pos: n, text: b",true")
+		n=web_mutation_put(edit dst: raw, pos: n, text: b"]")
+		if n<0: return n
+	if j!=css.len: return -3
+	n=web_mutation_put(edit dst: raw, pos: n, text: b"}")
+	if n<0: return n
+	let size=base_json(s: raw.take(as_u32(n)), edit tape:, edit dst: sorted)
+	if size<0: return size
+	let start=web_mutation_put(edit dst:, pos: 0, text: b"const hostStyleSchema=")
+	if start<0: return start
+	let length=web_escape_inline_script(raw: sorted.take(as_u32(size)), edit dst: dst.tail_mut(as_u32(start)))
+	if length<0: return length
+	return web_mutation_put(edit dst:, pos: start+length, text: b";")

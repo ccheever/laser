@@ -1,0 +1,26 @@
+fn cp_run_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<3: return 8
+	let call=cp_session_run(provider: as_u32(msg[0]), mode: as_u32(msg[1]))
+	let request=as_u32(call)
+	msg[0]=call>>32
+	msg[1]=0
+	if request==3 or request==4:
+		msg[1]=1
+		msg[2]=cp_session_run_reply(call:, request:, reply: as_u32(msg[2]))&0xffffffff
+	else: msg[2]=as_u64(request)
+	return 0
+
+pub fn test_cp_run_wire() -> bool:
+	facets no_gc, fuel
+	if cp_session_run(provider: 5, mode: 8)!=0: return false
+	if cp_session_run(provider: 5, mode: 4)!=0x500000003: return false
+	if cp_session_run(provider: 0, mode: 0)!=0: return false
+	let first=cp_session_run(provider: 21, mode: 6)
+	if first!=0x1500000001: return false
+	if cp_session_run_reply(call: first, request: 1, reply: 3)!=0: return false
+	if cp_session_run_reply(call: first, request: 2, reply: 0)!=0: return false
+	let next=cp_session_run_reply(call: first, request: 1, reply: 2)
+	if next!=0x1500000002: return false
+	if cp_session_run_reply(call: next, request: 2, reply: 0)!=0x1500000005: return false
+	return cp_session_run_reply(call: next, request: 2, reply: 2)==0x1500000003

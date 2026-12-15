@@ -1,0 +1,29 @@
+from "completions.lsrk" import AppleNestedCompletion, apple_shared_nested_bind, apple_shared_nested_finish
+
+@export_abi
+pub fn test_apple_nested_completion() -> bool:
+	facets fuel
+	for k in 0..<5:
+		var slot=apple_shared_nested_bind(worker: 55, ticket: 18446744073709551615, id: 0)
+		var send=apple_shared_nested_bind(worker: 12, ticket: 1, id: 2)
+		if apple_shared_nested_finish(edit slot:, ticket: 1, id: 0, kind: 2, payload: 8, edit send:): return false
+		if apple_shared_nested_finish(edit slot:, ticket: 18446744073709551615, id: 2, kind: 2, payload: 8, edit send:): return false
+		if slot.kind!=1 or slot.worker!=55 or slot.payload!=0 or send.worker!=12: return false
+		let ok=apple_shared_nested_finish(edit slot:, ticket: 18446744073709551615, id: 0, kind: k, payload: 7, edit send:)
+		if k==1 or k==4:
+			if ok or send.worker!=12 or slot.worker!=55 or slot.kind!=1: return false
+		else:
+			if not ok or slot.kind!=0 or slot.worker!=0 or send.kind!=k: return false
+			if send.worker!=55 or send.id!=0 or send.ticket!=18446744073709551615: return false
+			if k==0 and send.payload!=0: return false
+			if k!=0 and send.payload!=7: return false
+			if apple_shared_nested_finish(edit slot:, ticket: 18446744073709551615, id: 0, kind: 0, payload: 0, edit send:): return false
+			if send.kind!=k: return false
+	if apple_shared_nested_bind(worker: 0, ticket: 0, id: 0).kind!=0: return false
+	var a=apple_shared_nested_bind(worker: 22, ticket: 0, id: 9)
+	var b=a
+	a.worker=0
+	if apple_shared_nested_finish(edit slot: a, ticket: 0, id: 9, kind: 0, payload: 0, edit send: b): return false
+	a.worker=1
+	a.kind=2
+	return not apple_shared_nested_finish(edit slot: a, ticket: 0, id: 9, kind: 2, payload: 0, edit send: b)

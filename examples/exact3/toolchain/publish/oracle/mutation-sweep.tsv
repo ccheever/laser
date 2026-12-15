@@ -5,12 +5,12 @@ publish/ledger.lsrk	20	1	!=	==	refused	2	if sequence==0 or sequence!=xtc_ledger_
 publish/ledger.lsrk	20	1	or	and	refused	2	if sequence==0 or sequence!=xtc_ledger_next(sequence: rows): return false
 publish/ledger.lsrk	21	1	rows==0	true	refused	2	if rows==0: return true
 publish/ledger.lsrk	21	1	rows==0	false	refused	2	if rows==0: return true
-publish/floor.lsrk	7	1	!=	==	refused	2	if prev.len!=4 or next.len!=4: return 255
-publish/floor.lsrk	7	1	prev.len!=4 or next.len!=4	true	refused	2	if prev.len!=4 or next.len!=4: return 255
-publish/floor.lsrk	9	1	!=	==	refused	2	if new_hashes.len!=64 and new_hashes.len!=96: return 255
-publish/floor.lsrk	10	1	domain.len!=new_domain.len or not domain.eq_at(0,new_domain)	false	refused	2	if domain.len!=new_domain.len or not domain.eq_at(0,new_domain): return 1
-publish/floor.lsrk	12	1	<	<=	refused	0	for i in 0..<3:
-publish/floor.lsrk	16	1	next[3]<prev[3]	false	refused	2	if next[3]<prev[3]: return 8
+publish/floor.lsrk	10	1	!=	==	refused	3	if prev.len!=4 or next.len!=4: return 255
+publish/floor.lsrk	11	1	and	or	refused	3	if old_hashes.len!=64 and old_hashes.len!=96: return 255
+publish/floor.lsrk	11	1	old_hashes.len!=64 and old_hashes.len!=96	true	refused	3	if old_hashes.len!=64 and old_hashes.len!=96: return 255
+publish/floor.lsrk	14	1	or	and	refused	3	if channel.len!=new_channel.len or not channel.eq_at(0,new_channel): return 1
+publish/floor.lsrk	20	1	<	<=	refused	0	for i in 0..<3:
+publish/floor.lsrk	28	1	candidate.time_floor<old.time_floor	true	refused	3	if candidate.time_floor<old.time_floor: return 8
 publish/policy.lsrk	17	1	!=	==	refused	2	if seconds.len!=1: return 255
 publish/policy.lsrk	30	1	!=	==	refused	2	if as_u64(value.len)!=size: return false
 publish/policy.lsrk	50	1	or	and	refused	2	if scratch.len<=domain.len or scratch.len-domain.len-1!=channel.len or digest.len!=32: return false
@@ -29,12 +29,12 @@ publish/receipts.lsrk	52	1	==	!=	refused	2	if numbers.len==0: return 3
 publish/receipts.lsrk	53	1	or	and	refused	2	if numbers.len!=4 or dc.len!=32 or (hashes.len!=64 and hashes.len!=96): return 255
 publish/receipts.lsrk	53	1	!=	==	refused	2	if numbers.len!=4 or dc.len!=32 or (hashes.len!=64 and hashes.len!=96): return 255
 publish/receipts.lsrk	61	1	n!=numbers[i]	true	refused	3	if n!=numbers[i]: same=false
-publish/stage.lsrk	21	1	or	and	refused	2	if job.len!=7 or event>5 or ticket!=job[1] or ticket==0xffffffffffffffff: return 255
-publish/stage.lsrk	35	1	event!=0	true	refused	2	if event!=0: return 255
-publish/stage.lsrk	42	1	==	!=	refused	2	if event==3: return xtc_publish_finish(code: 4,edit job:)
-publish/stage.lsrk	47	1	!=	==	refused	2	if event!=0 and event!=4: return xtc_publish_finish(code: 1,edit job:)
-publish/stage.lsrk	60	1	op==3	true	refused	2	if op==3:
-publish/stage.lsrk	68	1	<	<=	refused	3	if job[4]<job[3]: return xtc_publish_request(op: 3,edit job:)
+publish/stage.lsrk	49	1	event!=0	false	refused	3	if event!=0: return 255
+publish/stage.lsrk	66	1	op==1	false	refused	3	if op==1:
+publish/stage.lsrk	78	1	event==5	false	refused	3	if event==5: return xtc_publish_request(op: 3,edit job:)
+publish/stage.lsrk	90	1	!=	==	refused	3	if event!=0:
+publish/stage.lsrk	107	1	==	!=	refused	3	else if op==7 and event==2: job[2]=2
+publish/stage.lsrk	110	1	==	!=	refused	3	if op==8:
 publish/backup.lsrk	10	1	<	<=	refused	0	for i in 0..<8:
 publish/backup.lsrk	30	1	rows<1	false	refused	3	if rows<1: return 3
 publish/backup.lsrk	62	1	or	and	refused	2	if truncated or data.len>65536 or hash.len!=64: return false

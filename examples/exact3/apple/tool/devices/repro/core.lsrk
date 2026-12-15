@@ -1,0 +1,6 @@
+// No session was produced by either engine.
+pub fn test_repro_core() -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	let n=at_devices_core(s: b"{}", edit d: d.as_mut_slice())
+	return n==23 and d.as_slice().eq_at(0,b"tree has no hello label")

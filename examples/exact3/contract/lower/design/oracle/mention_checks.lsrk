@@ -1,0 +1,17 @@
+pub fn test_cl_design_mention_bounds() -> bool:
+  var ends: FixedArray[u32,2]=fixed_new()
+  var limits: FixedArray[u32,1]=fixed_new()
+  var active: FixedArray[u32,2]=fixed_new()
+  var table: FixedArray[u32,16]=fixed_new()
+  var words: FixedArray[u32,2]=fixed_new()
+  var rejected: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  limits[0]=2
+  active[0]=1
+  if cl_theme_profile_mentions(pool: b"xy", ends: ends.as_slice(), limits: limits.as_slice(), active: active.as_slice(), edit table: table.as_mut_slice(), edit words: words.as_mut_slice(), edit rejected: rejected.as_mut_slice())!=CL_NONE: return false
+  active[0]=0
+  active[1]=1
+  if cl_theme_profile_mentions(pool: b"xy", ends: ends.as_slice(), limits: limits.as_slice(), active: active.as_slice(), edit table: table.as_mut_slice(), edit words: words.as_mut_slice(), edit rejected: rejected.as_mut_slice())!=CL_NONE: return false
+  limits[0]=1
+  return cl_theme_profile_mentions(pool: b"x", ends: ends.as_slice().take(1), limits: limits.as_slice(), active: active.as_slice().take(0), edit table: table.as_mut_slice(), edit words: words.as_mut_slice(), edit rejected: rejected.as_mut_slice())==CL_NONE

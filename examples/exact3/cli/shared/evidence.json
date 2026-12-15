@@ -1,0 +1,18 @@
+{
+  "admission_tests": {
+    "tests": 7,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 359,
+      "residual": 58
+    },
+    "wasm32": {
+      "approved": 359,
+      "residual": 58
+    }
+  }
+}

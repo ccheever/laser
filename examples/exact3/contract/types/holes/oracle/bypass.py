@@ -23,7 +23,8 @@ def compare(ctx,oracle,tree):
     for folder,name in [(work/"reference","before"),(src,"after")]:
         for path in oracle.glob("*.rs"):shutil.copy(path,folder)
         if name=="after":
-            with (folder/"holes.rs").open("a") as f:f.write('\ninclude!("scope_cases.rs");include!("probe_port.rs");include!("expect_cases.rs");\n')
+            with (folder/"holes.rs").open("a") as f:f.write('\ninclude!("scope_cases.rs");include!("probe_port.rs");include!("expect_cases.rs");include!("site_cases.rs");\n')
+            with (folder/"vnext.rs").open("a") as f:f.write('\ninclude!("verify_cases.rs");\n')
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
         path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")

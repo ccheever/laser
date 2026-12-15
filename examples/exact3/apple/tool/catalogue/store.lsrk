@@ -1,0 +1,107 @@
+// Store::check reads a key, a newline and the complete lowercase hex
+// digest. A matching first field asks for the archive even if the second
+// field is missing. Neither trailing newlines nor extra fields are ignored.
+// Reads return 0 pending, 1 complete, 2 not found, 3 other I/O error.
+// Results are 0 miss, 1 read record, 2 read archive, 3 hit, 4 I/O error.
+@export_abi
+pub fn at_store_check(key: Slice[u8], record_status, archive_status: u32, record_bytes, digest: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if record_status==0: return 1
+	if record_status==2: return 0
+	if record_status!=1: return 4
+	var split=record_bytes.len
+	for i in 0..<record_bytes.len:
+		if record_bytes[i]==10:
+			split=i
+			break
+	if key.len!=split or not record_bytes.eq_at(0,key): return 0
+	if archive_status==0: return 2
+	if archive_status==2: return 0
+	if archive_status!=1 or digest.len!=64: return 4
+	if record_bytes.len-split!=65: return 0
+	if not record_bytes.eq_at(split+1,digest): return 0
+	return 3
+
+// K owns the incremental digest between file reads. The host lends
+// eleven words and a 64-byte tail, untouched between calls. Word zero
+// is 1 while reading and 2 after EOF. Words 1..2 hold the byte count.
+// The last eight words are the SHA-256 state, not a partial digest.
+@export_abi
+pub fn at_store_digest(op: u32, chunk: Slice[u8], edit state: Slice[u32], edit tail_bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<11 or tail_bytes.len<64: return 0
+	if op==0:
+		if chunk.len!=0: return 0
+		let h=base_sha256_init_state()
+		for j in 0..<8: state[3+j]=h[j]
+		state[0]=1
+		state[1]=0
+		state[2]=0
+		return 1
+	if state[0]!=1 or op>2: return 0
+	if op==2 and (chunk.len!=0 or dst.len<64): return 0
+	if op==1 and (chunk.len==0 or chunk.len>131072): return 0
+	let size=as_u64(state[1])|(as_u64(state[2])<<32)
+	if size>2305843009213693951-as_u64(chunk.len): return 0
+	var live: FixedArray[u32, 8]=fixed_new()
+	for j in 0..<8: live[j]=state[3+j]
+	var block: FixedArray[u8, 64]=fixed_new()
+	var at=as_u32(size&63)
+	for j in 0..<at: block[j]=tail_bytes[j]
+	if op==1:
+		for j in 0..<chunk.len:
+			block[at]=chunk[j]
+			at+=1
+			if at==64:
+				let _=base_sha256_compress(edit h: live, block:)
+				at=0
+		for j in 0..<at: tail_bytes[j]=block[j]
+		for j in 0..<8: state[3+j]=live[j]
+		let total=size+as_u64(chunk.len)
+		state[1]=as_u32(total)
+		state[2]=as_u32(total>>32)
+		return 1
+	block[at]=128
+	if at>=56:
+		let _=base_sha256_compress(edit h: live, block:)
+		for j in 0..<64: block[j]=0
+	let _=base_pad256(edit block:, size:)
+	let _=base_sha256_compress(edit h: live, block:)
+	for i in 0..<32:
+		let word=live[i>>2]>>((as_u32(3)-(i&3))*8)
+		dst[2*i]=base_hex_digit(n: (word>>4)&15, upper: false)
+		dst[2*i+1]=base_hex_digit(n: word&15, upper: false)
+	state[0]=2
+	return 2
+
+// A catalogue key is a 64-byte ASCII hexadecimal digest. The first
+// two bytes select its builder stripe independently of the store lock.
+@export_abi
+pub fn at_store_entry_key(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len!=64: return false
+	for i in 0..<64:
+		if base_nibble(c: as_u32(name[i]))==16: return false
+	return true
+
+@export_abi
+pub fn at_store_build_lock(root, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if key.len<2: return 0
+	var prefix=root.len
+	var separator=false
+	if prefix!=0 and root[prefix-1]!=47: separator=true
+	var n=as_i64(prefix)+13
+	if separator: n+=1
+	if n>as_i64(dst.len): return -n
+	for i in 0..<prefix: dst[i]=root[i]
+	if separator:
+		dst[prefix]=47
+		prefix+=1
+	let begin=b"build-"
+	let end=b".lock"
+	for j in 0..<6: dst[prefix+j]=begin[j]
+	dst[prefix+6]=key[0]
+	dst[prefix+7]=key[1]
+	for j in 0..<5: dst[prefix+8+j]=end[j]
+	return n

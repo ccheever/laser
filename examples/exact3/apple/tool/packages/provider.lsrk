@@ -1,0 +1,154 @@
+// The job owns the complete provider surface, including siblings that
+// a later update can select. Input is the schema row loan plus provider
+// ID, grants and source contributions (target, ordered relative paths).
+fn at_packages_close_field(pos, n: u32, edit dst: Slice[u8]) -> bool:
+	if pos>n or n-pos<4: return false
+	let size=n-pos-4
+	for i in 0..<4:
+		dst[pos+i]=as_u8((size>>(8*i))&255)
+	return true
+
+fn at_packages_tag(s: Slice[u8], id, name: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let slug=s.tail(id+11).take(s.read_u32_le(id)-7)
+	if not ms_put(edit dst:, edit n:, v: b"local-s"): return false
+	if not ms_dec(edit dst:, edit n:, value: as_u64(slug.len)): return false
+	if not ms_put(edit dst:, edit n:, v: b"-"): return false
+	if not ms_put(edit dst:, edit n:, v: slug): return false
+	if not ms_put(edit dst:, edit n:, v: b"-"): return false
+	return ms_write(edit dst:, edit n:, s:, p: name)
+
+fn at_packages_cases(s: Slice[u8], id, module, views: u32, commands: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let start=n
+	if dst.len-n<4: return false
+	n+=4
+	var p=views+5
+	let end=ms_next(s:, p: views)
+	while p<end:
+		let name=p+5
+		if commands:
+			let list=ms_at(s:, p:, i: 3)
+			var item=list+5
+			let stop=ms_next(s:, p: list)
+			while item<stop:
+				let command=item+5
+				if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+				if not ms_write(edit dst:, edit n:, s:, p: id): return false
+				if not ms_put(edit dst:, edit n:, v: b"."): return false
+				if not ms_write(edit dst:, edit n:, s:, p: name): return false
+				if not ms_put(edit dst:, edit n:, v: b"."): return false
+				if not ms_write(edit dst:, edit n:, s:, p: command): return false
+				if not ms_put(edit dst:, edit n:, v: b"\": return (\""): return false
+				if not at_packages_tag(s:, id:, name:, edit dst:, edit n:): return false
+				if not ms_put(edit dst:, edit n:, v: b"\", \""): return false
+				if not ms_write(edit dst:, edit n:, s:, p: command): return false
+				if not ms_put(edit dst:, edit n:, v: b"\")\n"): return false
+				item=ms_next(s:, p: item)
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+			if not at_packages_tag(s:, id:, name:, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b"\": return ("): return false
+			if not ms_write(edit dst:, edit n:, s:, p: module): return false
+			if not ms_put(edit dst:, edit n:, v: b"Provider(), \""): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b"\")\n"): return false
+		p=ms_next(s:, p:)
+	return at_packages_close_field(pos: start, n:, edit dst:)
+
+fn at_packages_string_row(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let start=n
+	if dst.len-n<4: return false
+	n+=4
+	if not ms_write(edit dst:, edit n:, s:, p:): return false
+	return at_packages_close_field(pos: start, n:, edit dst:)
+
+fn at_packages_surface(s: Slice[u8], target: u32, id, module, stem, grants, files: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let views=ms_at(s:, p: 5, i: 13)
+	let ops=ms_at(s:, p: 5, i: 10)
+	if dst.len<6: return false
+	n=6
+	if s.read_u32_le(views)>1: dst[0]=1
+	if not ms_put(edit dst:, edit n:, v: b"import Foundation\nimport ExactAppModules\n@MainActor public func "): return false
+	if not ms_write(edit dst:, edit n:, s:, p: module): return false
+	if not ms_put(edit dst:, edit n:, v: b"Provider() -> ExactModule.Type { "): return false
+	if not ms_write(edit dst:, edit n:, s:, p: stem): return false
+	if not ms_put(edit dst:, edit n:, v: b"Module.self }\n"): return false
+	if not at_packages_close_field(pos: 2, n:, edit dst:): return false
+	if not at_packages_cases(s:, id:, module:, views:, commands: false, edit dst:, edit n:): return false
+	let commands=n
+	if not at_packages_cases(s:, id:, module:, views:, commands: true, edit dst:, edit n:): return false
+	if n-commands>4 or views-ops>15: dst[1]=1
+	let sources=n
+	if dst.len-n<4: return false
+	n+=4
+	var row=files+5
+	while row<ms_next(s:, p: files):
+		if ms_ord(s:, p: row+5)==target:
+			let list=ms_next(s:, p: row+5)
+			var q=list+5
+			while q<ms_next(s:, p: list):
+				if not at_packages_string_row(s:, p: q, edit dst:, edit n:): return false
+				q=ms_next(s:, p: q)
+		row=ms_next(s:, p: row)
+	if not at_packages_close_field(pos: sources, n:, edit dst:): return false
+	var list=ops
+	while list<views:
+		let stop=ms_next(s:, p: list)
+		var p=list+5
+		while p<stop:
+			let name=p+5
+			let key=n
+			if dst.len-n<4: return false
+			n+=4
+			if not ms_write(edit dst:, edit n:, s:, p: id): return false
+			if not ms_put(edit dst:, edit n:, v: b"."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not at_packages_close_field(pos: key, n:, edit dst:): return false
+			if not at_packages_string_row(s:, p: module, edit dst:, edit n:): return false
+			if not at_packages_string_row(s:, p: name, edit dst:, edit n:): return false
+			let start=n
+			if dst.len-n<4: return false
+			n+=4
+			var g=grants+5
+			while g<ms_next(s:, p: grants):
+				if g>grants+5:
+					if not ms_put(edit dst:, edit n:, v: b", "): return false
+				if not ms_debug(edit dst:, edit n:, v: s.tail(g+5).take(s.read_u32_le(g)-1)): return false
+				g=ms_next(s:, p: g)
+			if not at_packages_close_field(pos: start, n:, edit dst:): return false
+			p=ms_next(s:, p:)
+		list=stop
+	return true
+
+@export_abi
+pub fn at_packages_resolve(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>1 or not ms_rows(s): return AT_PACKAGES_INVALID
+	let extra=ms_at(s:, p: 0, i: 4)
+	if extra==MS_NONE or ms_at(s:, p: extra, i: 2)==MS_NONE: return AT_PACKAGES_INVALID
+	let id=extra+5
+	if s.read_u32_le(id)<8 or not s.eq_at(id+5,b"local/"): return AT_PACKAGES_INVALID
+	let grants=ms_next(s:, p: id)
+	let files=ms_next(s:, p: grants)
+	let module=ms_at(s:, p: 0, i: 2)
+	let stem=ms_at(s:, p: 0, i: 3)
+	var size: u32=1024
+	var stage: Arena[u8]=arena_new(0)
+	while true:
+		while stage.len<size:
+			if not stage.push(0): return AT_PACKAGES_INVALID
+		var n: u32=0
+		if at_packages_surface(s:, target: as_u32(mode), id:, module:, stem:, grants:, files:, edit dst: stage.as_mut_slice(), edit n:):
+			if dst.len<n: return -as_i64(n)
+			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
+		if size>0x7fffffff: return AT_PACKAGES_INVALID
+		size=size*2
+	return AT_PACKAGES_INVALID
+
+@export_abi
+pub fn at_macos(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_packages_resolve(mode: 1, s:, edit dst:)

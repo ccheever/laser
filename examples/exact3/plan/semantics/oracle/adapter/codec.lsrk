@@ -53,36 +53,13 @@ pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit coun
 	for i in 0..<text.len: raw[end+program.len+i]=text.at(i)
 	return PLAN_OK
 
-// The shared PlanHeader uses PLAN_NONE for absence. Rust can also construct
-// Some(MAX) before admission. Reserve its word using a present zero and then
-// restore the actual bits. K's ordinary reader determines refusal precedence.
-// The mask sits after magic, version, two digests and the prefixed app id.
+// Rust can construct Some(MAX) for an optional header or row ID before
+// admission. The shared PlanHeader uses PLAN_NONE for absence, so the
+// caller's presence flags (the codec adapter's order: router, locale,
+// format, snapshot_refresh, then each optional row field) tell the codec
+// which all-ones words are present. Returns the image length, or the
+// refused table ID plus one in the high word (codec's plan_adapter_image).
 @export_abi
-pub fn plan_semantics_image(fields: Slice[u64], data, text, bytes, code: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
+pub fn plan_semantics_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if fields.len!=10: return 0
-	var h: FixedArray[u64,6]=fixed_new()
-	for i in 0..<6: h[i]=fields[i]
-	var restore=false
-	for i in 0..<4:
-		if fields[i+6]!=0 and fields[i+2]==4294967295:
-			h[i+2]=0
-			restore=true
-	let n=plan_adapter_image(fields: h.as_slice(), data:, text:, bytes:, code:, structure:, edit values:, edit dst:)
-	if not restore or n==0 or n>dst.len: return n
-	var r=plan_sticky_new(plan_reader_new())
-	let app=plan_codec_text(edit r:, data: text, field: 0)
-	let key=plan_codec_text(edit r:, data: text, field: 0)
-	let surface=plan_codec_text(edit r:, data: text, field: 0)
-	if plan_sticky_failed(r): return 0
-	var at=as_u64(app.len)+29
-	for i in 0..<4:
-		if i==3:
-			if key.len!=0: at+=as_u64(key.len)+4
-			if surface.len!=0: at+=as_u64(surface.len)+4
-		if fields[i+6]==0: continue
-		if at+4>as_u64(n): return 0
-		if fields[i+2]==4294967295:
-			for j in 0..<4: dst[as_u32(at)+j]=255
-		at+=4
-	return n
+	return plan_adapter_image(fields:, data:, text:, bytes:, code:, present:, structure:, edit values:, edit dst:)

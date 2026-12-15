@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+refusals.lsrk	3	1	>	>=	SURVIVED	17	if pos>dst.len or dst.len-pos<18: return GC_CONTENT_NONE
+refusals.lsrk	3	1	pos>dst.len or dst.len-pos<18	false	refused	18	if pos>dst.len or dst.len-pos<18: return GC_CONTENT_NONE
+refusals.lsrk	3	1	or	and	refused	20	if pos>dst.len or dst.len-pos<18: return GC_CONTENT_NONE
+refusals.lsrk	18	1	code==121	false	refused	22	if code==121: return gc_content_print(edit dst:, pos: p, text: b"offset 0 does not hold at most 256 MiB of distinct active and pending content bytes; split content or reduce pending edits")
+refusals.lsrk	33	1	==	!=	refused	27	if code==493:
+refusals.lsrk	33	1	code==493	true	refused	20	if code==493:
+refusals.lsrk	39	1	==	!=	refused	17	if code==494:
+refusals.lsrk	51	1	code==496	false	refused	16	if code==496:

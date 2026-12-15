@@ -77,7 +77,7 @@ def main():
     if mode=='mutant':
         return mutants.replay(sys.argv[2],root,laser,run)
     if mode=='seeds':
-        return mutants.seeds(root,run)
+        return mutants.seeds(root,run,refresh=True)
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
