@@ -8,6 +8,7 @@ fn la_tree_fixture_finish(edit m: Slice[u64], edit h: Slice[u64], plan: LaTreeBi
 		let before=m[12]
 		let offered=left
 		done=la_tree_advance_bitmap(edit m:, edit h:, edit b:, edit left:)
+		if not done and left!=0: return false
 		if m[12]-before!=as_u64(offered-left): return false
 		left=1
 	return true

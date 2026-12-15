@@ -531,3 +531,19 @@ method separately in two temporary copies produced these failures.
 missing K entry for children
 missing K entry for hints
 ```
+
+## Second mutation sample
+
+The sample uses seed 5 and two generated changes per implementation
+file. The first run exposed a missing assertion about clearing every
+word of a completed text checkpoint. It also exposed missing checks
+for the initial and decoded column flags and both short buffers in
+tree initialization.
+
+The bitmap mutation at line 135 forced every shift to return pending,
+even when the caller supplied a credit. The polling fixture kept
+retrying with one unit. I terminated the two stalled native arms in
+my temporary mutant copy. I excluded that attempt from the result.
+The updated fixture fails if an incomplete shift leaves credit unused.
+It also retains the original comparison of words written and credits
+spent. The same change is retried in an independent mutation run.
