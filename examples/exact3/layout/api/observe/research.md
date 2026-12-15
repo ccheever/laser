@@ -12,6 +12,10 @@ The implementation keeps the release path free of guard calls.
 the lengths of the selected messages, alternating order. No kernel allocates.
 The input storage counts cover the two projected arrays only. Rust reads
 a prebuilt reduced job and K reads prepacked flags via the native ABI.
+Across eleven pairs the median batches took 231,792 ns for Rust and
+534,917 ns for K.
+The median of the paired K/Rust ratios was 2.40. Projected storage was
+12,288 and 768 bytes respectively, excluding any Vec backing storage.
 The samples include warmup and scheduling noise. The K boundary loses time
 in this microbenchmark. The different projections and omitted packing cost
 make this unsuitable for a shipping speed claim.
@@ -50,17 +54,21 @@ Rust interface exposes a borrowed BTreeSet, so the adapter mirrors accepted
 insertions into that projection. K owns duplicate handling, range union,
 clamping, resume and checkpoint decisions. The current list clone, prefix,
 replacement and arena effects are requests to the list and graph owners.
-Retirement consumes one mark or overlay per iterator step. The count and
-sum of patched positions matched Rust on ten cases including 700 children.
-The position sum alone cannot detect every permutation.
+Retirement consumes one mark or overlay per iterator step. The ten cases
+reach 700 children. Counting and summing patched
+positions missed possible permutations, so the final replay also checks
+strictly increasing indices against an eleven-word bitmap of Rust's exact
+replacement set. Poll counts, clamped ranges and resulting lengths must
+agree as well.
 
 ## Isolated comparisons
 
 [Observed] The K cursor supplies the original space, fresh intrinsic epoch,
 solver, checkpoint budget and release action. Rust polls the transaction
-owner's future and produces Debug leaves for the diagnostics. The 10
-cross-job cases return zero, a count, a mismatch or a refusal. The adapter
-also replays private probes after the two unmodified suites, separately
+owner's future and produces Debug leaves for the diagnostics. K assembles
+the diagnostic. The ten cross-job cases return zero, a count, a mismatch
+or a refusal. The replay checks all three error strings byte for byte.
+The adapter also replays private probes after the two unmodified suites, separately
 from the stock test counts. No speed inference follows from these checks.
 
 ## Rollback dump
@@ -79,7 +87,60 @@ debug path and does not enter layout scheduling.
 
 [Observed] The first combined build at e1c90be60 stopped with
 `ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
-After merging ff3c572c6 the lead's build resolved 1,912 names and Lean
-approved 5,287 of 9,411 sites with 4,124 residual checks on both targets.
+Merging ff3c572c6 resolved the duplicate. The final lead build resolved
+1,915 names. Lean approved 5,289 of 9,420 sites and left 4,131 checks
+on both native64 and wasm32.
 The group gate checks a smaller joined module. The combined build includes
 other group sources and offers no evidence of scheduler integration.
+
+## Evidence and limits
+
+[Observed] The source harness links exact-layout directly for the absent
+child and 380-byte empty dump. The probe uses the unmodified crate. For
+private inputs a separate copy logs arguments and results around Rust
+bodies. All Cargo builds use the original versions with the pinned Rust
+toolchain. The unchanged test suites give 115 layout and 65 grid passes
+both before and after replacing the group. These include the two compile
+failures expected by rustdoc and the release linkage test. The instrumented
+layout count includes five additional private tests. It is not an
+additional 120 stock cases.
+
+[Observed] The 385 distinct transition vectors comprise 155 recordings,
+205 parent comparisons, ten saved lists, five dirty ranges and ten isolated
+comparisons. Guard inputs are enumerated separately.
+The trace saw six flag patterns from 53 fixture names, including two of
+the private probes. The enumerator covers all 192 legal combinations. The original tests
+do not enter every private branch. The added fixtures include a seeded
+sequence starting at 151219. The joined producer test builds a live tree,
+rejects a stale generation, fills a one-slot arena, observes a fragment,
+applies the scene lookup, checks a stale patch key, rejects an invalid
+retain and returns the observation hold. Jobs and txn supply the scheduling
+and journal services in the full port.
+
+[Observed] kmutate tried 40 changes per production file during development.
+Of 240 seeds, 211 were reported refused and 29 survived. Two of those
+211 required stopping nonterminating mutated native runs at the reference
+merge in state.lsrk. The remaining 29 yielded two equivalent changes and
+27 entries needing better tests. The recheck tries every matching column
+when kmutate omits the position. It rejected 34 distinct variants, including
+the updated three-bit transaction test. See oracle/sweeps for the original
+logs. The separate deterministic faults in oracle/faults.py require a
+failing test result for each seed. A compile failure cannot satisfy that
+check.
+
+[Observed] Group verification approved 394 of 708 sites on each target.
+The other 314 checks remain at runtime. The record import feature cannot
+replace the fixed join because the shared records have nested fields and
+pass through calls. Repeating edit on each writable loan avoids LSR0105.
+The diagnostic builder in state.lsrk supplies decimal, boolean, optional
+ID and bounded UTF-8 append operations locally. A short write counts the
+remaining bytes and preserves the written prefix. Native three-arm runs
+on this Darwin SDK need Apple's linker, selected for laser test alone.
+
+[Observed] The final gate passed 36 replay tests on optimized native,
+native with AddressSanitizer and UndefinedBehaviorSanitizer, Pilot and
+Wasm under Node. It rejected all 34 deterministic faults and ran one
+additional K producer test on the three native and interpreter arms.
+A separate build with RUST_TREE, LANE_ROOT and KPORT unset used identical
+K input. The stock, instrumented and integrated copies retained every
+Rust test and example file byte for byte.

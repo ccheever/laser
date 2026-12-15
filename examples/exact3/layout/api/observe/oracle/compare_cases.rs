@@ -47,7 +47,15 @@ fn comparison_vectors() {
         let (fragment,serial,saved)=j.accepted_child_layout(n).unwrap();
         data.extend([fragment.0 as u64,serial,saved as u64,mode,fresh.tree().epoch(other).0]);
         let result=j.compare_observations(n,&mut fresh,other);
-        data.push(match result {Ok(k)=>k as u64,Err(s) if s.starts_with("fresh sizing refusal")=>101,Err(_)=>100});
+        if let Err(ref text)=result {
+            data.push(if text.starts_with("fresh sizing refusal"){101}else{100});
+            data.push(text.len() as u64);
+            for bytes in text.as_bytes().chunks(8) {
+                let mut chunk=[0;8];
+                chunk[..bytes.len()].copy_from_slice(bytes);
+                data.push(u64::from_le_bytes(chunk));
+            }
+        } else {data.push(result.unwrap() as u64);}
         trace(5,&data);
     }
 }

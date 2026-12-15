@@ -1,5 +1,7 @@
 from work import *
 seeds=[
+    ('mismatch message','b" differs from fresh "','b" differs from stale "'),
+    ('refusal message','b"fresh sizing refusal "','b"fresh sizing error "'),
     ('transaction eligibility','if e[26]==1: ops[0]=2','if e[26]!=0: ops[0]=2'),
     ('clone or prefix','return len==old','return len!=old'),
     ('button sizing','(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON)','(style[0]>>32)!=as_u64(LA_LEAF_SIZING_BUTTON)'),

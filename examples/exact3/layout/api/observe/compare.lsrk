@@ -39,3 +39,20 @@ pub fn la_layout_job_compare_observations(row: Slice[u64], lineage: bool, epoch:
 	if c[3]==2: c[4]=epoch
 	c[5]=row[at+9]
 	return 1
+
+// The caller renders the foreign Debug values. As for state_text, return
+// the required length even when the destination contains only a prefix.
+@export_abi
+pub fn la_obs_comparison_message(op: u32, solver, answer, actual: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u64=0
+	if op==2:
+		let _=la_obs_text(edit dst:, edit pos:, s: solver)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" ")
+		let _=la_obs_text(edit dst:, edit pos:, s: answer)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" differs from fresh ")
+	else if op==3:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"fresh sizing refusal ")
+	else: return 0
+	let _=la_obs_text(edit dst:, edit pos:, s: actual)
+	return pos

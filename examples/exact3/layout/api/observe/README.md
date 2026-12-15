@@ -1,9 +1,10 @@
 # Incremental observations
 
 This group implements the five files under `incremental/` assigned to observe in
-[PLAN.md](../PLAN.md). The interface below is the implementation plan. See
-[coverage.csv](coverage.csv) for what has passed. Only this directory joins
-after graph, tree and scene. Production paths are in SOURCES.
+[PLAN.md](../PLAN.md). The [coverage ledger](coverage.csv) lists five complete files at
+rung 3. The group joins after core, tree, graph and scene. [SOURCES](SOURCES)
+sets the production order. See [NOTES.md](NOTES.md) for the row layout,
+action codes and commit protocol.
 
 | Rust item | Laser K counterpart | State and responsibility |
 |---|---|---|
@@ -23,17 +24,50 @@ after graph, tree and scene. Production paths are in SOURCES.
 | LayoutJob::accepted_child_layout, compare_observations | la_layout_job_accepted_child_layout, la_layout_job_compare_observations | Borrow accepted ID. Drive isolated comparisons and give back fresh layout holds. |
 | LayoutJob::unfinished, finished!, in_turn! | la_layout_job_unfinished, la_finished, la_in_turn | Development guard reads transaction and work flags. Job supplies the call name and raises a failed assertion. |
 
-Use `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
-and RUST_TREE set. `./check.sh build` needs no Rust tree. The planned benchmark
-is development entry classification across all flag combinations, alternating
-optimized Rust and K, reporting elapsed time per batch and memory without a
-performance gate.
+## Runtime boundary
 
-The check uses a scratch workspace with pinned versions and byte-for-byte
-test files. It builds a separate generated rlib for safe calls so the Rust
-crate retains its unsafe-code prohibition. Development assertions call K
-through the generated library. The pinned method is also compiled under
-oracle/entry.rs with minimal projections to reach every legal flag pattern.
-Use `OBS_API=$PWD/.. kmutate unfinished.lsrk --root . --run './check.sh replay'`
-from this directory to repeat the mutation sweep. The compiler and reference
-pins are read from KPORT. See research.md for measurement limits.
+K owns the six-question row, lifetimes, journal decisions, bookmark
+directory, overlay order, resume and comparison cursors, checkpoint
+decisions, guard priority and diagnostic assembly. Caller-owned buffers
+hold these values across calls. The Rust adapter translates typed values
+and executes requests against the existing cache, arena, transaction,
+list, tree and solver services. It supplies Debug text for foreign values,
+mirrors the BTreeSet borrowed by Rust solvers and raises debug assertions.
+A separate test uses the joined K producers. The Rust suites still use
+the Rust scheduler.
+
+The six production files total 937 K lines. Scaffolding is separate.
+The ten adapter sources in oracle/adapter total 637 lines including the
+installer. The remaining 27 direct source files in oracle total 1,268
+lines, plus eight lines in check.sh. Counts exclude vectors, sweep logs,
+generated bindings and build output.
+
+## Reproduce
+
+From this directory, use the pinned environment with LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE.
+The lane environment supplies the Rust path through LANE_ROOT when
+RUST_TREE is unset. Use the pinned Rust toolchain and offline Cargo
+cache, Python 3, Node, the native toolchain and Wasm linker. The check
+reads compiler-pin and exact3-pin under KPORT. Outside that environment
+it recognizes the recorded compiler binary and five-file source hashes,
+or accepts COMPILER_PIN and EXACT3_PIN for a separately verified build.
+
+* `./check.sh` runs the full gate and writes evidence.json on success.
+  It first builds without Rust. It links an unmodified exact-layout
+  for a public probe, runs the two stock suites and instruments a
+  separate scratch copy to observe private calls. It checks committed
+  vectors, runs all three K test arms, executes the Wasm replay, rejects
+  seeded faults and exercises real K producers. The final pass replaces
+  the assigned methods and runs the unchanged layout and grid tests
+  before adding five private probes. Test sources stay untouched.
+* `./check.sh build` verifies and builds both production targets without
+  a Rust checkout. `./check.sh replay` runs the committed vectors on
+  optimized native, native with sanitizers, and Pilot.
+* `./check.sh bench` prints paired optimized samples for development
+  entry classification. See [research.md](research.md) for limits.
+* `OBS_API="$PWD/.." kmutate unfinished.lsrk --root . --run './check.sh replay'`
+  repeats one exploratory sweep. Substitute any path from SOURCES.
+  `python3 oracle/recheck.py` reapplies the recorded survivors, trying
+  all matching columns, and writes observe/rechecked.json under
+  CARGO_TARGET_DIR. The two equivalent cases are in mutation-survivors.tsv.

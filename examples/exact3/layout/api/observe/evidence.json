@@ -5,7 +5,7 @@
   "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "b1b064b3a8ed17013b0453e1457240ec1173aa7e5f3145b3ad2c49ecf152107a",
+  "source_sha256": "40f1792d67ca1f5213861645e38835aeee83775a60ec5dc800b9faa5ec67bb1c",
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -14,13 +14,13 @@
     "targets": {
       "native64": {
         "approved": 394,
-        "total": 702,
-        "residual": 308
+        "total": 708,
+        "residual": 314
       },
       "wasm32": {
         "approved": 394,
-        "total": 702,
-        "residual": 308
+        "total": 708,
+        "residual": 314
       }
     }
   },
@@ -58,19 +58,21 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 33,
+      "passed": 36,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 2457.47
+      "elapsed_ms": 2844.838
     },
-    "wasm_passed": 33,
-    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm 33",
+    "wasm_passed": 36,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm 36",
     "mutation_command": "laser test fault.lsrk --json",
     "mutants_refused": [
+      "mismatch message",
+      "refusal message",
       "transaction eligibility",
       "clone or prefix",
       "button sizing",
@@ -116,7 +118,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 19063.732
+      "elapsed_ms": 14482.966
     }
   },
   "rung3": [

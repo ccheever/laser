@@ -1,5 +1,12 @@
 use crate::incremental::{finished, parent_summary_eq, ObservedAnswer, obs_wire};
 use crate::*;
+fn message(op:u32,solver:&str,answer:&str,actual:&str)->String {
+    let mut bytes=vec![0;solver.len()+answer.len()+actual.len()+32];
+    let size=observe_k::la_obs_comparison_message(op,solver.as_bytes(),answer.as_bytes(),actual.as_bytes(),&mut bytes).unwrap() as usize;
+    assert!(size>0 && size<=bytes.len());
+    bytes.truncate(size);
+    String::from_utf8(bytes).unwrap()
+}
 impl LayoutJob {
     pub fn accepted_child_layout(&self,node:NodeKey)->Option<(FragmentId,u64,bool)> {
         let r=obs_wire::row(self.state.caches.observation(&node));
@@ -34,8 +41,8 @@ impl LayoutJob {
                         core::task::Poll::Pending=>assert_eq!(step(&mut c,4,0,false),4),
                         core::task::Poll::Ready(Ok(a))=>break a,
                         core::task::Poll::Ready(Err(e))=>{
-                            assert_eq!(step(&mut c,3,0,false),3);
-                            return Err(format!("fresh sizing refusal {e:?}"));
+                            let status=step(&mut c,3,0,false);
+                            return Err(message(status,"","",&format!("{e:?}")));
                         }
                     }
                 }
@@ -48,7 +55,7 @@ impl LayoutJob {
                 FrameAnswer::Intrinsic(s)=>step(&mut c,2,obs_wire::sizes(s),false),
             };
             if c[6]!=0 {fresh.arena().release(FragmentId(c[6] as u32));}
-            if op==2 {return Err(format!("{solver:?} {answer:?} differs from fresh {actual:?}"));}
+            if op==2 {return Err(message(op,&format!("{solver:?}"),&format!("{answer:?}"),&format!("{actual:?}")));}
         }
         assert_eq!(op,0);
         Ok(c[0] as usize)

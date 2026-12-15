@@ -25,7 +25,9 @@ Pass a 28-word input to la_layout_job_record_observation_inner. The
 first ten words are the question. Follow with node, caller presence,
 parent, parent solver, epoch and run, node-run presence and value,
 force flag, display, position, bookmark ID and serial, isolated ID and
-serial, pass serial, eligibility for a header undo, and answer tag.
+serial, pass serial, transaction flags, and answer tag.
+Transaction bits 0, 1 and 2 mean active, inserted and already saved.
+Style word zero holds the leaf sizing tag above the display tag.
 Use la_layout_job_record_observation for an unforced input. Supply a
 separate 19-word ops loan. A false return rejects the draft. Word 0 of
 ops requests no save (0), save_observed_for_txn (1), or header undo
@@ -71,3 +73,9 @@ counts the held references and returns the complete required length.
 The order buffer needs one u32 per table row. Owners needs one u32 per
 row, question and external hold plus one. Retry a short destination.
 The adapter's Dump::input documents the planes.
+
+The comparison cursor returns 2 for mismatch and 3 for refusal.
+la_obs_comparison_message takes that status plus the solver, recorded
+answer and actual Debug bytes. Pass only the actual (refusal) bytes
+for status 3. The return is the required capacity. Zero rejects an
+unrecognized status. As with state_text, read UTF-8 only on a full write.
