@@ -1,2 +1,0 @@
-file	line	was	became	source	reason
-native.lsrk	33	>	>=	if event==1 and now>host[0]: host[0]=now	At equality the extra store writes the current high-water time. The edited slice is exclusive and the returned value is unchanged.
