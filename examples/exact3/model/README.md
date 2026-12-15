@@ -43,3 +43,9 @@ loan and the same schedule. No clock, transport, filesystem or global state is
 part of a model. Direct carrier delivery must use the issuing session's
 identity. A caller must provide disjoint session namespaces and leave space in
 identity counters. The oracle directory is test scaffolding only.
+
+From this directory use Bash. Run `bash oracle/reference.sh` then
+`bash oracle/slice.sh`. The reference needs the registry versions in
+oracle/model.lock cached. oracle/verdict.rs compares the generated binding
+to the original crate. The CSV uses the brief's counts, including the
+empty line after each file's final newline.
