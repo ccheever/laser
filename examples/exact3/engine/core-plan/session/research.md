@@ -458,3 +458,20 @@ set until the first read. A new accepted action replaces it. The
 initial 49 tests passed. Additional malformed inputs, prefix commands
 and retained old visit checks passed 50/50 with Lean approving 926 of
 1,495 sites. The release owner built.
+
+## Restored and committed commands
+
+The new trace restores two multi-command batches and an empty batch.
+An action then appends close(). The seven rows exercise duplicates,
+prefixes, an empty key, a multibyte key and caller predicate order.
+The oracle matches the original positions by the distinct full rows.
+Both retained and drained sequences are compared after each step.
+
+My first negative test used take(1) on an editable slice and got
+LSR0105 and LSR1003. A one-word writable array models the actual
+short output. The 36 traces and 16 private checks then passed 52/52,
+including malformed UTF-8 splits and refused growth before publication.
+Lean approved 972/1,557 sites and the release owner built. The first
+adapter patch looked for the original showModal condition after the
+modal overlay had already replaced it. Matching the install loop
+header alone restored the unique marker.

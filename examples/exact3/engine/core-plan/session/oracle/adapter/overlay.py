@@ -141,9 +141,10 @@ def install(root):
             "            state.session_port.as_ref().unwrap().set_frames(frames);")
     replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
     replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
-            "\n    }", "        port::drain(&mut state.commands, pred)")
-    replace(state, "        mut pred: impl FnMut(&str, usize)", "\n",
-            "        pred: impl FnMut(&str, usize) -> bool,")
+            "\n    }", """        let answers = state.commands.iter()
+            .map(|(name, args)| pred(name, args.len()) as u64)
+            .collect::<Vec<_>>();
+        self.port.drain(&mut state.commands, 2, "", &answers)""")
     replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
             "                    let journal = super::super::port::journal(journal)?;")
     replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
@@ -238,3 +239,17 @@ def install(root):
             }""")
     replace(settle, "        state.last_turn_reset = turn_did_reset;", "\n",
             f"        {handle}.set_effect(45, turn_did_reset);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.commands))",
+            "\n    }", """        let Some(state) = self.state.as_mut() else { return Vec::new() };
+        self.port.drain(&mut state.commands, 0, "", &[])""")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::new();", "\n    }",
+            """        self.port.drain(&mut state.commands, 1, target, &[])
+            .into_iter().map(|(_, args)| args).collect()""")
+    replace(state, "            prior.append(&mut state.commands);", "\n",
+            """            self.port.enqueue(&prior, false);
+            prior.append(&mut state.commands);""")
+    replace(state, "    for (name, args) in commands {", "\n",
+            """    if !commands.is_empty() {
+        state.session_port.as_ref().unwrap().enqueue(&commands, true);
+    }
+    for (name, args) in commands {""")

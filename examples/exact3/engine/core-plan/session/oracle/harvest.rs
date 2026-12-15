@@ -150,6 +150,7 @@ fn main() {
     .unwrap();
     journal_turns(&stateful);
     callback_drains(&stateful);
+    command_batches();
     geometry_turns();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

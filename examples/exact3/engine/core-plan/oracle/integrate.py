@@ -91,8 +91,33 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError("geometry calls or availability differ from Rust")
     drains = re.findall(r"^K drain (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["command_drains"] = [[int(before), int(after)] for before, after in drains]
-    if item["command_drains"] != [[7, 0], [7, 3], [4, 1], [3, 3], [0, 0], [8, 2], [6, 0], [6, 2], [4, 1]]:
-        raise RuntimeError(f"unexpected K command drains {item['command_drains']}")
+    queue = re.findall(r"^K queue (\d+) (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
+    want_predicate, want_queue = [], []
+    for line in expected.splitlines():
+        trace, op, _, args, msg, _, values = line.split("\t")
+        if op == "29":
+            want_predicate.append([0 if args == "-" else len(args.split(",")), int(values)])
+        elif op == "48":
+            taken, *order = values.split(",")
+            if msg == "2":
+                want_predicate.append([len(order), int(taken)])
+            else:
+                want_queue.append([int(msg), len(order), int(taken)])
+        elif trace == "stateful":
+            if op == "0":
+                pending = 0
+            elif op == "11":
+                pending += 1
+            elif op == "12":
+                count = int(values)
+                if msg.startswith("0,"):
+                    want_queue.append([0, pending, count])
+                else:
+                    want_predicate.append([pending, count])
+                pending -= count
+    if not want_queue or not want_predicate or item["command_drains"] != want_predicate or item["queue_drains"] != want_queue:
+        raise RuntimeError(f"unexpected K command drains {item['command_drains']}, {item['queue_drains']}")
     writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
     if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:

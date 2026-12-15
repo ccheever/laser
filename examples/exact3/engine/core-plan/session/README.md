@@ -276,3 +276,24 @@ also clears that table's sites.
 
 The session never keeps the scene or router loans. The adapter still
 decodes router values, runs route guards and answers scene lookups.
+
+## Command batches and borrowed arguments
+
+Op 47 prepends a restored batch when word 0 is zero or appends committed
+commands when it is one. The key contains the concatenated UTF-8 names.
+Each payload header has the byte length of one name in its high word and
+the argument count in its low word. The argument tokens immediately
+follow their header. Every name boundary must be valid. The owner
+reserves space once for all rows, preserving order within each batch.
+
+Op 48 accepts an output loan of at least one plus the current command
+count. This is the exception to the usual ten-word message size. Word
+0 selects all commands (0), an exact UTF-8 name (1) or the supplied
+predicate answers (2). The result is a count in word 0 followed by the
+original indices in selected order and then retained order. Both lists
+are stable. Read the resulting rows through ops 14 and 13 respectively.
+The host can use those indices to move arbitrary argument values. The
+adapter keeps the Rust slice for the borrowed public view, with local
+argument indices as K tokens. It calls op 47 at restore and commit and
+op 48 for every mounted drain. The independent cp_session_command_order
+helper is still available to callers without a session.

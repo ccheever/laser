@@ -260,35 +260,53 @@ impl Port {
     }
 }
 
-// Host callbacks can depend on earlier calls. Invoke each exactly once
-// and transfer its answer. K returns the stable order and split point.
+// The Rust slice is a cache for the public borrowed view. CpSession
+// holds the queue and reports the order of the argument loans.
 type Command = (String, Vec<super::Value>);
 
-pub(super) fn drain(
-    commands: &mut Vec<Command>,
-    mut pred: impl FnMut(&str, usize) -> bool,
-) -> Vec<Command> {
-    let mut source = core::mem::take(commands);
-    let answers = source
-        .iter()
-        .map(|(key, args)| pred(key, args.len()) as u64)
-        .collect::<Vec<_>>();
-    let mut ids = vec![0; answers.len()];
-    let answer = native::ffi::cp_session_command_order(&answers, &mut ids).unwrap();
-    assert_eq!(answer >> 32, 0);
-    #[cfg(not(exact_core_no_std))]
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K drain {} selected {answer}", answers.len());
+impl Port {
+    pub(super) fn enqueue(&self, rows: &[Command], append: bool) {
+        let mut names = String::new();
+        let mut batch = Vec::new();
+        for (key, values) in rows {
+            names.push_str(key);
+            batch.push((key.len() as u64) << 32 | values.len() as u64);
+            batch.extend(0..values.len() as u64);
+        }
+        let mut msg = [0; 10];
+        msg[0] = append.into();
+        let code = self.0.borrow_mut().send(0, 47, names.as_bytes(), &batch, &mut msg).unwrap();
+        assert_eq!(code, 0);
     }
-    let mut project = |indices: &[u32]| {
-        indices
-            .iter()
-            .map(|&i| core::mem::take(&mut source[i as usize]))
-            .collect::<Vec<_>>()
-    };
-    let (selected, kept) = ids.split_at(answer as usize);
-    *commands = project(kept);
-    project(selected)
+
+    pub(super) fn drain(
+        &self,
+        commands: &mut Vec<Command>,
+        mode: u64,
+        key: &str,
+        answers: &[u64],
+    ) -> Vec<Command> {
+        let mut order = vec![0; commands.len() + 1];
+        order[0] = mode;
+        let code = self.0.borrow_mut().send(0, 48, key.as_bytes(), answers, &mut order).unwrap();
+        assert_eq!(code, 0);
+        let count = order[0] as usize;
+        #[cfg(not(exact_core_no_std))]
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            if mode == 2 {
+                std::eprintln!("K drain {} selected {count}", commands.len());
+            } else {
+                std::eprintln!("K queue {mode} {} selected {count}", commands.len());
+            }
+        }
+        let mut source = core::mem::take(commands);
+        let mut project = |indices: &[u64]| {
+            indices.iter().map(|&i| core::mem::take(&mut source[i as usize])).collect::<Vec<_>>()
+        };
+        let (selected, kept) = order[1..].split_at(count);
+        *commands = project(kept);
+        project(selected)
+    }
 }
 
 // The graph owns each borrowed Value. K decides its position and

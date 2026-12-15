@@ -179,3 +179,13 @@ EDITS.update({
     "dialog_bad": ("if arity==0 or target==1: return 17", "if arity==0: return 17"),
     "dialog_query": ("if target==0: msg[0]=1", "if target==0: msg[0]=0"),
 })
+
+EDITS.update({
+    "batch_end": ("if offset!=names.len: return 8", "if offset>names.len: return 8"),
+    "batch_utf8": ("if base_validate(name)!=as_u64(size): return 8", "if size>names.len: return 8"),
+    "batch_step": ("start+=width\n\t\ti+=argc", "start+=0\n\t\ti+=argc"),
+    "batch_new": ("if msg[0]==1: at=rows.len", "if msg[0]==0: at=rows.len"),
+    "batch_take": ("msg[1+i]=as_u64(taken.at(i))", "msg[1+i]=as_u64(i)"),
+    "batch_keep": ("msg[1+count+i]=as_u64(kept.at(i))", "msg[1+count+i]=as_u64(i)"),
+    "batch_capacity": ("if order and positions.len>=msg.len:", "if order and positions.len>msg.len:"),
+})

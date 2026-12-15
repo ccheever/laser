@@ -464,3 +464,26 @@ pub fn test_cp_committed_effects() -> bool:
 	if cp_session_effect(edit s:, op: 43, name: b"close", visits: ids.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=2
 	return cp_session_effect(edit s:, op: 45, name: b"", visits: ids.as_slice(), edit msg: msg.as_mut_slice())==8 and not s.did_reset
+
+pub fn test_cp_batch_refusal() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(32)
+	var drained: Arena[u64]=arena_new(24)
+	var batch: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	batch[0]=0x100000000
+	batch[1]=0x100000001
+	batch[2]=63
+	if cp_session_enqueue(edit rows:, at: 0, names: b"A", batch: batch.as_slice().take(1))!=0: return false
+	if cp_session_enqueue(edit rows: drained, at: 0, names: b"B", batch: batch.as_slice().take(1))!=0: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CD", batch: batch.as_slice().take(2))!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"C", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CDE", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"\xc3\xa9", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CD", batch: batch.as_slice())!=6: return false
+	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"A"): return false
+	if cp_session_ordered_drain(edit rows:, edit drained:, first: 0, query: b"A", mode: 1, answers: batch.as_slice().take(0), order: true, edit msg: short.as_mut_slice())!=8: return false
+	if cp_session_ordered_drain(edit rows:, edit drained:, first: 0, query: b"A", mode: 1, answers: batch.as_slice().take(0), order: true, edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"A"): return false
+	return drained.len==2 and cp_session_match(rows: drained, start: 0, key: b"B")
