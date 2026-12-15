@@ -1,4 +1,5 @@
 """Rebuild the ports and exercise real Rust sessions and the CLI consumer."""
+import gzip
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ import sys
 
 import vectors
 import mutate
+from join import join, audit
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -18,8 +20,14 @@ laser = os.environ['LASER']
 os.environ['S'] = str(work)
 os.environ.pop('MCP_TRACE', None)
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
-e = dict(compiler='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+def pin(name):
+    # The coordinator publishes these alongside the toolchain. K_PIN in
+    # some older environments is stale after a compiler rollout.
+    if os.getenv('KPORT') and (Path(os.environ['KPORT'])/name).exists():
+        return subprocess.check_output(['cat', Path(os.environ['KPORT'])/name],text=True).strip()
+    return os.environ[{'compiler-pin':'K_PIN','exact3-pin':'EXACT3_PIN'}[name]]
+
+e = dict(compiler=pin('compiler-pin'), exact3=pin('exact3-pin'),
          host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def save():
@@ -55,12 +63,6 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     if not ok: raise SystemExit(log[-3000:] or f'Unexpected exit {p.returncode} for {mutation}')
     return p.stdout
 
-def join():
-    sources=[Path(x+'.lsrk').read_text() for x in Path('order').read_text().split()]
-    # Leave the operation archive as the only exporter of the receipt ABI.
-    return '\n'.join(line.replace('pub fn op_', 'fn op_') for src in sources
-                     for line in src.splitlines() if not line.startswith('from '))+'\n'
-
 def operation():
     vendor=root/'vendor/operation'
     def source(files):
@@ -73,6 +75,7 @@ def operation():
     base=''.join((root/'vendor/base/004'/(name+'.lsrk')).read_text() for name in ['text','codec'])
     joined=constants+base.replace('pub fn base_', 'fn base_').replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge')
     (work/'operation.lsrk').write_text(joined.replace('base_', 'op_base_'))
+    e['audit']['operation']=audit((work/'operation.lsrk').read_text())
     run(1,laser,'build','operation.lsrk','--release','--lean','--emit-abi','integration','--static-lib','liboperation.a')
 
 def harvest():
@@ -99,6 +102,7 @@ def harvest():
     assert raw==Path('oracle/vectors.txt').read_text()
     compile_rs(root/'oracle/errors.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'errors')
     errors=run(2,work/'errors',cwd=empty)
+    assert errors==Path('oracle/errors.jsonl').read_text()
     (work/'errors.jsonl').write_text(errors)
     compile_rs(root/'oracle/harvest.rs','--crate-type=rlib','--extern','stock='+libs['exact_agent_mcp'],'-o',work/'libharvest.rlib')
     os.environ['CARGO_MANIFEST_DIR']=str(rust/'agent/mcp')
@@ -136,6 +140,9 @@ def replay(ref,raw):
     e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
                       supplemental=len(ref)-674,replayed=len(packets))
     (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
+    edges=Path('oracle/edges.lsrk').read_text()
+    with (work/'cases.lsrk').open('a') as f: f.write(edges)
+    e['audit']['cases']=audit((work/'cases.lsrk').read_text(),1048576)
     run(2,laser,'test','cases.lsrk')
     run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm',
         '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
@@ -164,6 +171,7 @@ def integrate(ref):
     del os.environ['MCP_TRACE']
     run(3,'python3',root/'oracle/process.py','matched')
     records=vectors.load(trace)
+    assert [r[1:] for r in records if r[0]=='step']==json.loads(gzip.decompress(Path('oracle/steps.json.gz').read_bytes()))
     packets=vectors.compare(ref,records)
     assert packets==vectors.frozen(ref)
     e['live']=dict(compared=len(packets),step_calls=sum(v[0]=='step' for v in records))
@@ -172,6 +180,11 @@ def integrate(ref):
     save()
 
 body=join()
+e['audit']=dict(mcp=audit(body))
+if mode=='all':
+    e['rustc']=run(1,'rustc','--version').strip()
+    assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
+    e['compiler_binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 e['k_sha256']=hashlib.sha256(body.encode()).hexdigest()
 (work/'mcp.lsrk').write_text(body)
 v=json.loads(run(1,laser,'verify','mcp.lsrk','--lean','--json'))
