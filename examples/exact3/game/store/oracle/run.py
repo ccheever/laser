@@ -157,7 +157,7 @@ def check(bench):
     phase = 'rung1'
     report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
     joined = work/'joined.lsrk'
-    joined.write_text(production + '\n' + join(['page/slab.lsrk', 'holds/stack.lsrk']))
+    joined.write_text(production + '\n' + join(['base/page/slab.lsrk', 'holds/stack.lsrk']))
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined.read_text(), re.M)
     assert len(names) == len(set(names)), 'duplicate K declaration'
     report['joined'] = dict(declarations=len(names), source_sha256=digest(joined.read_text()),
