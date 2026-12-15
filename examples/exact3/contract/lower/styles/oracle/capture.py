@@ -120,6 +120,18 @@ def prepare(work):
     fold=section("states","                    let (under, by_class, mut fold)", "\n                }\n            }\n        }\n        let disabled_look")
     (work/'state_fold_body.rs').write_text("{\n"+fold.replace("crate::selection::Choice", "Choice")+"\n}\n")
     shutil.copyfile(here/'state_fold_cases.rs',work/'state_fold_cases.rs')
+    (work/'shorthand_font.rs').write_text(section('shorthands','fn font_clear(', '/// `text-box` ('))
+    bind=section('shorthands',"impl Lowerer<'_> {", '/// Native interaction limits')
+    (work/'shorthand_bind_body.rs').write_text(bind.replace("impl Lowerer<'_>","impl Lowerer"))
+    shutil.copyfile(here/'shorthand_bind_cases.rs',work/'shorthand_bind_cases.rs')
+    (work/'style_values_body.rs').write_text(section('shorthands','pub fn style_values(', '/// A computed value that builds'))
+    shutil.copyfile(here/'style_values_cases.rs',work/'style_values_cases.rs')
+    (work/'component_body.rs').write_text(section('shorthands','pub(crate) fn component(', '/// `scroll-timeline:'))
+    (work/'component_input.rs').write_text((here/'adapter/component.rs').read_text().split('pub(crate) fn component(')[0])
+    shutil.copyfile(here/'component_cases.rs',work/'component_cases.rs')
+    (work/'border_body.rs').write_text(section('shorthands','fn border(', 'fn columns('))
+    (work/'dotted.rs').write_text(section('theme/scan','pub(crate) fn dotted_name(', '/// `forma-unknown-token` or'))
+    shutil.copyfile(here/'border_cases.rs',work/'border_cases.rs')
     order=section("states","        // Each folded longhand","        let disabled_look = parts.iter()")
     output="""let mut out=TRACE.with(|t|t.take());
     out.push(folded.len() as u8);

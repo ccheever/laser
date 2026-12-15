@@ -208,3 +208,111 @@ command and native control runs used the updated implementation.
 publisher output. Five assigned tests never entered these bindings.
 Keep the partial rows open. Neither the full set of comparisons nor
 the Rust bypass requirement for rung 3 passed.
+
+## Compiler update 4 and ownership
+
+[observed] The workspace already supplied compiler 9d7587d8 and the
+pinned Rust toolchain. No events source appeared in SILENT-FINDINGS.
+Three production uses of variable byte needles and the replay text
+comparison now have an equal-length mismatch test. The lengths are
+checked first. There are no f32 expressions or signed 64-bit slices
+in this group. The joined compiler rejected no unresolved calls or
+duplicate local declarations. The default wasm stack sufficed. All
+six imported base files match snapshot 006.
+
+[observed] The focus adapter now supplies a tagged constant and up to
+four decoded instructions. K interprets the arm and checks the exact
+three-instruction range form. K emits the message for ambiguous focus
+targets. The Rust debug escape table is regenerated from all Unicode
+scalars at check time and compared with the committed K constant.
+The generator checks one million combinations of aliases, controls
+and scalars against Rust formatting. A separate check includes the last
+Unicode scalar. Invalid UTF-8 is refused. The counts returned for range
+inputs are integers, including the unknown sentinel for NaN inputs.
+No floating-point NaN payload is used as an expected output.
+
+[observed] For destructive ink, K asks for the parent before the arm
+and stops at a grouped list. A second request sequence queries route
+inputs, joins, writes and deferred action bodies in order. The earlier
+adapter asked all four questions eagerly. The new reader asks for a
+snapshot only after those checks. A private result slice retains every
+excluded site even if an earlier node has already requested ink. The
+plan adapter still performs scoped lookups and applies selected arms.
+
+[observed] The command walker supplies four words per operation and
+pairs navigation writes with the corresponding handler. K folds those
+records and the synchronous command stream into selection bits. Hook
+replacement now runs as one operation over private scratch, returning
+the first failing step. A successful final result may be larger than
+every intermediate draft. A new test requires 114 bytes of working
+storage and 119 bytes of destination storage. Reducing either or the
+replacement buffer by one must refuse without publishing.
+
+## Manifest policies and differential findings
+
+[observed] The inputs to shortcuts and tooltips are already manifest
+values. The shared transport copies the root, its fields and their
+immediate children. No accepted policy visits deeper levels. A nested
+array or map at item depth is rejected by type. K owns defaults, type
+checking, placement tags, ordered refusals, extra sequence elements,
+unknown keys, chord order, inline escaping, template choices and CSS.
+The Rust adapter carries the borrowed value into a table, retains the
+K indexes with their storage and transfers successful bytes to the
+page. It has no serialization derives. The comparison compiles the
+unmodified Rust derives in a separate oracle and compares success data
+and error text.
+
+[observed] Generated comparisons found two mistakes. An overlong
+sequence must name the actual array length and ask for fewer elements.
+A map-form placement with a payload expects unit. Both have fixed
+regressions. K accepted 200,403 shortcut and 213,536 tooltip inputs
+out of one million per policy. The rest agreed on refusal text. Inputs
+include empty keys and sequences, nulls, nested members, malformed
+variants, integer boundaries and strings requiring escaping. The
+transport uses the manifest provider's number spelling. The sample
+does not establish every floating-point diagnostic or any input too
+large to represent as a u32 span.
+
+[observed] A second Rust harness compiles the complete adapters as
+siblings of the original implementations. It compares page bytes,
+the CSS set, cue cache state, selected route indexes and errors. Eight
+early returns injected at adapter entries each caused that comparison
+to fail. Another million trials varied patterns, aliases, multiple
+fallbacks, separators and UTF-8 bytes in real plans. Both versions
+consumed the same plan and templates. The full generated route run
+compares source maps, flags and manifest bytes. It supplies all required
+templates. A missing template is tested separately as a K refusal
+before the Rust adapter converts it to a panic.
+
+[inferred] Indexed rows and effect requests fit the existing language.
+The provider examples in repro show which inputs the shared publishers
+must still supply. They do not establish those integrations. No new
+language feature is proposed. The extra manifest copy and multiple
+draft writes are measurable costs to include in any adoption trial.
+
+## Update 4 verification and mutation repairs
+
+[observed] The current production build passes both target checks with
+943 approved sites and 321 retained checks. The embed, facts and events
+join approves 2,020 and keeps 868. The full group and its control again
+encounter the duplicate definition in records. The local name scan
+covers the joined source. The compiler resolves imported declarations.
+The widest numeric local uses 92 bytes in production and 20,593 bytes
+in replay. Both execute with the default wasm stack.
+
+[observed] The mutation runs prompted tests at both ends of the byte
+copy, at the UTF-8 and hex escape boundaries and around the scratch
+sizes used by hook replacement. Focus checks now distinguish the
+unknown-count sentinel and the exact multiplicity of the nearest row.
+Accepting any spelling starting with true, or any four-byte word, would
+confuse an unchecked policy value with a boolean. A separate test
+passes both spellings, a case change, a prefix and a longer word.
+A previous equivalent edit at line 45 was absent from this sample.
+Historical evidence is preserved in git.
+
+[observed] On compiler 9d7587d8 the 15-pair disposition median was
+12.3% lower in K. The fourth and twelfth order statistics were 19.8%
+and 11.4% lower. The repeated Rust control shifted by −0.37%. Combined
+RSS was 2,539,520 bytes. The native archive occupied 373,304 bytes.
+The loop performs no heap allocation. The test compares all 92 results
+before measurement, then checks sums for each 1,840,000-operation run.

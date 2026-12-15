@@ -4,6 +4,10 @@ mod k {
     include!(env!("AO_BINDINGS"));
 }
 mod port {
+    use exact_apple_account_origin::{
+        decode_headers as wide_decode_headers, encode_headers as wide_encode_headers,
+        read_record as wide_read_record, write_record as wide_write_record,
+    };
     include!(concat!(env!("AO_ORACLE"), "/adapter/utf8.rs"));
     use super::AuthConfig;
     include!(concat!(env!("AO_ORACLE"), "/adapter/lossy.rs"));

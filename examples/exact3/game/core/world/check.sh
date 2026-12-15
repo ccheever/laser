@@ -15,16 +15,8 @@ out=$(mktemp -d "$CARGO_TARGET_DIR/core_world.XXXXXXXX")
 export TMPDIR="$out"
 echo "World results in $out"
 cd "$out"
-pin() {
-    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
-        cat "$KPORT/compiler-pin"
-    elif [[ -n ${K_PIN:-${LASER_PIN:-${COMPILER_PIN:-}}} ]]; then
-        printf '%s\n' "${K_PIN:-${LASER_PIN:-$COMPILER_PIN}}"
-    else
-        printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
-    fi
-}
-pin > compiler-pin
+source "$here/../oracle/compiler.sh"
+record_compiler
 bash "$here/oracle/record.sh" "$out"
 bash "$here/oracle/stage_frames/check.sh" "$out"
 bash "$here/oracle/generated/check.sh" "$out"
@@ -74,6 +66,7 @@ python3 "$here/oracle/scratch/vectors.py"
 bash "$here/oracle/hash/check.sh" "$out"
 bash "$here/oracle/restore/check.sh" "$out"
 bash "$here/oracle/columns/check.sh" "$out"
+bash "$here/oracle/fixed_rows/check.sh" "$out"
 bash "$here/oracle/proof/check.sh" "$out"
 bash "$here/oracle/scratch_restore/check.sh" "$out"
 bash "$here/oracle/scratch_edges/check.sh" "$out"
@@ -98,6 +91,6 @@ node "$here/oracle/wasm.mjs" | tee wasm.log
 export GC_ROOT="$(cd "$here/.." && pwd -P)"
 bash "$GC_ROOT/oracle/adapter/test.sh" "$out"
 bash "$here/oracle/resources/adapter.sh" "$out"
-cmp compiler-pin <(pin)
+verify_compiler
 python3 "$here/oracle/evidence.py"
 python3 "$here/oracle/claims.py"

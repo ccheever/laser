@@ -9,6 +9,8 @@ from fixtures import scene_inputs, draw_inputs, worker_inputs, conflict_inputs
 def harvest(work, root):
     tree = work / "exact3"
     subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
+    import scene_tables
+    scene_tables.validate(tree)
     app = tree / "apple/tool"
     source = (app / "src/selection_tests.rs").read_text()
     start = source.index("    let field =", source.index("fn field_submit_is_selected_only"))

@@ -3,7 +3,7 @@
 Builds oracle/fuzz.rs against the cargo-built exact-governs and the joined K
 static library, then runs every entry point on COUNT seeded inputs (one
 million by default). Two Rust items the comparison needs are private:
-`discover::lex` and `tree::Ignore::skips`. For them the pinned file is
+`discover::lex`, `discover::path_attribute` and `tree::Ignore::skips`. For them the pinned file is
 compiled as a module of the fuzzer, unchanged, with one accessor appended;
 `private()` checks that each module starts with the pinned file byte for byte.
 """
@@ -28,6 +28,11 @@ pub fn oracle_lex(text: &str) -> Vec<(u32, String)> {
             Token::Other => (6, String::new()),
         })
         .collect()
+}
+
+// Appended by oracle/fuzz.py: the private `#[path]` reader.
+pub fn oracle_path_attribute(attrs: &[String]) -> Option<String> {
+    path_attribute(attrs)
 }
 ''',
     "tree": '''

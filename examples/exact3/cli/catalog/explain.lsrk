@@ -185,7 +185,7 @@ pub fn xcli_explain(line, target: Slice[u8], present: bool, edit t: Slice[u64], 
 	facets fuel
 	if not dg_init(edit t:): return -1
 	var state=dg_state()
-	let list=dg_catalog(edit p: state, edit t:, edit b:, table: DG_TABLE)
+	let list=dg_catalog(edit p: state, edit t:, edit b:, table: DG_ROWS)
 	if state.err==1: return -1
 	if list==0: return -2
 	if not present: return xcli_ce_list(t:, b:, list:, edit d: dst)

@@ -1,0 +1,32 @@
+pub fn decode_video_tail(s: &[u8]) -> Option<VideoTail> {
+    let mut dst = vec![0; 3 + s.len() / 2];
+    let n = crate::ah_k::ah_video_decode_video_tail(s, &mut dst).unwrap();
+    if n == 0 {
+        return None;
+    }
+    let mut it = dst[..n as usize].iter().copied();
+    let whole = it.next()? != 0;
+    let nr = it.next()?;
+    let count = it.next()?;
+    let removals = it.by_ref().take(nr as usize).collect();
+    let mut upserts = Vec::new();
+    for _ in 0..count {
+        let node = it.next()?;
+        let flags = it.next()?;
+        let fit = it.next()? as u8;
+        let p = it.next()? as usize;
+        let len = it.next()? as usize;
+        let src = std::str::from_utf8(&s[p..p + len]).unwrap().to_owned();
+        upserts.push(VideoTailRow {
+            node,
+            flags,
+            fit,
+            src,
+        });
+    }
+    Some(VideoTail {
+        whole,
+        removals,
+        upserts,
+    })
+}

@@ -37,7 +37,10 @@ def stock():
 def adapted(reference):
     broad=execute('adapt_forms',forms)
     current=execute('adapted')
-    return dict(stock=reference,adapted=current,forma=broad,
+    from collections import Counter
+    def statuses(name):
+        return Counter(re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',(work/(name+'.log')).read_text(errors='replace'),re.M))
+    return dict(named_status_multisets_equal=statuses('stock')==statuses('adapted'),stock=reference,adapted=current,forma=broad,
                 added_failures=sorted(set(current['failures'])-set(reference['failures'])),
                 missing_failures=sorted(set(reference['failures'])-set(current['failures'])),
                 new_forma_failures=sorted(set(broad['failures'])-set(reference['failures'])))
