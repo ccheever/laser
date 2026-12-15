@@ -1,5 +1,5 @@
-location_store.lsrk
-location_url.lsrk
+vendor/location/location_store.lsrk
+vendor/location/location_url.lsrk
 vendor/plan/plan_code_layout.lsrk
 split.lsrk
 rows.lsrk

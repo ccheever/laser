@@ -53,12 +53,20 @@ fn web_routespec_name_list(d: Slice[u8], rows: Arena[WebRoutespecRow], mode: u32
 @export_abi
 pub fn web_routespec_names(d: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if mode>3: return -3
+	if mode>7: return -3
 	var rows: Arena[WebRoutespecRow]=arena_new(0)
 	let err=web_routespec_decode(d:, edit rows:)
 	if err!=0: return err
 	var w=web_routespec_writer()
-	let _=web_routespec_name_list(d:, rows:, mode:, edit w:, edit dst:)
+	if mode>=4:
+		var names: Arena[WebSpan]=arena_new(0)
+		if not web_routespec_collect(d:, rows:, mode: mode-4, edit names:): return -1
+		for i in 0..<names.len:
+			let name=names.at(i)
+			let _=web_routespec_word(edit w:, edit dst:, v: name.start)
+			let _=web_routespec_word(edit w:, edit dst:, v: name.count)
+	else:
+		let _=web_routespec_name_list(d:, rows:, mode:, edit w:, edit dst:)
 	return web_routespec_done(w)
 
 fn web_routespec_compare(d: Slice[u8], a, b: WebRoutespecRow) -> i32:

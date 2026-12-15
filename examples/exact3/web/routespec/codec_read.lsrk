@@ -25,7 +25,9 @@ fn web_routespec_paths(d: Slice[u8], rows: Arena[WebRoutespecRow], route: WebRou
 					if q.tag==2 and q.x==route.x and web_routespec_same(d:, r: q, name:):
 						matchIndex=j
 						break
-			if matchIndex<rows.len:
+			if not declared:
+				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: p+1, z: 1, a: name, b: b"", c: b"")
+			else if matchIndex<rows.len:
 				let q=rows.at(matchIndex)
 				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: q.y, z: 3, a: name, b: b"", c: d.tail(q.c).take(q.end-q.c))
 			else:

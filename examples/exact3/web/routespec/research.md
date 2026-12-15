@@ -35,3 +35,20 @@ rich spec and variants that exercise contexts, typed parameters, pages,
 spelling, sorted keys and redirects. There were zero differences.
 This does not cover construction from plan, controller enforcement or
 the tests that build an app. No end-to-end claim follows from it.
+
+## Whole-plan probes
+
+The current join can consume the unmodified location store and URL files
+directly. The lead normalizes indentation in scratch. The plan code layout
+is the unchanged plan/code/layout.lsrk. The K worklist uses immutable stack
+links and duplicate-suppressing joins. A second traversal follows enclosing
+frames, resource inputs and derive bodies to classify shared hrefs.
+WebSpan is the only imported web record needed in these algorithms.
+
+The first capture of the assigned suites and the additional bytecode
+probe produced 151 calls and 106 distinct input/result pairs. All matched
+natively. With the earlier codec sample, 145 passed on all three builds
+and wasm32. The ten assigned tests passed with the three private modules
+replaced. The library run reported four failures about missing bin/esbuild.
+The first dependent run reported seven failures including two missing
+target paths. The stock comparison and the mutation audit are pending.

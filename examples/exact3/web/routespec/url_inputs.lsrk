@@ -241,6 +241,13 @@ pub fn web_routespec_admit(d: Slice[u8], snapshot: u8, edit site: Slice[u32]) ->
 			if reason<0: return reason
 			if reason!=0:
 				site[0]=r.x
+				if kind==1:
+					site[0]=0
+					for i in 0..<rows.len:
+						let node=rows.at(i)
+						if node.tag==41 and node.y==r.x:
+							site[0]=node.x
+							break
 				return reason
 	site[0]=0
 	return 0
@@ -276,3 +283,32 @@ pub fn web_routespec_hrefs(d: Slice[u8], edit dst: Slice[u8]) -> i64:
 		last=site
 	return web_routespec_done(w)
 
+
+// A provenance failure is appended to the diagnosis. A successful range
+// belongs to the source map owner and crosses separately.
+@export_abi
+pub fn web_routespec_diagnose(reason, site: u32, failure: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if reason<1 or reason>4: return -3
+	if base_validate(failure)!=as_u64(failure.len): return -2
+	var w=web_routespec_writer()
+	if site==0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"A region")
+	else:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"Node ")
+		let _=web_routespec_number(edit w:, edit dst:, v: site-1)
+	let _=web_routespec_put(edit w:, edit dst:, s: b" needs URL ")
+	if reason==1:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"query")
+	else if reason==2:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"fragment")
+	else if reason==3:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"url")
+	else:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"query or fragment")
+	let _=web_routespec_put(edit w:, edit dst:, s: b" binding lowering")
+	if site!=0 and failure.len!=0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"; ")
+		let _=web_routespec_put(edit w:, edit dst:, s: failure)
+	let _=web_routespec_put(edit w:, edit dst:, s: b"\x00Remove the URL-dependent binding, or use an emitter with query and fragment lowering")
+	return web_routespec_done(w)
