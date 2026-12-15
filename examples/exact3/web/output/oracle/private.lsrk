@@ -141,4 +141,5 @@ pub fn test_web_output_inventory() -> bool:
 	if web_output_inventory(names: b"abbbbb", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=2 or rows[3]!=4: return false
 	if web_output_inventory(names: b"abcdef", ends: ends.as_slice(), files: 7, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-3: return false
 	if web_output_inventory(names: b"\xffbcdef", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-2: return false
+	if web_output_inventory(names: b"abbbbbb", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-3: return false
 	return web_output_inventory(names: b"abcde", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())==-3

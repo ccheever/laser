@@ -81,7 +81,7 @@ length checks and release. It checks full maps on the first examples.
 The executable uses rustc -O with the shipping writer and a release K
 archive. See initial.json for the first version. The second version
 passes the original files through K before asking it for the static files,
-avoiding the redundant copy. The measured median ratio in baseline.json
+avoiding the redundant copy. The measured median ratio in baseline-91ed.json
 is 4.82, with the second and eighth order statistics at 3.55 and 5.49.
 The control-to-Rust median is 0.79. Median peak process RSS is 3,211,264
 bytes for both, including runtime and code. The harness preallocates exact
@@ -122,7 +122,7 @@ One lost a short-buffer refusal after a nonzero offset. The other refused
 the six required strings with empty optional sets. Both are now checked.
 The remaining equivalent change cannot distinguish the length of
 delivery.json from zero because its successful length is always 13.
-The adapter check independently replaces each of 23 successful calls
+The earlier adapter check independently replaces each of 23 successful calls
 with its default scalar. All 23 break their smoke assertions.
 
 [observed] The source lint in the original web suite removes a literal
@@ -219,3 +219,19 @@ keys. The index is optimized for files arriving already sorted. A reverse
 asset list can still take quadratic moves. The adapter aggregates its
 per-thread trace counters at thread exit to avoid one filesystem open
 per call. Counts include only completed ABI calls.
+
+[observed] The inventory sweep first accepted a change that discarded
+the final span check. A short store already had a test. I added a
+store with a trailing byte, valid earlier spans and enough output space.
+A separate native reference model compares 100,000 packed inputs with
+the ordered Rust map, including repeated keys, empty names, canonical
+aliases and mixed file and asset roles. All matched. The native script
+and HTML counts remain one million each. All 24 default-result adapter
+substitutions were caught on the new archive.
+
+[observed] Repeating the optimized HTML section on 335a4d45 gave a
+3.81 median K/Rust time ratio across nine pairs. The second and eighth
+order statistics were 2.86 and 4.43. Median peak RSS was 3,293,184 bytes
+for K and 2,998,272 bytes for Rust. The control median ratio was 1.03.
+See baseline.json. This workload omits inventory construction. No
+speedup can be attributed to the index change.

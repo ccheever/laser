@@ -8,8 +8,8 @@ def native(work,report):
     args=['rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz']
     subprocess.run(args,check=True)
     counts=subprocess.check_output([work/'fuzz'],text=True)
-    result=dict(zip(['local','html','module_bytes'],map(int,counts.split())))
-    assert result['local']>=1000000 and result['html']>=1000000
+    result=dict(zip(['local','html','module_bytes','inventory'],map(int,counts.split())))
+    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000
     report['native_fuzz']=result
     report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/fuzz']
 

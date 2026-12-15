@@ -38,5 +38,28 @@ fn main(){
     assert_eq!(n,bytes.len() as i64);
     assert_eq!(bytes,DELIVERY_JS.as_bytes());
     assert_eq!(&key[..11],b"delivery.js");
-    println!("1000000 1000000 {}",bytes.len());
+    let names=["","a","aa","aac","aa/b","z","é","Σ","\0","λ","a/","ß","SS"];
+    for _ in 0..100_000 {
+        let count=next(&mut seed,25);
+        let files=next(&mut seed,count+1);
+        let mut data=String::new();
+        let mut ends=Vec::new();
+        let mut expected=BTreeMap::new();
+        for i in 0..count {
+            let name=names[next(&mut seed,names.len())];
+            data.push_str(name);
+            ends.push(data.len() as u32);
+            let v=expected.entry(name).or_insert([0u32;2]);
+            if i<files {v[0]=(i+1) as u32} else {v[1]=(i+1-files) as u32}
+        }
+        let mut rows=[0;48];
+        let mut flags=[0;24];
+        let n=k::web_output_inventory(data.as_bytes(),&ends,files as u32,&mut rows,&mut flags).unwrap();
+        assert_eq!(n,expected.len() as i64);
+        for (i,pair) in expected.values().enumerate() {
+            assert_eq!(&rows[2*i..2*i+2],pair);
+            assert_eq!(flags[i],(pair[0]!=0) as u8+2*(pair[1]!=0) as u8);
+        }
+    }
+    println!("1000000 1000000 {} 100000",bytes.len());
 }
