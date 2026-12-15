@@ -147,3 +147,19 @@ pub fn test_ee_audit_wrap() -> bool:
 	m[33]=18446744073709551614
 	if not ee_action_taken(edit m: m.as_mut_slice(), action: 0) or m[33]!=18446744073709551615: return false
 	return ee_action_taken(edit m: m.as_mut_slice(), action: 0) and m[33]==0
+
+pub fn test_ee_directory_runs() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32, 101]=fixed_new()
+	var b: FixedArray[u8, 33]=fixed_new()
+	var pairs: FixedArray[u64, 66]=fixed_new()
+	let names=b"zyxwvutsrqponmlkjihgfedcba9876543"
+	for i in 0..<33:
+		let key=as_u64(names[i])
+		if ee_store(edit rows: pairs.as_mut_slice(), count: i, key:, value: as_u64(i))!=i+1: return false
+		if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: names.tail(i).take(1), node: i, reset: false)!=1: return false
+		for j in 0..<i+1:
+			let pos=ee_locate(rows: pairs.as_slice(), count: i+1, key: as_u64(names[j]))
+			if pos>i or pairs[2*pos+1]!=as_u64(j): return false
+			if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: names.tail(j).take(1))!=as_u64(j)+1: return false
+	return true
