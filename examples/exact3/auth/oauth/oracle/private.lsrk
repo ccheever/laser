@@ -1,0 +1,10 @@
+pub fn test_oa_short() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,63]=fixed_new()
+  return not oa_account_key(issuer: b"",subject: b"",edit dst: dst.as_mut_slice())
+
+pub fn test_oa_utf8() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if oa_account_key(issuer: b"\xff",subject: b"",edit dst: dst.as_mut_slice()): return false
+  return not oa_account_key(issuer: b"",subject: b"\xf0",edit dst: dst.as_mut_slice())

@@ -1,0 +1,131 @@
+"""Build the portable library independently. Run the pinned Rust closure in scratch."""
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path as P
+
+mode = sys.argv[1:]
+env = os.environ
+target = P(env["CARGO_TARGET_DIR"]).resolve()
+work = target/"oauth-check"
+work.mkdir(parents=True, exist_ok=True)
+env["TMPDIR"] = str(work)
+if mode == ["replay"]:
+    tmp = tempfile.TemporaryDirectory(dir=work)
+    work = P(tmp.name)
+laser = env["LASER"]
+abi = work/"abi"
+env["K_ABI"] = str(abi)
+src = work/"oauth.lsrk"
+raw = "".join(re.sub(r"(?m)^from .*\n", "", P(f).read_text()).replace("\t","  ")+"\n"
+              for f in P("order").read_text().split())
+src.write_text(raw)
+report = dict(host=platform.platform(), compiler_pin=env["LASER_PIN"],
+              source_sha256=hashlib.sha256(raw.encode()).hexdigest())
+def stage(name):
+    global section
+    section = report[name] = {"commands":[]}
+def run(*args, reject=False, cwd=None):
+    cmd = shlex.join(list(map(str,args))).replace(laser,"$LASER").replace(str(target),"$CARGO_TARGET_DIR")
+    section["commands"].append(cmd)
+    print(cmd, flush=True)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/"last.log").write_text(p.stdout)
+    if bool(p.returncode) != reject:
+        raise RuntimeError(p.stdout[-3500:])
+    return p.stdout
+
+def build():
+    stage("rung1")
+    r=json.loads(run(laser,"verify",src,"--lean","--json"))
+    assert r["ok"] and r["lean_certify_ok"]
+    n=r["lean_approved_sites"]
+    section.update(approved=n,residual=r["lean_total_sites"]-n)
+    if abi.exists(): shutil.rmtree(abi)
+    run(laser,"build",src,"--lean","--release","--emit-abi",abi,"--static-lib",abi/"libport.a")
+
+def workspace():
+    rust=P(env["RUST_TREE"]).resolve()
+    report["rust_pin"]=env.get("EXACT3_PIN") or subprocess.check_output(["git","rev-parse","HEAD"],cwd=rust,text=True).strip()
+    report["rustc"]=run("rustc","--version").strip()
+    # Keep only the five reachable path packages. Check all locked registry versions.
+    pins=(rust/"Cargo.lock").read_text()
+    lock=P("oracle/Cargo.lock").read_text()
+    for block in lock.split("[[package]]")[1:]:
+        if "source =" in block:
+            assert block.split("dependencies =")[0].strip() in pins
+    for part in ["auth/oauth","auth/test-idp","apple/auth","secrets","grants"]:
+        if (ws/part).exists(): shutil.rmtree(ws/part)
+        shutil.copytree(rust/part,ws/part)
+    shutil.copyfile("oracle/Cargo.toml.in",ws/"Cargo.toml")
+    shutil.copyfile("oracle/Cargo.lock",ws/"Cargo.lock")
+    (crate/"examples").mkdir(exist_ok=True)
+
+def vectors():
+    return (P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()).replace("\t","  ")
+
+def test():
+    stage("rung2")
+    shutil.copyfile("oracle/vectors.rs",crate/"examples/vectors.rs")
+    oracle = run("cargo","run",*cargo,"--quiet","--example","vectors",cwd=ws)
+    (work/"vectors.lsrk").write_text(oracle)
+    assert oracle == P("oracle/vectors.lsrk").read_text(), "Rust oracle changed"
+    section.update(oracle=oracle.count("pub fn test_"),sha256=hashlib.sha256(oracle.encode()).hexdigest())
+    tests=work/"cases.lsrk"
+    tests.write_text(raw+vectors())
+    result=json.loads(run(laser,"test",tests,"--json"))
+    assert result["ok"] and result["passed"]==vectors().count("pub fn test_")>0
+    assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    section.update(tests=result["passed"],arms=result["arms"],mutations=[])
+    for idx,line in enumerate(P("oracle/mutations.tsv").read_text().splitlines()):
+        old,new=line.split("\t")
+        assert raw.count(old)==1,old
+        path=work/f"seed{idx}.lsrk"
+        path.write_text(raw.replace(old,new)+vectors())
+        r=json.loads(run(laser,"test",path,"--json",reject=True))
+        assert r["failed"]>0
+        section["mutations"].append([old,new,r["failed"]])
+    stage("wasm32")
+    version=run("clang","-dumpversion").strip().split(".")[0]
+    host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
+    linker=shutil.which("wasm-ld") or P(run("rustc","--print","sysroot").strip())/"lib/rustlib"/host/"bin/rust-lld"
+    for name in ["wasm-ld","wasm-ld-"+version]:
+        (work/name).unlink(missing_ok=True)
+        (work/name).symlink_to(linker)
+    env["PATH"]=str(work)+os.pathsep+env["PATH"]
+    wasm=work/"oauth.wasm"
+    run(laser,"build",tests,"--target=wasm32","--lean","--release","--wasm-ld-arg","-zstack-size=2097152","-o",wasm)
+    section["passed"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
+    assert section["passed"]==result["passed"]
+
+def bench():
+    shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")
+    run("cargo","rustc",*cargo,"--release","--example","bench","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
+    with (work/"samples").open("w") as f:
+        p=subprocess.Popen([target/"release/examples/bench"],stdout=f)
+        _, status, usage=os.wait4(p.pid,0)
+        p.returncode=os.waitstatus_to_exitcode(status)
+        assert p.returncode==0
+    rss=usage.ru_maxrss//(1024 if sys.platform=="darwin" else 1)
+    data="workload,iterations,round,rust_ns,k_ns\n"+(work/"samples").read_text()+f"peak_RSS_KiB,{rss}\n"
+    print(data)
+    (work/"bench.csv").write_text(data)
+
+ws=work/"workspace"
+crate=ws/"auth/oauth"
+cargo=["--offline","--locked","-p","exact-auth-oauth"]
+if mode==["replay"]:
+    path=work/"replay.lsrk"
+    path.write_text(raw+vectors())
+    sys.exit(subprocess.call([laser,"test",path,"--json"]))
+if mode not in ([],["build"],["bench"]): sys.exit("usage: ./check.sh [build|bench|replay]")
+try:
+    build()
+    if mode==["build"]: sys.exit()
+    stage("tools")
+    workspace()
+    if mode==["bench"]: bench()
+    else: test()
+except Exception as exc:
+    section["failure"]=str(exc)
+    raise
+finally:
+    if not mode: P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
