@@ -41,3 +41,48 @@ pub fn test_ps_corner_index() -> bool:
 	let a=ps_corner(b: box, i: 0)
 	let b=ps_corner(b: box, i: 7)
 	return gm_v3_eq(a:, b: box.lo) and gm_v3_eq(a: b, b: box.hi)
+
+pub fn test_ps_seek_one_word_miss() -> bool:
+	var pos: FixedArray[u32, 4]=fixed_new()
+	pos[1]=1
+	pos[3]=1
+	if ps_seek(low: 5, high: 6, a: 5, b: 7, edit pos: pos.as_mut_slice()): return false
+	return pos[3]==1
+
+pub fn test_ps_slot_order_and_capacity() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var refs: FixedArray[u64, 38]=fixed_new()
+	var tmp: FixedArray[u32, 4]=fixed_new()
+	var short: FixedArray[u32, 3]=fixed_new()
+	var bad: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<2:
+		rows[i*5+1]=as_u64(i)
+		rows[i*5+3]=as_u64(i)
+		rows[i*5+4]=1
+		refs[i*19+1]=1
+		refs[i*19+2]=as_u64(i)
+		refs[i*19+5]=as_u64(i)
+		for j in 0..<4: refs[i*19+9+j*3]=PS_NONE
+	if ps_valid(owner: 0, patches: bad.as_slice(), far: bad.as_slice().take(0), parts: bad.as_slice().take(0), edit tmp: tmp.as_mut_slice()): return false
+	if ps_valid(owner: 0, patches: rows.as_slice(), far: bad.as_slice().take(0), parts: refs.as_slice(), edit tmp: short.as_mut_slice()): return false
+	return ps_valid(owner: 0, patches: rows.as_slice(), far: bad.as_slice().take(0), parts: refs.as_slice(), edit tmp: tmp.as_mut_slice())
+
+pub fn test_ps_after_last_live_slot() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 5]=fixed_new()
+	var key: FixedArray[u64, 3]=fixed_new()
+	var entries: FixedArray[u64, 5]=fixed_new()
+	var state: FixedArray[u64, 7]=fixed_new()
+	var index: FixedArray[u32, 5]=fixed_new()
+	key[0]=1
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: index.as_mut_slice())!=1: return false
+	return ps_high(rows: rows.as_slice(), state: state.as_slice())==2
+
+pub fn test_ps_sticky_change() -> bool:
+	var state: FixedArray[u64, 9]=fixed_new()
+	if ps_begin(limit: 4096, inputs: 0, old: 0, edit state: state.as_mut_slice())!=0: return false
+	if ps_change(edit state: state.as_mut_slice())!=0 or state[5]!=1024: return false
+	let _=ps_stop(edit state: state.as_mut_slice(), code: 5)
+	if ps_change(edit state: state.as_mut_slice())!=5 or state[5]!=1024: return false
+	return ps_stage(count: 1, edit state: state.as_mut_slice())==5 and state[4]==0

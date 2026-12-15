@@ -1,10 +1,20 @@
-import hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
+import argparse, hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
 from overlay import routes, attempt, geometry, private, work, game, log, capture, root
 from join import joined
 env=os.environ
 laser=env['LASER']
-mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+parser=argparse.ArgumentParser()
+parser.add_argument('mode',nargs='?',default='check')
+parser.add_argument('--evidence','--output',type=Path,default=env.get('EVIDENCE_PATH') or env.get('EVIDENCE_JSON') or env.get('EVIDENCE') or work/'evidence.json')
+options=parser.parse_args()
+mode=options.mode
+destination=Path(env.get('PS_CALLER_DIR',os.getcwd()))/options.evidence
+os.chdir(root.parent)
+def write_evidence():
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    destination.write_text(json.dumps(evidence,indent=2)+'\n')
+    print('evidence written to',destination,flush=True)
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 env['PS_LOG']=str(log)
@@ -98,9 +108,21 @@ def main():
         build(src)
         bench(run)
         return
+    if mode!='replay':
+        snapshots=root.parents[3]/'base/snapshot'
+        latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isnumeric())
+        # The only base artifact here is the shared math license.
+        for path in sorted(Path('vendor').rglob('*')):
+            if not path.is_file(): continue
+            if path.name=='libm-LICENSE.txt':
+                assert path.read_bytes()==(latest/'libm'/path.name).read_bytes(),path
+                print(path,'matches base snapshot',latest.name)
+                evidence['base_snapshot']=latest.name
+            else:
+                assert path.read_bytes()==(root.parents[2]/path.relative_to('vendor')).read_bytes(),path
     vectors=root/'windows.bin'
     if mode=='harvest':
-        vectors.write_bytes(harvest())
+        (work/'windows.bin').write_bytes(harvest())
         return
     data=vectors.read_bytes()
     tests=suite(data)
@@ -125,7 +147,9 @@ def main():
     from wasm_suite import wasm_suite
     evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
     assert evidence['wasm_tests']==ok
-    if mode=='k-only': return
+    if mode=='k-only':
+        write_evidence()
+        return
     assert mode in ('check','differential','mutations')
     if mode!='mutations':
         evidence['rustc']=run('rustc','--version')
@@ -138,12 +162,12 @@ def main():
         evidence['commands'][-1]['change']=[a,b]
     evidence['mutants_refused']=sum('change' in row for row in evidence['commands'])
     if mode in ('mutations','differential'):
-        (work/'replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        write_evidence()
         return
     from integration import integrated
     try:
         passed=integrated(run,evidence)
     finally:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if not passed: sys.exit('Dependent gate failed. See evidence.json and the stock and adapter logs in $WORK.')
+        write_evidence()
+    if not passed: sys.exit('Dependent gate failed. See the evidence file and the stock and adapter logs in $WORK.')
 if __name__=='__main__': main()
