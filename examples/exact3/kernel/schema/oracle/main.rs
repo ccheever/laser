@@ -1,3 +1,4 @@
+mod numbers;
 mod core;
 use exact_schema as r;
 mod k { include!(concat!(env!("S"),"/native/schema.rs")); }
@@ -13,4 +14,5 @@ fn main() {
     }
     println!("alert 4096");
     core::check(&mut seed);
+    numbers::check(&mut seed);
 }
