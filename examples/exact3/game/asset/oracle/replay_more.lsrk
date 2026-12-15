@@ -344,7 +344,9 @@ fn ga_catalogue_edges() -> bool:
 	if ga_catalogue(b: b"", seed: 0, tail: false, edit info: info.as_mut_slice())!=820: return false
 	var buf: FixedArray[u8,40]=fixed_new()
 	let empty=e.as_slice().take(0)
+	buf[28]=91
 	if ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: empty, rects: r.as_slice().take(0), variants: empty, edit dst: buf.as_mut_slice())!=28: return false
+	if buf[28]!=91: return false
 	if ga_catalogue(b: buf.as_slice(), seed: 4, tail: false, edit info: info.as_mut_slice())!=0: return false
 	let _=ga_copy(edit dst: buf.as_mut_slice(), p: 28, src: b"EXCV1")
 	if ga_variants(b: buf.as_slice(), supported: 1, digest: true, edit dst: rs.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: r.as_mut_slice())!=825: return false

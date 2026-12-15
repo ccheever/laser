@@ -168,7 +168,7 @@ facade depends on compiler internals and targets a little-endian native host.
 
 The library contains 2,521 lines of K plus 100 lines for the example and
 its literal inputs. Scaffolding excluded from the port consists of 1,100
-Rust, 1,209 K, 518 Python, 27 JavaScript, 20 shell and 13 C lines in the
+Rust, 1,231 K, 518 Python, 27 JavaScript, 20 shell and 13 C lines in the
 top level of `oracle/`, 2,335 Rust, 85 Python and 44 shell lines under
 `oracle/adapter/`, and the 70-line check script. These are physical lines. Generated sources,
 dependency copies, test logs and the saved timing samples are excluded.

@@ -119,7 +119,7 @@ fn ga_mip_plan(enc, size, srgb, length, capacity: u32) -> u32:
 	if capacity<length+16: return 838
 	return 0
 
-// 64-bit Rust usize wraps in release. Debug builds ask for the first
+// Unchecked Rust usize arithmetic wraps. Checked builds ask for the first
 // failing operation before taking the wrapped result from the same ABI.
 @export_abi
 pub fn ga_mip_overflow(enc, side: u32, chain: bool) -> u32:

@@ -68,3 +68,22 @@ fn ga_replay_mipoverflow(b: Slice[u8]) -> bool:
 	if err!=0: return true
 	if chain: return ga_chain_bytes(enc:, side:)==ga_long(b:, p: 7)
 	return ga_level_bytes(enc:, side:)==ga_long(b:, p: 7)
+
+// Re-encode the Rust fixture's five entries and eleven variant rows.
+fn ga_write_multi(b: Slice[u8]) -> bool:
+	if b.len!=624 or b.read_u32_le(8)!=5 or b.read_u32_le(356)!=11: return false
+	var entries: FixedArray[u64,85]=fixed_new()
+	var variants: FixedArray[u64,44]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,625]=fixed_new()
+	for i in 0..<5:
+		if not ga_entry(b:, i:, edit e: entries.as_mut_slice().tail_mut(17*i)): return false
+	for i in 0..<11:
+		let p=360+24*i
+		variants[4*i]=ga_long(b:, p:)
+		variants[4*i+1]=ga_long(b:, p: p+8)
+		variants[4*i+2]=as_u64(b.read_u32_le(p+16))
+		variants[4*i+3]=as_u64(b.read_u32_le(p+20))
+	dst[624]=91
+	let used=ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: entries.as_slice(), rects: rects.as_slice().take(0), variants: variants.as_slice(), edit dst: dst.as_mut_slice())
+	return used==624 and dst[624]==91 and ga_same(a: b, b: dst.as_slice().take(624))
