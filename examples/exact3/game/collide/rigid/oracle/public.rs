@@ -195,6 +195,41 @@ fn public() {
             last: [5, 3],
         },
     ];
+    // Fill every cell named by the unit-test ranges so callbacks expose
+    // every union key, including the parts absent from the sparse tile test.
+    let filled = Heights::read(Vec3::ZERO, 1., [0, 0], [9, 10], |_| 0.);
+    let mut full = None;
+    RigidHeights {
+        heights: &filled,
+        binding,
+        motion,
+    }
+    .revise(&mut full, &mut ample(), &mut |_| unreachable!())
+    .unwrap();
+    let mut keys = Vec::new();
+    full.unwrap()
+        .list(&ranges, &mut ample(), &mut |p, _| keys.push(p.bits()))
+        .unwrap();
+    let args: Vec<_> = ranges
+        .iter()
+        .flat_map(|c| [Part::cell(c.first).bits(), Part::cell(c.last).bits()])
+        .collect();
+    vector(19, &args, &keys);
+
+    let unwatched = TileWatch::default();
+    let mut budget = Budget::new(0, 0);
+    let r = RigidTiles {
+        watch: &unwatched,
+        layer: &layer,
+        edits: &edits,
+        binding,
+        motion,
+    }
+    .revise(&mut None, &mut budget, &mut |_| unreachable!());
+    let mut b = vec![budget.used(Charge::Visits), budget.used(Charge::Retained)];
+    b.extend(outcome(r.unwrap_err()));
+    vector(20, &[layer.chunks() as u64], &b);
+
     for r in [
         &ranges[..],
         &ranges[..0],

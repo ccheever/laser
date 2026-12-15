@@ -115,6 +115,6 @@ operation and two lengths in words, followed by input and expected output.
 
 The implementation is 1,785 lines of K plus 1,766 vendored lines.
 Scaffolding excluded from the port totals comprises 1,045 Rust adapter
-lines and 45 staging lines, plus 1,778 lines of oracle drivers, checks,
+lines and 47 staging lines, plus 1,843 lines of oracle drivers, checks,
 replay and benchmark code directly under oracle/. Generated bindings,
 captured data, shell entry point and documentation are separate.

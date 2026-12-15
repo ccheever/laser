@@ -13,6 +13,15 @@ fn rg_guard_pages() -> bool:
 	if rg_extent(grid: grid.as_slice(),a: 0,b: 0,edit dst: dst.as_mut_slice()): return false
 	if rg_neighbour(p: 0,field: true,i: 0,edit dst: dst.as_mut_slice()): return false
 	if rg_neighbour(p: RG_MAX,field: false,i: 8,edit dst: dst.as_mut_slice()): return false
+	// At a corner a second failure can hide a missing single-axis check.
+	let left=rg_pair(x: as_i32(0x80000000),y: 0)
+	let right=rg_pair(x: 2147483647,y: 0)
+	let down=rg_pair(x: 0,y: as_i32(0x80000000))
+	let up=rg_pair(x: 0,y: 2147483647)
+	if rg_neighbour(p: left,field: false,i: 1,edit dst: dst.as_mut_slice()): return false
+	if rg_neighbour(p: right,field: false,i: 7,edit dst: dst.as_mut_slice()): return false
+	if rg_neighbour(p: down,field: false,i: 3,edit dst: dst.as_mut_slice()): return false
+	if rg_neighbour(p: up,field: false,i: 5,edit dst: dst.as_mut_slice()): return false
 	if rg_settle(since: 3,pending: 4,through: 2)!=0: return false
 	if rg_settle(since: 3,pending: 4,through: 12)!=4: return false
 	var a: FixedArray[u64,10]=fixed_new()

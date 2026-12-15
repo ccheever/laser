@@ -5,7 +5,9 @@ here=Path(__file__).resolve().parent
 s=Path(os.environ['S'])
 base=Path(os.environ['RUST_TREE'])
 root=s/'overlay'
-root.mkdir(exist_ok=True)
+# Rebuild from the selected pin, even if the scratch tree was used before.
+if root.exists():shutil.rmtree(root)
+root.mkdir()
 for f in base.iterdir():
     if f.name in ['game','android','apple','.git','target']:continue
     if not (root/f.name).is_symlink(): (root/f.name).symlink_to(f)

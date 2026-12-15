@@ -102,3 +102,22 @@ fn rg_test_tile(a: Slice[u64],edit b: Slice[u64]) -> u64:
 			k=k+1
 	b[k]=as_u64(n)-rg_settle(since: a[3],pending: as_u64(n),through: b[1])
 	return as_u64(k+1)
+
+fn rg_test_order(a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var cursor: FixedArray[u64,16]=fixed_new()
+	let n=a.len/2
+	for i in 0..<n: cursor[2*i]=a[2*i]
+	return as_u64(rg_merged(r: a,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: b))
+
+fn rg_test_cold(a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var header: FixedArray[u64,17]=fixed_new()
+	var trial: FixedArray[u64,14]=fixed_new()
+	header[9]=a[0]
+	let empty=a.take(0)
+	let status=rg_revise(a: header.as_slice(),grid: empty,prior: empty,edit b: trial.as_mut_slice())
+	b[2]=as_u64(rg_finish(a: header.as_slice(),status:,edit b: trial.as_mut_slice()))
+	b[0]=trial[0]
+	b[1]=trial[1]
+	return 3

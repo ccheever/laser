@@ -29,16 +29,26 @@ limbs, sign and exponent. A trait supplies the private fault query for
 the rounding calls with NONE. [public.rs](oracle/public.rs) records real
 receipt reads, successful and refused charges, failed sample updates,
 repair, settlement, tile replacement, shape changes, errors and poses.
-Together with seeded ranges and the fixed script this adds 2,802
-vectors. The 3,886 packets pass in 62 groups plus one test of private
+Together with seeded ranges and the fixed script this adds 2,804
+vectors. The 3,888 packets pass in 62 groups plus one test of private
 state and misuse on optimized native, ASan/UBSan with checks, Pilot
 and wasm32. The digest is computed in K from the script inputs.
 The native text including its newline matched the Cargo example.
 Node read the same u64, 0x40daebf9e7dd8a75, from the wasm ABI.
 
+[observed] An additional standalone build used only the joined source
+in a fresh directory with RUST_TREE and EXACT3_BASE unset. The command
+`laser build rigid.lsrk --release --lean --target=wasm32 -o rigid.wasm`
+produced 142,086 bytes. WebAssembly.Module.imports returned an empty
+array. The native and wasm examples can compute the digest without
+access to a Rust runtime or the test vectors.
+
 [observed] The [staging script](oracle/adapter/stage.py) copies the test
 tree and builds a replacement lib.rs from declarations, the four original
-unit-test modules and [the adapter](oracle/adapter). Integration runs
+unit-test modules and [the adapter](oracle/adapter). A byte comparison of the staged tree
+found all seven test files, both example sources and all 13 Rust source
+files of physics/sources unchanged. All four unit modules were present
+verbatim in the staged lib.rs. Integration runs
 all of the pinned crate's tests, including nine unit tests in development.
 The one dependent is exact-game-physics-sources. Its runtime test exercises
 accepted heights and part slots and its second test is a compile-fail
@@ -107,8 +117,33 @@ values lost to narrowing, missing empty-extent and stale receipt probes,
 and insufficient checks of debug faults. A hand-seeded change to the
 two excluded height stencil corners survived the first extended run,
 `SURVIVED if field and ((dx== -2    if field and ((dx== -1`.
-The order of the internal 14 keys now has explicit checks. A development
-sweep started while the new helper was being wired in reported
+The order of the internal 14 keys now has explicit checks. A rerun
+exposed `AssertionError: {('journal.lsrk', '98', 'or', 'and')}`.
+Both axes overflowed at the tested corners. Independent single-axis
+edge probes now cover all four ways to leave i32. A second listing
+vector checks the exact sequence of all 36 distinct parts on a filled
+grid. An unobserved layer tests provenance before either budget.
+
+[observed] A development sweep during replay helper changes reported
 `the command does not pass on the unchanged copy` on its last files.
 Those runs seeded nothing. The final sweep requires a positive baseline
 and the expected trial count for every file.
+
+## Timing and allocation
+
+[observed] The named workload [inclusive_cell_count](oracle/bench.rs)
+compares the low count word for 4,096 signed ranges, repeated 256
+times per pair. It alternates Rust-first and K-first, checks the same
+checksum and uses black_box on the input and output. Release Rust and
+clang -O3 with contraction off ran in one process. In the
+[12 raw pairs](oracle/bench.txt), the median elapsed times per
+1,048,576 calls were 1,100,125 ns for Rust and 1,844,063 ns for K.
+The median paired K/Rust ratio was 1.73. A descriptive 95% bootstrap
+interval was 1.48 to 1.84, using 10,000 resamples of 12 paired ratios
+with replacement, Python Random(1), sorted median indices 249 and 9749.
+The order split gave 1.56 Rust-first and 1.78 K-first. The machine
+was shared. Neither kernel allocates, the input is 65,536 bytes and
+the joint maximum RSS was 2,048,000 bytes. That is a process figure,
+with no attribution to either section. The K call crosses the ABI for
+each range and Rust can inline. This baseline shows a regression on
+this workload and does not isolate its cause.

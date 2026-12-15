@@ -37,3 +37,5 @@ delta=delta+%rg_tile_mark	delta=delta-%rg_tile_mark
 if now==RG_MAX or (not rg_finite(now)	if now==RG_MAX or (rg_finite(now)
 if field and ((dx== -2	if field and ((dx== -1
 0xcbf29ce484222325	0xcbf29ce484222324
+if a[14]==0 and not unchecked	if a[14]!=0 and not unchecked
+if not found or p<best:	if not found or p>best:
