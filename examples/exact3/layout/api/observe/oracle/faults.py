@@ -1,5 +1,8 @@
 from work import *
 seeds=[
+    ('overlay chunk width','let chunk=i/32','let chunk=i/64'),
+    ('reference order','counts[item*2-2]>=counts[item*2]','counts[item*2-2]>counts[item*2]'),
+    ('overlapping retained ranges','phase==0 and (at==values.len','c[0]<=c[3] and phase==0 and (at==values.len'),
     ('oversize index','value>4294967295 or','value>4294967296 or'),
     ('missing frame','if entering: return 1','if entering: return 2'),
     ('dirty range successor','index>=4294967294','index>4294967294'),

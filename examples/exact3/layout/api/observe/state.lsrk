@@ -315,6 +315,7 @@ fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32)
 	let pairs=counts.len/2
 	for item in 0..<pairs:
 		if counts[item*2]>4294967295: return false
+		if item>0 and counts[item*2-2]>=counts[item*2]: return false
 	let triples=questions.len/3
 	for question in 0..<triples:
 		if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
