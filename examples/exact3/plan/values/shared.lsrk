@@ -1,0 +1,189 @@
+// Slot zero anchors a free list. A block keeps its cells between uses.
+// One live slot owns all references in its contiguous range, irrespective
+// of how many parents hold the slot. Generation zero is never issued.
+fn plan_values_blank(first, capacity: u32) -> PlanValuesSlot:
+	facets no_gc
+	return PlanValuesSlot(first:, capacity:, len: 0, kind: 0, generation: 0, next: 0, refs: 0)
+
+fn plan_values_handle(index, generation, kind: u32) -> PlanValue:
+	facets no_gc
+	let payload=(as_u64(generation)<<32)|as_u64(index)
+	return PlanValue(payload:, meta: as_u64(kind)<<56)
+
+fn plan_values_shared(v: PlanValue) -> bool:
+	facets no_gc
+	let tag=plan_value_tag(v)
+	return ((tag==2 or tag==5) and v.payload!=0) or tag==6 or tag==7
+
+fn plan_values_live(slots: Arena[PlanValuesSlot], v: PlanValue) -> bool:
+	facets no_gc
+	let i=as_u32(v.payload)
+	if i==0 or i>=slots.len: return false
+	let s=slots.at(i)
+	return s.refs>0 and s.kind==plan_value_tag(v) and s.generation==as_u32(v.payload>>32)
+
+fn plan_values_alloc(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], kind, len, size: u32) -> PlanValue:
+	facets no_gc, fuel
+	if slots.len==0:
+		if not slots.push(plan_values_blank(first: 0, capacity: 0)): return plan_values_bad()
+	var prev: u32=0
+	var head=slots.at(0)
+	var i=head.next
+	while i!=0:
+		var old=slots.at(i)
+		if size<=old.capacity:
+			head.next=old.next
+			slots[prev]=head
+			old.next=0
+			old.generation+=1
+			old.kind=kind
+			old.refs=1
+			old.len=len
+			slots[i]=old
+			return plan_values_handle(index: i, generation: old.generation, kind:)
+		prev=i
+		head=old
+		i=old.next
+	let first=cells.len
+	if size>PLAN_NONE-first: return plan_values_bad()
+	let id=slots.len
+	if not slots.push(PlanValuesSlot(first:, capacity: size, len:, kind:, generation: 1, next: 0, refs: 1)):
+		return plan_values_bad()
+	for j in 0..<size:
+		if not cells.push(plan_value_unit()):
+			while cells.len>first:
+				cells.pop()
+			slots.pop()
+			return plan_values_bad()
+	return plan_values_handle(index: id, generation: 1, kind:)
+
+fn plan_value_retain(edit slots: Arena[PlanValuesSlot], v: PlanValue) -> bool:
+	facets no_gc
+	if not plan_values_shared(v): return plan_value_tag(v)<8
+	if not plan_values_live(slots:, v:): return false
+	let i=as_u32(v.payload)
+	var s=slots.at(i)
+	if s.refs==0xffffffffffffffff: return false
+	s.refs+=1
+	slots[i]=s
+	return true
+
+// Last release reuses the dead header as a work-list link. There is no
+// allocation or recursive call between retiring a parent and its children.
+fn plan_values_drop(edit slots: Arena[PlanValuesSlot], v: PlanValue, pending: u32) -> u32:
+	facets no_gc
+	if not plan_values_shared(v): return pending
+	let i=as_u32(v.payload)
+	var s=slots.at(i)
+	s.refs-=1
+	if s.refs==0:
+		s.next=pending
+		slots[i]=s
+		return i
+	slots[i]=s
+	return pending
+
+fn plan_value_release(edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if not plan_values_shared(v): return plan_value_tag(v)<8
+	if not plan_values_live(slots:, v:): return false
+	var pending=plan_values_drop(edit slots:, v:, pending: 0)
+	while pending!=0:
+		let i=pending
+		var s=slots.at(i)
+		pending=s.next
+		if s.kind!=2:
+			let n=s.len
+			for j in 0..<n:
+				let child=cells.at(s.first+j)
+				pending=plan_values_drop(edit slots:, v: child, pending:)
+		if s.generation!=PLAN_NONE:
+			var head=slots.at(0)
+			s.next=head.next
+			head.next=i
+			slots[0]=head
+			slots[i]=s
+	return true
+
+fn plan_values_count(slots: Arena[PlanValuesSlot], v: PlanValue) -> u64:
+	facets no_gc
+	if not plan_values_live(slots:, v:): return 0
+	let s=slots.at(as_u32(v.payload))
+	return s.refs
+
+fn plan_str_ptr_eq(a, b: PlanValue) -> bool:
+	facets no_gc
+	return plan_value_tag(a)==2 and a.meta==b.meta and a.payload==b.payload
+
+fn plan_str_addr(v: PlanValue) -> u64:
+	facets no_gc
+	return v.payload
+
+fn plan_str_strong_count(slots: Arena[PlanValuesSlot], v: PlanValue) -> u64:
+	facets no_gc
+	if v.payload==0: return 0xffffffffffffffff
+	return plan_values_count(slots:, v:)
+
+fn plan_items_ptr_eq(a, b: PlanValue) -> bool:
+	facets no_gc
+	return plan_value_tag(a)>=6 and a.meta==b.meta and a.payload==b.payload
+
+fn plan_items_addr(v: PlanValue) -> u64:
+	facets no_gc
+	return v.payload
+
+fn plan_items_strong_count(slots: Arena[PlanValuesSlot], v: PlanValue) -> u64:
+	facets no_gc
+	return plan_values_count(slots:, v:)
+
+fn plan_items_as_slice(slots: Arena[PlanValuesSlot], v: PlanValue) -> PlanRange:
+	facets no_gc
+	if not plan_values_live(slots:, v:) or plan_value_tag(v)<5: return PlanRange(start: 0, len: 0)
+	let s=slots.at(as_u32(v.payload))
+	return PlanRange(start: s.first, len: s.len)
+
+fn plan_items_iter(slots: Arena[PlanValuesSlot], v: PlanValue) -> PlanRowsIter:
+	facets no_gc
+	let span=plan_items_as_slice(slots:, v:)
+	return PlanRowsIter(front: span.start, back: span.start+span.len)
+
+// A borrowed range gets one hold per child. A moved range transfers its
+// existing holds and must be discarded by its owner only on success.
+fn plan_items_from(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], src: Arena[PlanValue], start, len, kind: u32, borrow: bool) -> PlanValue:
+	facets no_gc, fuel
+	if start>src.len or len>src.len-start: return plan_values_bad()
+	if kind<5 or kind>7 or (kind==5 and len!=1): return plan_values_bad()
+	let v=plan_values_alloc(edit slots:, edit cells:, kind:, len:, size: len)
+	if plan_value_tag(v)==255: return v
+	let id=as_u32(v.payload)
+	var block=slots.at(id)
+	for j in 0..<len:
+		let child=src.at(start+j)
+		var valid=plan_value_tag(child)<8
+		if borrow:
+			valid=plan_value_retain(edit slots:, v: child)
+		else:
+			if plan_values_shared(child): valid=plan_values_live(slots:, v: child)
+		if not valid:
+			block.len=0
+			if borrow: block.len=j
+			slots[id]=block
+			let dropped=plan_value_release(edit slots:, cells:, v:)
+			return plan_values_bad()
+		cells[block.first+j]=child
+	return v
+
+fn plan_value_list(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], src: Arena[PlanValue]) -> PlanValue:
+	facets no_gc, fuel
+	return plan_items_from(edit slots:, edit cells:, src:, start: 0, len: src.len, kind: 6, borrow: true)
+
+fn plan_value_record(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], src: Arena[PlanValue]) -> PlanValue:
+	facets no_gc, fuel
+	return plan_items_from(edit slots:, edit cells:, src:, start: 0, len: src.len, kind: 7, borrow: true)
+
+fn plan_value_some(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], child: PlanValue) -> PlanValue:
+	facets no_gc, fuel
+	var one: Arena[PlanValue]=arena_new(0)
+	if not one.push(child): return plan_values_bad()
+	return plan_items_from(edit slots:, edit cells:, src: one, start: 0, len: 1, kind: 5, borrow: true)

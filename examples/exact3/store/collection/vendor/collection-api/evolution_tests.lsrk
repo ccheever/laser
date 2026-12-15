@@ -1,0 +1,46 @@
+pub fn test_ca_seeded_incompatible_format_range_requires_staged_recovery() -> bool:
+	if ca_rollback(low: 1, prior: 1, floor: 2, next: 2)!=2: return false
+	if ca_rollback(low: 1, prior: 2, floor: 2, next: 2)!=0: return false
+	return ca_rollback(low: 0, prior: 1, floor: 1, next: 1)==1
+
+pub fn test_ca_sole_copy_and_synced_durability_classes_are_distinct() -> bool:
+	let a=CaDurability(local: true, source: 0)
+	let b=CaDurability(local: false, source: 1)
+	return ca_sole(a) and not ca_sourced(a) and ca_sourced(b) and not ca_sole(b)
+
+pub fn test_ca_seeded_zero_field_number_is_refused() -> bool:
+	var spec: FixedArray[u32, 4]=fixed_new()
+	spec[1]=5
+	var h: FixedArray[u64, 32]=fixed_new()
+	let digest=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
+	return digest==0 and h[1]==103 and h[2]==7 and h[3]==0
+
+pub fn test_ca_permanent_field_numbers_are_order_independent() -> bool:
+	var spec: FixedArray[u32, 12]=fixed_new()
+	spec[0]=1
+	spec[1]=5
+	spec[4]=2
+	spec[5]=5
+	spec[8]=5
+	spec[9]=4
+	spec[10]=1
+	var h: FixedArray[u64, 32]=fixed_new()
+	let a=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
+	for i in 0..<4:
+		let swap=spec[4+i]
+		spec[4+i]=spec[8+i]
+		spec[8+i]=swap
+	let b=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
+	return a==8826854337611662971 and a==b and h[1]==0
+
+pub fn test_ca_seeded_renumbered_field_changes_shape_digest() -> bool:
+	var spec: FixedArray[u32, 8]=fixed_new()
+	spec[0]=1
+	spec[1]=5
+	spec[4]=2
+	spec[5]=5
+	var h: FixedArray[u64, 32]=fixed_new()
+	let a=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
+	spec[4]=3
+	let b=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
+	return a!=b and h[1]==0

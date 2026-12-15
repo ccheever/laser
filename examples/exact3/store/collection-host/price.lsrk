@@ -1,0 +1,22 @@
+const CH_LIGHT: u64=4096
+const CH_CAP: u64=1048576
+
+// Adjacent words describe one distinct key and its optional value.
+// Status 0 publishes packet and record. 1 publishes actual and limit.
+// Invalid pair or output lengths leave the output alone.
+pub fn ch_price(pairs: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len<2 or (pairs.len&1)!=0: return 2
+	var bytes: u64=0
+	for i in 0..<pairs.len:
+		bytes=bytes+%pairs[i]
+	let n=as_u64(pairs.len/2)
+	let size=(32+6*n)+%bytes
+	if size>CH_CAP:
+		dst[0]=size
+		dst[1]=CH_CAP
+		return 1
+	dst[0]=(4+8*n)+%bytes
+	dst[1]=size
+	return 0

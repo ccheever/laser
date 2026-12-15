@@ -1,0 +1,4 @@
+// cp 32-cache-private.lsrk $OUT/visibility.lsrk; laser build $OUT/visibility.lsrk --lean --target=native64 --release --emit-abi $OUT/abi1 --static-lib $OUT/libvis1.a -> first build of a private function. Then see 32-cache-exported.lsrk.
+fn vs_value(x: u32) -> u32:
+	facets no_gc
+	return x

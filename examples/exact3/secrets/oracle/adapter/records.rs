@@ -93,3 +93,19 @@ impl Table {
         self.session.count(0).unwrap() == 0
     }
 }
+
+impl Table {
+    // Ancestor keys are native path bytes, independent of secret names.
+    fn visit(&mut self, path: &std::path::Path) -> io::Result<bool> {
+        let bytes = path.as_os_str().as_encoded_bytes();
+        match self
+            .session
+            .write(0, bytes, &[], true, true)
+            .map_err(|e| io::Error::other(store_error(e)))?
+        {
+            0 => Ok(true),
+            2 => Ok(false),
+            other => Err(io::Error::other(store_error(other))),
+        }
+    }
+}

@@ -62,3 +62,27 @@ pub fn efs_atomic(edit state: Slice[u32],staged,exclusive: bool,event,err: u32) 
 	state[0]=next
 	if next==17: return 0
 	return next
+
+// An exclusive creation can never turn EEXIST into success. Cursor is
+// the number of opened components. 1 mkdirat, 2 directory, 3 inspect
+// source, 4 open exclusive, 5 copy, 6 write, 7 atomic no-replace.
+pub fn efs_create_step(op,count,cursor,event,err,kind: u32) -> u32:
+	facets no_gc
+	if err!=0: return 100+err
+	if op==5:
+		if event==1: return 2
+		if cursor<count: return 1
+		return 0
+	if count==0: return 109
+	if event==0:
+		if op==3: return 7
+		if op==9: return 3
+		if op==1: return 4
+		return 108
+	if event==3:
+		if kind!=1: return 109
+		return 4
+	if event==4:
+		if op==9: return 5
+		return 6
+	return 0

@@ -17,6 +17,8 @@ for name,before,after in mutants:
     (s/(name+'.log')).write_text(r.stdout)
     print(name,r.returncode,r.stdout[-140:])
     assert r.returncode and 'FAIL' in r.stdout.upper()
+integrated=(s/"integrated.log").read_text()
+passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",integrated)))
 report=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
     source_sha256=hashlib.sha256((s/'audio.lsrk').read_bytes()).hexdigest(),command='./check.sh',
     rungs={'1':dict(commands=['laser verify audio.lsrk --lean --json','laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a','laser build suite.lsrk --lean --release --target=wasm32 -o suite.wasm','node oracle/wasm.mjs'],
@@ -24,5 +26,5 @@ report=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],host=plat
         '2':dict(commands=['cargo build --release --offline --locked -p exact-game-audio','oracle > vectors.lsrk','laser test suite.lsrk','python3 oracle/check.py'],
             vectors_sha256=hashlib.sha256((s/'vectors.lsrk').read_bytes()).hexdigest(),
             wasm=(s/'wasm.log').read_text().strip(),tests=(s/'test.log').read_text().strip(),mutations=[m[0] for m in mutants]),
-        '3':dict(commands=[],passed=0)})
+        '3':dict(commands=['bash oracle/adapter/run.sh','cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music'],passed=passed,complete=False)})
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
