@@ -1,3 +1,4 @@
+from "fields.lsrk" import BaseJsonStep
 from "text.lsrk" import base_validate, base_scalar
 from "number.lsrk" import base_float, base_digits, base_display
 
@@ -108,11 +109,6 @@ pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if n>=dst.len: return -1
 	dst[n]=34
 	return as_i64(n)+1
-
-record BaseJsonStep:
-	end: u32
-	written: u32
-	status: i64
 
 fn base_bad(code: i64) -> BaseJsonStep:
 	return BaseJsonStep(end: 0, written: 0, status: code)
