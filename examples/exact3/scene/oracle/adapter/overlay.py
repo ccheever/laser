@@ -151,3 +151,20 @@ for module in ("read.rs","read_core.rs"):
         #[cfg(exact_native)]
         {
 """+(src/"inert.rs").read_text()+"        }")
+
+# Expose the private method only in the scratch image library. Use the
+# untouched Rust counter from the pinned source as the example's oracle.
+with (root/"images.rs").open("a") as f:
+    f.write("""
+#[doc(hidden)]
+pub fn scene_audit_count(initial:[usize;3])->[usize;3] {
+    let counts=core::cell::Cell::new(initial);
+    Facts{work:Some(&counts)}.count_input();
+    counts.get()
+}
+""")
+example=root.parent/"images/examples"
+example.mkdir(exist_ok=True)
+(example/"scene_forwarding.rs").write_text((src/"exercise.rs").read_text())
+stock=Path(os.environ["RUST_TREE"])/"scene/src/walk_stub.rs"
+Path(os.environ["TMPDIR"],"stock-facts.rs").write_text(stock.read_text().split("impl Role")[0])

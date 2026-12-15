@@ -151,7 +151,7 @@ The const mask entry point remains Rust.
 
 The scaffold is excluded from coverage. There are 4,038 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-862 under oracle/adapter/ and 15 in check.sh. The vendored base files
+914 under oracle/adapter/ and 15 in check.sh. The vendored base files
 are unchanged from snapshot 006, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
@@ -235,7 +235,9 @@ a clean control and targeted ABI checks including source bytes from
 Rust, successful calls and refusals. Each skipped call must be reached
 and fail a check. The Cargo overlay separately checks the reviewed
 forwarding files against oracle/adapter/forwarders.json and records
-successful foreign calls in the build scripts and test processes.
+successful foreign calls in the build scripts, test processes and a
+supplementary Cargo example. That example calls the forwarded input
+counter and image-style constructor, which the stock tests leave idle.
 See [the audit response](AUDIT-RESPONSE.md) for limitations.
 
 To repeat a sampled mutation run from this directory, set TMPDIR to a

@@ -118,7 +118,13 @@ the result of inserting an early return at each forwarding call site.
 This is a structural check. The runtime evidence comes from the
 instrumented binding after a successful foreign call. The integration
 gate checks the set of observed symbols even when the suite fails.
-A symbol hit proves execution somewhere in the suite. It cannot
+In preflight the stock suites reached 33 of 35 required bindings.
+The gate refused that result. A separate Cargo example exercises
+Facts::count_input against the original counter and ImageStyle::for_image
+against 64 recorded styles. Its results are separate from the stock test
+counts. The integration uses a dedicated Cargo target and a per-run
+environment dependency so cached scripts must relink the K library.
+A symbol hit proves execution somewhere in the run. It cannot
 establish which branch every individual test took. No integrated
 coverage is claimed.
 
