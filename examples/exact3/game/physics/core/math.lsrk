@@ -1,0 +1,215 @@
+
+@export_abi
+pub fn pc_norm_zero(x: f32) -> f32:
+	let PC_ZERO: f32=0.0
+	if x==PC_ZERO: return PC_ZERO
+	return x
+
+fn pc_det_min(a, b: f32) -> f32:
+	if a<b: return pc_norm_zero(a)
+	return pc_norm_zero(b)
+
+fn pc_det_max(a, b: f32) -> f32:
+	if a>b: return pc_norm_zero(a)
+	return pc_norm_zero(b)
+
+@export_abi
+pub fn pc_clamp_ordered(x, low, high: f32) -> f32:
+	if x<low: return pc_norm_zero(low)
+	if x>high: return pc_norm_zero(high)
+	return pc_norm_zero(x)
+
+@export_abi
+pub fn pc_check_subnormals(small, half: f32) -> bool:
+	let PC_HALF: f32=0.5
+	let PC_TWO: f32=2.0
+	return f32_to_bits(small*PC_HALF)!=0 and f32_to_bits(half*PC_TWO)==0x00800000
+
+fn pc_canonical_quat(q: GMQuat) -> GMQuat:
+	let PC_ONE: f32=1.0
+	let PC_ZERO: f32=0.0
+	var first=q.w
+	if first==PC_ZERO: first=q.x
+	if first==PC_ZERO: first=q.y
+	if first==PC_ZERO: first=q.z
+	var sign=PC_ONE
+	if first<PC_ZERO: sign=-PC_ONE
+	return GMQuat(x: pc_norm_zero(sign*q.x), y: pc_norm_zero(sign*q.y), z: pc_norm_zero(sign*q.z), w: pc_norm_zero(sign*q.w))
+
+fn pc_orthonormal(q: GMQuat) -> GMQuat:
+	let PC_ONE: f32=1.0
+	let squared=gm_q_dot(a: q, b: q)
+	if gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000): return q
+	return gm_q_normalize(q)
+
+fn pc_tangent_2d(v: GMV2) -> GMV2:
+	return GMV2(x: pc_norm_zero(-v.y), y: pc_norm_zero(v.x))
+
+@export_abi
+pub fn pc_contact_bias(raw, cap, held, mass, decay, speed, rest: f32, swept: bool) -> f32:
+	let PC_ZERO: f32=0.0
+	if raw < -cap:
+		var lift=PC_ZERO
+		if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:
+			lift=decay*held/mass
+		let bound=-(cap+lift)
+		if raw<bound:
+			if swept: return -cap
+			return bound
+	return raw
+
+fn pc_soft_coeffs_compute(h, hz, damping: f32) -> PcSoftCoeffs:
+	let PC_TWO: f32=2.0
+	let PC_ONE: f32=1.0
+	let PC_ZERO: f32=0.0
+	if hz==PC_ZERO: return PcSoftCoeffs(mass_scale: PC_ONE, impulse_scale: PC_ZERO, bias_rate: PC_ZERO)
+	let pi: f32=3.141592653589793
+	let omega=PC_TWO*pi*hz
+	let a=PC_TWO*damping+h*omega
+	let b=h*omega*a
+	return PcSoftCoeffs(mass_scale: b/(PC_ONE+b), impulse_scale: PC_ONE/(PC_ONE+b), bias_rate: omega/a)
+
+fn pc_soft_finite(c: PcSoftCoeffs) -> bool:
+	return gm_finite(c.mass_scale) and gm_finite(c.impulse_scale) and gm_finite(c.bias_rate)
+
+fn pc_joint_coefficients(h, length, hz, damping: f32) -> u32:
+	let PC_ZERO: f32=0.0
+	let quarter: f32=0.25
+	if not (hz>=PC_ZERO and hz<=quarter/h): return 3
+	if not gm_finite(length): return 1
+	if length<PC_ZERO: return 3
+	if not gm_finite(damping): return 1
+	if damping<PC_ZERO: return 3
+	if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping:)): return 4
+	return 0
+
+fn pc_rotation_about_axis(axis: GMV3, angle: f32) -> GMQuat:
+	let PC_HALF: f32=0.5
+	let PC_ONE: f32=1.0
+	let half=angle*PC_HALF
+	if gm_abs(half)<=f32_from_bits(0x39800000):
+		return GMQuat(x: axis.x*half, y: axis.y*half, z: axis.z*half, w: PC_ONE)
+	return gm_axis(axis:, angle:)
+
+fn pc_gravity_bucket(p, g: GMV3, inv: f32, edit dst: Slice[u32]) -> u32:
+	let PC_ZERO: f32=0.0
+	if not gm_finite3(p) or not gm_finite3(g) or not gm_finite(inv): return 1
+	if inv<=PC_ZERO: return 5
+	var v=p.z
+	var d=g.z
+	if gm_abs(g.x)>=gm_abs(g.y) and gm_abs(g.x)>=gm_abs(g.z):
+		v=p.x
+		d=g.x
+	else:
+		if gm_abs(g.y)>=gm_abs(g.z):
+			v=p.y
+			d=g.y
+	if d==PC_ZERO:
+		dst[0]=0
+		return 0
+	if d>PC_ZERO: v=-v
+	let bucket=gm_floor(v*inv)
+	let end: f32=2147483648.0
+	if bucket < -end or bucket>=end: return 6
+	dst[0]=as_u32(f64_to_i32_sat(f32_to_f64(bucket)))
+	return 0
+
+@export_abi
+pub fn pc_combine_friction(a, b: f32) -> f32:
+	return pc_norm_zero(gm_sqrt(a*b))
+
+@export_abi
+pub fn pc_support_chord_error(dt, distance, speed, spin, a, r, b, s: f32) -> f32:
+	let PC_HALF: f32=0.5
+	let PC_TWO: f32=2.0
+	let PC_ZERO: f32=0.0
+	let cores=(-PC_ZERO+PC_TWO*a*a*r)+PC_TWO*b*b*s
+	let curve=PC_TWO*spin*(spin*(distance+speed*dt)+speed)+cores
+	return PC_HALF*curve*dt*dt
+
+fn pc_f(src: Slice[u32], i: u32) -> f32:
+	return f32_from_bits(src[i])
+
+fn pc_vec(src: Slice[u32], i: u32) -> GMV3:
+	return GMV3(x: pc_f(src:, i:), y: pc_f(src:, i: i+1), z: pc_f(src:, i: i+2))
+
+fn pc_quat(src: Slice[u32], i: u32) -> GMQuat:
+	return GMQuat(x: pc_f(src:, i:), y: pc_f(src:, i: i+1), z: pc_f(src:, i: i+2), w: pc_f(src:, i: i+3))
+
+fn pc_put_q(edit dst: Slice[u32], i: u32, q: GMQuat) -> u32:
+	dst[i]=f32_to_bits(q.x)
+	dst[i+1]=f32_to_bits(q.y)
+	dst[i+2]=f32_to_bits(q.z)
+	dst[i+3]=f32_to_bits(q.w)
+	return 0
+
+// Scalar, vector and pose checks in field order. Quaternion failures
+// carry their own label even if the following scale also fails.
+fn pc_check_values(src: Slice[u32], edit dst: Slice[u32], count, q_at: u32) -> u32:
+	for i in 0..<count:
+		let x=pc_f(src:, i:)
+		if not gm_finite(x):
+			if i>=q_at and i<q_at+4: return 2
+			return 1
+	if q_at<count:
+		let code=pc_put_q(edit dst:, i: q_at, q: pc_canonical_quat(pc_quat(src:, i: q_at)))
+	for i in 0..<count:
+		if i<q_at or i>=q_at+4: dst[i]=f32_to_bits(pc_norm_zero(pc_f(src:, i:)))
+	return 0
+
+@export_abi
+pub fn pc_math(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		if pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1)): return 0
+		return 7
+	if op<=3: return pc_check_values(src:, edit dst:, count: op, q_at: 10)
+	if op==4: return pc_check_values(src:, edit dst:, count: 4, q_at: 0)
+	if op==5: return pc_check_values(src:, edit dst:, count: 10, q_at: 3)
+	if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))
+	if op==7: return pc_put_q(edit dst:, i: 0, q: pc_rotation_about_axis(axis: pc_vec(src:, i: 0), angle: pc_f(src:, i: 3)))
+	if op==8: return pc_gravity_bucket(p: pc_vec(src:, i: 0), g: pc_vec(src:, i: 3), inv: pc_f(src:, i: 6), edit dst:)
+	let a=pc_f(src:, i: 0)
+	if op==9:
+		dst[0]=f32_to_bits(pc_norm_zero(a))
+		return 0
+	let b=pc_f(src:, i: 1)
+	if op==10 or op==11 or op==12:
+		if a!=a or b!=b: return 8
+		if op==10:
+			dst[0]=f32_to_bits(pc_det_min(a:, b:))
+		else:
+			dst[0]=f32_to_bits(pc_det_max(a:, b:))
+		return 0
+	if op==13:
+		dst[0]=f32_to_bits(pc_combine_friction(a:, b:))
+		return 0
+	if op==14:
+		let t=pc_tangent_2d(GMV2(x: a, y: b))
+		dst[0]=f32_to_bits(t.x)
+		dst[1]=f32_to_bits(t.y)
+		return 0
+	let c=pc_f(src:, i: 2)
+	if op==15:
+		dst[0]=f32_to_bits(pc_clamp_ordered(x: a, low: b, high: c))
+		return 0
+	if op==16 or op==17:
+		if op==17:
+			let err=pc_joint_coefficients(h: a, length: pc_f(src:, i: 3), hz: b, damping: c)
+			if err!=0: return err
+		let coeff=pc_soft_coeffs_compute(h: a, hz: b, damping: c)
+		dst[0]=f32_to_bits(coeff.mass_scale)
+		dst[1]=f32_to_bits(coeff.impulse_scale)
+		dst[2]=f32_to_bits(coeff.bias_rate)
+		return 0
+	let d=pc_f(src:, i: 3)
+	let e=pc_f(src:, i: 4)
+	let f=pc_f(src:, i: 5)
+	let g=pc_f(src:, i: 6)
+	if op==18:
+		dst[0]=f32_to_bits(pc_contact_bias(raw: a, cap: b, held: c, mass: d, decay: e, speed: f, rest: g, swept: src[7]!=0))
+		return 0
+	if op==19:
+		dst[0]=f32_to_bits(pc_support_chord_error(dt: a, distance: b, speed: c, spin: d, a: e, r: f, b: g, s: pc_f(src:, i: 7)))
+		return 0
+	return 255

@@ -1,0 +1,113 @@
+// External engine commands. h[5..7] holds arguments or object handles.
+// Keep the batch's identity on semantic failure only. A malformed frame
+// cannot ask the engine to read a repeated head.
+const CH_RESUME: u32=0
+const CH_LOOKUP: u32=1
+const CH_APPLY_BATCH: u32=2
+const CH_COVERAGE: u32=4
+const CH_BEGIN: u32=5
+const CH_CANCEL: u32=6
+const CH_REPEAT: u32=13
+const CH_PROBE: u32=14
+const CH_INVALID: u32=32
+const CH_SPACE: u32=63
+
+fn ch_malformed(h: Slice[u64], code: u32) -> u32:
+	if h[1]==as_u64(CA_FULL): return CH_SPACE
+	return code
+
+pub fn ch_source(op: u32, data: Slice[u8], text, light: bool, edit h: Slice[u64]) -> u32:
+	let d=ch_catalog(edit h:, text:)
+	if d==0: return CH_SPACE
+	if op==CH_APPLY_BATCH:
+		let p=ca_decode_structure(edit h:, s: data, tag: 1)
+		if p==0: return ch_malformed(h:, code: CH_INVALID)
+		h[5]=h[p]
+		h[6]=h[p+1]
+		h[7]=as_u64(p)
+		if not ca_valid_record(edit h:, d:, tag: 1, p:): return ch_malformed(h:, code: CH_REPEAT)
+		if light: return CH_PROBE
+		return CH_APPLY_BATCH
+	if op==CH_CANCEL:
+		let ticket=ca_decode(edit h:, d:, tag: 3, s: data)
+		if ticket==0: return ch_malformed(h:, code: 41)
+		h[5]=as_u64(ticket)
+		return CH_CANCEL
+	var r=CaReader(pos: 0, end: data.len)
+	let id=ca_get_int(edit h:, s: data, edit r:, width: 4)
+	h[5]=id
+	if op==CH_COVERAGE:
+		let prefix=ca_read_key(edit h:, s: data, edit r:)
+		let cut=ca_read_cut(edit h:, s: data, edit r:)
+		let side=ca_get_tag(edit h:, s: data, edit r:, last: 1)
+		if h[1]!=0: return ch_malformed(h:, code: 37)
+		if r.pos!=r.end: return 38
+		h[6]=prefix
+		h[7]=(side<<32)|cut
+		return CH_COVERAGE
+	if op==CH_BEGIN:
+		let span=ca_read_span(edit h:, s: data, edit r:)
+		if h[1]!=0: return ch_malformed(h:, code: 39)
+		if r.pos!=r.end: return 40
+		h[6]=span
+		return CH_BEGIN
+	if h[1]!=0: return 33
+	if op==CH_RESUME and r.pos==r.end: return CH_RESUME
+	if op!=CH_LOOKUP: return 34
+	let key=ca_read_key(edit h:, s: data, edit r:)
+	if h[1]!=0: return ch_malformed(h:, code: 35)
+	if r.pos!=r.end: return 36
+	h[6]=key
+	return CH_LOOKUP
+
+// Probe completion 0 fits, 1 defer, 2 busy, 3 other refusal.
+// Apply completion 0 ordinary, 2 busy, 4 host failure. Commit is taken
+// even on refusal. An oversize commit takes precedence over the reply.
+const CH_ANSWER: u32=16
+const CH_DEFER: u32=17
+const CH_BUSY: u32=18
+const CH_OVERSIZE: u32=19
+const CH_UNCERTAIN: u32=20
+const CH_PRICED: u32=21
+const CH_REPEATED: u32=22
+
+pub fn ch_apply(command, outcome, commit: u32) -> u32:
+	if command==CH_REPEAT:
+		if outcome==1: return CH_REPEATED
+		return CH_INVALID
+	if command==CH_PROBE:
+		if outcome==0: return CH_APPLY_BATCH
+		if outcome==1: return CH_DEFER
+		if outcome==2: return CH_BUSY
+		return CH_ANSWER
+	if command!=CH_APPLY_BATCH: return CH_INVALID
+	if commit==2: return CH_OVERSIZE
+	if outcome==2: return CH_BUSY
+	if outcome==4: return CH_UNCERTAIN
+	if commit==1: return CH_PRICED
+	return CH_ANSWER
+
+// Construct replies which have no engine object, including both size
+// words on refusal. The caller supplies initialized output storage.
+pub fn ch_reply(action: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<4: return 0
+	if action==CH_REPEATED and dst.len<11: return 0
+	if action==CH_OVERSIZE and dst.len<20: return 0
+	if action!=CH_REPEATED and action!=CH_OVERSIZE and action!=CH_BUSY and action!=CH_UNCERTAIN: return 0
+	dst[0]=1
+	dst[1]=10
+	dst[2]=2
+	var w=CaWriter(pos: 3, error: 0)
+	if action==CH_REPEATED:
+		dst[2]=1
+		let wrote=ca_write_int(edit dst:, edit w:, v: a, width: 8)
+		return w.pos
+	dst[3]=15
+	if action==CH_UNCERTAIN: dst[3]=20
+	if action==CH_OVERSIZE:
+		dst[3]=10
+		w.pos=4
+		let actual=ca_write_int(edit dst:, edit w:, v: a, width: 8)
+		let limit=ca_write_int(edit dst:, edit w:, v: b, width: 8)
+		return w.pos
+	return 4

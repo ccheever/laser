@@ -1,0 +1,74 @@
+
+fn dg_boundary(s: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	return i==s.len or i<s.len and (s[i]&192)!=128
+
+fn dg_clamp(s: Slice[u8], v: u64) -> u32:
+	facets no_gc, fuel
+	if v>=as_u64(s.len): return s.len
+	var i=as_u32(v)
+	while i>0 and not dg_boundary(s:, i:):
+		i=i-1
+	return i
+
+fn dg_range(s: Slice[u8], start, end: u64) -> DgRange:
+	facets no_gc, fuel
+	let lo=dg_clamp(s:, v: start)
+	var hi=dg_clamp(s:, v: end)
+	if hi<lo: hi=lo
+	var line: u64=1
+	var col: u64=1
+	for i in 0..<lo:
+		if s[i]==10:
+			line+=1
+			col=1
+		else if dg_boundary(s:, i:): col+=1
+	return DgRange(start: lo, end: hi, line:, column: col)
+
+@export_abi
+pub fn dg_in_text(s: Slice[u8], start, end: u64, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not dg_utf(s) or result.len<4: return false
+	let r=dg_range(s:, start:, end:)
+	result[0]=as_u64(r.start)
+	result[1]=as_u64(r.end)
+	result[2]=r.line
+	result[3]=r.column
+	return true
+
+fn dg_doc(edit p: DgState, edit b: Slice[u8], id: u64) -> u64:
+	facets no_gc, fuel
+	let lo=p.used
+	let prefix=dg_copy(edit p:, edit b:, v: b"diag/REFERENCE.md#")
+	let size=dg_len(id)
+	for i in 0..<size:
+		let x=b[as_u32(id)+i]
+		if not dg_save(edit p:, edit b:, x:): return 0
+	return dg_span(lo:, hi: p.used)
+
+fn dg_new(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry: u32, message: Slice[u8], parent: u32) -> u32:
+	facets no_gc, fuel
+	if entry==0 or not dg_utf(message): return 0
+	let n=dg_add(edit p:, edit t:, parent:, key: 0, kind: 4, val: 0)
+	if n==0: return 0
+	let id=t[entry+7]
+	let cls=t[entry+8]
+	let sev=t[entry+9]
+	let msg=dg_copy(edit p:, edit b:, v: message)
+	let doc=dg_doc(edit p:, edit b:, id:)
+	let ok1710=dg_append(edit p:, edit t:, edit b:, n:, key: b"id", kind: 1, val: id)
+	let ok1782=dg_append(edit p:, edit t:, edit b:, n:, key: b"class", kind: 1, val: cls)
+	let ok1858=dg_append(edit p:, edit t:, edit b:, n:, key: b"severity", kind: 1, val: sev)
+	let ok1937=dg_append(edit p:, edit t:, edit b:, n:, key: b"message", kind: 1, val: msg)
+	let ok2015=dg_append(edit p:, edit t:, edit b:, n:, key: b"range", kind: 5, val: 0)
+	let ok2089=dg_append(edit p:, edit t:, edit b:, n:, key: b"lost", kind: 5, val: 0)
+	let ok2162=dg_append(edit p:, edit t:, edit b:, n:, key: b"expected", kind: 5, val: 0)
+	let ok2239=dg_append(edit p:, edit t:, edit b:, n:, key: b"actual", kind: 5, val: 0)
+	let ok2314=dg_append(edit p:, edit t:, edit b:, n:, key: b"related", kind: 3, val: 0)
+	let ok2390=dg_append(edit p:, edit t:, edit b:, n:, key: b"host_fact", kind: 5, val: 0)
+	let ok2468=dg_append(edit p:, edit t:, edit b:, n:, key: b"fixes", kind: 3, val: 0)
+	let ok2542=dg_append(edit p:, edit t:, edit b:, n:, key: b"doc", kind: 1, val: doc)
+	let ok2616=dg_append(edit p:, edit t:, edit b:, n:, key: b"consequences", kind: 3, val: 0)
+	if p.err!=0: return 0
+	return n
+

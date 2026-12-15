@@ -51,6 +51,7 @@ pub fn game_space_batch(data, requests: Slice[u8], size: f32, coarse: u32, edit 
 	if data.len%36!=0 or requests.len%52!=0:
 		result.error=2
 		return result
+	var dense: Arena[u32]=arena_new(0)
 	var edges: Arena[SpaceEdge]=arena_new(0)
 	var directory: Arena[u32]=arena_new(0)
 	var rows: Arena[SpaceRow]=arena_new(0)
@@ -100,7 +101,7 @@ pub fn game_space_batch(data, requests: Slice[u8], size: f32, coarse: u32, edit 
 			let erased=game_space_disconnect(edit edges:, id: value.id)
 			if kind==9:
 				let ask=game_space_overlaps(value:)
-				result.error=game_space_query(edit index:, q: ask, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
+				result.error=game_space_query(edit index:, edit dense:, q: ask, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
 				if result.error!=0: break
 				if not game_space_connect(edit edges:, picks:, id: value.id):
 					result.error=9
@@ -113,7 +114,7 @@ pub fn game_space_batch(data, requests: Slice[u8], size: f32, coarse: u32, edit 
 				break
 		else:
 			let q=game_space_request(data: requests, at:)
-			result.error=game_space_query(edit index:, q:, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
+			result.error=game_space_query(edit index:, edit dense:, q:, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
 			if result.error!=0: break
 			result.error=game_space_publish(edit dst:, q:, picks:, far:, edit progress: result)
 			if result.error!=0: break

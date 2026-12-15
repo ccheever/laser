@@ -19,7 +19,39 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
-        if name=="apply":
+        if name=="positions":
+            n=word()
+            advance(4+n*8+8+(n+3)*80)
+            result["selections"]+=(n+3)*4
+            continue
+        if name=="measure":
+            start=cursor
+            advance(8)
+            for _ in range(word()):
+                span()
+                advance(4)
+            advance(cursor-start+24)
+        elif name=="catalogue":
+            advance(4*word())
+            advance(4*word())
+        elif name=="traits":
+            advance(4)
+            span()
+            advance(4)
+        elif name=="tiers":
+            if word()==0:
+                advance(36)
+            else:
+                result["scopes"]+=1
+                advance(8*word())
+                advance(4*word())
+        elif name=="pairs":
+            advance(word()*4)
+            if word()!=0xffffffff: result["indexed"]+=1
+            n=word()
+            result["replacements"]+=n
+            advance(8*n)
+        elif name=="apply":
             op=word()
             if op==0:
                 result["resets"]+=1

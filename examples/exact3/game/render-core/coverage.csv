@@ -6,7 +6,7 @@ game/render-core/src/batch.rs,290,src,untouched,0,,passes pending
 game/render-core/src/buffers.rs,259,src,untouched,0,,device pending
 game/render-core/src/clip.rs,329,src,untouched,0,,records pending
 game/render-core/src/counted.rs,263,src,untouched,0,,records pending
-game/render-core/src/depth_fit.rs,109,src,untouched,0,,schedule pending
+game/render-core/src/depth_fit.rs,109,src,complete,3,schedule/depth_fit.lsrk schedule/projection.lsrk types.lsrk,K owns checked declarations and fit rows in borrowed frame storage
 game/render-core/src/faults.rs,238,src,untouched,0,,values pending
 game/render-core/src/frame.rs,852,src,untouched,0,,frame pending
 game/render-core/src/frame/plan.rs,280,src,untouched,0,,frame pending
@@ -42,7 +42,7 @@ game/render-core/src/renderer/sync.rs,646,src,untouched,0,,sync pending
 game/render-core/src/renderer/world.rs,555,src,untouched,0,,sync pending
 game/render-core/src/report.rs,252,src,untouched,0,,frame pending
 game/render-core/src/rows.rs,65,src,untouched,0,,producer pending
-game/render-core/src/schedule.rs,300,src,untouched,0,,schedule pending
+game/render-core/src/schedule.rs,300,src,complete,3,schedule/builders.lsrk schedule/projection.lsrk,All pass operations and validation. Caller lends tables. Experimental runtime API
 game/render-core/src/shader.rs,177,src,untouched,0,,keys pending
 game/render-core/src/snippet.rs,309,src,untouched,0,,keys pending
 game/render-core/src/spatial.rs,543,src,untouched,0,,spatial pending
@@ -73,7 +73,7 @@ game/render-core/tests/keys.rs,216,test,untouched,0,,keys pending
 game/render-core/tests/lazy_pipelines.rs,162,test,untouched,0,,device pending
 game/render-core/tests/lifetime_and_unwind.rs,608,test,untouched,0,,sync pending
 game/render-core/tests/lifetimes.rs,382,test,untouched,0,,records pending
-game/render-core/tests/lit_scheduled.rs,368,test,untouched,0,,schedule pending
+game/render-core/tests/lit_scheduled.rs,368,test,replayed,3,oracle/adapter/overlay.py,Four unchanged cases execute the K slice. Frame and lit remain Rust
 game/render-core/tests/marked2.rs,55,test,untouched,0,,sync pending
 game/render-core/tests/measure.rs,192,test,untouched,0,,frame pending
 game/render-core/tests/mesh.rs,273,test,untouched,0,,frame pending

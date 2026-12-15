@@ -66,6 +66,9 @@ pub fn efs_document(op,target: u32,path,relative,name: Slice[u8]) -> u32:
 		if relative.len==0 or first>=parts.len: return 101
 		let tail=parts.tail(first+1)
 		if gr_find(s: tail,c: 47)==tail.len: return 101
+	if op==10: return 22
+	if op>7 and op!=9: return 109
+	if relative.len==0 and op>=1 and op<=3: return 104
 	return 0
 
 pub fn efs_guest_status(kind: u32) -> u32:
@@ -76,3 +79,29 @@ pub fn efs_guest_status(kind: u32) -> u32:
 	if kind==3: return 7
 	if kind==4: return 3
 	return 9
+
+pub fn efs_document_display(kind: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0: return gr_put(edit dst:,p: 0,s: b"document NotFound")
+	if kind==1: return gr_put(edit dst:,p: 0,s: b"document PermissionDenied")
+	if kind==2: return gr_put(edit dst:,p: 0,s: b"document InvalidPath")
+	if kind==3: return gr_put(edit dst:,p: 0,s: b"document Unsupported")
+	if kind==4: return gr_put(edit dst:,p: 0,s: b"document IsDirectory")
+	if kind==5: return gr_put(edit dst:,p: 0,s: b"document NotDirectory")
+	if kind==6: return gr_put(edit dst:,p: 0,s: b"document DirectoryNotEmpty")
+	if kind==7: return gr_put(edit dst:,p: 0,s: b"document AlreadyExists")
+	if kind==8: return gr_put(edit dst:,p: 0,s: b"document ResultLimit")
+	return gr_put(edit dst:,p: 0,s: b"document Io")
+
+// The held directory must still name the same inode when the location
+// is published. Only the guest-visible path appears on failure.
+pub fn efs_located(dev,ino,held_dev,held_ino: u64,base,relative: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dev!=held_dev or ino!=held_ino: return 0
+	if not gr_utf8(base) or base.len==0 or not gr_utf8(relative): return gr_NONE
+	let n=gr_put(edit dst:,p: 0,s: base)
+	if relative.len==0 or n==gr_NONE: return n
+	if base[base.len-1]==47: return gr_put(edit dst:,p: n,s: relative)
+	if n>=dst.len: return gr_NONE
+	dst[n]=47
+	return gr_put(edit dst:,p: n+1,s: relative)

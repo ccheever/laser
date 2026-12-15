@@ -1,5 +1,4 @@
-    fn validate_owners(&self, allow_local:bool)->Result<(),DescriptorError>{
-        use DescriptorError::*;
+    pub(crate) fn ca_spec(&self)->Vec<u32>{
         let mut data=vec![self.collections.len() as u32];
         for c in self.collections {
             data.extend([c.id,c.holding as u32,c.shape,c.version,c.prefix_len as u32,c.fields.len() as u32]);
@@ -13,6 +12,11 @@
         }
         data.push(self.sources.len() as u32);
         for s in self.sources {data.extend([s.id,s.collections.len() as u32]);data.extend(s.collections);}
+        data
+    }
+    fn validate_owners(&self, allow_local:bool)->Result<(),DescriptorError>{
+        use DescriptorError::*;
+        let data=self.ca_spec();
         let mut h=vec![0;data.len()*3+32];
         let result=ca_boundary::ffi::ca_validate_schema(&data,allow_local,&mut h).unwrap();
         let [a,b,c]=[h[2] as u32,h[3] as u32,h[4] as u32];

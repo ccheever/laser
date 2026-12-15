@@ -1,0 +1,11 @@
+// laser build 11-lean-loop-count-plus-one.lsrk --release --lean --emit-abi $OUT -> Lean certify gate failed (4 residual sites): function 0 failed Lean cutpoint check. laser check passes. Both loops end at a local.
+@export_abi
+fn lp_example(count: u32) -> f64:
+	var fq: FixedArray[f64,20]=fixed_new()
+	let size=count+1
+	for j in 0..<size:
+		fq[j]=1.0
+	var hi=0.0
+	for j in 0..<size:
+		hi=hi+fq[count-j]
+	return hi

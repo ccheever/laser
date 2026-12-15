@@ -16,3 +16,9 @@ path = "../../rust/engine/origin-state/src/lib.rs"
 [[bin]]
 name="bench"
 path="bench.rs"
+[[bin]]
+name="state"
+path="state.rs"
+[[bin]]
+name="time_vectors"
+path="time.rs"

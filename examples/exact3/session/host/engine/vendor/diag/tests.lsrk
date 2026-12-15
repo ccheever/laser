@@ -1,0 +1,5 @@
+pub fn test_dg_empty() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,71]=fixed_new()
+	if dg_revision(bytes: b"", edit dst: buf.as_mut_slice())!=71: return false
+	return dg_at(s: buf.as_slice(), i: 0, v: b"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")

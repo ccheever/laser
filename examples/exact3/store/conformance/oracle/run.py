@@ -21,6 +21,7 @@ def run(*args, cwd=s, negative=False):
 
 if sys.argv[1:]==['bench']:
     paths=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+    paths+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
     paths+=sorted(here.glob('*.lsrk'))
     (s/'store.lsrk').write_text('\n'.join(f.read_text() for f in paths))
     run(laser,'build','store.lsrk','--release','--lean','--target=native64','--emit-abi','abi')
@@ -32,10 +33,17 @@ example = pkg/'examples'/'vectors'
 example.mkdir(parents=True,exist_ok=True)
 shutil.copy(here/'oracle/main.rs', example/'main.rs')
 vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
+exec((here/'oracle/fixture.py').read_text())
+answers=fixture(pkg)
+assert len(answers)==14
+vectors+='\n'.join(answers)+'\n'
 (here/'oracle/vectors.txt').write_text(vectors)
 import struct
 schedules={}
-tests=[]
+import re
+def literal(v):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in v.encode())+'"'
+tests=['pub fn test_progress() -> bool:\n\tfacets no_gc, fuel\n\treturn sc_progress_test()\n']
 for i, line in enumerate(vectors.splitlines()):
     name,*v = line.split()
     if name=='pick':
@@ -45,6 +53,13 @@ for i, line in enumerate(vectors.splitlines()):
         seed,step,n,h=map(int,v)
         schedules.setdefault(seed,bytearray()).extend(struct.pack('<IIQ',step,n,h))
         continue
+    elif name=='model':
+        old,new,a,b=v
+        body=f'return sc_model_test(old: {old}, new: {new}, a: {a}, b: {b})'
+    elif name=='defect':
+        message=line.split(' ',2)[2]
+        seed,step,op,detail=re.fullmatch(r'seed (\d+) step (\d+) \((.+?)\): (.*)', message).groups()
+        body=f'return sc_error_test(seed: {seed}, step: {step}, operation: {literal(op)}, detail: {literal(detail)}, expected: {literal(message)})'
     elif name=='cell':
         k,n,limit,answer=v
         body=f'return sq_cell(key: {k}, value: {n}, local: {limit})=={answer}'
@@ -55,12 +70,13 @@ for seed, data in schedules.items():
     expected=''.join(f'\\x{x:02x}' for x in data)
     tests.append(f'pub fn test_schedule_{seed}() -> bool:\n\tfacets no_gc, fuel\n\treturn sc_replay(seed: {seed}, expected: b"{expected}")\n')
 files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+files+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
 files+=sorted(here.glob('*.lsrk'))
 code='\n'.join(f.read_text() for f in files)
 replay=(here/'oracle/replay.lsrk').read_text()
 (s/'store.lsrk').write_text(code)
 def test(code, negative=False):
-    (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join(tests[:79] if negative else tests))
+    (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join(tests[:94] if negative else tests))
     r=json.loads(run(laser,'test','tests.lsrk','--json',negative=negative))
     if negative:
         assert r['failed']>0

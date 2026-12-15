@@ -1,0 +1,162 @@
+fn la_leaf_metrics_fixed(size: LaUnitPair) -> LaLeafMetrics:
+	facets no_gc
+	let inline_sizes=LaMinMaxSizes(min_content: size.first, max_content: size.first)
+	let block_sizes=LaMinMaxSizes(min_content: size.second, max_content: size.second)
+	return LaLeafMetrics(size:, has_natural_size: true, inline_sizes:, block_sizes:, has_ratio: false, ratio: 0.0, baseline: LaOptionalUnit(present: false, raw: 0))
+
+fn la_host_valid_axis(size: i32, limits: LaMinMaxSizes, known: LaOptionalUnit) -> bool:
+	facets no_gc
+	if known.present and known.raw!=size: return false
+	return size>=0 and limits.min_content>=0 and limits.min_content<=limits.max_content
+
+fn la_leaf_metrics_valid(metrics: LaLeafMetrics, first, second: LaOptionalUnit) -> bool:
+	facets no_gc
+	if metrics.has_ratio:
+		if not (metrics.ratio>0.0) or f64_to_bits(metrics.ratio)>=0x7ff0000000000000: return false
+	if not la_host_valid_axis(size: metrics.size.first, limits: metrics.inline_sizes, known: first): return false
+	return la_host_valid_axis(size: metrics.size.second, limits: metrics.block_sizes, known: second)
+
+fn la_host_measure_request() -> LaBasis:
+	facets no_gc
+	let absent=LaOptionalUnit(present: false, raw: 0)
+	return LaBasis(first: absent, second: absent)
+
+fn la_host_block_measure(edit source: LaHostSource, axes: LaIndexPair) -> LaHostResult:
+	facets no_gc
+	certify no_alloc
+	source.reads=source.reads+1
+	let known=la_host_measure_request()
+	let empty=LaHostBlock(axes:, extent: LaUnitPair(first: 0, second: 0))
+	if not source.ok: return LaHostResult(ok: false, failure: source.failure, block: empty)
+	let metrics=source.metrics
+	if not la_leaf_metrics_valid(metrics:, first: known.first, second: known.second):
+		return LaHostResult(ok: false, failure: LA_LEAF_FAILURE_INVALID_REPLY, block: empty)
+	let block=LaHostBlock(axes:, extent: metrics.size)
+	return LaHostResult(ok: true, failure: 0, block:)
+
+fn la_host_used_axis(axis: u32, extent, origin, size, margin: i32) -> i32:
+	facets no_gc
+	if axis==LA_HOST_AXIS_DEFINITE: return extent
+	let edge=lu_add(a: lu_add(a: origin, b: size), b: margin)
+	if edge<0: return 0
+	if axis==LA_HOST_AXIS_MAXIMUM and edge>extent: return extent
+	return edge
+
+fn la_host_block_used(block: LaHostBlock, rect: LaLayoutRect, end_margin: LaUnitPair) -> LaUnitPair:
+	facets no_gc
+	certify no_alloc
+	let first=la_host_used_axis(axis: block.axes.first, extent: block.extent.first, origin: rect.x, size: rect.width, margin: end_margin.first)
+	let second=la_host_used_axis(axis: block.axes.second, extent: block.extent.second, origin: rect.y, size: rect.height, margin: end_margin.second)
+	return LaUnitPair(first:, second:)
+
+fn la_host_block_offer(block: LaHostBlock) -> LaOffer:
+	facets no_gc
+	let first=LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: block.extent.first)
+	let second=LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: block.extent.second)
+	return LaOffer(first:, second:)
+
+fn la_host_block_top_layer_style(authored: LaHostStyle) -> LaHostStyle:
+	facets no_gc
+	var style=authored
+	if style.position!=LA_POSITION_FIXED: style.position=LA_POSITION_ABSOLUTE
+	return style
+
+fn la_host_length(tag, word: u32) -> LaLengthValue:
+	facets no_gc
+	let percent=LaAuthoredPercentage(coeff_lo: 0, coeff_hi: 0, exponent: 0)
+	return LaLengthValue(tag:, word:, percent:)
+
+fn la_host_px(raw: i32) -> LaLengthValue:
+	facets no_gc
+	return la_host_length(tag: LA_LENGTH_VALUE_PX, word: f32_to_bits(f64_to_f32(lu_pixels(raw))))
+
+fn la_host_margin(length: LaLengthValue) -> LaLengthValue:
+	facets no_gc
+	if length.tag==LA_LENGTH_VALUE_AUTO: return la_host_px(0)
+	return length
+
+fn la_host_action(request: u32, length: LaLengthValue, basis: i32, ready: u32, reply: LaResolvedLength) -> LaHostAction:
+	facets no_gc
+	if request<=4 and length.tag==LA_LENGTH_VALUE_AUTO:
+		return LaHostAction(request: 0, length:, basis:, diagnostic: 0)
+	if ready<request: return LaHostAction(request:, length:, basis:, diagnostic: 0)
+	if not reply.ok: return LaHostAction(request: 9, length:, basis:, diagnostic: reply.diagnostic)
+	return LaHostAction(request: 0, length:, basis:, diagnostic: 0)
+
+fn la_host_padding(length: LaLengthValue, reply: LaResolvedLength) -> i32:
+	facets no_gc
+	if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0
+	return reply.value.raw
+
+fn la_host_cap(extent, edge: i32, own: LaOptionalUnit) -> LaLengthValue:
+	facets no_gc
+	var cap=lu_sub(a: extent, b: edge)
+	if cap<0: cap=0
+	if own.present and own.raw<cap: cap=own.raw
+	return la_host_px(cap)
+
+// Reenter with the original style and all completed slots up to ready.
+// Every suspension and refusal leaves style intact. A caller may cancel by
+// dropping the replies. No mutable loan crosses a resolution request.
+fn la_host_block_root_style(block: LaHostBlock, edit style: LaHostStyle, ready: u32, replies: LaHostResolution) -> LaHostAction:
+	facets no_gc
+	let w=block.extent.first
+	let h=block.extent.second
+	let p=style.padding
+	let t=la_host_action(request: 1, length: p.top, basis: w, ready:, reply: replies.top)
+	if t.request!=0: return t
+	let r=la_host_action(request: 2, length: p.right, basis: w, ready:, reply: replies.right)
+	if r.request!=0: return r
+	let b=la_host_action(request: 3, length: p.bottom, basis: w, ready:, reply: replies.bottom)
+	if b.request!=0: return b
+	let l=la_host_action(request: 4, length: p.left, basis: w, ready:, reply: replies.left)
+	if l.request!=0: return l
+	var inline_edge: i32=0
+	var block_edge: i32=0
+	if style.box_sizing==LA_BOX_SIZING_CONTENT_BOX:
+		let px=lu_add(a: la_host_padding(length: p.right, reply: replies.right), b: la_host_padding(length: p.left, reply: replies.left))
+		let py=lu_add(a: la_host_padding(length: p.top, reply: replies.top), b: la_host_padding(length: p.bottom, reply: replies.bottom))
+		inline_edge=lu_add(a: lu_add(a: px, b: style.border.left), b: style.border.right)
+		block_edge=lu_add(a: lu_add(a: py, b: style.border.top), b: style.border.bottom)
+	let auto_value=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 0)
+	var pos=style.position
+	if pos==LA_POSITION_STATIC: pos=LA_POSITION_RELATIVE
+	var inset=style.inset
+	var margin=style.margin
+	var caps=style.max_size
+	if block.axes.first!=LA_HOST_AXIS_DEFINITE:
+		inset.left=auto_value
+		inset.right=auto_value
+		margin.left=la_host_margin(margin.left)
+		margin.right=la_host_margin(margin.right)
+		if pos!=LA_POSITION_ABSOLUTE and pos!=LA_POSITION_FIXED:
+			pos=LA_POSITION_ABSOLUTE
+			inset.top=auto_value
+			inset.bottom=auto_value
+			if block.axes.second==LA_HOST_AXIS_DEFINITE and style.position==LA_POSITION_RELATIVE:
+				let top=la_host_action(request: 5, length: style.inset.top, basis: h, ready:, reply: replies.inset_top)
+				if top.request!=0: return top
+				let bottom=la_host_action(request: 6, length: style.inset.bottom, basis: h, ready:, reply: replies.inset_bottom)
+				if bottom.request!=0: return bottom
+				if replies.inset_top.value.present:
+					inset.top=la_host_px(replies.inset_top.value.raw)
+				else:
+					if replies.inset_bottom.value.present: inset.top=la_host_px(lu_sub(a: 0, b: replies.inset_bottom.value.raw))
+		if block.axes.first==LA_HOST_AXIS_MAXIMUM or style.size.first.tag==LA_LENGTH_VALUE_AUTO:
+			let x=la_host_action(request: 7, length: caps.first, basis: w, ready:, reply: replies.max_inline)
+			if x.request!=0: return x
+			caps.first=la_host_cap(extent: w, edge: inline_edge, own: replies.max_inline.value)
+	if block.axes.second!=LA_HOST_AXIS_DEFINITE:
+		inset.top=auto_value
+		inset.bottom=auto_value
+		margin.top=la_host_margin(margin.top)
+		margin.bottom=la_host_margin(margin.bottom)
+		if block.axes.second==LA_HOST_AXIS_MAXIMUM or style.size.second.tag==LA_LENGTH_VALUE_AUTO:
+			let y=la_host_action(request: 8, length: caps.second, basis: h, ready:, reply: replies.max_block)
+			if y.request!=0: return y
+			caps.second=la_host_cap(extent: h, edge: block_edge, own: replies.max_block.value)
+	style.position=pos
+	style.inset=inset
+	style.margin=margin
+	style.max_size=caps
+	return LaHostAction(request: 0, length: auto_value, basis: 0, diagnostic: 0)
