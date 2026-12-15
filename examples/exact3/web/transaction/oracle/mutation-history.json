@@ -83,6 +83,18 @@
       56
     ]
   },
+  "nav_rows": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "5a9031cbec7171c3927a727780f8b9d4e150b04c621f43ab45a336efa832a33c",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      8,
+      23,
+      24,
+      38
+    ]
+  },
   "navigation": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "inputs": "5f0aece7ad0a1839f5f053647b16eb2491bb3ac53ae9d5f7932bea4d26b59917",
@@ -93,6 +105,18 @@
       30,
       52,
       60
+    ]
+  },
+  "navigation_errors": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "56ca67025d0804f06414d28efd635d280b564d234ee39133c50da409bd071fbe",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      4,
+      24,
+      27,
+      36
     ]
   },
   "plan_ops": {
@@ -117,6 +141,18 @@
       31,
       81,
       94
+    ]
+  },
+  "region_errors": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c5e0d92991f089b9f0bab7f954000237d0d79d8b50f68e90738347ed1d9bd245",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      5,
+      5,
+      9,
+      16
     ]
   },
   "region_graph": {
