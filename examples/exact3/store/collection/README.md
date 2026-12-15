@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 3123 lines including bench and driver. Adapter 1733 lines.
+Harness 3409 lines including bench and driver. Adapter 1956 lines.
 
 ## Persistent state
 
@@ -59,3 +59,9 @@ K selects the access method, ranges, probe order, writes and errors.
 The adapter supplies catalog words and store replies. It translates
 the admitted entries back into a Store batch. A layout session ends
 on a terminal response or by discarding its unpublished heap.
+
+The reclamation index uses jobs_scan and jobs_visit to load the durable
+rows. The host lends index words and payload bytes. K owns the ordering,
+the version lookup, the transient pressure flag and deletion. Staged jobs
+use a separate index and merge only on commit. Only private Rust tests
+can request a map view of the keys.

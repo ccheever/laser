@@ -195,6 +195,7 @@ fn col_case_job(b: Slice[u8]) -> bool:
 	let lo=src.tail(ix[2])
 	let hi=src.tail(ix[4])
 	let point=src.tail(ix[6])
+	if ix[6]!=0 and col_change_cut(key: point.take(ix[7]))+8!=ix[7]: return false
 	let position=src.tail(ix[8])
 	let search=src.tail(ix[10])
 	var dst: FixedArray[u8,128]=fixed_new()
@@ -671,3 +672,99 @@ fn col_case_layout(b: Slice[u8]) -> bool:
 		if not col_layout_request(h: h.as_slice(),phase:,b:,edit at:): return false
 		phase=col_layout_response(edit h: h.as_mut_slice(),b:,edit at:)
 	return col_layout_terminal(h: h.as_slice(),b: b.tail(at))
+
+fn col_check_jobs(h: Slice[u64],data,b: Slice[u8]) -> bool:
+	let count=as_u32(h[0])
+	var at: u32=0
+	for i in 0..<count:
+		let p=2+i*5
+		if as_u64(b[at])!=h[p] or as_u64(b[at+1])!=h[p+1] or as_u64(b[at+2])!=h[p+3]: return false
+		let n=as_u32(b[at+2])
+		if not col_eq(a: data.tail(as_u32(h[p+2])).take(n),b: b.tail(at+3).take(n)): return false
+		at+=3+n
+	return at==b.len
+
+fn col_check_visits(edit h: Slice[u64],edit data: Slice[u8],edit state: Slice[u32],b: Slice[u8],edit at: u32) -> bool:
+	facets no_gc, fuel
+	while b[at]!=0:
+		let n=as_u32(b[at])
+		let m=as_u32(b[at+1])
+		let key=b.tail(at+2).take(n)
+		let raw=b.tail(at+2+n).take(m)
+		let status=col_jobs_visit(edit h:,edit data:,edit state:,key:,raw:)
+		at+=2+n+m
+		if (status==0)!=(b[at]!=0): return false
+		if status==0:
+			var check: FixedArray[u8,15]=fixed_new()
+			if not col_job_key(id: state[1],generation: col_u64(src: key,at: 7),edit dst: check.as_mut_slice()): return false
+			if not col_eq(a: key,b: check.as_slice()): return false
+		at+=1
+	return true
+
+fn col_case_job_load(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3: ids[i]=7+i
+	var lo: FixedArray[u8,7]=fixed_new()
+	var hi: FixedArray[u8,7]=fixed_new()
+	var state: FixedArray[u32,3]=fixed_new()
+	var failure: u32=0
+	var at: u32=0
+	while at<b.len:
+		let code=col_jobs_scan(ids: ids.as_slice(),edit state: state.as_mut_slice(),edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice(),failure:)
+		if b[at]==0:
+			if code!=as_u32(b[at+1]): return false
+			if code!=0: return state[1]==as_u32(b[at+2])
+			return col_check_jobs(h: h.as_slice(),data: data.as_slice(),b: b.tail(at+3))
+		if code!=1 or not col_eq(a: lo.as_slice(),b: b.tail(at+1).take(7)) or not col_eq(a: hi.as_slice(),b: b.tail(at+8).take(7)): return false
+		at+=15
+		if not col_check_visits(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice(),b:,edit at:): return false
+		failure=as_u32(b[at+1])
+		at+=2
+	return false
+
+fn col_check_index(h: Slice[u64],data,expected: Slice[u8],before,forward: bool) -> bool:
+	let p=col_jobs_oldest(h:)
+	if p==0:
+		if expected[0]!=0: return false
+	else:
+		if h[p+1]!=as_u64(expected[0]) or h[p]!=as_u64(expected[1]) or h[p+4]!=as_u64(expected[2]): return false
+	var effect: FixedArray[u64,2]=fixed_new()
+	let found=col_jobs_effective(h:,data:,staged: h.take(0),edits: b"",id: 7,prefix: b"\x07",cut: b"\x05",before:,version: 0,generation: 0,loaded: true,edit effect: effect.as_mut_slice())
+	if effect[0]!=as_u64(expected[3]) or found!=(expected[3]!=0) or effect[1]==as_u64(found): return false
+	var result: FixedArray[u32,2]=fixed_new()
+	var edge: u8=0
+	if forward:
+		edge=12
+		if col_jobs_near(h:,data:,id: 7,prefix: b"\x07",at: b"\x02",boundary: b"\x0c",forward:,edit result: result.as_mut_slice()): edge=data[result[0]]
+	else:
+		if col_jobs_near(h:,data:,id: 7,prefix: b"\x07",at: b"\x08",boundary: b"\x00",forward:,edit result: result.as_mut_slice()): edge=data[result[0]]
+	return edge==expected[4]
+
+fn col_job_transition(edit h: Slice[u64],edit data: Slice[u8],row: Slice[u8]) -> bool:
+	let id=as_u32(row[0])
+	let generation=as_u64(row[1])
+	if row[2]!=0:
+		return col_jobs_put(edit h:,edit data:,id:,generation:,raw: b"",pressure: false,remove: true)==0
+	var staged: FixedArray[u64,7]=fixed_new()
+	var edits: FixedArray[u8,32]=fixed_new()
+	var init: FixedArray[u64,3]=fixed_new()
+	if not col_job_new(displaced: 1,edit state: init.as_mut_slice()) or init[0]!=1 or init[1]!=0 or init[2]!=0: return false
+	let raw=row.tail(5).take(as_u32(row[4]))
+	if col_jobs_put(edit h: staged.as_mut_slice(),edit data: edits.as_mut_slice(),id:,generation:,raw:,pressure: row[3]!=0,remove: false)!=0: return false
+	if staged[6]!=as_u64(row[3]): return false
+	return col_jobs_merge(edit h:,edit data:,source: staged.as_slice(),bytes: edits.as_slice())==0
+
+fn col_case_job_map(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var at: u32=2
+	while at<b.len:
+		if not col_job_transition(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),row: b.tail(at)): return false
+		at+=5+as_u32(b[at+4])
+		if not col_check_index(h: h.as_slice(),data: data.as_slice(),expected: b.tail(at),before: b[0]!=0,forward: b[1]!=0): return false
+		at+=5
+	return at==b.len

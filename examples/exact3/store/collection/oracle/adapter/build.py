@@ -297,3 +297,32 @@ path="lib.rs"
     segment('storage','const MAX_RECORD_NAME:', 'pub(crate) fn named_record_key','')
     path=p/'layout.rs'
     path.write_text(path.read_text().split('pub(crate) fn prepare')[0]+Path('oracle/adapter/layout.rs').read_text())
+    segment('reclaim/job','pub(crate) fn load(\n    descriptor:', '#[derive(Clone, Default, PartialEq)]','')
+    segment('reclaim/job','pub(crate) type Jobs','#[derive(Clone)]',Path('oracle/adapter/job_index.rs').read_text())
+    replace(job,'key','''let mut dst=vec![0;15];
+        assert!(col_boundary::col_job_key(collection,generation,&mut dst).unwrap()); dst''')
+    replace(job,'new','''let mut state=[0;3];assert!(col_boundary::col_job_new(displaced,&mut state).unwrap());
+        Self{span,displaced:state[0],pressured:state[1]!=0,cursor:match state[2]{0=>Cursor::default(),_=>unreachable!()}}''')
+    replace(job,'cut','&self.key[..col_boundary::col_change_cut(&self.key).unwrap() as usize]')
+    segment('reclaim','let Some((generation, id, job)) = self','        let collection = self','''let Some((generation,id,job))=self.jobs.oldest()? else{return Ok(false)};
+''')
+    path=p/'reclaim.rs'
+    path.write_text(path.read_text().replace('collection, generation, job))','collection, generation, &job))'))
+    segment('reclaim','let jobs = self','        self.reclaim_steps =','''let raw=if complete{vec![]}else{job.encode().expect("validated job")};
+        self.jobs.put(id,generation,&raw,job.pressured,complete).expect("selected job");
+''')
+    segment('lib','for (id, new) in jobs {','        Ok(())','self.jobs.merge(jobs);\n')
+    cov.write_text(cov.read_text().replace('type OpenJobs = Map<u64, Job>;','type OpenJobs = Jobs;')
+        .replace("open: Option<&'a OpenJobs>", "open: (u32,&'a OpenJobs)").replace('jobs.get(&id)','(id,jobs)')
+        .replace('staged.jobs.insert(version, job);','staged.jobs.put(id,version,&job.encode()?,false,false)?;'))
+    replace(cov,'into_jobs','''let mut result=Jobs::default();
+        for (_,s) in self.0 {result.merge(s.jobs)}
+        result''')
+    segment('coverage','let covering = self.covering_job','    fn cover(\n','''let (id,open)=self.open;
+        let (generation,loaded,found)=open.effective(self.staged.map(|s|&s.jobs),id,prefix,cut,before,version,cover.generation,cover.loaded);
+        (Cover{generation,loaded},found)
+    }
+
+''')
+    segment('window/read','let mut next = boundary.to_vec();','        let (lo, hi) = if forward','''let mut next=self.engine.jobs.near(self.collection.id,&self.keys.prefix,at,boundary,forward);
+''')

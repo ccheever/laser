@@ -241,3 +241,24 @@ adoption. The order of the descriptor fixture matches batch key order.
 Extra vectors with a different permutation would improve coverage.
 The compiler rejected a replay variable named `fail` with
 `expected binding name`. Renaming it to refusal resolved this.
+
+### Job index
+
+On the merge to e1c90be60 I checked the new compiler notes. No collection
+entry appeared in the silent findings list. The declaration-only import
+feature still excludes the heap records passed between these functions.
+Snapshot 004 digest failed when joined with `mixed indentation. Use
+one tab or two spaces per level throughout the file`. The build normalizes
+indentation only on the generated compilation unit. Vendor files are
+unchanged. The reference uses Rust 1.100.1.
+
+The flat K job index stores collection and generation in order, followed
+by offset, size and pressure. It reclaims bytes on replacement and removal.
+This makes removal linear. The private abort tests use Rust indexing by
+reference. The first build failed with `E0608 cannot index into a value
+of type Jobs`. The test-only view materializes keys on demand.
+An initial pressure mutation survived. Both staging and publication
+flipped the same flag, cancelling each other. The replay checks the
+staged flag as well as the oldest published job. Job lookup projects
+from immutable key ranges. A mutable borrowed slice was rejected with
+LSR1013, so the nearest-cut scan retains offsets.

@@ -44,6 +44,7 @@ fn main() {
     private::more();
     private::decisions();
     jobs::cases();
+    jobs::index_cases();
     space_cases();
     visible_spaces();
     private::harvest();

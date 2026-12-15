@@ -1,7 +1,7 @@
 use crate::storage::{catalog, RecordView};
 use exact_collection_api::Refusal as R;
 use exact_store_api::{Bound, Operation};
-fn failure(e: Refusal) -> u32 {
+pub(crate) fn failure(e: Refusal) -> u32 {
     match e {
         Refusal::KeyOutOfBounds { .. } => 1,
         Refusal::ReservedKey => 2,
@@ -75,22 +75,7 @@ pub(crate) fn prepare<const ALLOW_LOCAL: bool>(
         0 => (),
         113 => return Err(DescriptorError::OwnershipChanged(id)),
         115 => return Err(DescriptorError::PagedOwnershipChanged(id)),
-        114 => {
-            return Err(DescriptorError::OpenStore(
-                id,
-                match h[3] {
-                    4 => R::WrongKey,
-                    13 => R::LostAuthority,
-                    14 => R::Full,
-                    15 => R::Busy,
-                    16 => R::IncompatibleStore,
-                    17 => R::DamagedStore,
-                    20 => R::HostFailure,
-                    21 => R::SchemaChanged,
-                    _ => unreachable!(),
-                },
-            ))
-        }
+        114 => return Err(DescriptorError::OpenStore(id, reason(h[3]))),
         13 => return Err(DescriptorError::OpenStore(0, R::Full)),
         _ => unreachable!(),
     }
@@ -111,4 +96,18 @@ pub(crate) fn prepare<const ALLOW_LOCAL: bool>(
         first,
         Batch::new(writes).expect("K checked the layout batch"),
     )))
+}
+
+pub(crate) fn reason(code: u64) -> R {
+    match code {
+        4 => R::WrongKey,
+        13 => R::LostAuthority,
+        14 => R::Full,
+        15 => R::Busy,
+        16 => R::IncompatibleStore,
+        17 => R::DamagedStore,
+        20 => R::HostFailure,
+        21 => R::SchemaChanged,
+        _ => unreachable!(),
+    }
 }

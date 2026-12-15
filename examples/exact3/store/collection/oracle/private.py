@@ -18,11 +18,8 @@ use super::vector;
     text+=section('served_page','fn paged_head','/// A whole-collection')
     text+='use exact_collection_api::ordered::Map; use exact_store_api::{ENTRY_HEADER_BYTES,MAX_BATCH_BYTES};'
     text+=section('point','pub(crate) struct Writes','pub(crate) fn source_records')+'}'+section('point','fn oversize','pub(crate) struct Point')
-    job='use exact_collection_api::{Refusal,Wire}; use super::SpanKeys;'
-    job+=section('reclaim/job','#[derive(Clone)]','    pub(crate) fn key')
-    job+=section('reclaim/job','    pub(crate) fn encode','pub(crate) fn load')
-    job+=section('reclaim/job','#[derive(Clone, Default, PartialEq)]')
-    (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read())
+    job=section('reclaim/job','use crate::')
+    (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read()+open('oracle/job_index.rs').read())
     logic=section("reclaim","let mut strict = plan.complete","        Ok(!self.jobs.is_empty())")
     cut=section("reclaim","let (_, version) = split_version(&key)?;","\n            }\n        };")
     code=open("oracle/reclaim.rs").read().replace("/*commit*/",logic).replace("/*find*/",cut)
