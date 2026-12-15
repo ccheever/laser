@@ -131,15 +131,162 @@ impl ModalState {
         let Value::Record(f) = v else {
             return None;
         };
-        let op = k::vim_intent(
-            f.first().and_then(Value::as_str).unwrap_or("").as_bytes(),
-            f.len() as u32,
-        )
-        .unwrap();
-        if op == 0 {
-            return;
+        if f.len() < 10 {
+            return None;
         }
-        let text = f[1].as_str().unwrap_or("");
+        Some(Self {
+            mode: slot_str(f, 0).unwrap_or_else(|| "normal".into()),
+            row: slot_usize(f, 1).unwrap_or(0),
+            col: slot_usize(f, 2).unwrap_or(0),
+            count: slot_str(f, 3).unwrap_or_default(),
+            pending: slot_str(f, 4).unwrap_or_default(),
+            anchor_row: slot_usize(f, 5).unwrap_or(0),
+            anchor_col: slot_usize(f, 6).unwrap_or(0),
+            cmd: slot_str(f, 7).unwrap_or_default(),
+            last_search: slot_str(f, 8).unwrap_or_default(),
+            help: slot_bool(f, 9).unwrap_or(false),
+        })
+    }
+}
+
+/// Host-side modal editor wiring stateless `ibex3` `RealmTemplate` + Rust `Buffer`.
+pub struct VimHost {
+    pub buffer: Buffer,
+    pub modal: ModalState,
+    pub message: String,
+    pub top_row: usize,
+    pub view_cols: usize,
+    pub view_rows: usize,
+    pub quit_requested: bool,
+    pub last_seq: i64,
+    pub js_faults: u64,
+    signature: CallSignature,
+    reducer: IbexModule,
+}
+
+fn message(code: u32, s: &str, i: usize, n: usize) -> String {
+    let mut b = vec![0; s.len() + 96];
+    let len = k::vim_message(code, s.as_bytes(), i as u32, n as u32, &mut b).unwrap();
+    assert_ne!(len, u32::MAX);
+    b.truncate(len as usize);
+    String::from_utf8(b).unwrap()
+}
+impl VimHost {
+    pub fn new(buffer: Buffer, cols: usize, rows: usize) -> Result<Self, String> {
+        Self::with_module(
+            buffer,
+            cols,
+            rows,
+            precompiled_app_module(),
+            EngineConfig::default(),
+        )
+    }
+
+    /// Construct a `VimHost` with a precompiled `.ibc` module and custom `EngineConfig`
+    /// (used for containment-fault testing without linking the TS compiler into the binary).
+    pub fn with_module(
+        buffer: Buffer,
+        cols: usize,
+        rows: usize,
+        module: CompiledModule,
+        config: EngineConfig,
+    ) -> Result<Self, String> {
+        let reducer = IbexModule::new(module, config)?;
+        let message = match &buffer.path {
+            Some(p) => message(16, &p.to_string_lossy(), buffer.lines.len(), 0),
+            None => message(18, "", 0, 0),
+        };
+        Ok(Self {
+            buffer,
+            modal: ModalState::default(),
+            message,
+            top_row: 0,
+            view_cols: cols.max(10),
+            view_rows: rows.max(4),
+            quit_requested: false,
+            last_seq: 0,
+            js_faults: 0,
+            signature: step_signature(),
+            reducer,
+        })
+    }
+
+    pub fn open_file(path: &Path, cols: usize, rows: usize) -> Result<Self, String> {
+        let buf = Buffer::open_file(path)?;
+        Self::new(buf, cols, rows)
+    }
+
+    /// Swap the compiled `.ibc` module (for containment-fault tests without recreating the buffer).
+    pub fn replace_module(&mut self, module: CompiledModule) {
+        self.reducer.replace_module(module);
+    }
+
+    /// Number of Pair C `RealmTemplate` zero-`mmap` resets performed by `ibex3`.
+    pub fn template_resets(&self) -> u64 {
+        self.reducer.template_resets()
+    }
+
+    fn camera(&self) -> [u32; 10] {
+        let m = &self.modal;
+        [
+            m.row,
+            m.col,
+            m.anchor_row,
+            m.anchor_col,
+            m.help as usize,
+            self.top_row,
+            self.view_cols,
+            self.view_rows,
+            self.buffer.lines.len(),
+            self.buffer.dirty as usize,
+        ]
+        .map(|x| x as u32)
+    }
+    fn size(&mut self, c: usize, r: usize) {
+        let s = k::vim_size(c as f64 * 8., r as f64 * 16.).unwrap();
+        self.view_cols = (s >> 32) as usize;
+        self.view_rows = s as u32 as usize;
+        self.visible()
+    }
+    fn visible(&mut self) {
+        self.top_row = k::vim_top(
+            self.top_row as u32,
+            self.modal.row as u32,
+            self.view_rows as u32,
+        )
+        .unwrap() as usize
+    }
+    pub fn build_frame(&self) -> Value {
+        let m = &self.modal;
+        let b = &self.buffer;
+        let name = b
+            .path
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "[No Name]".into());
+        let mut bytes = vec![0; 4096];
+        loop {
+            let n = k::vim_frame(
+                &self.camera(),
+                &b.matches(),
+                &b.document(),
+                m.mode.as_bytes(),
+                name.as_bytes(),
+                m.count.as_bytes(),
+                m.pending.as_bytes(),
+                m.cmd.as_bytes(),
+                self.message.as_bytes(),
+                &mut bytes,
+            )
+            .unwrap();
+            if n > 0 {
+                return read(&mut &bytes[..n as usize]);
+            }
+            bytes.resize(bytes.len() * 2, 0)
+        }
+    }
+    fn ex(&mut self, cmd: &str) {
+        let mut arg = [0];
         let b = &mut self.buffer;
         let action = k::vim_ex(cmd.as_bytes(), b.lines.len() as u32, b.dirty, &mut arg).unwrap();
         let p = arg[0] as usize;
@@ -183,10 +330,14 @@ impl ModalState {
     }
     fn intent(&mut self, intent: &Value, r: usize, c: usize) {
         let Value::Record(f) = intent else { return };
-        if f.len() < 10 {
+        let op = k::vim_intent(
+            f.first().and_then(Value::as_str).unwrap_or("").as_bytes(),
+            f.len() as u32,
+        )
+        .unwrap();
+        if op == 0 {
             return;
         }
-        let op = k::vim_step(f[0].as_str().unwrap_or("").as_bytes()).unwrap();
         let text = f[1].as_str().unwrap_or("");
         let b = &mut self.buffer;
         let pos = match op {

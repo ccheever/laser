@@ -159,3 +159,51 @@ pub fn test_vim_reducer() -> bool:
 	var b: FixedArray[u8,64]=fixed_new()
 	let n=vim_fault(status: 4,prefix: b"js",reason: b"test",edit b: b.as_mut_slice())
 	return vim_equal(s: b.as_slice().take(n),t: b"js reducer fault: test (buffer preserved)")
+
+pub fn test_vim_search_cursor() -> bool:
+	var hits: FixedArray[u32,12]=fixed_new()
+	if vim_search(d: b"aa\xffaa\xff",n: 6,q: b"a",edit hits: hits.as_mut_slice())!=4: return false
+	if vim_next(hits: hits.as_slice(),row: 0,col: 0,forward: true)!=1: return false
+	if vim_next(hits: hits.as_slice(),row: 0,col: 1,forward: true)!=2: return false
+	if vim_next(hits: hits.as_slice(),row: 1,col: 1,forward: false)!=2: return false
+	if vim_next(hits: hits.as_slice(),row: 1,col: 0,forward: false)!=1: return false
+	if vim_next(hits: hits.as_slice(),row: 1,col: 1,forward: true)!=0: return false
+	return vim_next(hits: hits.as_slice(),row: 0,col: 0,forward: false)==3
+
+pub fn test_vim_range_credit() -> bool:
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	var h: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	if not vim_load(s: b"\xce\xbbx",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: b.as_mut_slice(),op: 4,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[0]!=4 or m[6]!=0: return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: b.as_mut_slice(),op: 8,row: 0,col: 2,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[11]!=0: return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	if vim_import(data: b"",ends: ends.as_slice(),edit d: b.as_mut_slice())!=1: return false
+	return b[0]==255
+
+// A public write to an earlier line cannot move a row-relative undo.
+// Full-line deletion must restore both the bytes and the row boundary.
+pub fn test_vim_public_history() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	var h: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	if not vim_load(s: b"a\nb\nc",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 1,col: 0,er: 1,ec: 0,flags: 1,text: b""): return false
+	if m[1]!=2 or m[0]!=4: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=5
+	m[0]=vim_import(data: b"longc",ends: ends.as_slice(),edit d: d.as_mut_slice())
+	for i in 0..<4:
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11+i%2,row: 9,col: 9,er: 0,ec: 0,flags: 0,text: b""): return false
+		if i%2==0:
+			if not vim_equal(s: d.as_slice().take(m[0]),t: b"long\xffb\xffc\xff"): return false
+		else:
+			if m[8]!=1 or m[9]!=0: return false
+			if not vim_equal(s: d.as_slice().take(m[0]),t: b"long\xffc\xff"): return false
+	return true

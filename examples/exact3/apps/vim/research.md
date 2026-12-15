@@ -9,8 +9,7 @@ includes the ABI but excludes setup and cannot establish integrated parity.
 ## Buffer and terminal
 
 The editor keeps separated bytes, a descriptor ring with at most 256 changes
-and a compact exchange region for inverse bytes. Undo stores only removed
-bytes. Separator bytes are excluded from retained text. The Rust adapter
+and a compact exchange region for inverse bytes. Inline undo stores removed bytes. Whole-line changes store line images. Separator bytes are excluded from retained text. The Rust adapter
 lends storage and mirrors public fields, keeping unchanged String allocations.
 Its full document scan and duplicated storage cost more than editing only
 a line. The benchmark excludes this work. The original search test rejected
@@ -20,7 +19,7 @@ Loop limits read from mutable history needed local bindings for Lean.
 The frame writer produces the complete nested frame. Mode, chord sequence,
 ex classification, cursor, resize, intent tags and edit operations run in K.
 K formats editor messages and selects file requests. Rust retains the
-Ibex bridge, mutable modal mirror, dispatch, runtime faults, paths and I/O. There is no K terminal host in this checkout. The adapter
+Ibex bridge, mutable modal mirror, path objects and OS operations. There is no K terminal host in this checkout. The adapter
 uses the real terminal, reducer and generated links. The plan vendor is
 unchanged and does not provide the Rust Value ABI. wire.lsrk supplies
 local sequential value output. No K compiler build step reads Exact3.
@@ -51,10 +50,12 @@ operation, excludes setup and uses the joint process high-water mark.
 
 The history boundary case exchanges 257 edits, then undoes all available
 changes. A literal followed by tail and take failed to compile in C.
-Naming the literal with a typed constant worked. Direct Rust writes to
-public line or hit arrays do not update the private K storage. Consumers
-should use the editor operations. Large positions and revisions are
-limited to u32 in this experiment.
+Naming the literal with a typed constant worked. Public lines return with byte ends through vim_import. The saved
+history refers to a row and position. Earlier lines can change length
+without invalidating the byte start. Splits and joins exchange different
+tags. Public hits are imported on access. The reducer reply tag distinguishes
+short records, faults and cancellation before intent handling. The
+adapter still owns the external realm and the public Rust modal shape.
 
 ## Results at the pin
 
