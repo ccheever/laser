@@ -170,6 +170,9 @@ def main():
     result=json.loads(run(laser,"test",src,"--json"))
     print(result,flush=True)
     assert result["ok"] and result["passed"]==len(suite)+helpers.count('pub fn test_gd_')
+    from runpy import run_path
+    run_wasm=run_path('../oracle/arena_replay.py')['run_wasm']
+    evidence['targets']=dict(arena_tests=run_wasm(run,laser,work,src.read_text(),'../oracle/table.js',result['passed']))
     evidence['rung2']=dict(tests=result['passed'],arms=result['arms'],rejected=[])
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         kind,old,new=row.split('\t')

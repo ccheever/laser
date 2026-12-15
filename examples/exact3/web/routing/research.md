@@ -1,0 +1,141 @@
+# Routing research under LLP 0042
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Selecting session alternatives
+
+[observed] The standalone harness compiles the unchanged private Rust
+function from routes.rs and reads the same instance and session templates
+as routes_tests.rs. The first pass agreed on 42 vectors including seed
+0x1020abc, empty and multibyte branches. The private test checked truncated
+markers, invalid UTF-8, tags and short storage. Rust expects a sound template
+and panics on incomplete choices. K returns -3 so the owner can drop the draft.
+
+[observed] [Initial timings](baseline.json) include allocation, the K
+boundary and checking its output string. Both reserve 19,552 bytes per
+output. Rust also builds two marker strings. K borrows the name and uses
+base snapshot 006 for validation. Median paired K/Rust was 13.02 with
+middle half 11.88 to 14.96 over 15 samples, 100 calls each. This is a
+regression. Rust starts with trusted text and uses optimized substring
+search. No matched integrated evidence yet. Keep Rust.
+
+[inferred] Check ASCII runs and consolidate repeated passes on already
+validated input before proposing syntax. A negative signed cursor and
+explicit byte windows keep publication visible. No new language change
+proposed. Astra 6.3, Fable and Neon seats remain open under the lane's
+ban on independent review.
+
+## Request transports
+
+[observed] 136 Rust vectors and one misuse test passed all three arms.
+Wasm ran all 136 vectors. The wasm runner derives from the web lead's
+runner and refreshes its memory view after arena growth. A combined
+mutation changed dispatch, choice, request options, attachment and boot.
+See evidence.json. The scratch adapter still supplies control fragments,
+translates seam errors and drives document publication. Native integration
+is separate from the isolated transport oracle. In particular the oracle
+checks refusal, without requiring the error message, for malformed
+internal templates. Fixed hooks use a checked in-place splice. Callers
+reserve room for intermediate bytes, even if the final script shrinks.
+An internal 4 KiB carrier workspace covers the pinned variants.
+
+[inferred] Measure the whole publication before tuning copies. The local
+byte writer cost is unresolved. Retain the reference, and keep the
+language unchanged. Review seats remain open.
+
+## Gates, session selection and launch
+
+[observed] K borrows postorder words, interns equal subterms and holds
+conditions on an explicit evaluation stack. A negation flips the way a
+branch holds a condition. The route fold precedes that walk. Script
+printing uses base snapshot 006 for JSON escaping and number display.
+The inline script escapes follow the same order as sanitize. The first
+parameter table follows the separate hash and equality checks in the
+layout graph example. The adapter encodes plan fields and nested terms.
+It supplies typed objects for non-scalar fallback literals via debug text,
+which does not prove structural equality of arbitrary values. Record
+fields are interned by the adapter. K has no retained Rust references.
+
+[observed] The session has two phases. History supplies scroll bytes
+before the first, then finishes retention before the second. A shrinking
+choice pass uses one private buffer. The scratch adapter still scans
+plan instructions and nodes. The original routes.rs stays available to
+the source-contract test through include_str! and the linked body is
+routing_linked.rs. The source inspection alone says nothing about the
+K implementation. The linked suite reached both phases 61 times in
+the 41 active routing tests. All three ignored routed-item tests passed
+when explicitly selected. The separate cold-start test also passed.
+
+[observed] Launch K selects resources by gate, page and guard, checks
+fetch support, orders origins, builds formatter and source tables and
+writes both results. Sibling calls remain in the adapter. The first
+published comparison after this step matched the complete 505-file
+request fixture matrix, including filenames and bytes. The raw and
+Brotli limits failed at the same ten observations on the reference.
+This is publication evidence on one corpus. It cannot establish a
+whole-file replacement or promise equal error messages.
+
+[inferred] The current bridge pays for repeated string tables, complete
+text validation and whole-script copies. Keep Rust. Measure the
+integrated path independently of the selector microbenchmark before
+considering any cost claim. Prefer a reusable cursor helper and explicit
+loops to adding language syntax. No independent review was permitted.
+
+## Publication and page writers
+
+[observed] The separate output paths reached K through a scratch copy of
+the original caller. The literal path walk accepts the root or nonempty
+segments in the ASCII alphanumeric, underscore and hyphen alphabet.
+A pattern shell uses the declaration index, including skipped static rows.
+For a missing route the literal path grows until it avoids authored names.
+Pattern mode repeats the missing component past the greatest route depth.
+The caller expands static pages and inserts their rows. K writes local
+maps in sorted key order with base_quote, then the host joins the list.
+The 74 local manifest vectors preserve the exact substrings from stock
+routes.json. Inventory comparison checks the final output including rows
+with later publisher-owned fields.
+
+[observed] Stateless startup, view completion, handler replacement and
+modal/navigation insertion use private drafts. The guarded suffix is
+optional for modals and required for input helpers. The compiler refused
+rebinding a borrowed slice in the helper selector. Passing each static
+literal to a private function made the lifetime clear. The ABI has no
+string return with a lifetime independent of the call. Rust still owns
+the control flow of the page transaction and sibling publication.
+
+[observed] The current immutable dependency is base snapshot 006, copied
+unchanged. The local helpers in bytes.lsrk cover exact delimiter search,
+checked splice, choice, hook counts and decimal formatting. The names
+table implements the path-parameter subset of exact-route. gates.lsrk
+and expressions.lsrk operate on a local representation of exact-plan
+launch terms. The href splitter makes no claim to implement the location
+resolver. The guard, owner, static page, canonical URL and codec providers
+have no integrated K boundary in this group. None of the temporary
+representations escape a call. The group never publishes accepted app
+data to persistent storage.
+
+[observed] The first two-fault sample on 12 sources caught 8 of 24.
+An empty choice at the exact delimiter width, capacity checks, the last
+closing marker, conditional script branches, invalid text, name exclusion
+and no-route-read cases had no witnesses. The extra private checks
+caught all 24. Adding publication and scripts exposed four more faults
+at the root, the ASCII upper limit and missing or invalid script seams.
+The second sample records those misses and the rerun covers 14 sources.
+This is a small deterministic sample. It says nothing about unsampled
+faults, equality of arbitrary host values or every plan projection.
+The combined deliberate seed is separately measured in evidence.json.
+
+[inferred] Retain the local byte writers and manual cursor form until
+the launch proof diagnostic identifies an actual missing construct.
+A possible library change is to share checked splice and UTF-8 draft
+utilities across groups. This requires no change to K. Measure it with
+the final publish path before adopting it. A fresh integrated comparison
+needs equivalent linked plans and caches, accepted and refused fixtures,
+matched optimized settings, publication bytes and peak live memory.
+The existing microbenchmark excludes the CLI and the full publisher.
+The raw sample distribution is wide and even its lower quartile is
+well above parity. The experiment remains a regression on that workload.

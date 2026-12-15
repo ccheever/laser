@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 clock.lsrk	7	1	and	or	refused	1	return hz!=0 and cap!=0
-clock.lsrk	7	1	!=	==	refused	1	return hz!=0 and cap!=0
+clock.lsrk	7	1	!=	==	refused	2	return hz!=0 and cap!=0
 clock.lsrk	12	1	not	(removed)	refused	2	if not gs_clock_can_live(hz:, cap:):
 clock.lsrk	12	1	not gs_clock_can_live(hz:, cap:)	false	refused	1	if not gs_clock_can_live(hz:, cap:):
 clock.lsrk	18	1	hz==0	false	refused	1	if hz==0: return gs_clock_live(hz: 1, cap: GS_CAP)
-clock.lsrk	24	1	c.hz==0	true	refused	1	if c.hz==0: return 0
-clock.lsrk	26	1	>	>=	SURVIVED	1	if c.sampled!=0 and now>c.last: elapsed=now-c.last
+clock.lsrk	24	1	c.hz==0	true	refused	2	if c.hz==0: return 0
+clock.lsrk	26	1	>	>=	SURVIVED	2	if c.sampled!=0 and now>c.last: elapsed=now-c.last
 clock.lsrk	26	1	c.sampled!=0 and now>c.last	true	refused	1	if c.sampled!=0 and now>c.last: elapsed=now-c.last
 clock.lsrk	26	1	!=	==	refused	1	if c.sampled!=0 and now>c.last: elapsed=now-c.last
-clock.lsrk	27	1	==	!=	refused	1	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
+clock.lsrk	27	1	==	!=	refused	2	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
 clock.lsrk	27	1	c.sampled==0 or now>c.last or c.seed==1	false	refused	2	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
 clock.lsrk	27	1	or	and	refused	1	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
-clock.lsrk	27	1	>	>=	SURVIVED	1	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
+clock.lsrk	27	1	>	>=	SURVIVED	2	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
 clock.lsrk	32	1	cap>GS_MAX/GS_SECOND	false	refused	2	if cap>GS_MAX/GS_SECOND: cap=GS_MAX/GS_SECOND
-clock.lsrk	32	1	>	>=	SURVIVED	1	if cap>GS_MAX/GS_SECOND: cap=GS_MAX/GS_SECOND
-clock.lsrk	35	1	!=	==	refused	1	if elapsed>most and c.seed!=4: elapsed=most
+clock.lsrk	32	1	>	>=	SURVIVED	2	if cap>GS_MAX/GS_SECOND: cap=GS_MAX/GS_SECOND
+clock.lsrk	35	1	!=	==	refused	2	if elapsed>most and c.seed!=4: elapsed=most
 clock.lsrk	40	1	>	>=	refused	2	if upper>4294967295 or added<lower:
-clock.lsrk	40	1	upper>4294967295 or added<lower	false	refused	1	if upper>4294967295 or added<lower:
-clock.lsrk	40	1	or	and	refused	1	if upper>4294967295 or added<lower:
-clock.lsrk	41	1	==	!=	refused	1	if c.seed==4: return GS_MAX
-clock.lsrk	41	1	c.seed==4	false	refused	1	if c.seed==4: return GS_MAX
-clock.lsrk	43	1	c.seed!=2 and added>most	true	refused	1	if c.seed!=2 and added>most: added=most
+clock.lsrk	40	1	upper>4294967295 or added<lower	false	refused	2	if upper>4294967295 or added<lower:
+clock.lsrk	40	1	or	and	refused	2	if upper>4294967295 or added<lower:
+clock.lsrk	41	1	==	!=	refused	2	if c.seed==4: return GS_MAX
+clock.lsrk	41	1	c.seed==4	false	refused	2	if c.seed==4: return GS_MAX
+clock.lsrk	43	1	c.seed!=2 and added>most	true	refused	2	if c.seed!=2 and added>most: added=most
 clock.lsrk	44	1	added>GS_MAX-c.owed	true	refused	2	if added>GS_MAX-c.owed: added=GS_MAX-c.owed
-clock.lsrk	46	1	==	!=	refused	1	if c.seed==2 and most<=GS_MAX-999999999 and total>most+999999999:
-clock.lsrk	49	1	>	>=	SURVIVED	1	if ticks>c.cap: ticks=c.cap
-clock.lsrk	56	1	phase>=1.0 and c.seed!=2	true	refused	1	if phase>=1.0 and c.seed!=2: return 1065353215
+clock.lsrk	46	1	==	!=	refused	2	if c.seed==2 and most<=GS_MAX-999999999 and total>most+999999999:
+clock.lsrk	49	1	>	>=	SURVIVED	2	if ticks>c.cap: ticks=c.cap
+clock.lsrk	56	1	phase>=1.0 and c.seed!=2	true	refused	2	if phase>=1.0 and c.seed!=2: return 1065353215
 clock.lsrk	56	1	and	or	refused	1	if phase>=1.0 and c.seed!=2: return 1065353215
 clock.lsrk	56	1	phase>=1.0 and c.seed!=2	false	refused	1	if phase>=1.0 and c.seed!=2: return 1065353215
 clock.lsrk	56	1	>=	>	refused	1	if phase>=1.0 and c.seed!=2: return 1065353215
-clock.lsrk	62	1	rate==0	false	refused	1	if rate==0: rate=1
-clock.lsrk	62	1	rate==0	true	refused	1	if rate==0: rate=1
+clock.lsrk	62	1	rate==0	false	refused	2	if rate==0: rate=1
+clock.lsrk	62	1	rate==0	true	refused	2	if rate==0: rate=1
 clock.lsrk	63	1	>=	>	SURVIVED	2	if c.owed>=GS_SECOND: return 0
-clock.lsrk	63	1	c.owed>=GS_SECOND	true	refused	1	if c.owed>=GS_SECOND: return 0
+clock.lsrk	63	1	c.owed>=GS_SECOND	true	refused	2	if c.owed>=GS_SECOND: return 0
 clock.lsrk	68	1	==	!=	refused	2	if c.hz==0: return GS_SECOND
 clock.lsrk	87	1	moving!=0	false	refused	2	if moving!=0:
 clock.lsrk	90	1	c.seed!=3	false	refused	2	if c.seed!=3:
 clock.lsrk	90	1	c.seed!=3	true	refused	1	if c.seed!=3:
 clock.lsrk	107	1	c.settled!=0	false	refused	2	if c.settled!=0: return 1065353216
-clock.lsrk	107	1	!=	==	refused	1	if c.settled!=0: return 1065353216
+clock.lsrk	107	1	!=	==	refused	2	if c.settled!=0: return 1065353216
 clock.lsrk	107	1	c.settled!=0	true	refused	1	if c.settled!=0: return 1065353216

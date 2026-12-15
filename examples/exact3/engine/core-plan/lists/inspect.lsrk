@@ -1,0 +1,133 @@
+// Findings retain their original site and encounter order. The reason is
+// the one-based ordinal of the shared repair table.
+fn cp_lists_report(edit dst:Slice[u32],reason,tag,id:u32) -> unit:
+	if reason==0: return
+	let pos=1+3*dst[0]
+	dst[pos]=reason
+	dst[pos+1]=tag
+	dst[pos+2]=id
+	dst[0]+=1
+
+fn cp_lists_box_reason(d:Slice[u32],s:Slice[u8],b:u32,root,window,block,flex,horizontal:bool) -> u32:
+	let k=d[b]
+	if root and (k==CP_LISTS_TOP or k==CP_LISTS_RIGHT or k==CP_LISTS_BOTTOM or k==CP_LISTS_LEFT):
+		if not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_ZERO,local:false): return 18
+	if root and k==CP_LISTS_DIRECTION and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_NONRTL,local:false): return 19
+	if not window and k==CP_LISTS_OVERFLOW_Y and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_OVERFLOW,local:false): return 7
+	if k==CP_LISTS_ALIGN_CONTENT and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_ALIGN,local:false): return 9
+	if block and (k==CP_LISTS_MARGIN_TOP or k==CP_LISTS_MARGIN_BOTTOM) and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_ZERO,local:false): return 10
+	if flex and k==CP_LISTS_FLEX_BASIS and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_BASIS,local:false): return 20
+	if horizontal and (k==CP_LISTS_PADDING_LEFT or k==CP_LISTS_PADDING_RIGHT):
+		var rule=CP_LISTS_BASIS
+		if window: rule=CP_LISTS_ABSOLUTE
+		if not cp_lists_every_value(d:,s:,b:,rule:,local:false): return 20
+	if k==CP_LISTS_BORDER_RADIUS_TOP_LEFT or k==CP_LISTS_BORDER_RADIUS_TOP_RIGHT or k==CP_LISTS_BORDER_RADIUS_BOTTOM_LEFT or k==CP_LISTS_BORDER_RADIUS_BOTTOM_RIGHT:
+		if not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_ABSOLUTE,local:false) and (window or not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_CORNER,local:false)): return 20
+	return 0
+
+fn cp_lists_box(d:Slice[u32],s:Slice[u8],id:u32,window:bool,edit dst:Slice[u32]) -> unit:
+	let parent=d[cp_lists_node(id)+3]
+	let flex=cp_lists_flex(d:,s:,id:parent)
+	let horizontal=flex and cp_lists_horizontal(d:,s:,id:parent)
+	var block=not flex and not cp_lists_has(d:,s:,id:parent,key:CP_LISTS_DISPLAY,rule:CP_LISTS_GRID)
+	if parent!=CP_LISTS_VIEW:
+		let kind=d[cp_lists_node(parent)]
+		if kind==3 or kind==4: block=false
+	let width=cp_lists_style(d:,id:,key:CP_LISTS_WIDTH,unique:false)
+	let zero=width!=CP_LISTS_VIEW and not cp_lists_every_value(d:,s:,b:width,rule:CP_LISTS_NONZERO,local:false)
+	if not window and (horizontal or zero) and not cp_lists_width(d:,s:,port:id):
+		cp_lists_report(edit dst:,reason:8,tag:0,id:)
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		if d[b+1]==1 and d[b]>=65536:
+			let reason=cp_lists_box_reason(d:,s:,b:,root:parent==CP_LISTS_VIEW,window:,block:,flex:,horizontal:)
+			cp_lists_report(edit dst:,reason:,tag:1,id:i)
+
+fn cp_lists_row_reason(d:Slice[u32],s:Slice[u8],id,parent,port,b:u32,window:bool) -> u32:
+	let k=d[b]
+	let padding=cp_lists_vertical(k)
+	let margin=k==CP_LISTS_MARGIN_TOP or k==CP_LISTS_MARGIN_BOTTOM
+	if padding or margin:
+		var rule=CP_LISTS_ABSOLUTE
+		if not window or (padding and d[b+7]==2 and d[8]==0): rule=CP_LISTS_INSET
+		if not cp_lists_every_value(d:,s:,b:,rule:,local:false): return 13
+	if k==CP_LISTS_HEIGHT or k==CP_LISTS_MIN_HEIGHT or k==CP_LISTS_MAX_HEIGHT:
+		if cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_ABSOLUTE,local:false): return 0
+		if window:
+			if cp_lists_indefinite(d:,s:,parent:,port:): return 11
+			return 0
+		if k==CP_LISTS_HEIGHT:
+			if cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_FULL,local:false) and cp_lists_strip(d:,s:,port:,id:): return 0
+			if cp_lists_eager_height(d:,s:,id:): return 0
+		return 12
+	if parent==port and window:
+		if margin and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_NONNEGATIVE,local:false): return 15
+		if k==CP_LISTS_FLEX_BASIS and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_AUTO,local:false): return 16
+		if k==CP_LISTS_POSITION_TYPE and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_STATIC,local:false): return 17
+	return 0
+
+fn cp_lists_rows(d:Slice[u32],s:Slice[u8],port:u32,window:bool,edit dst:Slice[u32]) -> unit:
+	facets fuel
+	let images=d[13]==1 or (d[11]&d[12]&131072)!=0
+	for id in 0..<d[0]:
+		let parent=cp_lists_parent(d:,id:)
+		var p=parent
+		while p!=CP_LISTS_VIEW and p!=port:
+			p=cp_lists_parent(d:,id:p)
+		if p!=port: continue
+		if not images and d[cp_lists_node(id)]==2: cp_lists_report(edit dst:,reason:14,tag:0,id:)
+		for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+			let b=cp_lists_binding(d:,id:i)
+			if d[b+1]==1 and d[b]>=65536:
+				let reason=cp_lists_row_reason(d:,s:,id:,parent:,port:,b:,window:)
+				cp_lists_report(edit dst:,reason:,tag:1,id:i)
+
+fn cp_lists_inspect(d:Slice[u32],s:Slice[u8],id:u32,edit dst:Slice[u32]) -> u32:
+	facets fuel
+	let n=cp_lists_node(id)
+	let list=d[n]==4
+	let window=cp_lists_enabled(d:,id:)
+	dst[0]=0
+	if window and (d[11]&d[12]&65536)==0:
+		cp_lists_report(edit dst:,reason:1,tag:0,id:)
+		return 4
+	if not window:
+		for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+			let b=cp_lists_binding(d:,id:i)
+			let k=d[b]
+			if k==CP_LISTS_VIRTUALIZED:
+				let v=d[b+2]
+				if not list or d[v]!=3 or d[v+1]!=0: cp_lists_report(edit dst:,reason:30,tag:1,id:i)
+			if k==CP_LISTS_INITIAL_ITEM_COUNT: cp_lists_report(edit dst:,reason:31,tag:1,id:i)
+			if k==CP_LISTS_REACH_MARGIN: cp_lists_report(edit dst:,reason:32,tag:1,id:i)
+		for j in 0..<d[n+8]:
+			let event=d[d[n+7]+j]
+			if event==18 or event==19:
+				cp_lists_report(edit dst:,reason:24,tag:0,id:)
+				break
+	if list:
+		cp_lists_box(d:,s:,id:,window:,edit dst:)
+		cp_lists_rows(d:,s:,port:id,window:,edit dst:)
+	if not window: return 1+3*dst[0]
+	var opts=CpOptions(estimate_bits:0,initial:0,margin:0,follow_end:0)
+	var m=cp_margin_default()
+	let error=cp_options(d:,s:,id:,edit opts:,edit margin:m)
+	cp_lists_report(edit dst:,reason:error,tag:0,id:)
+	var row:u32=0
+	var arm:u32=0
+	var shape:u32=2
+	if d[14]==1: shape=cp_lists_single(d:,port:id,edit arm:,edit row:)
+	cp_lists_report(edit dst:,reason:shape,tag:0,id:)
+	var p=cp_lists_parent(d:,id:)
+	while p!=CP_LISTS_VIEW:
+		if cp_lists_enabled(d:,id:p):
+			cp_lists_report(edit dst:,reason:4,tag:0,id:)
+			break
+		p=cp_lists_parent(d:,id:p)
+	if d[15]==0:
+		for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+			let b=cp_lists_binding(d:,id:i)
+			let vertical=(d[16]==1 or d[17]==1) and cp_lists_vertical(d[b])
+			if not vertical and cp_lists_inset(d:,s:,b:): cp_lists_report(edit dst:,reason:22,tag:1,id:i)
+			cp_lists_report(edit dst:,reason:cp_lists_policy(d:,s:,b:),tag:1,id:i)
+	return 1+3*dst[0]

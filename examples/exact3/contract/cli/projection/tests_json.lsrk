@@ -1,0 +1,190 @@
+record CliJsonVisit:
+	id: u32
+	mode: u32
+	pos: u32
+
+fn cli_json_put(s: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	if s.len>dst.len-at: return false
+	for j in 0..<s.len: dst[at+j]=s[j]
+	at+=s.len
+	return true
+
+fn cli_json_uint(x: u32, edit dst: Slice[u8], edit at: u32) -> bool:
+	var div: u32=1
+	while x/div>=10: div=div*10
+	while div!=0:
+		if at==dst.len: return false
+		dst[at]=as_u8(48+(x/div)%10)
+		at+=1
+		div=div/10
+	return true
+
+fn cli_json_row(rows: Slice[u32], id: u32) -> CliStoreRow:
+	let p=id*4
+	return CliStoreRow(kind: rows[p], tag: rows[p+1], first: rows[p+2], count: rows[p+3])
+
+// The list mode fixes the element type. No list element chooses its own
+// interpretation, even when the numeric ID is valid for two row stores.
+fn cli_json_element(mode: u32) -> u32:
+	if mode==84: return 116
+	if mode==80: return 112
+	if mode==83: return 115
+	if mode==72: return 104
+	if mode==69: return 101
+	if mode==65: return 97
+	if mode==76: return 121
+	if mode==86: return 118
+	return 0
+
+fn cli_json_walk(root, role: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var stack: Arena[CliJsonVisit]=arena_new(0)
+	if not stack.push(CliJsonVisit(id: root, mode: role, pos: 0)): return -1
+	var buf: FixedArray[u8,384]=fixed_new()
+	var at: u32=0
+	let total=rows.len/4
+	if rows.len%4!=0: return -2
+	while stack.len>0:
+		if stack.len>total: return -2
+		let top=stack.len-1
+		var v=stack.at(top)
+		if v.id>=total: return -2
+		let r=cli_json_row(rows:, id: v.id)
+		let mode=v.mode
+		let child=cli_json_element(mode)
+		let start=r.first
+		let count=r.count
+		if child!=0 or mode==98:
+			var limit=edges.len
+			var tag: u32=2
+			if mode==98:
+				limit=bytes.len
+				tag=1
+			if r.kind!=0 or r.tag!=tag or start>limit or count>limit-start: return -2
+			if at==dst.len: return -1
+			if v.pos==0:
+				dst[at]=91
+				at+=1
+			if v.pos==count:
+				if at==dst.len: return -1
+				dst[at]=93
+				at+=1
+				stack.pop()
+				continue
+			if v.pos!=0:
+				dst[at]=44
+				at+=1
+			let index=start+v.pos
+			v.pos+=1
+			stack[top]=v
+			if mode==98:
+				if not cli_json_uint(x: as_u32(bytes[index]), edit dst:, edit at:): return -1
+			else:
+				if not stack.push(CliJsonVisit(id: edges[index], mode: child, pos: 0)): return -1
+			continue
+		if mode==115 or mode==114 or mode==113 or mode==119:
+			if r.kind!=0 or r.tag!=0 or start>bytes.len or count>bytes.len-start: return -2
+			let text=bytes.tail(start).take(count)
+			if mode==119:
+				if base_validate(text)!=as_u64(count): return -2
+				if not cli_json_put(s: text, edit dst:, edit at:): return -1
+			else:
+				let written=cli_projection_quote(text:, response: mode==114, edit dst: dst.tail_mut(at))
+				if written<0: return written
+				at+=as_u32(written)
+			stack.pop()
+			continue
+		if start>cells.len or count>cells.len-start: return -2
+		let end=cli_json_spec(r:, mode:, edit buf:)
+		if end==0: return -2
+		var pending=false
+		while v.pos<end:
+			let op=buf[v.pos]
+			v.pos+=1
+			if op==59: continue
+			if op!=36 and op!=35 and op!=37 and op!=38 and op!=64 and op!=33 and op!=63 and op!=126 and op!=42 and op!=94:
+				if at==dst.len: return -1
+				dst[at]=op
+				at+=1
+				continue
+			var sub: u32=0
+			if op==36:
+				sub=as_u32(buf[v.pos])
+				v.pos+=1
+			let digit=as_u32(buf[v.pos])
+			v.pos+=1
+			var index=digit-48
+			if digit>=97: index=digit-87
+			if index>=count: return -2
+			let value=cells[start+index]
+			if op==37:
+				let written=base_display(bits: value, single: false, json: false, edit dst: dst.tail_mut(at))
+				if written<0: return written
+				at+=as_u32(written)
+				continue
+			if value>4294967295: return -2
+			let n=as_u32(value)
+			if op==36:
+				if n==4294967295 and (sub==113 or sub==117):
+					if not cli_json_put(s: b"null", edit dst:, edit at:): return -1
+					continue
+				stack[top]=v
+				if not stack.push(CliJsonVisit(id: n, mode: sub, pos: 0)): return -1
+				pending=true
+				break
+			if op==35 or op==64:
+				var number=n
+				if op==64 and n>=2147483648:
+					if not cli_json_put(s: b"-", edit dst:, edit at:): return -1
+					number=0-%n
+				if not cli_json_uint(x: number, edit dst:, edit at:): return -1
+				continue
+			if (op==38 or op==33 or op==94) and n>1: return -2
+			if op==38:
+				if n==1:
+					if not cli_json_put(s: b"true", edit dst:, edit at:): return -1
+				else:
+					if not cli_json_put(s: b"false", edit dst:, edit at:): return -1
+				continue
+			if op==33:
+				if n==1:
+					if not cli_json_put(s: b"\"<=\"", edit dst:, edit at:): return -1
+				else:
+					if not cli_json_put(s: b"\"==\"", edit dst:, edit at:): return -1
+				continue
+			var keep=n!=4294967295
+			if op==126: keep=not keep
+			if op==94: keep=n==1
+			if op==42:
+				if n>=total: return -2
+				let refrow=cli_json_row(rows:, id: n)
+				if refrow.kind!=0: return -2
+				if r.kind==163 and r.tag==0:
+					if refrow.tag!=0 or refrow.first>bytes.len: return -2
+				else:
+					if refrow.tag!=2 or refrow.first>edges.len: return -2
+				keep=refrow.count!=0
+			if not keep:
+				while v.pos<end and buf[v.pos]!=59: v.pos+=1
+		if not pending: stack.pop()
+	return as_i64(at)
+
+@export_abi
+pub fn cli_tests_json(root: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_json_walk(root:, role: 84, bytes:, edges:, rows:, cells:, edit dst:)
+
+@export_abi
+pub fn cli_authored_json(tests, properties: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	if not cli_json_put(s: b"{\"tests\":", edit dst:, edit at:): return -1
+	let a=cli_tests_json(root: tests, bytes:, edges:, rows:, cells:, edit dst: dst.tail_mut(at))
+	if a<0: return a
+	at+=as_u32(a)
+	if not cli_json_put(s: b",\"properties\":", edit dst:, edit at:): return -1
+	let b=cli_json_walk(root: properties, role: 65, bytes:, edges:, rows:, cells:, edit dst: dst.tail_mut(at))
+	if b<0: return b
+	at+=as_u32(b)
+	if not cli_json_put(s: b"}", edit dst:, edit at:): return -1
+	return as_i64(at)

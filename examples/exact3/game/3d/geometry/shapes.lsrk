@@ -1,0 +1,227 @@
+from "types.lsrk" import G3Shape, G3Progress
+
+// Primitive tags follow the declaration order. Counts are exact, and
+// invalid inputs produce the original validation category before a loan.
+@export_abi
+pub fn g3_shape_plan(kind, x, y, z, n, m: u32) -> G3Progress:
+	if kind>7: return g3_shape_fail(5)
+	if not g3_shape_positive(x): return g3_shape_fail(1)
+	if kind!=2 and not g3_shape_positive(y): return g3_shape_fail(1)
+	if kind==0:
+		if not g3_shape_positive(z): return g3_shape_fail(1)
+		return g3_shape_space(vertices: 24, indices: 36)
+	if kind==1: return g3_shape_space(vertices: 4, indices: 6)
+	if kind==6 and x>=y: return g3_shape_fail(2)
+	if kind==7 and (n<3 or n>256 or m<3 or m>256): return g3_shape_fail(4)
+	if n<3 or n>256: return g3_shape_fail(3)
+	if kind==2:
+		var bands=n/2
+		if bands<2: bands=2
+		return g3_shape_space(vertices: (bands+1)*(n+1), indices: (bands-1)*6*n)
+	if kind==3: return g3_shape_space(vertices: 4*n+6, indices: 12*n)
+	if kind==4:
+		var q=n/4
+		if q==0: q=1
+		return g3_shape_space(vertices: (2*q+2)*(n+1), indices: 12*q*n)
+	if kind==5: return g3_shape_space(vertices: 4*n+2, indices: 6*n)
+	if kind==6: return g3_shape_space(vertices: 2*n+2, indices: 6*n)
+	return g3_shape_space(vertices: (n+1)*(m+1), indices: 6*n*m)
+
+fn g3_shape_axis(i: u32) -> GMV3:
+	if i==0: return GMV3(x: 1.0, y: 0.0, z: 0.0)
+	if i==1: return GMV3(x: 0.0, y: 1.0, z: 0.0)
+	return GMV3(x: 0.0, y: 0.0, z: 1.0)
+
+fn g3_shape_quad(face: u32, center, u, w, normal: GMV3, edit v: Slice[u32], edit ix: Slice[u32]) -> u32:
+	let a=face*4
+	for j in 0..<4:
+		var s: f32=-1.0
+		var t: f32=-1.0
+		if j==1 or j==2: s=1.0
+		if j>=2: t=1.0
+		let r=gm_v3_add(a: center, b: gm_v3_scale(a: u, k: s))
+		let p=gm_v3_add(a: r, b: gm_v3_scale(a: w, k: t))
+		let value=g3_shape_push(index: a+j, p:, n: normal, colour: 0xffffffff, edit v:)
+	return g3_shape_faces(at: face*6, a:, b: a+1, c: a+2, d: a+3, edit ix:)
+
+@export_abi
+pub fn g3_shape_cuboid(x,y,z: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let size=g3_shape_plan(kind: 0, x:, y:, z:, n: 0, m: 0)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	var e: FixedArray[u32, 3]=fixed_new()
+	e[0]=x
+	e[1]=y
+	e[2]=z
+	for i in 0..<3:
+		let a=(i+1)%3
+		let b=(i+2)%3
+		let u=gm_v3_scale(a: g3_shape_axis(a), k: f32_from_bits(e[a]))
+		let w=gm_v3_scale(a: g3_shape_axis(b), k: f32_from_bits(e[b]))
+		let normal=g3_shape_axis(i)
+		let extent=f32_from_bits(e[i])
+		let front=g3_shape_quad(face: 2*i, center: gm_v3_scale(a: normal, k: extent), u:, w:, normal:, edit v:, edit ix:)
+		let back=g3_shape_quad(face: 2*i+1, center: gm_v3_scale(a: normal, k: -extent), u: w, w: u, normal: gm_v3_scale(a: normal, k: -1.0), edit v:, edit ix:)
+	return g3_shape_done(vertices: 24, indices: 36)
+
+@export_abi
+pub fn g3_shape_plane(x,z: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let size=g3_shape_plan(kind: 1, x:, y: z, z: 0, n: 0, m: 0)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	let u=gm_v3_scale(a: g3_shape_axis(2), k: f32_from_bits(z))
+	let w=gm_v3_scale(a: g3_shape_axis(0), k: f32_from_bits(x))
+	let end=g3_shape_quad(face: 0, center: GMV3(x: 0.0, y: 0.0, z: 0.0), u:, w:, normal: g3_shape_axis(1), edit v:, edit ix:)
+	return g3_shape_done(vertices: 4, indices: end)
+
+fn g3_shape_turn(n,d: u32) -> GMTurn:
+	if (2*n)%d==0:
+		let q=(2*n/d)%4
+		if q==0: return GMTurn(sine: 0.0, cosine: 1.0)
+		if q==1: return GMTurn(sine: 1.0, cosine: 0.0)
+		if q==2: return GMTurn(sine: 0.0, cosine: -1.0)
+		return GMTurn(sine: -1.0, cosine: 0.0)
+	let pi=f32_from_bits(0x40490fdb)
+	return gm_sin_cos(pi*g3_shape_float(n)/g3_shape_float(d))
+
+fn g3_shape_around(i,n: u32) -> GMTurn:
+	return g3_shape_turn(n: 2*(i%n), d: n)
+
+fn g3_shape_cap(base, at, segments: u32, radius, y: f32, top, cone: bool, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	var normal=g3_shape_axis(1)
+	if not top: normal=gm_v3_scale(a: normal, k: -1.0)
+	if cone: normal=GMV3(x: 0.0, y: -1.0, z: 0.0)
+	var index=g3_shape_push(index: base, p: GMV3(x: 0.0, y:, z: 0.0), n: normal, colour: 0xffffffff, edit v:)
+	var p=at
+	let count=segments+1
+	for j in 0..<count:
+		let a=g3_shape_around(i: j, n: segments)
+		let pos=GMV3(x: radius*a.cosine, y:, z: radius*a.sine)
+		index=g3_shape_push(index:, p: pos, n: normal, colour: 0xffffffff, edit v:)
+		if j==0: continue
+		let s=base+j
+		if top: p=g3_shape_tri(at: p, a: base, b: s+1, c: s, edit ix:)
+		else: p=g3_shape_tri(at: p, a: base, b: s, c: s+1, edit ix:)
+	return g3_shape_done(vertices: index, indices: p)
+
+fn g3_shape_turned(kind, x,y,n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_plan(kind:, x:, y:, z: 0, n:, m: 0)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	let radius=f32_from_bits(x)
+	let h=f32_from_bits(y)
+	let row=n+1
+	let rings=as_u32(size.completed)/row
+	var count=rings
+	if kind==3: count=2
+	var vertex: u32=0
+	var idx: u32=0
+	for r in 0..<count:
+		var turn=GMTurn(sine: 1.0, cosine: 0.0)
+		var lift: f32=0.0
+		if kind==2: turn=g3_shape_turn(n: r, d: count-1)
+		if kind==3:
+			lift=h
+			if r==1: lift=-h
+		if kind==4:
+			let bands=count-2
+			lift=h
+			var j=r
+			if r>bands/2:
+				lift=-h
+				j=r-1
+			turn=g3_shape_turn(n: j, d: bands)
+		for s in 0..<row:
+			let a=g3_shape_around(i: s, n:)
+			let normal=GMV3(x: turn.sine*a.cosine, y: turn.cosine, z: turn.sine*a.sine)
+			let center=GMV3(x: 0.0, y: lift, z: 0.0)
+			let p=gm_v3_add(a: gm_v3_scale(a: normal, k: radius), b: center)
+			vertex=g3_shape_push(index: vertex, p:, n: normal, colour: 0xffffffff, edit v:)
+			if r+1==count or s==n: continue
+			let first=r*row+s
+			let c=first+row+1
+			if kind==3 or r!=0: idx=g3_shape_tri(at: idx, a: first, b: first+1, c:, edit ix:)
+			if kind==3 or r+2!=count: idx=g3_shape_tri(at: idx, a: first, b: c, c: first+row, edit ix:)
+	if kind==3:
+		let cap=g3_shape_cap(base: vertex, at: idx, segments: n, radius:, y: h, top: true, cone: false, edit v:, edit ix:)
+		return g3_shape_cap(base: cap.vertex_count, at: cap.index_count, segments: n, radius:, y: -h, top: false, cone: false, edit v:, edit ix:)
+	return g3_shape_done(vertices: vertex, indices: idx)
+
+@export_abi
+pub fn g3_shape_sphere(radius, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	return g3_shape_turned(kind: 2, x: radius, y: 0, n:, edit v:, edit ix:)
+
+@export_abi
+pub fn g3_shape_cylinder(radius, half, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	return g3_shape_turned(kind: 3, x: radius, y: half, n:, edit v:, edit ix:)
+
+@export_abi
+pub fn g3_shape_capsule(radius, half, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	return g3_shape_turned(kind: 4, x: radius, y: half, n:, edit v:, edit ix:)
+
+@export_abi
+pub fn g3_shape_cone(radius, half, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_plan(kind: 5, x: radius, y: half, z: 0, n:, m: 0)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	let r=f32_from_bits(radius)
+	let h=f32_from_bits(half)
+	let height=h*2.0
+	let slant=gm_sqrt(r*r+height*height)
+	let ny=r/slant
+	let nr=height/slant
+	var vertex: u32=0
+	var idx: u32=0
+	for s in 0..<n:
+		let apex=vertex
+		for j in 0..<3:
+			var a=g3_shape_turn(n: 2*s+1, d: n)
+			var p=GMV3(x: 0.0, y: h, z: 0.0)
+			if j!=0:
+				a=g3_shape_around(i: s+j-1, n:)
+				p=GMV3(x: r*a.cosine, y: -h, z: r*a.sine)
+			let normal=GMV3(x: nr*a.cosine, y: ny, z: nr*a.sine)
+			vertex=g3_shape_push(index: vertex, p:, n: normal, colour: 0xffffffff, edit v:)
+		idx=g3_shape_tri(at: idx, a: apex, b: apex+2, c: apex+1, edit ix:)
+	return g3_shape_cap(base: vertex, at: idx, segments: n, radius: r, y: -h, top: false, cone: true, edit v:, edit ix:)
+
+@export_abi
+pub fn g3_shape_ring(inner, outer, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_plan(kind: 6, x: inner, y: outer, z: 0, n:, m: 0)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	var vertex: u32=0
+	var idx: u32=0
+	let count=n+1
+	for s in 0..<count:
+		let a=g3_shape_around(i: s, n:)
+		for j in 0..<2:
+			var r=f32_from_bits(inner)
+			if j==1: r=f32_from_bits(outer)
+			let p=GMV3(x: r*a.cosine, y: 0.0, z: r*a.sine)
+			vertex=g3_shape_push(index: vertex, p:, n: g3_shape_axis(1), colour: 0xffffffff, edit v:)
+		if s<n: idx=g3_shape_faces(at: idx, a: 2*s, b: 2*s+2, c: 2*s+3, d: 2*s+1, edit ix:)
+	return g3_shape_done(vertices: vertex, indices: idx)
+
+@export_abi
+pub fn g3_shape_torus(major, minor, n, m: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_plan(kind: 7, x: major, y: minor, z: 0, n:, m:)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	let big=f32_from_bits(major)
+	let small=f32_from_bits(minor)
+	let row=m+1
+	let count=n+1
+	var vertex: u32=0
+	var idx: u32=0
+	for i in 0..<count:
+		let u=g3_shape_around(i:, n:)
+		for j in 0..<row:
+			let w=g3_shape_around(i: j, n: m)
+			let normal=GMV3(x: w.cosine*u.cosine, y: w.sine, z: w.cosine*u.sine)
+			let r=big+small*w.cosine
+			let p=GMV3(x: r*u.cosine, y: small*w.sine, z: r*u.sine)
+			vertex=g3_shape_push(index: vertex, p:, n: normal, colour: 0xffffffff, edit v:)
+			if i<n and j<m:
+				let a=i*row+j
+				idx=g3_shape_faces(at: idx, a:, b: a+1, c: a+row+1, d: a+row, edit ix:)
+	return g3_shape_done(vertices: vertex, indices: idx)

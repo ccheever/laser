@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+world.lsrk	8	1	op==5	true	refused	2	if op==5:
+world.lsrk	11	1	==	!=	refused	2	if op==1:
+world.lsrk	17	1	and	or	refused	2	if op==3 and provider and not seed: return 1
+world.lsrk	17	1	and	or	refused	2	if op==3 and provider and not seed: return 1
+world.lsrk	17	1	op==3 and provider and not seed	true	refused	2	if op==3 and provider and not seed: return 1
+world.lsrk	18	1	op==4 and stateful	false	refused	3	if op==4 and stateful: return 2
+world.lsrk	19	1	cursor<rows	true	refused	2	if cursor<rows: return 8
+world.lsrk	19	1	cursor<rows	false	refused	2	if cursor<rows: return 8
+world.lsrk	20	1	provider	false	refused	3	if provider: return 3
+world.lsrk	25	1	not vfy_same(a: target1,b: target2)	true	refused	2	if not vfy_same(a: target1,b: target2): return false
+world.lsrk	26	1	not vfy_same(a: source1,b: source2)	true	refused	2	if not vfy_same(a: source1,b: source2): return false
+world.lsrk	26	1	not	(removed)	refused	2	if not vfy_same(a: source1,b: source2): return false
+world.lsrk	36	1	step==0	false	refused	2	if step==0:
+world.lsrk	43	1	step==2	true	refused	3	if step==2: return 3
+world.lsrk	44	1	step==3	false	refused	2	if step==3:
+world.lsrk	44	1	==	!=	refused	2	if step==3:
+world.lsrk	45	1	==	!=	refused	2	if decision[0]==received: return 4
+world.lsrk	56	1	kind==4	false	refused	3	if kind==4: return vfy_append(edit dst:,at: 0,data: b"HTTP answers (none arrives)")
+world.lsrk	56	1	kind==4	true	refused	2	if kind==4: return vfy_append(edit dst:,at: 0,data: b"HTTP answers (none arrives)")
+world.lsrk	57	1	kind==5	false	refused	2	if kind==5:
+world.lsrk	65	1	==	!=	refused	3	if kind==7 or kind==8:
+world.lsrk	65	1	kind==7 or kind==8	true	refused	2	if kind==7 or kind==8:
+world.lsrk	65	1	==	!=	refused	2	if kind==7 or kind==8:
+world.lsrk	68	1	kind==7	true	refused	2	if kind==7: return vfy_append(edit dst:,at: p,data: why)
+world.lsrk	72	1	kind==9	true	refused	3	if kind==9: return vfy_append(edit dst:,at: 0,data: b"the app's calls did not settle within 64 rounds")
+world.lsrk	83	1	primary	false	refused	2	if primary: mask=1
+world.lsrk	83	1	primary	true	refused	2	if primary: mask=1
+world.lsrk	88	1	and	or	refused	2	if op==1 and cancelled: mask=mask|4
+world.lsrk	99	1	job.len<2	false	refused	3	if job.len<2: return 0
+world.lsrk	104	1	step==0 or step==6	true	refused	2	if step==0 or step==6:
+world.lsrk	108	1	step==1	true	refused	2	if step==1: return 2
+world.lsrk	108	1	==	!=	refused	2	if step==1: return 2
+world.lsrk	109	1	step==2	true	refused	2	if step==2: return 3
+world.lsrk	115	1	has_stop and ticket==stop	false	refused	2	if has_stop and ticket==stop: job[1]=1
+world.lsrk	117	1	step==5	false	refused	2	if step==5:
+world.lsrk	118	1	cancelled	false	refused	2	if cancelled: return 6
+world.lsrk	119	1	or	and	refused	3	if job[1]!=0 or (has_hold and hold==ticket): return 7
+world.lsrk	119	1	and	or	refused	2	if job[1]!=0 or (has_hold and hold==ticket): return 7
+world.lsrk	119	1	job[1]!=0 or (has_hold and hold==ticket)	true	refused	2	if job[1]!=0 or (has_hold and hold==ticket): return 7
+world.lsrk	119	1	==	!=	refused	2	if job[1]!=0 or (has_hold and hold==ticket): return 7

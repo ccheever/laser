@@ -1,0 +1,96 @@
+fn sw_test_fill_block(count: u32, pointers, reverse, cached: bool, trace: Slice[u8], ended: bool, next: u32) -> bool:
+	facets no_gc, fuel
+	if trace.len!=3*count: return false
+	var s: FixedArray[u32,3]=fixed_new()
+	var opened=false
+	var reply: u32=0
+	var taken: u32=0
+	var loaded=false
+	var rows: u32=0
+	for turn in 0..<90:
+		let op=sw_fill_next(edit s: s.as_mut_slice(), open_part: opened, cached:, bounded: false, resident: false, pointers:, reply:)
+		reply=0
+		if op==0:
+			if s[1]!=0: return ended and rows==count and taken==next
+			if rows>=count or as_u32(trace[rows*3+1])!=s[2]: return false
+			if rows!=0:
+				if (trace[rows*3]<trace[rows*3-3])!=reverse: return false
+			rows+=1
+			s[0]=0
+			if cached: s[2]=sw_walk_advance(left: s[2])
+		else if op==1:
+			let at=sw_walk_part(count: 1, taken:, reverse:)
+			taken+=1
+			reply=1
+			if at==SW_NONE: reply=SW_NONE
+		else if op==3:
+			opened=true
+		else if op==4:
+			if not loaded:
+				reply=3
+			else if rows<count: reply=1
+		else if op==6 or op==7:
+			if (op==6)!=(pointers and cached): return false
+			loaded=true
+		else if op==8:
+			reply=count
+		else if op==10:
+			opened=false
+		else: return false
+	return false
+
+fn sw_test_fill_rows(total: u32, pause: bool, held, left, capacity: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,2]=fixed_new()
+	for i in 0..<total:
+		if i==held and pause:
+			if sw_fill_rows(edit s: s.as_mut_slice(), filled: false, present: false)!=0 or s[0]!=held: return false
+		if sw_fill_rows(edit s: s.as_mut_slice(), filled: true, present: true)!=2: return false
+	if s[0]!=total or s[1]!=capacity: return false
+	return sw_fill_rows(edit s: s.as_mut_slice(), filled: true, present: false)==1 and s[0]==left and s[1]==0
+
+// Each generated image has a single one-byte key in one block.
+// Header, root with filter and checksum, and footer total 95 bytes.
+fn sw_test_fill_job(edit loan: Slice[u64], length, room, header: u64, held, opened: bool, have, charged, limit: u64, next: u32, ready, stalled, positioned, present: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,3]=fixed_new()
+	var plan: FixedArray[u64,3]=fixed_new()
+	var reply: u32=0
+	var active=held
+	var row=false
+	var cost: u64=0
+	if loan[0]!=have or (loan[1]!=0)!=held: return false
+	for i in 0..<16:
+		let op=sw_fill_next(edit s: s.as_mut_slice(), open_part: active, cached: false, bounded: true, resident: loan[0]!=0, pointers: false, reply:)
+		reply=0
+		if op==0 or op==11 or op==12:
+			if op==11:
+				loan[2]=as_u64(sw_fill_retry(next: as_u32(loan[2]), listed: true, opened: false, reverse: false, seed: false))
+			if cost!=charged or loan[0]!=limit or loan[2]!=as_u64(next): return false
+			return (op==0)==ready and (op!=0)==stalled and (op==12)==positioned and row==present
+		if op==1:
+			loan[2]+=1
+			reply=sw_walk_open(bounded: true, opened:, length:, room:, header:)
+		if op==2:
+			let part=sw_read_chunk(offset: 4096, length:, have:, room:, header:, edit plan: plan.as_mut_slice())
+			if part!=0:
+				loan[0]=plan[2]
+				cost=plan[1]+header
+			if part==2: reply=1
+		if op==3:
+			active=true
+			loan[1]=1
+			if loan[0]==0 and not opened: cost=95+header
+		if op==4:
+			reply=3
+			if row: reply=1
+		if op==5:
+			let n=length-95
+			if cost>room: return false
+			let nmax=sw_forward_budget(at: 16, size: n, start: 0, held: 0, most: 0, room: room-cost)
+			if nmax!=SW_LIMIT:
+				cost+=n
+				row=true
+				reply=1
+		if op==7: row=true
+	return false

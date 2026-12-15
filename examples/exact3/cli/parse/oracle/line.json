@@ -1,0 +1,664 @@
+[
+  [
+    [
+      [
+        "run",
+        "ios",
+        "shop"
+      ],
+      "exact run ios shop",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 9,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 11,
+          "end": 13,
+          "file": "command",
+          "line": 1,
+          "start": 10
+        },
+        {
+          "column": 15,
+          "end": 18,
+          "file": "command",
+          "line": 1,
+          "start": 14
+        }
+      ],
+      {
+        "column": 19,
+        "end": 18,
+        "file": "command",
+        "line": 1,
+        "start": 18
+      },
+      {
+        "column": 1,
+        "end": 18,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "ios"
+      ],
+      [
+        "exact",
+        "run",
+        "ios",
+        "東京"
+      ]
+    ],
+    [
+      [],
+      "exact",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        }
+      ],
+      {
+        "column": 6,
+        "end": 5,
+        "file": "command",
+        "line": 1,
+        "start": 5
+      },
+      {
+        "column": 1,
+        "end": 5,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact"
+      ],
+      [
+        "東京"
+      ]
+    ],
+    [
+      [
+        ""
+      ],
+      "exact ",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 6,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        }
+      ],
+      {
+        "column": 7,
+        "end": 6,
+        "file": "command",
+        "line": 1,
+        "start": 6
+      },
+      {
+        "column": 1,
+        "end": 6,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact"
+      ],
+      [
+        "exact",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "--help"
+      ],
+      "exact --help",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 12,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        }
+      ],
+      {
+        "column": 13,
+        "end": 12,
+        "file": "command",
+        "line": 1,
+        "start": 12
+      },
+      {
+        "column": 1,
+        "end": 12,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact"
+      ],
+      [
+        "exact",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "type",
+        "title",
+        "--text",
+        "--json"
+      ],
+      "exact type title --text --json",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 10,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 12,
+          "end": 16,
+          "file": "command",
+          "line": 1,
+          "start": 11
+        },
+        {
+          "column": 18,
+          "end": 23,
+          "file": "command",
+          "line": 1,
+          "start": 17
+        },
+        {
+          "column": 25,
+          "end": 30,
+          "file": "command",
+          "line": 1,
+          "start": 24
+        }
+      ],
+      {
+        "column": 31,
+        "end": 30,
+        "file": "command",
+        "line": 1,
+        "start": 30
+      },
+      {
+        "column": 1,
+        "end": 30,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "title",
+        "--json"
+      ],
+      [
+        "exact",
+        "type",
+        "title",
+        "--text",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "open",
+        "web",
+        "/"
+      ],
+      "exact open web /",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 10,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 12,
+          "end": 14,
+          "file": "command",
+          "line": 1,
+          "start": 11
+        },
+        {
+          "column": 16,
+          "end": 16,
+          "file": "command",
+          "line": 1,
+          "start": 15
+        }
+      ],
+      {
+        "column": 17,
+        "end": 16,
+        "file": "command",
+        "line": 1,
+        "start": 16
+      },
+      {
+        "column": 1,
+        "end": 16,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "web"
+      ],
+      [
+        "exact",
+        "open",
+        "web",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "a b",
+        "x\ny",
+        "\u0000éλ",
+        ""
+      ],
+      "exact a b x\ny \u0000éλ ",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 9,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 11,
+          "end": 13,
+          "file": "command",
+          "line": 1,
+          "start": 10
+        },
+        {
+          "column": 3,
+          "end": 19,
+          "file": "command",
+          "line": 2,
+          "start": 14
+        },
+        {
+          "column": 7,
+          "end": 20,
+          "file": "command",
+          "line": 2,
+          "start": 20
+        }
+      ],
+      {
+        "column": 7,
+        "end": 20,
+        "file": "command",
+        "line": 2,
+        "start": 20
+      },
+      {
+        "column": 1,
+        "end": 20,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "x\ny",
+        ""
+      ],
+      [
+        "exact",
+        "a b",
+        "x\ny",
+        "\u0000éλ",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "x",
+        "x",
+        "x",
+        "y"
+      ],
+      "exact x x x y",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 7,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 9,
+          "end": 9,
+          "file": "command",
+          "line": 1,
+          "start": 8
+        },
+        {
+          "column": 11,
+          "end": 11,
+          "file": "command",
+          "line": 1,
+          "start": 10
+        },
+        {
+          "column": 13,
+          "end": 13,
+          "file": "command",
+          "line": 1,
+          "start": 12
+        }
+      ],
+      {
+        "column": 14,
+        "end": 13,
+        "file": "command",
+        "line": 1,
+        "start": 13
+      },
+      {
+        "column": 1,
+        "end": 13,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "x",
+        "y"
+      ],
+      [
+        "exact",
+        "x",
+        "x",
+        "x",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "😀",
+        "é",
+        "--",
+        "-"
+      ],
+      "exact 😀 é -- -",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 10,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 9,
+          "end": 14,
+          "file": "command",
+          "line": 1,
+          "start": 11
+        },
+        {
+          "column": 12,
+          "end": 17,
+          "file": "command",
+          "line": 1,
+          "start": 15
+        },
+        {
+          "column": 15,
+          "end": 19,
+          "file": "command",
+          "line": 1,
+          "start": 18
+        }
+      ],
+      {
+        "column": 16,
+        "end": 19,
+        "file": "command",
+        "line": 1,
+        "start": 19
+      },
+      {
+        "column": 1,
+        "end": 19,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "é",
+        "-"
+      ],
+      [
+        "exact",
+        "😀",
+        "é",
+        "--",
+        "東京"
+      ]
+    ],
+    [
+      [
+        "help",
+        "nope"
+      ],
+      "exact help nope",
+      [
+        {
+          "column": 1,
+          "end": 5,
+          "file": "command",
+          "line": 1,
+          "start": 0
+        },
+        {
+          "column": 7,
+          "end": 10,
+          "file": "command",
+          "line": 1,
+          "start": 6
+        },
+        {
+          "column": 12,
+          "end": 15,
+          "file": "command",
+          "line": 1,
+          "start": 11
+        }
+      ],
+      {
+        "column": 16,
+        "end": 15,
+        "file": "command",
+        "line": 1,
+        "start": 15
+      },
+      {
+        "column": 1,
+        "end": 15,
+        "file": "command",
+        "line": 1,
+        "start": 0
+      },
+      [
+        "exact",
+        "nope"
+      ],
+      [
+        "exact",
+        "help",
+        "東京"
+      ]
+    ]
+  ],
+  [
+    [
+      "verison",
+      [
+        "help",
+        "version"
+      ],
+      1
+    ],
+    [
+      "deploy",
+      [
+        "help",
+        "version"
+      ],
+      null
+    ],
+    [
+      "abc",
+      [
+        "ac",
+        "ab"
+      ],
+      0
+    ],
+    [
+      "",
+      [],
+      null
+    ],
+    [
+      "",
+      [
+        "z"
+      ],
+      0
+    ],
+    [
+      "abcdef",
+      [
+        "abzzef"
+      ],
+      0
+    ],
+    [
+      "abcde",
+      [
+        "abzze"
+      ],
+      null
+    ],
+    [
+      "é東😀",
+      [
+        "é西😀",
+        "é東😀"
+      ],
+      1
+    ],
+    [
+      "β",
+      [
+        "λ",
+        "δ"
+      ],
+      0
+    ],
+    [
+      "diff",
+      [
+        "diff",
+        "diff"
+      ],
+      0
+    ]
+  ]
+]

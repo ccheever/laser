@@ -1,0 +1,76 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+
+const WEB_DATA_MODULE: Slice[u8]=b"app.ts"
+const WEB_DATA_WASM_DIGEST: Slice[u8]=b"app_data_wasm_sha256"
+
+fn web_data_prefix(s, part: Slice[u8], pos: u32) -> bool:
+	return pos<=s.len and part.len<=s.len-pos and s.eq_at(pos,part)
+
+// Match the complete trimmed module. -1 means use ordinary ESM admission.
+@export_abi
+pub fn web_data_count_read(name, src: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var begin=src.len
+	var end: u32=0
+	var at: u32=0
+	while at<src.len:
+		let step=base_scalar(s: src, at:)
+		let ch=as_u32(step)
+		if ch==0xffffffff: return -2
+		if not base_whitespace(ch):
+			if begin==src.len: begin=at
+			end=as_u32(step>>32)
+		at=as_u32(step>>32)
+	let head=b"export function "
+	let body=b"(text: string): number {\n  let total = 0;\n  for (let index = 0; index < text.length; index++) {\n    if (text.charCodeAt(index) === "
+	let suffix=b") total++;\n  }\n  return total;\n}"
+	if not web_data_prefix(s: src, part: head, pos: begin): return -1
+	at=begin+head.len
+	if not web_data_prefix(s: src, part: name, pos: at): return -1
+	at+=name.len
+	if not web_data_prefix(s: src, part: body, pos: at): return -1
+	at+=body.len
+	if end<=at or end-at<=suffix.len: return -1
+	let stop=end-suffix.len
+	if not src.eq_at(stop,suffix): return -1
+	if stop-at>1 and src[at]==48: return -1
+	var unit: u32=0
+	for i in at..<stop:
+		let digit=as_u32(src[i])
+		if digit<48 or digit>57: return -1
+		unit=unit*10+digit-48
+		if unit>65535: return -1
+	return as_i64(unit)
+
+// Upper word counts UTF-16 visits, lower word counts matches. Malformed
+// UTF-8 and non-u16 units have no answer, even after a matching prefix.
+@export_abi
+pub fn web_data_count_run(unit: u32, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if unit>65535: return 0xffffffffffffffff
+	var visits: u32=0
+	var matches: u32=0
+	var at: u32=0
+	while at<text.len:
+		let step=base_scalar(s: text, at:)
+		let ch=as_u32(step)
+		if ch==0xffffffff: return 0xffffffffffffffff
+		at=as_u32(step>>32)
+		visits+=1
+		if ch<=65535:
+			if ch==unit: matches+=1
+		else:
+			visits+=1
+			let pair=ch-65536
+			if unit==55296+(pair>>10) or unit==56320+(pair&1023): matches+=1
+	return (as_u64(visits)<<32)|as_u64(matches)
+
+@export_abi
+pub fn web_data_query_status(expected, actual: Slice[u8], argc: u32, string_arg: bool, length: u64) -> u32:
+	facets no_gc, fuel
+	if base_validate(expected)!=as_u64(expected.len) or base_validate(actual)!=as_u64(actual.len): return 2
+	if actual.len!=expected.len or not expected.eq_at(0,actual): return 1
+	if argc!=1 or not string_arg or length>16777216: return 3
+	return 0

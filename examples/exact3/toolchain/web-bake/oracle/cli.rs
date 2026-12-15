@@ -118,6 +118,90 @@ fn main() {
         let reference = run(&stock, app, &target, &["plan", pkg], &input);
         let adapted = run(&k, app, &other, &["plan", pkg], &input);
         assert_eq!(&reference[..67], format!("\"{digest}\"\n").as_bytes());
+        if !dev {
+            if let Some(bin) = env::var_os("WB_PROBE") {
+                let observe = |skip: &str| {
+                    let mut child = Command::new(&bin)
+                        .current_dir(app)
+                        .env(
+                            "CARGO_TARGET_DIR",
+                            if skip == "changed" {
+                                work.join("probe-empty")
+                            } else {
+                                other.clone()
+                            },
+                        )
+                        .env("EXACT_WEB_BAKE_TRACE", "1")
+                        .env("SKIP", skip)
+                        .arg("plan")
+                        .arg(app)
+                        .arg(pkg)
+                        .stdin(Stdio::piped())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .spawn()
+                        .unwrap();
+                    child.stdin.take().unwrap().write_all(&input).unwrap();
+                    child.wait_with_output().unwrap()
+                };
+                let baseline = observe("");
+                assert!(baseline.status.success(), "{:?}", baseline);
+                assert_eq!(baseline.stdout, adapted);
+                let mut hooks = vec![
+                    "metadata",
+                    "export_type",
+                    "project",
+                    "build",
+                    "publish",
+                    "line",
+                    "changed",
+                    "manifest",
+                    "sha",
+                    "crate",
+                ];
+                for &hook in &hooks {
+                    let output = observe(hook);
+                    assert!(
+                        !output.status.success() || output.stdout != adapted,
+                        "bypass survived {hook}"
+                    );
+                }
+                for (hook, field) in [
+                    ("trace_module", "sources"),
+                    ("trace_tuple", "answer_bytes"),
+                    ("trace_work", "elapsed_us"),
+                ] {
+                    let key = format!("\"{field}\":");
+                    assert!(
+                        String::from_utf8_lossy(&baseline.stderr).contains(&key),
+                        "{baseline:?}"
+                    );
+                    let missing = observe(hook);
+                    assert!(missing.status.success());
+                    assert_eq!(missing.stdout, adapted);
+                    assert!(!String::from_utf8_lossy(&missing.stderr).contains(&key));
+                    hooks.push(hook);
+                }
+                let missing = |binary: &Path, skip: &str| {
+                    Command::new(binary)
+                        .current_dir(app)
+                        .env("SKIP", skip)
+                        .env("CARGO_TARGET_DIR", &other)
+                        .arg("build")
+                        .arg(app)
+                        .arg(pkg)
+                        .arg("nonexistentSource")
+                        .output()
+                        .unwrap()
+                };
+                let refused = missing(&stock, "");
+                assert!(!refused.status.success());
+                assert_eq!(missing(Path::new(&bin), "").stdout, refused.stdout);
+                assert_ne!(missing(Path::new(&bin), "dispatch").stdout, refused.stdout);
+                hooks.push("dispatch");
+                fs::write(work.join("bypasses"), hooks.join(" ")).unwrap();
+            }
+        }
         let artifacts = fs::read_dir(other.join("wasm32-unknown-unknown/release")).unwrap();
         let guest = artifacts
             .filter_map(Result::ok)
@@ -128,13 +212,23 @@ fn main() {
                         == &adapted[..67]
             })
             .unwrap();
-        assert!(Command::new("node")
+        if !dev {
+            fs::write(work.join("guest-path"), guest.to_str().unwrap()).unwrap();
+        }
+        let trace = Command::new("node")
             .args(["-e", include_str!("guest.js")])
             .arg(&wasm_path)
             .arg(guest)
-            .status()
-            .unwrap()
-            .success());
+            .output()
+            .unwrap();
+        assert!(
+            trace.status.success(),
+            "{}",
+            String::from_utf8_lossy(&trace.stderr)
+        );
+        if !dev {
+            print!("{}", String::from_utf8(trace.stdout).unwrap());
+        }
         assert_eq!(&reference[67..], &adapted[67..]);
         let bytes = &reference[67..];
         println!(
@@ -142,6 +236,14 @@ fn main() {
             lit(bytes),
             lit(format!("\"{:x}\"\n", Sha256::digest(bytes)).as_bytes())
         );
+    }
+    for json in ["{\"rust\":", "[1,]", "{\n  \"x\":\n  false", "\"\\q\""] {
+        fs::write(app.join("app.json"), json).unwrap();
+        let run = |bin: &Path| Command::new(bin).arg("build").arg(app).output().unwrap();
+        let original = run(&stock);
+        let linked = run(&k);
+        assert!(!original.status.success() && !linked.status.success());
+        assert_eq!(original.stdout, linked.stdout, "{json}");
     }
     for (i, args) in [
         vec![],

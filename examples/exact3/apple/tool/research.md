@@ -145,9 +145,10 @@ include and reported "couldn't read .../pan_tests.rs". Restricting the
 rewrite to the two module paths restored the original fixture.
 
 Both pan contracts reach the K handler scanner. The moving-box case
-also asks for product-specific style refusals, still implemented by
-selection in Rust. The second date case invokes only a Swift executable.
-Neither file has a complete K replay of all inputs. The ignored
+also asks for product-specific style refusals. The selection adapter
+now calls K for the product, drag, reorder, gesture and listener checks.
+Both cases passed through that adapter. The second date case invokes
+only a Swift executable, leaving its file without a full K replay. The ignored
 gestures XCTest needs a simulator and launches external build jobs.
 The S2 textarea test manages a simulator and runs production Swift
 without invoking the Apple tool. The platform rule leaves those rows
@@ -313,6 +314,25 @@ requests. The roster decoder uses base 006. The selector uses the
 carrier's K roster search and the kernel style Debug string writer.
 The GPU fallback wording is a pinned scene table literal pending an
 upstream K query. The probe substitutes recorded results only at the
-worker boundary. Parser error text and live worker operation remain
-outside these counts. See selection/research.md for the comparison
+worker boundary. The latest comparison checks parser error text too.
+K reuses the base 006 token reader and number writer, the core-link
+syntax messages and kernel style string formatting. No live worker
+was built. See selection/research.md for the comparison
 method, the empty-name ID correction and the two build failures.
+
+## First group integration
+
+The diagnostics and symbols groups landed on 49a000de2. Both used
+published base 006 sources. The shared layout digest did not change.
+The first join failed at line 3029 because digest.lsrk uses spaces and
+text.lsrk uses tabs. Converting leading pairs of spaces to tabs in the
+joined buffer kept the original sources unchanged. The archive then
+built with 100 production units and 3,115 of 4,863 Lean sites approved.
+
+The standalone symbols link reached macOS 27 stubs that the pinned LLD
+does not accept. The combined runner now supplies the already detected
+macOS 26 SDK for external group checks too. The group script passed
+with this change. The joined mode runs these group checks in scratch
+on each merge, alongside the controls and selection native and Wasm
+replays and the joined Rust adapter tests. Full mutation and generated
+comparisons continue in the default check.

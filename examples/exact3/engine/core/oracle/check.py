@@ -276,7 +276,7 @@ def integration():
 
 def inventory():
     from base_snapshot import check_base
-    evidence["base_snapshot_005"]=check_base(src)
+    evidence["base_snapshot_006"]=check_base(src)
     rows=[]
     hashes={}
     for ledger in ledgers():

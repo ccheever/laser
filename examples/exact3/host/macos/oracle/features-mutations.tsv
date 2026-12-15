@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+features.lsrk	6	1	field==1	true	refused	5	if field==1:
+features.lsrk	7	1	not	(removed)	refused	5	if not literal or (value.len>0 and value[0]==47 and (value.len==1 or value[1]!=47)): return bits|1
+features.lsrk	16	1	(bits&2)!=0	false	refused	5	if (bits&2)!=0:
+features.lsrk	17	1	!=	==	refused	5	if (bits&4)!=0: return 1
+features.lsrk	38	1	==	!=	refused	5	if field==2: return base_compare(a:value,b:b"password")==0
+features.lsrk	38	1	==	!=	refused	5	if field==2: return base_compare(a:value,b:b"password")==0
+features.lsrk	55	1	!=	==	refused	4	if (bits&2)!=0: return 1
+features.lsrk	55	1	(bits&2)!=0	true	refused	5	if (bits&2)!=0: return 1
