@@ -153,5 +153,34 @@
       "exit": 0,
       "calls": 465
     }
+  },
+  "stock": {
+    "commands": [
+      "cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib -- --exact projection::linked_nodes_oracle::harvest",
+      "cmp $TMPDIR/linked.tsv oracle/tables.tsv",
+      "cmp $TMPDIR/linked.links oracle/links.tsv"
+    ],
+    "passed": 1,
+    "tables": 1059,
+    "links": 116,
+    "vectors": 1175,
+    "original_bodies": true
+  },
+  "collection": "Separate scratch runs with identical production source and pins. Rebuild together with ./check.sh full.",
+  "rung3": {
+    "commands": [
+      "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved"
+    ],
+    "suites": {
+      "group": {
+        "passed": 78,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+        "exit": 0,
+        "calls": 465
+      }
+    },
+    "claimed": false
   }
 }

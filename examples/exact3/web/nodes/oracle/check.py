@@ -128,6 +128,10 @@ def replay(src, cases):
                      ('frame namespace', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 or web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
                      ('frame property', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) or (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
                      ('semantic binding','WEB_NODES_P_SEMANTICTAG: u32=33','WEB_NODES_P_SEMANTICTAG: u32=32'),
+                     ('input tag', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2', 'if not web_nodes_valid(tag) and not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2'),
+                     ('input haptic', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) and not web_nodes_valid(haptic): return -2'),
+                     ('plain key', 'if cast==1: p=web_nodes_match_part(value:, pos: p, part: b")")', 'if true: p=web_nodes_match_part(value:, pos: p, part: b")")'),
+                     ('number error', 'if printer==1: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)', 'if false: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)'),
                      ('finite','if ((bits>>52)&2047)==2047: return -3','if ((bits>>52)&2047)!=2047: return -3')]:
         
         assert src.count(a)==1,(name,a,src.count(a))
