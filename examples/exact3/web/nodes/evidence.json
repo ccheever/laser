@@ -169,7 +169,8 @@
   "collection": "Separate scratch runs with identical production source and pins. Rebuild together with ./check.sh full.",
   "rung3": {
     "commands": [
-      "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved"
+      "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+      "cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test wprops -- --include-ignored"
     ],
     "suites": {
       "group": {
@@ -179,6 +180,296 @@
         "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
         "exit": 0,
         "calls": 465
+      },
+      "nodes": {
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test wprops -- --include-ignored",
+        "exit": 0,
+        "calls": 57,
+        "individual": {
+          "nodes": {
+            "nodes_vectors_images_and_properties_publish_without_script": {
+              "ok": true,
+              "traces": 316,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "scalar"
+              ]
+            },
+            "props_placeholder_publishes_without_script": {
+              "ok": true,
+              "traces": 29,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            }
+          },
+          "wprops": {
+            "viewport_fit_publishes_safe_area_environment_lengths": {
+              "ok": true,
+              "traces": 45,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "scalar",
+                "viewport"
+              ]
+            },
+            "wprops_a_run_an_arm_shows_is_inline_in_both_publications": {
+              "ok": true,
+              "traces": 392,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_ambiguous_reference_names_both_sites": {
+              "ok": true,
+              "traces": 162,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve",
+                "scalar"
+              ]
+            },
+            "wprops_feature_costs_hold_their_ratchets": {
+              "ok": true,
+              "traces": 718,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_function_choices_resolve_app_icons_and_sf_names": {
+              "ok": true,
+              "traces": 180,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_image_state_without_resources_activates": {
+              "ok": true,
+              "traces": 156,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            },
+            "wprops_literal_marker_text_does_not_link_image_code": {
+              "ok": true,
+              "traces": 874,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_live_symbol_rows_publish": {
+              "ok": true,
+              "traces": 361,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_named_portable_symbols_publish_only_their_art": {
+              "ok": true,
+              "traces": 165,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_navigation_metadata_keeps_authored_structure": {
+              "ok": true,
+              "traces": 224,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "scalar"
+              ]
+            },
+            "wprops_nested_row_ids_publish": {
+              "ok": true,
+              "traces": 233,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve",
+                "runtime"
+              ]
+            },
+            "wprops_paragraph_runs_project_inline_in_both_publications": {
+              "ok": true,
+              "traces": 463,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_prose_projects_in_both_publications": {
+              "ok": true,
+              "traces": 801,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_publication": {
+              "ok": true,
+              "traces": 794,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "viewport"
+              ]
+            },
+            "wprops_raster_accent_keeps_the_image_in_both_publications": {
+              "ok": true,
+              "traces": 121,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_raster_tint_keeps_its_named_mask_dependency": {
+              "ok": true,
+              "traces": 54,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop"
+              ]
+            },
+            "wprops_repeated_alerts_publish": {
+              "ok": true,
+              "traces": 231,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "runtime"
+              ]
+            },
+            "wprops_static_repeated_references_are_scoped": {
+              "ok": true,
+              "traces": 177,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve"
+              ]
+            },
+            "wprops_symbol_delivery_compares_inline_and_sprite": {
+              "ok": true,
+              "traces": 595,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_symbol_refusal_names_missing_licensed_art": {
+              "ok": true,
+              "traces": 24,
+              "operations": [
+                "control facts",
+                "element",
+                "symbol"
+              ]
+            },
+            "wprops_tint_prints_current_color_ink": {
+              "ok": true,
+              "traces": 45,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            }
+          }
+        }
       }
     },
     "claimed": false

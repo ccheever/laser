@@ -247,3 +247,13 @@ parenthesis in idref:316. The third replaced printer==1 with false
 in the diagnostic writer at props:349. Added invalid UTF-8 in each
 argument, direct and wrapped key checks, integer and finite and
 nonfinite float checks and wrong-type diagnostics.
+
+Standalone Cargo tests passed 2 nodes and 21 wprops with zero ignores,
+including the support wrapper that includes wprops.rs. Fresh-process
+runs of those 23 tests each observed the bridge at least once, 345
+markers for nodes and 6,815 for wprops. These are trace markers,
+not a count of all ABI operations. The original grouped execution
+recorded 57 first-use or activation markers. Detailed execution sets
+NODES_DETAIL and records additional selectors. The full document
+assertions run on native Rust over the K archive. They do not establish
+three-arm differential equality for whole documents.
