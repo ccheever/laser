@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+charges.lsrk	2	3	0	1	refused	1	var lo: u32=0
+charges.lsrk	4	1	lo<hi	false	refused	1	while lo<hi:
+charges.lsrk	4	1	<	<=	refused	1	while lo<hi:
+charges.lsrk	5	2	-	+	SURVIVED	1	let mid=lo+(hi-lo)/2
+charges.lsrk	5	2	+	-	refused	1	let mid=lo+(hi-lo)/2
+charges.lsrk	5	3	2	1	refused	1	let mid=lo+(hi-lo)/2
+charges.lsrk	5	3	2	3	SURVIVED	1	let mid=lo+(hi-lo)/2
+charges.lsrk	7	1	entry.region<region	false	refused	1	if entry.region<region:
+charges.lsrk	7	1	entry.region<region	true	refused	1	if entry.region<region:
+charges.lsrk	7	1	<	<=	refused	1	if entry.region<region:
+charges.lsrk	8	2	+	-	refused	1	lo=mid+1
+charges.lsrk	8	3	1	0	refused	32	lo=mid+1
+charges.lsrk	8	3	1	2	SURVIVED	1	lo=mid+1
+charges.lsrk	16	1	at<keys.len	true	refused	1	if at<keys.len:
+charges.lsrk	16	1	at<keys.len	false	SURVIVED	1	if at<keys.len:
+charges.lsrk	16	1	<	<=	refused	1	if at<keys.len:
+charges.lsrk	18	1	old.region==region	true	SURVIVED	1	if old.region==region:
+charges.lsrk	18	1	old.region==region	false	SURVIVED	1	if old.region==region:
+charges.lsrk	18	1	==	!=	SURVIVED	1	if old.region==region:
+charges.lsrk	20	1	true	false	refused	1	return true
+charges.lsrk	22	1	false	true	SURVIVED	1	if not keys.push(value): return false
+charges.lsrk	22	1	not	(removed)	refused	1	if not keys.push(value): return false
+charges.lsrk	22	1	not keys.push(value)	false	refused	1	if not keys.push(value): return false
+charges.lsrk	22	1	not keys.push(value)	true	refused	1	if not keys.push(value): return false
+charges.lsrk	23	1	end>at	false	SURVIVED	1	while end>at:
+charges.lsrk	23	1	>	>=	refused	1	while end>at:
+charges.lsrk	24	2	-	+	refused	1	keys[end]=keys.at(end-1)
+charges.lsrk	24	3	1	2	refused	1	keys[end]=keys.at(end-1)
+charges.lsrk	24	3	1	0	SURVIVED	1	keys[end]=keys.at(end-1)
+charges.lsrk	25	3	1	2	refused	1	end-=1
+charges.lsrk	25	3	1	0	refused	29	end-=1
+charges.lsrk	27	1	true	false	refused	1	return true
+charges.lsrk	31	1	at<keys.len	true	SURVIVED	1	if at<keys.len:
+charges.lsrk	31	1	<	<=	SURVIVED	1	if at<keys.len:
+charges.lsrk	31	1	at<keys.len	false	refused	1	if at<keys.len:
+charges.lsrk	33	1	found.region==region	false	refused	1	if found.region==region: return at
+charges.lsrk	33	1	found.region==region	true	refused	1	if found.region==region: return at
+charges.lsrk	33	1	==	!=	refused	1	if found.region==region: return at
+charges.lsrk	34	3	4294967295	4294967296	refused	0	return 4294967295
+charges.lsrk	34	3	4294967295	4294967294	refused	1	return 4294967295

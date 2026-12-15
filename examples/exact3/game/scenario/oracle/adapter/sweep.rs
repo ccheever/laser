@@ -24,7 +24,7 @@ fn worker<P:Clone>(open:impl FnOnce()->Result<Sim,String>,candidates:&[P],first:
     #[cfg(not(debug_assertions))]
     let count=|_:&Sim|0u64;
     loop {
-        let cmd=scenario_k::sc_worker(&mut st,candidates.len().try_into().unwrap(),first as u32,stride as u32,failure.is_none(),pages).unwrap();
+        let cmd=scenario_k::sc_worker(&mut st,u32::try_from(candidates.len()).map_err(|_|"candidate count exceeds the K index range")?,u32::try_from(first).map_err(|_|"worker index exceeds the K index range")?,u32::try_from(stride).map_err(|_|"worker count exceeds the K index range")?,failure.is_none(),pages).unwrap();
         let i=st[1] as usize;
         match cmd {
             0=>return Ok(rows),

@@ -75,13 +75,7 @@ impl Packet {
             nodes.insert(item.node.node);
             nodes.extend(item.children.iter().copied());
         }
-        nodes.extend(
-            d.parts
-                .keys()
-                .chain(d.roots.keys())
-                .chain(d.ids.keys())
-                .copied(),
-        );
+        nodes.extend(d.roots.keys().copied());
         for (c, _) in tables.sides.chrome_items.values() {
             nodes.extend([c.node, c.route]);
         }
@@ -109,41 +103,20 @@ impl Packet {
                 r[4] = item.node.kind + 1;
                 p.children(&mut r, &item.children);
             }
-            if let Some(root) = d.roots.get(&node) {
-                r[7] = root.kind + 1;
-                r[8] = root.id.as_ref().map_or(0, |s| s.with_str(|s| p.text(s)));
-                r[9] = root.popover as u32;
-                r[10] = root.label.as_deref().map_or(0, |s| p.text(s));
-                r[11] = p.text(&root.detents);
-                r[25] = root.commanded as u32;
-                r[26] = root.closes;
-                r[27] = root.grabber;
-            }
-            if let Some((props, pressed)) = d.parts.get(&node) {
-                r[12] = 1 + 2 * (*pressed as u32);
-                r[13] = p.word(props, StringProperty::RoleTokens);
-                r[14] = p.column(props, PropId::Popover);
-                r[15] = p.column(props, PropId::ContextPopover);
-                r[16] = p.word(props, StringProperty::Href);
-                r[17] = p.column(props, PropId::Commandfor);
-                r[18] = p.column(props, PropId::Popovertarget);
-                r[19] = p.column(props, PropId::Popovertargetaction);
-                r[20] = p.column(props, PropId::Command);
-                if links.and_then(|l| l.dialog_part).is_some() {
-                    r[21] = p.column(props, PropId::AlertPart);
-                    r[12] += 4 * (props.flag(PropId::Destructive as u16) == Some(true)) as u32;
-                }
-            }
             if let Some((c, _)) = tables.sides.chrome_items.get(&u64::from(node)) {
                 r[22] = p.at(c.route);
             }
             if let Some((_, s)) = tables.sides.texts.get(&u64::from(node)) {
                 r[23] = p.text(s);
             }
-            if let Some(s) = d.ids.get(&node) {
-                r[24] = p.text(s);
-            }
             p.words[at as usize..at as usize + 32].copy_from_slice(&r);
+            if let Some(v) = d.roots.get(node) {
+                v.attach(
+                    &mut p,
+                    at as usize,
+                    links.and_then(|l| l.dialog_part).is_some(),
+                );
+            }
         }
         p
     }

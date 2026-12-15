@@ -402,7 +402,7 @@ impl Spread {
     ) -> bool {
         let at = self
             .0
-            .requested(0, tracks.len().try_into().unwrap())
+            .requested_in(0, tracks.len().try_into().unwrap())
             .unwrap();
         assert_ne!(at, u32::MAX - 1, "track index out of bounds");
         let mut row = [0; 9];

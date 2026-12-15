@@ -16,3 +16,15 @@ pub fn pc_query_visit(filter: PcQueryFilter, id, body: u64, layers: u32, sensor:
 
 pub fn pc_query_closer(found: bool, best, travel: f64) -> bool:
 	return not found or travel<best
+
+// Requests 1..4 visit movers, retained leaves, outlying movers and reads.
+// Without a current index only the refreshed rows participate.
+pub fn pc_query_scan(current: bool, cursor: u32) -> u32:
+	if not current:
+		if cursor==0: return 4
+		return 0
+	if cursor<4: return cursor+%1
+	return 0
+
+pub fn pc_query_charge(count, amount: u64) -> u64:
+	return count+%amount

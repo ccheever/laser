@@ -1,0 +1,169 @@
+// Store halves, file, session, group origin, end, copy length,
+// barrier (0 idle, 1 copied, 2 uncopied), owes, since.
+// All physical file positions are byte counts. The copy loan contains
+// exactly the published prefix, extended only on a successful append.
+const SW_FIRST: Slice[u8]=b"ExGroup2"
+const SW_MORE: Slice[u8]=b"ExEntry2"
+const SW_FLOOR: Slice[u8]=b"ExFloor2"
+
+@export_abi
+pub fn sw_group_at(edit s: Slice[u64], lo, hi, file, session, place: u64, after: bool) -> bool:
+	if s.len!=10: return false
+	s[0]=lo
+	s[1]=hi
+	s[2]=file
+	s[3]=session
+	s[4]=place
+	s[5]=place
+	s[6]=0
+	s[7]=0
+	s[8]=0
+	s[9]=0
+	if after: s[9]=1
+	return true
+
+@export_abi
+pub fn sw_group_view(s: Slice[u64], field: u32) -> u64:
+	if s.len!=10: return SW_LIMIT
+	if field==0: return s[5]
+	if field==1: return sw_boundary(sw_boundary(s[5])+s[6])
+	if field==2: return s[8]
+	if field==3 and s[4]!=s[5]: return 1
+	return 0
+
+fn sw_group_extent(s: Slice[u64], at, prefix, logical, record: u64) -> u64:
+	let inner=sw_framed_length(start: logical, bytes: record)
+	let size=sw_framed_length(start: at, bytes: 64+inner)
+	let written=at+size
+	if written-s[4]>65536: return sw_boundary(written)
+	return sw_boundary(sw_boundary(written)+s[6]+prefix+size)
+
+@export_abi
+pub fn sw_group_reservation(s: Slice[u64], end, extent, prefix, record: u64) -> u64:
+	if s.len!=10: return SW_LIMIT
+	let at=s[5]+prefix
+	var need=sw_group_extent(s:, at:, prefix:, logical: end, record:)
+	if s[5]==s[4]:
+		let rounded=sw_group_extent(s:, at:, prefix:, logical: sw_boundary(end), record:)
+		if rounded>need: need=rounded
+	let have=sw_boundary(extent)
+	if have>=need: return 0
+	return need-have
+
+fn sw_group_frame(s: Slice[u64], physical, logical: u64, data: Slice[u8], edit dst: Slice[u8], floor: bool) -> bool:
+	facets no_gc, fuel
+	var header: FixedArray[u8, 64]=fixed_new()
+	if floor:
+		let tag=sa_copy(edit dst: header.as_mut_slice(), pos: 0, src: SW_FLOOR)
+	if not floor and s[4]==s[5]:
+		let tag=sa_copy(edit dst: header.as_mut_slice(), pos: 0, src: SW_FIRST)
+	if not floor and s[4]!=s[5]:
+		let tag=sa_copy(edit dst: header.as_mut_slice(), pos: 0, src: SW_MORE)
+	for i in 0..<5:
+		let pos=sw_put64(edit dst: header.as_mut_slice(), pos: 8+i*8, n: s[i])
+	let a=sw_put64(edit dst: header.as_mut_slice(), pos: 48, n: logical)
+	let b=sa_word(edit dst: header.as_mut_slice(), pos: a, n: data.len)
+	let sum=sw_crc_eight(prior: 0, bytes: header.as_slice().take(b))
+	let seal=sw_crc_eight(prior: sum, bytes: data)
+	let c=sa_word(edit dst: header.as_mut_slice(), pos: b, n: seal)
+	var cursor: FixedArray[u32, 3]=fixed_new()
+	cursor[1]=as_u32(4096-physical%4096)
+	if not sw_frame_bytes(edit cursor: cursor.as_mut_slice(), edit dst:, bytes: header.as_slice(), sealed: true): return false
+	return sw_frame_bytes(edit cursor: cursor.as_mut_slice(), edit dst:, bytes: data, sealed: true)
+
+@export_abi
+pub fn sw_group_size(s: Slice[u64], bytes: u32, host: bool) -> u32:
+	if s.len!=10: return SW_NONE
+	if host: return as_u32(sw_boundary(s[5])-s[5])+8192
+	let size=sw_framed_length(start: s[5], bytes: 64+as_u64(bytes))
+	if size>=4294967295: return SW_NONE
+	return as_u32(size)
+
+@export_abi
+pub fn sw_group_append(s: Slice[u64], logical: u64, data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if sw_group_size(s:, bytes: data.len, host: false)!=dst.len: return false
+	return sw_group_frame(s:, physical: s[5], logical:, data:, edit dst:, floor: false)
+
+@export_abi
+pub fn sw_group_host(s: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if sw_group_size(s:, bytes: data.len, host: true)!=dst.len: return SW_LIMIT
+	let primary=sw_boundary(s[5])
+	let pad=as_u32(primary-s[5])
+	let gap=sw_clear(edit dst:, pos: 0, end: pad)
+	var b: FixedArray[u8, 4032]=fixed_new()
+	var n=data.len
+	if n>SW_HOST: n=SW_HOST
+	let payload=sa_copy(edit dst: b.as_mut_slice(), pos: 0, src: data.take(n))
+	let a=sw_put64(edit dst: b.as_mut_slice(), pos: 8, n: primary)
+	let c=sw_put64(edit dst: b.as_mut_slice(), pos: a, n: primary-s[4])
+	if not sw_group_frame(s:, physical: primary, logical: SW_LIMIT, data: b.as_slice(), edit dst: dst.tail_mut(pad), floor: false): return SW_LIMIT
+	b[1]=1
+	if not sw_group_frame(s:, physical: primary+4096, logical: SW_LIMIT, data: b.as_slice(), edit dst: dst.tail_mut(pad+4096), floor: false): return SW_LIMIT
+	return primary
+
+@export_abi
+pub fn sw_group_copy(s: Slice[u64], length: u32) -> u32:
+	if s.len!=10: return SW_NONE
+	let n=s[5]-s[4]+as_u64(length)
+	if n>65536: return 0
+	return as_u32(n)
+
+@export_abi
+pub fn sw_group_charge(edit s: Slice[u64], bytes: Slice[u8], host: bool, edit copy: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=sw_group_copy(s:, length: bytes.len)
+	if n!=copy.len: return false
+	if n!=0:
+		if s[6]+as_u64(bytes.len)!=as_u64(n): return false
+		if host:
+			let gap=sw_clear(edit dst: copy, pos: as_u32(s[6]), end: n)
+		else:
+			let end=sa_copy(edit dst: copy, pos: as_u32(s[6]), src: bytes)
+	s[5]+=as_u64(bytes.len)
+	s[6]=as_u64(n)
+	return true
+
+@export_abi
+pub fn sw_group_barrier(edit s: Slice[u64]) -> u64:
+	if s.len!=10 or s[5]==s[4]: return SW_LIMIT
+	let at=sw_boundary(s[5])
+	s[7]=1
+	if s[6]==0: s[7]=2
+	s[4]=sw_boundary(at+s[6])
+	s[5]=s[4]
+	s[6]=0
+	if s[7]==2: return SW_LIMIT
+	return at
+
+@export_abi
+pub fn sw_group_settled(edit s: Slice[u64]) -> bool:
+	if s.len!=10: return false
+	if s[7]!=0:
+		s[8]=s[7]-1
+		s[9]=1
+		s[7]=0
+	return true
+
+// Mode 0 pays debt, 1 ends a session, 2 reproduces the forced-floor seed.
+@export_abi
+pub fn sw_group_due(s: Slice[u64], mode: u32) -> u32:
+	if s.len!=10 or mode>2 or s[4]!=s[5]: return 0
+	if mode==0 and s[8]==0: return 0
+	if mode==1 and s[9]==0: return 0
+	return 4160
+
+@export_abi
+pub fn sw_group_floor(edit s: Slice[u64], mode: u32, logical: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=4160 or sw_group_due(s:, mode:)==0: return false
+	if not sw_group_frame(s:, physical: s[5], logical:, data: b"", edit dst:, floor: true): return false
+	let pad=sw_clear(edit dst:, pos: 64, end: 4096)
+	for i in 0..<64:
+		dst[4096+i]=dst[i]
+	s[4]+=8192
+	s[5]=s[4]
+	s[8]=0
+	s[9]=0
+	return true

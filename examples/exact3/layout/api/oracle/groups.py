@@ -94,11 +94,14 @@ def coverage_summary():
             for claim in csv.DictReader(f):
                 name=claim["rust_path"]
                 assert name in owned and name not in seen,(path,name)
-                assert claim["rust_lines"]==rows[name]["rust_lines"],(path,name)
+                # Some ledgers use wc -l, others include the trailing
+                # empty segment. Keep the brief's count for totals.
+                lines=int(rows[name]["rust_lines"])
+                assert int(claim["rust_lines"]) in (lines,lines-1),(path,name)
                 assert claim["kind"]==rows[name]["kind"],(path,name)
                 assert claim["rung"] in ("0","1","2","3","4"),(path,name)
                 seen.add(name)
-                rows[name]=claim
+                rows[name].update(status=claim["status"],rung=claim["rung"])
         if group["group"]=="core":
             assert seen==owned
     counts={}
@@ -126,9 +129,46 @@ def group_counts(report):
         count=second.get(key,report.get(key))
         if isinstance(count,int):
             result[key]=count
-    if "suites" in third:
+    if isinstance(third,list):
+        result["suites"]=third
+    elif "suites" in third:
         result["suites"]=third["suites"]
+    if isinstance(second.get("mutations"),(list,dict)) and "mutations_rejected" not in result:
+        result["mutations"]=len(second["mutations"])
+    if "mutants_refused" in second:
+        result["mutants_refused"]=second["mutants_refused"]
     return result
+
+
+# Some group checks write their report only under CARGO_TARGET_DIR.
+# Keep the previous report intact and never count it as a new result.
+TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf"}
+
+
+def file_version(path):
+    if path is None or not path.is_file():
+        return None
+    info=path.stat()
+    return info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
+
+
+def check_group(tree,group,entry):
+    report=tree/group/"evidence.json"
+    report.unlink(missing_ok=True)
+    target=OUT.parent/TARGET_REPORTS[group]/"evidence.json" if group in TARGET_REPORTS else None
+    before=file_version(target)
+    proc=subprocess.run(["bash","./check.sh"],cwd=tree/group)
+    entry["status"]=proc.returncode
+    if not report.is_file() and target and file_version(target)!=before:
+        report=target
+    if report.is_file():
+        shutil.copyfile(report,OUT/(group+"-evidence.json"))
+        data=json.loads(report.read_text())
+        entry["counts"]=group_counts(data)
+        entry["evidence_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
+    else:
+        entry["evidence"]="no fresh report"
+    return proc.returncode
 
 
 def combined(evidence, check_groups=True):
@@ -159,18 +199,13 @@ def combined(evidence, check_groups=True):
                                 if name in (".git","__pycache__") or
                                 (Path(directory)/name).resolve()==OUT]
                     shutil.copytree(API,tree,ignore=skip,symlinks=True)
-                    report=tree/group/"evidence.json"
-                    # Never read a checked-in report as the result of a failed rerun.
-                    report.unlink(missing_ok=True)
-                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
-                    if report.is_file():
-                        shutil.copyfile(report,OUT/(group+"-evidence.json"))
-                        entry["counts"]=group_counts(json.loads(report.read_text()))
-                entry["status"] = p.returncode
-                if p.returncode:
-                    failures.append(group)
+                    if check_group(tree,group,entry):
+                        failures.append(group)
             else:
                 entry["status"]="no group check yet"
+    # Session operations consume the four service interfaces after
+    # every group's production definitions have been joined.
+    sources.extend(("projection.lsrk","boundary.lsrk","observation.lsrk"))
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
@@ -183,6 +218,16 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
+    # Fail closed if the standalone join acquires any runtime imports.
+    module=OUT/"combined.wasm"
+    js="""const mod=new WebAssembly.Module(require('node:fs').readFileSync(process.argv[1]))
+const imports=WebAssembly.Module.imports(mod)
+if(imports.length) throw new Error(JSON.stringify(imports))
+console.log(WebAssembly.Module.exports(mod).length)"""
+    exports=int(subprocess.check_output(["node","-e",js,module],text=True))
+    result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
+    result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
     result["failed_groups"]=failures
 
 

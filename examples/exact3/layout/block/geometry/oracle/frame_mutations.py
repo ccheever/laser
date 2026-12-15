@@ -20,6 +20,14 @@ changes={
     "child min": ("a: run.sizes.min_content,b: low),max_content: lb_max(a: previous","a: run.sizes.min_content,b: 0),max_content: lb_max(a: previous"),
     "margins": ("b: pair.inline_high","b: 0"),
     "basis": ("let basis=lb_metrics_inner(m:,axis: 0)","let basis=lb_absent()"),
+    "column offer": ("if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:","if sp.has_fragmentainer or sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:"),
+    "ignore column": ("if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:","if false:"),
+    "column kind": ("if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:","if sp.has_fragmentainer and sp.fragmentainer.break_rules!=LA_BREAK_RULES_COLUMN_CONTENT:"),
+    "always column": ("if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:","if true:"),
+    "block absent": ("else if m.definite_block!=0:","else if false:"),
+    "block inverted": ("else if m.definite_block!=0:","else if m.definite_block==0:"),
+    "block present": ("else if m.definite_block!=0:","else if true:"),
+    "indefinite offer": ("m.has_size_block!=0 and m.size_block==height","m.has_size_block!=0 or m.size_block==height"),
     "replaced": ("if replaced or orthogonal","if orthogonal"),
     "orthogonal": ("if replaced or orthogonal","if replaced"),
     "intrinsic": ("or lb_intrinsic_keyword(child):",":"),
@@ -64,6 +72,10 @@ def mutations():
     # Successful shortcuts are rare and include both offset sources.
     sample.extend(r for items in groups.values() for r in items
                   if r[4]==4 and r[-60]==1 and r[-36:-32]!=bytes(4))
+    # The percentage height can determine the auto width via the ratio.
+    # Keep both definite and indefinite offers, including column content.
+    sample.extend(r for items in groups.values() for r in items
+                  if r[4]==2 and r[224+3*4] and r[224+80*4]==2)
     sample=list(dict.fromkeys(sample))
     code,n=tests(sample)
     extra=Path("geometry/oracle/frame_private.lsrk").read_text()+code.replace("lb_metric_check","lb_frame_check")

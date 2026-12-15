@@ -1,0 +1,21 @@
+pub fn test_clip_apple_pointers() -> bool:
+	facets fuel
+	if clip_apple(writer: false, result: true, text: true, size: 1): return false
+	if clip_apple(writer: true, result: false, text: true, size: 1): return false
+	if clip_apple(writer: true, result: true, text: false, size: 1): return false
+	if clip_apple(writer: true, result: true, text: false, size: 67108865): return false
+	if clip_apple(writer: true, result: true, text: true, size: 67108865): return false
+	if not clip_apple(writer: true, result: true, text: true, size: 67108864): return false
+	if not clip_apple(writer: true, result: true, text: false, size: 0): return false
+	return clip_apple_target(true)==1 and clip_apple_target(false)==0
+
+pub fn test_clip_writer_discard() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	if not clip_writer_open(session: 91, generation: 42, tv: false, granted: true, edit state: state.as_mut_slice()): return false
+	if state[0]!=91 or state[1]!=42: return false
+	if clip_begin(edit state: state.as_mut_slice(), text: b"\xff", foreground: true)!=0: return false
+	if clip_begin(edit state: state.as_mut_slice(), text: b"a", foreground: true)!=1: return false
+	if not clip_close_writer(edit state: state.as_mut_slice()): return false
+	if clip_finish(edit state: state.as_mut_slice(), request: 1, succeeded: true): return false
+	return clip_begin(edit state: state.as_mut_slice(), text: b"", foreground: true)==0

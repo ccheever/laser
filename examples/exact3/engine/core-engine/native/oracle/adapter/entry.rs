@@ -13,6 +13,13 @@ pub fn entry(
     a[13] = p.word(props, StringProperty::RoleTokens);
     a[14] = p.column(props, PropId::Popover);
     a[15] = p.column(props, PropId::ContextPopover);
+    a[12] |= 4 * (props.flag(PropId::Destructive as u16) == Some(true)) as u32;
+    a[16] = p.word(props, StringProperty::Href);
+    a[17] = p.column(props, PropId::Commandfor);
+    a[18] = p.column(props, PropId::Popovertarget);
+    a[19] = p.column(props, PropId::Popovertargetaction);
+    a[20] = p.column(props, PropId::Command);
+    a[21] = p.column(props, PropId::AlertPart);
     a[28] = p.word(props, StringProperty::SemanticTag);
     a[29] = p.column(props, PropId::Closedby);
     a[30] = p.column(props, PropId::NavigationDetent);
@@ -31,18 +38,5 @@ pub fn entry(
         11 => return Err("navigationGrabber needs visible, hidden or auto".into()),
         s => return Err(format!("dialog entry refused {s}")),
     }
-    Ok(DialogEntry {
-        root: (b[7] != 0).then(|| DialogRoot {
-            id: props.string(StringProperty::Id),
-            label: (b[10] != 0).then(|| p.read(b[10]).to_owned()),
-            kind: b[7] - 1,
-            commanded: b[25] != 0,
-            closes: b[26],
-            detents: p.read(b[11]).into(),
-            grabber: b[27],
-            popover: b[9] != 0,
-        }),
-        id: (b[24] != 0).then(|| p.read(b[24]).to_owned()),
-        part: (b[12] & 1 != 0).then(|| (props.clone(), b[12] & 2 != 0)),
-    })
+    Ok(DialogEntry(Payload::pack(2, &b, &p.pool, &[], &[])))
 }

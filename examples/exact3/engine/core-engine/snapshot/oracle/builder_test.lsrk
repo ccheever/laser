@@ -83,6 +83,8 @@ pub fn test_ce_snapshot_component_slots() -> bool:
 	if ce_snapshot_push(edit stack: stack.as_mut_slice(), at: 0, directory:, bucket: 4294967295, parent: 0, frame: 0)!=2: return false
 	let ok=ce_snapshot_build_roots(directory:, rows: rows.as_slice(), subjects: sub.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())
 	if ok!=0 or progress[0]!=1 or progress[1]!=1 or sites[2]!=0: return false
+	rows[10]=8
+	if ce_snapshot_build_roots(directory:, rows: rows.as_slice(), subjects: sub.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())!=0 or progress[0]!=0: return false
 	rows[0]=1
 	rows[2]=4294967295
 	rows[3]=2
@@ -106,3 +108,76 @@ pub fn test_ce_snapshot_row_capacity() -> bool:
 	subjects[1]=2
 	let result=ce_snapshot_build_roots(directory: dir.as_slice(), rows: rows.as_slice(), subjects: subjects.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())
 	return result==1 and progress[0]==0 and progress[1]==1 and progress[2]==1
+
+pub fn test_ce_snapshot_binding_order() -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var ops: FixedArray[u32,14]=fixed_new()
+	rows[1]=17
+	rows[2]=1
+	rows[3]=17
+	rows[4]=1
+	rows[5]=9
+	rows[6]=1
+	rows[7]=17
+	if ce_snapshot_binding_schedule(rows: rows.as_slice(), mode_id: 17, edit schedule: ops.as_mut_slice().take_mut(13))!= -1: return false
+	if ce_snapshot_binding_schedule(rows: rows.as_slice(), mode_id: 17, edit schedule: ops.as_mut_slice())!=7: return false
+	if ops[0]!=1 or ops[1]!=1 or ops[2]!=1 or ops[3]!=3 or ops[4]!=0: return false
+	for i in 0..<4:
+		if ops[6+i*2]!=rows[i*2]+2 or ops[7+i*2]!=i: return false
+	rows[2]=2
+	return ce_snapshot_binding_schedule(rows: rows.as_slice(), mode_id: 17, edit schedule: ops.as_mut_slice())== -2
+
+pub fn test_ce_snapshot_binding_effects() -> bool:
+	if ce_snapshot_binding_result(prop: true, evaluated: false, accepted: false, named: false, authored: false)!=1: return false
+	if ce_snapshot_binding_result(prop: true, evaluated: true, accepted: false, named: false, authored: false)!=3: return false
+	if ce_snapshot_binding_result(prop: true, evaluated: true, accepted: true, named: false, authored: false)!=2: return false
+	if ce_snapshot_binding_result(prop: false, evaluated: true, accepted: false, named: true, authored: true)!=0: return false
+	if ce_snapshot_binding_result(prop: false, evaluated: true, accepted: true, named: false, authored: true)!=4: return false
+	if ce_snapshot_binding_result(prop: false, evaluated: true, accepted: true, named: true, authored: true)!=5: return false
+	if ce_snapshot_binding_result(prop: false, evaluated: true, accepted: true, named: true, authored: false)!=6: return false
+	if ce_snapshot_finish_patch(parent: 2, tuple: 2, written: false, styled: false, animation: true, exit_animation: true)!=0: return false
+	if ce_snapshot_finish_patch(parent: 2, tuple: 3, written: false, styled: false, animation: false, exit_animation: false)!=9: return false
+	if ce_snapshot_finish_patch(parent: 2, tuple: 3, written: true, styled: true, animation: true, exit_animation: false)!=10: return false
+	return ce_snapshot_finish_patch(parent: 2, tuple: 3, written: true, styled: true, animation: false, exit_animation: true)==12
+
+pub fn test_ce_snapshot_key_retry() -> bool:
+	var text: FixedArray[u8,10]=fixed_new()
+	if ce_snapshot_row_key(length: 1, ordinal: 19, completed: false, accepted: false, edit text: text.as_mut_slice())!= -3: return false
+	if ce_snapshot_row_key(length: 1, ordinal: 19, completed: true, accepted: true, edit text: text.as_mut_slice())!=0: return false
+	if ce_snapshot_row_key(length: 1, ordinal: 19, completed: true, accepted: false, edit text: text.as_mut_slice())!=2 or text[0]!=49 or text[1]!=57: return false
+	if ce_snapshot_row_key(length: 0, ordinal: 0, completed: false, accepted: false, edit text: text.as_mut_slice())!=1 or text[0]!=48: return false
+	if ce_snapshot_row_key(length: 0, ordinal: 4294967295, completed: false, accepted: false, edit text: text.as_mut_slice().take_mut(9))!= -1: return false
+	return ce_snapshot_row_key(length: 0, ordinal: 4294967295, completed: false, accepted: false, edit text: text.as_mut_slice())==10 and text.as_slice().eq_at(0,b"4294967295")
+
+fn ce_snapshot_edge_case(tag, subject, capacity, size, expected, views, variant: u32) -> bool:
+	var dir: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var subjects: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u32,30]=fixed_new()
+	var sites: FixedArray[u32,5]=fixed_new()
+	var frames: FixedArray[u32,7]=fixed_new()
+	var progress: FixedArray[u32,4]=fixed_new()
+	dir[1]=1
+	dir[2]=1
+	dir[3]=2
+	rows[0]=tag
+	rows[2]=2
+	rows[3]=1
+	subjects[0]=subject
+	subjects[1]=1
+	let status=ce_snapshot_build_roots(directory: dir.as_slice(), rows: rows.as_slice().take(size), subjects: subjects.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice().take_mut(capacity), edit progress: progress.as_mut_slice())
+	return status==expected and progress[0]==views and frames[0]==variant
+
+pub fn test_ce_snapshot_region_edges() -> bool:
+	if ce_snapshot_arm(tag: 3, subject: 3)!=4294967295: return false
+	if not ce_snapshot_edge_case(tag: 2, subject: 3, capacity: 7, size: 11, expected: 2, views: 0, variant: 0): return false
+	if not ce_snapshot_edge_case(tag: 3, subject: 3, capacity: 7, size: 12, expected: 0, views: 0, variant: 0): return false
+	if not ce_snapshot_edge_case(tag: 2, subject: 3, capacity: 6, size: 12, expected: 1, views: 0, variant: 0): return false
+	return ce_snapshot_edge_case(tag: 2, subject: 3, capacity: 7, size: 12, expected: 0, views: 1, variant: 2)
+
+pub fn test_ce_snapshot_binding_edges() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var ops: FixedArray[u32,2]=fixed_new()
+	var text: FixedArray[u8,2]=fixed_new()
+	if ce_snapshot_binding_schedule(rows: rows.as_slice(), mode_id: 17, edit schedule: ops.as_mut_slice())!= -2: return false
+	return ce_snapshot_row_key(length: 0, ordinal: 10, completed: false, accepted: false, edit text: text.as_mut_slice())==2 and text[0]==49

@@ -28,14 +28,14 @@ fn state_vectors() {
         let text=j.state_text();
         let mut bytes=Vec::new();
         for words in [&d.m,&d.rows,&d.questions,&d.counts,&d.checks] {
-            bytes.extend((words.len() as u32).to_le_bytes());
+            bytes.extend(u32::try_from(words.len()).unwrap().to_le_bytes());
             for w in words {bytes.extend(w.to_le_bytes());}
         }
         for words in [&d.pending,&d.held] {
-            bytes.extend((words.len() as u32).to_le_bytes());
+            bytes.extend(u32::try_from(words.len()).unwrap().to_le_bytes());
             for w in words {bytes.extend(w.to_le_bytes());}
         }
-        for s in [d.data.as_slice(),text.as_bytes()] {bytes.extend((s.len() as u32).to_le_bytes());bytes.extend(s);}
+        for s in [d.data.as_slice(),text.as_bytes()] {bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());bytes.extend(s);}
         std::fs::write(format!("{}-{phase}",std::env::var("OBS_ROWS").unwrap()),bytes).unwrap();
     }
     // Synthetic mismatches are intentional. Leave no invalid releases to poll.

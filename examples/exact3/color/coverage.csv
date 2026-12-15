@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-color/src/lib.rs,1107,src,complete,3,common.lsrk platform.lsrk platform_x86_64.lsrk syntax.lsrk parse.lsrk metadata.lsrk types.lsrk vendor/num format.lsrk repair.lsrk write.lsrk transfer.lsrk math.lsrk trig.lsrk conversions.lsrk,K computes inverses and HLG white. NaN bits checked at native and Wasm ABI. Adapter constructor is runtime only. Lengths fit u32.
-color/src/mix.rs,446,src,complete,3,hue.lsrk mix.lsrk types.lsrk,Interpolation and mixing including both directions of the runtime space mapping
+color/src/lib.rs,1107,src,complete,3,common.lsrk platform.lsrk platform_x86_64.lsrk syntax.lsrk parse.lsrk metadata.lsrk types.lsrk vendor/num format.lsrk repair.lsrk write.lsrk transfer.lsrk math.lsrk trig.lsrk conversions.lsrk,K computes inverses and HLG white. NaNs by class and all other results bitwise including both zero signs. Adapter constructor is runtime only. Lengths fit u32.
+color/src/mix.rs,446,src,complete,3,hue.lsrk mix.lsrk types.lsrk,Interpolation and mixing including both directions of the runtime space mapping. NaNs by class.
 color/src/named.rs,165,src,complete,3,named.lsrk,All 148 keywords
-color/src/tests.rs,949,test,replayed,3,oracle/replay.lsrk oracle/primaries.lsrk oracle/cases.lsrk oracle/cases_x86_64.lsrk tests.lsrk,831 observed calls from all 22 tests. Original assertions also run through the adapter.
+color/src/tests.rs,949,test,replayed,3,oracle/replay.lsrk oracle/primaries.lsrk oracle/probe.lsrk oracle/cases.lsrk oracle/cases_x86_64.lsrk tests.lsrk,831 observed calls from all 22 tests. Original assertions also run through the adapter.

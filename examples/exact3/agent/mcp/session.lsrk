@@ -54,9 +54,10 @@ fn mcp_remaining(limit, used: u64) -> u64:
 @export_abi
 pub fn mcp_publish(edit st: Slice[u64], tag: u32, committed: bool, rows, fields: u64, entries: u32) -> u32:
 	if st.len<12 or ((tag&31)>9 and (tag&31)!=20 and (tag&31)!=21): return 0
+	if as_u64(entries)>0xffffffffffffffff-st[11]: return 0
 	if tag==9: st[9]=1
 	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1
-	st[11]=st[11]+%as_u64(entries)
+	st[11]+=as_u64(entries)
 	if committed:
 		st[5]+=1
 		st[6]+=rows
@@ -198,7 +199,8 @@ pub fn mcp_parse_error(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn mcp_log(seq: u64, index, used, commits: u32, committed: bool, edit plan: Slice[u64]) -> bool:
 	if plan.len<2: return false
-	plan[0]=seq+%as_u64(index)+%1
+	if as_u64(index)>=0xffffffffffffffff-seq: return false
+	plan[0]=seq+as_u64(index)+1
 	var flags: u64=0
 	if mcp_audit(len: used, commits: false): flags=1
 	if committed:

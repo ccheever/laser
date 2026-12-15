@@ -4,3 +4,15 @@ pub fn test_music_tick_lengths() -> bool:
 	for i in 0..<120:
 		sum+=game_music_tick(tick: as_u64(i), rate: 44100, hz: 120)
 	return sum==44100
+
+pub fn test_music_tick_refusals() -> bool:
+	facets no_gc
+	let both=game_music_checked_tick(tick: 0xffffffffffffffff, rate: 1, hz: 0)
+	if both.error!=1 or both.frames!=0: return false
+	let overflow=game_music_checked_tick(tick: 0xffffffffffffffff, rate: 0, hz: 1)
+	if overflow.error!=2 or overflow.frames!=0: return false
+	let last=game_music_checked_tick(tick: 0xfffffffffffffffe, rate: 0xffffffff, hz: 1)
+	if last.error!=0 or last.frames!=0xffffffff: return false
+	let ok=game_music_checked_tick(tick: 0, rate: 0, hz: 1)
+	if ok.error!=0 or ok.frames!=0: return false
+	return true

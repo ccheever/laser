@@ -1,5 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+# The unmodified game registration test checks its Bun version.
+if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
+    export PATH="$HOME/.bun-1.4.5/bin:$PATH"
+fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 : "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${RUST_TREE:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
@@ -12,8 +16,8 @@ cd "$out"
 pin() {
     if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
         cat "$KPORT/compiler-pin"
-    elif [[ -n ${COMPILER_PIN:-} ]]; then
-        printf '%s\n' "$COMPILER_PIN"
+    elif [[ -n ${K_PIN:-${LASER_PIN:-${COMPILER_PIN:-}}} ]]; then
+        printf '%s\n' "${K_PIN:-${LASER_PIN:-$COMPILER_PIN}}"
     else
         printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
     fi
@@ -24,6 +28,8 @@ bash "$here/oracle/dense/check.sh" "$out"
 bash "$here/oracle/order/check.sh" "$out"
 bash "$here/oracle/cow/check.sh" "$out"
 bash "$here/oracle/guards/check.sh" "$out"
+bash "$here/oracle/owned/check.sh" "$out"
+bash "$here/oracle/maps/check.sh" "$out"
 bash "$here/oracle/callbacks/record.sh" "$out"
 cmp callbacks/callbacks.txt "$here/oracle/callbacks/callbacks.txt"
 python3 "$here/oracle/callbacks/vectors.py"
@@ -41,6 +47,10 @@ bash "$here/oracle/scratch/record.sh" "$out"
 python3 "$here/oracle/scratch/vectors.py"
 bash "$here/oracle/hash/check.sh" "$out"
 bash "$here/oracle/restore/check.sh" "$out"
+bash "$here/oracle/columns/check.sh" "$out"
+bash "$here/oracle/proof/check.sh" "$out"
+bash "$here/oracle/writes/check.sh" "$out"
+bash "$here/oracle/directory/check.sh" "$out"
 python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" test res_tests.lsrk --target=native64 | tee res-tests.log

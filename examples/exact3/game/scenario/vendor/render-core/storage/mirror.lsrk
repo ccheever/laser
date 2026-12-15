@@ -72,13 +72,26 @@ pub fn rc_mirror_prepare(edit m: RcMirror, edit data: Slice[u8], fill: Slice[u8]
 	let last=as_u32(need)
 	if last>data.len: return bad
 	if last>old:
-		for i in old..<last:
-			if writing and i>=from_byte:
-				data[i]=0
-			else:
-				let k=i%stride
-				if k>=fill.len: return bad
-				data[i]=fill[k]
+		var limit=last
+		if writing and from_byte<limit: limit=from_byte
+		if limit<old: limit=old
+		// Seed a single stride, then copy from one stride behind.
+		// Fixed geometry may begin at a nonzero offset within a stride.
+		var cursor=old
+		var k=old%stride
+		for j in 0..<stride:
+			if cursor>=limit: break
+			if cursor>=data.len or k>=fill.len: return bad
+			data[cursor]=fill[k]
+			cursor+=1
+			k+=1
+			if k==stride: k=0
+		for i in cursor..<limit:
+			if i>=data.len or i<stride: return bad
+			data[i]=data[i-stride]
+		for i in limit..<last:
+			if i>=data.len: return bad
+			data[i]=0
 		m.bytes=as_u64(last)
 		m.elements=end
 	return RcDirtyRun(first:, end:)
@@ -105,7 +118,7 @@ pub fn rc_mirror_set_slice(edit m: RcMirror, edit data: Slice[u8], edit runs: Sl
 	facets no_gc, fuel
 	if fill.len==0 or src.len%fill.len!=0: return -1
 	if m.dirty>=runs.len: return -2
-	if start>0xffffffff/fill.len: return -1
+	if (as_u64(start)*%as_u64(fill.len))>as_u64(data.len): return -1
 	let offset=as_u32(as_u64(start)*%as_u64(fill.len))
 	if offset>data.len or src.len>data.len-offset: return -1
 	let ticket=rc_mirror_prepare(edit m:, edit data:, fill:, start:, count: src.len/fill.len, writing: true)

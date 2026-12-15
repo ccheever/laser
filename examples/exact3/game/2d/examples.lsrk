@@ -28,3 +28,44 @@ pub fn g2_frame_packet(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
 	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
 	for i in 0..<bytes.len: dst[i+4]=bytes[i]
 	return true
+
+// Page requests use [operation, argument, argument]. A frame-producing
+// operation completes with the borrowed encoded body. The host leaks
+// the finished packet at the browser ABI, after both checks succeed.
+@export_abi
+pub fn g2_packet_size(op, body: u32) -> u64:
+	if op!=1 and op!=5 and op!=6 and op!=7: return 0
+	if body>0xfffffffb: return 0
+	return as_u64(body)+4
+
+@export_abi
+pub fn g2_lantern(entry, value: u32, edit request: Slice[u32]) -> bool:
+	if request.len<3 or entry>3: return false
+	request[0]=entry+1
+	request[1]=value
+	if entry==0: request[1]=0
+	request[2]=0
+	return true
+
+@export_abi
+pub fn g2_layered(hostile: bool, bound: u32, edit request: Slice[u32]) -> bool:
+	if request.len<2: return false
+	request[0]=5
+	request[1]=bound
+	if hostile:
+		request[0]=6
+		request[1]=0
+	return true
+
+@export_abi
+pub fn g2_particle_page(report: bool, slots, repeats: u32, edit request: Slice[u32]) -> bool:
+	if request.len<3: return false
+	if report:
+		request[0]=8
+		request[1]=24
+		request[2]=0x3f000000
+	else:
+		request[0]=7
+		request[1]=slots
+		request[2]=repeats
+	return true

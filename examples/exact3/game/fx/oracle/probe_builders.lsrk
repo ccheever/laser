@@ -2,6 +2,8 @@ pub fn test_fx_generation_edits() -> bool:
 	var g: FixedArray[u32, 19]=fixed_new()
 	var small: FixedArray[u32, 18]=fixed_new()
 	var t: FixedArray[u32, 3]=fixed_new()
+	var too_small: FixedArray[u32, 2]=fixed_new()
+	if fx_trail_of(effect: 1, edit dst: too_small.as_mut_slice()): return false
 	if not fx_trail_of(effect: 17, edit dst: t.as_mut_slice()): return false
 	if t[0]!=17 or t[1]!=0 or t[2]!=0: return false
 	if fx_component(0)!=1 or fx_component(1)!=2 or fx_component(2)!=0: return false
@@ -20,6 +22,7 @@ pub fn test_fx_generation_edits() -> bool:
 		if op==4 and g[4]!=44: return false
 		if op>=5 and op<=10 and g[op+4]!=op+40: return false
 		if op<11 and g[15]!=0: return false
+	if g[10]!=46 or g[13]!=49: return false
 	return g[0]==5 and g[1]==1 and g[15]==1 and g[2]==41 and g[5]==42
 
 pub fn test_fx_look_buffers() -> bool:
@@ -36,3 +39,45 @@ pub fn test_fx_look_buffers() -> bool:
 	g[11]=0xbf800000
 	if fx_look(g: g.as_slice(), a: 0, b: 0, key: b"", edit dst: b.as_mut_slice())!=18: return false
 	return fx_density(0.0)==0 and fx_density(1.0)==65536
+
+pub fn test_fx_style_edits() -> bool:
+	var a: FixedArray[u32, 32]=fixed_new()
+	var small: FixedArray[u32, 31]=fixed_new()
+	if fx_style_edit(edit e: small.as_mut_slice(), op: 1, x: 1, y: 1, z: 1): return false
+	if fx_style_edit(edit e: a.as_mut_slice(), op: 0, x: 1, y: 1, z: 1): return false
+	if fx_style_edit(edit e: a.as_mut_slice(), op: 19, x: 1, y: 1, z: 1): return false
+	for i in 1..<19:
+		if not fx_style_edit(edit e: a.as_mut_slice(), op: i, x: i, y: 32+i, z: 64+i): return false
+		if i<14 and a[26]!=0: return false
+		if i<10 and a[6]!=1: return false
+		if i==9 and (a[17]!=8 or a[20]!=9): return false
+		if i==15 and (a[17]!=8 or a[20]!=9 or a[23]!=0): return false
+		if i==16 and (a[17]!=16 or a[20]!=16 or a[23]!=0): return false
+	if a[6]!=0x41200000 or a[7]!=2 or a[10]!=3: return false
+	if a[11]!=4 or a[12]!=36 or a[13]!=68 or a[14]!=5: return false
+	if a[21]!=6 or a[22]!=7 or a[8]!=11 or a[9]!=43: return false
+	if a[15]!=12 or a[16]!=44 or a[18]!=13 or a[19]!=45: return false
+	if a[26]!=1 or a[27]!=1 or a[23]!=1 or a[24]!=17 or a[25]!=1: return false
+	if a[31]!=49 or a[30]!=18: return false
+	if not fx_materialize(edit e: a.as_mut_slice()) or a[24]!=17: return false
+	a[28]=2
+	return fx_materialize(edit e: a.as_mut_slice()) and a[24]==0 and a[25]==1
+
+pub fn test_fx_cache() -> bool:
+	var a: FixedArray[u32, 32]=fixed_new()
+	var meta: FixedArray[u32, 7]=fixed_new()
+	var state: FixedArray[u32, 2]=fixed_new()
+	var payload: FixedArray[u8, 192]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	let _=fx_effect(count: 2, rate: 0, edit dst: a.as_mut_slice())
+	if fx_stage(e: a.as_slice(), hz: 0, cells: 4, valid: true, cached: false, declared: 0, edit cursor: state.as_mut_slice(), edit meta: meta.as_mut_slice(), edit packed: payload.as_mut_slice())!=11: return false
+	if fx_stage(e: a.as_slice(), hz: 60, cells: 4, valid: true, cached: false, declared: 0, edit cursor: state.as_mut_slice(), edit meta: meta.as_mut_slice(), edit packed: tiny.as_mut_slice())!=99: return false
+	if state[0]!=0 or state[1]!=0: return false
+	if fx_stage(e: a.as_slice(), hz: 60, cells: 4, valid: true, cached: false, declared: 0, edit cursor: state.as_mut_slice(), edit meta: meta.as_mut_slice(), edit packed: payload.as_mut_slice())!=0: return false
+	if state[0]!=1 or state[1]!=0 or payload[24]!=2: return false
+	a[28]=2
+	a[25]=1
+	if fx_stage(e: a.as_slice(), hz: 60, cells: 4, valid: true, cached: true, declared: 30, edit cursor: state.as_mut_slice(), edit meta: meta.as_mut_slice(), edit packed: tiny.as_mut_slice())!=14: return false
+	if state[0]!=1 or state[1]!=0: return false
+	if fx_stage(e: a.as_slice(), hz: 60, cells: 4, valid: true, cached: true, declared: 60, edit cursor: state.as_mut_slice(), edit meta: meta.as_mut_slice(), edit packed: tiny.as_mut_slice())!=0: return false
+	return state[0]==2 and state[1]==1

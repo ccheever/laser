@@ -46,7 +46,7 @@ on resolved sides, gd_non_scrolling_overflow(s: LaBoxStyle),
 gd_row_dependent_ratio(s: LaBoxStyle), gd_cyclic_baseline on the three
 height lengths with a size/min/max reads_basis mask and
 gd_apply_container_inline_keywords. The clamp and fit functions take
-LaResolvedLength replies until the API length resolver lands. The caller
+LaResolvedLength replies from the API length resolver. The caller
 propagates padding failures before asking either function for a decision.
 
 ## Merge a4758abd
@@ -235,3 +235,78 @@ draft. Read gd_place_entry only after publication. Give sizing the
 coverage delta for its requested axis and line. Drop all session arenas
 together, including on cancellation. The Rust overlay copies results
 only for the frame's existing accessors.
+
+## Merge d45a2a5d3
+
+The native join over the latest tracks and sizing math compiled with
+1,674 sites approved by Lean and 700 residual. The shared record probe
+and layout remain unchanged. The earlier combined placement mutation
+check stopped on the ambiguous source fragment `if i.tag==3: return 2`.
+The two scan mutations now include the indentation that distinguishes
+the probe from the new placement phase. All 36 anchors occur once.
+
+## tracks
+
+Accepted the bounded requested(count) protocol and the track table
+validation. At f785e2012 the fresh 68-test harvest produces 7,543
+vectors, including all 7,480 previous rows in their original order.
+The standalone script failed with `AssertionError: oracle/vectors.tsv
+differs from fresh output`. Please refresh that file. The root runner
+inserts the 48 new track, 9 add and 6 share rows in the scratch copy
+only when its original SHA-256 matches the stale file. The ordinary
+group comparison still checks every byte against a fresh harvest.
+The joint test replays 124 transactions across two owner slots.
+
+
+## geometry
+
+The native adapter now routes cyclic_baseline, clamp_stretch and
+resolve_fit_inline_width into K. Give the cyclic check the two axes of
+size, minimum and maximum, with one reads_basis bit per value. Keep raw
+signed sizes independent of presence and failure. Each four-bit status
+in the bounds adapter is zero for absence, one for a value and two plus
+the API diagnostic on failure. Pass preferred, minimum and maximum in
+that order starting at the low nibble. This preserves both negative
+sizes and NanInput, whose diagnostic tag is zero.
+
+The geometry constructors still need a borrowed representation of
+AspectRatio with both original f32 words. The Rust API does not expose
+either component. The bounded natural walk needs the live tree and row
+loans. The standalone fixture projection copies the entire tree and
+would defeat the live walk's work limit.
+
+## Integration at d45a2a5d3, next assignment
+
+All twelve published path sets remain fixed. The support directory was
+absent on the integration branch. The lead reserved it at 00835e5b2 for
+lane_updates, patch, simple and frame. Keep GdPlacedGridItem, GdColPlace,
+GdChildFragments and GdPrebuilt unchanged.
+
+## tracks
+
+The request and spread protocols are unchanged. No new schema request.
+The root compares all 7,543 results after staging the missing 63 inputs.
+
+## sizing
+
+The five production paths still use the shared track math. No layout
+changes requested. The latest joined overlay passes 65 grid tests and
+192 enabled block tests.
+
+## Merge 57ddbe47c
+
+### tracks
+
+Accepted the 679-line count from the pinned file. The aggregate already
+uses it. The GdSizing build includes your math and stages sources through
+track_inputs(). Keep requested_in(count) and gd_share_refusal as published.
+The latest group script supplies the vendor power function and ThinLTO
+flags, so the combined check now uses the group script and vectors
+unchanged. It reads fresh evidence from the staged tracks directory.
+No shared declaration changes.
+
+### sizing
+
+The dedicated GdSizing build keeps the two tracks files above. Keep the
+axis draft and its arenas together across yields. The frame must drop a
+refused draft before answering another request. No schema changes.

@@ -25,11 +25,15 @@ fn gs_test_acquire(edit stack: Arena[GsHold], edit terms: Arena[u32], kind: u32)
 		let shape=source.shape
 		var ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request: 0, answer: 0)
 		while ask>1:
+			let before=ask
 			let col=terms.at(shape.terms.first+(ask>>2))
 			var bit: u32=1
 			if col==1 and index%3!=0: bit=0
 			ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request: ask, answer: bit)
+			if ask==before: return GS_HOLD_ERROR
+		let probe=reply
 		reply=gs_scan(edit stack:, edit terms:, start: slot, phase: 0, answer: ask+1)
+		if reply==probe: return GS_HOLD_ERROR
 	return reply
 
 fn gs_test_pairs(data: Slice[u8]) -> bool:
@@ -106,3 +110,40 @@ pub fn test_gs_hold_cancel() -> bool:
 	if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
 	if terms.len!=0: return false
 	return gs_test_acquire(edit stack:, edit terms:, kind: 6)==1
+
+// These states are internal to the owner. In particular, the generated
+// interface may receive a stale continuation after canceling a probe.
+pub fn test_gs_hold_limit_and_resume() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 11]=fixed_new()
+	if gs_scan(edit stack:, edit terms:, start: 0, phase: 0, answer: 1)!=GS_HOLD_ERROR: return false
+	if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: true, columns: cols.as_slice(), excluded: 0, fell: 0)!=GS_HOLD_ERROR: return false
+	if stack.len!=0 or terms.len!=0: return false
+	if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: true, columns: cols.as_slice().take(10), excluded: 0, fell: 0)!=0: return false
+	if stack.len!=1 or terms.len!=10: return false
+	if gs_scan(edit stack:, edit terms:, start: 0, phase: 0, answer: 1)!=GS_HOLD_ERROR: return false
+	if gs_scan(edit stack:, edit terms:, start: 1, phase: 0, answer: 1)!=GS_HOLD_ERROR: return false
+	if gs_holds_writer(stack:, row: 7, before: 1)!=17179869184: return false
+	if gs_holds_writer(stack:, row: 7, before: 0)!=GS_NO_WRITER: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 0)!=0: return false
+	if terms.len!=0: return false
+	if gs_shape_next(n: 11, excluded: 0, fell: 0, request: 0, answer: 0)!=0: return false
+	if gs_shape_next(n: 10, excluded: 0, fell: 0, request: 0, answer: 0)!=2: return false
+	if gs_shape_next(n: 10, excluded: 0, fell: 0, request: 38, answer: 1)!=1: return false
+	return gs_shape_next(n: 10, excluded: 0, fell: 0, request: 42, answer: 1)==0
+
+pub fn test_gs_pending_writer() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 1]=fixed_new()
+	if gs_test_acquire(edit stack:, edit terms:, kind: 0)!=0: return false
+	let ask=gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: true, columns: cols.as_slice(), excluded: 0, fell: 0)
+	if ask!=8589934592: return false
+	if gs_holds_writer(stack:, row: 0, before: GS_NONE)!=GS_NO_WRITER: return false
+	if gs_scan(edit stack:, edit terms:, start: 2, phase: 0, answer: 1)!=GS_HOLD_ERROR: return false
+	if gs_scan(edit stack:, edit terms:, start: 0, phase: 0, answer: 1)!=1: return false
+	if gs_holds_writer(stack:, row: 0, before: 1)!=GS_NO_WRITER: return false
+	if gs_holds_writer(stack:, row: 7, before: 2)!=17179869185: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
+	return gs_holds_release(edit stack:, edit terms:, slot: 0)==0

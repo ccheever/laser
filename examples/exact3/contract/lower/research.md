@@ -290,3 +290,96 @@ The original driver has 224 three-arm and portable tests. The private
 spelling boundary case later increased both counts to 225 in separate
 replays. Five unused Rust declarations in other modules generate
 warnings because K now selects the literal descriptors.
+
+## First styles projection
+
+The partial files and new local state_attr projection are listed in
+[styles](styles/research.md). The group reuses the tag stream and
+shorthand descriptors. The first five partial rows passed 21 seeded
+mutations. State admission then increased the suite to 2,216 Rust
+fixtures with 145 three-arm and Wasm tests. The word baseline K/Rust
+ratio is 1.60. Styles has no complete file. Its partial runtime adapter
+is installed alongside the tag and foundation adapters for the next
+combined check. The Rust job still owns expression emission, folding,
+typed bindings and collection publication.
+
+## Coordinator merge d45a2a5d3
+
+Seven new group drivers landed. The initial joined build has 65 files
+and 8,532 lines, proved with 2,417/4,260 sites and 1,843 residuals.
+The release static library and generated ABI built. Dependency order is
+in oracle/groups.py. Term uses the vendored plan reader and decoder,
+assets the portable path rule and digest, sources the shared URL
+projection and base table, locales the common number module. The
+initial aggregate projection adds 20 claims from those groups, five
+complete and fifteen partial, at their own evidence rungs. The
+standalone assets driver excludes confined.lsrk and that file has no
+coverage credit. The aggregate builds it. The sources and assets
+host calls remain outside the end-to-end overlay.
+
+The styles harness originally failed to locate crate::theme and the
+first K verification rejected shift precedence. The corrected harness
+replays the original helper with a root import and explicit parentheses.
+The first scratch aggregation command imported an unrelated local
+groups.py and failed to locate BRIEF.md. Running with the safe Python
+search path loaded the crate driver and passed.
+
+## Base 005 and syntax
+
+The next joined build uses 70 files and 10,173 lines. Lean approved
+2,524/4,404 sites with 1,880 residuals. The native release library
+built with the same frozen types. The tag prefix scanner and style key
+formatter use the producer's cs_state_of and cs_state_attr now.
+Direct base imports are from 005. Nested vendor snapshots stay as their
+producers supplied them and are omitted from this join. Group checks
+run on a scratch copy to avoid writing another owner's evidence and
+to prevent a passing run from recycling a stale evidence file.
+
+## Joining the first seven group implementations
+
+On the d45a2a5d3 merge, the independent locales, term, assets,
+sources, params, sites and transforms drivers passed 20, 62, 80,
+8, 33, 2 and 10 three-arm tests on the base 004 snapshot. The base
+005 join includes the syntax state operations. Its 70 files built
+with 2,524 of 4,404 sites approved. The overlay passed all 205 and
+177 default cases, all three width cases, both session cases with seed
+1245 and the spelling probe. The trace includes style field checks
+and longhands in both default suites. This covers helpers only.
+The root evidence keeps that library digest and those invocation
+records under base005_helper_integration, separate from the earlier
+full base 004 run and its own source digest.
+
+The 74-file join extends the previous overlay with the num decimal
+producer and the direct string path in shorthands::sides. Lean accepted
+2,670 of 4,652 sites. Both default suites reached sides_literal. All
+208 crate cases, 179 dependent cases and the supplemental spelling
+probe passed. See literal_sides_integration for the recorded commands
+and digest. The eight styles files remain partial.
+
+## Joining 57ddbe47c
+
+The asset, termination and parameter passes brought overlapping copies
+of Plan and exact-num. Group paths in base.txt included Plan entries
+also supplied by the lead. The assembler now normalizes those paths
+and checks every repeated vendor entry against its first source.
+The two Plan path files have different filenames and differ by an empty
+line. Import removal and final newlines aside, all duplicate source
+bodies agree. The new 115-file native build retained 4,146 checks out
+of 9,995. The computed shorthand pass raised the build to 116 files
+with 4,238 checks out of 10,165 retained.
+
+The group ledger now accepts manifest-listed vendor directories and
+refreshes files for an equal rung. A publication still needs manual
+review. At this merge the termination and params ledgers cover work
+beyond their last committed test results. The aggregate adds six
+previously untouched production files at rung 1 based on the joined
+build. The earlier tags and foundation integration result remains
+separate. No extra test rows inferred from a successful build.
+
+The [styles study](styles/research.md) records the new graph projection.
+The first private stack test failed with LSR0105 when take returned a
+shared slice. The mutable test now uses take_mut. The aggregate coverage
+projection initially rejected vendor/num as a directory. Only its
+manifest members now enter the row. The previous base 005 combined run
+ended during sites. The new full driver started on a separate copy at
+57ddbe47c with the joined dependency fix.

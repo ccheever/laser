@@ -47,3 +47,16 @@ fn test_ks_storage_limits() -> bool:
 	for i in 0..<row.len:
 		if ks_emit_storage(mode: 1, rows: row.take(i), nums: nums.as_slice(), colors: b"", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
 	return ks_emit_storage(mode: 4, rows: row, nums: nums.as_slice(), colors: b"", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_storage_missing_columns() -> bool:
+	facets no_gc, fuel
+	var nums: FixedArray[u64,1]=fixed_new()
+	let none=nums.as_slice()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var scratch: FixedArray[u8,16]=fixed_new()
+	let row=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00x"
+	let status=ks_emit_storage(mode: 0, rows: row, nums: none.take(0), colors: b"", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if status<4294967296 or status>=8589934592: return false
+	let invalid=b"\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x01xf32"
+	return ks_emit_storage(mode: 1, rows: invalid, nums: none.take(0), colors: b"", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())== -1

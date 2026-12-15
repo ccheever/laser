@@ -7,14 +7,14 @@ index/geometry.lsrk	182	1	or	and	refused	13	if not cp_index_finite(raw) or cp_in
 index/geometry.lsrk	194	1	at<s.length	false	refused	9	if at<s.length:
 index/geometry.lsrk	218	1	!=	==	refused	11	if row!=CP_MISS: prefix=cp_size_index_prefix(edit s:, nodes:, end: row)
 index/geometry.lsrk	231	1	==	!=	refused	8	if old==CP_MISS or msg[3]!=0 or next==CP_MISS or next==old: return 0
-index/membership.lsrk	94	1	not	(removed)	refused	4	if not cp_index_allocate(edit s:, edit nodes:, n: n+2): return false
-index/membership.lsrk	111	1	(front and s.head==0) or (not front and s.head+s.length==s.base)	false	refused	4	if (front and s.head==0) or (not front and s.head+s.length==s.base):
-index/membership.lsrk	125	1	height==0.0	false	refused	4	if height==0.0: s.zeros+=1
-index/membership.lsrk	154	1	not	(removed)	refused	4	if not front: at=at+s.length-1
-index/owner.lsrk	2	1	false	true	refused	7	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
-index/owner.lsrk	2	3	0	1	refused	7	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
-index/owner.lsrk	3	1	false	true	refused	7	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
-index/owner.lsrk	3	3	0	1	refused	7	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
+index/membership.lsrk	95	1	not	(removed)	refused	7	if not cp_index_allocate(edit s:, edit nodes:, n: n+2): return false
+index/membership.lsrk	144	1	status!=0	false	refused	7	if status!=0:
+index/membership.lsrk	154	1	and	or	refused	6	if (front and s.front==0) or (not front and s.back==0): return 0
+index/membership.lsrk	156	1	not	(removed)	refused	7	if not front: at=at+s.length-1
+index/owner.lsrk	2	1	false	true	refused	7	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+index/owner.lsrk	2	3	0	1	refused	6	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+index/owner.lsrk	2	3	0	1	refused	7	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+index/owner.lsrk	3	1	false	true	refused	6	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
 index/preview.lsrk	37	1	(raw&bit)==0	false	refused	12	if (raw&bit)==0: pos=branch.left
 index/preview.lsrk	37	1	==	!=	refused	9	if (raw&bit)==0: pos=branch.left
 index/preview.lsrk	47	1	<	<=	refused	0	for i in 0..<count:
@@ -23,19 +23,19 @@ index/projections.lsrk	5	1	>=	>	refused	5	if i>=s.length: return false
 index/projections.lsrk	21	1	<	<=	refused	0	for j in 0..<count:
 index/projections.lsrk	39	1	==	!=	refused	5	if code==3 or code==4:
 index/projections.lsrk	44	1	code==6	false	refused	5	"if code==6: return cp_index_write_error(text: b""collection index capacity overflow"", key: b"""", edit dst:)"
-index/splice.lsrk	20	1	i>=start	true	refused	4	if i>=start: kept=i-count+(end-start)
-index/splice.lsrk	20	1	>=	>	refused	4	if i>=start: kept=i-count+(end-start)
-index/splice.lsrk	25	1	>	>=	refused	4	if last<first or last>keys.len: return 8
-index/splice.lsrk	36	1	and	or	refused	4	if (old!=CP_MISS and (old<start or old>=end)) or cp_index_lookup(s: next, nodes:, bytes:, key:, hash:)!=CP_MISS:
-index/storage.lsrk	97	1	true	false	refused	16	if same: return true
-index/storage.lsrk	164	1	not s.armed or s.start!=0	false	refused	11	if not s.armed or s.start!=0: return true
-index/storage.lsrk	172	1	not	(removed)	refused	10	if not cp_index_save(s:, nodes:, edit undo:, at: p): return false
-index/storage.lsrk	221	1	not dst.push(byte)	false	refused	11	if not dst.push(byte): return false
+index/splice.lsrk	5	1	or	and	refused	12	if msg[0]>msg[1] or msg[1]>as_u64(s.length) or (moves.len&1)!=0: return 8
+index/splice.lsrk	31	1	old==CP_MISS	false	refused	8	if old==CP_MISS:
+index/splice.lsrk	56	1	first!=keys.len	false	refused	8	if first!=keys.len: return 8
+index/splice.lsrk	59	1	not	(removed)	refused	7	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+index/storage.lsrk	69	1	<	<=	refused	0	for i in 0..<key.len:
+index/storage.lsrk	70	1	bytes.at(first+i)!=key[i]	false	refused	9	if bytes.at(first+i)!=key[i]: return false
+index/storage.lsrk	100	1	false	true	refused	8	return false
+index/storage.lsrk	225	1	<	<=	refused	0	for j in 0..<n:
 index/units.lsrk	10	1	not cp_index_finite(n) or n<0.0	true	refused	5	if not cp_index_finite(n) or n<0.0: return 1
 index/units.lsrk	23	1	right==0.0	true	refused	4	if right==0.0: return after
 index/units.lsrk	25	1	middle<after	false	refused	5	if middle<after: return middle
 index/units.lsrk	25	1	middle<after	true	refused	6	if middle<after: return middle
-index/updates.lsrk	53	1	and	or	refused	5	return d>=-0.01 and d<=0.01
-index/updates.lsrk	57	1	not cp_index_finite(delta) or (delta>-0.01 and delta<0.01)	false	refused	5	if not cp_index_finite(delta) or (delta>-0.01 and delta<0.01): return 0
-index/updates.lsrk	57	1	or	and	refused	5	if not cp_index_finite(delta) or (delta>-0.01 and delta<0.01): return 0
-index/updates.lsrk	113	1	nodes.len>mark	false	refused	5	while nodes.len>mark: nodes.pop()
+index/updates.lsrk	53	1	and	or	refused	11	return d>=-0.01 and d<=0.01
+index/updates.lsrk	57	1	or	and	refused	9	if not cp_index_finite(delta) or (delta>-0.01 and delta<0.01): return 0
+index/updates.lsrk	59	1	n>s.length	true	refused	13	if n>s.length: n=s.length
+index/updates.lsrk	114	1	nodes.len>mark	false	refused	15	while nodes.len>mark: nodes.pop()

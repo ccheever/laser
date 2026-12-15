@@ -7,6 +7,7 @@ mod k {
 
 fn main() {
     dense();
+    resumed();
     let mut ncases = 0;
     for n in [238_609_293, 238_609_292] {
         let mut s = " ".repeat(n);
@@ -61,7 +62,7 @@ fn main() {
 // including template chunks that publish two rows in one step.
 fn dense() {
     for suffix in [
-        "", "!", "!!", "!!!", "!!!!", "!!!!!", "``", "!!!``", "!!!!``",
+        "", "!", "!!", "!!!", "!!!!", "!!!!!", "``", "!!``", "!!!``", "!!!!``",
     ] {
         let s = "!".repeat(8192) + suffix;
         let mut t = vec![0; 8196 * 9];
@@ -82,4 +83,76 @@ fn dense() {
         assert_eq!(d[16], r.passed() as u8);
         assert_eq!(d[20], r.passed_after_trap_rewrite() as u8);
     }
+}
+
+// Compare growing loans with a fresh one-shot call, including dirty new rows.
+fn resumed() {
+    let mut retries = [0; 5];
+    let mut calls = 0;
+    for src in [
+        "!".repeat(8194) + "\x60\x60",
+        " ".repeat(40000),
+        "function f(){return {window,Date};}\n".repeat(1200),
+        "for (".to_string() + &"(".repeat(8190) + "x of [k])",
+        "\x60$\x7bf({a:".to_string() + &"!".repeat(8200) + "1}, window)}\x60",
+        "window;\n".repeat(10000) + "'\\u{41",
+        "async function f(){return Math[\"a\\\"b\"]}".repeat(40),
+    ] {
+        for rewrite in [false, true] {
+            let n = src.len();
+            let mut expected = vec![0; n * 128 + 1024];
+            let mut all = vec![0; 18 * n + 36];
+            let mut buf = vec![0; n];
+            let run = if rewrite {
+                k::ja_admit_and_rewrite_traps
+            } else {
+                k::ja_admit_source
+            };
+            let used = run(src.as_bytes(), 1, 0, &mut all, &mut buf, &mut expected).unwrap();
+            assert!(used >= 28);
+            let mut state = [0; 24];
+            let mut rows = vec![0; 18 * n.min(4096) + 36];
+            let mut dst = vec![0; 28];
+            buf.fill(0xcd);
+            loop {
+                let phase = state[0];
+                let at = state[1];
+                let size = k::ja_resume(
+                    src.as_bytes(),
+                    1,
+                    0,
+                    rewrite,
+                    &mut rows,
+                    &mut buf,
+                    &mut dst,
+                    &mut state,
+                )
+                .unwrap();
+                if size == 3 {
+                    assert_eq!(state[0], 1);
+                    assert!(state[1] >= at && state[1] > 0);
+                    rows.resize(rows.len() * 2, 0xdeadbeef);
+                } else if size == 4 {
+                    assert!(matches!(state[0], 2..=4));
+                    if phase == 3 {
+                        assert!(state[0] == 3 && state[1] >= at);
+                    }
+                    if state[0] == 2 {
+                        assert!(state[13] < state[4]);
+                    }
+                    dst.resize((2 * dst.len()).min(used as usize), 0xcd);
+                } else {
+                    assert_eq!(size, used);
+                    assert_eq!(state[0], 5);
+                    assert_eq!(&dst[..size as usize], &expected[..size as usize]);
+                    break;
+                }
+                retries[state[0] as usize] += 1;
+                assert!(retries.iter().sum::<usize>() < 1000);
+            }
+            calls += 1;
+        }
+    }
+    assert!(retries[1..].iter().all(|n| *n > 0));
+    println!("{calls} resumed calls, retry counts {retries:?}");
 }

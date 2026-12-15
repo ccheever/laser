@@ -7,3 +7,99 @@ fn gc_views_replay_pixels(data: Slice[u8]) -> bool:
 		let scale=f32_from_bits(data.read_u32_le(at+4))
 		if gc_views_pixels(points:, scale:)!=data.read_u32_le(at+8): return false
 	return true
+
+fn gc_views_replay_around(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let n=as_u64(data.read_u32_le(at))
+		let stop=data.read_u32_le(at+4)
+		let pause=as_u64(data.read_u32_le(at+8))
+		let rewind=data.read_u32_le(at+12)!=0
+		let end=as_u64(data.read_u32_le(at+16))
+		if data.read_u32_le(at+20)!=0: return false
+		let count=data.read_u32_le(at+24)
+		at+=28
+		var calls: u32=0
+		var cursor: FixedArray[u64, 5]=fixed_new()
+		cursor[0]=0
+		var rig_tick: u64=18446744073709551615
+		var tick: u64=0
+		var proceed=true
+		var effective=n
+		if pause==0: effective=0
+		var seen: u32=0
+		var budget=count+3
+		while true:
+			if budget==0: return false
+			budget-=1
+			let op=gc_sim_advance_around(edit cursor: cursor.as_mut_slice(), effective:, tick:, paused: tick>=pause, proceed:)
+			if op==9: break
+			if op==2: continue
+			if op==8:
+				if rig_tick==tick: continue
+				rig_tick=tick
+			if seen>=count or op==0: return false
+			if data.read_u32_le(at)!=op+16*as_u32(tick): return false
+			at+=4
+			seen+=1
+			if op==4: tick+=1
+			if op==3 or op==5:
+				calls+=1
+				proceed=calls!=stop
+				if rewind and calls==2: tick=0
+		if seen!=count or tick!=end: return false
+	return true
+
+pub fn test_gc_views_around_bad_cursor() -> bool:
+	var a: FixedArray[u64, 5]=fixed_new()
+	if gc_sim_advance_around(edit cursor: a.as_mut_slice().take_mut(4), effective: 0, tick: 0, paused: false, proceed: false)!=0: return false
+	a[0]=3
+	if gc_sim_advance_around(edit cursor: a.as_mut_slice(), effective: 0, tick: 0, paused: false, proceed: false)!=0: return false
+	a[0]=9
+	a[1]=1
+	return gc_sim_advance_around(edit cursor: a.as_mut_slice(), effective: 0, tick: 0, paused: false, proceed: false)==0
+
+fn gc_views_replay_lens(data: Slice[u8]) -> bool:
+	facets fuel
+	let count=data.len/28
+	for i in 0..<count:
+		let at=i*28
+		let path=data.read_u32_le(at)
+		let perspective=data.read_u32_le(at+4)!=0
+		let value=f32_from_bits(data.read_u32_le(at+8))
+		let near=f32_from_bits(data.read_u32_le(at+12))
+		let x=f32_from_bits(data.read_u32_le(at+16))
+		let y=f32_from_bits(data.read_u32_le(at+20))
+		let expected=data.read_u32_le(at+24)
+		if gc_views_lens(perspective:, value:, near:, x:, y:)!=expected: return false
+		var lens=gc_lens_orthographic(value)
+		if perspective: lens=gc_lens_perspective(fov_y: value, near:)
+		if lens.shift_x!=0.0 or lens.shift_y!=0.0: return false
+		let identity=GcPose(translation: GcVec3(x: 0.0, y: 0.0, z: 0.0), rotation: GcQuat(x: 0.0, y: 0.0, z: 0.0, w: 1.0), scale: GcVec3(x: 1.0, y: 1.0, z: 1.0))
+		var candidate=lens
+		candidate.shift_x=x
+		candidate.shift_y=y
+		var camera=GcCamera(pose: identity, lens: gc_lens_orthographic(42.0))
+		if gc_camera_new(edit camera:, pose: identity, lens: candidate)!=expected: return false
+		if expected!=0 and camera.lens.height!=42.0: return false
+		if expected==0 and camera.lens.height!=candidate.height: return false
+		let status=gc_lens_with_shift(edit lens:, x:, y:)
+		if status!=expected: return false
+		if status==0:
+			if lens.shift_x!=x or lens.shift_y!=y: return false
+		else:
+			if lens.shift_x!=0.0 or lens.shift_y!=0.0: return false
+	return true
+
+fn gc_views_replay_audit(data: Slice[u8]) -> bool:
+	facets fuel
+	let count=data.len/68
+	var metrics: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<count:
+		let at=i*68
+		let mask=gc_sim_copy_audit(rows: data.read_u32_le(at), live: data.read_u32_le(at+4), allocated: data.read_u32_le(at+8), width: as_u64(data.read_u32_le(at+12)), pages: data.read_u64_le(at+16), copied: data.read_u64_le(at+24), writes: data.read_u64_le(at+32), subpages: data.read_u64_le(at+40), edit metrics: metrics.as_mut_slice())
+		if mask!=data.read_u32_le(at+64) or metrics[0]!=data.read_u64_le(at+48): return false
+		if metrics[1]!=as_u64(data.read_u32_le(at+56)) or metrics[2]!=as_u64(data.read_u32_le(at+60)): return false
+	return gc_sim_copy_audit(rows: 0, live: 0, allocated: 0, width: 0, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice().take_mut(2))==4
+

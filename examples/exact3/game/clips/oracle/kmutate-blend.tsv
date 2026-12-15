@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+blend.lsrk	3	1	b>a	false	refused	2	if b>a:
+blend.lsrk	4	1	>	>=	refused	1	if c>b: return 2
+blend.lsrk	6	1	>	>=	refused	1	if c>a: return 2
+blend.lsrk	6	1	c>a	false	refused	1	if c>a: return 2
+blend.lsrk	15	1	curve==4	true	refused	1	if curve==4: return 0.0
+blend.lsrk	19	1	not (t<one)	true	refused	1	if not (t<one): return one
+blend.lsrk	19	1	<	<=	SURVIVED	2	if not (t<one): return one
+blend.lsrk	19	1	not	(removed)	refused	2	if not (t<one): return one
+blend.lsrk	37	1	den==0	true	refused	2	if den==0: return 0
+blend.lsrk	48	1	>	>=	SURVIVED	1	if a.hi!=b.hi: return a.hi>b.hi
+blend.lsrk	48	1	a.hi!=b.hi	false	refused	1	if a.hi!=b.hi: return a.hi>b.hi
+blend.lsrk	57	1	false	true	refused	1	span.back=false
+blend.lsrk	58	1	false	true	refused	2	span.crossed=false
+blend.lsrk	60	1	not	(removed)	refused	2	if not gcx_later(a: cycle, b: x):
+blend.lsrk	65	1	mode==2	true	refused	2	if mode==2: period=den<<1
+blend.lsrk	65	1	mode==2	false	refused	2	if mode==2: period=den<<1
+blend.lsrk	70	1	==	!=	refused	2	if rem==0 and low==0: rem=period
+blend.lsrk	70	1	rem==0 and low==0	false	refused	2	if rem==0 and low==0: rem=period
+blend.lsrk	70	1	==	!=	refused	2	if rem==0 and low==0: rem=period
+blend.lsrk	72	1	gcx_later(a: x, b: cycle)	true	refused	1	if gcx_later(a: x, b: cycle):
+blend.lsrk	74	1	true	false	refused	2	span.back=true
+blend.lsrk	75	1	not	(removed)	refused	1	if not ahead: x=gcx_difference(a: cycle, b: x)
+blend.lsrk	79	1	drop_rest	true	refused	1	if drop_rest: span.rest=0
+blend.lsrk	79	1	drop_rest	false	refused	2	if drop_rest: span.rest=0
+blend.lsrk	86	1	den==0 or fraction>4294967296 or (fraction==4294967296 and rest!=0)	true	refused	2	if den==0 or fraction>4294967296 or (fraction==4294967296 and rest!=0):
+blend.lsrk	86	1	==	!=	refused	1	if den==0 or fraction>4294967296 or (fraction==4294967296 and rest!=0):
+blend.lsrk	90	1	over!=den	false	refused	1	if over!=den:
+blend.lsrk	97	1	<	<=	refused	1	if rate<0: x=gcx_difference(a: cycle, b: x)
+blend.lsrk	97	1	rate<0	true	refused	1	if rate<0: x=gcx_difference(a: cycle, b: x)
+blend.lsrk	98	1	==	!=	refused	1	let stopped=mode==0 and crossed and x.lo==cycle.lo and x.hi==cycle.hi
+blend.lsrk	98	1	==	!=	refused	2	let stopped=mode==0 and crossed and x.lo==cycle.lo and x.hi==cycle.hi
+blend.lsrk	98	1	and	or	refused	2	let stopped=mode==0 and crossed and x.lo==cycle.lo and x.hi==cycle.hi
+blend.lsrk	99	1	back and mode==2	false	refused	2	if back and mode==2: x=gcx_difference(a: gcx_cycle(den<<1), b: x)
+blend.lsrk	103	1	not stopped	false	refused	2	if not stopped:
+blend.lsrk	103	1	not stopped	true	refused	1	if not stopped:
+blend.lsrk	108	1	x.lo!=finish.lo or x.hi!=finish.hi	true	refused	1	if x.lo!=finish.lo or x.hi!=finish.hi:
+blend.lsrk	108	1	x.lo!=finish.lo or x.hi!=finish.hi	false	refused	2	if x.lo!=finish.lo or x.hi!=finish.hi:
+blend.lsrk	108	1	!=	==	refused	1	if x.lo!=finish.lo or x.hi!=finish.hi:
+blend.lsrk	108	1	or	and	refused	1	if x.lo!=finish.lo or x.hi!=finish.hi:
+blend.lsrk	109	1	>=	>	SURVIVED	1	let ok=gcx_finish_span(edit span: result, den:, ahead: rate>=0, mode:, drop_rest:)

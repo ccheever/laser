@@ -1,12 +1,16 @@
 types.lsrk
 clock.lsrk
 held.lsrk
+vendor/game/core/views/pixels.lsrk
 lib.lsrk
 vendor/game/core/vendor/game/data/text.lsrk
 settings.lsrk
 deliver.lsrk
 work.lsrk
 advance.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/digest.lsrk
+data.lsrk
 devices.lsrk
 vendor/base/libm/remainder.lsrk
 travel.lsrk
@@ -15,6 +19,7 @@ origin.lsrk
 arrive.lsrk
 hosted.lsrk
 keys.lsrk
+vendor/game/core/looks/name_work.lsrk
 publications.lsrk
 tape.lsrk
 reload.lsrk
@@ -22,3 +27,8 @@ refusal.lsrk
 seed.lsrk
 report.lsrk
 examples.lsrk
+live.lsrk
+vendor/game/data/index.lsrk
+vendor/base/snapshot/004/fields.lsrk
+vendor/base/snapshot/004/number.lsrk
+colours.lsrk

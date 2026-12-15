@@ -35,19 +35,18 @@ fn call(
     let mut cooked = vec![0; n];
     let mut dst = vec![0; 1024 + n.min(4096) * 2];
     let grants = g.clock as u32 + 2 * g.timers as u32 + 4 * g.crypto_random as u32;
-    let run = if rewrite {
-        k::ja_admit_and_rewrite_traps
-    } else {
-        k::ja_admit_source
-    };
+    // K owns the continuation. Preserve it and all buffer prefixes on growth.
+    let mut state = [0; 24];
     let used = loop {
-        let len = run(
+        let len = k::ja_resume(
             src.as_bytes(),
             origin as u32,
             grants,
+            rewrite,
             &mut tokens,
             &mut cooked,
             &mut dst,
+            &mut state,
         )
         .unwrap();
         if len == 3 {
@@ -63,7 +62,11 @@ fn call(
             assert!(len >= 28);
             break len as usize;
         }
-        let cap = (dst.len() * 2).min(u32::MAX as usize - 1);
+        let mut cap = dst.len() * 2;
+        if rewrite {
+            cap = cap.max(n + 28);
+        }
+        let cap = cap.min(u32::MAX as usize - 1);
         assert!(cap > dst.len(), "report exceeds portable output capacity");
         dst.resize(cap, 0);
     };

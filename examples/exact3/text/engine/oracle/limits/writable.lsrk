@@ -1,0 +1,7 @@
+fn te_clear(edit row: Slice[u32]) -> bool:
+	if row.len==0: return false
+	row[0]=0
+	return true
+
+pub fn te_prefix(edit dst: Slice[u32], n: u32) -> bool:
+	return te_clear(edit row: dst.take(n))

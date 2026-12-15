@@ -63,3 +63,12 @@ for (const raw of rows) {
   }
 }
 console.log(rows.length)
+if (process.argv[3]) {
+  const tests = Object.keys(api).filter(name => name.startsWith('laser_test_la_'))
+  assert.equal(tests.length, Number(process.argv[3]))
+  for (const name of tests) {
+    bytes[64] = 0
+    assert.equal(api[name](result), 0, name)
+    assert.equal(bytes[64], 1, name)
+  }
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	5	1	true	false	refused	1	return plan_code_project(data: code, derive: true, index:, rows:, pages:, resources:, types:, fields:, edit dst:)
+views.lsrk	12	1	or	and	SURVIVED	8	if counts.len>=lengths.len or views.len%3!=0 or previous==CD_NONE: return 4294967296
+views.lsrk	12	1	counts.len>=lengths.len or views.len%3!=0 or previous==CD_NONE	true	refused	2	if counts.len>=lengths.len or views.len%3!=0 or previous==CD_NONE: return 4294967296
+views.lsrk	14	1	<	<=	refused	0	for i in 0..<counts.len:
+views.lsrk	16	1	n==CD_NONE	true	refused	2	if n==CD_NONE:
+views.lsrk	18	1	previous!=0 and i+1<prefix.len	false	refused	2	else if previous!=0 and i+1<prefix.len:
+views.lsrk	18	1	!=	==	refused	2	else if previous!=0 and i+1<prefix.len:
+views.lsrk	18	1	<	<=	SURVIVED	2	else if previous!=0 and i+1<prefix.len:
+views.lsrk	28	1	field>=counts.len	true	refused	2	if field>=counts.len: return 4294967296+pc
+views.lsrk	28	1	field>=counts.len	false	SURVIVED	2	if field>=counts.len: return 4294967296+pc
+views.lsrk	30	1	not	(removed)	refused	2	if not cd_within_steps(pages: lengths[0], items: n): return 8589934592+pc
+views.lsrk	31	1	and	or	refused	2	if maximum!=0 and n>maximum: return 12884901888+pc
+views.lsrk	31	1	!=	==	refused	12	if maximum!=0 and n>maximum: return 12884901888+pc
+views.lsrk	40	1	not	(removed)	refused	2	let direct=last.op==40 and r.pos==code.len and not plan_sticky_failed(r)
+views.lsrk	41	1	==	!=	refused	2	if direct and first.op==8: return (first.arg0<<32)|as_u64(CD_NONE)
+views.lsrk	41	1	direct and first.op==8	true	refused	2	if direct and first.op==8: return (first.arg0<<32)|as_u64(CD_NONE)
+views.lsrk	43	1	==	!=	refused	2	if direct and first.op==7:
+views.lsrk	43	1	direct and first.op==7	true	SURVIVED	2	if direct and first.op==7:
+views.lsrk	48	1	view.item==CD_NONE	true	SURVIVED	2	if view.item==CD_NONE: return none
+views.lsrk	48	1	view.item==CD_NONE	false	SURVIVED	2	if view.item==CD_NONE: return none
+views.lsrk	48	1	==	!=	SURVIVED	2	if view.item==CD_NONE: return none
+views.lsrk	55	1	plan_value_tag(pages)!=6	false	SURVIVED	1	if plan_value_tag(pages)!=6: return plan_values_bad()
+views.lsrk	55	1	!=	==	refused	2	if plan_value_tag(pages)!=6: return plan_values_bad()
+views.lsrk	58	1	<	<=	refused	0	for i in 0..<span.len:
+views.lsrk	62	1	field>=fields.len	true	refused	1	if field>=fields.len: return plan_values_bad()
+views.lsrk	62	1	>=	>	SURVIVED	2	if field>=fields.len: return plan_values_bad()
+views.lsrk	64	1	plan_value_tag(list)!=6	false	SURVIVED	2	if plan_value_tag(list)!=6: return plan_values_bad()
+views.lsrk	64	1	plan_value_tag(list)!=6	true	refused	2	if plan_value_tag(list)!=6: return plan_values_bad()
+views.lsrk	66	1	<	<=	refused	0	for j in 0..<chunk.len:
+views.lsrk	77	1	or	and	SURVIVED	2	if r.pos!=pages.len or plan_value_tag(source)!=6: return 0
+views.lsrk	77	1	r.pos!=pages.len or plan_value_tag(source)!=6	false	SURVIVED	2	if r.pos!=pages.len or plan_value_tag(source)!=6: return 0
+views.lsrk	80	1	!=	==	refused	2	if plan_value_tag(flat)!=6: return 0
+views.lsrk	80	1	plan_value_tag(flat)!=6	true	refused	2	if plan_value_tag(flat)!=6: return 0
+views.lsrk	81	1	not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes)	false	refused	2	if not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes): return 0
+views.lsrk	81	1	not	(removed)	refused	2	if not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes): return 0
+views.lsrk	82	1	not plan_value_release(edit slots:, cells:, v: flat)	false	SURVIVED	2	if not plan_value_release(edit slots:, cells:, v: flat): return 0
+views.lsrk	82	1	not plan_value_release(edit slots:, cells:, v: flat)	true	refused	2	if not plan_value_release(edit slots:, cells:, v: flat): return 0
+views.lsrk	83	1	bytes.len>dst.len	false	SURVIVED	2	if bytes.len>dst.len: return 0
+views.lsrk	83	1	bytes.len>dst.len	true	refused	2	if bytes.len>dst.len: return 0
+views.lsrk	84	1	<	<=	refused	0	for i in 0..<bytes.len: dst[i]=bytes.at(i)

@@ -1,6 +1,6 @@
 from pathlib import Path
 import os, shutil, subprocess, re
-def integrate(s,r,run,evidence):
+def integrate(s,r,run,evidence,deps):
     dest=s/'overlay'
     game=dest/'game'
     game.mkdir(parents=True)
@@ -35,7 +35,11 @@ def integrate(s,r,run,evidence):
     run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
     os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
-    evidence["example"]=example(s,r,run)
+    os.environ['GR_REPLAY_TRACE']=str(s/'example.tsv')
+    evidence["example"]=example(s,r,run,deps)
+    entries={line.split('\t')[1] for line in (s/'example.tsv').read_text().splitlines()}
+    assert entries=={'gr_example','gr_example_field','gr_example_reply'},entries
+    evidence['example_exports']=sorted(entries)
     print(evidence["example"],flush=True)
     counts={}
     for profile,args in [('release',['--release']),('debug',[])]:
@@ -50,14 +54,10 @@ def integrate(s,r,run,evidence):
     evidence['integrated']=dict(profiles=counts, unchanged_inputs=len(inputs),
         scope='Selective Rust body replacement only. Remaining Rust owners prevent a crate rung 3 claim.')
 
-def example(s,r,run):
+def example(s,r,run,deps):
     os.environ["CARGO_PKG_NAME"]="exact-game-replay"
-    target=Path(os.environ['CARGO_TARGET_DIR'])/'release'
     shutil.copy('oracle/adapter/example.rs',s/'example_driver.rs')
-    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',s,'-L',f'dependency={target}/deps']
-    for d in sorted(target.glob('build/*/*/out')): args+=['-L',f'dependency={d}']
-    for k in ['data','core','replay']:
-        args+=['--extern',f'exact_game_{k}={target}/libexact_game_{k}.rlib']
+    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',s,*deps]
     args+=['--extern',f'grbindings={s}/libgrbindings.rlib']
     run(*args,s/'example_driver.rs','-o',s/'example_driver',cwd=r)
     return run(s/'example_driver').strip()

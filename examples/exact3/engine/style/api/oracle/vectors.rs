@@ -174,6 +174,19 @@ fn literal(s: &str) -> String {
     )
 }
 fn main() {
+    // Pass the original escapes to the vendored reader before normalization.
+    println!("pub fn test_style_surrogate_bounds() -> bool:");
+    for low in [0xdbffu16, 0xdc00, 0xdfff, 0xe000] {
+        let raw = format!(r#""\ud83d\u{low:04x}""#);
+        let decoded = serde_json::from_str::<String>(&raw);
+        println!(
+            "\tif not style_escape_vector(s: {}, ok: {}, expected: {}): return false",
+            literal(&raw),
+            decoded.is_ok(),
+            literal(&decoded.unwrap_or_default())
+        );
+    }
+    println!("\treturn true");
     println!("pub fn test_style_vectors() -> bool:");
     cases(|k, s| {
         let r = rust(k, &s);

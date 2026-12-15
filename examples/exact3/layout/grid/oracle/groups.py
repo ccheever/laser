@@ -6,27 +6,39 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from collections import Counter
 from pathlib import Path
 
 schema = Path('shared.lsrk')
 freeze = '2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c'
 
+# First published group/path columns. Staffing changes leave them intact.
+assignments = 'd84f2a9e7df909232e454522de3334e764fcdbace8de2f6ed3a70b2bda896409'
+
 def inventory(rust=None):
     groups = []
     files = []
+    published = 'group\tpaths\n'
     with open('GROUPS.tsv') as f:
         for row in csv.DictReader(f, delimiter='\t'):
             name = row['group']
+            published += name + '\t' + row['paths'] + '\n'
             assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
             assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
             assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
             groups.append(name)
             files.extend(row['paths'].split(','))
+    assert hashlib.sha256(published.encode()).hexdigest() == assignments, 'published grid assignment changed'
     assert len(files) == len(set(files)) == 22
     with open('coverage.csv') as f:
-        assert sorted(files)==sorted(row['rust_path'] for row in csv.DictReader(f))
+        coverage = list(csv.DictReader(f))
+    assert sorted(files)==sorted(row['rust_path'] for row in coverage)
+    for row in coverage:
+        for path in row['k_paths'].split():
+            assert Path(path).is_file(), path
+        if rust:
+            source = rust/row['rust_path']
+            assert int(row['rust_lines'])==source.read_bytes().count(b'\n'), source
     # oracle and vendor are shared build inputs, not solver groups.
     extra = sorted(d.name for d in Path('.').iterdir()
                    if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
@@ -72,7 +84,7 @@ def sources(groups):
                     files.append(file)
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
-        if group.name in ('geometry','place','tracks','sizing'):
+        if group.name in ('geometry','place','tracks','sizing','support'):
             expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
             assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
@@ -125,27 +137,31 @@ def group_directory(group, work):
     shutil.copytree(group,stage/group.name)
     shutil.copyfile(schema,stage/schema)
     shutil.copytree('vendor/layout',stage/'vendor/layout')
-    script=(group/'oracle/check.py').read_text()
-    if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
-        # Both group builds need the API's power helper beside percentage.
-        lengths=stage/'vendor/layout/api/lengths'
-        percent=lengths/'percentage.lsrk'
-        percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
-        print('Staging core_power before percentage for', group, flush=True)
+    (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        script=(group/'oracle/check.py').read_text()
+        if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
+            lengths=stage/'vendor/layout/api/lengths'
+            percent=lengths/'percentage.lsrk'
+            percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
+            print('Staging core_power before percentage for', group, flush=True)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
-    if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
-        # The shipping release rlibs contain thin bitcode on macOS.
-        flags='"-Cpanic=abort","-Adead_code"'
-        assert script.count(flags)==1
-        print('Linking the tracks harvest with -Clto=thin',flush=True)
-        (stage/group.name/'oracle/check.py').write_text(script.replace(flags,flags+',"-Clto=thin"'))
     return stage/group.name
 
 def track_inputs():
     return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
+
+def summary(group, artifact, staged):
+    data=json.loads(artifact.read_text())
+    fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
+            'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
+            'targets','supplemental','adapter_rows')
+    info={k:data[k] for k in fields if k in data}
+    info['command']='cd '+str(group)+' && bash ./check.sh'
+    info['staged']=staged
+    return info
 
 def checks(groups,work,details=None):
     results = {}
@@ -156,7 +172,7 @@ def checks(groups,work,details=None):
             directory=group_directory(group,work)
             env=os.environ.copy()
             if directory!=group:
-                # Both group scripts publish in a fresh child of the target.
+                # Tracks writes beside its sources. Sizing writes under its target.
                 # Isolate Cargo fingerprints and read only this run's evidence.
                 target=work/('cargo-'+group.name)
                 env['CARGO_TARGET_DIR']=str(target)
@@ -166,12 +182,10 @@ def checks(groups,work,details=None):
             if not results[str(group)] and details is not None:
                 artifact=directory/'evidence.json'
                 if directory!=group:
-                    (artifact,)=target.glob('*/evidence.json')
-                data=json.loads(artifact.read_text())
-                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
-                info['command']='cd '+str(group)+' && bash ./check.sh'
-                info['staged']=directory!=group
-                details[str(group)]=info
+                    outputs=list(target.glob('*/evidence.json'))
+                    if artifact.exists(): outputs.append(artifact)
+                    (artifact,)=outputs
+                details[str(group)]=summary(group,artifact,directory!=group)
         else:
             print('Awaiting',script,flush=True)
     return results

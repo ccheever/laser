@@ -95,3 +95,71 @@ child-order workload. Compare stable adjacency of the same admitted children,
 including ties and empty parents. Alternate optimized implementations, check
 the output on every pair and record raw nanoseconds and temporary bytes.
 A timing here does not decide production adoption.
+
+## Current implementation
+
+The table above maps the intended interface. Only the operations below
+exist in this group. A target name alone does not imply the entire method
+is available. [coverage.csv](coverage.csv) records the five source rows.
+No separate Rust test file belongs to this assignment.
+
+| Source | K ownership | Still outside K |
+| --- | --- | --- |
+| helpers.rs | Parses the whole address, strips row decorations, formats all key types, validates initial values, constructs typed defaults and viewport records, resolves prior-resource links and produces placeholder flags. | Adapter projects the first tagged scalar and admitted plan columns, loans capacity and reifies returned bytes as Rust values. |
+| index.rs | Orders children, chooses first Each, groups scoped initializers, computes constant closure, selects programs, lowers cached and uncached steps, reports decoder errors and builds lazy two-word directories, symbol pools and first-match indexes. | The bridge projects plan columns and loans backing storage. It reifies typed children, Values and Rc arrays using the evaluator's handler table. |
+| builder.rs | Traverses node, region, use and slot edges, selects arms, shares frame links, builds view-parent paths, caps cold collections, formats fallback keys, schedules mode and binding passes and chooses token, reset and animation effects. | The bridge still evaluates subjects, arguments and initializers, converts properties, installs themes, records names during binding, resolves keyframes and emits typed style operations. Direct traversal replay consumes observed subjects. |
+| harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
+| mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
+
+Two dependencies still prevent a complete standalone snapshot. The
+kernel style README lists the intended entry points. The [theme probe](repro/builder.lsrk)
+needs the token reads made while applying a typed binding. That affects
+builder.rs lines 313–395 (83/488, 17.0%). The [tree probe](repro/snapshot.lsrk)
+needs StyleTree application and computed node access. That affects
+mod.rs lines 617–671, 700–705, 916–923, 1100–1104, 1134–1152,
+1191–1193 and 1289–1293 (101/1,353, 7.5%). These spans include some
+ported decisions. The percentages describe dependency exposure only.
+
+Each K file uses bounded loans. Directory offsets index records, step and
+frame IDs start at one, and zero is absent for optional handles. Return
+values are meaningful only after the operation succeeds. A failed candidate
+can be dropped or rebuilt with additional space. An acknowledged batch
+retains its consumed prefix. See [research.md](research.md) for limits,
+[NOTES.md](NOTES.md) for integration and [evidence.json](evidence.json)
+for the exact commands and pins.
+
+## Reproduction
+
+Source the lane environment or provide LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE at the recorded pins.
+The driver records rustc --version and K_PIN (LASER_PIN fallback) at run time. It uses Cargo
+offline with the lockfile. It needs Node, Clang and a wasm linker. When
+Clang cannot find its versioned wasm-ld the driver uses the toolchain's
+rust-lld in scratch. No generated bindings belong in source control.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. A failing integrated command leaves a nonzero exit and its diagnostic in rung 3. |
+| `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
+| `./check.sh k` | Verifies and builds the seven parts and the joined implementation without reading Rust. |
+| `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
+| `./check.sh mutate` | Runs kmutate with 40 seeds on each of the seven implementations. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
+| `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
+| `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
+
+The separate automatic campaign is recorded in
+[oracle/mutation-results.tsv](oracle/mutation-results.tsv). The driver
+compares packed integers, UTF-8 and wire values byte for byte. Numeric
+results that can be NaN use class equality, with the row-key conversion
+comparing the canonical string NaN. No operation here returns an
+arithmetic NaN payload. Serialized inputs and operands retain every bit
+including the sign of zero. Row-key formatting intentionally maps
+negative zero to 0, as in the Rust helper.
+
+The seven implementation files total 1,387 K lines. This excludes
+vendor/ and 285 lines selected from it in support/. The Rust oracle
+and benchmark use 1,126 lines including 73 for the benchmark. The
+adapter adds 787 Rust and 244 Python lines. The remaining oracle
+scaffolding uses 386 Python, 17 shell, 15 JavaScript and 832 K test
+lines. The launcher is 24 shell lines. Generated code and vector data
+are excluded from the source counts.

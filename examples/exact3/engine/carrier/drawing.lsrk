@@ -31,10 +31,10 @@ fn ec_worker(event: u32, stopped, error: bool) -> u32:
 	return 6
 
 @export_abi
-fn ec_draw(known: bool, arity: u64, argc, names: u32, cause: u32) -> u32:
+fn ec_draw(known: bool, arity: u64, argc: u32, names: u64, cause: u32) -> u32:
 	if not known: return 256
 	if argc==STYLE_BAD: return 257
-	if arity!=as_u64(argc) or (names>0 and names!=argc): return 258
+	if arity!=as_u64(argc) or (names>0 and names!=as_u64(argc)): return 258
 	if cause==0: return 1
 	if cause==1: return 2
 	if cause==2: return 4

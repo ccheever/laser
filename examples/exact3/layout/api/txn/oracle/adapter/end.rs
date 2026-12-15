@@ -17,14 +17,7 @@ impl LayoutJob {
                     let key=*t.removed_on_commit.last().unwrap();
                     if !self.uncount_chain(key) {continue;}
                     self.state.txn.removed_on_commit.pop();
-                    self.state.caches.remove(&key);
-                    self.state.leaf_memos.remove(&key);
-                    self.state.arena.clear_natural(&key);
-                    if let Some((s,_,f))=self.state.accepted_roots.remove(&key) {
-                        self.state.arena.release_space(s);
-                        self.state.arena.release(f);
-                    }
-                    self.forget_patched(key);
+                    self.txn_evict(key);
                 }
                 3 => t.undo.pop().unwrap().release(&self.state.arena),
                 4 => {

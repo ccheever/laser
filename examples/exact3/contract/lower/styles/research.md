@@ -61,3 +61,111 @@ space. This is a temporary projection. No expression is folded yet.
 Median K/Rust 1.60 (range 1.05–1.83), median Rust/Rust 1.00 (range
 0.71–1.03). The process peak was 1,536 KiB. Concurrent checks and
 the control spread limit the precision. No speedup claim.
+
+## Token and length projections
+
+The vendored kernel/style snapshot does not include
+style/theme/typeface.rs. The local type size and part-presence scan
+in type_tokens.lsrk is a temporary subset of typeface::parts. It
+consumes the base 004 floating-point and integer parsers. Type sizes
+accept parsed nonfinite numbers and weight is a u16. Atom lengths
+refuse nonfinite numbers and preserve the bit pattern of signed zero.
+Their strings use base_display with the Rust display mode. The keyframe
+theme projection is a string row followed by a boolean row for each
+theme entry. The first row carries the name and value. The second key
+is the optional role or empty, and its bit records whether the entry
+has slices. Only nonempty parts ever look up a role. The projection
+does no matching in Rust. No function-body constant folding is claimed.
+
+The expanded Rust probe initially failed with E0433 because the
+verbatim keyframe helper names crate::theme::ThemeEntry. Re-exporting
+the probe module at the root resolved it without changing Rust. The
+first K build rejected an unparenthesized shift before a comparison
+(LSR0010). Binding the shift in parentheses worked. The 30-file join
+then verified with 1,007/1,663 sites approved, 656 residuals, and
+passed 190 three-arm tests comparing 2,900 answers. The two new rows
+remain partial, and the earlier atom word claim still applies only to
+splitting until the new length probes complete mutation testing.
+
+The optimized Wasm build also ran all 190 tests successfully, with
+3,962/4,625 sites approved for the suite including test code.
+
+The local checked_as prefix projection was replaced by cs_state_attr
+when contract/syntax/tree/state landed at d45a2a5d3. The vendored
+syntax helper uses the shared scalar and Unicode validation routines.
+The lead refreshed direct base modules from snapshot 005. The
+typeface dependency remains absent in the refreshed kernel snapshot.
+
+## Sides of literal boxes
+
+The Rust probe includes sides and template_words verbatim from
+shorthands.rs and exercises 319 direct values and 203 forced arms.
+A two-value sibling forces the arm to split. Symmetric logical names
+do not admit that sibling. K uses the num producer's records, decimal
+and lib sources for CSS parsing, including signed zero. Until kernel/style
+publishes values, pick and elliptical, cl_styles_scan_sides and
+cl_styles_side_pick implement those three operations locally. The
+negative-depth behavior differs from the words function in this same
+Rust module. Count every word, retaining only four byte ranges. Reject
+ellipses before count errors and logical pairs before width errors.
+The remaining branch and template processing, computed lists and
+component grammars still run in Rust.
+
+## Template word projection
+
+The check includes 436 direct calls to the pinned template_words, including
+adjacent text chunks, unmatched parentheses, the reserved marker, empty
+tokens and computed-only words. The reference also verifies spans and each
+returned interpolation against the input expression. The joined build
+has 75 files with 2,713 of 4,712 sites certified. The first 12 targeted
+literal mutations all failed the replay. The independent fields audit
+refused 39 of 40 seeded faults. The surviving change excluded digit 9
+from a URL scheme. The next capture adds a9: and the same mutation.
+
+## Projecting conditional expressions
+
+The reference captures 400 additional calls to the pinned sides function.
+Nested matches, conditionals and let bodies have distinguishable spans
+derived from their node offsets. A refusal compares the offset, identifier
+and exact message including the interpolation placeholder. K projects
+each arm in preorder and discards its private plan when no leaf needs
+distribution. The adapter forwards direct literals to the optimized
+string path and other expressions to the tree projection. The computed
+list refusal and non-box component grammars are still Rust.
+
+The template and scheme replay killed 15 targeted changes including the
+survivor from the first fields audit. The first words audit refused 39
+of 40. The unchecked UTF-8 case now has two explicit malformed inputs
+and its own seeded change.
+
+All four survivors from the independent 35-case class audit concern
+the private expression placeholder or spare capacity. The axis descriptor
+probe compares both placeholders and both storage sizes on the full
+attribute and style inventories. The ledger is in mutation-survivors.tsv
+at the crate root. The additional malformed input test killed the UTF-8
+guard removal in the previous words audit.
+
+## Computed list refusal
+
+The Rust projection copies the expression variants, names, function body
+links and span handles. K searches bindings, hides caller locals at a
+function boundary and follows at most eight calls. K enumerates choices
+with a bit mask, carrying parenthesis depth and word state across text
+segments. The 65th possible spelling forces refusal even when every
+spelling is one word. A literal arm is exempt. For a template K compares
+the spelling to the template's own split. The work stack avoids recursive
+K calls. The reference forms whole strings and their cross product.
+Repeated prefix visits and graph projection are unmeasured costs. The
+existing word benchmark does not measure this path. Keep shipping Rust.
+
+The oracle exercised 297 additional cases including both forms of choice,
+call chains, a recursive function, shadowing, interpolations, the 63, 64
+and 65 spelling boundary and products of independent branches. On the
+first bad-input probe, the checker reported LSR0105 for a read-only
+stack view. The probe now lends a bounded mutable view with take_mut.
+
+All 13 new computed-list seeds were refused by laser test. Both default
+Rust suites invoked computed_list, sides and sides_literal through the
+116-file library. The adapter now requires all three markers in each
+suite. The trailing tab on an accepted vector denotes the empty fifth
+field. It is included in the vector digest.

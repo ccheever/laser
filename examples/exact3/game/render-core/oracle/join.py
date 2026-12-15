@@ -11,8 +11,6 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-work = Path(sys.argv[1])
-mode = sys.argv[2]
 laser = os.environ['LASER']
 
 
@@ -23,7 +21,7 @@ def manifest():
     with (root/'inventory.csv').open() as f:
         inventory = {r['rust_path']: r for r in csv.DictReader(f)}
     paths = {k: int(r['rust_lines']) for k, r in inventory.items()}
-    claimed = set()
+    claimed = {}
     seen, groups = set(), set()
     assert len(paths) == 128 and sum(paths.values()) == 41416
     for row in rows:
@@ -42,11 +40,18 @@ def manifest():
                     path = claim['rust_path']
                     assert path in owned and path not in claimed, (ledger, path)
                     assert int(claim['rust_lines']) == paths[path], path
-                    claimed.add(path)
+                    rung = int(claim['rung'])
+                    assert 0 <= rung <= 4 and claim['kind']==inventory[path]['kind'], path
+                    claimed[path] = rung
         groups.add(group)
         seen.update(owned)
     assert seen == set(paths)
-    return [r['group'] for r in rows]
+    counts = {i: dict(src=0, test=0, lines=0) for i in range(5)}
+    for path, item in inventory.items():
+        bucket = counts[claimed.get(path,0)]
+        bucket[item['kind']] += 1
+        bucket['lines'] += paths[path]
+    return [r['group'] for r in rows], counts
 
 
 def sources(directory):
@@ -78,6 +83,9 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='values/refusal.lsrk':
+            from providers import receipts
+            code=receipts()+code
         if unit=='storage/index.lsrk':
             from providers import index_data
             code = index_data()+code
@@ -124,7 +132,7 @@ def join(groups):
 
 
 def main():
-    groups = manifest()
+    groups, counts = manifest()
     failures = []
     checks = []
     try:
@@ -144,13 +152,15 @@ def main():
             print('Checking',group,flush=True)
             log = work/(group+'.log')
             with log.open('w') as out:
-                p = subprocess.run(['bash','check.sh'],cwd=staged/group,stdout=out,stderr=subprocess.STDOUT)
+                p = subprocess.run(['bash','check.sh'],cwd=staged/group,stdout=out,stderr=subprocess.STDOUT,
+                                   env=dict(os.environ,RC_JOIN_CHECK='1'))
             print('\n'.join(log.read_text(errors='replace').splitlines()[-12:]))
             if p.returncode:
                 failures.append(group)
             else:
                 checks.append(group)
     result['group_checks'] = checks
+    result['coverage_by_rung'] = counts
     result['schema'] = json.loads((work/'imports.json').read_text())
     (work/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     if failures:
@@ -158,4 +168,6 @@ def main():
 
 
 if __name__=='__main__':
+    work = Path(sys.argv[1])
+    mode = sys.argv[2]
     main()

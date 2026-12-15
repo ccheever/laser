@@ -1,0 +1,80 @@
+fn svg_why(code: u32,n: u64,edit dst: Slice[u8]) -> u64:
+	if code==256: return num_bytes(edit dst:,pos: n,s: b"does not run in an image")
+	if code==257: return num_bytes(edit dst:,pos: n,s: b"animation inside an image is ignored (LLP 1011.001 \xc2\xa73): the still values draw")
+	if code==258: return num_bytes(edit dst:,pos: n,s: b"is dropped from an SVG image (an external reference): the file still draws")
+	if code==259: return num_bytes(edit dst:,pos: n,s: b"`foreignObject` renders on the web only (LLP 1055.000 D13)")
+	if code==260: return num_bytes(edit dst:,pos: n,s: b"`textPath` in an SVG image is not read yet: its text is dropped")
+	if code==261: return num_bytes(edit dst:,pos: n,s: b"has no place in a picture")
+	return num_bytes(edit dst:,pos: n,s: b"is not an SVG element this host draws")
+
+@export_abi
+pub fn svg_message(code,line: u32,tag,key,value: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==2: return num_bytes(edit dst:,pos: 0,s: b"stylesheets exceed 1048576 bytes")
+	if code==3: return num_bytes(edit dst:,pos: 0,s: b"more than 10000 stylesheet rules")
+	if code==4: return num_bytes(edit dst:,pos: 0,s: b"more than 50000 stylesheet declarations")
+	if code==5: return num_bytes(edit dst:,pos: 0,s: b"stylesheet matching exceeds 1000000 steps")
+	if code==6: return num_bytes(edit dst:,pos: 0,s: b"stylesheet blocks nest deeper than 64")
+	if code==7: return num_bytes(edit dst:,pos: 0,s: b"stylesheet values applied to elements exceed 67108864 bytes")
+	if code==26: return num_bytes(edit dst:,pos: 0,s: b"no `<svg>` element")
+	if code==29: return num_bytes(edit dst:,pos: 0,s: b"elements nested deeper than 256")
+	if code==30: return num_bytes(edit dst:,pos: 0,s: b"more than 50000 elements")
+	var n: u64=0
+	if code==27:
+		n=num_bytes(edit dst:,pos: n,s: b"the root element is `<")
+		n=num_bytes(edit dst:,pos: n,s: tag)
+		return num_bytes(edit dst:,pos: n,s: b">`, not `<svg>`")
+	if code==31:
+		n=num_bytes(edit dst:,pos: n,s: b"the stylesheet's `")
+		n=num_bytes(edit dst:,pos: n,s: tag)
+		return num_bytes(edit dst:,pos: n,s: b"` is not read: an SVG image takes type, class and id selectors with no combinators")
+	if code>=256:
+		n=num_bytes(edit dst:,pos: n,s: b"line ")
+		n=num_unsigned(edit dst:,pos: n,v: as_u64(line))
+		n=num_bytes(edit dst:,pos: n,s: b": `<")
+		n=num_bytes(edit dst:,pos: n,s: tag)
+		n=num_bytes(edit dst:,pos: n,s: b">` ")
+		return svg_why(code:,n:,edit dst:)
+	n=num_byte(edit dst:,pos: n,c: 96)
+	n=num_bytes(edit dst:,pos: n,s: key)
+	if code==8 or code==11:
+		n=num_bytes(edit dst:,pos: n,s: b"=\x22")
+		var p: u32=0
+		for i in 0..<40:
+			if p==value.len: break
+			let next=base_scalar(s: value,at: p)
+			if as_u32(next)==SVG_NONE: return 18446744073709551615
+			p=as_u32(next>>32)
+		n=num_bytes(edit dst:,pos: n,s: value.take(p))
+		if p<value.len: n=num_bytes(edit dst:,pos: n,s: b"\xe2\x80\xa6")
+		n=num_byte(edit dst:,pos: n,c: 34)
+	n=num_bytes(edit dst:,pos: n,s: b"` on `<")
+	n=num_bytes(edit dst:,pos: n,s: tag)
+	if code==8: return num_bytes(edit dst:,pos: n,s: b">` is not a font family list")
+	if code==9: return num_bytes(edit dst:,pos: n,s: b">` is not an attribute this host draws")
+	if code==10: return num_bytes(edit dst:,pos: n,s: b">` is an external reference and is dropped from an SVG image")
+	return num_bytes(edit dst:,pos: n,s: b">` is not a value the row takes")
+
+@export_abi
+pub fn svg_warn(count: u32) -> bool:
+	return count<256
+
+@export_abi
+pub fn svg_display(line: u64,message: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n=num_bytes(edit dst:,pos: 0,s: b"line ")
+	n=num_unsigned(edit dst:,pos: n,v: line)
+	n=num_bytes(edit dst:,pos: n,s: b": ")
+	return num_bytes(edit dst:,pos: n,s: message)
+
+@export_abi
+pub fn svg_refusal_line(code,line: u32) -> u32:
+	if code==26: return 1
+	return line
+
+@export_abi
+pub fn svg_rejected(kind: u32,bits: u64,value: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if kind==6 or kind==7:
+		let n=num_float(edit dst:,pos: 0,bits:,mode: 0,frac: 0)
+		if kind==7: return num_byte(edit dst:,pos: n,c: 37)
+		return n
+	return num_bytes(edit dst:,pos: 0,s: value)

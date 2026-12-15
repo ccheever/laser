@@ -4,9 +4,14 @@ vendor/game/store/save/staged.lsrk
 world.lsrk
 staged.lsrk
 scratch.lsrk
+proof.lsrk
 resources.lsrk
 hash_plan.lsrk
+columns.lsrk
 restore.lsrk
+writes.lsrk
+vendor/game/store/base/listed_slot.lsrk
+directory.lsrk
 boundary.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk

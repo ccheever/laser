@@ -26,5 +26,10 @@ fn main() {
     compare::<String>(&[1, 0, 0, 0, 255]);
     compare::<u64>(&u64::MAX.to_le_bytes());
     compare::<bool>(&[1, 0]);
-    println!("17 public runtime comparisons passed");
+    compare::<data::Seq<bool, 1>>(&[2, 0, 0, 0]);
+    compare::<data::Seq<bool, 2>>(&[2, 0, 0, 0, 1]);
+    compare::<data::Seq<(), 2>>(&[2, 0, 0, 0]);
+    compare::<data::Str<1>>(&[2, 0, 0, 0, 65, 66]);
+    compare::<Vec<data::Str<0>>>(&[1, 0, 0, 0, 1, 0, 0, 0, 65]);
+    println!("27 public runtime comparisons passed");
 }

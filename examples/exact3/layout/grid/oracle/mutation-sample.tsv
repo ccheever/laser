@@ -63,14 +63,26 @@ place/cells.lsrk	43	1	not slots.push(0)	true	refused	3	if not slots.push(0): ret
 place/cells.lsrk	82	1	slots.len<=words.len	false	refused	3	if slots.len<=words.len:
 place/cells.lsrk	89	1	true	false	refused	2	return true
 place/cells.lsrk	121	1	not s.column_flow and p.col+s.span_i>s.end_i	false	refused	3	else if not s.column_flow and p.col+s.span_i>s.end_i:
-place/lines.lsrk	17	1	>	>=	refused	2	if tag==2 and n>0: return n
-place/lines.lsrk	27	1	==	!=	refused	2	if b==1:
-place/lines.lsrk	77	1	span<0 and start<GD_COORD_MIN-span	false	refused	2	if span<0 and start<GD_COORD_MIN-span: return refusal
-place/lines.lsrk	84	1	>	>=	refused	2	if high-low>as_i64(maximum): return refusal
-place/owner.lsrk	17	1	src.len!=14 or dst.len!=4 or store.clearing	false	refused	1	if src.len!=14 or dst.len!=4 or store.clearing: return 3
-place/owner.lsrk	17	1	!=	==	refused	2	if src.len!=14 or dst.len!=4 or store.clearing: return 3
-place/owner.lsrk	25	1	code>1	false	refused	1	if code>1: return code
-place/owner.lsrk	25	1	code>1	true	refused	2	if code>1: return code
+place/cursors.lsrk	52	1	k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b	true	refused	4	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	89	1	not gd_cursor_grow(edit table:, edit values:)	false	refused	3	if not gd_cursor_grow(edit table:, edit values:): return false
+place/cursors.lsrk	92	1	not	(removed)	refused	3	if not values.push(v): return false
+place/cursors.lsrk	102	1	false	true	refused	4	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
+place/lines.lsrk	17	1	>	>=	refused	5	if tag==2 and n>0: return n
+place/lines.lsrk	27	1	==	!=	refused	5	if b==1:
+place/lines.lsrk	77	1	span<0 and start<GD_COORD_MIN-span	false	refused	4	if span<0 and start<GD_COORD_MIN-span: return refusal
+place/lines.lsrk	84	1	>	>=	refused	4	if high-low>as_i64(maximum): return refusal
+place/order.lsrk	63	1	not heap.push(rank)	true	refused	8	if not heap.push(rank): return false
+place/order.lsrk	139	1	not oof.push(data[1]|(data[2]<<32))	true	refused	5	if not oof.push(data[1]|(data[2]<<32)): return 3
+place/order.lsrk	150	1	b.last>as_i64(s.maximum)	false	refused	4	if b.last>as_i64(s.maximum): return 2
+place/order.lsrk	167	1	not	(removed)	refused	13	if not zeros.push(id): return 3
+place/owner.lsrk	24	1	not states.push(s)	false	refused	2	if not states.push(s): return 3
+place/owner.lsrk	35	1	true	false	refused	1	if code==1: ready=true
+place/owner.lsrk	66	1	or	and	refused	1	if not ready or index>=values.len or dst.len<3: return false
+place/owner.lsrk	84	1	src.len!=14 or dst.len!=4 or store.clearing	false	refused	1	if src.len!=14 or dst.len!=4 or store.clearing: return 3
+place/phases.lsrk	48	1	==	!=	refused	4	if s.group==1:
+place/phases.lsrk	146	1	==	!=	refused	3	if s.phase==GD_SORT:
+place/phases.lsrk	162	1	s.phase==GD_PROBE or s.phase==GD_MARK	true	refused	4	if s.phase==GD_PROBE or s.phase==GD_MARK:
+place/phases.lsrk	165	1	s.phase==GD_PLACED	false	refused	3	if s.phase==GD_PLACED:
 place/repeat.lsrk	68	1	==	!=	refused	2	if q.has_limit==0:
 place/repeat.lsrk	75	1	==	!=	refused	3	else if q.source==2:
 place/repeat.lsrk	84	1	copies<1	true	refused	3	if copies<1: copies=1

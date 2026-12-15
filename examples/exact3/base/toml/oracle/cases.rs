@@ -1,19 +1,113 @@
 use toml::Value;
 
 fn fixtures() -> Vec<(String, Vec<u8>)> {
-    let mut suite: Vec<_> = toml_test_data::valid()
-        .map(|t| (t.name().display().to_string(), t.fixture().to_vec()))
-        .chain(
-            toml_test_data::invalid()
-                .map(|t| (t.name().display().to_string(), t.fixture().to_vec())),
-        )
-        .collect();
-    suite.sort();
-    suite
+    // toml-test-data 2.14.1, valid() + invalid(), sorted by path.
+    include_str!("fixtures.tsv")
+        .lines()
+        .map(|line| {
+            let (name, hex) = line.split_once('\t').unwrap();
+            let bytes = if hex == "-" {
+                Vec::new()
+            } else {
+                (0..hex.len())
+                    .step_by(2)
+                    .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                    .collect()
+            };
+            (name.to_owned(), bytes)
+        })
+        .collect()
 }
 
 fn boundaries() -> Vec<(String, Vec<u8>)> {
     let mut cases = Vec::new();
+    // Deferred conversion errors follow sorted map order, after syntax.
+    for doc in [
+        "b=0x\na=0x",
+        "b=1e999\na=1e999",
+        "b=9223372036854775808\na=9223372036854775808",
+        "a=1e999\nB=1e999",
+        "[b]\nx=1e999\n[a]\nx=1e999",
+        "a=1e999\nb=1e999",
+        "b=1e999\na=",
+        "b=1e999\na=0x\na=0o",
+        "[a]\n[b]\nx=0b\n[a.c]\nx=0o",
+        "b=1e999\n\"\\u0061\"=0o",
+        "a=[{z=0x,a=0b},{A=1e999}]",
+        "z=0b\na=[[0o,1e999],0x]",
+        "[[t]]\nz=0b\nx=0x\n[[t]]\nA=0o",
+        "a=0x\n''=0b",
+        "é=1e999",
+        "a=+a.e",
+        "a=-A.1",
+        "a=+9.1",
+        "\u{feff}",
+        "a=24:00:00",
+        "a=23:59:59",
+        "a=23:60:00",
+        "a=23:59:61",
+        "a=2000-01-01T00:00:00+24:00",
+        "a=2000-01-01T00:00:00+23:59",
+        "a=2000-01-01T00:00:00-23:60",
+        "a=2002-02-29",
+        "a=2004-02-29",
+        "a=1\na.b.c=2",
+        "[[t.a]]\n[t]\na.b=1",
+        "a.b.c=2\na.b.d=3",
+        "abc=1\nab=2",
+        "a=\"\\\\\"",
+        "a=\"\\\\\" # end",
+        "a.b=1\na.c=2",
+        "a=0b2",
+        "a=0xg",
+        "a=0o8",
+        "a=\"\x7f\"",
+        "a=\"~\"",
+        "a=1 # \x7f",
+        "a=1 # ~",
+        "a=0000-01-01",
+        "a=9999-12-31",
+        "a=2000-13-01",
+        "a=2000-00-01",
+        "a=23:59:60",
+        "a=00:00:00",
+        "a=00:00:00.000000001",
+        "a=00:00:00.",
+        "a=2000-01-01T00:00:00-24:00",
+        "a=2000-01-01T00:00:00-23:59",
+        "a=2000-01-01T00:00:00+00:00",
+        "a=2000-01-01T00:00:00+00:60",
+        "a=1e999\nz=0o",
+        "z=0o\nab=1e999\na=0b",
+        "z=[{y=1,z=0o}]\na.b.c=[{z=1,y=0b}]",
+        "a=0\nb=[0,1,{A=2,b=0b}]\nc=0o",
+        "a=0b\nb=1\nb=2",
+        "z=0x\nb=3\n[b]",
+        "a=0x\nb=0x\nb=]",
+        "a=0x\nb=0x\nc=\"\\z\"",
+        "a=0x\nb=0x\nc=1_",
+        "'é'=0o\n'z'=0x",
+        "a=0x\nA=0o\nB=0b",
+        "a=\"\"\"\r\nhi\"\"\"",
+        "a=\"\\e\"",
+        "a=\"\"\"abc\"\"\"\"\"",
+        "a=0x10000000000000000",
+        "[=abc\n",
+        "[a=abc\n",
+        "a.b=1\n[a]",
+        "z=1\nb=2\nbb=3\na=4\nba=5",
+        "'é'=1\nA=2\n\"\\u0061\"=3\n''=4\n'ë'=5",
+    ] {
+        cases.push(doc.to_string());
+    }
+    for (i, days) in [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        .into_iter()
+        .enumerate()
+    {
+        for day in [0, 1, days, days + 1] {
+            cases.push(format!("a=2000-{:02}-{day:02}", i + 1));
+        }
+    }
     for n in [79, 80, 81, 82] {
         cases.push(format!("a={}0{}", "[".repeat(n), "]".repeat(n)));
         cases.push(format!("{}x=1", "a.".repeat(n - 1)));
@@ -168,4 +262,66 @@ fn corpus_fuzz(n: usize) -> Vec<(String, Vec<u8>)> {
             (format!("corpus{i}-{name}"), s)
         })
         .collect()
+}
+
+// Expected scalar fields from Rust, independent of the K source ranges.
+fn fields(v: &Value) -> (u32, u32, u64, &str) {
+    let mut payload = 0u64;
+    let mut string = "";
+    let tag = match v {
+        Value::Table(_) => 1,
+        Value::Array(_) => 5,
+        Value::Integer(i) => {
+            payload = *i as u64;
+            7
+        }
+        Value::Float(x) => {
+            payload = if x.is_nan() {
+                0x7ff8000000000000
+            } else {
+                x.to_bits()
+            };
+            8
+        }
+        Value::Boolean(b) => {
+            payload = *b as u64;
+            9
+        }
+        Value::String(s) => {
+            string = s;
+            14
+        }
+        Value::Datetime(x) => {
+            let mut time = 0u32;
+            let mut ns = 0;
+            if let Some(t) = x.time {
+                time = t.hour as u32
+                    | (t.minute as u32) << 5
+                    | t.second.map_or(0, |t| t as u32 + 1) << 11;
+                ns = t.nanosecond.map_or(0, |n| n + 1);
+            }
+            if let Some(offset) = x.offset {
+                time |= match offset {
+                    toml::value::Offset::Z => 1 << 30,
+                    toml::value::Offset::Custom { minutes } => {
+                        (2 << 30) | (((minutes + 1440) as u32) << 18)
+                    }
+                };
+            }
+            payload = time as u64 | (ns as u64) << 32;
+            match (x.date, x.time, x.offset) {
+                (None, _, _) => 11,
+                (_, None, _) => 10,
+                (_, _, None) => 12,
+                _ => 13,
+            }
+        }
+    };
+    let date = match v {
+        Value::Datetime(x) => x.date.map_or(0, |d| {
+            (d.year as u32) << 16 | (d.month as u32) << 8 | d.day as u32
+        }),
+        _ => string.len() as u32,
+    };
+    (tag, date, payload, string)
 }

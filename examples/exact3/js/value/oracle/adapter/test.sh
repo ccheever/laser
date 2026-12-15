@@ -5,7 +5,7 @@ bash oracle/adapter/build.sh
 python3 oracle/adapter/install.py
 bash oracle/link.sh adapter
 here=$PWD
-cd "$d/integrated"
+cd "$d/adapter-src"
 export CARGO_TARGET_DIR="$d/integration-target"
 export CARGO_ENCODED_RUSTFLAGS="-Lnative=$d/adapter-build"$'\x1f'"-lstatic=jv"
 export CARGO_ENCODED_RUSTDOCFLAGS="-Lnative=$d/adapter-build"

@@ -28,11 +28,21 @@ mod private {
 mod jobs {
     include!("job.inc");
 }
+mod reclaim {pub struct Jobs{pub calls:std::cell::Cell<u32>,pub now:u64}}
 mod coverage {
+    pub(crate) fn at_row(_: &impl exact_store_api::Store, jobs:&crate::reclaim::Jobs,_:&exact_collection_api::Collection<'_>,_:&exact_collection_api::Position)->Result<u64,exact_collection_api::Refusal>{
+        let n=jobs.calls.get();jobs.calls.set(n+1);
+        Ok(if n==0{jobs.now}else{9})
+    }
     pub(crate) use super::private::{number, split_version};
     pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
+    notice::cases();
+    reap::cases();
+    marks::cases();
+    points::cases();
+    batch_cases::cases();
     commands();
     records::cases();
     positions::cases();
@@ -41,6 +51,9 @@ fn main() {
     layout_cases::cases();
     recovery::cases();
     stage::cases();
+    page_cases::cases();
+    page_ops::cases();
+    page_session::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -266,7 +279,7 @@ fn intervals() {
 }
 
 mod storage {
-    pub(crate) use crate::original::{family_key,marker};
+    pub(crate) use crate::original::{family_key,marker,order_key,primary_key,named_record_key,read_primary,PrimaryRecord};
     pub use exact_collection::storage::collection_prefix;
 }
 use exact_collection_api::store_refusal;
@@ -442,7 +455,6 @@ fn commands() {
 fn invariant(s: &str) -> ! {
     panic!("{s}")
 }
-include!("covers.inc");
 mod tickets {
     include!("tickets.inc");
 }
@@ -529,3 +541,12 @@ mod layout_cases {include!("layout.inc");}
 #[path="../tests/origin/fixture.rs"] mod origin_fixture;
 mod recovery{include!("recovery.inc");}
 mod stage {include!("stage.inc");}
+mod page_cases {include!("page.inc");}
+mod page_ops {include!("ops.inc");}
+mod page_session {include!("session.inc");}
+
+mod points {include!("points.inc");}
+mod batch_cases {include!("batch.inc");}
+mod marks{include!("marks.inc");}
+mod reap{include!("reap.inc");}
+mod notice{include!("notice.inc");}

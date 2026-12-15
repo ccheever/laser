@@ -295,6 +295,10 @@ fn boundaries_and_seed() {
     for (v, w) in [(0.015625, 0.0f64), (0.015626, 0.), (f64::NAN, 0.)] {
         record(21, &[v.to_bits(), w.to_bits(), r::fits(v, w) as _]);
     }
+    table_vectors();
+}
+
+fn table_vectors() {
     for (i, row) in CONVERSION_TABLE.iter().enumerate() {
         let mut words = vec![
             i as u64,
@@ -326,8 +330,17 @@ fn review_edges() {
         assert!(span.is_err() && edge.is_err());
         record(24, &[num as _, den as _]);
     }
+    table_vectors();
+    let _ = LayoutUnit::from_f64(0.001, Rounding::Ceil);
+    snap_edge(LayoutPos::from_raw(i64::MIN), i64::MAX, 1);
     let max = i32::MAX;
     for rule in [DistributionRule::PerItemTrunc, DistributionRule::CumulativeFloor] {
+        distribute_phase(u(5), &[f32::MIN_POSITIVE, 1.], rule);
+        resolve_flexible_lengths(u(100), &[f(80, 0, 20, 1., 1.), f(0, 0, 100, 1., 1.)], rule);
+        resolve_flexible_lengths(u(100), &[f(80, 0, 20, 1., 1.), f(0, 0, 100, 0.5, 1.)], rule);
+        // Exactly one above the maximum separates the reviewer's m36.
+        resolve_flexible_lengths(u(11), &[f(0, 0, 10, 1., 1.)], rule);
+        resolve_flexible_lengths(u(1), &[f(0, 0, 0, 1., 1.)], rule);
         distribute_phase(u(3), &[1048576., 524288.], rule);
         distribute_phase(u(1048577), &[f32::INFINITY, 1., f32::NEG_INFINITY], rule);
         // Removing the common power of two leaves a 65-bit product.

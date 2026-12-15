@@ -8,8 +8,13 @@ def patch(src,constants):
     physics.patch(src)
     from . import install
     install.patch(src)
+    from . import layers
+    layers.patch(src)
+    from . import kinds
+    kinds.patch(src)
     path=src/'refusal.rs'
-    path.write_text(path.read_text().replace('raise($code, vec!', 'deliver(stringify!($name), vec!')+(here/'refusal.rs').read_text())
+    from . import refusal
+    path.write_text(refusal.patch(path.read_text()))
     bands,rest=constants.split('// quad')
     rest,metrics=rest.split('// metrics')
     (src/'metrics.rs').write_text(metrics)
@@ -28,6 +33,8 @@ def patch(src,constants):
     t=t[:t.index('pub(crate) trait GlyphSource')]+(here/'layout.rs').read_text()+t[t.index('pub(crate) trait CustomSets'):]
     t=t[:t.rindex('pub(crate) fn layout_each')]+t[t.index('pub(crate) struct TextState'):]
     text.write_text(t)
+    from . import text as text_adapter
+    text_adapter.patch(src)
     report=src/'report.rs'
     r=report.read_text()
     report.write_text(r[:r.index('pub fn describe(')]+
@@ -35,13 +42,25 @@ def patch(src,constants):
         r[r.index('/// Where the look'):r.index("/// A record's rectangle")]+
         (here/'describe.rs').read_text()+r[r.index('pub(super) fn place<'):])
 
+    r=report.read_text()
+    report.write_text(r[:r.index('    let ([x0, y0, x1, y1]',r.index('pub(super) fn place_one'))]+'''
+    let (bounds,layer,tint,_)=source.bounds(posed)?;
+    project(corners(bounds),|p| view.project(posed.pose.transform(p)),layer,tint)
+}
+''' +(here/'project.rs').read_text())
     atlas=src/'atlas.rs'
     a=atlas.read_text()
+    a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()
-    shapes.write_text(s[:s.index('pub(super) fn geometry')]+(here/'geometry.rs').read_text()+s[s.index('impl SyncState'):])
+    shapes.write_text(s[:s.index('impl Shape {')]+(here/'shape.rs').read_text()+
+        'impl Shape {\n'+s[s.index('    pub fn circle('):s.index('    pub fn outline(')]+'}\n'+
+        s[s.index('pub(crate) struct ShapesState'):s.index('pub(super) fn geometry')]+
+        (here/'geometry.rs').read_text()+(here/'shape_plan.rs').read_text())
 
+    from . import pictures as picture_adapter
+    picture_adapter.patch(src)
     pictures=src/'pictures.rs'
     p=pictures.read_text()
     pictures.write_text(p[:p.index('pub(crate) fn pending_particle')]+(here/'pending.rs').read_text()+p[p.index('#[cfg(all(test, debug_assertions))]'):])
@@ -61,6 +80,8 @@ def patch(src,constants):
             Self::upsert_record(out,owner,base_part+i as u32,sort,words,chunk.try_into().unwrap(),clip_id);
         }
     '''+h[h.index('if count < old.0',h.index('let mut count = 0u32;')):]
+    from . import hold
+    h=hold.patch(h)
     hud.write_text(h+(here/'hud.rs').read_text())
 
 def integrate(run,work,target,tree):
@@ -105,4 +126,6 @@ def integrate(run,work,target,tree):
     timing=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d',
                '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
     assert timing.count('1 passed; 0 failed')==2
-    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing))
+    from .arrival import arrival
+    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
+                arrival=arrival(run,work,overlay,native))
