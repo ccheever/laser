@@ -34,3 +34,11 @@ The capacity response has two disjoint fields. Packing them with OR
 and a guarded increment preserved the claim (355/386 sites approved
 overall, 31 retained). K requires a binding even for a unit call
 (`K line 492: use an explicit return, binding or assignment`).
+
+[observed] K now computes polygon slabs, both fill rules and the
+tangent candidates. All seven fixture tests passed. All 44,441 bands
+and 88,882 edge queries agreed with unmodified Rust natively and on
+Wasm, including 8,192 extreme thin-band polygons. The native driver
+also retried 76,206 short loans with canaries. Lean approved 506/577
+sites including the seven tests. The exact ordered endpoints matter
+because a proof of safe indexing alone cannot detect a wrong winding.

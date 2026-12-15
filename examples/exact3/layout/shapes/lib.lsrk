@@ -9,7 +9,9 @@ fn sh_project(s: ShPlacedShape,points: Slice[i32],data: Slice[u8],width,top,bott
 		let stride=sh_dim(low: s.h,high: s.ax,n:)
 		let rows=sh_dim(low: s.ay,high: s.bx,n:)
 		return sh_mask(data: bytes.take(n),stride:,rows:,threshold: as_u8(s.w),top:,bottom:,margin:,x:,width:,wrap:,used:,edit spans: work)
-	if s.kind==SH_POLYGON: return SH_BAD
+	if s.kind==SH_POLYGON:
+		let coords=points.tail(as_u32(s.x))
+		return sh_polygon(points: coords.take(as_u32(s.y)*2),parity: s.w!=0,top:,bottom:,margin:,x:,width:,wrap:,used:,edit work:)
 	var span: u64=0
 	if s.kind==SH_INSET:
 		span=sh_inset(left: sh_raw(s.x),y: sh_raw(s.y),w: sh_raw(s.w),h: sh_raw(s.h),top:,bottom:,margin:,x:,width:,wrap:,radii: sh_corners(s))
