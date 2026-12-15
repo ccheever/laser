@@ -30,3 +30,9 @@ source mutations failed replay. Lean approved 8 of 8 sites in the small
 library. The private identifier function still needs its own comparison.
 Stock Rust passed 279 Forma and 205 contract-lower tests, with three
 upstream operand-width cases ignored. No adapter was used in that run.
+
+[First measurement](baseline.json) covered 1,466,368 calls per sample.
+K/stock median 0.567, range 0.535–0.578. Stock control/stock median
+0.995, range 0.961–1.024. All three median peak RSS values were
+2,162,688 bytes. Each predicate uses scalar state and a borrowed slice.
+This narrow result says nothing about the cost of a full design.
