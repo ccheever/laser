@@ -1,2 +1,4 @@
 vendor/engine/api/types.lsrk
 entries.lsrk
+vendor/base/text.lsrk
+captured.lsrk

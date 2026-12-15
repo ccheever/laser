@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/inputs/captured.rs,1205,src,untouched,0,,Pending
+apple/inputs/captured.rs,1205,src,partial,1,captured.lsrk,Turn and wake requests plus field and dialog validation. Host retains payloads and engine dispatch.
 apple/inputs/entries.rs,256,src,partial,1,entries.lsrk,Deadline arm only. Rust retains scroll and canvas entries.
 apple/inputs/lib.rs,12,src,untouched,0,,Pending
 apple/inputs/suspension_carrier_tests.rs,144,test,untouched,0,,Pending

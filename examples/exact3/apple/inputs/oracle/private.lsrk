@@ -1,0 +1,52 @@
+pub fn test_ai_record_limits() -> bool:
+	return ai_recorded(before: 0xffffffffffffffff, after: 0) and not ai_recorded(before: 4, after: 4)
+
+pub fn test_ai_constructor_order() -> bool:
+	if ai_plan(pointer: false, size: 4, measure: false)!=1: return false
+	if ai_plan(pointer: true, size: 0, measure: true)!=1: return false
+	if ai_plan(pointer: true, size: 1, measure: false)!=2: return false
+	if ai_plan(pointer: true, size: 1, measure: true)!=0: return false
+	if ai_open(initial: true, default_open: true)!=2: return false
+	if ai_open(initial: true, default_open: false)!=2: return false
+	return ai_open(initial: false, default_open: true)==1 and ai_open(initial: false, default_open: false)==0
+
+pub fn test_ai_no_prefix() -> bool:
+	facets fuel
+	var actions: FixedArray[u32,2]=fixed_new()
+	var modal: FixedArray[u8,1]=fixed_new()
+	actions[0]=3
+	actions[1]=4
+	modal[0]=7
+	let ok=ai_dialog(actions: actions.as_slice(), edit modal: modal.as_mut_slice())
+	return not ok and modal[0]==7
+
+pub fn test_ai_token() -> bool:
+	if ai_same_arm(same_construction: false, first: 4, second: 4): return false
+	if ai_same_arm(same_construction: true, first: 4, second: 5): return false
+	return ai_same_arm(same_construction: true, first: 4, second: 4)
+
+pub fn test_ai_field_refusals() -> bool:
+	facets fuel
+	if ai_field(current: 1, issuing: 2, same: false, text: b"\xff", offset: 2)!=-1: return false
+	if ai_field(current: 2, issuing: 2, same: false, text: b"\xff", offset: 2)!=-2: return false
+	if ai_field(current: 2, issuing: 2, same: true, text: b"\xff", offset: 2)!=-3: return false
+	if ai_field(current: 2, issuing: 2, same: true, text: b"\xc3\xa9", offset: 1)!=-4: return false
+	if ai_field(current: 2, issuing: 2, same: true, text: b"\xc3\xa9", offset: 3)!=-4: return false
+	if ai_field(current: 2, issuing: 2, same: true, text: b"\xc3\xa9", offset: 2)!=0: return false
+	return ai_field(current: 2, issuing: 2, same: true, text: b"a\xc3\xa9", offset: 1)==2
+
+pub fn test_ai_source() -> bool:
+	facets fuel
+	if ai_image(bytes: b"abc", start: 4, count: 0): return false
+	if ai_image(bytes: b"abc", start: 1, count: 3): return false
+	if ai_image(bytes: b"a\xc3\xa9", start: 2, count: 1): return false
+	if not ai_image(bytes: b"abc", start: 3, count: 0): return false
+	return ai_image(bytes: b"\xffab", start: 1, count: 2)
+
+pub fn test_ai_head() -> bool:
+	if ai_head(observed: false, interaction: 1, wanted: 1, value: true, completed: true, verdict: 0)!=0: return false
+	if ai_head(observed: true, interaction: 1, wanted: 2, value: true, completed: true, verdict: 0)!=0: return false
+	if ai_head(observed: true, interaction: 1, wanted: 1, value: false, completed: true, verdict: 0)!=0: return false
+	if ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: false, verdict: 0)!=0: return false
+	if ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: true, verdict: 15)!=1: return false
+	return ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: true, verdict: 0)==2

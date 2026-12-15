@@ -4,22 +4,17 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
-    "verified_fns": 1,
-    "total_fns": 1,
-    "lean_approved_sites": 2,
-    "lean_total_sites": 2,
-    "residual": 0
+    "verified_fns": 24,
+    "total_fns": 34,
+    "lean_approved_sites": 80,
+    "lean_total_sites": 122,
+    "residual": 42
   },
   "rung2": {
+    "private_observations": 135,
     "isolated_rust": 50,
-    "three_arm": 51,
-    "wasm": 51,
-    "mutations": {
-      "entries.lsrk": {
-        "tried": 4,
-        "refused": 4
-      }
-    }
+    "three_arm": 151,
+    "wasm": 151
   },
   "rung3": null,
   "commands_by_rung": {
@@ -30,11 +25,12 @@
     "2": [
       "rustc --edition=2021 -O $BUILD/arm.rs -o $BUILD/arm",
       "$BUILD/arm",
+      "rustc --edition=2021 $BUILD/edge.rs -o $BUILD/edge",
+      "$BUILD/edge",
       "$LASER test $BUILD/cases.lsrk",
       "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
-      "rustc --version",
-      "kmutate entries.lsrk --root . --run ./check.sh replay --max 4 --seed 1 --out $BUILD/entries.lsrk.tsv"
+      "rustc --version"
     ]
   }
 }

@@ -43,3 +43,22 @@ measurement isolates a speed or memory difference.
              1949696  maximum resident set size
              1196392  peak memory footprint
 ```
+
+## Captured operation boundary
+
+The isolated engine supplies the first verdict, returns Idle on the
+second run and can advance the recorded index independently. Rust runs
+the original run_recorded, run_captured, drain and run_wake bodies.
+The trace includes settle counts. Dialog vectors run the original batch
+validator with a collecting callback and all pairs of action tags. This
+is weaker than the production engine. It cannot prove the loader's clock
+behavior or callback lifetime. The archive still owns C objects, error
+formatting and macro expansion. Construction and field checks have
+limited direct tests. The adapter overlay only replaces named bodies.
+
+The fixed join uses API types and base 006 text validation. The scene
+and loader type declarations and worker sources are unchanged dependency
+snapshots. Only files listed in order are in the current K binary.
+Apple session has no K sibling. The isolated Probe and SessionLoader
+in oracle/edge.rs provide deterministic completions only in the oracle.
+The crate still needs a real session, loader and worker for integration.

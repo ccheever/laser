@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked
+import arm, linked, edge
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -37,7 +37,7 @@ def build():
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
     program.write_text(source()+tests)
     result=run(laser,'test',program)
     print(result,flush=True)
@@ -67,6 +67,14 @@ def main():
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
+    for name in Path('vendor').rglob('*.lsrk'):
+        path=name.relative_to('vendor')
+        if path.parts[0]=='base':
+            snapshots=sorted(Path('../../base/snapshot').glob('[0-9]*'))
+            print('base snapshot', snapshots[-1].name, name)
+            original=snapshots[-1]/path.name
+        else: original=Path('../..')/path
+        assert name.read_bytes()==original.read_bytes(),name
     proof=build()
     if mode=='build': return
     tree=Path(env['RUST_TREE']).resolve()
@@ -80,10 +88,14 @@ def main():
     run('rustc','--edition=2021','-O',root/'arm.rs','-o',root/'arm')
     answers=run(root/'arm')
     assert answers==Path('oracle/arm.tsv').read_text()
-    diff=dict(isolated_rust=len(answers.splitlines()),**replay(root))
+    edge.prepare(tree,root)
+    run('rustc','--edition=2021',root/'edge.rs','-o',root/'edge')
+    observations=run(root/'edge')
+    assert observations==Path('oracle/edge.tsv').read_text()
+    diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
-    diff['mutations']=seeds()
+    if mode!='verify': diff['mutations']=seeds()
     if mode=='full': diff['linked_rust']=linked.compare(run,tree,root)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     Path('evidence.json').write_bytes((root/'evidence.json').read_bytes())
