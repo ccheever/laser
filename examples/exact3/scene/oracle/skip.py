@@ -15,8 +15,13 @@ probes={
     "run_trace()":"scene_producer_trace",
     "run_keys()":"scene_table_bit scene_node_key",
 }
+extra=(src/"probes.rs").read_text()
+probes["probe_bindings()"]=" ".join(sorted(set(re.findall(r"ffi::(scene_\w+)",extra))))
 if sys.argv[1]=="generate":
     abi=Path("abi/scene.rs").read_text()
+    expected=set(re.findall(r"^pub fn (scene_\w+)\(",abi,re.M))
+    actual=set(" ".join(probes.values()).split())
+    assert actual==expected,actual^expected
     source=(src/"main.rs").read_text()
     source=source[source.index('use exact_scene::*;'):]
     source=re.sub(r'^mod (\w+);',lambda m:f'#[path="{src.resolve()}/{m[1]}.rs"] mod {m[1]};',source,flags=re.M)
@@ -38,13 +43,15 @@ fn skip(name:&str)->bool{
     source=source[:source.index("fn main()")]+'''fn main(){
     match std::env::args().nth(1).unwrap().as_str(){
 '''+'\n'.join(arms)+'''
+        "clean"=>probe_bindings(),
         _=>panic!("invalid probe")
     }
 }
 fn run_keys(){
 '''+source[source.index("    let mut seed = 41;"):]
-    Path("skip.rs").write_text(abi+"\n"+source)
+    Path("skip.rs").write_text(abi+"\n"+source+"\n"+extra)
 else:
+    subprocess.run(["./skip","clean"],check=True)
     hits=[]
     for names in probes.values():
         for name in names.split():

@@ -129,6 +129,8 @@ fn test_scene_boundary_text() -> bool:
 fn test_scene_boundary_record_layout() -> bool:
 	facets no_gc, fuel
 	var field=SceneFieldLayout(name: 0, name_len: 0, offset: 0, width: 0)
+	if not scene_layout_name(names: b"A", start: 1, len: 0): return false
+	if scene_layout_name(names: b"A", start: 2, len: 0): return false
 	if not scene_layout_field(edit field:, names: b"A", start: 0, len: 1, offset: 18446744073709551611, width: 4): return false
 	if scene_layout_field(edit field:, names: b"A", start: 0, len: 1, offset: 18446744073709551612, width: 4): return false
 	var row=SceneRecordLayout(name: 0, name_len: 0, stride: 0, align: 0, fields: 0, field_count: 0, padding: 0, padding_count: 0)
@@ -154,6 +156,15 @@ fn test_scene_boundary_reorder_payload() -> bool:
 @export_abi
 fn test_scene_boundary_exgl() -> bool:
 	facets no_gc, fuel
+	var glyph: FixedArray[u8, 22]=fixed_new()
+	var result: FixedArray[u8, 26]=fixed_new()
+	for j in 0..<3:
+		glyph[4+j*4]=128
+		glyph[5+j*4]=127
+		if scene_decode_glyph(raw: glyph.as_slice(), i: 0, rich: true, size: 0, edit dst: result.as_mut_slice(), p: 0)!=25: return false
+		glyph[4+j*4]=0
+		glyph[5+j*4]=0
+	if scene_decode_glyph(raw: glyph.as_slice(), i: 0, rich: true, size: 0, edit dst: result.as_mut_slice(), p: 2)!=0: return false
 	var b: FixedArray[u8, 36]=fixed_new()
 	let header=b"EXGL\x01\x00\x00\x00\x01"
 	for j in 0..<header.len:

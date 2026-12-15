@@ -90,6 +90,12 @@ def integration():
     item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
+    item["calls"]=sorted(set(Path("scene-integration.calls").read_text().splitlines())) if Path("scene-integration.calls").exists() else []
+    checks=re.findall(r"^rejected overlay edits (\d+)$",out,re.M)
+    item["overlay_edits_rejected"]=int(checks[-1]) if checks else 0
+    item["calls_verified"]="integration call audit passed" in out
+    if not item["exit"]:
+        assert item["calls_verified"] and item["overlay_edits_rejected"] and item["calls"]
     print(item["counts"])
     return item["exit"]
 
