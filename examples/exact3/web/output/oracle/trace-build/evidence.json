@@ -1,0 +1,182 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
+    "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
+    "node oracle/wasm.cjs $TMPDIR/webtests.wasm",
+    "rustc -Awarnings --edition=2021 -O $TMPDIR/fuzz.rs -L $TMPDIR -lstatic=output -o $TMPDIR/fuzz",
+    "$TMPDIR/fuzz",
+    "python3 -B oracle/skip.py",
+    "python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py",
+    "python3 -B oracle/join_check.py",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2",
+    "python3 -B oracle/sweep.py"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "unicode": "all scalar mappings compared",
+  "vectors": 256,
+  "test": {
+    "ok": true,
+    "passed": 267,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 13663.601
+  },
+  "native64": {
+    "approved": 1053,
+    "residual": 701
+  },
+  "wasm32": {
+    "approved": 1053,
+    "residual": 701
+  },
+  "wasm_passed": 267,
+  "native_fuzz": {
+    "local": 1000000,
+    "html": 1000000,
+    "module_bytes": 59218,
+    "inventory": 100000
+  },
+  "refused_bypasses": [
+    "web_build_with_agent_manifest",
+    "web_build_recorded_with_agent_manifest",
+    "web_output_agent_attach",
+    "web_output_config",
+    "web_delivery_attach_prepared",
+    "web_output_delivery_file",
+    "web_delivery_prepare",
+    "web_delivery_prepare_for_build",
+    "web_is_tabpanel",
+    "web_plan_has_tabpanel",
+    "web_covering_css",
+    "web_covering_script_if",
+    "web_append_scheme",
+    "web_document_sheet",
+    "web_open_document",
+    "web_output_folded",
+    "web_output_inventory",
+    "web_local_delivery_check",
+    "web_output_revision",
+    "web_brotli_bytes",
+    "web_measure_brotli_parallel",
+    "web_check_document_assets",
+    "web_output_conflict",
+    "web_output_write"
+  ],
+  "dependencies": [
+    "contract/cli agent",
+    "delivery startup",
+    "trust"
+  ],
+  "joined": {
+    "groups": [
+      "chunks",
+      "sanitize",
+      "images",
+      "records",
+      "output"
+    ],
+    "sources": 63,
+    "sha256": "de588892c8101595a8a2696586de5687f032735285cfbfd4b3e2aafcd2febcef"
+  },
+  "network": "IP sockets denied",
+  "integrated": {
+    "exact-static-web": {
+      "targets": 0,
+      "exit": 101,
+      "selected_tests": {},
+      "calls": {},
+      "reached_names": 0,
+      "output": "oracle/trace-build/exact-static-web.txt",
+      "missing_calls": [
+        "web_build_with_agent_manifest",
+        "web_output_agent_attach",
+        "web_output_write",
+        "web_output_inventory",
+        "web_measure_brotli_parallel",
+        "web_local_delivery_check",
+        "web_output_revision",
+        "web_check_document_assets",
+        "web_open_document",
+        "web_output_folded",
+        "web_delivery_prepare"
+      ]
+    },
+    "exact-web-routes-check": {
+      "targets": 0,
+      "exit": 101,
+      "selected_tests": {},
+      "calls": {},
+      "reached_names": 0,
+      "output": "oracle/trace-build/exact-web-routes-check.txt"
+    }
+  },
+  "mutations": {
+    "counts": {
+      "agent_manifest": {
+        "refused": 3
+      },
+      "config": {
+        "refused": 3
+      },
+      "delivery": {
+        "refused": 2,
+        "SURVIVED": 1
+      },
+      "document": {
+        "refused": 3
+      },
+      "folded": {
+        "refused": 3
+      },
+      "inventory": {
+        "refused": 3
+      },
+      "local_delivery": {
+        "refused": 3
+      },
+      "measure": {
+        "refused": 3
+      },
+      "paths": {
+        "refused": 3
+      },
+      "publish": {
+        "refused": 3
+      }
+    },
+    "unexplained": []
+  },
+  "earlier_attempts": [
+    {
+      "stage": "Contract overlay",
+      "exit": 101,
+      "output": "oracle/initial-build.txt",
+      "resolution": "documented web_bytes and rebuilt"
+    },
+    {
+      "package": "exact-session-web",
+      "exit": 101,
+      "output": "oracle/exact-session-web.txt",
+      "summary": "sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags."
+    }
+  ],
+  "rung3": false
+}

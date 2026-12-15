@@ -1,34 +1,33 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     "rustc --version",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
     "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
     "node oracle/wasm.cjs $TMPDIR/webtests.wasm",
-    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
-    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
-    "python3 -B oracle/adapter/contract.py",
-    "python3 -B oracle/adapter/bootstrap.py",
-    "python3 -B oracle/join_check.py",
+    "rustc -Awarnings --edition=2021 -O $TMPDIR/fuzz.rs -L $TMPDIR -lstatic=output -o $TMPDIR/fuzz",
+    "$TMPDIR/fuzz",
     "python3 -B oracle/skip.py",
-    "python3 -B oracle/supplement.py",
-    "kmutate FILE.lsrk --root . --max 3 --run ./check.sh replay (using isolated environment, see oracle/sweep.py)",
-    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
-    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
-    "cargo test --offline --locked -p exact-static-web --test authored_data -- --exact snapshot_constant_data_preserves_delivery",
-    "cargo test --offline --locked -p exact-static-web --test browser_fixture -- --exact counter_closure_ratchet",
-    "python3 -B oracle/publication_bench.py \"$STOCK\" \"$MIXED\"",
-    "cargo test --offline --locked -p exact-static-web --lib -- --test-threads=2 output:: agent_manifest_tests::"
+    "python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py",
+    "python3 -B oracle/join_check.py",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2",
+    "python3 -B oracle/sweep.py"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 248,
+  "unicode": "all scalar mappings compared",
+  "vectors": 256,
   "test": {
     "ok": true,
-    "passed": 258,
+    "passed": 267,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -38,75 +37,22 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 14156.35
+    "elapsed_ms": 13663.601
   },
   "native64": {
-    "approved": 1029,
-    "residual": 676
+    "approved": 1053,
+    "residual": 701
   },
   "wasm32": {
-    "approved": 1029,
-    "residual": 676
+    "approved": 1053,
+    "residual": 701
   },
-  "wasm_passed": 258,
-  "provenance": "Stages run individually. check.sh repeats the pipeline in one invocation.",
-  "harvest": "All 248 vectors and all ICU scalar tables reharvested via Cargo against the original Rust workspace. Three invocations of output_harvest with distinct harnesses.",
-  "baselines": [
-    "initial.json",
-    "baseline.json",
-    "publication-baseline.json"
-  ],
-  "stock_controls": [
-    "oracle/stock-authored-data.txt",
-    "oracle/stock-counter.txt",
-    "oracle/stock-controls.json",
-    "oracle/stock-controls.txt",
-    "oracle/stock-controls-2.json",
-    "oracle/stock-controls-2.txt",
-    "oracle/stock-controls-3.json",
-    "oracle/stock-controls-3.txt"
-  ],
-  "retry": {
-    "outputs": [
-      "oracle/guard.txt",
-      "oracle/guard2.txt",
-      "oracle/guard3.txt"
-    ],
-    "passed": 12,
-    "failed": 0,
-    "calls": 678,
-    "command": "exact_static_web --test-threads=1 output:: agent_manifest_tests:: publisher_lint_has_zero"
-  },
-  "unicode": "all scalar mappings compared",
-  "vector_types": {
-    "local": 64,
-    "fold": 24,
-    "script": 4,
-    "css": 2,
-    "scheme": 8,
-    "sheet": 8,
-    "sha": 8,
-    "document": 16,
-    "config": 4,
-    "html": 73,
-    "paths": 25,
-    "schedule": 12
-  },
-  "joined": {
-    "groups": [
-      "chunks",
-      "sanitize",
-      "images",
-      "records",
-      "output"
-    ],
-    "sources": 62,
-    "sha256": "f47c427e1ca3a75d0924373521ef1a2cc71a50bd2058299d0cdbcad056ae38bf"
-  },
+  "wasm_passed": 267,
   "native_fuzz": {
     "local": 1000000,
     "html": 1000000,
-    "module_bytes": 59218
+    "module_bytes": 59218,
+    "inventory": 100000
   },
   "refused_bypasses": [
     "web_build_with_agent_manifest",
@@ -125,6 +71,7 @@
     "web_document_sheet",
     "web_open_document",
     "web_output_folded",
+    "web_output_inventory",
     "web_local_delivery_check",
     "web_output_revision",
     "web_brotli_bytes",
@@ -133,6 +80,54 @@
     "web_output_conflict",
     "web_output_write"
   ],
+  "dependencies": [
+    "contract/cli agent",
+    "delivery startup",
+    "trust"
+  ],
+  "joined": {
+    "groups": [
+      "chunks",
+      "sanitize",
+      "images",
+      "records",
+      "output"
+    ],
+    "sources": 63,
+    "sha256": "de588892c8101595a8a2696586de5687f032735285cfbfd4b3e2aafcd2febcef"
+  },
+  "network": "IP sockets denied",
+  "integrated": {
+    "exact-static-web": {
+      "targets": 0,
+      "exit": 101,
+      "selected_tests": {},
+      "calls": {},
+      "reached_names": 0,
+      "output": "oracle/trace-build/exact-static-web.txt",
+      "missing_calls": [
+        "web_build_with_agent_manifest",
+        "web_output_agent_attach",
+        "web_output_write",
+        "web_output_inventory",
+        "web_measure_brotli_parallel",
+        "web_local_delivery_check",
+        "web_output_revision",
+        "web_check_document_assets",
+        "web_open_document",
+        "web_output_folded",
+        "web_delivery_prepare"
+      ]
+    },
+    "exact-web-routes-check": {
+      "targets": 0,
+      "exit": 101,
+      "selected_tests": {},
+      "calls": {},
+      "reached_names": 0,
+      "output": "oracle/trace-build/exact-web-routes-check.txt"
+    }
+  },
   "mutations": {
     "counts": {
       "agent_manifest": {
@@ -149,6 +144,9 @@
         "refused": 3
       },
       "folded": {
+        "refused": 3
+      },
+      "inventory": {
         "refused": 3
       },
       "local_delivery": {
@@ -180,35 +178,13 @@
       "summary": "sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags."
     }
   ],
-  "dependencies": [
-    "contract/cli agent",
-    "delivery startup",
-    "trust"
-  ],
-  "gates": {
-    "npm run check": "timeout 60s, oracle/gate.txt",
-    "components": [
-      "caps 0",
-      "caps tests 0",
-      "issues 0",
-      "ref 0"
-    ]
+  "rung3": false,
+  "repository_checks": {
+    "npm run check": 1,
+    "node scripts/caps.mjs": 0,
+    "node scripts/caps.test.mjs": 0,
+    "node scripts/issue.mjs check": 0,
+    "python3 -B ref-check": 0
   },
-  "focused": {
-    "passed": 11,
-    "failed": 0,
-    "calls_by_thread": {
-      "agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js": 83,
-      "-": 41,
-      "output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset": 18,
-      "output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file": 45,
-      "output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only": 10,
-      "output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling": 147,
-      "output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets": 156,
-      "output::tests::hello_and_notes_build_without_a_runtime_on_path": 121,
-      "output::tests::identical_artifacts_share_brotli_measurement": 26,
-      "output::tests::parallel_measure_matches_sequential": 13,
-      "output::tests::unmeasured_publication_compresses_nothing": 18
-    }
-  }
+  "status": "Adapter integration rerun under way. See oracle/trace-build for the failed build."
 }

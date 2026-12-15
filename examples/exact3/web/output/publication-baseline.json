@@ -15,161 +15,180 @@
   "pairs": [
     {
       "mixed": {
-        "ns": 55638917,
-        "seconds": 0.05,
-        "rss_bytes": 16482304
+        "ns": 470165250,
+        "seconds": 0.46,
+        "rss_bytes": 14729216
       },
       "rust": {
-        "ns": 113859125,
-        "seconds": 0.1,
-        "rss_bytes": 16400384
+        "ns": 313301291,
+        "seconds": 0.3,
+        "rss_bytes": 15581184
       },
       "control": {
-        "ns": 56607833,
-        "seconds": 0.04,
-        "rss_bytes": 17154048
+        "ns": 499232208,
+        "seconds": 0.48,
+        "rss_bytes": 15499264
       }
     },
     {
       "rust": {
-        "ns": 67794000,
-        "seconds": 0.04,
-        "rss_bytes": 15564800
+        "ns": 712857125,
+        "seconds": 0.7,
+        "rss_bytes": 16367616
       },
       "mixed": {
-        "ns": 47678208,
-        "seconds": 0.04,
-        "rss_bytes": 16465920
+        "ns": 370331083,
+        "seconds": 0.36,
+        "rss_bytes": 14663680
       },
       "control": {
-        "ns": 24335250,
-        "seconds": 0.01,
-        "rss_bytes": 16416768
+        "ns": 486781083,
+        "seconds": 0.48,
+        "rss_bytes": 15597568
       }
     },
     {
       "mixed": {
-        "ns": 48432375,
-        "seconds": 0.04,
-        "rss_bytes": 16728064
+        "ns": 1127207792,
+        "seconds": 1.11,
+        "rss_bytes": 14680064
       },
       "rust": {
-        "ns": 97003000,
-        "seconds": 0.08,
+        "ns": 347434666,
+        "seconds": 0.33,
+        "rss_bytes": 15597568
+      },
+      "control": {
+        "ns": 735607000,
+        "seconds": 0.72,
+        "rss_bytes": 15630336
+      }
+    },
+    {
+      "rust": {
+        "ns": 342702750,
+        "seconds": 0.33,
+        "rss_bytes": 15581184
+      },
+      "mixed": {
+        "ns": 369407917,
+        "seconds": 0.36,
+        "rss_bytes": 15581184
+      },
+      "control": {
+        "ns": 322141834,
+        "seconds": 0.31,
+        "rss_bytes": 15581184
+      }
+    },
+    {
+      "mixed": {
+        "ns": 133950959,
+        "seconds": 0.12,
+        "rss_bytes": 15040512
+      },
+      "rust": {
+        "ns": 294974458,
+        "seconds": 0.28,
+        "rss_bytes": 16171008
+      },
+      "control": {
+        "ns": 229013084,
+        "seconds": 0.22,
         "rss_bytes": 16449536
-      },
-      "control": {
-        "ns": 79649041,
-        "seconds": 0.07,
-        "rss_bytes": 17154048
       }
     },
     {
       "rust": {
-        "ns": 51829416,
-        "seconds": 0.04,
-        "rss_bytes": 16990208
+        "ns": 349211542,
+        "seconds": 0.34,
+        "rss_bytes": 16957440
       },
       "mixed": {
-        "ns": 28496125,
-        "seconds": 0.02,
-        "rss_bytes": 15745024
+        "ns": 356950459,
+        "seconds": 0.35,
+        "rss_bytes": 16252928
       },
       "control": {
-        "ns": 95491500,
-        "seconds": 0.08,
+        "ns": 241242583,
+        "seconds": 0.23,
+        "rss_bytes": 15941632
+      }
+    },
+    {
+      "mixed": {
+        "ns": 254396625,
+        "seconds": 0.24,
+        "rss_bytes": 15400960
+      },
+      "rust": {
+        "ns": 141881375,
+        "seconds": 0.13,
+        "rss_bytes": 15712256
+      },
+      "control": {
+        "ns": 276348125,
+        "seconds": 0.27,
         "rss_bytes": 16138240
       }
     },
     {
-      "mixed": {
-        "ns": 39882167,
-        "seconds": 0.03,
-        "rss_bytes": 17285120
-      },
       "rust": {
-        "ns": 98105584,
-        "seconds": 0.09,
-        "rss_bytes": 16384000
-      },
-      "control": {
-        "ns": 187687333,
-        "seconds": 0.18,
-        "rss_bytes": 16695296
-      }
-    },
-    {
-      "rust": {
-        "ns": 59586417,
-        "seconds": 0.05,
-        "rss_bytes": 17006592
+        "ns": 90872250,
+        "seconds": 0.08,
+        "rss_bytes": 15728640
       },
       "mixed": {
-        "ns": 26669291,
-        "seconds": 0.01,
-        "rss_bytes": 16252928
+        "ns": 48381792,
+        "seconds": 0.04,
+        "rss_bytes": 14761984
       },
       "control": {
-        "ns": 31934917,
-        "seconds": 0.02,
-        "rss_bytes": 16384000
-      }
-    },
-    {
-      "mixed": {
-        "ns": 48149416,
-        "seconds": 0.03,
-        "rss_bytes": 17301504
-      },
-      "rust": {
-        "ns": 40934584,
-        "seconds": 0.03,
-        "rss_bytes": 15663104
-      },
-      "control": {
-        "ns": 26630709,
-        "seconds": 0.02,
-        "rss_bytes": 16334848
-      }
-    },
-    {
-      "rust": {
-        "ns": 74750708,
+        "ns": 72829500,
         "seconds": 0.06,
-        "rss_bytes": 16433152
-      },
-      "mixed": {
-        "ns": 26735417,
-        "seconds": 0.01,
-        "rss_bytes": 15876096
-      },
-      "control": {
-        "ns": 23507042,
-        "seconds": 0.01,
-        "rss_bytes": 16384000
+        "rss_bytes": 16367616
       }
     },
     {
       "mixed": {
-        "ns": 23363625,
-        "seconds": 0.01,
-        "rss_bytes": 16646144
+        "ns": 74598750,
+        "seconds": 0.06,
+        "rss_bytes": 15515648
       },
       "rust": {
-        "ns": 108335667,
-        "seconds": 0.1,
-        "rss_bytes": 15597568
+        "ns": 147344792,
+        "seconds": 0.12,
+        "rss_bytes": 15695872
       },
       "control": {
-        "ns": 68284125,
-        "seconds": 0.06,
-        "rss_bytes": 16449536
+        "ns": 238579042,
+        "seconds": 0.23,
+        "rss_bytes": 17252352
       }
     }
   ],
   "median_rss": {
-    "mixed": 16482304,
-    "rust": 16400384,
-    "control": 16416768
+    "mixed": 15040512,
+    "rust": 15712256,
+    "control": 15941632
+  },
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "build_note": "Reused the saved stock executable from this build command and the library test executable produced by the full mixed Cargo test run. Neither executable recompiled for timing.",
+  "time_ratios_second_median_eighth": {
+    "mixed": [
+      0.5062869816260624,
+      1.0221611145945457,
+      1.7930233971865581
+    ],
+    "control": [
+      0.6908207604432501,
+      0.9400036445578567,
+      1.9477406742075907
+    ]
+  },
+  "median_ms": {
+    "mixed": 356.950459,
+    "rust": 313.301291,
+    "control": 276.348125
   }
 }

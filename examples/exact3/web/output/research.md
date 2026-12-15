@@ -153,7 +153,7 @@ See oracle/guard.txt, oracle/guard2.txt and oracle/guard3.txt.
 
 ## Integrated publication measurement
 
-[observed] In publication-baseline.json, nine pairs run the upstream
+[observed] In oracle/91ed/publication-baseline.json, nine pairs run the upstream
 `identical_artifacts_share_brotli_measurement` test on the original
 workspace and the output overlay. This exercises three installed files
 with two distinct revisions. It checks bytes, sizes, deduplication and
@@ -266,3 +266,34 @@ output. The three local adapter package versions now include a digest
 of the scratch path. This separates their link search paths even when
 the lane uses a single Cargo target directory. See oracle/link-build
 and oracle/link-build-2 for the failing commands.
+
+[observed] The new package versions fixed the linker search. The indexed
+library run passed 455 and ignored 117. All six output cases passed.
+Five invoked K. The baked list refusal returned before any output work.
+The agent manifest test recorded 85 completed calls. The combined
+chunks, sanitize, images, records and output build checked 63 sources
+in three modules with no diagnostics. Across the ten implementation
+files, 29 of 30 seeded faults were rejected with no timeouts. The
+surviving comparison at delivery.lsrk line 42 is equivalent for both
+possible results. The two data files are checked by byte comparison
+against the browser script and complete Unicode tables.
+
+## Indexed publication timing
+
+[observed] The current publication-baseline.json repeats the same case
+with the saved unmodified Rust binary and the mixed library executable
+from the integration suite. All 29 timed and warmup invocations passed.
+Median elapsed times were 313.30 ms for Rust, 356.95 ms for mixed and
+276.35 ms for the control. The paired median ratio was 1.02, with
+second and eighth observations at 0.51 and 1.79 after sorting. The
+Rust control ratio was 0.94 with observations at 0.69 and 1.95.
+Median process RSS was 15,712,256 bytes for Rust, 15,040,512 for mixed
+and 15,941,632 for the control. Other integration tests were running
+on the shared host. The noise and unoptimized Cargo test profile leave
+integrated parity unresolved. Keep the optimized section regression
+and this separate measurement in the study.
+
+[observed] The repository check exceeded the total 60-second budget
+again. Its four commands passed individually. They checked seven
+budget categories, 22 cap tests, issue format and 2,171 references in
+328 LLP documents and the rest of the tree. See oracle/gate-current.txt.

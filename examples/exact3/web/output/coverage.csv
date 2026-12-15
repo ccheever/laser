@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/agent_manifest.rs,78,src,partial,2,agent_manifest.lsrk,Build policy and first collision. K Contract projection linked in scratch. Rust still owns plan transport and build orchestration
-web/src/agent_manifest_tests.rs,136,test,replayed,1,agent_manifest.lsrk,Single original test passed with 83 traced binding calls. Full suite blocked
+web/src/agent_manifest_tests.rs,136,test,replayed,1,agent_manifest.lsrk,Single original test passed with 85 traced binding calls. Full suite blocked
 web/src/delivery.rs,99,src,partial,2,delivery.lsrk browser.lsrk config.lsrk,HTML attachment and canonical config encoding. Rust still decodes the typed bootstrap and owns file map
 web/src/local_delivery.rs,218,src,complete,2,local_delivery.lsrk,All tokenization and scope checks in K for generated continuations. Pinned omitted names verified against Rust
 web/src/output.rs,472,src,partial,2,document.lsrk folded.lsrk unicode.lsrk paths.lsrk inventory.lsrk publish.lsrk measure.lsrk,K owns document bytes and sorted output index plus staged effect order. Rust holds payloads and receipts
