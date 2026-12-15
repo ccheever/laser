@@ -6,6 +6,8 @@ import sys
 
 mutations = {
     "write_vectors": [
+        ("end", "if not plan_writer_fits(mark:, width:, limit:):", "if false:", "writer_limits"),
+        ("cursor", "if plan_sticky_failed(r): return empty", "if false: return empty", "writer_limits"),
         ("width", "if v>65535", "if v>65536", "writer_refusal"),
         ("word", "v>>(i*8)", "v>>(i*7)", "write_vectors_0"),
         ("signed", "edit dst:, v: as_u32(v)", "edit dst:, v: 0", "write_vectors_0"),

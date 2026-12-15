@@ -438,3 +438,21 @@ separate compact root check rejects an object that loses its twentieth
 member and a twenty-element array. These cases, the account limits and
 the full generator pass on all three arms. A zero-length successful
 JSON document is impossible at this interface.
+
+## Span limits and failed string reads
+
+Compare byte, code and iterator limits with a u64 sum for 192 triples,
+including empty ranges and u32 overflow. All four shared tests passed
+on the three arms. The tests cover all 38 internal status tags and
+the unused code error fields. The writer has an explicit end offset
+for private word writes, matching byte writes. A trial that skipped
+the check wrote across a reserved end. Ignoring the reader error at
+a past-end cursor tried to create an invalid tail. The writer tests
+refused both changes. The ordinary mutation gate includes both.
+
+The base 004 cursor uses two u32s of sticky state and writes into
+a fixed slice. The plan reader preserves full-width needed and
+available payloads and permits ordinary recovery. The plan writer
+owns append and rollback over an arena. Retain those operations in
+K. Base 002 still supplies UTF-8, decimal, JSON and digest work across
+the current joined writers.
