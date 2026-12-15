@@ -774,3 +774,30 @@ All 14 batches passed on native, sanitized native and Pilot with
 2f0700f0. That covers 117,970 original commands and separately executes
 35,405 commands for setup. Ten histories still have only a Pilot prefix.
 The direct ABI readers use the original unsplit histories throughout.
+
+## Session ownership across the frame stack and journal
+
+The txn reproducer constructs two valid stacks whose slot zero names
+different solver objects. A question and frame handle cannot select
+one of them. A session ticket now includes the session, generation,
+job serial, work slot and monotone issue sequence. At a live frame it
+also preserves the node including generation, epoch and run serial.
+Each acknowledgement consumes the outstanding request or leaves the
+whole request available for retry. An enter request pays on issue.
+A solver step that spends nothing still pays one unit on completion.
+
+K updates both depths on an accepted push or finish. The parent
+inherits the maximum provisional revision. A returned proof travels
+with the child answer. Each kept run consumes one bookmark key and
+four payload words. Replacing a key in a full table transfers the old
+overlay span. A dirty leaf memo blocks terminal delivery until published,
+including a terminal refusal. This service relies on a single session
+counter, a stable stack between request and reply, and the provider
+reserving cache and graph effects. It cannot run an arbitrary recursive
+Rust solver from its numeric handle alone.
+
+Eighteen private tests passed on three arms and standalone Wasm.
+The four new cases cover stale replies, an under-sized frame loan,
+an uncharged immediate ask, a repeated saved-frame read, zero solver
+spend, a full bookmark table, a nested intrinsic answer, parent revision
+propagation, a saturated count and terminal memo publication.

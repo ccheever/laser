@@ -6,6 +6,18 @@ import subprocess
 from run import LASER, OUT, build, run
 
 SEEDS=[
+    ("work session","a.session!=b.session or a.generation!=b.generation","a.generation!=b.generation"),
+    ("work generation","a.generation!=b.generation or a.job!=b.job","a.job!=b.job"),
+    ("work sequence","sequence=sequence+1","sequence=sequence"),
+    ("work node","t.node==la_tree_pack(frame.node)","true"),
+    ("saved credit","if immediate or action==LA_TXN_ENTER_FRAME: t.credit=0","if immediate: t.credit=0"),
+    ("default frame cost","if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1","if false: cost=1"),
+    ("bookmark reservation","if old==LA_OBS_NONE and used>=data.len/4","if used>=data.len/4"),
+    ("overlay transfer","else: retired=la_session_bookmark(data:, index: i)","else: retired=mark"),
+    ("terminal consumption","run.action=0\n\trun.answer=0","run.action=run.action\n\trun.answer=0"),
+    ("memo refusal","if w.effects.memo.dirty: memo=w.effects.memo","if false: memo=w.effects.memo"),
+    ("parent revision","provisional: effects.revision","provisional: top.provisional"),
+    ("child cost","spent:, children:, leaves:, refusal:)","spent:, children: 0, leaves:, refusal:)"),
     ("replace epoch","draft[at+2]=answers[n+i]","draft[at+2]=row[at+2]"),
     ("standing prefix","draft[11]=row[11]","draft[11]=0"),
     ("accepted serial","draft[4]=q.serial","draft[4]=0"),
@@ -64,7 +76,7 @@ def focused():
 
 def check():
     source,tests=focused()
-    assert len(tests)>=14
+    assert len(tests)>=18
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:

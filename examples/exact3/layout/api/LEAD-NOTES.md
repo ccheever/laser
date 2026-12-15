@@ -428,3 +428,19 @@ includes the updated graph, leaf and tree checks.
 ### lengths, text, lists, views and observe
 
 No new shared declaration request. Keep the existing source order.
+
+### Resumable work for jobs and txn
+
+Append work.lsrk after observation.lsrk to use the common service. No
+new group dependency. la_session_begin and la_session_poll take the
+existing job, active work slot and question. A provider holds only a
+copy of w.ticket during the call. Return it to la_session_asked or
+la_session_stepped. Replenish the same session's budget on zero. See
+the README table for each action. Publish on 8 before consuming 2 or 6.
+Use one sequence across all slots in the session. A changed node
+generation, epoch, run or job cannot complete a prior frame ticket.
+
+The memo and bookmark transfer are live. The finish flags and proof
+travel with the work. Provider reservations for storage, the typed
+Rust solver and its recursive callbacks still need real integration.
+Keep that limit visible in the group ledgers.

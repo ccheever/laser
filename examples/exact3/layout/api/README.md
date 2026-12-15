@@ -133,11 +133,42 @@ The intrinsic input takes its new epoch. If any graph reservation fails,
 the row and answer loans both remain available. On success no second
 transfer is allowed.
 
-The caller supplies a frame provider and lends the two compact summaries
-to la_session_box. Root installation, the bookmark store
-and a complete session driver are outside this slice. Its private tests
-cover reference ownership, refusal and retry. These tests add no new
-Rust coverage row.
+## Resuming isolated work
+
+[work.lsrk](work.lsrk) combines the jobs frame stack and txn cursor.
+Start an active job with an empty stack. A call to la_session_begin
+takes the work slot, root question handle, full node key, live bookmark
+keys and grid-lane status. The session lends one u64 sequence to all
+its polls. Keep it across slot reuse. The provider keeps the typed
+solver objects and supplies the same tree, arena and stack on resume.
+
+| la_session_poll | Caller action |
+|---|---|
+| 0 | Supply another budget slice. |
+| 1 | Resolve ticket.request and acknowledge with la_session_asked. |
+| 2 or 6 | Transfer the answer or refusal once with la_session_take. Retire a refused stack through jobs. |
+| 3 | Read the saved continuation. Return step zero with no additional spend. |
+| 4 | Run the solver at ticket.handle and report its step and actual spend with la_session_stepped. |
+| 7 | Reject a stale owner or a short stack. |
+| 8 | Publish the pending effects for this node with la_session_publish. |
+| 9 | The sequence would wrap or go backwards. Keep the work and investigate the session counter. |
+
+Return the exact ticket for each acknowledgement. An outstanding poll
+does not charge twice. An immediate bookmark ask has zero credit.
+The provider reserves cache and observation work before acknowledging
+a finished frame. The session returns the txn finish flags, height proof
+and provisional revision. It propagates the revision to a parent and
+retains a dirty memo even on a refusal. A finished box with a run serial
+also keeps a bookmark. Lend one key and four payload words per slot,
+including the overlay span. Initialize used to zero and pass only the
+live key prefix to begin. On replacement supply an empty retired
+bookmark, then retire its displaced overlays. If the table is full,
+grow the loans and retry publication with the same ticket.
+
+The private tests use real K cursors and supplied solver replies. The
+Rust provider still owns recursive solver calls, typed shaping data,
+root installation and the loans that let one callback borrow the tree,
+graph, cache and journal together. No additional Rust row is claimed.
 
 ## State and publication
 
