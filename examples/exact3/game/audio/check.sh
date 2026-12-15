@@ -38,7 +38,7 @@ cp oracle/reasons.rs "$S/"
 (cd "$R"; rustc --edition 2021 "${deps[@]}" "$S/reasons.rs" -o "$S/reasons")
 "$S/reasons" >"$S/reasons.lsrk"
 cmp oracle/reasons.lsrk "$S/reasons.lsrk"
-cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk >>"$S/vectors.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk >>"$S/vectors.lsrk"
 cmp oracle/digests.txt "$S/digests"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"

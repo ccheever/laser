@@ -1,0 +1,40 @@
+// Regression inputs from the independent audit. Compare signed zero by
+// bits and test the exact diagnostic returned to AudioFacts::check.
+@export_abi
+pub fn test_ga_dc_zero() -> bool:
+	var samples: FixedArray[f32,4]=fixed_new()
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var buf: FixedArray[u8,96]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let neg=f32_from_bits(0x80000000)
+	for i in 0..<4:
+		samples[i]=neg
+	for n in 0..<5:
+		let init=ga_facts(rate: 48000, samples: samples.as_slice().take(n), levels: none, onsets: none, dropped: 0, late: 0, edit dst: f.as_mut_slice())
+		if n==0 and f[9]!=0: return false
+		if n>0 and f[9]!=2147483648: return false
+	e[0]=8
+	e[2]=ga_bits(-1.0)
+	let msg=b"dc offset -0.0000 exceeds max -1.0000"
+	let length=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 0, edit dst: buf.as_mut_slice())
+	if length!=msg.len: return false
+	for j in 0..<length:
+		if buf[j]!=msg[j]: return false
+	samples[0]=0.0
+	let mixed=ga_facts(rate: 48000, samples: samples.as_slice().take(2), levels: none, onsets: none, dropped: 0, late: 0, edit dst: f.as_mut_slice())
+	return f[9]==0
+
+@export_abi
+pub fn test_ga_crossing_window() -> bool:
+	var pcm: FixedArray[i32,33]=fixed_new()
+	if ga_bits(ga_crossings(rate: 0, pcm: pcm.as_slice()))!=0: return false
+	for rate in 1..<10:
+		if ga_bits(ga_crossings(rate:, pcm: pcm.as_slice().take(31)))!=0: return false
+		if ga_crossings(rate:, pcm: pcm.as_slice().take(32))!= -1.0: return false
+		if ga_crossings(rate:, pcm: pcm.as_slice())!= -1.0: return false
+	pcm[0]=1
+	if ga_bits(ga_crossings(rate: 10, pcm: pcm.as_slice()))!=0: return false
+	if ga_bits(ga_crossings(rate: 19, pcm: pcm.as_slice()))!=0: return false
+	return ga_crossings(rate: 20, pcm: pcm.as_slice())==5.0

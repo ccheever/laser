@@ -7,7 +7,7 @@ export S
 source oracle/prepare.sh
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) \
     oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk \
-    oracle/reference.lsrk oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk >"$S/seed.lsrk"
+    oracle/reference.lsrk oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk >"$S/seed.lsrk"
 if [[ ${AUDIO_WASM:-0} == 1 ]]; then
     source oracle/toolchain.sh
     cp oracle/digests.txt "$S/digests"
