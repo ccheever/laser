@@ -2,6 +2,7 @@ from pathlib import Path
 import hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from join import join, native
 from integration import integrated
+from followup import followup
 from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
@@ -85,11 +86,14 @@ from suite import suite
 def main():
     source=join()
     if sys.argv[1:]==['mutant']:
-        (work/'replay.lsrk').write_text(source+suite()[0])
+        (work/'replay.lsrk').write_text(source+suite()[0]+Path('oracle/boundary.lsrk').read_text())
         run(0,laser,'test','replay.lsrk')
         return
     ev.update(exact3=os.environ['EXACT3_PIN'],compiler=pin(),rustc=run(0,'rustc','--version').strip(),
               host=platform.platform(),sha256={k:hashlib.sha256(Path(os.environ[k]).read_bytes()).hexdigest() for k in ('LASER','LASER_LEAN_CHECK')})
+    if sys.argv[1:]==['followup']:
+        followup(work,run,laser,source,suite()[0])
+        return
     if sys.argv[1:]==['bench']:
         (work/'bytecode.lsrk').write_text(native(work))
         run(0,laser,'build','bytecode.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcpbc.a')
@@ -121,6 +125,7 @@ def main():
             except RuntimeError as e:
                 errors.append((old,str(e)))
             print('mutation',old,ev['rungs'][2][-1]['refused'],flush=True)
+        followup(work,run,laser,source,tests)
         try: integration.result()
         except RuntimeError as e: errors.append(('integration',str(e)))
     if errors: raise RuntimeError(errors)
@@ -130,3 +135,4 @@ if __name__=='__main__':
     try: main()
     finally:
         if not sys.argv[1:]: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+        if sys.argv[1:]==['followup']: Path('mutation-followup.json').write_text(json.dumps(ev,indent=2)+'\n')
