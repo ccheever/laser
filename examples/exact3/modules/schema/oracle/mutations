@@ -3,3 +3,5 @@ assemble_android_manifest	if ms_contains_permission(base:, name:): continue	if f
 assemble_android_manifest	if not ms_merged(s:, first:, path: p, xml: q):	if true:
 assemble_android_manifest	unterminated <application> tag	bad tag
 assemble_android_manifest	if not ms_blank(line):	if true:
+target_impl_digest	exact-module-target-impl-v1	exact-module-target-impl-v0
+sha256_hex	let size=base_sha256(s:,	let size=base_sha256(s: b"bad",

@@ -149,3 +149,31 @@ if bench:
                 pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in arms})
     print(json.dumps(result,indent=2))
     Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+
+if not bench:
+    from adapter.overlay import install
+    stage=report['integration']=dict(commands=[],scope='partial overlay, unreplaced Rust bodies remain')
+    run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
+        '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
+    try:
+        install(src,orig,root/'oracle/adapter')
+        for p in orig.rglob('*.rs'):
+            if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
+                a=p.read_text().split('#[cfg(test)]')[-1]
+                b=(src/p.relative_to(orig)).read_text().split('#[cfg(test)]')[-1]
+                if p.name=='lib.rs': continue
+                assert a==b,p
+        (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
+        os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        for pkg in ['exact-module-schema','exact-module-receipts']:
+            output=cargo('test','--lib','-p',pkg)
+            names=re.findall(r'test (\S+) \.\.\. ok',output)
+            assert len(names)==int(re.search(r'test result: ok. (\d+) passed',output)[1])>0
+            stage[pkg]=names
+            print(pkg,len(names),flush=True)
+        evidence.write_text(json.dumps(report,indent=2)+'\n')
+    finally:
+        shutil.copytree(orig,src,dirs_exist_ok=True)
+        (crate/'build.rs').unlink(missing_ok=True)
+        (src/'k.rs').unlink(missing_ok=True)
+        (src/'k/wire.rs').unlink(missing_ok=True)

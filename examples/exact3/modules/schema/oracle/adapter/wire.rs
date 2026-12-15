@@ -26,3 +26,17 @@ pub fn manifest<'a>(
     }
     bytes
 }
+
+pub fn impl_inputs(inputs: &crate::digest::TargetImplInputs) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for files in [&inputs.impl_files, &inputs.rust_core_files, &inputs.generated_bindings,
+                  &inputs.vendor_lockfiles] {
+        bytes.extend_from_slice(&u32::try_from(files.len()).unwrap().to_le_bytes());
+        for (path, data) in files {
+            frame(&mut bytes, path);
+            frame(&mut bytes, data);
+        }
+    }
+    frame(&mut bytes, &inputs.compiler_sdk_tuple);
+    bytes
+}

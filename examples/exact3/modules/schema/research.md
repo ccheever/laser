@@ -31,3 +31,17 @@ failure. The vector harness compares against literals only.
 Seven paired naming samples gave median Rust 33,997,750 ns and K
 18,016,667 ns with process RSS 2,162,688 and 2,179,072 bytes respectively.
 The process contains both implementations. See oracle/baseline.json.
+
+## Digests and partial linkage
+
+K streams four strictly ordered maps through the base SHA-256 compressor,
+including domain labels, little-endian u64 lengths and the compiler tuple.
+The Rust adapter lends an ordered map as framed key/value pairs. K rejects
+unsorted or duplicate keys. Target schema projection remains separate.
+The public hash entry accepts arbitrary bytes. Differential runs include
+the generated-binding change and the 55/56/63/64/65-byte padding boundaries.
+The integration experiment replaces function bodies in a scratch copy only.
+The first build failed with E0514 because rustc outside the workspace was
+1.94.0 and the workspace pinned 1.100.1. Using the workspace compiler fixed
+the crate. The receipts build then failed with E0463 until the generated
+library's directory was added to dependency search.

@@ -2,3 +2,6 @@ vendor/base/text.lsrk
 codegen.lsrk
 wire.lsrk
 android.lsrk
+vendor/base/digest.lsrk
+vendor/base/codec.lsrk
+digest.lsrk
