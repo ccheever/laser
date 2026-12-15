@@ -1,0 +1,120 @@
+// Experimental variable-time code. Only use public test vectors here.
+fn sc_base(scalar: Slice[u8],edit dst: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  var f: FixedArray[u64,405]=fixed_new()
+  f[15]=1
+  f[30]=1
+  f[90]=1
+  f[150]=1
+  f[210]=1
+  let _=trust_fe_load(edit f:,at: 60,data: b"\x1a\xd5\x25\x8f\x60\x2d\x56\xc9\xb2\xa7\x25\x95\x60\xc7\x2c\x69\x5c\xdc\xd6\xfd\x31\xe2\xa4\xc0\xfe\x53\x6e\xcd\xd3\x36\x69\x21")
+  let _=trust_fe_load(edit f:,at: 75,data: b"\x58\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66")
+  let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+  let _=trust_fe_load(edit f:,at: 180,data: b"\xa3\x78\x59\x13\xca\x4d\xeb\x75\xab\xd8\x41\x41\x4d\x0a\x70\x00\x98\xe8\x79\x77\x79\x40\xc7\x8c\x73\xfe\x6f\x2b\xee\x6c\x03\x52")
+  for j in 0..<255:
+    let bit=254-j
+    let _=trust_point_add(edit f:,q: 0)
+    if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+  let _=trust_power(edit f:,r: 240,a: 30,root: false)
+  let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+  let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+  for i in 0..<32:
+    dst[i]=0
+  for bit in 0..<255:
+    let x=as_u32(f[270+bit/17]>>(bit%17))&1
+    dst[bit>>3]=dst[bit>>3]|as_u8(x<<(bit&7))
+  dst[31]=dst[31]|as_u8((f[255]&1)<<7)
+
+fn sc_secret(seed: Slice[u8],edit expanded: FixedArray[u8,64]) -> unit:
+  facets no_gc, fuel
+  let _=crypto_sha512(prefix: b"",data: seed,short: false,edit dst: expanded.as_mut_slice())
+  expanded[0]=expanded[0]&248
+  expanded[31]=(expanded[31]&63)|64
+
+@export_abi
+pub fn sc_seed(ok: bool,seed: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not ok: return 9
+  if seed.len!=32: return 10
+  if dst.len<32: return 99
+  var expanded: FixedArray[u8,64]=fixed_new()
+  let _=sc_secret(seed:,edit expanded:)
+  let _=sc_base(scalar: expanded.as_slice(),edit dst:)
+  return 0
+
+@export_abi
+pub fn sc_ed_sign(seed,key,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if seed.len!=32 or key.len!=32: return 10
+  if dst.len<64: return 99
+  var a: FixedArray[u8,64]=fixed_new()
+  let _=sc_secret(seed:,edit expanded: a)
+  var digest: FixedArray[u8,64]=fixed_new()
+  let _=crypto_sha512(prefix: a.as_slice().tail(32),data: msg,short: false,edit dst: digest.as_mut_slice())
+  var r: FixedArray[u8,32]=fixed_new()
+  let _=trust_scalar(data: digest.as_slice(),start: 0,n: 512,edit rem: r)
+  let _=sc_base(scalar: r.as_slice(),edit dst:)
+  let _=sc_wide(prefix: dst.take(32),head: key,data: msg,tail: b"",short: false,edit dst: digest.as_mut_slice())
+  var h: FixedArray[u8,32]=fixed_new()
+  let _=trust_scalar(data: digest.as_slice(),start: 0,n: 512,edit rem: h)
+  // S = r + H(R,A,M)*a mod L, little-endian base 256.
+  var v: FixedArray[u32,64]=fixed_new()
+  for i in 0..<32:
+    v[i]=v[i]+as_u32(r[i])
+    for j in 0..<32:
+      v[i+j]=v[i+j]+as_u32(h[i])*as_u32(a[j])
+  var carry: u32=0
+  for i in 0..<64:
+    let t=v[i]+carry
+    digest[i]=as_u8(t)
+    carry=t>>8
+  var s: FixedArray[u8,32]=fixed_new()
+  let _=trust_scalar(data: digest.as_slice(),start: 0,n: 512,edit rem: s)
+  for i in 0..<32:
+    dst[i+32]=s[i]
+  return 0
+
+@export_abi
+pub fn sc_ed_verify(key,msg,sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return trust_ed25519(key:,msg:,sig:)
+
+// A successful constructor publishes seed || compressed point in one loan.
+// Only the public span may be returned by the borrowed key accessor.
+@export_abi
+pub fn sc_pair_new(ok: bool,seed: Slice[u8],edit pair: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not ok: return 9
+  if seed.len!=32: return 10
+  if pair.len!=64: return 99
+  let status=sc_seed(ok:,seed:,edit dst: pair.tail_mut(32))
+  if status!=0: return status
+  for i in 0..<32:
+    pair[i]=seed[i]
+  return 0
+
+@export_abi
+pub fn sc_pair_public(pair: Slice[u8]) -> u64:
+  if pair.len!=64: return 0
+  return (as_u64(32)<<32)|32
+
+@export_abi
+pub fn sc_pair_sign(pair,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let span=sc_pair_public(pair)
+  if span==0: return 10
+  let n=as_u32(span>>32)
+  return sc_ed_sign(seed: pair.take(n),key: pair.tail(n),msg:,edit dst:)
+
+@export_abi
+pub fn sc_pair_debug(pair: Slice[u8],pretty: bool,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let span=sc_pair_public(pair)
+  if span==0: return 4294967295
+  var p=sc_text(edit dst:,at: 0,s: b"Ed25519SeedKeyPair {")
+  if pretty:
+    p=sc_text(edit dst:,at: p,s: b"\n   ")
+  p=sc_text(edit dst:,at: p,s: b" public_len: ")
+  p=sc_decimal(edit dst:,at: p,x: as_u64(as_u32(span)))
+  if pretty: return sc_text(edit dst:,at: p,s: b",\n}")
+  return sc_text(edit dst:,at: p,s: b" }")

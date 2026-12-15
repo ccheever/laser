@@ -1,0 +1,20 @@
+
+fn ce_product_status(width, height, font: u32) -> u32:
+	var sample: FixedArray[u32,3]=fixed_new()
+	return ce_product(width:,height:,font:,edit sample:sample.as_mut_slice())
+
+@export_abi
+fn test_ce_product_samples() -> bool:
+	facets fuel
+	var loan: FixedArray[u32,3]=fixed_new()
+	loan[0]=7
+	if ce_product(width:0,height:0,font:0,edit sample:loan.as_mut_slice().take_mut(2))!=SC_NONE or loan[0]!=7: return false
+	let data=PRODUCT_ROWS
+	for i in 0..<189:
+		let at=28*i
+		for j in 0..<3: loan[j]=99
+		let status=ce_product(width:data.read_u32_le(at),height:data.read_u32_le(at+4),font:data.read_u32_le(at+8),edit sample:loan.as_mut_slice())
+		if status!=data.read_u32_le(at+12): return false
+		for j in 0..<3:
+			if loan[j]!=data.read_u32_le(at+16+4*j): return false
+	return true

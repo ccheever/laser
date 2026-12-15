@@ -323,3 +323,26 @@ pub fn scoped() {
     assert!(bad.is_empty());
     assert_eq!(result.as_str(),Some(r##"[{"color":"#123456ff"}]"##));
 }
+
+pub fn limits() {
+    use exact_kernel_style::style::roles;
+    let mut b = new();
+    b.theme_token("paint", "Canvas", "red", 0, &[]);
+    let mut x = binding(&mut b, P::Text, "");
+    x.id = S::FontFamily as u16;
+    let mut patch = StyleProps::default();
+    for written in [true, false] {
+        x.written = written;
+        assert!(matches!(set_runtime_font_style(&mut patch, &x, 1, 2), Ok(S::FontFamily)));
+        assert_eq!(patch.font_family, 1);
+        assert_eq!(patch.written.has(S::FontFamily), written);
+        x.written = !written;
+        assert!(matches!(set_runtime_font_style(&mut patch, &x, 2, 2), Err(BridgeError::FontStack{..})));
+        assert_eq!(patch.font_family, 1);
+        assert_eq!(patch.written.has(S::FontFamily), written);
+    }
+    b.node(0, None, None, 0, &[], &[], None);
+    let table = set_role_overrides(&b.finish().unwrap());
+    assert!(std::rc::Rc::ptr_eq(&table, &roles::installed().unwrap()));
+    assert_eq!(table.overrides(), vec![(0, role_colour("red").unwrap())]);
+}

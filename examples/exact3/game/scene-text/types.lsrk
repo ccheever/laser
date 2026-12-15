@@ -37,3 +37,11 @@ record StBracket:
 	close: u8
 	row: u32
 	call: u32
+
+record StShape:
+	node: u32
+	shape: u32
+	i: u32
+	n: u32
+	size: u64
+	scan: bool

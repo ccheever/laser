@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+scope.lsrk	4	1	and	or	refused	1	"if name.len==9 and name.eq_at(0,b""App.swift""): return 1"
+scope.lsrk	5	1	and	or	refused	1	"if name.len==17 and name.eq_at(0,b""AppliedTree.swift""): return 2"
+scope.lsrk	6	1	"name.len==17 and name.eq_at(0,b""Observation.swift"")"	true	refused	0	"if name.len==17 and name.eq_at(0,b""Observation.swift""): return 3"
+scope.lsrk	7	1	"name.len==16 and name.eq_at(0,b""LaunchMark.swift"")"	false	refused	1	"if name.len==16 and name.eq_at(0,b""LaunchMark.swift""): return 4"
+scope.lsrk	8	1	==	!=	refused	1	"if name.len==19 and name.eq_at(0,b""OriginStartup.swift""): return 5"
+scope.lsrk	13	1	==	!=	refused	1	"if name.len==19 and name.eq_at(0,b""Accessibility.swift""): return 10"
+scope.lsrk	14	1	"name.len==21 and name.eq_at(0,b""TestIdentifiers.swift"")"	false	refused	1	"if name.len==21 and name.eq_at(0,b""TestIdentifiers.swift""): return 11"
+scope.lsrk	17	1	"name.len==19 and name.eq_at(0,b""GestureBridge.swift"")"	false	refused	1	"if name.len==19 and name.eq_at(0,b""GestureBridge.swift""): return 14"
+scope.lsrk	18	1	"name.len==15 and name.eq_at(0,b""LinkOffer.swift"")"	false	refused	1	"if name.len==15 and name.eq_at(0,b""LinkOffer.swift""): return 15"
+scope.lsrk	23	1	and	or	refused	1	"if name.len==20 and name.eq_at(0,b""FoldContinuous.swift""): return 20"
+scope.lsrk	24	1	==	!=	refused	1	"if name.len==18 and name.eq_at(0,b""KeyboardHost.swift""): return 21"
+scope.lsrk	26	1	and	or	refused	1	"if name.len==17 and name.eq_at(0,b""IbexCarrier.swift""): return 23"

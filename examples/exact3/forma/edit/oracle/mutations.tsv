@@ -1,1 +1,29 @@
 roles	role_prefix	else if start==0:	else if start!=0:
+packet	unique_axis	a `when` names each axis once	a `when` names one axis
+packet	range_clause	b: b"in"	b: b"ig"
+packet	over_depth	peak>32	peak>33
+packet	value_size	v.len>4096	v.len>4097
+packet	bad_comment	a comment is one line starting	a comment starts
+document	inverse_position	pos: 0, v: i)	pos: 0, v: i+1)
+document	restore_end	doc.newline=op.newline	doc.newline=0
+declarations	closed_range	b: b"inherit"	b: b"inheritX"
+declarations	qualified_token	skip=6	skip=5
+declarations	ambiguity	b" and "	b" or "
+params	param_default	b"params", edit doc:	b"paramX", edit doc:
+params	param_missing	set its value before	set any value before
+params	when_join	b"when")	b"WHEN")
+tokens	axis_order	b" | "	b" / "
+tokens	axis_duplicate	b"` already"	b"` again"
+tokens	add_kind	s: b": ")	s: b"; ")
+rename	keyword	forma_edit_ascii(a: keys	forma_equal(a: keys
+batch	token_missing	b"no token `", b: name	b"absent token `", b: name
+batch	dial_missing	b"no dial `"	b"absent dial `"
+batch	set_run	run.prefix>=2	run.prefix>=200
+edit	forward_restore	a restore is an inverse	a restore was an inverse
+edit	inverse_only	an inverse is the restores	an inverse expects restores
+loans	loan_tag	tag>11	tag>12
+loans	inverse_order	count-1-i	count-1
+params	condition_reuse	slots[slot]=0	slots[slot]=pair
+edit	private_refusal	if mode>=4: return 6	if mode>=5: return 6
+document	block_gaps	else if not forma_edit_blank(src:, r:):	else if true:
+roles	shared_role	return index	return id

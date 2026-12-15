@@ -8,6 +8,8 @@ def function(src,name):
 def prepare(src,work):
     def read(name): return (src/(name+'.rs')).read_text()
     def funcs(file,names): return ''.join(function(read(file),n) for n in names.split())
+    os.environ['AT_ACTIVITY']=str(src/'activity.rs')
+    os.environ["AT_GRADLE"]=str(src/"native_views/gradle.rs")
     v,t,h=map(read,['verify','tool','hybrid_verify'])
     shared='''#![allow(dead_code,unused_imports)]
 use std::{collections::HashSet,path::PathBuf};
@@ -15,13 +17,14 @@ include!(env!("AT_BIND"));
 type Result<T>=std::result::Result<T,String>;
 const ASSET:&str="assets/delivery.json";
 #[derive(Debug,Default,Copy,Clone,PartialEq,Eq,serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 '''+t[t.index('pub struct Sizes'):t.index('pub fn preflight')]+t[t.index('#[derive(Clone, Copy, Debug)]'):t.index('impl Product')]+t[t.index('const PAGE'):t.index('pub type')]+v[v.index("pub(crate) struct Entry"):v.index('// The SDK pipeline')]+h[h.index('#[derive(Clone, Debug, Default)]'):h.index('/// Verified byte')]+h[h.index('const BUNDLED_ASSET_PREFIX'):h.index('/// Maximum size')]
     shared+=re.search(r'(?m)^const HYBRID_VECTORS: .*?;$',h).group()+'\n'
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')
     ref+=funcs('hybrid_verify','validate_vectors_bin normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
     ref+=funcs('game','shader_bundle asset_bundle signer collect_dex_classes')
     ref+='use exact_android_tool::{world_stem,WorldSpec};\n'+funcs('world_table','parse_worlds_value')
-    ref+=funcs('verify','attribute launchable no_driver exports')
+    ref+=funcs('verify','attribute launchable no_driver exports native_extraction')
     ref+=funcs('hybrid_verify','no_wgsl_payload check_dynamic_colour_symbols parse_nm_symbol_line no_naga_symbols')
     ref+=v[v.index("const DELIVERY_EXPORTS"):v.index("/// `delivery` admits")]
     for name in ['HYBRID_LIB','SURFACE_LIB','DYNAMIC_PALETTE_SYMBOL']:
@@ -33,7 +36,7 @@ const ASSET:&str="assets/delivery.json";
     adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify'])
     s=shared+'\nmod fixtures {use super::*;\n'+fixtures+'''\n}
 mod adapted {use super::*;
-'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()
+'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()+Path('oracle/generated.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
     (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read)+game_module(read,funcs)+rows(read,src))
@@ -48,6 +51,7 @@ def host_refs(read,funcs):
     a=read('activity')
     src=a[a.index('    let package = product.package();'):a.index('    assemble_android_manifest')]
     src+=a[a.index('    let (label, body)'):a.index('    io(')]
+    xml=a.split('stage.join("res/values/strings.xml"),')[1].split('),\n        ),')[0].strip()+')'
     v=read('native_views/resources')
     rule=v[v.index('if item.name != "resources.arsc"'):v.index('            return Err(format!("unsupported Android APK resource')]
     return ('mod hosts { use super::emit; type Result<T> = std::result::Result<T, String>;\n'
@@ -56,7 +60,7 @@ def host_refs(read,funcs):
         +''.join(re.search(r'(?m)^.*const '+name+r': .*?;$',read(file)).group()+'\n' for file,name in [('sdk','RUST_TARGET'),('build','DEVICE_RECIPE'),('native_views','RELEASE_CLASS'),('tool','MIN_SDK')])
         +'const TARGET_SDK:u32=36;\nfn templates(product:exact_android_tool::Product)->(String,String,&\'static str){\n'
         +src+'(base,activity,label)\n}\nfn resource_permitted(name:&str)->bool { struct Item<\'a>{name:&\'a str} let item=Item{name};'
-        +rule+'return false;} true }\n'+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
+        +rule+'return false;} true }\n'+'fn xml_for(label:&str)->String{'+xml+'}\n'+Path('oracle/activity.rs').read_text()+Path('oracle/gradle.rs').read_text()+Path('oracle/control_cases.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
 
 def selection(read):
     sdk=read('sdk')
@@ -68,14 +72,17 @@ def selection(read):
     gradle=g[g.index('    for required in ['):g.index('    let init =')]
     pin=lib[lib.index('struct Pin {'):lib.index('#[derive(Deserialize)]',lib.index('struct Pin {'))]
     merge=lib[lib.index('    fn merge('):lib.index('    /// Keep XML')]
+    arms=re.findall(r'(?m)^        (\[command[^\n]+?) => \{',m)
+    assert arms
+    cli='#[allow(unused_variables)] fn command(args:&[std::ffi::OsString])->u32 {match args{'+''.join(arm+'=>'+str(i)+',' for i,arm in enumerate(arms,1))+'_=>0}}\n'
     product=m[m.index('match product.to_str()'):m.index('                _ => return Err')]
     return ('''mod selectors {use super::{emit, Result, ffi, Product};
 use std::{ffi::OsStr, path::Path, collections::BTreeMap};
-fn jdk(release:&str)->bool {'''+jdk+'}\nfn stdlib(name:&OsStr)->bool{'+std+
+pub(super) fn jdk(release:&str)->bool {'''+jdk+'}\npub(super) fn stdlib(name:&OsStr)->bool{'+std+
         '}\nfn gradle(root:&Path)->Result<()>{'+gradle+'Ok(())}\n'+pin+
         '#[derive(Default)] struct Libraries{pins:BTreeMap<String,Pin>}\nimpl Libraries{'+merge+
         '}\nfn product(product:&OsStr)->Option<Product>{Some('+product+'_=>return None})}\n'+
-        Path('oracle/select.rs').read_text()+'}\n')
+        cli+Path('oracle/select.rs').read_text()+'}\n')
 
 def game_module(read,funcs):
     g=read('game')

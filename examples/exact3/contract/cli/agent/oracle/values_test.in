@@ -72,3 +72,33 @@ pub fn test_cli_tree_small_loans() -> bool:
 	if cli_value(tag: 6, key: b"k", s: b"v", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=0: return false
 	used[0]=0
 	return cli_value(tag: 1, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())==0
+
+pub fn test_cli_independent_loan_guards() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	var stack: FixedArray[u32, 8]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var tmp: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	used[0]=8
+	if cli_value(tag: 1, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=4294967295: return false
+	if used[2]!=1 or used[0]!=8: return false
+	used[0]=0
+	used[1]=2
+	used[2]=0
+	if cli_value(tag: 1, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=4294967295: return false
+	if used[2]!=1 or used[1]!=2: return false
+	used[1]=0
+	used[2]=0
+	if cli_value(tag: 1, key: b"xx", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=4294967295: return false
+	if used[2]!=1 or used[0]!=0 or buf[0]!=0: return false
+	for i in 0..<8:
+		rows[5]=i
+		let k=cli_canonical(skip_digest: false, rows: rows.as_slice().take(i), buf: buf.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i==6:
+			if k!=4 or not dst.as_slice().eq_at(0,b"null"): return false
+		else if k!=-2:
+			return false
+	return true

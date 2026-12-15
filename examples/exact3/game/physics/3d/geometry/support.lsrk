@@ -1,0 +1,48 @@
+// Support uses the two accepted poses before the binary32 child frame
+// is baked. Preserve the length of the incoming direction.
+@export_abi
+fn p3_local_plane(pose, relative: GMPose, offset, origin: GMV3, n: PcPoint) -> PcSupportAxis:
+	let parent=pc_support_axis_new(pose:, origin:, n:)
+	var axis=pc_support_axis_through(axis: parent, local: relative)
+	if not gm_v3_eq(a: offset, b: gm_v3_zero()):
+		axis.offset=axis.offset+pc_point_dot(a: axis.direction, b: pc_point_from(offset))
+	return axis
+
+@export_abi
+fn p3_authored_support(frame: P3ConvexFrame, s: Slice[u32], part: u32, axis: PcSupportAxis) -> f64:
+	facets fuel
+	let dir=axis.direction
+	let inf=f64_from_bits(0x7ff0000000000000)
+	var support= -inf
+	if frame.tag==1:
+		support= -f32_to_f64(frame.half.y)*pc_abs64(dir.y)-f32_to_f64(frame.radius)*axis.length
+	if frame.tag==2:
+		let h=pc_point_from(frame.half)
+		support= -(pc_abs64(dir.x)*h.x+pc_abs64(dir.y)*h.y+pc_abs64(dir.z)*h.z)
+	if frame.tag==3:
+		support=inf
+		let count=s[0]
+		for i in 0..<count:
+			let v=pc_point_from(p3_geo_vertex(s:, i:))
+			let d=pc_point_dot(a: dir, b: v)
+			if d<=support: support=d
+	if frame.tag==4: support=p3_mesh_support_plane(s:, m: p3_mesh_view(s), cluster: part, dir:)
+	return axis.offset+support
+
+@export_abi
+fn p3_geo_canonical(frame: P3ConvexFrame, s: Slice[u32], part, feature: u32) -> u32:
+	if frame.tag!=4: return feature
+	return p3_mesh_canonical(s:, m: p3_mesh_view(s), cluster: part, feature:)
+
+@export_abi
+fn p3_geo_front(frame: P3ConvexFrame, s: Slice[u32], part: u32) -> GMV3:
+	let n=p3_mesh_axis(s:, m: p3_mesh_view(s), cluster: part)
+	return p3_geo_vector(frame:, v: n)
+
+@export_abi
+fn p3_geo_height(frame: P3ConvexFrame, s: Slice[u32], part: u32, other: GMV3) -> f32:
+	let m=p3_mesh_view(s)
+	let origin=p3_mesh_origin(s:, m:, cluster: part)
+	let n=p3_mesh_axis(s:, m:, cluster: part)
+	let p=p3_geo_inverse(frame:, v: gm_v3_sub(a: other, b: frame.centre))
+	return p3_round_distance(p:, origin:, n:)

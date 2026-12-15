@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+paint_edit.lsrk	7	1	<=	<	refused	17	return id==47 or id==48 or (id>=53 and id<=57) or id==75 or id==145
+paint_edit.lsrk	38	1	update.tag==0 and update.publication==0	false	refused	17	if update.tag==0 and update.publication==0: return 3
+paint_edit.lsrk	65	1	>=	>	refused	17	if b>=bindings: return -3
+paint_edit.lsrk	98	1	b>=changes.len	true	refused	17	if b>=changes.len: return -3
+paint_edit.lsrk	173	1	k<rows.len and rows[k]==site	true	refused	16	if k<rows.len and rows[k]==site: return as_i64(k)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pins.lsrk	8	1	site==KH_NO and link!=KH_NO	false	refused	3	while site==KH_NO and link!=KH_NO:
+pins.lsrk	17	1	<	<=	refused	0	for k in 0..<n:
+pins.lsrk	19	1	rows[i*2]==1 and rows[i*2+1]==id	true	refused	3	if rows[i*2]==1 and rows[i*2+1]==id: return i
+pins.lsrk	27	1	!=	==	refused	3	while at!=KH_NO:
+pins.lsrk	33	1	chain.len-n<2	false	refused	9	if chain.len-n<2: return -1
+pins.lsrk	33	1	<	<=	refused	4	if chain.len-n<2: return -1
+pins.lsrk	33	1	chain.len-n<2	true	refused	2	if chain.len-n<2: return -1
+pins.lsrk	42	1	<	<=	refused	0	for k in 0..<2:
+pins.lsrk	50	1	==	!=	refused	3	return text!=0 and writes==0
+pins.lsrk	50	1	!=	==	refused	3	return text!=0 and writes==0
+pins.lsrk	56	1	==	!=	refused	3	if literals[i]==0: return false
+pins.lsrk	56	1	literals[i]==0	true	refused	3	if literals[i]==0: return false
+pins.lsrk	57	1	true	false	refused	3	return true
+pins.lsrk	67	1	web_modes_varies(enabled:,axes:kh_count(p:plan,t:14),pins:count)	true	refused	3	if web_modes_varies(enabled:,axes:kh_count(p:plan,t:14),pins:count): return KH_NO
+pins.lsrk	70	1	<	<=	refused	0	for i in 0..<count:
+pins.lsrk	72	1	len==KH_NO	false	refused	4	if len==KH_NO: return KH_NO
+pins.lsrk	72	1	len==KH_NO	true	refused	3	if len==KH_NO: return KH_NO
+pins.lsrk	76	1	pinned==0	true	refused	3	if pinned==0: return KH_NO
+pins.lsrk	85	1	tuples.len==0	true	refused	3	if tuples.len==0: return -1
+pins.lsrk	85	1	tuples.len==0	false	refused	3	if tuples.len==0: return -1
+pins.lsrk	89	1	<	<=	refused	4	if tuples.len<n: return -1
+pins.lsrk	96	1	and	or	refused	9	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	96	1	==	!=	refused	3	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	96	1	!=	==	refused	3	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	96	1	and	or	refused	3	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	96	1	==	!=	refused	2	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	96	1	and	or	refused	3	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+pins.lsrk	101	1	has_pin==0	false	refused	3	if has_pin==0: return 0
+pins.lsrk	101	1	has_pin==0	true	refused	3	if has_pin==0: return 0
+pins.lsrk	101	1	==	!=	refused	3	if has_pin==0: return 0
+pins.lsrk	104	1	attached[i]!=0	false	refused	4	if attached[i]!=0:
+pins.lsrk	104	1	!=	==	refused	4	if attached[i]!=0:
+pins.lsrk	104	1	attached[i]!=0	true	refused	3	if attached[i]!=0:
+pins.lsrk	105	1	==	!=	refused	3	if n==sites.len: return -1
+pins.lsrk	114	1	==	!=	refused	3	if pin!=0 and attached==0:
+pins.lsrk	114	1	!=	==	refused	3	if pin!=0 and attached==0:
+pins.lsrk	114	1	pin!=0 and attached==0	false	refused	3	if pin!=0 and attached==0:
+pins.lsrk	115	1	==	!=	refused	2	if sites.len==0: return -1
+pins.lsrk	115	1	sites.len==0	false	refused	3	if sites.len==0: return -1
+pins.lsrk	118	1	>	>=	refused	3	if children.len>sites.len-n: return -1

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	5	1	<	<=	refused	8	if stop<s.len and stop>pos and s[stop-1]==13: return stop-1
+manifest.lsrk	52	1	not	(removed)	refused	6	if not found: return -1
+manifest.lsrk	110	1	at_prefix(s: line,value: b"Verified using v2 scheme") or at_prefix(s: line,value: b"Verified using v3 scheme") or at_prefix(s: line,value: b"Verified using v3.1 scheme")	false	refused	6	if at_prefix(s: line,value: b"Verified using v2 scheme") or at_prefix(s: line,value: b"Verified using v3 scheme") or at_prefix(s: line,value: b"Verified using v3.1 scheme"): return true

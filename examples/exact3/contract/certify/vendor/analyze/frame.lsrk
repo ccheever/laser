@@ -116,6 +116,7 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		i=ca_next(x:, i:)
 	p=ca_byte(edit d:, p:, v: 1)
 	p=ca_word(edit d:, p:, v: ca_line(x:, i: fp))
+	p=ca_word(edit d:, p:, v: ca_col(x:, i: fp))
 	i=ca_child(x:, i: fp)
 	while i!=0:
 		if ca_tag(x:, i:)==CA_WRITE:

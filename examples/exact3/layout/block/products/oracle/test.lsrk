@@ -1,0 +1,23 @@
+@export_abi
+pub fn lb_products_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.read_u32_le(0)<36: return lb_block_frame_call(row:,edit dst:)
+	return lb_product_call(row:,edit dst:)
+
+@export_abi
+pub fn lb_products_contract() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8,96]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	r[0]=36
+	if lb_product_call(row: r.as_slice().take(95),edit dst: d.as_mut_slice()): return false
+	if lb_product_call(row: r.as_slice(),edit dst: short.as_mut_slice()): return false
+	r[4]=6
+	if lb_product_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[4]=0
+	r[0]=39
+	return not lb_product_call(row: r.as_slice(),edit dst: d.as_mut_slice())
+
+pub fn test_lb_products_contract() -> bool:
+	return lb_products_contract()

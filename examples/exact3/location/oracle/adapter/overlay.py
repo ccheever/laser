@@ -34,6 +34,7 @@ def replacements(m,changes):
     return t
 write('lib',read('lib')+'\nmod bridge;\n')
 shutil.copyfile(here/'bridge.rs',out/'bridge.rs')
+shutil.copyfile(here/'frames.rs',out/'frames.rs')
 # Refusal::fix is &'static str. Intern only constants present in the K source.
 keys=set(re.findall(r'b"([^"\\\n]*)"',(s/'location.lsrk').read_text()))
 (out/'fixes.rs').write_text("fn fix(s:&str)->&'static str {match s {\n"+''.join(f'"{k}"=>"{k}",\n' for k in sorted(keys))+'_=>panic!("unknown K diagnostic {s}"),}}')
@@ -78,7 +79,7 @@ t=replacements('declared',{
  'pub fn match_route_names(':
  '''let cfg=crate::bridge::declared(rows,params,queries,&[],&[],&[]);
     let raw=addresses.iter().map(|s|crate::bridge::field(s)).collect::<Vec<_>>().join("\\n");
-    crate::bridge::call(29,raw.as_bytes(),&cfg).map(|r|r.string().lines().map(String::from).collect())''',
+    crate::bridge::call(29,raw.as_bytes(),&cfg).map(|r|r.names())''',
  'pub fn undeclared(':'crate::bridge::call(78,&[],"").err().unwrap()'
 })
 write('declared',t)

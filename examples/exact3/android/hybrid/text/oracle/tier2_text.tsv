@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+text/tier2_text.lsrk	14	1	==	!=	refused	9	if kind==1 or kind==2: return ah_text_member_copy(prefix: b"serif",name: b"",edit dst:)
+text/tier2_text.lsrk	15	1	kind==3 or kind==4	true	refused	9	if kind==3 or kind==4: return ah_text_member_copy(prefix: b"monospace",name: b"",edit dst:)
+text/tier2_text.lsrk	15	1	==	!=	refused	6	if kind==3 or kind==4: return ah_text_member_copy(prefix: b"monospace",name: b"",edit dst:)
+text/tier2_text.lsrk	22	1	need>as_u64(dst.len)	false	refused	7	if need>as_u64(dst.len): return -1
+text/tier2_text.lsrk	40	1	entry==0	false	refused	9	if entry==0:
+text/tier2_text.lsrk	45	1	slot==size	false	refused	11	if slot==size: slot=0
+text/tier2_text.lsrk	45	1	slot==size	true	refused	6	if slot==size: slot=0
+text/tier2_text.lsrk	45	1	==	!=	refused	8	if slot==size: slot=0
+text/tier2_text.lsrk	51	1	rows.len%5!=0 or cursor.len<1	false	refused	10	if rows.len%5!=0 or cursor.len<1: return -2
+text/tier2_text.lsrk	51	1	or	and	refused	7	if rows.len%5!=0 or cursor.len<1: return -2
+text/tier2_text.lsrk	53	1	work.len<3*n+1	true	refused	9	if work.len<3*n+1: return -1
+text/tier2_text.lsrk	53	1	<	<=	refused	8	if work.len<3*n+1: return -1
+text/tier2_text.lsrk	69	1	>	>=	refused	10	if kind>4 or offset>data.len or len>data.len-offset: return -2
+text/tier2_text.lsrk	69	1	or	and	refused	7	if kind>4 or offset>data.len or len>data.len-offset: return -2
+text/tier2_text.lsrk	72	1	==	!=	refused	8	if kind==4:
+text/tier2_text.lsrk	75	1	kind==0	true	refused	8	if kind==0:
+text/tier2_text.lsrk	76	1	id<start	false	refused	7	if id<start: continue
+text/tier2_text.lsrk	76	1	<	<=	refused	6	if id<start: continue
+text/tier2_text.lsrk	77	1	id==0xffffffff	false	refused	9	if id==0xffffffff: return -2
+text/tier2_text.lsrk	77	1	id==0xffffffff	true	refused	8	if id==0xffffffff: return -2
+text/tier2_text.lsrk	82	1	whole or not revision	true	refused	9	if whole or not revision:
+text/tier2_text.lsrk	83	1	!=	==	refused	6	if kind!=2 or len==0: continue
+text/tier2_text.lsrk	85	1	==	!=	refused	7	if kind==2 and rows[pos+2]!=255: continue
+text/tier2_text.lsrk	87	1	kind==3 or (kind==1 and len==0)	false	refused	7	if kind==3 or (kind==1 and len==0):
+text/tier2_text.lsrk	87	1	==	!=	refused	6	if kind==3 or (kind==1 and len==0):
+text/tier2_text.lsrk	111	1	==	!=	refused	13	if phase==2: count=updates
+text/tier2_text.lsrk	112	1	phase==3	true	refused	7	if phase==3: count=removals
+text/tier2_text.lsrk	122	1	<	<=	refused	0	for i in 0..<n:
+text/tier2_text.lsrk	123	1	work[i]!=phase	true	refused	6	if work[i]!=phase: continue
+text/tier2_text.lsrk	127	1	phase==3	false	refused	12	if phase==3: continue
+text/tier2_text.lsrk	127	1	==	!=	refused	6	if phase==3: continue
+text/tier2_text.lsrk	132	1	<	<=	refused	0	for j in 0..<len:

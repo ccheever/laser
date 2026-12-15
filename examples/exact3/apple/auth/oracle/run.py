@@ -2,6 +2,7 @@ import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 from prepare import tree, work, original
 from integrate import integrate
+from framework import framework
 import faults
 
 laser = os.environ['LASER']
@@ -55,6 +56,7 @@ def replay():
     global commands
     info=report['rung2']
     commands=info['commands']=[]
+    framework(run,info)
     cwd=original()
     run('cargo','build',*cargo,'--release','--example','vectors',cwd=cwd)
     vectors=run(work.parent/'release/examples/vectors')
@@ -81,7 +83,7 @@ def replay():
     assert not result['ok'] and result['passed']==0 and result['failed']==len(keys),result
     info['rejected']=keys
     info['generated']=json.loads(example('direct',cwd))
-    assert set(info['generated'])=={'sheet','read','answer'}
+    assert set(info['generated'])=={'sheet','read','answer','namespace','name'}
     assert all(sum(v)==1000000 and min(v)>0 for v in info['generated'].values())
 
 def example(name,cwd):

@@ -40,7 +40,7 @@ pub fn run() {
     let mut rng = Rng(seed);
     let ascii: Vec<u8> = (0..128).collect();
     let all: Vec<u8> = (0..=255).collect();
-    let mut counts = [0; 9];
+    let mut counts = [0; 10];
     let host = "aarch64-apple-darwin";
     let h = "ac".repeat(32);
     let record = serde_json::to_vec(&json!({"commit":"test","hash":h,
@@ -86,6 +86,24 @@ pub fn run() {
             expected,
             false,
         ) as usize;
+        s.clear();
+        let first = if i % 5 == 0 {
+            "PUBLIC KEY"
+        } else {
+            "CERTIFICATE"
+        };
+        s.extend(format!("-----BEGIN {first}-----\n").bytes());
+        let n = rng.at(35);
+        for _ in 0..n {
+            let bank = b"ABCDEFabcdef//+= \r\n098";
+            s.push(bank[rng.at(bank.len())]);
+        }
+        s.extend(format!("\n-----END {first}-----").bytes());
+        if i % 7 == 0 {
+            s.extend(b"\n-----BEGIN CERTIFICATE-----\rYQ==\r-----END CERTIFICATE-----");
+        }
+        rng.mutate(&mut s, &all);
+        counts[9] += pem::compare(&s, false) as usize;
         s.clear();
         let cores = [
             "1.0.0",
@@ -189,7 +207,8 @@ pub fn run() {
         counts[6] += response(status, &headers, &[1; 12][..n], limit, false) as usize;
     }
     for (kind, ok) in [
-        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head", "record",
+        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head",
+        "record", "pem",
     ]
     .iter()
     .zip(counts)
