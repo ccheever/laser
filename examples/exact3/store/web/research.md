@@ -632,3 +632,22 @@ checksum parity case fail after 347 ordinary library tests passed.
 A million generated codec trials passed in scratch/sgen1.log.
 This optimized native pass covers more byte combinations than the
 fixed replay and does not run on the other targets.
+
+## Profiling, batch requests and inventory
+
+[observed] The clock and write recorder passed 29 focused trials
+and refused 31 mutations. The Rust projection of 67 jobs under
+the deterministic clock agreed, including driver ordering,
+published sizes, per-cause totals and row callback counts. The
+first batch recorder triggered LSR0102 for duplicate names
+test_sw_requests_0 through test_sw_requests_11. The requests
+suite already belonged to the directory. Using pointbatch gave
+198 passing trials and 12 rejected seeds. Seven opening traces
+with different host layouts rejected six more. See scratch/tprobe1,
+tmut1, tchecks1, treadprobe1, treadprobe2, treadmut2, tretireprobe1
+and tretiremut1 logs. No implementation fallback was needed.
+
+[observed] The integrated version in scratch/tabi1.log approved
+3,424 of 5,567 sites on both targets and passed the ordinary and
+observation-enabled Cargo runs with 456 and 457 cases respectively.
+The scheduled suites and the joined replay are separate gates.

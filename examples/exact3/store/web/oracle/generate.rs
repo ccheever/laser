@@ -196,7 +196,9 @@ fn one(r: &mut Stream, i: u32) {
     );
 }
 
+mod clock_trace;
 fn main() {
+    clock_trace::verify();
     let mut r = Stream(SEED);
     let mut passed = 0;
     for i in 0..1_000_000 {

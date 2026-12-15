@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 7,658 lines and the benchmark has 32. The adapter
-has 4,781 lines including its overlay scripts. Python and JS runners
-add 533 lines. K replay helpers use 1,281 lines. These counts exclude
+The Rust harness has 7,941 lines and the benchmark has 32. The adapter
+has 5,177 lines including its overlay scripts. Python and JS runners
+add 551 lines. K replay helpers use 1,333 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -536,3 +536,34 @@ returns a default result. The ordinary checksum test must pass
 with K and fail under this switch. The compiler output remains
 unchanged. This detects a total bypass, with separate mutations
 for individual behaviors.
+
+## Profiling sessions
+
+The read clock holds nine exclusive totals, nine span counts,
+two run counts and the active part. K closes the previous span
+before changing parts. A nested return restores its parent
+without counting a new span. The host samples the clock and
+holds the per-thread state until finish.
+
+The write recorder interns driver labels by checksum and compares
+collisions byte for byte. It reuses the stable page hash for
+job handles. K attributes each span to the total, driver and
+current job. A scope for an unlisted job suspends charging to
+its parent. Rust retains static strings, input loans and the row
+callback. Only finish projects the public ordered maps.
+A separate deterministic clock drives a 67-job comparison of
+the original and the forwarding layer.
+
+## Point batches and files returned by open
+
+K validates the whole batch before allocating results. Live and
+frozen hits, including tombstones, suppress queries against the
+runs. K sizes the pending request loan, sorts by key and original
+index and directs scan cursor loads and advances. The host keeps
+the output buffers and executes the requested cursor calls.
+
+For each unclaimed file K asks the host about its native layout
+only after excluding the manifest slots, live log and manifest
+entries. The pending file survives an output growth request.
+The browser path skips the host check. Publication returns the
+finished numbers in inventory order.

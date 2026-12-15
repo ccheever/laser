@@ -648,8 +648,8 @@ walkwriter	writerLead	if s[0]==s[1]:	if s[0]!=s[1]:
 walkwriter	writerTrail	s[4]=0	s[4]=1
 walkwriter	writerDetached	s[5]+=as_u64(length)	s[5]+=1
 walkwriter	writerMask	s[6]=s[6]|sw_detached_bit(file:)	s[6]=sw_detached_bit(file:)
-observeread	observeExclusive	nanos[current]+=elapsed	nanos[next]+=elapsed
-observeread	observeCount	if count: spans[next]+=1	if not count: spans[next]+=1
+observeread	observeExclusive	clock[current-1]+=elapsed	clock[0]+=elapsed
+observeread	observeCount	if next!=0 and count: clock[8+next]+=1	if next!=0 and not count: clock[8+next]+=1
 observeread	observeRestore	return current	return next
 observeread	observeRuns	if merged: totals[1]+=1	if not merged: totals[1]+=1
 observewrite	observeFile	return as_u64(file)+1	return as_u64(file)
@@ -761,3 +761,42 @@ jobpin	pinDuplicate	if slot!=SW_NONE: return 1	if slot!=SW_NONE: return 0
 jobpin	pinRoom	bytes: 4096+header, room:	bytes: 4096, room:
 jobpin	pinPause	room:): return 3	room:): return 0
 jobpin	pinPop	state[2]-=1	state[2]-=0
+observeread	clockFirst	let fresh=clock[20]==0	let fresh=clock[20]!=0
+observeread	clockClear	for i in 0..<20:	for i in 1..<20:
+observeread	clockInactive	if clock.len!=21 or clock[20]==0: return false	if clock.len!=21 or clock[20]==0: return true
+observeread	clockMove	clock[20]=as_u64(next)	clock[20]=1
+recording	labelBucket	let bucket=index*4+2	let bucket=2
+recording	labelCollision	labels[at+1]=labels[bucket]	labels[at+1]=0
+recording	labelMatch	if sa_compare(a: name, b: other)==0:	if sa_compare(a: name, b: other)!=0:
+recording	labelRemember	current[0]=link	current[0]=0
+recording	labelNew	current[0]=n+1	current[0]=n
+recording	labelGrow	if not sw_label_link(edit labels:, id: i)	if not sw_label_link(edit labels:, id: 0)
+recording	profileNest	current[1]=next	current[1]=0
+recording	profilePrior	let old=current[1]	let old=next
+recording	profileBorn	rows[at+1]=as_u64(current[0])	rows[at+1]=0
+recording	profileFrozen	rows[at+2]=frozen	rows[at+2]=0
+recording	profilePublisher	rows[at+3]=as_u64(current[0])	rows[at+3]=0
+recording	profileSize	rows[at+4]=bytes	rows[at+4]=0
+recording	profileCause	let pos=cause*4	let pos=0
+recording	profileUsed	labels[(driver-1)*4+3]=1	labels[(driver-1)*4+3]=0
+recording	profileDriver	let at=(driver-1)*40+pos	let at=pos
+recording	profileCharge	let entry=(job-1)*40+pos	let entry=pos
+recording	profileSuspended	if job==0: return true	if job==0: return false
+pointbatch	reqValidate	if s[1]<count: return 1	if s[1]>count: return 1
+pointbatch	reqCapacity	if runs!=0: s[3]=count	if runs==0: s[3]=count
+pointbatch	reqAnswers	s[2]=count	s[2]=0
+pointbatch	reqCopy	if hit and present:	if hit and not present:
+pointbatch	reqQueue	if not hit and s[3]!=0:	if hit and s[3]!=0:
+pointbatch	reqCount	s[4]+=1	s[4]+=0
+pointbatch	reqSort	s[0]=6	s[0]=7
+pointbatch	reqDisk	if s[4]==0: return 0	if s[4]!=0: return 0
+pointbatch	reqSingle	if present: return 1	if present: return 0
+pointbatch	reqSingleMiss	if extra: return 3	if not extra: return 3
+pointbatch	reqLoad	if not loaded and lacks: return 1	if loaded and lacks: return 1
+readscan	reqBound	if not row or sw_scan_covers	if row or sw_scan_covers
+retireopen	retireQuery	if native:	if not native:
+retireopen	retireKeep	if not kept: c[1]=2	if kept: c[1]=2
+retireopen	retireReserved	if file>1 and file!=live	if file>0 and file!=live
+retireopen	retireLive	if file>1 and file!=live	if file>1 and file==live
+retireopen	retireSave	finished[c[3]]=c[2]	finished[c[3]]=0
+retireopen	retireGrow	if c[3]>=finished.len: return 2	if c[3]>=finished.len: return 0
