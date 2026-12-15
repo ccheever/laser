@@ -1,0 +1,573 @@
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_word, lo_catalog_package
+
+// The budget report of Units::budget_report_for in one invocation. K loads
+// the catalog, then runs the command sum, the path projection and index,
+// the event sweep with path margins, the all-path refusals, the ordered
+// path errors, the copied declarations and the ranking. The host lends
+// scratch slices a (5n), g (n bytes), b, c, d, e (1+8n) and f, and output
+// slices out, priced and dst. A short loan returns 1<<63, the loan number
+// (1 a .. 10 dst) at bit 48 and the size; every loan is then unspecified.
+// A refused catalog returns 1<<62 plus one plus the refused word; a refused
+// step returns 1<<62|1<<40 plus the step.
+const LO_UNITS_SHORT: u64=0x8000000000000000
+const LO_UNITS_REFUSED: u64=0x4000000000000000
+const LO_UNITS_STEP: u64=0x4000010000000000
+
+fn lo_units_short(loan: u32, need: u64) -> u64:
+	return LO_UNITS_SHORT|as_u64(loan)<<48|need
+
+fn lo_units_add_work(edit work: Arena[u64], slot: u32, amount: u64) -> unit:
+	requires slot<work.len
+	work[slot]=work.at(slot)+amount
+
+// One price row per unit and the wide flag byte: gate with budget presence at bit 2.
+fn lo_units_report_prices(units: Arena[LoCatalogUnit], edit a: Slice[u64], edit g: Slice[u8]) -> bool:
+	facets fuel
+	if a.len/5<units.len or g.len<units.len: return false
+	for i in 0..<units.len:
+		let u=units.at(i)
+		a[5*i]=lo_catalog_word(u.prepare)
+		a[5*i+1]=lo_catalog_word(u.check)
+		a[5*i+2]=0
+		a[5*i+3]=0
+		a[5*i+4]=0
+		if (u.present&8)!=0:
+			a[5*i+2]=1
+			a[5*i+3]=u.measured_ms
+		var flag=u.gate
+		if (u.present&2)!=0:
+			a[5*i+4]=u.budget_ms
+			flag=flag|4
+		g[i]=as_u8(flag)
+	return true
+
+// Bytes still free at used, or none when used is past the end.
+fn lo_units_room(dst: Slice[u8], used: u64) -> u32:
+	if used>=as_u64(dst.len): return dst.len
+	return as_u32(used)
+
+fn lo_units_report_wide(units: Arena[LoCatalogUnit], text: Slice[u8], a: Slice[u64], g: Slice[u8], checked: bool, edit c: Slice[u64], edit dst: Slice[u8], edit info: Arena[u64], edit errs: Arena[u64], edit work: Arena[u64]) -> u64:
+	facets fuel
+	let n=units.len
+	if lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0: return LO_UNITS_STEP|1
+	lo_units_add_work(edit work:, slot: 0, amount: c[1])
+	info[0]=c[0]
+	let bad=c[2]
+	if bad>as_u64(n): return LO_UNITS_STEP|1
+	for j in 0..<as_u32(bad):
+		let row=c[3+j]
+		if row>=as_u64(n): return LO_UNITS_STEP|1
+		let id=text.tail(as_u32((lo_catalog_word(units.at(as_u32(row)).id))>>32)).take(as_u32(lo_catalog_word(units.at(as_u32(row)).id)))
+		let used=info.at(1)
+		let at=lo_units_room(dst:, used:)
+		let size=lo_units_wide_message(id:, edit dst: dst.tail_mut(at))
+		if not errs.push(used<<32|size): return LO_UNITS_STEP|1
+		info[1]=used+size
+	return 0
+
+// Directories of packages, then every unit path, as the projection and the index read them.
+fn lo_units_report_keys(units: Arena[LoCatalogUnit], packages: Arena[LoCatalogPackage], labels: Arena[LoSpan], inputs: Slice[u8], edit b: Slice[u64]) -> u32:
+	facets fuel
+	var k: u32=0
+	for p in 0..<packages.len:
+		b[2*k]=lo_catalog_word(packages.at(p).directory)
+		var flag: u64=2
+		if inputs[p]!=0: flag=6
+		b[2*k+1]=flag
+		k+=1
+	for i in 0..<units.len:
+		let s=units.at(i).paths
+		for j in 0..<s.count:
+			b[2*k]=lo_catalog_word(labels.at(s.start+j))
+			b[2*k+1]=1
+			k+=1
+	return k
+
+fn lo_units_hash(bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<bytes.len:
+		h=(h^as_u32(bytes[i]))*%16777619
+	return h
+
+fn lo_units_same(text: Slice[u8], a, b: u64) -> bool:
+	let x=text.tail(as_u32((a)>>32)).take(as_u32(a))
+	let y=text.tail(as_u32((b)>>32)).take(as_u32(b))
+	return x.len==y.len and lo_units_equal(text: x, word: y)
+
+// Open addressing over entry numbers plus one. Entries hold name, start, end.
+// An insert of an equal name replaces the range, as HashMap::insert does.
+fn lo_units_put(text: Slice[u8], name, start, end: u64, edit slots: Arena[u32], edit entries: Arena[u64]) -> bool:
+	facets fuel
+	if slots.len==0: return false
+	let mask=slots.len-1
+	var at=lo_units_hash(bytes: text.tail(as_u32((name)>>32)).take(as_u32(name)))&mask
+	for probe in 0..<slots.len:
+		let slot=slots.at(at)
+		if slot==0:
+			let e=entries.len/3
+			if not entries.push(name): return false
+			if not entries.push(start): return false
+			if not entries.push(end): return false
+			slots[at]=e+1
+			return true
+		let base=(slot-1)*3
+		if lo_units_same(text:, a: entries.at(base), b: name):
+			entries[base+1]=start
+			entries[base+2]=end
+			return true
+		at=(at+1)&mask
+	return false
+
+// The prefix range of a path as start<<32|end, or zero when no prefix has its name.
+fn lo_units_get(text: Slice[u8], name: u64, slots: Arena[u32], entries: Arena[u64]) -> u64:
+	facets fuel
+	if slots.len==0: return 0
+	let mask=slots.len-1
+	var at=lo_units_hash(bytes: text.tail(as_u32((name)>>32)).take(as_u32(name)))&mask
+	for probe in 0..<slots.len:
+		let slot=slots.at(at)
+		if slot==0: return 0
+		let base=(slot-1)*3
+		if lo_units_same(text:, a: entries.at(base), b: name): return entries.at(base+1)<<32|entries.at(base+2)
+		at=(at+1)&mask
+	return 0
+
+// Index rows give prefixes, ordered names and owner ranges. The caller adds
+// named timing files after every ordinary name. Info 2 holds the ordinary count.
+fn lo_units_report_index(text: Slice[u8], packages: Arena[LoCatalogPackage], b: Slice[u64], c: Slice[u64], sel: Arena[u32], extra: u32, edit names: Arena[u64], edit slots: Arena[u32], edit entries: Arena[u64], edit owners: Arena[u64], edit info: Arena[u64], edit work: Arena[u64]) -> u64:
+	facets fuel
+	let rows=c[0]
+	if rows>as_u64(sel.len): return LO_UNITS_STEP|3
+	lo_units_add_work(edit work:, slot: 0, amount: c[2])
+	var size: u32=1
+	while size<2*(as_u32(rows)+extra)+8:
+		size=size*2
+	for i in 0..<size:
+		if not slots.push(0): return LO_UNITS_STEP|3
+	for r in 0..<as_u32(rows):
+		let at=3+6*r
+		let ordinal=c[at]
+		if ordinal>=as_u64(sel.len): return LO_UNITS_STEP|3
+		let name=b[2*as_u32(ordinal)]
+		if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+		if (c[at+4]&8)!=0:
+			if not names.push(name): return LO_UNITS_STEP|3
+		if c[at+5]!=0:
+			let owner=c[at+3]
+			if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+			let package=sel.at(as_u32(owner)-1)
+			if package>=packages.len: return LO_UNITS_STEP|3
+			if not owners.push(as_u64(package)): return LO_UNITS_STEP|3
+			if not owners.push(c[at+1]<<32|c[at+5]): return LO_UNITS_STEP|3
+	if as_u64(names.len)!=c[1]: return LO_UNITS_STEP|3
+	info[2]=as_u64(names.len)
+	return 0
+
+// Group owner ranges by package, keeping their index order.
+fn lo_units_report_owner_table(n: u32, owners: Arena[u64], edit first: Arena[u32], edit spans: Arena[u64]) -> bool:
+	facets fuel
+	for p in 0..<n+1:
+		if not first.push(0): return false
+	let pairs=owners.len/2
+	for i in 0..<pairs:
+		let p=as_u32(owners.at(2*i))
+		first[p+1]=first.at(p+1)+1
+	for p in 0..<n:
+		first[p+1]=first.at(p+1)+first.at(p)
+	for i in 0..<pairs:
+		if not spans.push(0): return false
+	var cursor: Arena[u32]=arena_new(0)
+	for p in 0..<n:
+		if not cursor.push(first.at(p)): return false
+	for i in 0..<pairs:
+		let p=as_u32(owners.at(2*i))
+		let at=cursor.at(p)
+		spans[at]=owners.at(2*i+1)
+		cursor[p]=at+1
+	return true
+
+// Dependency rows: a local package number, or none for a name with no package.
+fn lo_units_report_edges(text: Slice[u8], packages: Arena[LoCatalogPackage], labels: Arena[LoSpan], edit first: Arena[u32], edit edges: Arena[u32]) -> bool:
+	facets fuel
+	for p in 0..<packages.len:
+		if not first.push(edges.len): return false
+		let s=packages.at(p).dependencies
+		for j in 0..<s.count:
+			let name=text.tail(as_u32((lo_catalog_word(labels.at(s.start+j)))>>32)).take(as_u32(lo_catalog_word(labels.at(s.start+j))))
+			if not edges.push(lo_catalog_package(packages:, text:, name:)): return false
+	return first.push(edges.len)
+
+// Units::closure: every name reachable from root, marked in seen. The first
+// closure of a root counts once and counts its edge visits.
+fn lo_units_report_closure(root: u32, first: Arena[u32], edges: Arena[u32], edit seen: Arena[u32], edit done: Arena[u32], edit work: Arena[u64]) -> bool:
+	facets fuel
+	if root>=seen.len or root>=done.len: return false
+	for i in 0..<seen.len:
+		seen[i]=0
+	var stack: Arena[u32]=arena_new(0)
+	if not stack.push(root): return false
+	var size: u32=1
+	var visits: u64=0
+	// Pop the top, then push each newly seen dependency, as the Rust stack does.
+	while size!=0:
+		size-=1
+		let current=stack.at(size)
+		let start=first.at(current)
+		let end=first.at(current+1)
+		for i in start..<end:
+			visits+=1
+			let dependency=edges.at(i)
+			if dependency!=0xffffffff and seen.at(dependency)==0:
+				seen[dependency]=1
+				if size<stack.len:
+					stack[size]=dependency
+				else:
+					if not stack.push(dependency): return false
+				size+=1
+	if done.at(root)==0:
+		done[root]=1
+		lo_units_add_work(edit work:, slot: 3, amount: 1)
+		lo_units_add_work(edit work:, slot: 4, amount: visits)
+	return true
+
+fn lo_units_report_spans(p: u32, first: Arena[u32], spans: Arena[u64], edit f: Slice[u64], at: u32) -> u32:
+	facets fuel
+	var k=at
+	for i in first.at(p)..<first.at(p+1):
+		if k<f.len: f[k]=spans.at(i)
+		k+=1
+	return k
+
+// Event rows, path keys with their prefix ranges and the owner ranges of
+// selected packages, in Units::path_cases order. Returns owner count.
+fn lo_units_report_events(text: Slice[u8], units: Arena[LoCatalogUnit], packages: Arena[LoCatalogPackage], labels: Arena[LoSpan], slots: Arena[u32], entries: Arena[u64], owner_first: Arena[u32], owner_spans: Arena[u64], first: Arena[u32], edges: Arena[u32], edit seen: Arena[u32], edit done: Arena[u32], edit b: Slice[u64], edit c: Slice[u64], edit f: Slice[u64], edit work: Arena[u64]) -> u64:
+	facets fuel
+	var k: u32=0
+	var o: u32=0
+	for i in 0..<units.len:
+		let u=units.at(i)
+		let start=k
+		for j in 0..<u.paths.count:
+			let name=lo_catalog_word(labels.at(u.paths.start+j))
+			b[2*k]=name
+			b[2*k+1]=lo_units_get(text:, name:, slots:, entries:)
+			k+=1
+		let base=o
+		if lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2:
+			if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+				let root=lo_catalog_package(packages:, text:, name: text.tail(as_u32((lo_catalog_word(u.package))>>32)).take(as_u32(lo_catalog_word(u.package))))
+				if root!=0xffffffff:
+					o=lo_units_report_spans(p: root, first: owner_first, spans: owner_spans, edit f:, at: o)
+					if (u.flags&32)!=0:
+						if not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:): return LO_UNITS_STEP|4
+						for p in 0..<packages.len:
+							if seen.at(p)!=0: o=lo_units_report_spans(p:, first: owner_first, spans: owner_spans, edit f:, at: o)
+		c[3*i]=as_u64(u.gate)
+		// Path ranges count words, two per path, as the endpoint rows read them.
+		c[3*i+1]=as_u64(2*start)<<32|as_u64(2*(k-start))
+		c[3*i+2]=as_u64(base)<<32|as_u64(o-base)
+	return as_u64(o)
+
+// Path cases in position order with margins, priced rows and active indices.
+fn lo_units_report_sweep(text: Slice[u8], units: Arena[LoCatalogUnit], names: Arena[u64], a: Slice[u64], d: Slice[u64], margin: u64, rows_wanted, checked: bool, edit b: Slice[u64], edit e: Slice[u64], edit priced: Slice[u64], edit dst: Slice[u8], edit cases: Arena[u64], edit perrs: Arena[u64], edit info: Arena[u64], edit work: Arena[u64]) -> u64:
+	facets fuel
+	let n=units.len
+	let count=names.len
+	let offset=6+2*count
+	lo_units_add_work(edit work:, slot: 0, amount: as_u64(n))
+	var written: u64=0
+	for p in 0..<count+1:
+		let from=as_u32(d[3+p])
+		let to=as_u32(d[4+p])
+		for x in from..<to:
+			let word=d[offset+x]
+			let index=as_u32(word>>1)
+			if lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0: return LO_UNITS_STEP|5
+			lo_units_add_work(edit work:, slot: 0, amount: 1)
+		if p==count: break
+		lo_units_add_work(edit work:, slot: 0, amount: 1)
+		let sum=e[0]
+		let name=names.at(p)
+		if rows_wanted:
+			var active: u64=0
+			for i in 0..<n:
+				if e[1+6*i+1]!=0: active+=1
+			lo_units_add_work(edit work:, slot: 0, amount: active)
+			if written+3+active<=as_u64(priced.len):
+				let at=as_u32(written)
+				priced[at]=name
+				priced[at+1]=sum
+				priced[at+2]=active
+				var k=at+3
+				for i in 0..<n:
+					if e[1+6*i+1]!=0:
+						priced[k]=as_u64(i)
+						k+=1
+			written+=3+active
+		let path=text.tail(as_u32((name)>>32)).take(as_u32(name))
+		if lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0:
+			var m: u32=0
+			for i in 0..<n:
+				if e[1+6*i+1]!=0:
+					b[m]=lo_catalog_word(units.at(i).check)
+					m+=1
+			lo_units_add_work(edit work:, slot: 0, amount: as_u64(m))
+			let used=info.at(1)
+			let at=lo_units_room(dst:, used:)
+			let size=lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(m), text:, edit dst: dst.tail_mut(at))
+			if not perrs.push(name): return LO_UNITS_STEP|5
+			if not perrs.push(used<<32|size): return LO_UNITS_STEP|5
+			info[1]=used+size
+		if not cases.push(name): return LO_UNITS_STEP|5
+		if not cases.push(sum): return LO_UNITS_STEP|5
+	info[3]=written
+	return 0
+
+fn lo_units_report_every(text: Slice[u8], units: Arena[LoCatalogUnit], count: u32, e: Slice[u64], edit dst: Slice[u8], edit errs: Arena[u64], edit info: Arena[u64], edit work: Arena[u64]) -> bool:
+	facets fuel
+	for i in 0..<units.len:
+		lo_units_add_work(edit work:, slot: 0, amount: 1)
+		let u=units.at(i)
+		let measured=(u.present&8)!=0
+		var ms: u64=0
+		if measured: ms=u.measured_ms
+		let used=info.at(1)
+		let at=lo_units_room(dst:, used:)
+		let size=lo_units_every(count: as_u64(count), coverage: e[1+6*i+2], measured:, ms:, id: text.tail(as_u32((lo_catalog_word(u.id))>>32)).take(as_u32(lo_catalog_word(u.id))), check: text.tail(as_u32((lo_catalog_word(u.check))>>32)).take(as_u32(lo_catalog_word(u.check))), edit dst: dst.tail_mut(at))
+		if size==0xffffffffffffffff: return false
+		if size!=0:
+			if not errs.push(used<<32|size): return false
+			info[1]=used+size
+	return true
+
+fn lo_units_report_order(text: Slice[u8], perrs: Arena[u64], edit b: Slice[u64], edit c: Slice[u64], edit errs: Arena[u64]) -> bool:
+	facets fuel
+	let m=perrs.len/2
+	for i in 0..<m:
+		b[i]=perrs.at(2*i)
+	if lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m): return false
+	for i in 0..<m:
+		let j=c[i]
+		if j>=as_u64(m): return false
+		if not errs.push(perrs.at(2*as_u32(j)+1)): return false
+	return true
+
+// Copied declarations: unit keys in b and declaration rows in f.
+fn lo_units_report_copy_keys(units: Arena[LoCatalogUnit], copies: Arena[LoCatalogCopy], edit b: Slice[u64], edit f: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<units.len:
+		let u=units.at(i)
+		b[4*i]=lo_catalog_word(u.id)
+		b[4*i+1]=lo_catalog_word(u.source)
+		b[4*i+2]=lo_catalog_word(u.package)
+		var flag=as_u64(u.gate)
+		if (u.flags&1)!=0: flag=flag|4
+		b[4*i+3]=flag
+	for i in 0..<copies.len:
+		let row=copies.at(i)
+		f[5*i]=lo_catalog_word(row.file)
+		f[5*i+1]=lo_catalog_word(row.at)
+		f[5*i+2]=lo_catalog_word(row.check)
+		f[5*i+3]=lo_catalog_word(row.package)
+		f[5*i+4]=lo_catalog_word(row.prepare)
+
+// Each copied row prices its unit id; a sum over the margin adds its refusal.
+fn lo_units_report_copy_cases(text: Slice[u8], units: Arena[LoCatalogUnit], c: Slice[u64], base: u32, margin: u64, edit dst: Slice[u8], edit cases: Arena[u64], edit errs: Arena[u64], edit info: Arena[u64]) -> bool:
+	facets fuel
+	let found=c[1]
+	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+	for j in 0..<as_u32(found):
+		let row=c[base+2*j]
+		let sum=c[base+2*j+1]
+		if row>=as_u64(units.len): return false
+		let name=lo_catalog_word(units.at(as_u32(row)).id)
+		let path=text.tail(as_u32(name>>32)).take(as_u32(name))
+		let used=info.at(1)
+		let at=lo_units_room(dst:, used:)
+		let size=lo_units_margin(copied: true, sum:, limit: margin, path:, keys: c.take(0), text: text.take(0), edit dst: dst.tail_mut(at))
+		if size!=0:
+			if not errs.push(used<<32|size): return false
+			info[1]=used+size
+		if not cases.push(name): return false
+		if not cases.push(sum): return false
+	return true
+
+fn lo_units_report_copies(text: Slice[u8], units: Arena[LoCatalogUnit], copies: Arena[LoCatalogCopy], a: Slice[u64], margin: u64, checked: bool, edit b: Slice[u64], edit c: Slice[u64], edit e: Slice[u64], edit f: Slice[u64], edit dst: Slice[u8], edit cases: Arena[u64], edit errs: Arena[u64], edit info: Arena[u64], edit work: Arena[u64]) -> u64:
+	let n=units.len
+	let r=copies.len
+	lo_units_report_copy_keys(units:, copies:, edit b:, edit f:)
+	if lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0: return LO_UNITS_STEP|6
+	lo_units_add_work(edit work:, slot: 0, amount: c[0])
+	if not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:): return LO_UNITS_STEP|6
+	return 0
+
+fn lo_units_need(n, d, s: u64) -> u64:
+	if n>d and n>s: return n
+	if d>s: return d
+	return s
+
+fn lo_units_report_paths(units: Arena[LoCatalogUnit]) -> u64:
+	facets fuel
+	var paths: u64=0
+	for i in 0..<units.len:
+		paths+=as_u64(units.at(i).paths.count)
+	return paths
+
+fn lo_units_report_zeros(count: u32, edit cells: Arena[u64]) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if not cells.push(0): return false
+	return true
+
+fn lo_units_report_flags(count: u32, edit cells: Arena[u32]) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if not cells.push(0): return false
+	return true
+
+// Keep the projection list, then split its answer into ordinary and named
+// key numbers and copy the ordinary keys to the front of b for the index.
+fn lo_units_report_select(k: u32, c: Slice[u64], edit b: Slice[u64], edit whole: Arena[u64], edit sel: Arena[u32], edit named: Arena[u32]) -> bool:
+	facets fuel
+	for i in 0..<2*k:
+		if not whole.push(b[i]): return false
+	let ordinary=c[1]
+	if ordinary>c[2] or c[2]>as_u64(k): return false
+	for j in 0..<as_u32(c[2]):
+		let key=c[3+j]
+		if key>=as_u64(k): return false
+		if as_u64(j)<ordinary:
+			if not sel.push(as_u32(key)): return false
+		else:
+			if not named.push(as_u32(key)): return false
+	for j in 0..<sel.len:
+		let key=sel.at(j)
+		b[2*j]=whole.at(2*key)
+		b[2*j+1]=whole.at(2*key+1)
+	return true
+
+fn lo_units_report_named(text: Slice[u8], whole: Arena[u64], named: Arena[u32], edit names: Arena[u64], edit slots: Arena[u32], edit entries: Arena[u64]) -> bool:
+	facets fuel
+	for j in 0..<named.len:
+		let key=named.at(j)
+		let at=as_u64(names.len)
+		if not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:): return false
+		if not names.push(whole.at(2*key)): return false
+	return true
+
+fn lo_units_report_cases(cases: Arena[u64], edit b: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<cases.len:
+		b[i]=cases.at(i)
+
+// Result holds wide_ms, median bits, case count, leaders, errors, priced words,
+// then the work counts: steps, path checks, projection builds, closures and
+// dependency edges. Leader name and price pairs follow, then error spans in dst.
+fn lo_units_report_result(c: Slice[u64], cases: Arena[u64], errs: Arena[u64], info: Arena[u64], work: Arena[u64], edit result: Slice[u64]) -> u64:
+	facets fuel
+	let total=cases.len/2
+	let leaders=c[0]
+	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+	let need=11+2*leaders+as_u64(errs.len)
+	if need>as_u64(result.len): return lo_units_short(loan: 8, need:)
+	result[0]=info.at(0)
+	result[1]=c[1]
+	result[2]=as_u64(total)
+	result[3]=leaders
+	result[4]=as_u64(errs.len)
+	result[5]=info.at(3)
+	for i in 0..<5:
+		result[6+i]=work.at(i)
+	for j in 0..<as_u32(leaders):
+		let index=c[2+j]
+		if index>=as_u64(total): return LO_UNITS_STEP|9
+		result[11+2*j]=cases.at(2*as_u32(index))
+		result[12+2*j]=cases.at(2*as_u32(index)+1)
+	let at=11+2*as_u32(leaders)
+	for i in 0..<errs.len:
+		result[at+i]=errs.at(i)
+	return 0
+
+@export_abi
+pub fn lo_units_report(w: Slice[u64], text, inputs: Slice[u8], margin: u64, rows_wanted, checked: bool, edit a: Slice[u64], edit g: Slice[u8], edit b: Slice[u64], edit c: Slice[u64], edit d: Slice[u64], edit e: Slice[u64], edit f: Slice[u64], edit result: Slice[u64], edit priced: Slice[u64], edit dst: Slice[u8]) -> u64:
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	let bad=lo_catalog_load(w:, text:, edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
+	if bad!=0: return LO_UNITS_REFUSED|bad
+	if inputs.len!=packages.len: return LO_UNITS_STEP
+	let n=as_u64(units.len)
+	let paths=lo_units_report_paths(units:)
+	let keys=as_u64(packages.len)+paths
+	let r=as_u64(copies.len)
+	if 5*n>as_u64(a.len): return lo_units_short(loan: 1, need: 5*n)
+	if n>as_u64(g.len): return lo_units_short(loan: 2, need: n)
+	let bneed=lo_units_need(n: 4*n, d: 2*keys+8, s: 2*(keys+n+4))
+	if bneed>as_u64(b.len): return lo_units_short(loan: 3, need: bneed)
+	let cneed=lo_units_need(n: 3+8*n, d: 3+8*keys+8, s: 2+4*n+2*r+2*(keys+n+8))
+	if cneed>as_u64(c.len): return lo_units_short(loan: 4, need: cneed)
+	if 1+8*n>as_u64(e.len): return lo_units_short(loan: 6, need: 1+8*n)
+	if 5*r>as_u64(f.len): return lo_units_short(loan: 7, need: 5*r)
+	var work: Arena[u64]=arena_new(0)
+	var info: Arena[u64]=arena_new(0)
+	if not lo_units_report_zeros(count: 5, edit cells: work): return LO_UNITS_STEP
+	if not lo_units_report_zeros(count: 5, edit cells: info): return LO_UNITS_STEP
+	var errs: Arena[u64]=arena_new(0)
+	if not lo_units_report_prices(units:, edit a:, edit g:): return LO_UNITS_STEP
+	let wide=lo_units_report_wide(units:, text:, a:, g:, checked:, edit c:, edit dst:, edit info:, edit errs:, edit work:)
+	if wide!=0: return wide
+	// Units::path_cases
+	lo_units_add_work(edit work:, slot: 2, amount: 1)
+	let k=lo_units_report_keys(units:, packages:, labels:, inputs:, edit b:)
+	if lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k): return LO_UNITS_STEP|2
+	lo_units_add_work(edit work:, slot: 1, amount: c[0])
+	var whole: Arena[u64]=arena_new(0)
+	var sel: Arena[u32]=arena_new(0)
+	var named: Arena[u32]=arena_new(0)
+	if not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:): return LO_UNITS_STEP|2
+	if lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len): return LO_UNITS_STEP|3
+	var names: Arena[u64]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var entries: Arena[u64]=arena_new(0)
+	var owners: Arena[u64]=arena_new(0)
+	let indexed=lo_units_report_index(text:, packages:, b:, c:, sel:, extra: named.len, edit names:, edit slots:, edit entries:, edit owners:, edit info:, edit work:)
+	if indexed!=0: return indexed
+	if not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:): return LO_UNITS_STEP|3
+	var owner_first: Arena[u32]=arena_new(0)
+	var owner_spans: Arena[u64]=arena_new(0)
+	if not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans): return LO_UNITS_STEP|4
+	var first: Arena[u32]=arena_new(0)
+	var edges: Arena[u32]=arena_new(0)
+	if not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:): return LO_UNITS_STEP|4
+	var seen: Arena[u32]=arena_new(0)
+	var done: Arena[u32]=arena_new(0)
+	if not lo_units_report_flags(count: packages.len, edit cells: seen): return LO_UNITS_STEP|4
+	if not lo_units_report_flags(count: packages.len, edit cells: done): return LO_UNITS_STEP|4
+	let o=lo_units_report_events(text:, units:, packages:, labels:, slots:, entries:, owner_first:, owner_spans:, first:, edges:, edit seen:, edit done:, edit b:, edit c:, edit f:, edit work:)
+	if (o&LO_UNITS_REFUSED)!=0: return o
+	if o>as_u64(f.len): return lo_units_short(loan: 7, need: lo_units_need(n: o, d: 5*r, s: 0))
+	let count=names.len
+	let dneed=6+2*(as_u64(count)+paths+o)
+	if dneed>as_u64(d.len): return lo_units_short(loan: 5, need: dneed)
+	if lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed: return LO_UNITS_STEP|4
+	lo_units_add_work(edit work:, slot: 0, amount: d[0])
+	lo_units_add_work(edit work:, slot: 1, amount: d[1])
+	if lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n: return LO_UNITS_STEP|5
+	var cases: Arena[u64]=arena_new(0)
+	var perrs: Arena[u64]=arena_new(0)
+	let swept=lo_units_report_sweep(text:, units:, names:, a:, d:, margin:, rows_wanted:, checked:, edit b:, edit e:, edit priced:, edit dst:, edit cases:, edit perrs:, edit info:, edit work:)
+	if swept!=0: return swept
+	if not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:): return LO_UNITS_STEP|7
+	if not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:): return LO_UNITS_STEP|8
+	let copied=lo_units_report_copies(text:, units:, copies:, a:, margin:, checked:, edit b:, edit c:, edit e:, edit f:, edit dst:, edit cases:, edit errs:, edit info:, edit work:)
+	if copied!=0: return copied
+	lo_units_add_work(edit work:, slot: 0, amount: as_u64(cases.len/2))
+	lo_units_report_cases(cases:, edit b:)
+	if lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0: return LO_UNITS_STEP|9
+	if info.at(3)>as_u64(priced.len): return lo_units_short(loan: 9, need: info.at(3))
+	if info.at(1)>as_u64(dst.len): return lo_units_short(loan: 10, need: info.at(1))
+	return lo_units_report_result(c:, cases:, errs:, info:, work:, edit result:)
