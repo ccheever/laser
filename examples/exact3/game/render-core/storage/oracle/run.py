@@ -169,8 +169,10 @@ def check():
     evidence=dict(host=platform.platform(),commands=commands,rustc=version,
         exact3=pin('exact3-pin','EXACT3_PIN'), compiler=pin('compiler-pin','LASER_PIN'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
-    print(evidence['rungs'])
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+    print('Storage Lean',verify['lean_approved_sites'],'of',verify['lean_total_sites'],
+          'residuals',len(verify['lean_residuals']))
+    print(evidence['rungs'][2])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 check()

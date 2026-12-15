@@ -100,7 +100,7 @@ the performance gaps, scope of the measurements and proposal.
 | Python overlay | 156 |
 | Four Rust benchmarks | 412 |
 | Shell, Python driver, profiling script and Wasm runner | 381 |
-| Import, join, provider and mutation drivers | 268 |
+| Import, join, provider and mutation drivers | 273 |
 | Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
 The 303 schedule implementation lines and frozen 699-line schema are separate

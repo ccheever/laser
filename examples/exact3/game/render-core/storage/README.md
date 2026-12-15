@@ -114,4 +114,4 @@ routing and forwards callback loans. The native differential harness also hashes
 | Rust adapter | 1151 |
 | Rust oracle and benchmark sources | 1057 |
 | K replay | 957 |
-| Driver and scripts | 408 |
+| Driver and scripts | 410 |

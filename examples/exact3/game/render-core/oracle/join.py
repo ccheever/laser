@@ -1,4 +1,5 @@
 """Build the production join once and exercise each available group in plan order."""
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -100,7 +101,11 @@ def join(groups):
         stats = json.loads(p.stdout)
         assert stats['ok'] and stats['lean_certify_ok'], p.stdout[:1800]
         result[target] = {k:stats[k] for k in ('verified_fns','lean_approved_sites','lean_total_sites')}
-        result[target]['residual_sites'] = len(stats['lean_residuals'])
+        residuals = Counter(r['fn'] for r in stats['lean_residuals'])
+        result[target]['residual_sites'] = sum(residuals.values())
+        result[target]['residuals_by_function'] = dict(sorted(residuals.items()))
+        print(target, 'Lean', stats['lean_approved_sites'], 'of', stats['lean_total_sites'],
+              'residuals', sum(residuals.values()), flush=True)
         args = ['--emit-abi','joined-abi','--static-lib','libjoined.a'] if target=='native64' else ['-o','joined.wasm']
         subprocess.run([laser,'build','joined.lsrk','--release','--lean','--target='+target,*args],
                        check=True,cwd=work)
