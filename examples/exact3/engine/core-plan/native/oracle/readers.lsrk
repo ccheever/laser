@@ -58,6 +58,9 @@ fn cp_native_test_admission(mask,id: u32, appkit,closed: bool, words: Slice[u8],
 
 @export_abi
 pub fn test_cp_native_admission() -> bool:
+	if cp_native_test_admission(mask:16,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=2: return false
+	if cp_native_test_admission(mask:1,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=0: return false
+	if cp_native_test_admission(mask:16,id:61,appkit:false,closed:true,words:b"none",open_id:false,has_id:false)!=0: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"foo",open_id:false,has_id:true)!=0: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"fo",open_id:false,has_id:true)!=1: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"bar",open_id:true,has_id:true)!=0: return false

@@ -25,6 +25,7 @@ def mutations():
             'split_order':('row[1]==split[0]', 'row[1]!=split[0]'),
             'split':('if a!=b:', 'if a==b:'),
             'prefix':('if i>=bytes.len: return 0','if i>=bytes.len: return 1'),
+            'sheet_mask':('(id==72 or id==266) and (mask&16)!=0','(id==72 or id==266) or (mask&16)!=0'),
             'content':('if n==5:', 'if n==4:'),'dialog':('b"auto visible hidden"','b"auto hidden visible"'),
             'absent_reader':('if not present: return 0\n\tvar value','if false: return 0\n\tvar value'),
             'publish':('if not present: return 0\n\t\t\tstatus','if false: return 0\n\t\t\tstatus'),

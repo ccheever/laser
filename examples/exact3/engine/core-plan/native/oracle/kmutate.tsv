@@ -1,83 +1,121 @@
 file	line	class	was	became	result	seconds	source
 words.lsrk	5	1	and	or	refused	4	return s.len==key.len and s.eq_at(0,key)
-words.lsrk	5	1	==	!=	refused	3	return s.len==key.len and s.eq_at(0,key)
+words.lsrk	5	1	==	!=	refused	4	return s.len==key.len and s.eq_at(0,key)
 words.lsrk	9	1	<	<=	refused	1	for i in 0..<s.len:
-words.lsrk	10	1	!=	==	refused	4	if s[i]!=43: continue
-words.lsrk	10	1	s[i]!=43	true	refused	2	if s[i]!=43: continue
-words.lsrk	10	1	s[i]!=43	false	refused	4	if s[i]!=43: continue
-words.lsrk	13	1	and	or	refused	4	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
-words.lsrk	13	1	not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b",")	true	refused	4	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
-words.lsrk	13	1	not	(removed)	refused	4	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
+words.lsrk	10	1	!=	==	refused	3	if s[i]!=43: continue
+words.lsrk	10	1	s[i]!=43	true	refused	3	if s[i]!=43: continue
+words.lsrk	10	1	s[i]!=43	false	refused	3	if s[i]!=43: continue
+words.lsrk	13	1	and	or	refused	3	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
+words.lsrk	13	1	not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b",")	true	refused	3	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
+words.lsrk	13	1	not	(removed)	refused	3	if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
 words.lsrk	14	1	or	and	refused	3	return cp_native_ci(s:m,key:b"cmd") or cp_native_ci(s:m,key:b"meta") or cp_native_ci(s:m,key:b"command")
-words.lsrk	14	1	or	and	refused	4	return cp_native_ci(s:m,key:b"cmd") or cp_native_ci(s:m,key:b"meta") or cp_native_ci(s:m,key:b"command")
+words.lsrk	14	1	or	and	refused	3	return cp_native_ci(s:m,key:b"cmd") or cp_native_ci(s:m,key:b"meta") or cp_native_ci(s:m,key:b"command")
 words.lsrk	15	1	false	true	refused	4	return false
 words.lsrk	22	1	false	true	refused	5	var found=false
-words.lsrk	23	1	<	<=	refused	4	while at<s.len:
-words.lsrk	23	1	at<s.len	false	refused	5	while at<s.len:
+words.lsrk	23	1	<	<=	refused	3	while at<s.len:
+words.lsrk	23	1	at<s.len	false	refused	4	while at<s.len:
 words.lsrk	25	1	false	true	refused	3	if as_u32(next)==0xffffffff: return false
-words.lsrk	25	1	as_u32(next)==0xffffffff	true	refused	4	if as_u32(next)==0xffffffff: return false
-words.lsrk	26	1	base_whitespace(as_u32(next))	true	refused	3	if base_whitespace(as_u32(next)):
-words.lsrk	27	1	cp_native_shortcut(s.tail(start).take(at-start))	false	refused	3	if cp_native_shortcut(s.tail(start).take(at-start)): found=true
+words.lsrk	25	1	as_u32(next)==0xffffffff	true	refused	3	if as_u32(next)==0xffffffff: return false
+words.lsrk	26	1	base_whitespace(as_u32(next))	true	refused	2	if base_whitespace(as_u32(next)):
+words.lsrk	27	1	cp_native_shortcut(s.tail(start).take(at-start))	false	refused	4	if cp_native_shortcut(s.tail(start).take(at-start)): found=true
 words.lsrk	27	1	true	false	refused	3	if cp_native_shortcut(s.tail(start).take(at-start)): found=true
-words.lsrk	30	1	or	and	refused	4	return found or cp_native_shortcut(s.tail(start))
+words.lsrk	30	1	or	and	refused	3	return found or cp_native_shortcut(s.tail(start))
 words.lsrk	35	1	or	and	refused	3	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
 words.lsrk	35	1	==	!=	refused	3	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
-words.lsrk	35	1	false	true	refused	2	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
-words.lsrk	35	1	s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len)	true	refused	3	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
+words.lsrk	35	1	false	true	refused	3	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
+words.lsrk	35	1	s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len)	true	refused	2	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
 words.lsrk	35	1	==	!=	refused	4	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
 words.lsrk	36	1	true	false	refused	3	if s.len<=7 or not s.eq_at(0,b"window-"): return true
-words.lsrk	36	1	s.len<=7 or not s.eq_at(0,b"window-")	true	refused	3	if s.len<=7 or not s.eq_at(0,b"window-"): return true
-words.lsrk	36	1	or	and	refused	4	if s.len<=7 or not s.eq_at(0,b"window-"): return true
+words.lsrk	36	1	s.len<=7 or not s.eq_at(0,b"window-")	true	refused	2	if s.len<=7 or not s.eq_at(0,b"window-"): return true
+words.lsrk	36	1	or	and	refused	2	if s.len<=7 or not s.eq_at(0,b"window-"): return true
 words.lsrk	37	1	<	<=	refused	1	for i in 7..<s.len:
-words.lsrk	38	1	s[i]<48 or s[i]>57	false	refused	4	if s[i]<48 or s[i]>57: return true
+words.lsrk	38	1	s[i]<48 or s[i]>57	false	refused	2	if s[i]<48 or s[i]>57: return true
 words.lsrk	38	1	s[i]<48 or s[i]>57	true	refused	3	if s[i]<48 or s[i]>57: return true
-words.lsrk	38	1	<	<=	refused	4	if s[i]<48 or s[i]>57: return true
-words.lsrk	38	1	true	false	refused	3	if s[i]<48 or s[i]>57: return true
-words.lsrk	38	1	or	and	refused	4	if s[i]<48 or s[i]>57: return true
-words.lsrk	47	1	and	or	refused	4	return s.len>=8 and base_validate(s)==as_u64(s.len) and cp_native_ci(s:s.tail(s.len-8),key:b"-popover")
-words.lsrk	55	1	and	or	refused	3	return popover and not alert
-words.lsrk	59	1	and	or	refused	3	return not commandfor and hide and target
-words.lsrk	59	1	not	(removed)	refused	4	return not commandfor and hide and target
-words.lsrk	59	1	and	or	refused	4	return not commandfor and hide and target
-nodes.lsrk	10	1	false	true	refused	24	if (nodes[at+4]>3 and nodes[at+4]!=7) or nodes[at+5]>2: return false
-nodes.lsrk	25	1	photo	false	refused	18	if photo:
-nodes.lsrk	27	1	not cp_native_hears(nodes:,events:,i:,event:16) or not cp_native_hears(nodes:,events:,i:,event:15)	false	refused	33	if not cp_native_hears(nodes:,events:,i:,event:16) or not cp_native_hears(nodes:,events:,i:,event:15): return 0
-nodes.lsrk	131	1	op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55	false	refused	18	if op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55: return false
-nodes.lsrk	136	1	size<pop	false	refused	14	if size<pop: return false
-nodes.lsrk	151	1	false	true	refused	15	if style==60 or style==179 or style==158 or style==62 or style==157 or style==143: return false
-presentation.lsrk	66	1	p==8	false	refused	25	else if p==8: slot=5
-presentation.lsrk	104	1	tag!=1 or not sc_rotation(s:,edit dst:r.as_mut_slice())	false	refused	15	else if tag!=1 or not sc_rotation(s:,edit dst:r.as_mut_slice()): return false
-presentation.lsrk	109	1	==	!=	refused	18	if id==76 or id==143:
-presentation.lsrk	122	1	cp_native_eq(s:,key:b"round")	false	refused	27	else if cp_native_eq(s:,key:b"round"): row[0]=0
-presentation.lsrk	144	1	<	<=	refused	21	if e==255 or e<135: return false
-presentation.lsrk	164	1	(masks[i]&16)!=0	true	refused	14	if (masks[i]&16)!=0: return true
-tables.lsrk	8	1	false	true	refused	16	if kind!=1: return false
-tables.lsrk	9	1	or	and	refused	16	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
-tables.lsrk	9	1	==	!=	refused	25	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
-tables.lsrk	14	1	events[i]==34	false	refused	20	if events[i]==34: return true
-tables.lsrk	27	1	id==265	true	refused	22	if id==265: return 8
-tables.lsrk	29	1	id==68 or id==279 or id==69 or id==70 or id==45 or id==46 or id==47	true	refused	11	if id==68 or id==279 or id==69 or id==70 or id==45 or id==46 or id==47: return 32
-readers.lsrk	60	1	value==CP_NATIVE_NONE	false	refused	6	if value==CP_NATIVE_NONE: return 514
+words.lsrk	38	1	<	<=	refused	3	if s[i]<48 or s[i]>57: return true
+words.lsrk	38	1	true	false	refused	2	if s[i]<48 or s[i]>57: return true
+words.lsrk	38	1	or	and	refused	2	if s[i]<48 or s[i]>57: return true
+words.lsrk	47	1	and	or	refused	3	return s.len>=8 and base_validate(s)==as_u64(s.len) and cp_native_ci(s:s.tail(s.len-8),key:b"-popover")
+words.lsrk	55	1	and	or	refused	2	return popover and not alert
+words.lsrk	59	1	and	or	refused	2	return not commandfor and hide and target
+words.lsrk	59	1	not	(removed)	refused	2	return not commandfor and hide and target
+words.lsrk	59	1	and	or	refused	2	return not commandfor and hide and target
+nodes.lsrk	10	1	false	true	refused	16	if (nodes[at+4]>3 and nodes[at+4]!=7) or nodes[at+5]>2: return false
+nodes.lsrk	25	1	photo	false	refused	17	if photo:
+nodes.lsrk	27	1	not cp_native_hears(nodes:,events:,i:,event:16) or not cp_native_hears(nodes:,events:,i:,event:15)	false	refused	9	if not cp_native_hears(nodes:,events:,i:,event:16) or not cp_native_hears(nodes:,events:,i:,event:15): return 0
+nodes.lsrk	77	1	cp_native_hears(nodes:,events:,i:,event:39)	false	refused	13	if cp_native_hears(nodes:,events:,i:,event:39): rows[p+3]=rows[p+3]|8
+nodes.lsrk	97	1	!=	==	refused	17	let styled=cp_presentation_styled(present:rows[p+2]==11,angle:rows[p+14],continuous:rows[p]!=0,touch:rows[p+3],transitions:rows[p+4],target:rows[p+10]!=0)
+nodes.lsrk	131	1	op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55	false	refused	14	if op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55: return false
+nodes.lsrk	136	1	size<pop	false	refused	19	if size<pop: return false
+nodes.lsrk	147	1	!=	==	refused	16	if kind!=1 or id!=117 or not direct or gesture: return false
+nodes.lsrk	147	1	not	(removed)	refused	19	if kind!=1 or id!=117 or not direct or gesture: return false
+nodes.lsrk	151	1	false	true	refused	16	if style==60 or style==179 or style==158 or style==62 or style==157 or style==143: return false
+nodes.lsrk	195	1	or	and	refused	15	if declarations.len%7!=0 or not cp_native_nodes_valid(nodes:,events:): return 1
+nodes.lsrk	210	1	or	and	refused	13	if node>=n or tag>3 or stop<start or stop>text.len or last<first or last>ends.len: return 1
+presentation.lsrk	27	1	curve==8	true	refused	12	else if curve==8:
+presentation.lsrk	63	1	p==3	false	refused	17	if p==3: slot=1
+presentation.lsrk	66	1	p==8	false	refused	14	else if p==8: slot=5
+presentation.lsrk	68	1	not cp_native_timing(data:data.as_slice().tail(at),slot:,edit row:)	false	refused	14	if not cp_native_timing(data:data.as_slice().tail(at),slot:,edit row:): return false
+presentation.lsrk	104	1	tag!=1 or not sc_rotation(s:,edit dst:r.as_mut_slice())	false	refused	11	else if tag!=1 or not sc_rotation(s:,edit dst:r.as_mut_slice()): return false
+presentation.lsrk	109	1	==	!=	refused	16	if id==76 or id==143:
+presentation.lsrk	115	1	cp_native_eq(s:,key:b"none")	true	refused	13	else if cp_native_eq(s:,key:b"none"): row[3]=1
+presentation.lsrk	122	1	cp_native_eq(s:,key:b"round")	false	refused	20	else if cp_native_eq(s:,key:b"round"): row[0]=0
+presentation.lsrk	136	1	kind!=1 or (id!=62 and id!=157) or not ok or row.len<15	true	refused	12	if kind!=1 or (id!=62 and id!=157) or not ok or row.len<15: return 0
+presentation.lsrk	136	1	not	(removed)	refused	12	if kind!=1 or (id!=62 and id!=157) or not ok or row.len<15: return 0
+presentation.lsrk	144	1	<	<=	refused	14	if e==255 or e<135: return false
+presentation.lsrk	164	1	(masks[i]&16)!=0	true	refused	17	if (masks[i]&16)!=0: return true
+tables.lsrk	8	1	false	true	refused	14	if kind!=1: return false
+tables.lsrk	9	1	or	and	refused	18	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
+tables.lsrk	9	1	==	!=	refused	28	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
+tables.lsrk	9	1	or	and	refused	17	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
+tables.lsrk	14	1	events[i]==34	false	refused	15	if events[i]==34: return true
+tables.lsrk	24	1	or	and	refused	23	if id==57 or id==252 or id==58 or id==230 or id==39 or id==111 or id==210 or id==62 or id==314 or id==315 or id==316: return 1
+tables.lsrk	24	1	==	!=	refused	25	if id==57 or id==252 or id==58 or id==230 or id==39 or id==111 or id==210 or id==62 or id==314 or id==315 or id==316: return 1
+tables.lsrk	27	1	id==265	true	refused	9	if id==265: return 8
+tables.lsrk	29	1	id==68 or id==279 or id==69 or id==70 or id==45 or id==46 or id==47	true	refused	20	if id==68 or id==279 or id==69 or id==70 or id==45 or id==46 or id==47: return 32
+tables.lsrk	35	1	kind==0	true	refused	21	if kind==0: return cp_native_reader_for(id:,scene:)
+readers.lsrk	60	1	value==CP_NATIVE_NONE	false	refused	11	if value==CP_NATIVE_NONE: return 514
 readers.lsrk	72	1	id==57	false	refused	9	if id==57: return cp_native_choice(s:,words:b"none/off sentences/on words characters",fold:true)
-readers.lsrk	192	1	token==1	true	refused	7	if token==1:
-readers.lsrk	206	1	==	!=	refused	12	if token==32 and i==1: return 65536+68
+readers.lsrk	95	1	or	and	refused	7	if row.len<11 or disabled>7 or base_validate(ty)!=as_u64(ty.len) or not cp_native_properties(spans:,text:,count:7): return 1
+readers.lsrk	177	1	dst.len<4 or interactive>2	true	refused	8	if dst.len<4 or interactive>2: return 1
+readers.lsrk	192	1	token==1	true	refused	6	if token==1:
+readers.lsrk	194	1	i==1	true	refused	5	if i==1: return 57
+readers.lsrk	194	1	==	!=	refused	8	if i==1: return 57
+readers.lsrk	204	1	i==1	true	refused	7	if i==1: return 72
+readers.lsrk	206	1	==	!=	refused	9	if token==32 and i==1: return 65536+68
 readers.lsrk	224	1	flags[i+1]==1	false	refused	8	if flags[i+1]==1: disabled=disabled|(1<<i)
-readers.lsrk	279	1	status==513	false	refused	8	if status==513: return cp_native_format(prefix:b"autocomplete \x60",word:,suffix:b"\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",fold:false,edit dst:)
-admit.lsrk	11	1	base_validate(s)!=as_u64(s.len)	false	refused	17	if base_validate(s)!=as_u64(s.len): return 3
-admit.lsrk	11	1	!=	==	refused	17	if base_validate(s)!=as_u64(s.len): return 3
-admit.lsrk	22	1	!=	==	refused	19	if sc_detents(s:,edit bad:bad.as_mut_slice())!=0: return 2
-admit.lsrk	42	1	mask>255 or node_type>255	false	refused	21	if mask>255 or node_type>255: return 3
-admit.lsrk	51	1	id!=39 and id!=230 and id!=57 and id!=252	false	refused	13	if id!=39 and id!=230 and id!=57 and id!=252: return 0
+readers.lsrk	274	1	base_validate(word)!=as_u64(word.len)	false	refused	6	if base_validate(word)!=as_u64(word.len): return 0
+readers.lsrk	279	1	status==513	false	refused	9	if status==513: return cp_native_format(prefix:b"autocomplete \x60",word:,suffix:b"\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",fold:false,edit dst:)
+admit.lsrk	11	1	base_validate(s)!=as_u64(s.len)	false	refused	13	if base_validate(s)!=as_u64(s.len): return 3
+admit.lsrk	11	1	!=	==	refused	13	if base_validate(s)!=as_u64(s.len): return 3
+admit.lsrk	14	1	!=	==	refused	16	if at!=roles.len: return 3
+admit.lsrk	22	1	!=	==	refused	13	if sc_detents(s:,edit bad:bad.as_mut_slice())!=0: return 2
+admit.lsrk	42	1	mask>255 or node_type>255	false	refused	17	if mask>255 or node_type>255: return 3
+admit.lsrk	48	1	and	or	refused	15	else if (id==72 or id==266) and (mask&16)!=0: return sheet_status
+admit.lsrk	50	1	(mask&1)==0 or node_type!=5	true	refused	22	if (mask&1)==0 or node_type!=5: return 0
+admit.lsrk	51	1	id!=39 and id!=230 and id!=57 and id!=252	false	refused	15	if id!=39 and id!=230 and id!=57 and id!=252: return 0
+admit.lsrk	51	1	id!=39 and id!=230 and id!=57 and id!=252	true	refused	22	if id!=39 and id!=230 and id!=57 and id!=252: return 0
 admit.lsrk	54	1	<	<=	refused	0	for i in 0..<ends.len:
-scroll.lsrk	11	1	tag==2	true	refused	3	if tag==2:
-scroll.lsrk	18	1	tag!=3 and tag!=4	true	refused	3	if tag!=3 and tag!=4: return 0
-scroll.lsrk	37	1	==	!=	refused	4	if code==0 or code>6: return 0
-scroll.lsrk	55	1	axes!=0	false	refused	4	if axes!=0:
-scroll.lsrk	55	1	axes!=0	true	refused	5	if axes!=0:
-scroll.lsrk	85	1	>	>=	SURVIVED	5	if h>0.0: dst[15]=f32_to_bits(h)
-targets.lsrk	5	1	and	or	refused	5	return rows.len>=2 and rows[0]==0 and rows[1]==0
-targets.lsrk	9	1	<	<=	refused	9	if rows.len<2 or base_validate(key)!=as_u64(key.len): return 1
-targets.lsrk	13	1	count>capacity or size>pool.len	true	refused	11	if count>capacity or size>pool.len: return 1
-targets.lsrk	13	1	>	>=	refused	9	if count>capacity or size>pool.len: return 1
-targets.lsrk	18	1	>	>=	refused	10	if end<start or end>size: return 1
-targets.lsrk	50	1	==	!=	refused	13	if end-start==key.len and pool.eq_at(start,key): answer=0x100000000|as_u64(rows[p+1])
+scroll.lsrk	11	1	tag==2	true	refused	4	if tag==2:
+scroll.lsrk	17	1	not (units<2147483648.0)	false	refused	2	if not (units<2147483648.0): return 0
+scroll.lsrk	20	1	tag!=3 and tag!=4	true	refused	2	if tag!=3 and tag!=4: return 0
+scroll.lsrk	29	1	<	<=	refused	0	for i in 0..<4:
+scroll.lsrk	34	1	not margin and length<0	true	refused	2	if not margin and length<0: length=0
+scroll.lsrk	39	1	==	!=	refused	3	if code==0 or code>6: return 0
+scroll.lsrk	39	1	code==0 or code>6	false	refused	3	if code==0 or code>6: return 0
+scroll.lsrk	53	1	<	<=	refused	3	if dst.len<16 or padding.len<4 or margin.len<4: return 1
+scroll.lsrk	53	1	<	<=	refused	3	if dst.len<16 or padding.len<4 or margin.len<4: return 1
+scroll.lsrk	57	1	axes!=0	false	refused	3	if axes!=0:
+scroll.lsrk	57	1	axes!=0	true	refused	3	if axes!=0:
+scroll.lsrk	87	1	>	>=	SURVIVED	4	if h>0.0: dst[15]=f32_to_bits(h)
+targets.lsrk	7	1	==	!=	refused	9	return root.len==4 and root[0]==0 and root[3]==0
+targets.lsrk	18	1	!=	==	refused	6	if split.len!=3 or split[1]!=0: return 3
+targets.lsrk	18	1	or	and	refused	7	if split.len!=3 or split[1]!=0: return 3
+targets.lsrk	32	1	(a&mask)!=0	false	refused	10	if (a&mask)!=0: split[2]=1
+targets.lsrk	43	1	==	!=	refused	6	if row[1]>split[0] or (row[1]==split[0] and row[0]<=split[1]): return 0
+targets.lsrk	44	1	(as_u64(cp_native_symbol(bytes:head,i:0))&row[0])==0	false	refused	10	if (as_u64(cp_native_symbol(bytes:head,i:0))&row[0])==0: return row[2]
+targets.lsrk	44	1	==	!=	refused	6	if (as_u64(cp_native_symbol(bytes:head,i:0))&row[0])==0: return row[2]
+targets.lsrk	49	1	row.len!=4 or split.len!=3 or row[0]!=0 or split[1]!=0	false	refused	7	if row.len!=4 or split.len!=3 or row[0]!=0 or split[1]!=0: return 0
+targets.lsrk	57	1	!=	==	refused	8	if row.len!=4 or leaf.len!=4 or split.len!=3: return 3
+targets.lsrk	65	1	value<row[3]	true	refused	5	if value<row[3]: row[3]=value
+targets.lsrk	67	1	fresh==0 or fresh==0xffffffffffffffff or split[2]>1	true	refused	11	if fresh==0 or fresh==0xffffffffffffffff or split[2]>1: return 3
+targets.lsrk	67	1	fresh==0 or fresh==0xffffffffffffffff or split[2]>1	false	refused	5	if fresh==0 or fresh==0xffffffffffffffff or split[2]>1: return 3
