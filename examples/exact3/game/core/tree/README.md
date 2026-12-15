@@ -25,6 +25,11 @@ The [group ledger](coverage.csv) distinguishes implemented behavior from the tar
 
 ## Ownership and limits
 
+The source rows list the K files reached through the integrated
+adapter. The standalone World and batch functions in `world.lsrk`
+and `batch.lsrk` have separate replay evidence at rung 2. They
+are additional entry points for the combined K build.
+
 Tree has two consumers. In the joined World specialization,
 `gc_tree_change` reserves moved and break capacity before splicing the
 links or committing a Transform. Status 9 requests a bigger loan or the

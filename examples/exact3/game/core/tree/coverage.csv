@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/hier.rs,819,src,complete,3,hier.lsrk roots.lsrk batch.lsrk world.lsrk frames.lsrk error.lsrk,K drives propagation and rebuild phases and roots and walks and break reports. Rust lends growable storage and applies typed effects.
-game/core/src/hier/api.rs,240,src,complete,3,api.lsrk world.lsrk frames.lsrk,Live checks and ancestor requests and keep-world refusals and intrusive patches and iterators and read dependencies. Store and Read apply effects.
-game/core/src/hier/copy.rs,145,src,complete,3,copy.lsrk hier.lsrk world.lsrk,K drives marked page and word cursors and placement and pose requests. Store lends marked words and resolves handles.
+game/core/src/hier.rs,819,src,complete,3,hier.lsrk roots.lsrk api.lsrk copy.lsrk frames.lsrk error.lsrk,K drives propagation and rebuild phases and roots and walks and break reports. Rust lends growable storage and applies typed effects.
+game/core/src/hier/api.rs,240,src,complete,3,api.lsrk frames.lsrk hier.lsrk,Live checks and ancestor requests and keep-world refusals and intrusive patches and iterators and read dependencies. Store and Read apply effects.
+game/core/src/hier/copy.rs,145,src,complete,3,copy.lsrk hier.lsrk frames.lsrk,K drives marked page and word cursors and placement and pose requests. Store lends marked words and resolves handles.
 game/core/src/hier/validate.rs,186,src,complete,3,validate.lsrk,K expands runs and decodes tags and orders load errors including forged all-ones neighbors. Store lends liveness and the schema wire plan.
 game/core/src/tests/hier.rs,108,test,replayed,3,oracle/adapter/run.py,Two internal membership checks including rebuild.
 game/core/tests/hier/breaks.rs,301,test,replayed,2,oracle/between.lsrk oracle/adapter/run.py,Four break tests through the adapter. Four pure interpolation cases via captured callbacks in three arms.
 game/core/tests/hier/copy.rs,178,test,replayed,3,oracle/adapter/run.py,Four cases with marked-word and placement calls.
 game/core/tests/hier/follow.rs,311,test,replayed,2,oracle/registration.lsrk oracle/adapter/run.py,Two cases drive changed-subtree effects. Both duplicate registrations in the third case replay through K schema.
-game/core/tests/hier/history.rs,327,test,replayed,3,oracle/replay.lsrk oracle/adapter/run.py oracle/adapter/probe.rs,Eleven cases including both wide checks. All seventeen additional load vectors also cross the adapter.
+game/core/tests/hier/history.rs,327,test,replayed,3,oracle/replay.lsrk oracle/adapter/run.py oracle/adapter/probe.rs,Eleven cases including both wide checks. The adapter also checks the seventeen load vectors including the seven original broken relations.
 game/core/tests/hier/lists.rs,384,test,replayed,3,oracle/replay.lsrk oracle/trace.lsrk oracle/adapter/run.py,Nine cases including wide mixed lists and poisoning via the store.
 game/core/tests/hier/main.rs,431,test,replayed,3,oracle/record.rs oracle/adapter/run.py,Shared fixtures and module root. No standalone tests.
 game/core/tests/hier/reads.rs,560,test,replayed,2,oracle/inspection.lsrk oracle/adapter/run.py,Eight runtime cases. Three signature snapshots from the two source-only cases replayed in all three arms.
