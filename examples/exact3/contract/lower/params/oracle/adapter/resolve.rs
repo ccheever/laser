@@ -67,12 +67,16 @@ impl<'a> Resolver<'a> {
         cl_ffi::trace_once!("params::entries");
         let names = cl_ffi::pairs(design.params.iter().map(|e| (e.name.value.as_str(), "")));
         let mut dst = vec![0; names.len()];
-        let mut rows = vec![0; 4 * design.params.len()];
+        let output = 4 * design.params.len();
+        let mut rows = vec![0; output + 2 * self.params.len()];
         loop {
             match cl_ffi::cl_params_entries(&self.data, &names, &self.slots, &mut rows, &mut dst)
                 .unwrap()
             {
-                0 => return (rows, dst),
+                0 => {
+                    rows.truncate(output);
+                    return (rows, dst);
+                }
                 2 => dst.resize(256 + 2 * dst.len(), 0),
                 _ => unreachable!(),
             }

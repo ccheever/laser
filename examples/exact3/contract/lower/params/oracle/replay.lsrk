@@ -91,10 +91,12 @@ fn cl_params_test_shown(s, data, value: Slice[u8]) -> bool:
 fn cl_params_test_collision(data, value, want: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,512]=fixed_new()
-  var rows: FixedArray[u32,16]=fixed_new()
+  var rows: FixedArray[u32,80]=fixed_new()
   let n=cl_params_collisions(ids: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
   if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: n*4, want:): return false
-  return dst.as_slice().eq_at(0, value)
+  if not dst.as_slice().eq_at(0, value): return false
+  let m=cl_params_collisions(ids: data, edit rows: rows.as_mut_slice().take_mut(n*4), edit dst: dst.as_mut_slice())
+  return m==n and cl_params_test_words(words: rows.as_slice(), count: m*4, want:) and dst.as_slice().eq_at(0, value)
 
 fn cl_params_test_size(index: u32, value: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -182,10 +184,12 @@ fn cl_params_test_declared(full, kind, attrs, msg, want: Slice[u8]) -> bool:
 
 fn cl_params_test_uses(data, s, want: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var marks: FixedArray[u32,8]=fixed_new()
+  var marks: FixedArray[u32,32]=fixed_new()
   var missing: FixedArray[u32,8]=fixed_new()
   let count=cl_params_unused(defaults: data, reads: s, edit marks: marks.as_mut_slice(), edit unused: missing.as_mut_slice())
-  return cl_params_test_words(words: missing.as_slice(), count:, want:)
+  if not cl_params_test_words(words: missing.as_slice(), count:, want:): return false
+  let compact=cl_params_unused(defaults: data, reads: s, edit marks: marks.as_mut_slice().take_mut(8), edit unused: missing.as_mut_slice())
+  return compact==count and cl_params_test_words(words: missing.as_slice(), count:, want:)
 
 // Capacity, malformed projections and retry are properties of the
 // borrowed K interface. Rust's owned strings have no corresponding input.
@@ -285,7 +289,9 @@ fn cl_params_test_entries(data, entries, want, msg: Slice[u8]) -> bool:
   if cl_params_resolver_new(data:, edit slots: slots.as_mut_slice())!=0: return false
   if cl_params_entries(data:, entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
   if not cl_params_test_words(words: rows.as_slice(), count: want.len/4, want:): return false
-  return dst.as_slice().eq_at(0, msg)
+  if not dst.as_slice().eq_at(0, msg): return false
+  if cl_params_entries(data:, entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice().take_mut(want.len/4), edit dst: dst.as_mut_slice())!=0: return false
+  return cl_params_test_words(words: rows.as_slice(), count: want.len/4, want:) and dst.as_slice().eq_at(0, msg)
 
 pub fn test_cl_params_entries_failure() -> bool:
   facets no_gc, fuel

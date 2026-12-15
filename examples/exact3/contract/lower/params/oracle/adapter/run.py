@@ -65,7 +65,7 @@ end=s.index('                errors.push(',begin)
 s=s[:begin]+"""
         let keys: Vec<_> = c.params.list.iter().map(|p|token_name(&identity,&p.name)).collect();
         let pairs = cl_ffi::pairs(keys.iter().zip(&c.params.list).map(|(k,p)|(k.as_str(),p.default.as_str())));
-        let mut marks=vec![0;keys.len()];
+        let mut marks=vec![0;4*keys.len()];
         let mut missing=vec![0;keys.len()];
         let n=cl_ffi::cl_params_unused(&pairs,reached.join(" ").as_bytes(),&mut marks,&mut missing).unwrap();
         cl_ffi::trace_once!("params/rewrite::unused marks");

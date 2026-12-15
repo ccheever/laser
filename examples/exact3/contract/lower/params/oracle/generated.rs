@@ -631,7 +631,7 @@ fn witnesses() {
             .map(|p| (p.token.as_str(), p.param.default.as_str())),
     );
     let mut missed = [0; 2];
-    let n = cl_params_unused(&defaults, b"", &mut [0; 2], &mut missed).unwrap();
+    let n = cl_params_unused(&defaults, b"", &mut [0; 8], &mut missed).unwrap();
     assert_eq!(n as usize, params::unused(&file).len());
     let mut rows = [0; 8];
     let kinds = pairs([("color", "1"), ("duration", "1"), ("easing", "1")].into_iter());
@@ -833,7 +833,7 @@ fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
     let defaults = cl_ffi::pairs([(keys[0].as_str(), a), (keys[1].as_str(), b)].into_iter());
     let mut indices = [0; 2];
     let n =
-        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 2], &mut indices).unwrap();
+        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 8], &mut indices).unwrap();
     let expected: Vec<_> = params::unused(file)
         .into_iter()
         .map(|e| {
