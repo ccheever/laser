@@ -54,6 +54,7 @@ def adapt(package):
     assert src.count("file.write_all_at(b, at)")==1
     src=src.replace("file.write_all_at(b, at)","fh_positioned(file, at, b)")
     for old,new in [
+        ("name.parent().ok_or(io::ErrorKind::InvalidInput)?", "fh_parent(name)?"),
         ("_n.io.renames += 1;", "_n.fh_work(11, 0, 0);"),
         ("_n.io.unlinks += 1;", "_n.fh_work(9, 0, 0);"),
         ("_n.io.directory_syncs += 1;", "_n.fh_work(22, 0, 0);"),

@@ -34,6 +34,10 @@ def tests(rows):
             check=f"fh_probe_model(data: DATA, words: {len(log)//8}, size: {len(data)})"
             code.append(test(len(code),log+data+out,check))
             continue
+        if name == "parent":
+            size,path = words
+            code.append(test(len(code),bytes.fromhex(path[1:]),f"fh_parent_len(DATA)=={size}"))
+            continue
         if name == "same":
             expected, *names = words
             a,b=(bytes.fromhex(w[1:]) for w in names)

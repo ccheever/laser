@@ -46,6 +46,11 @@ Use fh_stage_path(path, edit dst) on raw Unix destination bytes. It
 returns the required length. If dst is too short, retry with that many
 initialized bytes. No prefix is written on shortage.
 
+Use fh_parent_len(path) to obtain the raw prefix for the directory
+sync after a successful rename. A single relative leaf has an empty
+parent. An empty path or the root has no parent and returns u32::MAX.
+Keep the original path loan until the sync has finished.
+
 Use fh_write_step(request, completions, bytes) for a single positioned
 write on a borrowed descriptor. Op 13 carries the source offset in a,
 the remaining length in b and the file offset in at. Use the same flag,

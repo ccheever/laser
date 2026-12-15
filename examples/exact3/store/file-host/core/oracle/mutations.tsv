@@ -116,3 +116,8 @@ model_empty_insert	pos>as_u64(data.len)	pos>=as_u64(data.len)
 model_capacity	if code==SF_CAP: return SF_NONE	if false: return SF_NONE
 model_overflow	if length>=4294967294	if false
 model_exact	or reply.len<need	or reply.len<=need
+parent_empty	var parent: u32=4294967295	var parent: u32=0
+parent_root	if at!=0 or path[0]!=47: parent=end	if at!=0 or path[0]==47: parent=end
+parent_trailing	if at==path.len: break	if at==path.len: return end
+parent_spelling	parent=end	parent=at
+parent_advance	end=fh_component_end(path:, first: at)	end=at

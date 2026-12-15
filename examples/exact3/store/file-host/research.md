@@ -437,3 +437,21 @@ Lean approved 220 sites and left 181 runtime checks. The eleven paired
 admission runs gave median times of 1,836,042 ns for Rust and 3,149,500
 ns for K. Process peaks were 2,244,608 and 2,260,992 bytes respectively.
 This workload excludes reconstruction of the numbered file history.
+
+## Parent directory after publication
+
+Both directory sync entry points now use fh_parent_len. They borrow the
+prefix of the original byte string with no normalization or conversion to
+UTF-8. The prefix can be empty for a relative leaf. Root and empty input
+have no parent. An independent executable checked both the staging name
+and parent against Rust for 87,381 sequences of up to eight bytes drawn
+from slash, period, a regular letter and 0xff. All answers matched. The
+26 committed parent cases include leading and interior dots, root runs,
+trailing separators and parent components. Five targeted mutations each
+failed at least four tests. The 18 focused tests passed.
+
+The 14-source build passed 634 tests with 38,035 observations. Eleven
+paired admission samples had medians of 1,821,958 ns for Rust and
+2,988,833 ns for K with peaks of 2,244,608 and 2,260,992 bytes.
+The independent mutation run rejected all 16 changes to parent.lsrk.
+None timed out.
