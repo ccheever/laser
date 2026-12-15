@@ -185,7 +185,7 @@ def replay(code,tests):
         ('roughness: 0x3f000000','roughness: 0x3f000001'),
         ('v.mask=v.mask|128','v.mask=v.mask|64'),
         ('gd_fnv1a(b"ModelLook")','gd_fnv1a(b"modelLook")'),
-        ('if (over.mask&2)!=0','if (over.mask&2)==0'),
+        ('if (over.mask&2)!=0: m.metallic=over.metallic','if (over.mask&2)==0: m.metallic=over.metallic'),
         ('row.read_u32_le(26)','row.read_u32_le(22)'),
         ('bits<=0x3f800000','bits<0x3f800000'),
         ('gm_v3_dot(a: v, b: v)>zero','gm_v3_dot(a: v, b: v)>=zero'),

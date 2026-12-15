@@ -625,3 +625,12 @@ layer-255 case without changing the digest. The export now releases
 the hash only after that row passes. The directed repeat caught all
 73 changes. The other seven edits affect unreachable failure paths or
 unused capabilities in this fixed uncompressed, single-picture example.
+
+## Joined mutation selection
+
+The next joined run passed all six child gates but stopped at
+`AssertionError: ('if (over.mask&2)!=0', 2)` before the integrated
+Rust run. The new model payload has the same presence test. The
+original mutation now selects the complete metallic assignment in
+values/finishes.lsrk. All 21 original mutation targets occur once in
+each of the joined setup, arrival and sync builds. No case was removed.
