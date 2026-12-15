@@ -19,7 +19,7 @@ def adapter(entry,original,impl):
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==14
         reasons="const REASONS:&[&str]=&["+','.join(msgs)+"];"
-        return impl.replace("// DECLARATIONS",head).replace("// MASKS",masks).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/spec_rows.rs").read_text())
+        return impl.replace("// DECLARATIONS",head).replace("// MASKS",masks).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/spec_rows.rs").read_text().replace("fn unpack_spec(", "pub(crate) fn unpack_spec("))
     if entry=="gesture_commit":
         head=original[original.index("/// Native scene"):original.index("impl GestureCommit {")]
         assert "fn " not in head
@@ -35,4 +35,16 @@ def adapter(entry,original,impl):
         assert len(msgs)==32
         reasons="pub(crate) const PROGRAM_REASONS:&[&str]=&["+','.join(msgs)+"];"
         return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/program_rows.rs").read_text())
+    if entry=="gesture_dsl":
+        head=original[:original.index("/// Parses and validates")]
+        assert "fn " not in head
+        k=Path("gesture_dsl.lsrk").read_text().split("fn motion_dsl_reason")[1].split("@export_abi")[0]
+        msgs=re.findall('s: b("[^"]+")',k)
+        assert len(msgs)==45
+        spec=Path("gesture_types.lsrk").read_text().split("fn motion_gesture_spec_reason")[1].split("@export_abi")[0]
+        spec_msgs=re.findall('s: b("[^"]+")',spec)
+        assert len(spec_msgs)==14
+        reasons="const DSL_REASONS:&[&str]=&["+','.join(msgs)+"];"
+        reasons+="pub(crate) const SPEC_REASONS:&[&str]=&["+','.join(spec_msgs)+"];"
+        return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons)
     raise ValueError(entry)

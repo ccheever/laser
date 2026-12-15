@@ -406,3 +406,32 @@ gesture_program	speed	if x< -limit: return -limit	if x< -limit: return limit
 gesture_program	mask	if p==0 and ch==1	if p==0 and ch==0
 gesture_program	projection	current+velocity*tau	current-velocity*tau
 gesture_program	tie	and velocity>0.0	and velocity<0.0
+gesture_dsl	cycle	if state[child]==1: return 301	if state[child]==1: return 302
+gesture_dsl	depth	if d>MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH	if d>=MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH
+gesture_dsl	lookup	or b>=u32_to_f64(n): return 6	or b>=u32_to_f64(n): return 5
+gesture_dsl	self	if a==b: return 41	if a==b: return 42
+gesture_dsl	gap	edges[at+4]<=0.0	edges[at+4]<0.0
+gesture_dsl	exclusive	if prev==1.0 and reverse: return 44	if prev==1.0 and reverse: return 43
+gesture_dsl	simultaneous	if prev==1.0: return 42	if prev==1.0: return 43
+gesture_dsl	duplicate	if error!=0 and error!=304	if error!=0 and error!=305
+gesture_dsl	index	and digit>5	and digit>6
+gesture_dsl	scroll	b"handoff"): return 4	b"handoff"): return 3
+gesture_dsl	number	if not motion_finite(x): return 11	if not motion_finite(x): return 10
+gesture_dsl	pointers	if count>255: return 30	if count>256: return 30
+gesture_dsl	range	r[4]=u32_to_f64(b)	r[4]=u32_to_f64(a)
+gesture_dsl	space	if motion_parse_space(as_u32(c)):	if as_u32(c)==32:
+gesture_dsl	direction	b"negative"): r[0]=1.0	b"negative"): r[0]=2.0
+gesture_dsl	height	b"height"):	b"heights"):
+gesture_dsl	axis	r[7]=MOTION_GESTURE_SWIPE_EDGE	r[7]=0.0
+gesture_dsl	target	has: r[3]!=0.0	has: r[3]==0.0
+gesture_dsl	swipe	r[1]=MOTION_GESTURE_SWIPE_KNEE	r[1]=16.0
+gesture_dsl	tap	if n>255: return 24	if n>256: return 24
+gesture_dsl	press	duration: 0.4,edit dst: r	duration: 0.5,edit dst: r
+gesture_dsl	pinch	r[1]=0.05	r[1]=0.02
+gesture_dsl	rotate	r[1]*0.017453292519943295	r[1]*0.017
+gesture_dsl	center	x: r[2],y: r[3],low:	x: r[3],y: r[2],low:
+gesture_dsl	detents	r[10]=u32_to_f64(n+1)	r[10]=u32_to_f64(n)
+gesture_dsl	split	if depth==0: return 7	if depth==0: return 8
+gesture_dsl	empty	if raw.count==0: return 3	if raw.count==0: return 2
+gesture_dsl	limit	if count>=256 and	if count>=255 and
+gesture_dsl	staging	if not num_utf8(s): return 401	if not num_utf8(s): return 400
