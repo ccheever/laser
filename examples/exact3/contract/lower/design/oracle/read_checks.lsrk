@@ -1,0 +1,23 @@
+pub fn test_cl_design_read_limits() -> bool:
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=7
+  var table: FixedArray[u32,32]=fixed_new()
+  var hits: FixedArray[u32,32]=fixed_new()
+  var ranges: FixedArray[u32,32]=fixed_new()
+  var words: FixedArray[u32,32]=fixed_new()
+  var rows: FixedArray[u32,32]=fixed_new()
+  var ids: FixedArray[u32,32]=fixed_new()
+  var priority: FixedArray[u8,32]=fixed_new()
+  var slots: FixedArray[u32,32]=fixed_new()
+  var chosen: FixedArray[u32,32]=fixed_new()
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice().take_mut(0), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice().take_mut(0), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(0), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice().take_mut(0), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(0), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(0), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice().take_mut(0), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(0), edit chosen: chosen.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_read(pool: b"xrgb(x)", ends: ends.as_slice(), strict: b"\x01", edit table: table.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  return true

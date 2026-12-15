@@ -99,10 +99,10 @@
   },
   "scan.lsrk": {
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "577a8f2d2238587c1f3baf14d4609dcecaf7a6f241fc742fd95d1c199a445847",
+    "source": "aa714365d2aa5ce82c3bb6889e49b4e2bdb85571662ca9311eca94ac7cd01e96",
     "tests": "7e30602dc3b7b2009d3e063784a206ffbde0b5ec437318b7c73a72d5d016c880",
     "vectors": "2586c5575ba790bf28024542a71ec75d75358b60456b435d65ee0faa080008d4",
-    "command": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $WORK/scan.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "command": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $WORK/scan.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
     "cases": [
       {
         "file": "scan.lsrk",
@@ -121,7 +121,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "8",
+        "seconds": "12",
         "source": "while i<text.len:"
       },
       {
@@ -131,7 +131,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "7",
+        "seconds": "14",
         "source": "if ranges.len-n<2: return CL_NONE"
       },
       {
@@ -141,7 +141,7 @@
         "was": "ranges.len-n<2",
         "became": "true",
         "result": "refused",
-        "seconds": "8",
+        "seconds": "10",
         "source": "if ranges.len-n<2: return CL_NONE"
       }
     ]

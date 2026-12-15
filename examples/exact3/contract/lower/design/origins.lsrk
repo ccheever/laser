@@ -1,0 +1,26 @@
+// The opaque parser expression is part of an inline or parameter span.
+// Select its original handle instead of rebuilding four visible fields.
+// On 1, span contains file coordinates. On 2 or 3 its first word is
+// the parameter or inline ordinal. Zero selects the default span.
+@export_abi
+pub fn cl_theme_token_span(sources: Slice[u32], params, tag, payload, line, col: u32, edit span: Slice[u32]) -> u32:
+  if tag>1 or span.len<5: return CL_NONE
+  let origin=ClThemeOrigin(tag:,payload:)
+  if cl_theme_packages_span(sources:,line:,col:,edit span:)==1: return 1
+  if line>=CL_DESIGN_PARAM and line<CL_DESIGN_SYNTHETIC:
+    let i=line-CL_DESIGN_PARAM
+    if i<params:
+      span[0]=i
+      return 2
+  if origin.tag==0:
+    span[0]=origin.payload
+    span[1]=line
+    span[2]=col
+    span[3]=col
+    span[4]=CL_NONE
+    return 1
+  var i: u32=0
+  if line!=0: i=line-1
+  if i>=origin.payload: return 0
+  span[0]=i
+  return 3

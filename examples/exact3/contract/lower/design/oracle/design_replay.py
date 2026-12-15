@@ -45,6 +45,7 @@ def replay(rows):
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
     guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
+    if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
@@ -132,6 +133,13 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag=='origin':
+        tag,payload,line,fields=data
+        source=fields[0]
+        code=0 if source==0 else 2 if source==31 else 3 if source in (11,12) else 1
+        want=fields if code==1 else [source-11] if code==3 else [0] if code==2 else []
+        return array('sources',[15,16])+['var span: FixedArray[u32,5]=fixed_new()',
+            f'if cl_theme_token_span(sources: sources.as_slice(), params: 1, tag: {tag}, payload: {payload}, line: {line}, col: 21, edit span: span.as_mut_slice())!={code}: return false']+[f'if span[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
     if tag in ('keys','read'):
         if tag=='keys':
             entries,ids,first=data

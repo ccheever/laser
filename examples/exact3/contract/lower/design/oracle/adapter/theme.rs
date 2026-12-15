@@ -96,3 +96,34 @@ pub(crate) fn set_mode_args(cx: &LowerCx, args: &[Expr], span: Span) -> Result<(
         span,
     })
 }
+
+fn token_span_in(
+    package_sources: &[u32],
+    params: &[crate::params::ParamToken],
+    origin: &Origin,
+    line: u32,
+    col: u32,
+) -> Span {
+    let (tag, payload, inline) = match origin {
+        Origin::File(id) => (0, *id, &[][..]),
+        Origin::Inline(spans) => (1, spans.len().try_into().unwrap(), spans.as_slice()),
+    };
+    let mut s = [0; 5];
+    match crate::ffi::cl_theme_token_span(
+        package_sources,
+        params.len().try_into().unwrap(),
+        tag,
+        payload,
+        line,
+        col,
+        &mut s,
+    )
+    .unwrap()
+    {
+        0 => Span::default(),
+        1 => Span::at(s[1], s[2], s[3], s[0]),
+        2 => params[s[0] as usize].param.default_span,
+        3 => inline[s[0] as usize],
+        _ => unreachable!(),
+    }
+}

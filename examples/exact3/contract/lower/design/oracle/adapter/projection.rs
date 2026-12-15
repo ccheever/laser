@@ -43,13 +43,14 @@ use super::Expr;
 pub(super) fn leaf_rows<'a>(expr: &'a Expr) -> (Vec<u32>, Vec<&'a Expr>) {
     fn visit<'a>(
         e: &'a Expr,
-        ids: &mut BTreeMap<&'a str, u32>,
+        ids: &mut Vec<&'a str>,
         nodes: &mut Vec<u32>,
         items: &mut Vec<&'a Expr>,
     ) -> u32 {
         let mut key = |k: &'a str| {
             let next = ids.len() as u32;
-            *ids.entry(k).or_insert(next)
+            ids.push(k);
+            next
         };
         let row = match e {
             Expr::Ternary(_, a, b, _)
@@ -81,7 +82,14 @@ pub(super) fn leaf_rows<'a>(expr: &'a Expr) -> (Vec<u32>, Vec<&'a Expr>) {
     }
     let mut nodes = vec![];
     let mut items = vec![];
-    visit(expr, &mut BTreeMap::new(), &mut nodes, &mut items);
+    let mut spellings = Vec::new();
+    visit(expr, &mut spellings, &mut nodes, &mut items);
+    let (ids, _) = keys(spellings.into_iter().map(|s| (s, 0)));
+    for row in nodes.chunks_exact_mut(4) {
+        if matches!(row[0], 2 | 3) {
+            row[1] = ids[row[1] as usize];
+        }
+    }
     (nodes, items)
 }
 
