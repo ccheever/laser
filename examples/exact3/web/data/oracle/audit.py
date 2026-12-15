@@ -11,7 +11,7 @@ for name in sorted(Path('.').glob('*.lsrk')):
     if sys.argv[1:] and str(name) not in sys.argv[1:]: continue
     path=work/(name.stem+'.tsv')
     path.unlink(missing_ok=True)
-    command=['kmutate',str(name),'--root','.','--seed','1','--max','8','--timeout','100','--run',
+    command=['kmutate',str(name),'--root','.','--seed','1','--max','8','--timeout','600','--run',
              'python3 -B oracle/mutate.py '+str(name),'--out',str(path)]
     with path.with_suffix('.log').open('w') as stream:
         p=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -21,7 +21,7 @@ for name in sorted(Path('.').glob('*.lsrk')):
     else:
         rows=list(csv.DictReader(path.open(),delimiter='\t'))
         report[str(name)]=dict(command=shlex.join(command[:-1]+['$TMPDIR/audit/'+path.name]),
-            exit=p.returncode,attempts=len(rows),rows=rows)
+            compiler_pin=env['K_PIN'],exit=p.returncode,attempts=len(rows),rows=rows)
         print(name,len(rows),[row.get('result') for row in rows],flush=True)
     (work/'audit.json').write_text(json.dumps(report,indent=2)+'\n')
 

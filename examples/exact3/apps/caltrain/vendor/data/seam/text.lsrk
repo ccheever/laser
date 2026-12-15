@@ -90,3 +90,8 @@ fn seam_subset(admitted,scope: Slice[u8]) -> bool:
 		let r=seam_line(s: scope,edit pos:)
 		if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
 	return true
+
+// Packed tables reserve the largest u32 for absence.
+@export_abi
+pub fn seam_table_size(n: u64) -> bool:
+	return n<4294967295

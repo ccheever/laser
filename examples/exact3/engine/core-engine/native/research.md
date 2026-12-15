@@ -251,3 +251,18 @@ with the base and schema refresh. The native group has nine additional
 approved checks and two additional residual checks. The encoder gained
 three approvals. The new shared schema capacity guard checks the
 destination range before copying. Runtime bounds checks stay enabled.
+
+## Compiler Update 5
+
+The supplied compiler changed to 91ed8193 while the update 4 Rust
+integration was running. Both standalone libraries were byte-identical
+between these builds. Native64 and Wasm had unchanged verification
+counts on these modules. The compiler source tree matched the new pin
+after the integration branch reached 513a16a27.
+
+The measured paint, engine and native source changed during this run.
+The assembly grew from 70 files at 0b618a2e6 to 72 at 513a16a27 with
+image and plan providers. The two assemblies passed 44 tests each.
+The newer one had 5,204 approved and 2,393 residual checks. The fields
+comparison passed all 13 tests on each merge. This sensitivity is why
+the join evidence now includes the assembled source digest.

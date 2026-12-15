@@ -2,8 +2,8 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/mount/src/channel.rs,509,src,complete,3,channel.lsrk,"K chooses reservation, refusal, coalescing and queue positions. Native lock and payload slots."
 game/mount/src/forecast.rs,184,src,complete,3,forecast.lsrk,"K chooses clock arithmetic, deadlines, outputs and recorder actions. Native clock, park and typed storage."
 game/mount/src/host.rs,55,src,complete,3,host.lsrk,K request and completion interface. Native trait and data declarations have no executable bodies.
-game/mount/src/ledger.rs,319,src,complete,3,ledger.lsrk replies.lsrk,"K bounds, FIFO attribution, settlement, counts and expiry. Test projection only in Rust."
-game/mount/src/lib.rs,751,src,complete,3,mount.lsrk step.lsrk replies.lsrk host.lsrk,"K open, wait, frame, run, drop, recovery and receipt dispatch. Native callback and payload transport."
+game/mount/src/ledger.rs,319,src,complete,3,ledger.lsrk replies.lsrk host.lsrk,"K bounds, FIFO attribution, settlement, counts and expiry. Test projection only in Rust."
+game/mount/src/lib.rs,751,src,complete,3,mount.lsrk step.lsrk replies.lsrk host.lsrk,"K open, wait, frame, run, drop, recovery and receipt dispatch. Native callbacks and payload storage. K directs paged reply scans and requests surface run writes."
 game/mount/src/lifecycle.rs,280,src,complete,3,lifecycle.lsrk,"K drains notices and stages visibility, saves, windows and teardown."
 game/mount/src/record.rs,48,src,complete,3,record.lsrk,K assigns buffer indices and dirty state. Native atomic exchange and string transfer.
 game/mount/src/windows.rs,215,src,complete,3,windows.lsrk,"K controls identity, ordering, sealing, completion and bounds. Native window and condition variable."

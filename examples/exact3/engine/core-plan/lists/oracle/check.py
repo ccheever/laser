@@ -82,6 +82,14 @@ def audit():
     evidence['rungs']['2'].append(dict(command='CP_LIST_SKIP=1 ./audit',exit=result.returncode,refused_entries=n))
     assert result.returncode!=0 and result.stdout.strip()==f'{n} {n}'
 
+def chains():
+    shutil.copy('oracle/chains.rs',work)
+    run(2,'rustc','--edition=2021','-O','chains.rs','-L','abi','-lstatic=cplists')
+    lines=run(2,'./chains').splitlines()
+    sizes=[int(line.split()[0]) for line in lines]
+    assert sizes and max(sizes)>=32000
+    evidence['rungs']['2'][-1].update(chains=len(lines),largest=max(sizes),cycle_and_range_refusals=len(lines)*2)
+
 def portable():
     from traces import replay,unpack,calls
     from advice import advice_suite
@@ -98,9 +106,10 @@ def portable():
 
 def mutations():
     from mutations import seed,results,command
+    from audit_faults import check, faults as cases
     faults=work/'mutations'
     faults.mkdir(exist_ok=True)
-    reports=[]
+    reports=[check(name) for name in cases]
     for name in Path('join.txt').read_text().splitlines():
         if name.startswith('vendor/'):continue
         stem=Path(name).stem
@@ -140,13 +149,14 @@ def main():
     margins()
     if 'bench' in sys.argv:return
     audit()
-    # At most two mutation workers alongside the two Cargo jobs. Mutants
-    # read only committed fixtures and have their own build directories.
+    chains()
+    public(rust,work,run,evidence['rungs']['2'])
+    portable()
+    if 'portable' in sys.argv:return
+    # Finish all primary Laser invocations before starting the private
+    # mutation caches. Two mutators can run alongside the two Cargo jobs.
     with ThreadPoolExecutor(max_workers=1) as pool:
-        campaign=None if 'portable' in sys.argv else pool.submit(mutations)
-        public(rust,work,run,evidence['rungs']['2'])
-        portable()
-        if campaign is None:return
+        campaign=pool.submit(mutations)
         stock(rust,work)
         execute('probe',rust,work)
         native()

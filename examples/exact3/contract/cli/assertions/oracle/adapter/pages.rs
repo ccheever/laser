@@ -34,19 +34,41 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
     let mut result=BTreeMap::new();
     let mut op=mem.send(0,0,[0;3],["";4],&[]);
     assert_eq!(op,1);
-    let lowered=match contract_lower::compile_route_pages_plan(checked) {
-        Ok(plan)=>plan,
+    let file=checked.file;
+    let mut names=Vec::new();
+    let mut fields=Vec::new();
+    let mut loans=Vec::new();
+    if let Some(routes)=&file.routes {
+        for (i,row) in routes.rows.iter().enumerate() {
+            for field in &row.fields {
+                let external=contract_types::routes::is_external_pages_call(&field.value,&checked.types.shapes);
+                fields.extend([u32::try_from(i).unwrap(),names.len().try_into().unwrap(),
+                               field.name.len().try_into().unwrap(),u32::from(external)]);
+                names.extend_from_slice(field.name.as_bytes());
+                loans.push((row,field));
+            }
+        }
+    }
+    let mut selected=vec![0;loans.len()];
+    let count=cli_k::cl_compile_route_pages_plan(&names,&fields,&mut selected).unwrap();
+    assert_ne!(count,u32::MAX);
+    if count==0 {
+        assert_eq!(mem.send(op,0,[0;3],["";4],&[]),102);
+        return Ok(None);
+    }
+    selected.truncate(count as usize);
+    let source=|i:usize| loans[selected[i] as usize];
+    let routes=file.routes.as_ref().unwrap();
+    let (plan,items)=match contract_lower::compile_route_pages_plan(checked) {
+        Ok(Some(pair))=>pair,
+        Ok(None)=>panic!("missing compiled page expressions"),
         Err(es)=>{
             errors.extend(es.into_iter().map(CompileError::from));
             assert_eq!(mem.send(op,2,[0;3],["";4],&[]),101);
             return Err(errors);
         }
     };
-    let file=checked.file;
-    let (Some((plan,items)),Some(routes))=(lowered,&file.routes) else {
-        assert_eq!(mem.send(op,0,[0;3],["";4],&[]),102);
-        return Ok(None);
-    };
+    assert_eq!(items.len(),selected.len());
     op=mem.send(op,1,[routes.rows.len(),routes.redirects.len(),items.len()],["";4],&[]);
     let mut table=None;
     let mut leases=vec![Value::Unit;items.len()];
@@ -85,7 +107,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
             }
             5=>{
                 let r=&routes.rows[row];
-                args[0]=&items[item].route_name;
+                args[0]=&source(item).0.name;
                 args[1]=&r.name;
                 sizes[0]=file.enums.len();
                 use RouteParamKindAst::*;
@@ -107,7 +129,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                         variants.push(0);
                     }
                 }
-                args[2]=&items[item].pattern;
+                args[2]=&source(item).0.pattern;
                 if let Some(raw)=xs[index].as_str() {args[3]=raw;} else {tag=1;}
             }
             8=>{
@@ -135,7 +157,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                 let url=&mem.url[..mem.paths[4] as usize];
                 let len=loop {
                     let n=cli_k::cli_pages_diagnostic(mem.control[9],mem.control[7],mem.control[6],
-                        items[item].route_name.as_bytes(),raw.as_bytes(),url,other.as_bytes(),
+                        source(item).0.name.as_bytes(),raw.as_bytes(),url,other.as_bytes(),
                         enum_name.as_bytes(),&variants,detail.as_bytes(),&mut msg).unwrap();
                     if n!=-1 {break usize::try_from(n).unwrap()}
                     msg.resize(msg.len().checked_mul(2).unwrap(),0);
@@ -143,7 +165,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                 let mut fields=std::str::from_utf8(&msg[..len]).unwrap().splitn(3,'\0');
                 let pass=match fields.next().unwrap() {"routes"=>"routes",_=>unreachable!()};
                 errors.push(CompileError{pass,id:fields.next().unwrap().into(),message:fields.next().unwrap().into(),
-                    span:items[item].span,file:None,related:Box::new([])});
+                    span:source(item).1.span,file:None,related:Box::new([])});
             }
             100=>return Ok(Some(result)),
             101=>return Err(errors),

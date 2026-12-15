@@ -2,6 +2,8 @@
 from pathlib import Path
 import shutil
 import sys
+import subprocess
+import tempfile
 
 here = Path(__file__).resolve().parent
 vendor = here.parents[1]/'vendor/filesystem'
@@ -9,8 +11,21 @@ vendor = here.parents[1]/'vendor/filesystem'
 
 def join():
     modules = (here/'filesystem.order').read_text().splitlines()
-    chunks = [(vendor/(name+'.lsrk')).read_bytes() for name in modules]
-    Path('fs.lsrk').write_bytes(b''.join(c+b'\n' for c in chunks))
+    # Run the published join unchanged. Stage only its published base
+    # subset so the transitive closure has the identical symbol set.
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+        wd = Path(temp)
+        base = wd/'vendor/base'
+        base.mkdir(parents=True)
+        for name in ('codec','digest','fields','json','number','pull','radix','text'):
+            path = name+'.lsrk'
+            (base/path).symlink_to(vendor.parent/'base'/path)
+        for name in modules:
+            path = name+'.lsrk'
+            (wd/path).symlink_to(vendor/path)
+        (wd/'order').symlink_to(here/'filesystem.order')
+        data = subprocess.check_output([sys.executable, here/'filesystem_join.py'], cwd=wd)
+        Path('fs.lsrk').write_bytes(data)
 
 
 def stage(dest, abi):
