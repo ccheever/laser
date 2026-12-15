@@ -191,4 +191,58 @@ assert.equal(read([1,2],0,0,2),-2)
 assert.equal(read([],0,0,1),-2)
 assert.equal(read([1],0),-2)
 assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'x.contract'),3,slice(3,0),slice(9,0),base+128)),-2)
+function admitBool(rc,want){
+    assert.equal(rc,0)
+    assert.equal(mem.readUInt8(base+128),Number(want))
+    calls++
+}
+for(const [kind,...v] of JSON.parse(fs.readFileSync('admissions.json'))){
+    switch(kind){
+    case 'missing':{
+        const [name,hint,p,count,r,e,g,expected]=v
+        const key=loan(1,name)
+        admitBool(k.laser_xcli_admit_guidance(key,Number(r),Number(e),base+128),g)
+        verify(dst=>k.laser_xcli_admit(loan(0,"ios"),key,loan(2,hint),BigInt(count),
+            Number(r),Number(e),Number(p),dst,base+128),expected)
+        break
+    }
+    case 'style':{
+        const [name,start,idx]=v
+        for(const len of [0,1]){
+            mem.writeBigUInt64LE(0n,at(1))
+            assert.equal(k.laser_xcli_admit_style(loan(0,name),slice(1,len),base+128),0)
+            assert.equal(mem.readUInt32LE(base+128),len?start:0)
+            assert.equal(mem.readBigUInt64LE(at(1)),len?BigInt(idx):0n)
+            calls++
+        }
+        break
+    }
+    case 'duplicate':{
+        const [key,old,a,b,n,result]=v
+        admitBool(k.laser_xcli_admit_duplicate(loan(0,key),loan(1,old),
+            loan(2,a),loan(3,b),n,base+128),result)
+        break
+    }
+    case 'finding':{
+        const [files,rows,key,p,expected,ids]=v
+        rows.forEach((v,i)=>mem.writeBigUInt64LE(BigInt(v),at(1)+8*i))
+        const receive=(dst,n=ids.length,w=rows.length)=>
+            k.laser_xcli_admit_finding(loan(0,files),slice(1,w),loan(2,'app.contract'),loan(3,'ios'),
+                loan(4,'message'),loan(5,key),Number(p),slice(6,n),dst,base+128)
+        verify(dst=>receive(dst),expected)
+        ids.forEach((v,i)=>assert.equal(mem.readUInt32LE(at(6)+4*i),v))
+        if(ids.length){
+            assert.equal(call(receive(slice(9,2048),ids.length-1)),-1)
+            assert.equal(call(receive(slice(9,2048),ids.length,rows.length-1)),-2)
+            for(const offset of [0,8]){
+                mem.writeBigUInt64LE(0xffffffffffffffffn,at(1)+offset)
+                assert.equal(call(receive(slice(9,2048))),-2)
+                mem.writeBigUInt64LE(BigInt(rows[offset/8]),at(1)+offset)
+            }
+        }
+        break
+    }
+    default:assert.fail(kind)
+    }
+}
 console.log(calls)

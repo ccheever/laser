@@ -18,7 +18,7 @@ def compare(run,oracle,w,capture=False):
     print('Stock',len(original.splitlines()),flush=True)
     if capture:(oracle/'stream.jsonl').write_text(original)
     assert original.encode()==(oracle/'stream.jsonl').read_bytes()
-    install_check.install(oracle,w/'check.rs')
+    install_check.install(oracle,w/'check.rs',with_sites=True)
     run.link(w/'stream_cases.rs','kstream','--cfg','typed','-L','.','-lstatic=manual')
     actual=run.run(w/'kstream',stdin='')
     if actual!=original:

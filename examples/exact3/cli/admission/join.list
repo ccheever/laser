@@ -2,3 +2,5 @@ atomic.lsrk
 fmt.lsrk
 check.lsrk
 overlays.lsrk
+vendor/core-plan/advice.lsrk
+admit.lsrk

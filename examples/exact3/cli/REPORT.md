@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 41 | 14,702 | 22 source files and 19 Rust test files |
+| 0 | 40 | 14,276 | 21 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 22 | 4,014 | Eleven complete sources, six partial sources and five replayed test files |
+| 2 | 23 | 4,440 | Eleven complete sources, seven partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -144,6 +144,14 @@ individual groups include the previously recorded runs.
   The first harness splice reported E0425 for check::run. Narrowing the
   source match restored the entry point. The adapter still uses Rust for
   serde errors, compilation and the Contract session.
+* Admission diagnostics matched 308 Rust cases. These include four full
+  handlers from table/authored.rs, the 32 list repairs, target overrides,
+  root drawings, iOS key parsing and range ordering. All 304 lower-level
+  replays passed on three arms and caught 24 directed changes. The joined
+  admission Wasm suite passed 10,928 calls. Native and Wasm approved
+  4,497 sites with 2,680 residual. See admission/site-comparison.json.
+  A short key first trapped in eq_at and the longest list hint ran out
+  of space. Explicit length checks and a larger hint buffer corrected both.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.

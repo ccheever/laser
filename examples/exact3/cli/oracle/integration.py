@@ -110,7 +110,7 @@ def install(oracle, work, dest):
     sys.path.insert(0,str(admission))
     try:
         from install_check import install as install_check
-        install_check(admission,src/'ops/check.rs')
+        install_check(admission,src/'ops/check.rs',with_sites=True)
     finally:
         sys.path.pop(0)
     fmt=src/'ops/fmt.rs'
@@ -206,7 +206,8 @@ def compare_suites(oracle, work, tree):
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/ops/check.rs', 'cli/src/ops/check_overlays.rs',
+                               'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
+                               'cli/src/ops/check_overlays.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',

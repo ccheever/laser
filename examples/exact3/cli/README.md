@@ -59,7 +59,8 @@ orders nested edits, groups aliases, checks metadata and plans edits.
 K controls sibling creation,
 write progress, the final revision check and cleanup. [Admission](admission/README.md)
 owns formatter decisions, diagnostic ranges, atomic file effects,
-check input selection, bounded reads and the editor buffer decoder.
+check input selection, bounded reads, the editor buffer decoder,
+admission guidance and host finding order.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -105,11 +106,11 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,432 lines
+The root harness, benchmarks and integration drivers have 1,433 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 1,281 harness lines and 384 adapter lines.
+lines. Admission adds 1,836 harness lines and 524 adapter lines.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

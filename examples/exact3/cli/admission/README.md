@@ -80,3 +80,21 @@ xcli_check_overlay selects refusal, lookup or insertion. The Contract
 session owns path canonicalization, map lifetime and alias lookup.
 Dropping a failed session discards its tentative edits. The compiler,
 grammar generation and the remaining report assembly still run in Rust.
+
+## Admission findings
+
+xcli_admit_guidance selects whether a target hint is needed. xcli_admit
+writes the actual hint, if any, and final refusal text. The core-plan
+list advice comes unchanged from engine/core-plan/lists/advice.lsrk.
+The CLI applies the target override before the binding default and
+inserts the special root-drawing repair only for inferred sites.
+
+xcli_admit_style parses the optional iOS node index. The caller loans
+each earlier primary and related range, including file and all four
+numeric fields, to xcli_admit_duplicate. The latter checks the singleton
+constraint, key prefix and exact range match. xcli_admit_finding borrows
+displayed filenames and six u64 fields per site. The fields are the
+file offset and byte length followed by start, end, line and column.
+K orders the site indices and writes one primary line, then secondary
+lines and notes. The adapter consumes each original range once. Plan
+traversal, source lookup and relative display still use Rust.

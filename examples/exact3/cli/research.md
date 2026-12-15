@@ -480,3 +480,14 @@ whether a host write can proceed. A future K session can take the
 same tentative overlay and publish only on final success. Measuring
 an isolated read cannot establish command parity. That comparison
 also needs compilation, diagnostics and the session lifetime.
+
+## Admission diagnostics
+
+[observed] The lead vendored the core-plan list advice verbatim.
+The CLI selects the host or binding repair, formats the count,
+recognizes matching iOS style sites and orders the displayed ranges.
+See the [host study](admission/research.md) for the bounds and space
+failures and the passing comparisons. Rust still resolves plan nodes
+and source metadata. No timing or adoption claim follows from a
+passing replay. The diagnostic loan keeps file storage live through
+the sort and the host moves ranges only on a complete result.

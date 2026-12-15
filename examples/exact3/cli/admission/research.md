@@ -83,3 +83,34 @@ Matching the original multiline target binding fixed the splice. A fresh
 stock and adapter run reproduced all 126 saved answers. Cargo emitted
 build dependencies after the release versions of serde and exact_schema.
 The harness selects the optimized artifacts to keep the ABI consistent.
+
+## Host guidance and range ordering
+
+[observed] All 308 [stock answers](oracle/sites.jsonl) agreed with the
+adapter. The four full calls use the source literals from the authored
+binding and conditional drawing tests. They compare the full result,
+text, findings, next steps and artifacts. The other 304 cases include
+all 32 list hints and four CLI overrides, supplied and empty host
+guidance, a root drawing with and without explicit sites, the full
+unsigned count range, related sites, emoji, equal file prefixes and
+ties in byte position. The three K builds agreed on all 304. The
+[comparison](site-comparison.json) records the 24 seeded faults and
+the aggregate Wasm count. No Rust test file is covered by these four
+calls alone.
+
+[observed] An initial scratch link overlapped a Cargo rebuild and lacked
+the exact_js_ts_build rlib. The next stock run caught an undeclared
+overlays-stdin flag in the synthetic request. Filling the same flag and
+argument slots as the parser made the stock handlers run. A short
+style key then produced BoundsTrap in the adapter. A prefix probe with
+eq_at requires enough bytes, including after the decimal digits.
+The first list hint buffer also rejected a valid 296-byte hint. It now
+has room for 512 bytes, checked against the complete provider list.
+
+[inferred] The explicit range loan makes publication easy to audit,
+but the current adapter copies each earlier range on each duplicate
+probe. A packed table for the whole admission result and a single pass
+would reduce allocation. The sort uses an in-place heap of ordinals.
+It orders by display path before offsets. Equal offsets within a file
+derive the same source location. Investigate the cost of copying files
+and sorting separately before drawing a conclusion about speed.
