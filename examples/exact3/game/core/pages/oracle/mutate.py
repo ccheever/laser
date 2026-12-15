@@ -7,6 +7,11 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('slot_order','command==1 and present: return 3','command==1 and present: return 4','typed_slots'),
+    ('spelling','if previous: result.right=2','if previous: result.right=1','observation'),
+    ('first_pair','if side==0 or held: return result','if side==0: return result','observation'),
+    ('typed_range','tag: 8): plan.bound=1','tag: 9): plan.bound=1','typed_slots'),
+    ('shared_stream','if state.unit==0: return 1','if state.unit!=0: return 1','typed_slots'),
     ('initializer','t.command=2\n\t\t\tt.poison=0','t.command=2\n\t\t\tt.poison=1','request_order'),
     ('relocate','if c==14 and present','if c==14 and not present','request_order'),
     ('select','if not keep:','if keep:','request_order'),
