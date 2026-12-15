@@ -225,8 +225,10 @@ Rosetta ran the static x86-64 ELF. This measures translated x86-64
 userspace, without native x86 hardware. The Linux toolchain was Zig
 0.17.1 targeting x86_64-linux-musl. Crucially, llvm-nm reports the
 hypot symbol in libzigc.a, so this is **not** a glibc measurement.
-The Rust object has exactly one undefined symbol, hypot. The VM wrote
-the output stream to a scratch disk with the same loop as linux_probe.c.
+The Rust object has exactly one undefined symbol, hypot. I repeated
+the run with the committed linux_probe.c and its stdout directed to a
+scratch disk. The complete 24,000,336-byte streams compared equal to
+the two reconstructed K streams with cmp on both platforms.
 
 To reproduce the streams, build in an empty output directory with
 `o` set to this crate's oracle directory. Run the Linux binary on Linux.
