@@ -1,29 +1,65 @@
 file	line	class	was	became	result	seconds	source
 port.lsrk	7	1	!=	==	refused	5	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	8	1	>	>=	refused	5	if decls[0]>1: return 5
-port.lsrk	18	1	==	!=	refused	4	if kind==0 or kind==5: return kind
-port.lsrk	40	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return 2
-work.lsrk	18	1	work[4]!=3+(n*%2) or work[5]!=n	true	refused	3	if work[4]!=3+(n*%2) or work[5]!=n: return false
-work.lsrk	19	1	==	!=	refused	4	return work[6]==1 and work[7]==n and work[8]==1
-work.lsrk	19	1	==	!=	refused	3	return work[6]==1 and work[7]==n and work[8]==1
-work.lsrk	23	1	<=	<	refused	3	return as_u64(visits)<=(as_u64(controls)*%3)
-actions.lsrk	31	1	events.len%2!=0 or spans.len%4!=0 or writes.len%6!=0 or work.len!=9	true	refused	10	if events.len%2!=0 or spans.len%4!=0 or writes.len%6!=0 or work.len!=9: return 5
-actions.lsrk	61	1	top==0 or stack[top-3]!=1	false	refused	11	if top==0 or stack[top-3]!=1: return 5
-actions.lsrk	80	1	not cl_col_work(edit work:, slot: 2, amount: 1)	true	refused	4	if not cl_col_work(edit work:, slot: 2, amount: 1): return 5
-actions.lsrk	164	1	<	<=	refused	1	for j in 1..<5:
-writes.lsrk	69	1	<	<=	refused	4	if current<base or current>65535 or at>count or ahead>count: return CL_NONE
-writes.lsrk	76	1	<	<=	refused	4	if at<ahead:
-writes.lsrk	99	1	cache.len==0 or numbers.len==0	false	refused	7	if cache.len==0 or numbers.len==0: return 0xffffffffffffffff
-writes.lsrk	132	1	pending!=CL_NONE	false	refused	8	if pending!=CL_NONE: site[7]=3
-served.lsrk	48	1	keys[i]<keys[j]	false	refused	9	if keys[i]<keys[j]: return -1
-served.lsrk	52	1	<	<=	refused	8	if i<idx[a+1]: return 1
-served.lsrk	64	1	keys.len<n or keys.len-n<text.len	false	refused	5	if keys.len<n or keys.len-n<text.len: return CL_NONE
-served.lsrk	92	1	==	!=	refused	8	if fields[(b*4)+2]==0: return a+1
-origin.lsrk	9	1	cancel	true	refused	4	if cancel:
-origin.lsrk	21	1	cancel	false	refused	3	if cancel: job[0]=5
-origin.lsrk	23	1	==	!=	refused	4	if job[0]==5:
-origin.lsrk	46	1	==	!=	refused	3	if state[0]==CL_NONE or state[1]==0: return 1
-flow.lsrk	150	1	false	true	refused	10	if name==22 or name==23 or (not horizontal and (name==3 or name==15)): allowed=false
-flow.lsrk	187	1	==	!=	refused	13	if lower[start]==45:
-flow.lsrk	266	1	not height and not maximum and not row	true	refused	13	if not height and not maximum and not row: return 3
-flow.lsrk	302	1	>	>=	refused	11	if side>=4 or claimed>15 or not cl_text(name): return CL_NONE
+port.lsrk	8	1	>	>=	refused	4	if decls[0]>1: return 5
+port.lsrk	18	1	==	!=	refused	5	if kind==0 or kind==5: return kind
+port.lsrk	40	1	n==CL_NONE	true	refused	3	if n==CL_NONE: return 2
+work.lsrk	5	1	false	true	refused	3	if work[slot]>0xffffffffffffffff-n: return false
+work.lsrk	5	1	work[slot]>0xffffffffffffffff-n	true	refused	6	if work[slot]>0xffffffffffffffff-n: return false
+work.lsrk	15	1	false	true	refused	7	if work.len!=9: return false
+work.lsrk	15	1	work.len!=9	true	refused	7	if work.len!=9: return false
+work.lsrk	16	1	!=	==	refused	5	if work[0]!=1 or work[1]!=4 or work[2]!=n: return false
+work.lsrk	16	1	false	true	refused	5	if work[0]!=1 or work[1]!=4 or work[2]!=n: return false
+work.lsrk	17	1	work[3]!=((adds*%3)+(puts*%4))+(sets*%6)	true	refused	6	if work[3]!=((adds*%3)+(puts*%4))+(sets*%6): return false
+work.lsrk	18	1	false	true	refused	4	if work[4]!=3+(n*%2) or work[5]!=n: return false
+work.lsrk	19	1	and	or	refused	3	return work[6]==1 and work[7]==n and work[8]==1
+work.lsrk	50	1	op==2	true	refused	4	if op==2: return cl_put(edit dst:, pos: n, part: b"\x22)\n")
+work.lsrk	57	1	<	<=	refused	1	for i in 0..<controls:
+work.lsrk	67	1	n==CL_NONE	false	SURVIVED	7	if n==CL_NONE: return CL_NONE
+work.lsrk	75	1	table.len<offsets.len	true	refused	6	if table.len<offsets.len: return 0xffffffffffffffff
+work.lsrk	75	1	<	<=	refused	4	if table.len<offsets.len: return 0xffffffffffffffff
+work.lsrk	85	1	==	!=	refused	4	if probes==table.len: return 0xffffffffffffffff
+work.lsrk	85	1	probes==table.len	true	refused	5	if probes==table.len: return 0xffffffffffffffff
+work.lsrk	88	1	==	!=	refused	5	if prior==CL_NONE:
+work.lsrk	88	1	prior==CL_NONE	true	refused	5	if prior==CL_NONE:
+work.lsrk	92	1	offsets[prior]==key	false	refused	4	if offsets[prior]==key: break
+work.lsrk	92	1	offsets[prior]==key	true	refused	4	if offsets[prior]==key: break
+work.lsrk	94	1	==	!=	refused	4	if pos==table.len: pos=0
+work.lsrk	102	1	job.len!=5	false	refused	4	if job.len!=5: return CL_NONE
+work.lsrk	104	1	mode>2 or job[4]>1 or finished!=job[3] or finished>=8	true	refused	5	if mode>2 or job[4]>1 or finished!=job[3] or finished>=8: return CL_NONE
+work.lsrk	104	1	or	and	refused	5	if mode>2 or job[4]>1 or finished!=job[3] or finished>=8: return CL_NONE
+work.lsrk	104	1	or	and	refused	3	if mode>2 or job[4]>1 or finished!=job[3] or finished>=8: return CL_NONE
+work.lsrk	105	1	not ok	false	refused	6	if not ok:
+work.lsrk	109	1	finished<3	false	refused	3	if finished<3:
+work.lsrk	112	1	mode!=0 or job[2]!=0	true	refused	7	if mode!=0 or job[2]!=0: next=4+job[4]
+work.lsrk	113	1	==	!=	refused	6	else if finished==4 or finished==5:
+work.lsrk	115	1	sites!=job[1] or job[2]==0	true	refused	4	if sites!=job[1] or job[2]==0:
+work.lsrk	115	1	==	!=	refused	7	if sites!=job[1] or job[2]==0:
+work.lsrk	120	1	==	!=	refused	4	else if mode==1:
+work.lsrk	130	1	names.len==0 or fields==0 or fields>65536	false	refused	5	if names.len==0 or fields==0 or fields>65536: return 5
+work.lsrk	130	1	==	!=	refused	6	if names.len==0 or fields==0 or fields>65536: return 5
+work.lsrk	131	1	<	<=	refused	6	if dst.len<3+fields: return 2
+work.lsrk	132	1	<	<=	refused	1	for i in 0..<fields:
+work.lsrk	135	1	not	(removed)	refused	7	if not cl_col_work(edit work:, slot: 3, amount: 1): return 5
+work.lsrk	135	1	not cl_col_work(edit work:, slot: 3, amount: 1)	false	refused	6	if not cl_col_work(edit work:, slot: 3, amount: 1): return 5
+work.lsrk	136	1	==	!=	refused	7	if names[j]==i:
+work.lsrk	136	1	names[j]==i	true	refused	4	if names[j]==i:
+actions.lsrk	51	1	<	<=	refused	7	if stack.len-top<3: return 2
+actions.lsrk	103	1	not cl_col_work(edit work:, slot: 1, amount: 1)	false	refused	7	if not cl_col_work(edit work:, slot: 1, amount: 1): return 5
+actions.lsrk	124	1	i==1	false	refused	8	else if i==1:
+actions.lsrk	152	1	==	!=	refused	7	if size==7:
+writes.lsrk	18	1	op==2	false	refused	4	if op==2:
+writes.lsrk	46	1	==	!=	refused	6	if i==key and op==2:
+writes.lsrk	46	1	==	!=	refused	4	if i==key and op==2:
+writes.lsrk	77	1	dst.len<1	true	refused	6	if dst.len<1: return CL_NONE
+served.lsrk	34	1	!=	==	refused	15	if i>=s.len or (s[i]!=48 and s[i]!=49): return CL_NONE
+served.lsrk	34	1	!=	==	refused	7	if i>=s.len or (s[i]!=48 and s[i]!=49): return CL_NONE
+served.lsrk	132	1	not	(removed)	refused	7	if rows[p+1]!=0 and not cl_col_graphql(t.tail(start)): return 3
+served.lsrk	159	1	!=	==	refused	8	while j<n and fields[j]!=index:
+origin.lsrk	9	1	cancel	true	refused	3	if cancel:
+origin.lsrk	21	1	cancel	false	refused	2	if cancel: job[0]=5
+origin.lsrk	23	1	==	!=	refused	2	if job[0]==5:
+origin.lsrk	46	1	==	!=	refused	2	if state[0]==CL_NONE or state[1]==0: return 1
+flow.lsrk	53	1	cl_same(a: s, b: b"normal")	false	refused	10	if cl_same(a: s, b: b"normal"): return 10
+flow.lsrk	114	1	name>=9 and name<=11	false	refused	11	if name>=9 and name<=11:
+flow.lsrk	363	1	end<start or end>names.len or rows[(2*i)+1]>1	true	refused	8	if end<start or end>names.len or rows[(2*i)+1]>1: return 0xffffffffffffffff
+flow.lsrk	398	1	not compact	false	refused	9	if not compact:

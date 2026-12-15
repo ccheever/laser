@@ -164,6 +164,8 @@ if mode==['bench']:
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',label='bench'))
     sys.exit(0)
 if not mode:
+    from theme import compare
+    compare(work,tree)
     from generated import reference
     reference(manifest,work)
     shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
