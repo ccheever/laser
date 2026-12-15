@@ -13,7 +13,7 @@ engine/origin/src/served.rs,703,src,partial,2,served.lsrk opening.lsrk,"Ask, can
 engine/origin/src/served_outcome_tests.rs,895,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/served_tests.rs,421,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/set_places_tests.rs,75,test,replayed,2,lib.lsrk,All four distinct/shared site inputs replayed. Rust negative control unchanged
-engine/origin/src/styled.rs,72,src,partial,2,styled.lsrk opening.lsrk,"Write site and host column selection. Rust owns plan and core startup, trait objects and propagated errors"
+engine/origin/src/styled.rs,72,src,complete,3,styled.lsrk opening.lsrk,"All three constructors use K admission, write-site, column, failure and core request sequencing. Rust dispatches the requested borrowed operations"
 engine/origin/src/styled_tests.rs,142,test,replayed,2,styled.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/device_graph.rs,391,test,untouched,0,,Four Cargo manifest and dependency-graph checks never execute origin
 engine/origin/tests/fixtures/flat_served_host.rs,17,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"

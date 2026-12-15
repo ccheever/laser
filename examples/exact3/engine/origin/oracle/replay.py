@@ -160,9 +160,9 @@ def generate(trace, which=None):
         elif tag=='style':
             count,at,valid=x
             after=int(at)+1
-            end=0xfffffffe if valid=='false' else (after+1 if after<int(count) else 0)
-            s+=f'''	if eo_styled(dynamic: false, sites: {count}, checked: {at}, ok: true)!={after}: return false
-	return eo_styled(dynamic: false, sites: {count}, checked: {after}, ok: {valid})=={end}
+            end=4294967299 if valid=='false' else (after+1 if after<int(count) else 4294967296)
+            s+=f'''	if eo_style_host(dynamic: false, configured: false, sites: {count}, checked: {at}, ok: true)!={after}: return false
+	return eo_style_host(dynamic: false, configured: false, sites: {count}, checked: {after}, ok: {valid})=={end}
 '''
         elif tag=='typing':
             count,drained=x

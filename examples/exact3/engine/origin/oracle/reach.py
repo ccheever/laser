@@ -10,6 +10,10 @@ use std::io::Write;
 thread_local! {
     static HIT:std::cell::RefCell<std::collections::HashSet<&'static str>>=Default::default();
 }
+fn skip(entry:&str)->bool {
+    static SKIP:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    SKIP.get_or_init(||std::env::var("EO_SKIP").ok()).as_deref()==Some(entry)
+}
 fn hit(entry:&'static str) {
     if !HIT.with(|seen|seen.borrow_mut().insert(entry)) {return}
     let Some(dir)=std::env::var_os("EO_OUT") else {return};
@@ -23,7 +27,7 @@ fn hit(entry:&'static str) {
 '''
     for signature,fn,args in re.findall(r'^(pub fn (eo_\w+)\(([^)]*)\) -> Result<[^\n]+?\{)',source,re.M):
         actual=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
-        code+=f'{signature}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }} answer\n}}\n'
+        code+=f'{signature}\n if skip("{fn}") {{ eprintln!("skipped {fn}"); return Err(LaserError::ContractViolation); }}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }} answer\n}}\n'
     (work/'origin-hits').write_text('')
     (work/'calls.rs').write_text(code)
 

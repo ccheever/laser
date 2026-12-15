@@ -1,7 +1,30 @@
 @export_abi
 pub fn test_eo_style_steps() -> bool:
-	if eo_styled(dynamic: true, sites: 3, checked: 0, ok: true)!=0xffffffff: return false
-	if eo_styled(dynamic: false, sites: 3, checked: 0, ok: true)!=1: return false
-	if eo_styled(dynamic: false, sites: 3, checked: 1, ok: false)!=0xfffffffe: return false
-	if eo_styled(dynamic: false, sites: 3, checked: 2, ok: true)!=3: return false
-	return eo_styled(dynamic: false, sites: 3, checked: 3, ok: true)==0
+	if eo_style_host(dynamic: true, configured: false, sites: 3, checked: 0, ok: true)!=4294967298: return false
+	if eo_style_host(dynamic: false, configured: false, sites: 3, checked: 0, ok: true)!=1: return false
+	if eo_style_host(dynamic: false, configured: false, sites: 3, checked: 1, ok: false)!=4294967299: return false
+	if eo_style_host(dynamic: false, configured: false, sites: 3, checked: 2, ok: true)!=3: return false
+	return eo_style_host(dynamic: false, configured: false, sites: 3, checked: 3, ok: true)==4294967296
+
+@export_abi
+pub fn test_eo_style_startup() -> bool:
+	if eo_style_open(route: 1, previous: 0, ok: true)!=1: return false
+	if eo_style_open(route: 2, previous: 0, ok: true)!=3: return false
+	if eo_style_open(route: 3, previous: 0, ok: true)!=3: return false
+	if eo_style_open(route: 4, previous: 0, ok: true)!=5: return false
+	if eo_style_open(route: 1, previous: 1, ok: true)!=2: return false
+	if eo_style_open(route: 1, previous: 2, ok: true)!=3: return false
+	if eo_style_open(route: 1, previous: 3, ok: true)!=4: return false
+	if eo_style_open(route: 1, previous: 4, ok: true)!=5: return false
+	for i in 1..<4:
+		if eo_style_open(route: 1, previous: i, ok: false)!=5: return false
+	return true
+
+@export_abi
+pub fn test_eo_style_hosts() -> bool:
+	if eo_style_host(dynamic: true, configured: true, sites: 3, checked: 0, ok: true)!=4294967298: return false
+	if eo_style_host(dynamic: false, configured: true, sites: 1, checked: 1, ok: false)!=4294967299: return false
+	if eo_style_host(dynamic: false, configured: true, sites: 0, checked: 0, ok: true)!=4294967297: return false
+	if eo_style_host(dynamic: false, configured: false, sites: 0, checked: 0, ok: true)!=4294967296: return false
+	if eo_style_host(dynamic: false, configured: true, sites: 3, checked: 0, ok: true)!=1: return false
+	return eo_style_host(dynamic: false, configured: true, sites: 0xffffffff, checked: 0xfffffffe, ok: true)==0xffffffff

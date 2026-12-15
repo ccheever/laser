@@ -53,14 +53,4 @@ def install():
             'if !k::eo_bound(rows.kind==TypeKind::List,rows.elem.is_some(),rows.elem.map_or(0,|v|v.0),declaration.shape.0).unwrap() {')
     replace('served','name.eq_ignore_ascii_case("Authorization")','k::eo_prohibited(name.as_bytes()).unwrap()')
     replace('lib','if engine.session() != session {','if !k::eo_matches(session,engine.session()).unwrap() {')
-    replace('styled','column: links.style_column.unwrap_or(StyleColumn::Web),',
-            'column: if k::eo_web(false,links.style_column.is_some()).unwrap(){StyleColumn::Web}else{links.style_column.unwrap()},')
-    replace('styled','                links.check_code(&plan, site.argument)?;','''                if let Err(e)=links.check_code(&plan, site.argument){
-                    match k::eo_styled(false,sites.len() as u32,action,false).unwrap(){
-                        0xfffffffe=>return Err(e),_=>unreachable!(),
-                    }
-                }''')
-    replace('styled','            CoreEngine::new_origin(plan, session, host, opened.needs_account_classification())','''            match k::eo_styled(true,opened.declaration().sites.len() as u32,0,true).unwrap(){
-                0xffffffff=>CoreEngine::new_origin(plan, session, host, opened.needs_account_classification()),
-                _=>unreachable!(),
-            }''')
+    shutil.copyfile('oracle/adapter/styled.rs',src/'styled.rs')

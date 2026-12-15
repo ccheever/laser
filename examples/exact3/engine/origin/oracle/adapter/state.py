@@ -133,16 +133,6 @@ impl Arguments {
     s=s.replace('!args.contains_key(&key)','args.get(&key).is_none()')
     s=s.replace('args.insert(key, lowered);','args.pairs.extend([key.0,key.1]); args.steps.push(lowered);')
     p.write_text(s)
-    span('styled','            for site in &opened.declaration().sites {','            let host = HostInputs', '''            let sites=&opened.declaration().sites;
-            let mut n=0;
-            loop {
-                let action=k::eo_styled(false,sites.len() as u32,n,true).unwrap();
-                if action==0 {break}
-                let site=&sites[action as usize-1];
-                links.check_code(&plan, site.argument)?;
-                n=action;
-            }
-''')
     body('development','pub fn type_from_host(','''        let mut prev=0;
         let mut input=Some(text);
         let mut before=0;

@@ -20,3 +20,4 @@ mutations += [('ops[i*2]==33','ops[i*2]==32'),('b"exactTime"','b"exacttime"'),
               ('elapsed: elapsed or wake','elapsed: elapsed and wake')]
 mutations += [('elem==shape','elem!=shape'),('c=c+32','c=c+31'),
               ('built==session','built!=session'),('dynamic or not configured','dynamic and not configured')]
+mutations += [('route==2 or route==3','route==2 and route==3'),('return 4294967299','return 4294967298')]
