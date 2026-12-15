@@ -323,3 +323,27 @@ requested earlier are still needed.
 ```
 replay.lsrk: K line 7990: la_leaf_table_edit mutates result. Use `edit result:` at the call
 ```
+
+## graph
+
+The fd17f0e87 snapshot passed production verification on both targets
+(3,812/6,779). The replay failed in graph/oracle/check.py:63 at
+graph/oracle/reuse.lsrk:45, line 11754 of graph/replay.lsrk.
+
+```
+[LSR0109] named argument `m:` does not match parameter `table` of `la_calc_table_insert` (possible swapped arguments!)
+[LSR0109] named argument `h:` does not match parameter `rows` of `la_calc_table_insert` (possible swapped arguments!)
+[LSR0105] argument `table` of `la_calc_table_insert`: expected `LaCalcTable`, found `MutSlice[u64]`
+[LSR0105] argument `rows` of `la_calc_table_insert`: expected `MutSlice[u32]`, found `MutSlice[u64]`
+```
+
+In la_graph_reparent_case please keep the expression and checks, and
+switch the insertion to the tree/oracle/rollback.lsrk:391 pattern.
+
+```
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let calc=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression:)
+	if not calc.present: return false
+	if not la_tree_import_calc(edit m:, edit h:, data: rows.as_slice(), table:): return false
+```
