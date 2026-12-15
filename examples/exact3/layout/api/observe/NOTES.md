@@ -111,8 +111,8 @@ The compact session still reserves u32::MAX as its unchanged sentinel.
 Use la_obs_frame_refusal before taking a frame or downcasting its saved
 payload. Codes 1, 2 and 3 mean no entering frame, no waiting frame and
 the wrong saved type. Enter and wait errors take priority in that order.
-A short retirement cursor returns LA_OBS_NONE. A short placement cursor
-returns 2 in the high word. A short entry pair returns 4. Discard the
+A short retirement cursor returns LA_OBS_NONE. A short compact placement cursor
+returns 2 in the high word. The wide cursor returns status 3. A short entry pair returns 4. Discard the
 unpublished draft on refusal.
 
 The state renderer checks strictly increasing arena IDs, spans, question ranges, count widths and

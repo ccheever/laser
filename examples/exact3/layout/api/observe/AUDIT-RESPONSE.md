@@ -98,3 +98,26 @@ call. The gate requires an assertion failure for every bypass and checks
 the list against the adapter sources. The regular adapter and release
 library are unchanged by this experiment. This group implements no
 parser, deserializer, floating-point arithmetic or Unicode data table.
+
+## Mutation follow-up and reproduction
+
+Each of the seven implementation files had 40 kmutate seeds. Run the
+command in README.md with each entry in SOURCES. The six surviving
+edits and one timeout received a separate replay with
+`python3 oracle/recheck.py`. The raw logs and recheck totals are under
+oracle/sweeps.
+
+| Initial outcome | Count | Final result |
+|---|---:|---|
+| Refused | 273 | Refused |
+| Timeout when a cursor kept yielding | 1 | Fails immediately on a poll beyond Rust's count |
+| Accepted a parentless non-root or dropped the empty-index guard | 2 | Both refused by new cases |
+| Equivalent | 4 | Reasons in mutation-survivors.tsv |
+
+One compact clone-list call gained explicit widening conversions during
+the sweeps. Repeating its recorded false-condition mutation on the final
+source failed one test. Repeating M6 on that source failed four tests.
+The final archive replay passed on native O3, native ASan/UBSan, Pilot
+and Node Wasm with the Rust reference variables unset. All 94 production
+functions ran. The separate radix stress command in README.md matched
+one million operations and lower bounds against Rust.

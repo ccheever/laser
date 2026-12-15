@@ -10,9 +10,9 @@ action codes and commit protocol.
 | ChildResume (tree, arena, node, children, first, end) | LaChildResume | Job lends current tree and arena, solver takes the resulting child list and range. |
 | CompletedChildren, keep | LaCompletedChildren, la_completed_children_keep | Solver elects to keep. Job owns the mark, which borrows its fragment. |
 | ChildAnswers, StepContext::previous_child | LaChildAnswers, la_step_context_previous_child | Solver borrows accepted answers from the same parent run. |
-| SavedChildren, placements | LaSavedChildren, la_saved_children_placements | Frame stores a cursor and owns a provisional list until completion or cancellation. |
-| Bookmark (fragment, serial, overlays), new, changed, dirty_range | LaBookmark, la_bookmark_new, la_bookmark_changed, la_bookmark_dirty_range | Job owns range and ordered overlay indices separately. |
-| Bookmarks, get, get_mut, keep, overlay, remove, clear, is_empty | LaBookmarks, la_bookmarks_* | Per-job directory and deferred retirement. |
+| SavedChildren, placements | LaSavedChildren, la_obs_begin, la_obs_poll, la_saved_children_placements | Frame stores a cursor and owns a provisional list until completion or cancellation. |
+| Bookmark (fragment, serial, overlays), new, changed, dirty_range | LaBookmark, la_bookmark_new, la_obs_range, la_bookmark_changed, la_bookmark_dirty_range | Job owns range and ordered overlay indices separately. |
+| Bookmarks, get, get_mut, keep, overlay, remove, clear, is_empty | LaBookmarks, la_obs_find, la_obs_put, la_obs_erase, la_bookmarks_* | Per-job directory and deferred retirement. |
 | ActiveFrame::finished_children, JobState::enter, abandoned | la_active_frame_finished_children, la_job_state_enter, la_job_state_abandoned | Job owns the work stack and acts on K decisions. |
 | LayoutJob::asked_by_accepted_layout, isolates, forget_parent_run, changed_leaf_membership, child_changed | la_layout_job_asked_by_accepted_layout, la_layout_job_isolates, la_layout_job_forget_parent_run, la_layout_job_changed_leaf_membership, la_layout_job_child_changed | Cursor borrows tree and graph by key at each step. Txn owns undo and dirty marks. |
 | ObservedAnswer (Layout, Measure, Intrinsic), IntrinsicAnswer, retain, release | LaObservedAnswer, LaIntrinsicAnswer, la_observed_answer_retain, la_observed_answer_release | A box question owns one space and one fragment. Intrinsic values live in the row. |
