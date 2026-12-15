@@ -28,3 +28,6 @@ holds/stack.lsrk	51	or	and	For empty stacks both conditions are true. For nonemp
 save/spans.lsrk	6	true	false	The private byte writer has no return consumers. All four callers use only the bytes written before this return.
 marks/pages.lsrk	4	<	<=	The input is a bit offset in one u64. Both mixed scans and row lookups pass row modulo 64, so no valid invocation passes 64. This change only weakens the input precondition.
 marks/pages.lsrk	23	origin==0	false	Falling through on a hole sets selected to zero again. The first present row overwrites first before it is read. With no such row the function returns zero in either version.
+paged/difference.lsrk	18	>	>=	At equality either side has exactly the same number of children. Returning a instead of b preserves the maximum.
+paged/difference.lsrk	20	>=	>	At base equal to length the subtraction gives zero. A positive row cap then returns zero, just like the early exit.
+paged/difference.lsrk	22	>	>=	At equality the number of remaining positions equals the leaf size. Both paths return the same visit count.

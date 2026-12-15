@@ -292,3 +292,11 @@ A deliberate byte edit to a scratch copy of vendor/base/006/number.lsrk was reje
 With the dense word loops bounded, the first explicit backward-step mutant still made the caller in gs_run_hash loop. It accepted a start earlier than requested and visited the same run again. I stopped that mutant by PID. The replay now rejects reversed or oversized results before advancing. The unchanged subset passed both entries. Each of the two original faults then failed both entries within two seconds. Both mutations are permanent controls.
 
 The first sample accepted a lending edit that returned the direct refusal inside iteration. The output check treated every non-copy result as absent. It now requires an iterator status of 0 or 1. Two plan edits selected the wrong filter without changing the refusal category. The added case checks the exact fourth-filter offset with the sixth writer, then removes the match entirely.
+
+## Paged storage
+
+The repeated query samples rejected all 27 lending and 40 plan edits. Of 40 dense changes, only a relaxed precondition and an equivalent clip at the endpoint survived. Neither backward step timed out after adding the progress assertion.
+
+The paged fixture compares shared roots, independent equal vectors, last-row edits and growth over partial and full leaves. It records the number of row probes, differing indexes and the enclosing field path. Floating-point inputs come from the original canonical encoder and include distinct NaN payloads, infinity, subnormal values and both zeros. The generated comparison compiles the row predicate from the pinned Walk over fresh Writer buffers. Mutations affect presence, length and the first or last byte. The adapter compares successive loans without imposing a fixed row-size limit.
+
+Of 40 seeded changes, 37 failed and three changed only the equality branch of a minimum, maximum or saturating subtraction. The targeted edits failed. Across one million additional pairs, K matched 599,746 differences and 400,254 equal results. These counts describe the observed run, not an acceptance threshold.

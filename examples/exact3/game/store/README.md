@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,634 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,641 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,819 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,709 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -212,7 +212,7 @@ The spelling in the last column is the suffix of the corresponding GS_COUNT_, GS
 
 ## Outside the lane
 
-With the shared port environment sourced, run `./check.sh` in this directory. The driver stages a temporary copy beside a read-only reference to the pinned Rust tree selected by `EXACT3_BASE`. It builds the Cargo oracle by path and writes only the resulting evidence back here. It records `K_PIN` or `LASER_PIN`, `EXACT3_PIN` and the actual `rustc --version`. The same K sources run in both layouts. The benchmark normalizes the host time command's peak RSS to bytes. NaN inputs to Rounded are rejected by class. Ratios and finite distance keys are compared by bits including zero.
+Keep the repository’s published base snapshots alongside the crate. With the shared port environment sourced, run `./check.sh` in this directory. The driver stages a temporary copy beside a read-only reference to the pinned Rust tree selected by `EXACT3_BASE`. It builds the Cargo oracle by path and writes only the resulting evidence back here. It records `K_PIN` or `LASER_PIN`, `EXACT3_PIN` and the actual `rustc --version`. The same K sources run in both layouts. The benchmark normalizes the host time command's peak RSS to bytes. NaN inputs to Rounded are rejected by class. Ratios and finite distance keys are compared by bits including zero.
 
 ## Dependency copies
 
@@ -229,6 +229,7 @@ The [data modules](vendor/data) are types, text, digest, codec and refusal from 
 | [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) |
 | [marks](marks/coverage.csv) | [marks/check.sh](marks/check.sh) | [marks/evidence.json](marks/evidence.json) |
 | [query](query/coverage.csv) | [query/check.sh](query/check.sh) | [query/evidence.json](query/evidence.json) |
+| [paged](paged/coverage.csv) | [paged/check.sh](paged/check.sh) | [paged/evidence.json](paged/evidence.json) |
 
 Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
 
@@ -275,6 +276,8 @@ The [report](REPORT.md) separates operations from file completion. The [blockers
 Use `./check.sh audit --all` to run kmutate separately on every group implementation, `./check.sh audit` to check the base group, or specify a source with `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.
 
 ## Generated decoder and adapter checks
+
+The paged comparison exercises a million pairs using the original Walk predicate over two canonical Writer buffers. The native adapter compares them in 32 KiB loans. Presence flags distinguish missing and present zero-byte values. Diagnostic text for a supplied key or value still comes from the Rust shape renderer. K assembles the literal bytes and operand order.
 
 The generated Rust comparison compiles the original private Table implementation and the actual adapted page module together. It compares one million entity reads and one million table reads from a seeded stream. The comparison checks accepted values, every initialized row and its index, exact errors and the final reader positions. It reports the input and generator state on a mismatch. The table cases use byte, boolean, u32 and zero-sized marker values. A second stream compares one million row hashes, one million fallback messages and one million receipts, including UTF-8 refusal cases.
 

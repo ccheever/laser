@@ -14,6 +14,14 @@ def compare(lane, work, game, run):
     modules.write_text(''.join(
         f'#[path={json.dumps(str(game/"store/src"/(unit+".rs")))}] mod native_{unit};\n'
         for unit in ('component', 'page')))
+    # Compile the actual canonical row predicate in Walk against the same
+    # Writer buffers as the store, keeping generation separate from decoding.
+    paged = (lane/'rust/game/store/src/paged.rs').read_text()
+    begin = paged.index('if present[0] != present[1]') + 3
+    predicate = paged[begin:paged.index('{', begin)].strip().replace('self.bytes', 'bytes')
+    with modules.open('a') as f:
+        f.write('fn stock_diff(bytes: &[Writer; 2], present: [bool; 2]) -> bool {\n')
+        f.write(predicate+'\n}\n')
     os.environ['STORE_NATIVE_MODS'] = str(modules)
     advice = (lane/'rust/game/store/src/refusal.rs').read_text()
     table = advice[advice.index('macro_rules! refusals'):advice.index('/// What took a refused hold')]
@@ -26,10 +34,12 @@ def compare(lane, work, game, run):
         '-L', 'native='+str(work), '-l', 'static=gs', '-l', 'static=directory', '-l', 'static=slab')
     samples = 1_000_000
     raw = run(target/'release/store-generated', str(samples))
-    seed, entities, good, tables, decoded, byte_cases, messages, receipts = map(int, next(csv.reader(raw.splitlines())))
+    seed, entities, good, tables, decoded, byte_cases, messages, receipts, differences = map(int, next(csv.reader(raw.splitlines())))
     assert entities == tables == samples and 0 < good < entities and 0 < decoded < tables
     assert byte_cases == samples and 0 < messages < receipts < byte_cases
+    assert 0 < differences < byte_cases
     return dict(seed=seed, row_hash=byte_cases,
+                paged_difference=dict(inputs=byte_cases, different=differences, equal=byte_cases-differences),
                 advice=dict(inputs=byte_cases, accepted=messages, refused=byte_cases-messages),
                 receipts=dict(inputs=byte_cases, accepted=receipts, refused=byte_cases-receipts),
                 entity=dict(inputs=entities, accepted=good, refused=entities-good),

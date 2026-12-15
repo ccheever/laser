@@ -555,3 +555,7 @@ The call and guard examples cover arbitrary whole-page predicates, transformatio
 ### Query
 
 The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending callbacks and row slices. A plan can choose a run in K but cannot give out a typed Rust reference and prevent that reference from escaping a later page replacement. Reading a Copy component also needs the concrete layout. These operations remain in Rust for dense, shell and padded-row testing.
+
+### Paged
+
+The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.
