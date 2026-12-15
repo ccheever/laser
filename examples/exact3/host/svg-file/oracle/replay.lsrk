@@ -368,6 +368,8 @@ fn svg_merge_attempt(work,credit,capacity,inline_cap,expect: u32) -> bool:
 	ids[1]=1
 	var buf: FixedArray[u8,64]=fixed_new()
 	var pairs: FixedArray[u32,24]=fixed_new()
+	var pair_cap: u32=16
+	if inline_cap<9: pair_cap=20
 	var names: FixedArray[u64,24]=fixed_new()
 	var keys: FixedArray[u32,24]=fixed_new()
 	var offsets: FixedArray[u32,8]=fixed_new()
@@ -378,8 +380,11 @@ fn svg_merge_attempt(work,credit,capacity,inline_cap,expect: u32) -> bool:
 	var lookup: FixedArray[u32,16]=fixed_new()
 	info[0]=work
 	info[1]=credit
-	let rc=svg_cascade(s:,data: data.as_slice(),rows: rows.as_slice().tail(6).take(meta[0]-6),tag: b"g",sheet: sheet_buf.as_slice(),rules: rules.as_slice().take(m[2]),decl: decl.as_slice(),ids: ids.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),edit lookup: lookup.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(capacity),edit pairs: pairs.as_mut_slice().take_mut(16),edit names: names.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit slots: slots.as_mut_slice(),edit inline_buf: inline_buf.as_mut_slice().take_mut(inline_cap),edit info: info.as_mut_slice())
+	let rc=svg_cascade(s:,data: data.as_slice(),rows: rows.as_slice().tail(6).take(meta[0]-6),tag: b"g",sheet: sheet_buf.as_slice(),rules: rules.as_slice().take(m[2]),decl: decl.as_slice(),ids: ids.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),edit lookup: lookup.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(capacity),edit pairs: pairs.as_mut_slice().take_mut(pair_cap),edit names: names.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit slots: slots.as_mut_slice(),edit inline_buf: inline_buf.as_mut_slice().take_mut(inline_cap),edit info: info.as_mut_slice())
 	if rc!=expect: return false
+	// A refused inline parse must never consume the scratch hit keys
+	// as a fifth declaration.
+	if inline_cap<9 and pairs[16]!=0: return false
 	if rc!=0: return info[0]==work and info[1]==credit and info[2]==0
 	if info[0]!=0 or info[1]!=0 or info[2]!=16 or info[3]!=28: return false
 	if pairs[0]!=0 or pairs[4]!=6 or pairs[8]!=11 or pairs[12]!=20: return false
