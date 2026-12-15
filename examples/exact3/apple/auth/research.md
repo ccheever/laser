@@ -72,3 +72,35 @@ Instant, errno and descriptor representation. Rust panic or unwinding
 cannot be observed as a normal K completion. A rejected permit publishes
 nothing and consumes no further host call. A missing update, duplicate add
 or even duplicate update causes a new identity check under a lease.
+
+## Reassessment after integration branch update
+
+The integration merge supplied auth/oauth. The local callback and form
+decoder were deleted. The current build takes the complete declarations
+through oa_url from the unchanged config provider, converting only leading
+indentation for the single-file build. It calls role 3 and uses oa_decode
+for each authorization field. Ordinary duplicate authorization fields are
+allowed. Two redirects are refused even when both match. The callback
+validator owns its own duplicate and reserved-name policy.
+
+The first expanded run printed
+`{"ok":false,"passed":583,"failed":28,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":287019.714}`.
+The oracle emitted code 26 for both InvalidName diagnostics. K distinguishes
+an invalid app (30) from an invalid service (26). Inspecting the actual
+Rust string changed exactly 28 expected tags, the product of seven
+invalid app names and four otherwise valid services. The re-run with
+the shared OAuth provider passed all 611 cases. Both validator versions
+matched the same one million generated sheet calls, one million answer
+calls and one million read payloads. The release comparison checks full
+result buffers, including unwritten bytes. Its seed and grammar are in
+`oracle/direct.rs`. All 35 named K substitutions were refused in the
+first expanded negative suite.
+
+The fixtures cover the original literal sheet ends and launch requests,
+plus the Double's status and operation schedule. Error strings include
+both i32 extremes. Host scheduling, races, random controller values,
+permissions, CF object lifetimes and the Swift doubles require the
+unchanged integration runs. Their effects cannot be reduced to the
+literal request vectors. The lifecycle tests provide no device evidence
+about first unlock. A leased handle owns a descriptor across requests,
+so a borrowed integer or fake identity cannot replace the host lock.
