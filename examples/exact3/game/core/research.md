@@ -1210,3 +1210,80 @@ saved game. Changing the page shift failed only on the large
 inputs. The first selector for Spin matched two multiplies. With
 the selector limited to the intended call all twelve edits failed
 at a comparison. The ledger awaits the full World check.
+
+## Roll workload on Update 4
+
+[observed] At abf69991a on 9d7587d8 I ran the bench entry in
+oracle/base/check.sh using the release target of the completed
+World check. The runner verified every checksum and measured one
+warmup and fifteen shuffled rounds. The [raw pairs](oracle/base/bench-9d7587d8.csv)
+give medians of 28.423 ms for Rust, 16.341 ms for K and 35.990 ms
+for the repeated Rust run. Process peak RSS medians were 2,304 KiB
+on all three arms. The checksum stayed 3377166750727705179.
+
+[observed] The middle half of paired K changes ran from −45.18%
+to −12.57%, with median −35.38%. The repeated Rust arm ranged
+from −3.81% to +48.74% in its middle half, with median +12.72%.
+That spread limits conclusions on this shared machine. These figures
+apply only to the addressed roll workload.
+
+[observed] The 16:58 snapshot abf69991a built 194 joined sources.
+Native and Wasm both approved 6,643 of 12,078 checks with 5,435
+residual. Wasm used 791,976 bytes. No group request changed.
+
+[observed] The noncontiguous registration in the World column
+fixture also accepts a u32, a u64 and a boolean. The new K bank
+publishes all three together with Transform. It retains the
+generation and keeps pending writes apart from live storage. The
+first trace passed on three arms but failed Wasm certification at
+the large replay loop with 101 of 377 sites approved. Separate
+request and publication functions passed on the same tape.
+
+[observed] Extending that tape with each public DecodeError and
+the past-ordinal panic gave 75 requests and 5,236 bytes. Two
+three-arm tests and Wasm matched. Wasm approved 192 of 451 sites.
+The generated native entry approved 143 of 360. With seed
+0xf05887264cc1008d, 1,048,576 calls for each type matched the
+real Rust stage. The two owners agreed on 458,752 handles and
+905,441 published values. The first Rust harness was missing its
+package name for the registration macro and its encode import.
+The script now supplies both. This comparison covers these registered
+inline shapes. A general staged row with an owning decoder still
+depends on Store.
+
+[observed] All 16 targeted faults failed on the expanded tape.
+They include a wrong error offset, a wrong ordinal, stale access
+and failing to clear a pending row on cancellation. The generated
+stream supplies the same Rust registrations as the recorded tape.
+
+[observed] The unmodified crate refused a nested scratch borrow
+for three different generic type names. After each caught panic
+the original value remained usable. Its next loan in the same edit
+retained both writes. The K refusal preserved all 609 framed bytes
+on Wasm. Five tests passed on three arms, including the short
+buffer and exact capacity cases. The earlier mismatch trace still
+matched 1,767 bytes and every Unicode scalar. A mutation selector
+first matched its own expected string. Selecting the production
+expression gave 20 semantic failures from 20 edits.
+
+[observed] The current World standalone adapter passed 28 controls
+with one ignored. Each of 45 skipped calls failed a control,
+including gc_scratch_busy. The native join approved 910 of 1,724
+checks with 814 residual. The full World receipt is still pending.
+
+[observed] The 17:18 merge at 228042409 collected 196 sources.
+The first native run approved 6,622/12,230 and failed a cutpoint
+in gc_twins_math_large_angle. The compiler binary changed at
+17:17:50 and the checker at 17:19:45. The ordinary World ordinal
+mutation failed at 247/591 during that interval. With both updates
+the same input built on Wasm with 363/591 sites approved. The
+angle-only case approved 16/16 on each target.
+
+[observed] The receipt ledger initially rejected the prior Delivery
+pin. The individual report now recognizes 9d7587d8 as a historical
+build. A combined run still checks a single revision. To catch a
+binary replacement independently of the declared revision, World
+and the parent record both executable hashes and compare them
+before publication. The first conditional test revealed a masked
+pin comparison. An explicit return on mismatch fixed it. The
+negative tests now refuse a changed revision, compiler or checker.

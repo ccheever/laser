@@ -4,10 +4,19 @@ from pathlib import Path
 
 def build(work):
     report={}
-    for name,source in [('analysis','../../plan/analysis'),('eval','../../engine/core-eval'),('window','../windows')]:
+    for name,source in [('analysis','../../plan/analysis'),('eval','../../engine/core-eval'),('window','../windows'),('producers','../shapes')]:
         folder=Path('vendor')/name
         parts=[]
-        if name=='window':
+        if name=='producers':
+            # Shapes and wall time share the same base imports. Keep a
+            # single ABI for the base symbols in the main archive.
+            paths=[Path(source)/'writer.lsrk']+sorted(p for p in Path(source).glob('*.lsrk') if p.name!='writer.lsrk')
+            paths+=[Path('../timers/writer.lsrk'),Path('../timers/wall_time.lsrk')]
+            parts.append('from "types.lsrk" import WebSpan\nfrom "text.lsrk" import base_validate, base_find, base_compare\nfrom "number.lsrk" import base_digits')
+            for path in paths:
+                parts.extend(l for l in path.read_text().splitlines() if not l.startswith('from '))
+            files=[]
+        elif name=='window':
             # The two public predicates have no dependencies on the window writer.
             selection=(Path(source)/'selection.lsrk').read_text()
             parts.append(selection[selection.index('// Ancestry is nearest first.'):])

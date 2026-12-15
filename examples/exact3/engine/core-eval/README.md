@@ -31,7 +31,8 @@ keep the driver's required test_ prefix.
 | strings.order, TooLong, slice, replace_all, index_of, pieces, split | ce_order, length refusal status, ce_slice, ce_replace_all, ce_index_of, ce_pieces, ce_split. K owns UTF-16 conversion and pending surrogate. |
 | lists.JoinError, join_into, concat, slice, position, index_of, flat_len, flat, sum, sort_by | ce_join status, ce_list_concat, ce_list_slice, ce_find with SameValueZero or strict equality, ce_flat_len, ce_flat, ce_sum, ce_sort. K owns child indices and sort buffers. |
 
-Portable indices are u32. Numeric payloads and byte budgets use u64.
+Slice offsets and lengths are u32. Host positions, indices, step operands,
+numeric payloads and byte budgets cross the ABI in u64 words.
 The caller lends input, scratch and destination slices. K owns the
 layout and lifetime of entries in those slices. Only a successful return publishes output unless
 the operation explicitly reports partial progress. Discard scratch and assume
@@ -68,6 +69,17 @@ the committed SHA-256 hashes from that snapshot. The full check also
 rebuilds the diagnostic escape ranges with the pinned rustc and compares
 them byte for byte. See [the audit response](AUDIT-RESPONSE.md).
 
+The shared ABI tests also write separate traces from the reference and
+linked packages. The check compares them byte for byte, including caught
+panic outcomes. The negative control must fail ordering, recursive type
+validation and an adapter bounds test before integration may proceed.
+
+The proof counts in `oracle/proof-baseline.json` are measured separately
+by running `./check.sh build` and then `python3 oracle/proofs.py --record`
+with `oracle/env.sh` sourced and the same build directory. Review changes
+to this file when updating the compiler or the K. A normal full run
+checks the measured values against it and never rewrites it.
+
 The final step writes `$CARGO_TARGET_DIR/ce-check/work/evidence.json`.
 The checked-in report is a snapshot of a successful run. Binaries,
 scratch manifests, bindings, vectors and logs stay in the target tree.
@@ -95,21 +107,30 @@ recorded run. Use a separate target directory for concurrent jobs.
 
 ## Wire and lifetimes
 
-- Pass one dispatch word and one operand per lowered instruction. The
-  high half of the dispatch word holds the byte offset. The low bytes
+- Wire lowering produces one dispatch word and one operand per instruction.
+  The high half holds the wire offset. For public Step inputs the adapter
+  appends a parallel array of full u64 PCs after all the pairs. Dispatch
+  reads the full PC, including for host calls and errors. The low bytes
   identify the opcode and call, with the next two bytes reserved for
   outer markers. K checks jumps and table references. Each step PC
   uses binary search in the sorted marker array. Code 32767 in the
   15-bit index field tells the adapter to ask K for the full index
-  by PC when resuming the marker callback.
+  by PC when resuming the marker callback. Marker lookup uses the low
+  32 bits as in the Rust wire protocol. The following byte is indexed by
+  the full PC. Callback frames use 15 words, preserving both halves of
+  the suspended position and branch destination. For caller-edited
+  steps K takes the arity from the selected call handler. It compares
+  table indices, list sizes and jump targets before narrowing them.
+  Parameter and local handlers use the low 16 bits as in Rust.
 - Text is counted UTF-8. A number holds its eight raw little-endian
   bytes. Each record or list carries a u32 count and consecutive tagged
   children. Values at the public boundary have to end exactly at the
   slice end. The plan projection starts with six table lengths, followed
   by record widths and an optional route table. The independent type
   projection is documented in value.lsrk.
-- Start ce_drive with 21 zero u64 words, setting word 1 to the step
-  count and word 2 to the call depth. The first reply supplies outer
+- Start ce_drive with 23 zero u64 words, setting word 1 to the step
+  count and word 2 to the call depth. Set word 22 for checked wire
+  offset addition in debug builds. The first reply supplies outer
   locals. Keep the job’s slices and code intact across suspensions.
   Words 3 through 9 locate the operand stack, frame base, locals,
   callbacks, next step, append cursor and list charge. ce_enter and
@@ -130,7 +151,8 @@ recorded run. Use a separate target directory for concurrent jobs.
 - Word 20 counts copy metadata at the far end of the word loan. K
   traces a copied span to its original handle with ce_origin, even
   when two inputs have equal bytes. Short 17-word jobs support the
-  original value-only replay protocol. The adapter uses all 21.
+  original value-only replay protocol. A 22-word job uses the full PC
+  array and reserves word 21 for a delegated handler's own PC.
 - Before dispatch, ce_rebase saves the live words. CE_SPACE asks for
   more byte or temporary storage. CE_WORDS asks for a larger stack,
   local, callback and handle loan. Restore the saved state and call
@@ -141,8 +163,14 @@ recorded run. Use a separate target directory for concurrent jobs.
 For value validation and untyped serialization, retry CE_WORDS with a
 larger word loan. The 64-level budget applies to measured values in
 the evaluator. Serialization and type validation use growable scratch.
-For a nonfinite source argument the trap leaf uses code 25 for an absent
-PC and code 21 for a present PC with low and high halves in words 1 and 2.
+The live trap protocol uses four u64 words for the leaf and each
+context row. Word 1 holds the whole PC or slot. A nonfinite source
+argument uses code 25 for an absent PC and 21 for a present PC. Word 3
+holds the argument index, arity or other detail. Reader and question
+rows preserve full indices. K selects whether a request prints an inner
+Debug value or needs a plan name. Only the latter requires indexing
+the corresponding plan table. The compact replay importer converts
+historical split PCs to these rows.
 
 ## Accounting
 
@@ -156,8 +184,8 @@ unmodified dependency. The evaluator adapter forwards operations to
 K and provides Rust symbols for existing linked literals. The shim
 owns borrowed buffers, values and the host’s Scope implementations.
 
-The oracle has 2,089 script, source and manifest lines. The adapter
-has 2,048 lines, including supplemental tests. check.sh adds 32 lines.
+The oracle has 2,138 script, source and manifest lines. The adapter
+has 2,357 lines, including supplemental tests. check.sh adds 35 lines.
 The two lockfiles add 1,608 and 1,627 lines. These `wc -l` counts exclude
 the 275,521-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
 is excluded from the ported source count.

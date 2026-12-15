@@ -7,22 +7,38 @@ oracle/join.py and oracle/adapter/view.rs for the join and table columns.
 The group vendors base 006 and the plan runner queries and opcode layout.
 Deduplicate those dependencies when joining the crate.
 
-The compile cursor asks for source, root, load, module records and Web
-compilation in order. At step 4 the adapter calls crate::modules::records.
-When joined with the modules adapter this uses cli_module_query op 4 on
-each module. Pass the resulting shape names in declaration order to
-cli_emit_records as concatenated UTF-8, offsets including both endpoints
-and initialized output IDs. The result indexes the original names. The
-driver and graph still need to supply the other steps and propagate any
-refusal with its lease. The design cursor needs design_path, text and
-Forma parse results. Do not reuse a loan across effects.
+cli_emit_resume takes request kind 0 for compilation, 1 for a design
+path and 2 for design text. Use immutable nine-word completion rows.
+Echo the session, generation and zero-based sequence in words 0–2.
+Word 3 is zero on success and one on refusal. Word 6 after loading
+contains the module count. Discard call-local slices before each effect.
 
-The standalone install script builds a single rlib. For the joint build
-include emit.rs and libemit.a in the combined binding, keep the shared
-compiler wrapper and apply the source substitutions in install.py to
-the isolated copy. The editor's generic type table is still a Rust
-client. Its syntax rows need a translation to the type and field loans
-before the generic editor helpers can be removed. The three compiler
-and runner cases in typescript_refusals.rs belong in the aggregate run.
-The brief counts 2,552 lines. The lead inventory has one extra line per
-file, giving 2,558 across the same six paths.
+| Op | Requested operation |
+|---|---|
+| 21–23 | read_source, app_root, sources::load |
+| 24 | modules::records for the zero-based module in word 4 |
+| 30 | cli_emit_records sorts and deduplicates the names |
+| 25 | compile_loaded with Web in word 5, no captures or GPU check |
+| 26–28 | design path, read bytes, validate UTF-8 and parse Forma |
+| 29 | cli_emit_exports projects the parsed list in order |
+
+Zero finishes, 1 requests more space, 2 publishes an operation, 10
+propagates the owner’s failure and 11 rejects invalid history. The
+standalone build executes the dependency calls in Rust. A modules
+adapter can implement op 24 with cli_module_query op 4. The order
+operation takes UTF-8 bytes, offsets including both endpoints and
+initialized output IDs. The result indexes the original names.
+
+The editor callback uses node tags 0–6 in Node declaration order,
+7 for pending and 8 for unavailable. On -5-i, fill row i from
+symbols::types and call again. On -4 the type cannot be written.
+On success or -4 copy found[0] new IDs from found[1..] and keep their
+names with the caller's Noted value. Pending and short results publish
+nothing. The Plan path resolves aliases through
+cli_emit_alias. Pass tagged dependency errors to cli_emit_invalid.
+
+The standalone install builds a single rlib. In a combined build join
+emit.rs and libemit.a with the other bindings, retain the shared wrapper
+and apply the substitutions in oracle/adapter/install.py in scratch.
+See [BLOCKERS.md](BLOCKERS.md) for the missing driver tests. The brief
+counts 2,552 lines. The lead inventory includes one more line per file.

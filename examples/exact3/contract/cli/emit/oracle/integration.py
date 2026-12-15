@@ -2,6 +2,7 @@
 import os, re, subprocess, hashlib, json, shutil
 from pathlib import Path
 from adapter.install import install, suite
+from live import live
 
 def stock(work,rust):
     tree=work/'tree'
@@ -26,7 +27,16 @@ def suites(work,rust,tree,record):
             with (work/(group+'-assigned.log')).open('w') as log:
                 rc=subprocess.call(targets,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
             record[group+'_focused']=counts(work/(group+'-assigned.log'),rust,rc,targets)
+        record[group+'_runtime']=live(work,tree,group)
     diff(record)
+    output=''
+    for group in ('stock','adapter'):
+        for ext in ('.log','-live.log'):
+            path=work/(group+ext)
+            output+='--- '+path.name+' ---\n'+path.read_text(errors='replace').replace(str(work.parent),'$SCRATCH').replace(str(rust),'$RUST_TREE')+'\n'
+    import gzip
+    Path('oracle/suite-output.txt.gz').write_bytes(gzip.compress(output.encode(),mtime=0))
+    record['output_archive']='oracle/suite-output.txt.gz'
 
 def counts(path,rust,rc,command=suite):
     s=path.read_text(errors='replace')

@@ -1,0 +1,6 @@
+// The first missing producer for all three refusal cases is the compiler.
+// A successful reversal also needs a runner. No binding writer is called.
+pub fn test_cli_emit_refusal_owner() -> bool:
+	facets fuel
+	let source=b"component A\n  state xs = [1, 2, 3]\n  derive r = xs.reverse()\n  view\n    text \"x\"\n"
+	return cli_compile(source)!=0

@@ -472,7 +472,9 @@ count FFI calls and bytes staged per warm frame, compare batched
 updates with scalar calls and repeat the same pairs with sparse
 edits. Preserve renderer epochs and payload ownership in that work.
 
-## Independent audit follow-up
+## First audit follow-up (historical)
+
+The second audit below supersedes the per-target zero probe.
 
 [observed] The optimized arm64 Rust harness selects the negative
 zero for equal minima and the positive zero for equal maxima on
@@ -560,3 +562,48 @@ direction of the median change and the mixed process uses more peak
 memory in both. Neither lantern case nor the empty case establishes
 parity. Profile the integrated producer separately before drawing an
 adoption conclusion from the isolated sort samples.
+
+## Second audit and signed zeros
+
+[observed] The Linux reviewer obtained different zero signs from
+the same Rust minimum loop at opt-levels 0, 2 and 3. A four-expression
+probe could panic even at an optimization level where the layout
+loop produced a valid result. Replaying the four observed sign flags
+confirmed the panic. The explicit branch in the old harness was a
+bad model of the Rust contract. A target switch or another arm of
+that match would retain the same problem.
+
+[decision] The implementation resolves mixed zeros in K. No probe
+remains. A minimum picks the negative operand and a maximum picks the
+positive operand when the operands are opposite zeros. The comparison
+separately checks that the Rust answer is a zero and the K answer has
+the specified sign. Inputs outside those ties, including equal negative
+zeros, retain their bit comparisons. Arithmetic NaNs compare by class.
+The new projection sample has x values 16,777,216, +0, −0 and 1.
+The optimization matrix extracts the Rust loop and anchor method
+directly from the pinned source. It keeps the original sequence of
+operations and supplies a stream of projected points in place of a
+live camera.
+
+[observed] One rounded subtraction mattered even though the real
+anchor implementation was correct. Moving the small inset to the
+last subtraction changed the expected x from 1e-8 to 5e-9. Testing
+both signs and axes caught this edit. A newline makes the one-word
+capacity mistake observable as a wrong return code without a trap.
+
+[observed] One live call per input did not prove the caller used
+the result. The new controls perturb the returned value only after
+the native call. A deliberate Rust fallback after the call retains
+the right arguments and counts but cannot reproduce the perturbed
+answer. The compiled library adds a separate check for unused
+results. It is tied to the pinned compiler’s MIR text. A future
+format change may require updating the reader. An intermediate
+read alone is insufficient to prove all downstream behavior.
+
+[observed] The [new sort run](oracle/order-round2.csv) used 21
+rotating triples of 524,288 calls, with the same 65,536 bytes of
+input, one eight-byte digest and no per-call heap allocation. The
+paired median change against optimized Rust was −0.47% with a 95%
+bootstrap interval of −3.00% to +0.85%. The Rust repeat measured
+−0.07% with an interval of −16.04% to +0.08%. This run does not
+establish parity.

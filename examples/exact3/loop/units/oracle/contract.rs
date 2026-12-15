@@ -7,9 +7,12 @@ fn lo_contract() {
     budget::lo_wide_contract();
     budget::lo_margin_contract();
     game_scope::lo_scope_contract();
+    game_scope::lo_membership_contract();
     blocking_policy::lo_command_contract();
     blocking_policy::lo_review_contract();
     blocking_policy::lo_route_contract();
+    blocking_policy::lo_covered_contract();
+    blocking_policy::lo_chain_contract();
     lo_trigger_contract();
     lo_product_contract();
     blocking_policy::lo_flag_contract();

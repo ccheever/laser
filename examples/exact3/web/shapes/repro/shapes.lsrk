@@ -1,0 +1,19 @@
+// Sharing only returns candidate indices. Skipping an earlier binding
+// leaves those indices unchanged, but changes the published runtime id.
+pub fn test_web_shapes_binding_identity() -> bool:
+	facets fuel
+	var facts: FixedArray[u32,15]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,100]=fixed_new()
+	facts[0]=1
+	facts[10]=1
+	let n=web_shapes_read(a: facts.as_slice(), e: ends.as_slice(), t: b"", edit d: buf.as_mut_slice())
+	if n!=4 or not buf.as_slice().eq_at(0,b"0,1;"): return false
+	facts[0]=0
+	let one=b"[[[0,1,2,1,null,0]]]"
+	let two=b"[[[0,1,2,2,null,0]]]"
+	ends[1]=one.len
+	if web_shapes_runtime(a: facts.as_slice().take(4), e: ends.as_slice().take(2), t: one, edit d: buf.as_mut_slice())<=0: return false
+	if not buf.as_slice().eq_at(32,one): return false
+	if web_shapes_runtime(a: facts.as_slice().take(4), e: ends.as_slice().take(2), t: two, edit d: buf.as_mut_slice())<=0: return false
+	return buf.as_slice().eq_at(32,two)
