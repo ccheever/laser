@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk origins.lsrk,K timer slots and grants and lifecycle. Rust owns labels and VM. URL compatibility incomplete
-js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage debit and turn reset. Rust lease and grant ledger
-js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk response.lsrk,K response cursor and address and redirect and header checks. Rust owns transport and URL and grants
-js/ibex/src/carrier.rs,242,src,partial,3,carrier.lsrk,K app source selection. Rust PlanShapes and exports and worker
+js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage and atomic budget and session epochs. Rust ledger keys and grant graph
+js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk response.lsrk,K HTTP steps and redirect method and response cursor and address and headers. Rust owns transport and URL and grants
+js/ibex/src/carrier.rs,242,src,partial,3,carrier.lsrk,K app selection and invocation and worker protocol. Rust PlanShapes and guest execution
 js/ibex/src/carrier/local.rs,268,src,partial,3,local.lsrk,K request policy and pending IDs and completion frames. Rust projects Shapes and realm
-js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy copy and log allowance. Rust VM bindings and OS
-js/ibex/src/intl.rs,769,src,partial,3,intl.lsrk,K style and currency and numeric checks. Rust catalogue and guest options
-js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM
-js/ibex/src/runtime.rs,112,src,partial,3,runtime.lsrk,K signature filter. Rust PlanShapes and dispatcher
+js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy refill protocol and prelude slots and log allowance. Rust VM bindings and OS
+js/ibex/src/intl.rs,769,src,partial,3,intl.lsrk,K option tables and truthiness and digit ranges and currency. Rust catalogue and guest options
+js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K cache eligibility and promises and section end and messages and limits. Rust header verifier and VM
+js/ibex/src/runtime.rs,112,src,partial,3,runtime.lsrk,K signature cursor and typed reply selection. Rust PlanShapes and dispatcher
 js/ibex/src/tests.rs,1237,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
 js/ibex/src/turn_host.rs,197,src,partial,3,turn_host.lsrk,K binding slot and callback and install and pump protocol. Rust projects guest handles
-js/ibex/src/web_events.rs,831,src,partial,3,web_events.lsrk,K polls and snapshot decisions. Rust heap slots and DOM callbacks
-js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and reply growth and charging. Rust owns Plan data and guest conversion
+js/ibex/src/web_events.rs,831,src,partial,3,web_events.lsrk,K polls and snapshot decisions and abort reentry and commit order. Rust heap slots and DOM callbacks
+js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and root cursor and reserve and growth and charging. Rust owns Plan data and guest conversion
 js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
 js/ibex/src/wire/strings.rs,130,src,complete,3,strings.lsrk,K frame sizing and reservation and encoding. Caller lends storage
 js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases

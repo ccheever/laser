@@ -214,3 +214,49 @@ fn state_cases() {
         format!("ss_check_ring(base: {base},trace: {})", bytes(&trace)),
     );
 }
+
+fn legacy_overrides() {
+    let hub = PushHub::with_epoch(4);
+    hub.publish_skeleton("c", 91, 0, &[], &[]);
+    let mut writes = vec![];
+    for (i, patches) in [
+        (0..64u16)
+            .rev()
+            .map(|x| (x, ScalarValue::Number(x as f64)))
+            .collect::<Vec<_>>(),
+        (61..70u16)
+            .map(|x| (x, ScalarValue::Number(100.0 + x as f64)))
+            .collect(),
+        vec![
+            (7, ScalarValue::Number(-1.0)),
+            (7, ScalarValue::Number(-2.0)),
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let seq = 10 + i as u64;
+        let bytes_delta = ScreenBuilder::encode_slot_delta(91, seq, patches.clone());
+        assert!(hub.publish_delta("c", 91, seq, &bytes_delta));
+        for (key, val) in patches {
+            let ScalarValue::Number(v) = val else {
+                unreachable!()
+            };
+            writes.extend((key as u64).to_le_bytes());
+            writes.extend(0u64.to_le_bytes());
+            writes.extend(v.to_le_bytes());
+        }
+        let sub = hub.subscribe("c", None, None, 0);
+        let frames = &sub.catchup_frames;
+        let data = frames[2..frames.len() - 1].concat();
+        test(
+            "override",
+            i,
+            format!(
+                "ss_check_overrides(s: {},seq: {seq},expected: {})",
+                bytes(&writes),
+                bytes(&data)
+            ),
+        );
+    }
+}

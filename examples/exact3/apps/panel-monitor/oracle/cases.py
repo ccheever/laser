@@ -1,7 +1,10 @@
-rust('harvest',root/'oracle/harvest.rs')
+(work/"harvest.rs").write_text((src/"src/lib.rs").read_text()+"\n"+Path("oracle/harvest.rs").read_text())
+(work/"flipper.rs").write_bytes((src/"src/flipper.rs").read_bytes())
+rust("harvest","harvest.rs")
 vectors=run('./harvest',quiet=True)
 record=Path('oracle/vectors.txt')
 if sys.argv[1:]==['record']: record.write_text(vectors)
 assert vectors==record.read_text(), 'pinned oracle changed'
 data['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
-replay(vectors)
+replay(vectors+Path("oracle/test.lsrk").read_text())
+exec(Path("oracle/integration.py").read_text())

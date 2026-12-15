@@ -142,7 +142,7 @@ See the plan for storage, rollback and release rules.
 See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
 [LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
 includes records. The [evidence](evidence.json) covers src/url.rs,
-src/frame.rs, src/frames.rs, src/sink.rs and src/surface_arguments.rs.
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs and src/literals.rs.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -216,6 +216,13 @@ to the component and releases them with the generation. Mutators return
 2 on short storage and 3 for malformed transport. The lookup returns
 all ones on a miss or disagreement and all ones minus one on misuse.
 
+### Literal arguments
+
+K reads borrowed argument forms and float bits. The return word holds
+the diagnostic discriminant above the rendered byte count. The caller
+lends a byte range and retains the source spans. The edit distance row
+is an independent u32 loan. Both number and fields come from base 003.
+
 ### Rust boundary
 
 The scratch overlay preserves all tests and replaces the covered bodies.
@@ -243,7 +250,7 @@ offline Cargo cache and LLVM ar. Run the script from any directory.
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
-| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostic batches and check_all. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches and check_all. |
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -251,9 +258,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 599 |
-| Rust adapter including 17 lines for constant extraction | 550 |
-| Rust benchmarks and allocator meter | 327 |
-| Python runners | 686 |
-| K replay helpers and private state tests | 313 |
+| Rust harvesters | 771 |
+| Rust adapter including 17 lines for constant extraction | 645 |
+| Rust benchmarks and allocator meter | 401 |
+| Python runners | 729 |
+| K replay helpers and private state tests | 346 |
 | Shell entry and Node Wasm runner | 15 + 11 |

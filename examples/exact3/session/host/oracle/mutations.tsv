@@ -92,3 +92,6 @@ b",\"expires_at_ms\":"	b",\"expires\":"
 b",\"token\":"	b",\"key\":"
 b: key)<=0: break	b: key)<0: break
 return found and host_equal	return found or host_equal
+b"invalid type: sequence"	b"invalid type: array"
+b"invalid type: string \""	b"invalid type: text \""
+b"invalid type: floating point \x60"	b"invalid type: float \x60"
