@@ -2,6 +2,7 @@ use super::*;
 use crate::migrate::Edit;
 use std::num::NonZeroU32;
 
+#[derive(Default)]
 struct Store {
     rows:Vec<u32>,cells:Vec<u64>,ranges:Vec<u32>,edges:Vec<u32>,bytes:Vec<u8>
 }
@@ -183,4 +184,7 @@ impl Parser<'_>{
             message:String::from_utf8(msg[..q[27] as usize].to_vec()).unwrap()})}
         Ok(r.value)
     }
+}
+pub(super) fn bin_op(tag:u32)->BinOp{
+    BinOp::read(&Store::default(),tag.into())
 }

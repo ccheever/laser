@@ -1,0 +1,72 @@
+101 type A = {}
+101 type A = { x: number, y: string }
+101 type A = { ; x: number; /- z: T, y: U, }
+101 type A = { x: T, x: U }
+101 type A = { a: X b: Y }
+101 type A = { x = 1 }
+101 type A = {
+102 enum A = Small | Big(x: X)
+102 enum A = | One | Two |
+102 enum A = | Good | bad
+102 enum A = Foo | Foo
+102 enum A = A(x:T,x:U)
+102 enum A = X(a: T,b: T,)
+102 enum A =\n  | One\n  | Two\n
+102 enum A =\n  /- | One\n
+102 enum A =\n  /- | One\n  | Two\n
+102 enum A = x
+102 enum A =
+103 button#save
+103 button name
+103 tag#when
+104 when env.bad:
+104 when env.reducedMotion {
+104 when theme.reducedMotion:
+105 :
+105 : x
+105 x
+106 X?
+106 X??
+106 X? ?
+106 X
+107 where -2.5 .. 3
+107 where 1 .. -2
+107 where !isEmpty
+107 where !other
+107 where -
+107 where 1 .. x
+107 where 1
+107 where 0 .. 0
+107 after
+108 = *"a" | "b"
+108 = "a" | *"b"
+108 = "a" | "a"
+108 = *"a" | *"b"
+108 = foo
+108 = "a" |
+109 (x:T, U)
+109 ()
+109 (T,)
+109 (T
+109 x
+110 (@label?:X,x:T,y:U)
+110 ()
+110 (x=X)
+110 (a:X, b:Z,)
+112 (value, autofocus)
+112 (/- value, name)
+112 ()
+112 (value
+113 item,other)
+113 item = x)
+113 )
+113 a
+115 ?
+115 ? a
+116 empty
+116 empty b
+118 let x = val
+118 let x
+119 @header:
+119 @footer {
+120 with style() {

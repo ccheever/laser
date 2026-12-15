@@ -10,4 +10,7 @@ template.lsrk
 driver.lsrk
 flow.lsrk
 slate.lsrk
+annotations.lsrk
+arguments.lsrk
+nodes.lsrk
 dispatch.lsrk

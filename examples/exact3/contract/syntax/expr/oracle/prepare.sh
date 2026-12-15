@@ -7,3 +7,4 @@ motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' | sort 
 rustc --edition 2024 -O -C panic=abort --crate-name capture --crate-type rlib lib/lib.rs --extern "exact_motion=$motion" "${deps[@]}" -o libcapture.rlib
 rustc --edition 2024 -O -C panic=abort "$g/oracle/grammar.rs" "${deps[@]}" --extern capture=libcapture.rlib -o grammar
 ./grammar <"$g/oracle/grammar.txt" >grammar.out
+./grammar <"$g/oracle/surface.txt" >surface.out

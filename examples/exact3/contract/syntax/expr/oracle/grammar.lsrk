@@ -75,6 +75,14 @@ pub fn cs_ex_case(src, expected: Slice[u8]) -> u32:
   for i in 0..<5:
     if state[10+i]!=expected.read_u32_le(32+4*i): return 20+i
   var cursor: u32=52
+  var effects: FixedArray[u32, 5]=fixed_new()
+  let length=state[9]
+  for i in 0..<length:
+    let op=side[4*i]
+    if op!=0: effects[op-1]+=1
+  for i in 0..<5:
+    if effects[i]!=expected.read_u32_le(cursor): return 50+i
+    cursor+=4
   let n=state[7]*4
   for i in 0..<n:
     if events[i]!=expected.read_u32_le(cursor): return 30+i

@@ -51,6 +51,9 @@ function compare(input,answer) {
   assert.deepEqual([s[0],s[2],s[3],s[4],s[5],s[7],u(0),...s.slice(10,15)],Array.from({length:12},(_,i)=>word(i+1)))
   let off=52
   const get=()=>{off+=4;return answer.readUInt32LE(off-4)}
+  const effects=[0,0,0,0,0]
+  for(let i=0;i<s[9]*4;i+=4)if(side[i])effects[side[i]-1]++
+  assert.deepEqual(effects,effects.map(()=>get()))
   for(let i=0;i<4*s[7];i++)assert.equal(events[i],get())
   let occ=0
   for(let j=0;j<s[9]*4;j+=4){
@@ -91,3 +94,58 @@ for(const line of fs.readFileSync('grammar.out','utf8').trimEnd().split('\n')){
   cases++
 }
 console.log(cases,'wasm grammar cases')
+function surface(input,answer){
+  const word=i=>answer.readUInt32LE(4*i)
+  const mode=word(0)
+  mem.set(input,base(0))
+  assert.equal(api.laser_cs_lex(loan(0,input.length),2,3,17,1,loan(1),loan(2),loan(3),loan(4,65536),loan(5),ret),0)
+  assert.equal(u(0),0)
+  const words=loan(2,u(3)*11), text=loan(4,u(5)), q=views[7]
+  q.fill(0)
+  if([3,6].includes(mode)){
+    q[0]=1
+    q[23]=views[2][1]
+    q[25]=views[2][3]
+  }
+  mem.set(Buffer.from('text'),base(8))
+  let count=0
+  for(let step=0;;step++){
+    assert(step<100)
+    assert.equal(api.laser_cs_ex_next(mode,words,text,loan(8,4),loan(7),loan(16),ret),0)
+    const op=u(1)
+    if(u(0)||op===0||op===11)break
+    if([4,10,24,28,36].includes(op))q[0]++
+    if(op===44)q[0]+=2
+    if([10,15,17].includes(op))count++
+    if(!q[8]){
+      if(mode===1&&op===6||[7,25,26].includes(op))count++
+      if(op===24)count+=100
+    }
+    if([8,12,18,31,32,42,45].includes(op)){count++;break}
+    if(op===19){
+      count=2
+      assert.deepEqual([q[6],q[7],q[14],q[15]],[4,5,6,7].map(word))
+      break
+    }
+    if(op===20){
+      count=q[5]
+      for(let i=0;i<q[5];i++)if(q[32+i]===q[4])count+=100*(i+1)
+      break
+    }
+    if(op===43){count=2;break}
+  }
+  assert.equal(u(0),word(2))
+  assert.equal(q[0],word(1))
+  if(u(0)){
+    assert.deepEqual([...q.slice(23,27)],[3,4,5,6].map(word))
+    assert.deepEqual(mem.subarray(base(16),base(16)+q[27]).toString(),answer.subarray(28).toString())
+  }else assert.equal(count,word(3))
+}
+let extra=0, failed=0
+for(const line of fs.readFileSync('surface.out','utf8').trimEnd().split('\n')){
+  const [a,b]=line.split(' ').map(x=>Buffer.from(x,'hex'))
+  try{surface(a,b)}catch(e){console.error(a.toString(),e.message);failed++}
+  extra++
+}
+assert.equal(failed,0)
+console.log(extra,'wasm surface cases')

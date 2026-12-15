@@ -44,6 +44,7 @@ pub(super) fn observe(src:&str,mode:u32)->Vec<u8>{
         2=>{let at=p.next().span;result(p.id_type(at),&mut payload)}
         3=>result(p.parse_duration_expr(),&mut payload),
         4=>result(p.arrow_params(),&mut payload),
+        5=>result(p.arrow(),&mut payload),
         _=>panic!()
     };
     let mut w=vec![];
@@ -58,6 +59,7 @@ pub(super) fn observe(src:&str,mode:u32)->Vec<u8>{
         put(&[code,e.span.line,e.span.col,e.span.end_col,e.span.source_id,e.message.len() as u32]);
         payload=e.message.into_bytes();
     }else{put(&[0,0,0,0,0,0]);}
+    put(&[p.names.vnext_mut().holes.len() as u32,p.methods.len() as u32,p.retired.len() as u32,p.free.len() as u32,p.names.names.len() as u32]);
     for event in events{put(&[event.start_raw,event.end_raw,event.kind as u32,event.seq]);}
     for (a,b) in p.expression_ranges{
         for s in [a,b]{put(&[s.line,s.col,s.end_col,s.source_id]);}
@@ -66,3 +68,58 @@ pub(super) fn observe(src:&str,mode:u32)->Vec<u8>{
     w
 }
 impl<T:Emit> Emit for Box<T> {fn emit(&self,w:&mut Vec<u8>){(**self).emit(w)}}
+
+// Projections for continuation tests. Child grammars use one-token
+// types and values, so their input and consumed interval are explicit.
+pub(super) fn surface(src:&str,mode:u32)->Vec<u8>{
+    use crate::ast::vnext::{RefinementTarget,RefinementKind};
+    let mut p=Parser::new(Lexer::tokenize_at(src,Span::at(2,3,3,17)).unwrap());
+    let at=p.peek().span;
+    let mut attrs=vec![];
+    let mut nodes=vec![];
+    let mut pos=vec![];
+    let mut bits=[0u64;2];
+    let outcome:R<usize>=(||Ok(match mode{
+        1=>p.slate_type_decl()?.fields.len(),
+        2=>p.slate_enum_eq_decl()?.variants.len(),
+        3=>{let tag=p.next();p.eat_tag_hash_id(tag.span,&mut attrs)?;attrs.len()}
+        4=>{p.parse_slate_style_when("owner",true,&mut attrs)?;attrs.len()}
+        5=>{p.eat_block_colon_newline()?;0}
+        6=>{p.next();matches!(p.apply_optional_suffix(TypeExpr::Named("x".into(),at),at)?,TypeExpr::Option(..)) as usize}
+        7=>match p.parse_optional_refinement(RefinementTarget::Prop{component:"C".into(),prop:"x".into()})?.map(|v|v.kind){
+            None=>0,
+            Some(RefinementKind::NonEmpty)=>1,
+            Some(RefinementKind::Range{min,max})=>{bits=[min.to_bits(),max.to_bits()];2}
+        },
+        8=>{
+            p.parse_enum_vocab("X".into(),at)?;
+            let v=&p.names.vnext_mut().enum_vocabs["X"];
+            v.values.len()+100*v.default.as_ref().map_or(0,|x|1+v.values.iter().position(|a|a==x).unwrap())
+        }
+        9=>match p.parse_action_type(at)?{TypeExpr::Action(Some(v),_)=>v.len()+1,TypeExpr::Action(None,_)=>0,_=>unreachable!()},
+        10=>p.parse_component_inline_params("C")?.len(),
+        12=>{p.parse_paren_element_args("text",&mut pos,&mut attrs)?;attrs.len()+100*pos.len()}
+        13=>p.parse_component_call_args()?.len(),
+        15=>{p.node_hole(&mut nodes)?;nodes.len()}
+        16=>{p.node_empty(at,&mut nodes)?;nodes.len()}
+        18=>{p.parse_view_let_header(false)?;0}
+        19=>{p.node_section(false,&mut nodes)?;if matches!(nodes[0],Node::Slot{..}){1}else{2}}
+        20=>{p.node_with_style(false,&mut nodes)?;nodes.len()}
+        _=>panic!()
+    }))();
+    let mut w=vec![];
+    let mut put=|a:&[u32]|for i in a{w.extend(i.to_le_bytes())};
+    put(&[mode,p.pos as u32]);
+    match outcome{
+        Ok(count)=>{put(&[0,count as u32]);for b in bits{w.extend(b.to_le_bytes())}},
+        Err(e)=>{
+            let code=include_str!("errors.tsv").lines().find_map(|s|{
+                let (n,id)=s.split_once(' ')?;
+                (e.id==id).then(||n.parse::<u32>().unwrap())
+            }).unwrap_or_else(||panic!("{e}"));
+            put(&[code,e.span.line,e.span.col,e.span.end_col,e.span.source_id]);
+            w.extend(e.message.as_bytes());
+        }
+    }
+    w
+}

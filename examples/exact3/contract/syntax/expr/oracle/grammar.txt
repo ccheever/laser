@@ -121,3 +121,20 @@
 4 () =>
 4 (a,b,) =>
 4 (a,if) =>
+5 x => x
+5 (x,y) => x + y
+5 () => a b
+5 (x,) => ?
+5 x => x,
+5 (if) => 0
+0 `a${1+2}b${x}`
+0 `a${x y}`
+0 [1, /- ?, 3]
+0 [1, /- (2+), 3]
+0 length(items)
+0 length()
+0 trim(s)
+0 trim()
+0 [/- trim(x), length(xs)]
+0 x.trim()
+0 `hello ${trim(s)}`

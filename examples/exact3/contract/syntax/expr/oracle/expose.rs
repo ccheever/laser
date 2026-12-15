@@ -22,4 +22,4 @@ pub fn arrow_loop(source:&str,n:u32) -> (u32,usize,u128) {
 }
 mod emit;
 /// Preorder AST with occurrence IDs and ordered ranges, or exact diagnostic.
-pub fn observe(src:&str,mode:u32)->Vec<u8>{emit::observe(src,mode)}
+pub fn observe(src:&str,mode:u32)->Vec<u8>{if mode>=100{emit::surface(src,mode-100)}else{emit::observe(src,mode)}}

@@ -31,3 +31,10 @@
 121 syntax-enum-empty
 122 syntax-media-unsupported
 123 syntax-legacy-brace-block
+124 syntax-nested-optional
+125 syntax-refinement-range
+126 syntax-enum
+127 syntax-no-two-way-binding
+128 syntax-no-out-member
+129 syntax-duplicate-attr
+130 syntax-view-depth

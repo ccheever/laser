@@ -88,3 +88,32 @@ method('slate','parse_slate_style_when','''let mut r=requests::Reply{arg:owner.t
         out.extend(r.attrs);
         Ok(())''')
 retain('slate','eat_block_colon eat_block_colon_newline slate_type_decl is_slate_enum_eq_ahead slate_enum_eq_decl eat_tag_hash_id parse_slate_style_when')
+def drive(name,mode,init,result):
+    method('vnext',name,'let mut r=requests::Reply{'+init+'..Default::default()};\n        self.drive('+str(mode)+',&mut r)?;\n        '+result)
+replace(file,'use super::*;', 'use super::*;\nuse super::requests;')
+drive('apply_optional_suffix',6,'span,ty:Some(ty),','Ok(r.ty.unwrap())')
+drive('parse_optional_refinement',7,'target:Some(target),','Ok(r.refinement)')
+drive('parse_enum_vocab',8,'name,span,','Ok(())')
+drive('parse_action_type',9,'span,','Ok(r.ty.unwrap())')
+drive('parse_component_inline_params',10,'name:comp_name.into(),','Ok(r.params)')
+drive('parse_directional_member',11,'name:c.name.clone(),arg:kw.into(),','c.props.extend(r.params); Ok(())')
+drive('parse_paren_element_args',12,'arg:tag.into(),attrs:std::mem::take(attrs),pos:std::mem::take(positional),','*attrs=r.attrs; *positional=r.pos; Ok(())')
+drive('parse_component_call_args',13,'','Ok(r.attrs)')
+drive('skip_slashdash_node',14,'','r.child.unwrap()')
+for index,name in enumerate('node_hole node_empty view_rest_let node_section node_with_style'.split()):
+    drive(name,[15,16,17,19,20][index],'span,' if index==1 else '','out.extend(r.out); Ok(())')
+drive('parse_view_let_header',18,'flag:in_braces,','Ok((r.name,r.value.unwrap(),r.span))')
+drive('finalize_element',21,'span,arg:word,flag:paren_touching,attrs,pos:positional,body:std::mem::take(children),','out.extend(r.out); Ok(())')
+method('vnext','wrap_for_empty','requests::wrap(list,each_node,empty_body,span)')
+s=file.read_text()
+a=s.index('pub(super) fn format_unit_number')
+b=s.index('fn has_positional_slot')
+extra='''use super::requests;
+use crate::ast::vnext::{RefinementTarget,ScalarRefinement};
+pub(super) fn canonical_html_tag(word:String)->String{
+    let mut dst=vec![0;word.len()+8];
+    let n=syntax_ffi::cs_p_canonical_html_tag(word.as_bytes(),&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
+'''+s[a:b].split('///')[0]
+retain('vnext','at_slashdash skip_slashdash_node node_hole node_empty view_rest_let parse_action_type apply_optional_suffix parse_optional_refinement parse_enum_vocab apply_physical_unit parse_duration_expr parse_paren_element_args wrap_for_empty parse_view_let_header node_section node_with_style finalize_element parse_component_call_args parse_component_inline_params parse_directional_member',extra)

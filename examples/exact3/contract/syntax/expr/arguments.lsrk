@@ -1,0 +1,83 @@
+const CS_EX_POSITIONAL: Slice[u8]=b"text\x00button\x00link\x00a\x00image\x00img\x00h1\x00h2\x00h3\x00h4\x00h5\x00h6\x00"
+
+fn cs_ex_attr_unique(edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, names, name: Slice[u8]) -> u32:
+  if cs_table_index(table: names, word: name)!=CS_NONE:
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"attribute `")
+    let a=cs_bytes(edit dst: msg, pos: n, src: name)
+    let at=CsSpan(line: h.line, col: h.col, end_col: h.end_col, source_id: h.origin, expression: 0)
+    return cs_ex_fail(edit x:, code: 129, at:, n: cs_bytes(edit dst: msg, pos: a, src: b"` appears twice on the same element"))
+  return cs_ex_request(edit h:, op: 25, next: 4)
+
+// The parent supplies the authored name and a NUL-delimited list
+// of existing names. A disabled argument receives an empty list.
+fn cs_ex_attr(edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8]) -> u32:
+  if h.limit>arg.len: return cs_ex_full(edit x:)
+  let name=arg.take(h.limit)
+  let names=arg.tail(h.limit)
+  h.value=0
+  if h.info==0 and base_compare(a: name, b: b"style")==0:
+    h.value=1
+    return cs_ex_attr_unique(edit x:, edit msg:, edit h:, names:, name: b"edit stk:, tokens:, text:yle-list")
+  return cs_ex_attr_unique(edit x:, edit msg:, edit h:, names:, name:)
+
+fn cs_ex_one_paren(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  h.key=p.pos
+  h.base=cs_p_mark(p:, tokens:)
+  if cs_p_platform_attr_ahead(p:, tokens:, text:): return cs_ex_request(edit h:, op: 21, next: 3)
+  if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_ex_is(tokens:, text:, i: p.pos+1, word: b"="):
+    p.pos=p.pos+2
+    return cs_ex_request(edit h:, op: 22, next: 3)
+  if h.first==0 and cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and (cs_ex_is(tokens:, text:, i: p.pos+1, word: b",") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b")")):
+    let t=cs_p_next(edit p:, tokens:)
+    if cs_token_word(t:, text:, word: b"autofocus"): return cs_ex_request(edit h:, op: 26, next: 4)
+    if h.opt!=0 and (cs_token_word(t:, text:, word: b"document") or cs_token_word(t:, text:, word: b"switch") or cs_token_word(t:, text:, word: b"multiple")): return cs_ex_request(edit h:, op: 27, next: 4)
+    return cs_ex_request(edit h:, op: 23, next: 3)
+  return cs_ex_request(edit h:, op: 24, next: 4)
+
+fn cs_p_parse_paren_element_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8]) -> u32:
+  if h.step==0:
+    h.mark=cs_p_mark(p:, tokens:)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"("): return 0
+    if cs_table_index(table: CS_EX_POSITIONAL, word: arg)!=CS_NONE: h.first=1
+    if base_compare(a: arg, b: b"scroll")==0 or base_compare(a: arg, b: b"input")==0: h.opt=1
+    h.step=1
+  if h.step==3: return cs_ex_attr(edit x:, edit msg:, edit h:, arg:)
+  if h.step==4:
+    let m=h.base
+    let _=cs_ex_cst(edit h:, mark: m, kind: 22)
+    h.first=0
+    return cs_ex_request(edit h:, op: 90, next: 5)
+  if h.step==5:
+    if h.disabled!=0:
+      let _=cs_ex_end_disabled(edit h:, tokens:)
+      return cs_ex_request(edit h:, op: 3, next: 6)
+    h.step=6
+  if h.step==6:
+    h.step=7
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b","): h.step=1
+  if h.step==1 and not cs_ex_is(tokens:, text:, i: p.pos, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+    if cs_ex_disabled(edit p:, tokens:, text:, edit h:): return cs_ex_request(edit h:, op: 2, next: 2)
+    h.step=2
+  if h.step==2: return cs_ex_one_paren(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return 0
+  let m=h.mark
+  let _=cs_ex_cst(edit h:, mark: m, kind: 21)
+  return 0
+
+fn cs_p_parse_component_call_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==1:
+    if h.disabled==0: return cs_ex_request(edit h:, op: 25, next: 2)
+    h.step=2
+  if h.step==0 or cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    if not cs_ex_is(tokens:, text:, i: p.pos, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      h.disabled=0
+      if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"):
+        let _=cs_p_next(edit p:, tokens:)
+        let _=cs_p_next(edit p:, tokens:)
+        h.disabled=1
+      h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: true)
+      if x.status!=0: return 0
+      if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_ex_request(edit h:, op: 28, next: 1)
+      return cs_ex_request(edit h:, op: 23, next: 1)
+  let _=cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")")
+  return 0

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/parser/enums.rs,249,src,partial,1,expr/look.lsrk expr/store.lsrk expr/enums.lsrk expr/match.lsrk,Pattern ID and arm parsing. Mutation verification pending.
 contract/syntax/src/parser/expr.rs,944,src,partial,1,expr/look.lsrk expr/store.lsrk expr/expr.lsrk expr/frames.lsrk expr/driver.lsrk expr/items.lsrk expr/match.lsrk expr/template.lsrk,Expression stack and extents. External callbacks and ranges now cross the K boundary.
-contract/syntax/src/parser/slate.rs,409,src,partial,1,expr/look.lsrk expr/match.lsrk expr/slate.lsrk expr/flow.lsrk expr/dispatch.lsrk,Declaration and style continuations. Integration pending.
-contract/syntax/src/parser/vnext.rs,1097,src,partial,1,expr/look.lsrk expr/vnext.lsrk expr/driver.lsrk,Expression lowering and durations. Declarations and views still Rust.
+contract/syntax/src/parser/slate.rs,409,src,partial,1,expr/look.lsrk expr/match.lsrk expr/slate.lsrk expr/flow.lsrk expr/dispatch.lsrk,Declaration and style continuations. Extended parity pending.
+contract/syntax/src/parser/vnext.rs,1097,src,partial,1,expr/look.lsrk expr/vnext.lsrk expr/driver.lsrk expr/flow.lsrk expr/annotations.lsrk expr/arguments.lsrk expr/nodes.lsrk expr/dispatch.lsrk,Expression lowering and resumable declaration and view algorithms. Extended parity pending.
