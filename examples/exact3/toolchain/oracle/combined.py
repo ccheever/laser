@@ -37,6 +37,14 @@ def invoke(label,argv,cwd,entry):
 
 def main():
     check_base()
+    # On Darwin invoking the system python can supply a default SDKROOT
+    # that the bundled linker cannot read. Use the same CLT stubs in each
+    # child as in the direct check.
+    if sys.platform=='darwin' and not os.environ.get('XTC_SDK'):
+        from sdk import sdk
+        selected=sdk()
+        if selected:
+            os.environ['SDKROOT']=os.environ['XTC_SDK']=str(selected)
     out['records']=probe(root,work/'records')
     stages=plan(root)
     for row in groups(root):
