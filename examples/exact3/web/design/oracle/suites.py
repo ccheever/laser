@@ -17,6 +17,7 @@ def read(key):
 def scoped():
     # Keep a separate scoped link with Forma. The broad run leaves the
     # dependency graph of the original crate intact outside web.
+    edits(True)
     install(tree,dest)
     add_sources(dest)
     adapt(tree,dest)

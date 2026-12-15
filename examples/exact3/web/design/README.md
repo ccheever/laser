@@ -1,7 +1,7 @@
 # Development design sessions
 
 This group owns web/src/tokens.rs. See [coverage](coverage.csv) for
-implementation status. The table describes the intended interface.
+implementation status. The table maps the Rust interface to K and its adjacent owners.
 Use the lead's types.lsrk unchanged. A zero optional index is absent.
 An edit borrows its generation until dropped or consumed. Only a successful
 publication or an accepted edit can promote a candidate. Reset invalidates
@@ -23,12 +23,49 @@ all outstanding candidates even when their source text still matches.
 | SourceEdit, table | WebSourceEdit.table | Candidate pins source, imports, assets, shape and paint at base |
 | accept_source, reset | web_design_accept_source, web_design_reset | Session advances revision and promotes a checked source or restores launch pins |
 
-The edits group owns paint updates. Publication owns the build, output
-and census. Contract and Forma own compilation and authored edits. Design
-consumes their results and owns compatibility and revision policy.
-Run ./check.sh with the environment in ../../PORTING.md and RUST_TREE
-pointing at the reference. The named benchmark will alternate optimized
-Rust and K on the same region writer inputs, checking both output forms
-and recording raw times and memory. No performance gate applies.
+## What runs
 
-Oracle and adapter currently have zero lines.
+K owns route folding, five-part and viewport equality, per-file verdicts,
+script work counters, dial range parsing and insertion, the retained region
+bytes and the edit table envelope. K also chooses the first shape refusal,
+in-place edit, sheet update or reopen. Source projection uses path handles
+interned in the caller's filesystem namespace. The import map lends rows
+in path order. The first overlay is the entry. K compares pinned bytes,
+chooses the slot to replace and returns a new projection.
+
+The transition functions operate on the shared WebDesign, WebSourceEdit
+and WebTokenEdit records. Do not recycle a revision while a candidate
+refers to it. Keep a launch pair immutable. The caller issues a fresh
+revision and supplies the payload handles from a successful build or edit.
+A rejected transition leaves the accepted state intact. The relative-slot
+ABI in session.lsrk is the native bridge for an existing Rust owner. Only
+slots selected by a successful call may move into the accepted generation.
+
+Rust still holds Arc references, input files, payload tables, canonical
+path identities, the ordered streaming verdict map, the dependency call
+sequence, timing, and public error formatting. It also serializes sibling
+payloads and decodes the table into serde_json::Value. K does not own a
+whole publication. See [notes for the lead](NOTES.md) and the
+[experiment](research.md). Keep shipping Rust.
+
+## Reproduce
+
+Use the environment in [PORTING.md](../../PORTING.md). Set RUST_TREE
+to the pinned Rust checkout and use absolute scratch paths for
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
+
+| Command | Checks |
+|---|---|
+| ./check.sh build | Standalone release with frozen sibling types and unchanged base 006. No Rust source needed. |
+| ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
+| ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native sweep, replay and run the same tests as wasm32 exports in Node. |
+| ./check.sh audit | Sample ten faults per implementation file with kmutate and replay the committed vectors for each. |
+| ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
+| ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
+
+The broad link replaces the design decisions and uses the edits group's
+K range writer. The supplemental link adds K source projection, the full
+paint adapter and the Forma edit job. The production code and the test
+fixtures stay separate. Both configurations use scratch copies of web.
+The supplemental run also stages a private copy of forma. The reference
+and every original Rust test file stay untouched.

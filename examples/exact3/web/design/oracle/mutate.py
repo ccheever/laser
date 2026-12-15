@@ -22,3 +22,13 @@ def sample(files):
 if __name__=='__main__':
     import sys
     sample([root/name for name in sys.argv[1:]])
+
+def results():
+    counts={}
+    for p in sorted(root.glob('*.lsrk')):
+        tsv=root/'oracle/mutations'/(p.stem+'.tsv')
+        rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
+        assert len(rows)==10 and all(r['file']==p.name for r in rows)
+        counts[p.name]=dict(tried=len(rows),refused=sum(r['result']=='refused' for r in rows),
+                            output=str(tsv.relative_to(root)))
+    return counts

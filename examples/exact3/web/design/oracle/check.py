@@ -10,6 +10,8 @@ def run(*args):
     return subprocess.check_output(args,cwd=work,text=True)
 
 def bench():
+    adapter=(root/'oracle/adapter/bridge.rs').read_text()
+    (work/'adapter_fn.rs').write_text(adapter[adapter.index('pub(crate) fn retained'):adapter.index('fn table(')])
     (work/'bench.rs').write_bytes((root/'oracle/bench.rs').read_bytes())
     run('rustc','--edition=2021','-O','--extern','design=libdesign.rlib','bench.rs','-o','bench')
     p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
@@ -23,9 +25,9 @@ def bench():
         samples=sorted(statistics.median(rng.choices(change,k=len(change))) for _ in range(4000))
         return [round(v,2) for v in (statistics.median(change),samples[100],samples[3899])]
     report=dict(workload='50000 alternating retained regions, reverse order on odd samples',
-                columns=['Rust borrowed','K borrowed','Rust shipping','Rust control'],ns=pairs,
+                columns=['Rust borrowed','K borrowed','Rust shipping','K adapter','Rust control'],ns=pairs,
                 combined_peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),
-                percent_median_bootstrap95=dict(k_vs_borrowed=estimate(1,0),k_vs_shipping=estimate(1,2),noise=estimate(3,0)))
+                percent_median_bootstrap95=dict(k_vs_borrowed=estimate(1,0),adapter_vs_shipping=estimate(3,2),noise=estimate(4,0)))
     print(json.dumps(report,indent=2))
     (root/'baseline.json').write_text(json.dumps(report,indent=2)+'\n')
 
@@ -40,24 +42,60 @@ def build():
     return dict(command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
                 release='laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a')
 
-def main():
-    if mode=='replay': return replay()
+def local():
     subprocess.run(['python3','-B','../../base/refresh.py','vendor/base'],cwd=root,check=True)
     result=build()
     if mode=='build': return
     from harvest import harvest
+    counts={}
     for name,data in harvest():
         assert data and data==(root/f'oracle/{name}.tsv').read_bytes(),name
+        counts[name]=len(data.splitlines())
     if mode=='bench': return bench()
     sweep=int(run('./vectors','sweep'))
     assert sweep>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
                   rung1=result,replay=replay(),wasm=replay(True),
-                  sweep=dict(command='./vectors sweep',passed=sweep))
-    if mode=='checkpoint':
-        evidence['integration']={n:json.loads((work/(n+'.json')).read_text()) for n in ['reference','linked','dependent']}
+                  vectors=counts,sweep=dict(command='./vectors sweep',passed=sweep))
+    (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    return evidence
+
+def audit():
+    import mutate
+    os.environ['CARGO_TARGET_DIR']=str(work/'mutant')
+    mutate.sample(sorted(root.glob('*.lsrk')))
+
+def finish():
+    import mutate, suites
+    evidence=json.loads((work/'local.json').read_text())
+    evidence['mutations']=dict(command="kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
+                                files=mutate.results())
+    evidence['integration']=suites.compare()
+    evidence['integration']['build']='python3 -B oracle/join_edits.py'
+    for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
+        approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
+        evidence['integration'][variant]=dict(approved=approved,residual=total-approved)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if any(r['tried']!=r['refused'] for r in evidence['mutations']['files'].values()):
+        raise SystemExit('Mutation sample has survivors')
+    if any(item.get('exit',0) for name,item in evidence['integration'].items() if name!='bypass' and isinstance(item,dict)):
+        raise SystemExit('Integrated Rust suites failed. See evidence.json and oracle/failures.')
 
 if __name__=='__main__':
-    main()
+    if mode=='replay':
+        replay()
+    elif mode in ['local','build','bench']:
+        local()
+    elif mode=='audit':
+        audit()
+    elif mode=='report':
+        finish()
+    elif mode=='check':
+        local()
+        import suites
+        suites.run()
+        audit()
+        finish()
+    else:
+        raise SystemExit('use check, build, local, replay, bench, audit or report')

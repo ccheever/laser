@@ -1,4 +1,12 @@
-# Design session experiment
+# Web design sessions
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Scope
 
 The first slice copies the private retained function verbatim into an
 oracle module. Its two possible outputs are compared byte for byte.
@@ -47,3 +55,43 @@ A handle copy is isolated only when launch and candidate payloads survive
 until the last reader exits. The Rust bridge uses Arc and consumes checked
 values. Session tests exercise generation and transfer but do not prove
 an independent K collector for the host payloads.
+
+## Boundary measurement
+
+[observed] The second borrowed-only comparison
+([raw data](oracle/borrowed.json)) still shows a regression against the
+equivalent Rust writer. The process used 2,539,520 bytes peak RSS. In the
+next measurement keep the same sample size and alternation, and include
+the full retained adapter returning a Rust String. Compare this call with
+the shipping formatter. Keep the borrowed and control columns separate.
+The integrated page build remains unmeasured.
+
+## Authoring and handoff
+
+[observed] The numbered snapshot supplies base_float, base_validate,
+base_scalar and base_whitespace. The standalone build imports records
+from the lead's types file. No copy of a shared Web record is required.
+A combined link follows the edits order, includes the frozen declarations
+once and joins the local files in lexical order. The supplemental link
+uses the unchanged Forma core and edit sources in vendor/forma. The
+local script index, byte comparison, overlay operations and table writer
+replace small uses of BTreeMap, Vec, String and serde_json. Imported
+paint fields and Forma's operation tapes still use sibling adapters.
+
+[inferred] A direct K owner would avoid translating each Arc identity to a
+relative handle and replaying old script logs during a new route. A future
+measurement should time those costs and retained memory over a complete
+multi-route publication. The planned owner and ordinary typed records
+suffice for the local experiment. No language change or sub-RFC proposed.
+See LLP 0041, Parallel handoff, and LLP 0041.004, One decision before
+verification. Source counts, release builds and timing are separate claims.
+
+[observed] The lane forbids reviewers and remote commands. Astra 6.3,
+Fable and Neon seats stayed open. This is the author's assessment.
+
+[observed] The first mutation pass let an incomplete seven-word row,
+three malformed UTF-8 changes and a missing publication handle check
+through. Fixed vectors from Rust cannot supply invalid &str or violate
+the private loan convention. Tests in oracle/boundaries.lsrk, guards.py
+and session.lsrk now supply malformed views and missing handle cases.
+The sample remains a small fraction of all possible mutations.

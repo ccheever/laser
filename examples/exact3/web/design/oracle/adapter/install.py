@@ -136,9 +136,15 @@ def add_sources(dest):
 '''+s[end:]
     s=s[:s.index('fn overlays(')]+'include!("overlay.rs");\n\n'+s[s.index('fn edit_session('):]
     replace('let (path, before) = design.selected_design().ok_or(','''let selected=design.selected_design();
-    let (path,before)=selected.filter(|_|k::web_design_selection(selected.is_some(),true,true).unwrap()==0).ok_or(''')
+    let present=k::web_design_selection(selected.is_some(),true,true).unwrap();
+    let (path,before)=selected.filter(|_|present==0).ok_or(''')
     replace('if contract::design_path(&entry).as_deref() != Some(path) {',
         'if k::web_design_selection(true,contract::design_path(&entry).as_deref()==Some(path),true).unwrap()==2 {')
     replace('if params.failed {','if k::web_design_selection(true,true,!params.failed).unwrap()==3 {')
     shutil.copyfile(here/'overlay.rs',folder/'overlay.rs')
     p.write_text(s)
+    # The edits group exports the corresponding K symbols in the same
+    # archive. Only the generated crate's name changes at the seam.
+    for source in (here.parents[2]/'edits/oracle/adapter').glob('*.rs'):
+        (folder/source.name).write_text(source.read_text().replace('web_edits::','design::'))
+    (folder/'paint_edit/omission.rs').unlink(missing_ok=True)
