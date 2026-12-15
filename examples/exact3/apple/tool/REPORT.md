@@ -1139,3 +1139,7 @@ Published `catalogue_inputs::Inputs::packages` for the same 1,487-line catalogue
 ## Path coverage by package roots
 
 Published `catalogue_inputs::Inputs::covered` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 55 mutations refused. The combined `./check.sh targets` joined 377 files on native and wasm32, with 13949 Lean approvals and 7826 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Target library inputs
+
+Published `catalogue_inputs::Inputs::targets` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 29 mutations refused. The combined `./check.sh targets` joined 378 files on native and wasm32, with 13950 Lean approvals and 7827 residuals on each. Five joined Wasm calls passed. After an initial survivor, publication now requires both the row append and the name insertion to succeed. Missing non-host directories are covered by a separate case. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/target_inputs.lsrk` and `AtInputName` from `shared/input_names.lsrk`. In `Inputs::load_from` call `at_target_inputs_new` with the target and host IDs, host digest and per-target digest and directory. Use `at_target_inputs_publish` to replace the `targets` map. In `key` and `verify_archive`, use `at_target_inputs_find` and borrow the digest and optional directory from that slot.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/covered_inputs.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Record one `at_covered_new` edge per path and source group with `at_covered_include` in `hash_sources`, also on NotFound. Include registry file edges as they are read. Use `at_covered_find` with root MAX for `contains_key`, and `at_covered_matches` for the root-intersection and presence clause in `Inputs::covers`. Group the edges by root before building the sorted package watch set.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_names.lsrk`, `AtSpan` from `types.lsrk` and the existing `shared/archive_inputs.lsrk`. In `Inputs::load_from` replace the package `BTreeMap` with an `Arena[AtInputName]`. Put each published archive slot and its borrowed package-name bytes through `at_input_name_new` and `at_input_name_put`. In `key`, `covers` and `verify_archive` retrieve the archive slot with `at_input_name_find`. Fail before indexing on MAX.

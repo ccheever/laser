@@ -206,3 +206,7 @@ result, including after a successful rename.
 ## Path coverage by package roots
 
 `shared/covered_inputs.lsrk` exports `AtCoveredInput(path, root)`, `at_covered_new`, `at_covered_include`, `at_covered_find` and `at_covered_matches`. The job interns paths using component equality. Duplicate edges are idempotent. Known missing files stay in the watch set but do not satisfy the coverage predicate.
+
+## Target library inputs
+
+`shared/target_inputs.lsrk` exports `AtTargetInputs(hash, directory)`, `at_target_inputs_new`, `at_target_inputs_publish` and `at_target_inputs_find`. A host target takes the common host digest without adding another directory. A non-host target missing its directory yields an unpublished row. The map borrows the same byte arena as other input name maps.
