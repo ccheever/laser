@@ -4,7 +4,7 @@ set -euo pipefail
 export O="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch/"
 here="$LANE_ROOT/laser/examples/exact3/game/math"
 cd "$here"
-cat mix.lsrk tests/ends.lsrk oracle/probe.lsrk > "$O/math.lsrk"
+cat turn.lsrk scalar.lsrk power.lsrk mix.lsrk tests/lib.lsrk tests/ends.lsrk oracle/probe.lsrk > "$O/math.lsrk"
 cd "$LANE_ROOT/rust/game"
 cargo build --offline --locked --release -p exact-game-math
 cd "$O"

@@ -1,0 +1,13 @@
+const GM_ONE: f32=1.0
+const GM_TWO: f32=2.0
+pub fn test_gm_pinned_bits() -> bool:
+	let a=GM_ONE
+	let b=GM_TWO
+	let x: f32=2.5
+	let y: f32=1.5
+	if f32_to_bits(gm_sin(a))!=0x3f576aa4: return false
+	if f32_to_bits(gm_cos(a))!=0x3f0a5140: return false
+	if f32_to_bits(gm_atan2(y: a, x: b))!=0x3eed6338: return false
+	if f32_to_bits(gm_powf(x:, y:))!=0x407cfb72: return false
+	if f32_to_bits(gm_exp(a))!=0x402df854: return false
+	return f32_to_bits(gm_sqrt(b))==0x3fb504f3
