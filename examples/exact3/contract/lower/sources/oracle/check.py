@@ -1,4 +1,5 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 from join import src, library, parts
 from focus import focus
@@ -96,16 +97,36 @@ else:
     if sys.argv[1:]==['bench']:
         driver('bench','-L.','-lstatic=sources')
         print('RFC6901 pointer set, Rust ns, K ns, accepted')
-        print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench'))
+        measure="""
+import resource, subprocess, sys
+subprocess.run(['./bench'],check=True)
+rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print('peak_rss_kib='+str(rss//1024 if sys.platform=='darwin' else rss))
+"""
+        print(run(sys.executable,'-B','-c',measure,log='bench'))
         sys.exit(0)
 
 cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','contract-types','-p','exact-plan','-p','serde_json']
-run(*cargo,cwd=tree,log='reference')
-deps=['-L',f'dependency={target}/release/deps','--extern',f'contract_lower={target}/release/libcontract_lower.rlib']
-for d in sorted(target.glob('release/build/*/*/out')):
+cargo.append('--message-format=json')
+report=run(*cargo,cwd=tree,log='reference')
+artifacts={}
+directories=set()
+for line in report.splitlines():
+    if not line.startswith('{'):continue
+    item=json.loads(line)
+    if item.get('reason')!='compiler-artifact':continue
+    for path in map(Path,item['filenames']):
+        if path.suffix in ('.rlib','.so','.dylib'):
+            directories.add(path.parent)
+        if path.suffix=='.rlib':
+            crate=item['target']['name']
+            if crate not in artifacts or path.name==f'lib{crate}.rlib':
+                artifacts[crate]=path
+deps=[]
+for d in sorted(directories):
     deps.extend(['-L', f'dependency={d}'])
-for crate in ['contract_syntax','contract_types','exact_plan','serde_json']:
-    deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+for crate in ['contract_lower','contract_syntax','contract_types','exact_plan','serde_json']:
+    deps.extend(['--extern',f'{crate}={artifacts[crate]}'])
 shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
 shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
 for name in ['timers','pages','tools']:
@@ -154,6 +175,16 @@ if sys.argv[1:]==['harvest']:
     sys.exit(0)
 assert raw==(oracle/'vectors.tsv').read_text(), 'Rust vector drift'
 tests=replay(raw)
+# The isolated Rust build uses the generated static library. The parity
+# builds that run alongside it have different input and output names.
+(work/'reference.rs').write_text(fetch[:fetch.index('type Signatures')]+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')])
+driver('generated',*deps,'-L.', '-lstatic=sources')
+generated=run('./generated',log='generated')
+print(generated,flush=True)
+generated_count=int(re.search(r'(\d+) generated cases per entry',generated)[1])
+assert generated_count>=1_000_000
+pool=ThreadPoolExecutor(max_workers=1)
+integrated=pool.submit(run,sys.executable,'-B',oracle/'adapter/run.py',log='adapter')
 result=parity(code+tests)
 print(result[-320:],flush=True)
 n,m=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
@@ -181,7 +212,10 @@ run(laser,'build','wasm.lsrk','--target=wasm32','--release','--lean',
     *[x for f in exports for x in ('--wasm-export','laser_'+f)], log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='node'),flush=True)
 ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lean with all test exports','node oracle/wasm.js '+str(n)],passed=n)
-run(sys.executable,'-B',oracle/'adapter/run.py',log='adapter')
+integrated.result()
+pool.shutdown()
+ev['rung2']['generated']=dict(command='./generated',per_entry=generated_count,entries=['pointer','expressions','header_secrets','grant','check','readonly_graphql_document','substitute','compiled_effects'])
+ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',refused=(oracle/'kmutate.tsv').read_text().count('\trefused\t'))
 ev['rung3']=json.loads((work/'integration.json').read_text())
 print(ev['rung3'],flush=True)
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

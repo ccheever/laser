@@ -88,15 +88,7 @@ fn cl_sources_packet(op: u32, data, raw, args, expected, message: Slice[u8]) -> 
   var n: u32=0
   if op==6: return cl_sources_replay_request(data:, lines: rows.take(a[0]), params: rows.tail(a[0]), remote: a[1]!=0, expected:, message:)
   if op==1:
-    for stage in 0..<5:
-      let status=cl_lower_pages(resource: a[0], ref_tag: a[1], ty_tag: a[2], maximum: a[3], stage:, key_ok: a[4]==0, edit row: dst.as_mut_slice().tail_mut(1))
-      dst[0]=status
-      if status==6 or status==7:
-        n=cl_sources_page_message(reason: status, edit dst: msg.as_mut_slice())
-        count=1
-        break
-      if status!=stage+1: return false
-      count=3
+    return cl_sources_page_case(a:, expected:, message:)
   else if op==2:
     let bits=as_u64(a[2])|(as_u64(a[3])<<32)
     let status=cl_declare_timers(data:, actions: rows.take(4), opts: rows.tail(4), name: b"tick", kind: a[0], literal: a[1]!=0, bits:, gate: a[4]!=0, key: a[5]!=0, edit dst: dst.as_mut_slice().tail_mut(1))
@@ -139,38 +131,14 @@ fn cl_sources_packet(op: u32, data, raw, args, expected, message: Slice[u8]) -> 
       let p=dst[0]*6
       n=cl_sources_walk_message(reason: status, name: data.tail(rows[p+1]).take(rows[p+2]), edit dst: msg.as_mut_slice())
   else if op==9:
-    let nodes=rows.take(a[0])
-    let edges=rows.tail(a[0]).take(a[1]-a[0])
-    let roots=rows.tail(a[1])
-    let method=data.tail(a[2]).take(a[3])
-    let body=data.tail(a[4]).take(a[5])
-    var start=a[6]
-    var size=a[7]
-    if cl_same(a: body, b: b"json"):
-      let node=cl_sources_literal(data:, nodes:, edges:, roots:, params: a.tail(8).take(2))
-      if node!=CL_NONE:
-        start=nodes[node*6+1]
-        size=nodes[node*6+2]
-    let length=cl_resource_args(source: b"feed", method:, body:, document: data.tail(start).take(size), flags: a[10], argc: 1, identity: CL_NONE, edit dst: dst.as_mut_slice())
-    if length==CL_NONE or length==0: return false
-    if dst[0]>=21:
-      n=cl_sources_resource_message(reason: dst[0], name: b"r", source: b"feed", method:, extra: b"api", edit dst: msg.as_mut_slice())
-    else:
-      if length!=4 or dst[0]!=1 or dst[2]!=2 or dst[4]!=5 or dst[6]!=6: return false
-      var marks: FixedArray[u32,64]=fixed_new()
-      var walk: FixedArray[u32,256]=fixed_new()
-      let status=cl_sources_launch(data:, nodes:, edges:, roots:, argc: 1, router: CL_NONE, partition: dst[1]!=0, edit seen: marks.as_mut_slice(), edit frames: walk.as_mut_slice(), edit bad: dst.as_mut_slice())
-      if status!=0:
-        if status<30 or status>34: return false
-        let p=dst[0]*6
-        n=cl_sources_resource_message(reason: status, name: b"r", source: b"feed", method:, extra: data.tail(rows[p+1]).take(rows[p+2]), edit dst: msg.as_mut_slice())
+    return expected.len==0 and cl_sources_keep_case(data:, rows:, a:, message:)
   else if op==10:
     var tape: FixedArray[u32,512]=fixed_new()
     var buf: FixedArray[u8,512]=fixed_new()
     if cl_sources_substitute(s: data, edit tape: tape.as_mut_slice(), edit dst: msg.as_mut_slice(), edit lengths: dst.as_mut_slice())!=0: return false
     count=2
-    for i in 0..<2:
-      if dst[i]!=CL_NONE: n+=dst[i]
+    if dst[0]!=CL_NONE: n+=dst[0]
+    if dst[1]!=CL_NONE: n+=dst[1]
     let length=cl_mark_compiled_effects(s: data, used: a[0]!=0, edit tape: tape.as_mut_slice(), edit scratch: buf.as_mut_slice(), edit dst: msg.as_mut_slice().tail_mut(n))
     if length==CL_NONE: return false
     if length==0: n=cl_put(edit dst: msg.as_mut_slice(), pos: n, part: data)
@@ -222,45 +190,50 @@ fn cl_sources_replay_request(data: Slice[u8], lines, params: Slice[u32], remote:
   var origin: FixedArray[u8,512]=fixed_new()
   var row: FixedArray[u32,64]=fixed_new()
   var errors: FixedArray[u32,64]=fixed_new()
-  var msg: FixedArray[u8,1024]=fixed_new()
   let bad=cl_sources_check(data:, lines:, params:, remote:, edit origin: origin.as_mut_slice(), edit row: row.as_mut_slice(), edit errors: errors.as_mut_slice())
   if bad!=expected.read_u32_le(0): return false
+  if bad!=0: return cl_sources_compare_issues(data:, lines:, params:, origin: origin.as_slice(), errors: errors.as_slice(), bad:, expected:, message:)
+  return cl_sources_compare_request(data:, lines:, row: row.as_slice(), origin: origin.as_slice(), expected:, message:)
+
+fn cl_sources_compare_issues(data: Slice[u8], lines, params: Slice[u32], origin: Slice[u8], errors: Slice[u32], bad: u32, expected, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var msg: FixedArray[u8,1024]=fixed_new()
   var n: u32=0
-  if bad!=0:
-    if expected.len!=4+4*bad: return false
-    for i in 0..<bad:
-      if errors[i*4+1]!=expected.read_u32_le(4+i*4): return false
-      let length=cl_sources_request_id(code: errors[i*4], edit dst: msg.as_mut_slice().tail_mut(n))
-      n+=length
-      msg[n]=0
-      n+=1
-      let written=cl_sources_request_message(data:, lines:, params:, name: b"products", origin: origin.as_slice(), issue: errors.as_slice().tail(i*4), edit dst: msg.as_mut_slice().tail_mut(n))
-      if written==CL_NONE: return false
-      n+=written
-      msg[n]=0
-      n+=1
-  else:
-    if row[0]!=expected.read_u32_le(4) or row[1]!=expected.read_u32_le(8): return false
-    if row[14]+row[15]!=expected.read_u32_le(12): return false
-    if row[9]!=expected.read_u32_le(16) or row[10]!=expected.read_u32_le(20): return false
-    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[2]).take(row[3]))
-    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: origin.as_slice().take(row[8]))
-    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[4]).take(row[5]))
-    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[6]).take(row[7]))
-    let count=row[15]
-    for i in 0..<count:
-      let p=row[16+i]*16
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+5]).take(lines[p+6]))
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+8]).take(lines[p+9]))
-    if row[14]!=0:
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"Accept")
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"application/vnd.exact.x3rs+bin")
-    if row[12]==CL_NONE: n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"")
-    else: n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[12]).take(row[13]))
-    if row[9]==2:
-      let p=row[11]*16
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+8]).take(lines[p+9]))
-      n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+14]).take(lines[p+15]))
+  if expected.len!=4+4*bad: return false
+  for i in 0..<bad:
+    if errors[i*4+1]!=expected.read_u32_le(4+i*4): return false
+    let length=cl_sources_request_id(code: errors[i*4], edit dst: msg.as_mut_slice().tail_mut(n))
+    n+=length
+    msg[n]=0
+    n+=1
+    let written=cl_sources_request_message(data:, lines:, params:, name: b"products", origin: origin, issue: errors.tail(i*4), edit dst: msg.as_mut_slice().tail_mut(n))
+    if written==CL_NONE: return false
+    n+=written
+    msg[n]=0
+    n+=1
+  return n==message.len and msg.as_slice().eq_at(0,message)
+
+fn cl_sources_compare_request(data: Slice[u8], lines, row: Slice[u32], origin, expected, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var n: u32=0
+  if row[0]!=expected.read_u32_le(4) or row[1]!=expected.read_u32_le(8): return false
+  if row[14]+row[15]!=expected.read_u32_le(12): return false
+  if row[9]!=expected.read_u32_le(16) or row[10]!=expected.read_u32_le(20): return false
+  n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[2]).take(row[3]))
+  n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: origin.take(row[8]))
+  n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[4]).take(row[5]))
+  n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[6]).take(row[7]))
+  n=cl_sources_header_text(data:, lines:, row:, start: n, edit msg: msg.as_mut_slice())
+  if row[14]!=0:
+    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"Accept")
+    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"application/vnd.exact.x3rs+bin")
+  if row[12]==CL_NONE: n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: b"")
+  else: n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(row[12]).take(row[13]))
+  if row[9]==2:
+    let p=row[11]*16
+    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+8]).take(lines[p+9]))
+    n=cl_sources_z(edit msg: msg.as_mut_slice(), pos: n, s: data.tail(lines[p+14]).take(lines[p+15]))
   return n==message.len and msg.as_slice().eq_at(0,message)
 
 pub fn test_cl_sources_page_capacity() -> bool:
@@ -329,3 +302,93 @@ pub fn test_cl_sources_resource_order() -> bool:
     if i==5 and (size!=1 or ops[0]!=24): return false
     if i==6 and (size!=3 or ops[2]!=7 or ops[3]!=0): return false
   return true
+
+pub fn test_cl_sources_link() -> bool:
+  var items: FixedArray[u32,10]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let s=b"abPcd"
+  for i in 0..<5:
+    items[2*i]=i
+    items[2*i+1]=1
+  let ix=items.as_slice()
+  if cl_sources_index(data: s, names: ix, name: b"P")!=2: return false
+  if cl_sources_index(data: s, names: ix, name: b"f")!=CL_NONE: return false
+  if cl_sources_index(data: s, names: ix.take(9), name: b"P")!=CL_NONE: return false
+  let expected=b"`q` is declared `(a, b) as shape P`, and called as `(c) as shape d`: a call passes the declared parameters and declares the same shape"
+  let n=cl_sources_link_message(reason: 6, name: b"q", data: s, types: ix, split: 6, edit dst: dst.as_mut_slice())
+  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+  for i in 0..<11:
+    let length=cl_sources_link_message(reason: 6, name: b"q", data: s, types: ix, split: i, edit dst: dst.as_mut_slice())
+    if (length==CL_NONE)!=(i==0 or i==10 or i%2!=0): return false
+  for reason in 0..<6:
+    let length=cl_sources_link_message(reason:, name: b"q", data: s, types: ix, split: 6, edit dst: dst.as_mut_slice())
+    if (length==CL_NONE)!=(reason==0 or reason==4): return false
+    if reason==1 and not dst.as_slice().eq_at(0,b"`q` is the account host's source; a declared source takes a name of its own"): return false
+    if reason==2 and not dst.as_slice().eq_at(0,b"`q` is the runner's own source; a declared source takes a name of its own"): return false
+    if reason==3 and not dst.as_slice().eq_at(0,b"`q` is a native module's source; a declared source takes a name of its own"): return false
+    if reason==5 and not dst.as_slice().eq_at(0,b"use `q` through its served collection or remove `next` for a single reply"): return false
+  if cl_sources_surface_message(reason: 1, name: s, edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"a surface is a name or `name(args)`"): return false
+  if cl_sources_surface_message(reason: 2, name: s, edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"Drawer abPcd: place the call on a canvas with a checked argument signature"): return false
+  if cl_sources_surface_message(reason: 0, name: s, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sources_scheme_message(scheme: b"x", first: b"A", second: b"B", edit dst: dst.as_mut_slice())==CL_NONE: return false
+  return dst.as_slice().eq_at(0,b"the image scheme `x:` is declared by A and by B: a scheme is one package's, so the app uses one of them")
+
+fn cl_sources_keep_case(data: Slice[u8], rows, a: Slice[u32], message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,128]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var n: u32=0
+  let nodes=rows.take(a[0])
+  let edges=rows.tail(a[0]).take(a[1]-a[0])
+  let roots=rows.tail(a[1])
+  let method=data.tail(a[2]).take(a[3])
+  let body=data.tail(a[4]).take(a[5])
+  var start=a[6]
+  var size=a[7]
+  if cl_same(a: body, b: b"json"):
+    let node=cl_sources_literal(data:, nodes:, edges:, roots:, params: a.tail(8).take(2))
+    if node!=CL_NONE:
+      start=nodes[node*6+1]
+      size=nodes[node*6+2]
+  let length=cl_resource_args(source: b"feed", method:, body:, document: data.tail(start).take(size), flags: a[10], argc: 1, identity: CL_NONE, edit dst: dst.as_mut_slice())
+  if length==CL_NONE or length==0: return false
+  if dst[0]>=21:
+    n=cl_sources_resource_message(reason: dst[0], name: b"r", source: b"feed", method:, extra: b"api", edit dst: msg.as_mut_slice())
+  else:
+    if length!=4 or dst[0]!=1 or dst[2]!=2 or dst[4]!=5 or dst[6]!=6: return false
+    var marks: FixedArray[u32,64]=fixed_new()
+    var walk: FixedArray[u32,256]=fixed_new()
+    let status=cl_sources_launch(data:, nodes:, edges:, roots:, argc: 1, router: CL_NONE, partition: dst[1]!=0, edit seen: marks.as_mut_slice(), edit frames: walk.as_mut_slice(), edit bad: dst.as_mut_slice())
+    if status!=0:
+      if status<30 or status>34: return false
+      let p=dst[0]*6
+      n=cl_sources_resource_message(reason: status, name: b"r", source: b"feed", method:, extra: data.tail(rows[p+1]).take(rows[p+2]), edit dst: msg.as_mut_slice())
+  return n==message.len and msg.as_slice().eq_at(0,message)
+
+fn cl_sources_page_case(a: Slice[u32], expected, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,3]=fixed_new()
+  var msg: FixedArray[u8,256]=fixed_new()
+  var count: u32=0
+  var n: u32=0
+  for stage in 0..<5:
+    let status=cl_lower_pages(resource: a[0], ref_tag: a[1], ty_tag: a[2], maximum: a[3], stage:, key_ok: a[4]==0, edit row: dst.as_mut_slice().tail_mut(1))
+    dst[0]=status
+    if status==6 or status==7:
+      n=cl_sources_page_message(reason: status, edit dst: msg.as_mut_slice())
+      count=1
+      break
+    if status!=stage+1: return false
+    count=3
+  if not cl_sources_matches(got: dst.as_slice(), count:, want: expected): return false
+  return n==message.len and msg.as_slice().eq_at(0,message)
+
+fn cl_sources_header_text(data: Slice[u8], lines, row: Slice[u32], start: u32, edit msg: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=start
+  let count=row[15]
+  for i in 0..<count:
+    let p=row[16+i]*16
+    n=cl_sources_z(edit msg: msg, pos: n, s: data.tail(lines[p+5]).take(lines[p+6]))
+    n=cl_sources_z(edit msg: msg, pos: n, s: data.tail(lines[p+8]).take(lines[p+9]))
+  return n

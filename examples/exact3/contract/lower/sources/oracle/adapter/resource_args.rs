@@ -44,10 +44,8 @@ impl Lowerer<'_> {
     ) -> Result<(), LowerError> {
         for (i, r) in root.resources.iter().enumerate() {
             let id = self.resources[i];
-            let mounts = owned
-                .iter()
-                .find(|o| o.name == r.name)
-                .and_then(|o| o.shown.as_ref());
+            let mounts = crate::pack::index(owned.iter().map(|o| o.name.as_str()), &r.name)
+                .and_then(|j| owned[j].shown.as_ref());
             let secret = self.source_secrets.get(&r.source).cloned();
             let argc = u32::try_from(r.args.len()).unwrap();
             let plan = self.b.plan();

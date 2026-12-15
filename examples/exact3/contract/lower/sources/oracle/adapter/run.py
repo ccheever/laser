@@ -14,6 +14,8 @@ with (lower/'lib.rs').open('a') as f:
 for f in here.glob('*.rs'):
     code=f.read_text()
     original=lower/f.name
+    if f.stem=='pack':
+        code+=(here/'index.inc').read_text()
     if f.stem=='surface_signatures':
         s=original.read_text()
         code=s[s.index('/// A surface argument'):s.index('#[derive(Clone, Copy)]')]+code
@@ -33,6 +35,11 @@ subprocess.run(['rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 results={}
+def require_calls(reached):
+    expected={p.stem for p in here.glob('*.rs')}-{'pack','graph'}
+    if expected!=reached:
+        raise ValueError(f'K entry traces missing or unexpected: {expected ^ reached}')
+
 for package in ['contract-lower','exact-engine-origin','sources_adapter']:
     cmd=['cargo','test','--offline','--locked','-p',package]
     if package=='sources_adapter':
@@ -58,4 +65,13 @@ for package in ['contract-lower','exact-engine-origin','sources_adapter']:
     results[package]['reached']=sorted(p.name for p in trace.iterdir())
     assert results[package]['reached']
     print(package,results[package],flush=True)
+reached=set().union(*(row['reached'] for row in results.values()))
+require_calls(reached)
+# An adapter returning before the K call would leave no post-call mark.
+for missing in reached:
+    try:
+        require_calls(reached-{missing})
+    except ValueError:
+        continue
+    raise AssertionError('missing K call accepted for '+missing)
 (work/'integration.json').write_text(json.dumps(results))

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/fetches.rs,689,src,partial,2,fetches.lsrk request.lsrk request_messages.lsrk,Admission and request diagnostics in K. Caller locates first use and renders link errors
-contract/lower/src/module_sources.rs,163,src,partial,2,module_sources.lsrk,JSON and signature selection in K. Caller renders scheme conflict
+contract/lower/src/fetches.rs,689,src,complete,2,fetches.lsrk request.lsrk request_messages.lsrk link.lsrk,Admission and request diagnostics. Checked type unification and origin attachment via caller
+contract/lower/src/module_sources.rs,163,src,complete,2,module_sources.lsrk link.lsrk,JSON and sorted admission. Caller supplies view extensions and Plan sink
 contract/lower/src/pages.rs,39,src,complete,2,pages.lsrk,Page state machine and refusals. Caller supplies expression and bytecode completions
-contract/lower/src/resource_args.rs,397,src,partial,2,resource_args.lsrk launch.lsrk,Resource schedule and launch graph. Caller projects checked nodes and locates mount
+contract/lower/src/resource_args.rs,397,src,complete,2,resource_args.lsrk launch.lsrk link.lsrk,Resource program and launch graph. Caller projects checked nodes and executes builder requests
 contract/lower/src/root_names.rs,27,src,complete,2,root_names.lsrk,First positions and state precedence
-contract/lower/src/surface_signatures.rs,137,src,partial,2,surface_signatures.lsrk,Checked type expansion and signature capture. Caller renders surface errors
+contract/lower/src/surface_signatures.rs,137,src,complete,2,surface_signatures.lsrk link.lsrk,Checked type expansion and signature capture. Caller supplies type graph and canvas site
 contract/lower/src/timers.rs,187,src,complete,2,timers.lsrk,Schedule admission and sequence requests. Caller translates default opcodes to Plan values
 contract/lower/src/tools.rs,195,src,complete,2,tools.lsrk,Command closure and ordered tool rows over projected statements

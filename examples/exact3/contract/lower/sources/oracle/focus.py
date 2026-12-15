@@ -4,7 +4,7 @@ import re
 def focus(code,stem):
     # Limit the variable-cost Pilot and C replay to this Rust file's vectors.
     lines=code.splitlines(True)
-    select={'pages':['op: 1,'],'timers':['op: 2,','op: 3,'],'surface_signatures':['op: 4,'],
+    select={'link':[], 'pages':['op: 1,'],'timers':['op: 2,','op: 3,'],'surface_signatures':['op: 4,'],
         'tools':['op: 5,'],'request':['op: 6,'],'request_messages':['op: 6,'],
         'root_names':['replay_roots'],'fetches':['pointer_ok','replay_send','replay_secrets','replay_grant','replay_expr'],
         'launch':['op: 8,','op: 9,'],'resource_args':['op: 7,','op: 8,','op: 9,'],'module_sources':['op: 10,','op: 11,']}

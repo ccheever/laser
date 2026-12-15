@@ -79,3 +79,78 @@ all arms. The wrong unmatched-brace message was selected for a closing
 brace. The Rust vector identified the differing bytes. The first page
 fault campaign found a surviving invalid-stage/short-buffer guard, so
 the K tests now exercise both conditions. No oracle answer was changed.
+
+## Modules and declarations
+
+The borrowed module index is sorted by UTF-8 bytes. The first matching
+module stays distinct from the signature that won insertion. Direct uses
+are frozen before declaration expansion. The admission vectors compile
+the original selection block with a supplied set of view extensions.
+The JSON vectors use the original effect marker on a real Plan. The
+group copies base 005 pull and json unchanged. Owner and scheme lookup
+uses the key tape and effect rewriting uses the canonical JSON writer.
+This avoids retaining a parsed Rust value across the call. Insertion
+moves a suffix of the output and conflict detection compares pairs.
+Both have quadratic worst cases in the number of declarations. This
+workload has no claim of matching BTreeMap performance.
+
+The first sample of module faults accepted three changes. A seed
+duplicate and an unused package with a matching scheme were missing.
+The third change compared equality after already returning on equality.
+See mutation-survivors.tsv. The new probe distinguishes all three in the
+current code. The declaration probes also cover 127 as a control code
+and the enum to string exception at the unification boundary.
+
+## Resource arguments
+
+The resource pass produces operation pairs, including a terminal
+refusal after any preceding publication. This preserves the order of
+fallible expression compilation. K uses one seen word per expression
+and three words per live launch frame. Restarting with more frame
+space clears seen. The cross-language projection represents bindings as
+enclosing nodes and links derive and function references after indexing.
+A helper call checks its depth before checking the arguments and walks
+its body after them. The generator exercises GraphQL quoted and block
+strings. The launch_set token scan is local because the Plan snapshot
+does not publish it. The reference walk and keep_identity are compiled
+directly from the pin. The projection is eager and serializes unused
+derives and helper bodies too. It increases allocation and can exhaust
+the Rust call stack on unusually deep syntax before K gets control.
+No timing claim covers this adapter.
+
+## Integrated observations
+
+The Rust projection code is large relative to these small modules.
+It crosses a slice ABI into K and translates the returned indices,
+request tags and spans to the actual checked tree and builder. It is
+test scaffolding. Most state in an integrated run still belongs to the
+rest of contract-lower. A port of the whole job would share its checked
+generation and builder instead of packing them for each call.
+
+Native record imports suffice for scalar functions in isolation. Here
+the foundation, Plan types, contract-types and base code exchange
+records internally. The build uses PLAN's one-source order and the
+lead's frozen declarations once. A duplicate PLAN_STATIC_PAGES in the
+aggregate arose from two paths for the same Plan file. The two groups
+now list the identical vendor path. On compiler 2f0700f0 the merged
+source verified 7,914 of 13,844 sites. The remainder stay checked.
+This check is independent of the standalone evidence.
+
+An early Wasm build failed with
+`error: wasm32 Lean certify gate failed (2058/4137 sites Lean-certified)`.
+Separating success from error replay left
+`wasm.cl_sources_packet (function 268) ... Lean cutpoint check failed`
+and a similar failure for the header loop. Extracting the page and
+header loops and the keep comparison and unrolling the two lengths
+gave the same 81 outcomes on Wasm. See BLOCKERS.md for the reduced
+shapes. The build still checks every generated vector.
+
+The initial benchmark is preserved in [baseline.txt](oracle/baseline.txt).
+The [repeat](oracle/bench.txt) checks 250,000 pointers per sample.
+Median Rust and K times were 1,385,690 and 20,593,573 ns across nine
+alternating pairs. All pairs accepted 150,000. K repeated UTF-8
+validation at the ABI. The repeat used child rusage from a fresh Python
+launcher and recorded 10,752 KiB peak, including inherited pages. The
+initial 1,536 KiB was measured with time. These process totals cannot
+isolate the two implementations' allocation costs. There is substantial
+timing variation and no evidence for replacing shipping Rust.

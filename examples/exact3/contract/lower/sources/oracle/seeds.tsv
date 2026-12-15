@@ -9,3 +9,4 @@ request_messages	if code==9:	if code==10:
 module_sources	if seeds[i*3+2]!=0: continue	if true: continue
 resource_args	if identity!=CL_NONE:	if false:
 launch	if expand and depth>=8: return 30	if expand and depth>=8: return 31
+link	reason>=1 and reason<=3	reason>=1 or reason<=3

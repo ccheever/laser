@@ -112,14 +112,17 @@ impl Lowerer<'_> {
         if status == 1 {
             let (i, j) = (dst[0] as usize, dst[1] as usize);
             let m = &file.modules[j];
+            let mut msg = vec![0; 256 + p.data.len()];
+            let n = cl_ffi::cl_sources_scheme_message(
+                schemes[j].as_ref().unwrap().as_bytes(),
+                file.modules[i].package.as_bytes(),
+                m.package.as_bytes(),
+                &mut msg,
+            )
+            .unwrap();
             return Err(crate::err_one(
                 "bake-scheme-twice",
-                format!(
-                    "the image scheme `{}:` is declared by {} and by {}: a scheme is one package's, so the app uses one of them",
-                    schemes[j].as_ref().unwrap(),
-                    file.modules[i].package,
-                    m.package
-                ),
+                std::str::from_utf8(&msg[..n as usize]).unwrap(),
                 m.span,
             ));
         }
@@ -198,7 +201,7 @@ pub(crate) fn mark_compiled_effects(
         let mut tape = vec![0; scratch.len()];
         let n = cl_ffi::cl_mark_compiled_effects(
             s.as_bytes(),
-            sources.contains_key(name),
+            crate::pack::index(sources.keys().map(String::as_str), name).is_some(),
             &mut tape,
             &mut scratch,
             &mut dst,

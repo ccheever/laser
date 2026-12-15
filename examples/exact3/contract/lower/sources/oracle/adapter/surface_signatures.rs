@@ -114,13 +114,17 @@ impl Lowerer<'_> {
         )
         .unwrap()
         {
-            1 => return crate::err("lower-surface", "a surface is a name or `name(args)`", span),
-            2 => {
+            reason @ (1 | 2) => {
+                let mut dst = vec![0; 128 + name.len()];
+                let n =
+                    cl_ffi::cl_sources_surface_message(reason, name.as_bytes(), &mut dst).unwrap();
                 return crate::err(
-                    "lower-surface-signature",
-                    format!(
-                        "Drawer {name}: place the call on a canvas with a checked argument signature"
-                    ),
+                    if reason == 1 {
+                        "lower-surface"
+                    } else {
+                        "lower-surface-signature"
+                    },
+                    std::str::from_utf8(&dst[..n as usize]).unwrap(),
                     span,
                 );
             }

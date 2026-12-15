@@ -187,7 +187,8 @@ impl crate::Lowerer<'_> {
                 }
             };
             let mut attach = [0];
-            let native = file.modules.iter().any(|m| &m.name == name);
+            let native =
+                crate::pack::index(file.modules.iter().map(|m| m.name.as_str()), name).is_some();
             let owner = cl_ffi::cl_declared_sources(
                 name.as_bytes(),
                 native,
@@ -203,17 +204,9 @@ impl crate::Lowerer<'_> {
             )
             .unwrap();
             if owner != 4 {
-                let whose = [
-                    "",
-                    "the account host's",
-                    "the runner's own",
-                    "a native module's",
-                ][owner as usize];
                 errors.push(fail(
                     "source-declared-taken",
-                    format!(
-                        "`{name}` is {whose} source; a declared source takes a name of its own"
-                    ),
+                    link_error(owner, name, &[], &[]),
                     decl.span,
                 ));
                 continue;
@@ -242,7 +235,7 @@ impl crate::Lowerer<'_> {
                     }
                 }
             }
-            let single = sites.iter().position(|(s, _)| *s == name);
+            let single = crate::pack::index(sites.iter().map(|(s, _)| s.as_str()), name);
             let mut pairs = Vec::new();
             for (a, b) in used.iter().zip(&params) {
                 pairs.extend([
@@ -273,13 +266,25 @@ impl crate::Lowerer<'_> {
                     .set_paging(fetch.paging.take().unwrap());
             }
             match status {
-                5=>errors.push(fail("lower-source-paged-resource",format!("use `{name}` through its served collection or remove `next` for a single reply"),single.map_or(decl.span,|i|sites[i].1))),
-                6=>{
-                    let list=|ts:&[Ty]|ts.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
-                    errors.push(fail("type-source-declared",format!("`{name}` is declared `({}) as shape {shape}`, and called as `({}) as shape {answers}`: a call passes the declared parameters and declares the same shape",list(&params),list(used)),decl.span))
-                },
-                0=>{sources.insert(name.clone(),(params,shape));published.insert(name.clone(),fetch);}
-                _=>unreachable!()
+                5 => errors.push(fail(
+                    "lower-source-paged-resource",
+                    link_error(status, name, &[], &[]),
+                    single.map_or(decl.span, |i| sites[i].1),
+                )),
+                6 => {
+                    let declared = params.iter().chain([&shape]).collect::<Vec<_>>();
+                    let actual = used.iter().chain([answers]).collect::<Vec<_>>();
+                    errors.push(fail(
+                        "type-source-declared",
+                        link_error(status, name, &declared, &actual),
+                        decl.span,
+                    ))
+                }
+                0 => {
+                    sources.insert(name.clone(), (params, shape));
+                    published.insert(name.clone(), fetch);
+                }
+                _ => unreachable!(),
             }
         }
         if errors.is_empty() {
@@ -288,4 +293,23 @@ impl crate::Lowerer<'_> {
             Err(errors)
         }
     }
+}
+
+fn link_error(reason: u32, name: &str, declared: &[&Ty], used: &[&Ty]) -> String {
+    let mut p = Pack::default();
+    for t in declared.iter().chain(used) {
+        let range = p.text(&t.to_string());
+        p.rows.extend(range);
+    }
+    let mut dst = vec![0; 256 + name.len() + p.data.len() + p.rows.len()];
+    let n = cl_ffi::cl_sources_link_message(
+        reason,
+        name.as_bytes(),
+        &p.data,
+        &p.rows,
+        declared.len() as u32 * 2,
+        &mut dst,
+    )
+    .unwrap();
+    std::str::from_utf8(&dst[..n as usize]).unwrap().into()
 }
