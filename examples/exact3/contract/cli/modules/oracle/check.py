@@ -173,7 +173,10 @@ def main(mode):
         audit=pool.submit(mutations,code,replay)
         n=native.wasm(w,oracle,laser,run)
         evidence['rungs']['2'][-1]['passed']=n
-        evidence['json']=native.generated(w,oracle,laser,run)
+        counts=native.generated(w,oracle,laser,run)
+        evidence['generated']=dict(line.split(' ',1) for line in counts.splitlines())
+        assert set(evidence['generated'])=={'debug','color','utf8','json'}
+        evidence['json']=evidence['generated']['json']
         faults(code,replay)
         if not integrated.result():
             evidence['failed_steps'].append('integration')

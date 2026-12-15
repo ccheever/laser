@@ -127,3 +127,19 @@ pub fn test_cli_modules_publish() -> bool:
 	if ok!=0 or reply[0]!=0 or reply[1]!=1 or dir[7]!=29: return false
 	let bind=cli_bind(root: 2, bytes: b"", edges: ids, rows: src, cells: raw, edit b:, edit links: link, edit directory: dir, edit d:, edit reply:)
 	return bind==2 and reply[1]==CLI_M_NONE
+
+pub fn test_cli_modules_word_window() -> bool:
+	var words: FixedArray[u64,32]=fixed_new()
+	let d=words.as_mut_slice()
+	d[0]=8
+	let name=cli_m_string(edit d:, at: 1, n: 3)
+	let empty=cli_m_string(edit d:, at: 4, n: 0)
+	let past=cli_m_string(edit d:, at: 5, n: 0)
+	let text=b"-key"
+	if not cli_m_is(d:, b: text, id: name, word: b"key"): return false
+	if cli_m_is(d:, b: text, id: name, word: b"kez"): return false
+	if cli_m_is(d:, b: text, id: name, word: b"ke"): return false
+	if cli_m_is(d:, b: text, id: name, word: b"keys"): return false
+	if cli_m_is(d:, b: b"-ke", id: name, word: b"key"): return false
+	if cli_m_is(d:, b: text, id: past, word: b""): return false
+	return cli_m_is(d:, b: text, id: empty, word: b"")

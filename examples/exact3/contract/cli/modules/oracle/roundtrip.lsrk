@@ -15,3 +15,19 @@ pub fn cli_modules_json(src: Slice[u8], edit d: Slice[u64], edit b: Slice[u8]) -
 	for i in 0..<n:
 		b[i]=b[start+i]
 	return as_i64(n)
+
+@export_abi
+pub fn cli_modules_debug(cp: u32, edit dst: Slice[u8]) -> u32:
+	return cs_debug_char(cp:, at: 0, edit dst:)
+
+@export_abi
+pub fn cli_modules_color(src: Slice[u8]) -> bool:
+	var words: FixedArray[u64,13]=fixed_new()
+	let d=words.as_mut_slice()
+	d[0]=8
+	let id=cli_m_string(edit d:, at: 0, n: src.len)
+	return cli_m_color(d:, b: src, id:)
+
+@export_abi
+pub fn cli_modules_utf8(src: Slice[u8]) -> bool:
+	return base_validate(src)==as_u64(src.len)
