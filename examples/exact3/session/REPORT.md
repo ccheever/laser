@@ -30,6 +30,16 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   This includes 109 archive cases, 140 waits cases, 21 carriers
   cases and 602 cases across the three lead groups.
 
+### Group reproductions
+
+* Archive passed all 109 cases on each arm. Its check caught 20
+  targeted faults and 23 skipped calls. One million inserts ended
+  with 593,764 spills, 406,199 replacements and 37 live rows.
+  A million encodings and a million segment inputs matched Rust.
+  Stock and archive-linked runs passed all 14 host-engine tests.
+  Session totals and failing names matched the lead controls below.
+  See [the archive run](oracle/runs/archive.json).
+
 ### Lead checks and benchmarks
 
 * For checks, native64 and wasm32 each had 248 Lean approvals and 251 residual sites.
