@@ -7,6 +7,16 @@ fragments, coverage rows and evidence. Do not modify sibling groups, upstream
 types or original Rust tests. The lead merges the rows after exercising the
 connections. The reference is Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 
+[GROUPS.tsv](GROUPS.tsv) gives the same assignments with complete paths
+and local dependencies for the coordinator. Ready means that a writer can
+start with K fixtures. Only integrated evidence can raise a coverage row.
+In each group an optional SOURCES file lists production .lsrk paths relative
+to that group, in order. The [root runner](oracle/groups.py) otherwise
+selects sorted production paths, omitting oracle, fixtures, tests, vendor,
+test sources, bench and wasm files. It runs landed group checks from their
+directories. Omit shared and vendored sources from group lists. Keep the
+original files unchanged and include them once at the crate join.
+
 ## Frozen exchange schema v1
 
 [shared.lsrk](shared.lsrk) is the only block schema. SHA-256
