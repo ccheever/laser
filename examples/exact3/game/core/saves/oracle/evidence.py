@@ -90,6 +90,9 @@ for path in ['inspect','save/resource_work','save_evolution_017','save_loading']
     assigned[path+'.rs'] = len(names)
 assert digest('routes.tsv')==digest(integration/'adoption.tsv')
 assert digest(integration/'probe_stock.tsv')==digest(integration/'probe_integrated.tsv')==digest(here/'oracle/adoption.tsv')
+assert digest(integration/'messages.tsv')==digest(integration/'messages_integrated.tsv')==digest(here/'oracle/messages.tsv')
+evidence['rung2']['commands'].append('python3 messages.py and laser test messages.lsrk as in adapter/extra.sh')
+evidence['rung2']['message_tests']=tests(integration/'messages.log')
 extra_files=re.findall(r'^(\w+)$',(integration/'extra.log').read_text(),re.M)
 extra_files=[f for f in extra_files if (integration/('extra_'+f)).is_file()]
 assert extra_files and len(extra_files)==(integration/'extra.log').read_text().count('test result: ok.')
@@ -100,6 +103,7 @@ evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in 
                          'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT','python3 oracle/adapter/bypass.py check OUT'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
                dependent=results((integration/'exact-game-drift.log').read_text()),
+               message_rows=len((integration/'messages.tsv').read_text().splitlines()),
                extra_save_check_files=len(extra_files),bypasses_refused=len(bypass),bypass_cases=bypass,
                extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, registration_and_adoption_rows=len(lines('routes')),

@@ -45,6 +45,8 @@ def check(out):
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
         (out/'labels',None),
+        (out/'messages_integrated',None),
+        (out/'probe_integrated',None),
         (out/'integrated-target/debug/examples/saves_adoption',None),
         (bins['suite.rs'],['save_loading::','save_evolution_017::','inspect::','compact','migration']),
         (bins['src/lib.rs'],['save::resource_work::']),
@@ -61,7 +63,8 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference='labels.rs' if binary.name=='labels' else 'routes.tsv'
+            reference={'labels':'labels.rs','messages_integrated':'messages.tsv',
+                       'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):
             if name in proofs:

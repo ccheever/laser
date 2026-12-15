@@ -29,3 +29,13 @@ rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../
 "$out/probe_integrated" > "$out/probe_integrated.tsv"
 cmp "$out/probe_stock.tsv" "$adapter/../adoption.tsv"
 cmp "$out/probe_stock.tsv" "$out/probe_integrated.tsv"
+rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../messages.rs" -o "$out/messages_stock"
+rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../messages.rs" -o "$out/messages_integrated"
+"$out/messages_stock" > "$out/messages.tsv"
+"$out/messages_integrated" > "$out/messages_integrated.tsv"
+cmp "$out/messages.tsv" "$adapter/../messages.tsv"
+cmp "$out/messages.tsv" "$out/messages_integrated.tsv"
+cd "$out"
+python3 "$adapter/../messages.py" > message_vectors.lsrk
+cat saves.lsrk message_vectors.lsrk > messages.lsrk
+"$LASER" test messages.lsrk | tee messages.log
