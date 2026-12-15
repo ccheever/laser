@@ -120,6 +120,13 @@
       "tests": 2
     }
   },
+  "launch_work": {
+    "constructed": 4,
+    "held": 18,
+    "law": 26,
+    "linear": 14,
+    "sha256": "b2f4e5e173e34deddfc205690d95be73570f4ce1530d3a130ea98cc7275d6da9"
+  },
   "projections": {
     "counts": {
       "decode": 41,

@@ -268,3 +268,10 @@ The checkers in this revision still label the compiler dc92ac9b in
 source. Please read the pin from the active tool environment and include
 rustc --version. The combined checker measures the compiler binary around
 each run and preserves the writer's original label separately.
+
+### launch
+
+The lead fixtures now emit launch_set/costs.dat. It includes 26 law
+observations with all three unindexed seeds, 14 linearity observations,
+four gate construction counts and 18 peak and retention observations.
+The counts are read before recording. See the root README for layout.

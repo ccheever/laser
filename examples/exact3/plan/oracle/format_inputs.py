@@ -1,6 +1,7 @@
 """Harvest actual decoder calls from pinned tests into per-test scratch files."""
 from collections import Counter
 import hashlib
+import launch_work
 import json
 import os
 from pathlib import Path
@@ -49,13 +50,13 @@ for group in ('collection','served_extended','collection_add_id','collection_all
         text = text.replace('Set::derive(&','capture::launch(&')
         text = text.replace('linear_by(Set::derive,','linear_by(capture::launch,')
         text = text.replace('lawful(Set::derive,','lawful(capture::launch,')
-        mark = 'let [live, peak] = LIVE.with(Cell::get);'
-        assert text.count(mark)==1
-        text = text.replace(mark,mark+' capture::record_launch(plan, &set);')
+        text = launch_work.instrument(text)
         text = text.replace('use exact_plan::launch_set::is_readonly_graphql_document as readonly;',
                             'use capture::readonly;')
     capture=(tools/'format_inputs.rs').read_text()
     capture=capture.rstrip()[:-1]+(tools/'projections.rs').read_text()+'}\n'
+    if group=='launch_set':
+        capture=capture.rstrip()[:-1]+(tools/'launch_work.rs').read_text()+'}\n'
     if group=='format':
         text=text.replace('use exact_plan::asm::Asm;', 'use capture::{PlanProbe,Finish,Shape};\nuse exact_plan::asm::Asm;',1)
         text=text.replace('asm.finish()', 'capture::jump(asm)')
@@ -78,6 +79,9 @@ for group in ('collection','served_extended','collection_add_id','collection_all
         cmd.extend(['--extern','sha2='+str(sorted(release.rglob('libsha2-*.rlib'))[0])])
     subprocess.run(cmd,cwd=work,check=True)
     subprocess.run(['./run'],cwd=work,check=True)
+    if group=='launch_set':
+        costs = launch_work.verify(work)
+        (out/'costs.json').write_text(json.dumps(costs,indent=2)+'\n')
     types = ['owned','lent','admitted','terminal','check_code','launch','readonly',
              'selected','extended','flat','encode','snapshot','validate','structure','finish',
              'conforms','value','read_value','count','jump','digest']

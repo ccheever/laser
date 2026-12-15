@@ -997,3 +997,17 @@ successful evidence. The helper verifies the pinned vector hashes in
 the scratch inputs before embedding them. It uses a native release
 entry point for the larger reader and generator inputs. The ordinary
 check runs those same tests on all three arms.
+
+### Cost and allocation observations for launch
+
+In format-inputs/launch_set/costs.dat each entry has one mode byte,
+a u32-length-prefixed encoded plan, eight visit counts, eight bounds
+(all u32) and two u64 values. All integers are little endian. Mode 0
+contains the 26 law checks and mode 1 the 14 linearity checks. Both
+store scale (1 or 8) and zero. Mode 2 stores constructed and charged
+node counts. Mode 3 stores extra peak and retained bytes. Capture
+happens after reading the counters. Host allocation sizes stay outside
+the portable digest. The original tests still check their bounds.
+The stream includes deliberate violations, so a replay of ordinary
+derivation should use the indexed cases as its reference. See
+oracle/launch_work.py for ordering and the exact expected violations.

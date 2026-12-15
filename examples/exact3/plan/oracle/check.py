@@ -192,6 +192,9 @@ def fixtures():
     assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
     assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
                                   'conforms','jump','count','digest'))==3430
+    costs=json.loads((work/'format-inputs/costs.json').read_text())
+    assert costs==pinned['launch_work']
+    evidence['launch_work']=costs
     evidence['fixture_harvest']=rows
     report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
     blocks=json.loads(report)

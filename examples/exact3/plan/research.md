@@ -365,3 +365,14 @@ and tries again. An invalid operation followed by another complete
 site must leave the first error in place. All seven loan tests pass
 on the three arms. These tests concern private storage and cursor
 state that the public Rust result cannot express.
+
+## Launch work
+
+The Rust fixture reader checks 62 additional observations. Unindexed
+source, header and token lookup go over their own bounds at both scales.
+Repeated instruction and text reads break linearity on separate counters.
+The copied gates at three and 256 nodes exceed their charges. All four
+overlong inputs have the same peak at 4,097 and 65,536 bytes. The eager
+copy exceeds the limit. These are Rust observations for the launch
+writer. They add no K coverage. The eight per-suite digests, typed
+projection and 251-block digests are unchanged.
