@@ -1,0 +1,52 @@
+pub fn test_ao_gate() -> bool:
+	var early: FixedArray[u32,1]=fixed_new()
+	var late: FixedArray[u32,1]=fixed_new()
+	if ao_gate(edit state: early.as_mut_slice(),cancel: true): return false
+	if ao_gate(edit state: early.as_mut_slice(),cancel: false): return false
+	if not ao_gate(edit state: late.as_mut_slice(),cancel: false): return false
+	return ao_gate(edit state: late.as_mut_slice(),cancel: true)
+
+pub fn test_ao_queue() -> bool:
+	var q: FixedArray[u64,2]=fixed_new()
+	if ao_inbox(edit state: q.as_mut_slice(),op: 1)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 1)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 0)!=2: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 0)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	return ao_inbox(edit state: q.as_mut_slice(),op: 3)==0
+
+pub fn test_ao_full() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var slots: FixedArray[u64,1]=fixed_new()
+	if ao_encode(s: b"a",edit dst: dst.as_mut_slice())!= -2: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice().take_mut(3))!= -2: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice())!=4: return false
+	if ao_encode(s: b"\xff",edit dst: dst.as_mut_slice())!= -1: return false
+	return ao_decode(s: b"\x00\x00\x00\x00\x00\x00\x00\x00",edit spans: slots.as_mut_slice())== -2
+
+pub fn test_ao_http() -> bool:
+	var buf: FixedArray[u8,33]=fixed_new()
+	if ao_token(field: 0,edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"POST"): return false
+	if ao_token(field: 1,edit dst: buf.as_mut_slice())!=12: return false
+	if not buf.as_slice().eq_at(0,b"Content-Type"): return false
+	if ao_token(field: 2,edit dst: buf.as_mut_slice())!=33: return false
+	if not buf.as_slice().eq_at(0,b"application/x-www-form-urlencoded"): return false
+	if ao_token(field: 3,edit dst: buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"Accept"): return false
+	if ao_token(field: 4,edit dst: buf.as_mut_slice())!=16: return false
+	if not buf.as_slice().eq_at(0,b"application/json"): return false
+	if ao_token_result(response: false,status: 200)!=0: return false
+	if ao_token_result(response: true,status: 200)!=1: return false
+	if ao_token_result(response: true,status: 401)!=2: return false
+	return ao_timeout()==60
+
+pub fn test_ao_ffi() -> bool:
+	if ao_sheet(0)!=0 or ao_sheet(1)!=1 or ao_sheet(-1)!=2 or ao_sheet(2)!=2: return false
+	if ao_response(status: 0,valid: true)!=0 or ao_response(status: 65535,valid: true)!=0: return false
+	if ao_response(status: 307,valid: true)!=0 or ao_response(status: 200,valid: false)!=1: return false
+	if ao_response(status: -2,valid: false)!=2 or ao_response(status: -3,valid: true)!=3: return false
+	return ao_response(status: -1,valid: true)==4 and ao_response(status: 65536,valid: true)==4

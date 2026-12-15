@@ -1,3 +1,115 @@
+pub fn test_ao_encode_0() -> bool:
+	var dst: FixedArray[u8,73]=fixed_new()
+	if ao_encode(s: b"\x58\x2d\x4e\x6f\x74\x65",edit dst: dst.as_mut_slice().tail_mut(0))!=10: return false
+	if ao_encode(s: b"\x6f\x6e\x65\x0a\x49\x6e\x6a\x65\x63\x74\x65\x64\x3a\x20\x74\x77\x6f",edit dst: dst.as_mut_slice().tail_mut(10))!=21: return false
+	if ao_encode(s: b"\x41\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e",edit dst: dst.as_mut_slice().tail_mut(31))!=17: return false
+	if ao_encode(s: b"\x42\x65\x61\x72\x65\x72\x20\x74",edit dst: dst.as_mut_slice().tail_mut(48))!=12: return false
+	if ao_encode(s: b"\x45\x6d\x70\x74\x79",edit dst: dst.as_mut_slice().tail_mut(60))!=9: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice().tail_mut(69))!=4: return false
+	return dst.as_slice().eq_at(0,b"\x06\x00\x00\x00\x58\x2d\x4e\x6f\x74\x65\x11\x00\x00\x00\x6f\x6e\x65\x0a\x49\x6e\x6a\x65\x63\x74\x65\x64\x3a\x20\x74\x77\x6f\x0d\x00\x00\x00\x41\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e\x08\x00\x00\x00\x42\x65\x61\x72\x65\x72\x20\x74\x05\x00\x00\x00\x45\x6d\x70\x74\x79\x00\x00\x00\x00")
+pub fn test_ao_encode_1() -> bool:
+	var dst: FixedArray[u8,10]=fixed_new()
+	if ao_encode(s: b"\x41",edit dst: dst.as_mut_slice().tail_mut(0))!=5: return false
+	if ao_encode(s: b"\x62",edit dst: dst.as_mut_slice().tail_mut(5))!=5: return false
+	return dst.as_slice().eq_at(0,b"\x01\x00\x00\x00\x41\x01\x00\x00\x00\x62")
+pub fn test_ao_encode_2() -> bool:
+	var dst: FixedArray[u8,42]=fixed_new()
+	if ao_encode(s: b"\x4c\x6f\x63\x61\x74\x69\x6f\x6e",edit dst: dst.as_mut_slice().tail_mut(0))!=12: return false
+	if ao_encode(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x6c\x73\x65\x77\x68\x65\x72\x65\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f",edit dst: dst.as_mut_slice().tail_mut(12))!=30: return false
+	return dst.as_slice().eq_at(0,b"\x08\x00\x00\x00\x4c\x6f\x63\x61\x74\x69\x6f\x6e\x1a\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x6c\x73\x65\x77\x68\x65\x72\x65\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f")
+pub fn test_ao_encode_3() -> bool:
+	var dst: FixedArray[u8,23]=fixed_new()
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice().tail_mut(0))!=4: return false
+	if ao_encode(s: b"",edit dst: dst.as_mut_slice().tail_mut(4))!=4: return false
+	if ao_encode(s: b"\xf0\x9f\x8d\x8e",edit dst: dst.as_mut_slice().tail_mut(8))!=8: return false
+	if ao_encode(s: b"\xc3\xa9\x00",edit dst: dst.as_mut_slice().tail_mut(16))!=7: return false
+	return dst.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\xf0\x9f\x8d\x8e\x03\x00\x00\x00\xc3\xa9\x00")
+pub fn test_ao_decode_0() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"",edit spans: spans.as_mut_slice())
+	return n==0
+pub fn test_ao_decode_1() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\xff\xff\xff\xff",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_2() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x58\x2d\x4e\x6f\x74\x65\x3a\x20\x6f\x6e\x65\x0a\x49\x6e\x6a\x65\x63\x74\x65\x64\x3a\x20\x74\x77\x6f\x0a",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_3() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x06\x00\x00\x00\x58\x2d\x4e\x6f\x74\x65\x11\x00\x00\x00\x6f\x6e\x65\x0a\x49\x6e\x6a\x65\x63\x74\x65\x64\x3a\x20\x74\x77\x6f\x0d\x00\x00\x00\x41\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e\x08\x00\x00\x00\x42\x65\x61\x72\x65\x72\x20\x74\x05\x00\x00\x00\x45\x6d\x70\x74\x79\x00\x00\x00\x00",edit spans: spans.as_mut_slice())
+	if spans[0]!=42949672964: return false
+	if spans[1]!=133143986190: return false
+	if spans[2]!=206158430243: return false
+	if spans[3]!=257698037812: return false
+	if spans[4]!=296352743488: return false
+	if spans[5]!=313532612681: return false
+	return n==6
+pub fn test_ao_decode_4() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_5() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_6() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_7() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_8() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_9() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_10() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_11() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01\x00\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_12() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01\x00\x00\x00",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_13() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\xff\x01\x00\x00\x00\x62",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_14() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01\x00\x00\x00\xff",edit spans: spans.as_mut_slice())
+	return n== -1
+pub fn test_ao_decode_15() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x01\x00\x00\x00\x41\x01\x00\x00\x00\x62",edit spans: spans.as_mut_slice())
+	if spans[0]!=21474836484: return false
+	if spans[1]!=42949672969: return false
+	return n==2
+pub fn test_ao_decode_16() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x08\x00\x00\x00\x4c\x6f\x63\x61\x74\x69\x6f\x6e\x1a\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x6c\x73\x65\x77\x68\x65\x72\x65\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f",edit spans: spans.as_mut_slice())
+	if spans[0]!=51539607556: return false
+	if spans[1]!=180388626448: return false
+	return n==2
+pub fn test_ao_decode_17() -> bool:
+	var spans: FixedArray[u64,16]=fixed_new()
+	let n=ao_decode(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\xf0\x9f\x8d\x8e\x03\x00\x00\x00\xc3\xa9\x00",edit spans: spans.as_mut_slice())
+	if spans[0]!=17179869188: return false
+	if spans[1]!=34359738376: return false
+	if spans[2]!=68719476748: return false
+	if spans[3]!=98784247828: return false
+	return n==4
 pub fn test_ao_wait_0_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 0)==18446744073709551615
 pub fn test_ao_wait_0_0_true_true() -> bool:

@@ -39,3 +39,25 @@ the shipping function with optimization level 3 in a dev workspace,
 without release LTO. The results preclude adoption. No inference about
 end-to-end lifecycle time follows. To recompute, capture both streams
 of check.sh bench and pass that file to oracle/measure.py.
+
+## Carrier and Apple completion
+
+[observed] The existing header and redirect fixtures replay on all
+three arms and Wasm. The first private test of the form media type
+failed on all three arms (126 passed, test_ao_http returned 0). Its
+buffer and expected length were 32. The Rust literal has 33 bytes.
+Correcting both gave 127 passes. The integrated overlay passed 43
+tests, with 34 test threads reaching the binding. Counts exclude
+worker names. No timing conclusion for network or scheduler work.
+
+[inferred] Keep the gate lock through send. The experiment holds the
+queue lock over both debt accounting and payload publication, removing
+a transient gap in the reference between its atomic decrement and
+queue push. This is a behavior difference under races. The carrier
+still owns the actual vector of opaque replies and OS resources.
+Locations in the byte input fit in one u64 per field. The adapter
+reserves up to two bytes of index storage per input byte then allocates
+Rust strings. Substantial waste on long fields warrants a later sizing
+pass. The gr_utf8 and gr_put helpers come from grants, base text from
+snapshot 006 and the grant policy from secrets. No compiler change is
+needed for this representation.

@@ -43,4 +43,28 @@ def install(crate, work):
     host=(src/'host.rs').read_text()
     host=part(host,'pub fn wait_ns(settled:', 'fn off_main(', (here/'wait.rs').read_text())
     (src/'host.rs').write_text(host)
+    carrier=(src/'carrier.rs').read_text().replace('use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};','')
+    carrier=part(carrier,'pub(crate) struct Inbox','pub(crate) struct HostTransport',(here/'inbox.rs').read_text())
+    carrier=part(carrier,'pub fn encode_headers','#[cfg(test)]',(here/'headers.rs').read_text())
+    carrier=part(carrier,'method: "POST"', 'body: form', '''method: token(0), url:endpoint.as_str().into(),
+            headers:vec![(token(1), token(2)), (token(3), token(4))],''')
+    carrier=part(carrier,'if state.cancelled','self.carrier.send(request, done);','''if !crate::k::ao_gate(&mut *state,false).unwrap(){
+            return Err(AuthError::TokenTransport);
+        }''')
+    carrier=part(carrier,'match answer.recv_timeout','\n    }\n}', '''let received=answer.recv_timeout(Duration::from_secs(crate::k::ao_timeout().unwrap()));
+        let (response,status,body)=match received {
+            Ok(Answer::Response{status,body,..})=>(true,status,body),
+            _=>(false,0,Vec::new()),
+        };
+        match crate::k::ao_token_result(response,status.into()).unwrap(){
+            1=>TokenResponse::from_json(&body),
+            2=>Err(TokenResponse::refusal(status,&body)),
+            _=>Err(AuthError::TokenTransport),
+        }''')
+    (src/'carrier.rs').write_text(carrier)
+    ffi=(src/'ffi.rs').read_text().replace('match end {','match crate::k::ao_sheet(end).unwrap() {')
+    ffi=ffi.replace('match (u16::try_from(status), headers)', 'match crate::k::ao_response(status, headers.is_some()).unwrap()')
+    ffi=ffi.replace('(Ok(status), Some(headers)) => Answer::Response {\n            status,\n            headers,','0 => Answer::Response {\n            status:status as u16,\n            headers:headers.unwrap(),')
+    ffi=ffi.replace('(Ok(_), None) =>','1 =>').replace('(Err(_), _) =>','kind =>').replace('kind: match status','kind: match kind').replace('-2 => FailureKind','2 => FailureKind').replace('-3 => FailureKind','3 => FailureKind')
+    (src/'ffi.rs').write_text(ffi)
     return trace

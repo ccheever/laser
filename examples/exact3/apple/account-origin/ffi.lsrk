@@ -1,0 +1,16 @@
+@export_abi
+pub fn ao_sheet(ending: i32) -> u32:
+	if ending==0: return 0
+	if ending==1: return 1
+	return 2
+
+// A failed transfer carries an error string even with malformed headers.
+// A 3xx response reaches the door with its original status.
+@export_abi
+pub fn ao_response(status: i32, valid: bool) -> u32:
+	if status>=0 and status<=65535:
+		if valid: return 0
+		return 1
+	if status== -2: return 2
+	if status== -3: return 3
+	return 4

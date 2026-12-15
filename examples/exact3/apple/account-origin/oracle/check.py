@@ -6,6 +6,10 @@ root = Path.cwd()
 mode = sys.argv[1:]
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'account_origin'
 work.mkdir(parents=True,exist_ok=True)
+if mode==['replay']:
+    import tempfile
+    temp=tempfile.TemporaryDirectory(dir=work)
+    work=Path(temp.name)
 env.update(TMPDIR=str(work)+'/',RUST_TEST_THREADS='2',AO_ORACLE=str(root/'oracle'),
            AO_BINDINGS=str(work/'abi/origin.rs'))
 laser=env['LASER']
@@ -46,14 +50,23 @@ def cargo(*args):
     return run('cargo',args[0],'--offline','--locked','-p','exact-apple-account-origin',*args[1:],cwd=tree)
 
 def replay(source, vectors, reject=False):
-    (work/'replay.lsrk').write_text(source+'\n'+vectors)
+    (work/'replay.lsrk').write_text(source+'\n'+(root/'oracle/private.lsrk').read_text()+'\n'+vectors)
     out=run(laser,'test','replay.lsrk','--json',reject=reject)
     if reject: return
     data=json.loads(out)
     assert data['ok'] and data['passed'] and len(data['arms'])==3
     return {k:data[k] for k in ['arms','passed','failed','fuel_exhausted']}
 
-source='\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk')))
+vendor=[root/'vendor'/p for p in ['base/text.lsrk','grants/text.lsrk','secrets/lib.lsrk','apple/auth/answer.lsrk']]
+if mode!=['replay']:
+    for p in vendor:
+        rel=p.relative_to(root/'vendor')
+        if rel.parts[0]=='base':
+            rel=Path('base/snapshot/006')/p.name
+        assert p.read_bytes()==(root.parent.parent/rel).read_bytes(),rel
+    report['base']='006'
+    print('Verified vendor including base snapshot 006')
+source='\n'.join(p.read_text() for p in vendor+sorted(root.glob('*.lsrk')))
 fixture=root/'oracle/vectors.txt'
 if mode==['replay']:
     replay(source,fixture.read_text())
