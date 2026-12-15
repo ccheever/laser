@@ -116,6 +116,7 @@ pub fn test_fx_history_edges() -> bool:
 	if f32_to_bits(fx_ticks(0x20000020000001))!=0x5a000001: return false
 	var ring: FixedArray[u32, 124]=fixed_new()
 	if fx_setup(edit h: ring.as_mut_slice(), life: 3601, depth: 0, points: 0, spacing: 0.0): return false
+	if fx_setup(edit h: ring.as_mut_slice(), life: 6, depth: 2, points: 0, spacing: 0.0): return false
 	if not fx_set64(edit h: ring.as_mut_slice(), p: 2, x: 7): return false
 	if not fx_save_pose(edit h: ring.as_mut_slice(), p: 4, a: gm_pose_identity()): return false
 	if not fx_setup(edit h: ring.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false

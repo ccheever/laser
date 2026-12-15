@@ -93,8 +93,8 @@ four fragments produced by the vendored K shader expander.
   nonfinite values are checked by refusal or transported as raw bits.
   No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 1,890 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,558 lines including
-1,477 Rust lines of declarations, macros, conversions, views and forwarding
+The differential harness has 1,891 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,573 lines including
+1,492 Rust lines of declarations, macros, conversions, views and forwarding
 and 81 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.

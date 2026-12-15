@@ -52,6 +52,7 @@ pub const fn raw(d: Definition) -> [u32; 32] {
         }
         Definition::Framed(e, f) => {
             let mut r = fields(e);
+            assert!(f.len() <= u32::MAX as usize);
             r[28] = 2;
             r[25] = f.len() as u32;
             r

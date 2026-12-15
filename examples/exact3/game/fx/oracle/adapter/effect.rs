@@ -458,7 +458,13 @@ impl Table {
                     .get(id.0 as usize)
                     .map(|r| fields::raw(r.0.definition)[28])
                     .unwrap_or_default();
-                abi::fx_lookup(id.0, self.rows.len() as u32, kind, trail).unwrap()
+                abi::fx_lookup(
+                    id.0,
+                    u32::try_from(self.rows.len()).expect("FX span exceeds u32"),
+                    kind,
+                    trail,
+                )
+                .unwrap()
             }
         };
         if found {
@@ -485,13 +491,15 @@ impl Table {
             .rows
             .iter()
             .map(|(r, _)| match r.definition {
-                Definition::Framed(_, frames) => frames.len() as u32,
+                Definition::Framed(_, frames) => {
+                    u32::try_from(frames.len()).expect("FX span exceeds u32")
+                }
                 _ => 0,
             })
             .collect();
         let mut cursor = [0; 3];
         loop {
-            let n = payloads.len() as u32;
+            let n = u32::try_from(payloads.len()).expect("FX span exceeds u32");
             match abi::fx_request(&runs, n, &mut cursor, payloads.as_flattened_mut()).unwrap() {
                 0 => return,
                 1 => {
