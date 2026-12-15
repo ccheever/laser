@@ -114,7 +114,8 @@ terminal job spends one remaining line on each stderr completion.
 The shim maps child names to their public APIs and performs each primitive.
 The original plain-label test runs again with the lead's selection
 and stamp providers. Its six plans also have separate Rust reference
-vectors for requests, presentation flags, stamp answers and refusal rows. The
+vectors for requests, catalogue bits, theme words, presentation flags,
+stamp answers and refusal rows. The
 joined check uses the shared types and provider files in the parent
 Apple tool checkout without changing them.
 
@@ -153,7 +154,7 @@ the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
 The 1,688 production K lines include one generated data line and exclude
-vendor code. The oracle outside the adapter has 2,713 lines (1,510 Rust,
+vendor code. The oracle outside the adapter has 2,736 lines (1,533 Rust,
 751 Python, 439 K test and 13 JavaScript). The adapter and probes
-add 1,557 lines (1,349 Rust and 208 Python). The shell driver has 23 lines.
+add 1,558 lines (1,349 Rust and 209 Python). The shell driver has 23 lines.
 Counts exclude JSONL data, timings and generated bindings.

@@ -18,7 +18,8 @@ def check():
     subprocess.run(command, cwd=root, env=dict(os.environ, AT_WORK=str(work)), check=True)
     shutil.copyfile(joined/"libat.a", joined/"libdiag.a")
     bindings = (joined/"abi/apple_join.rs").read_text()
-    names = ["style_requests", "presentation_flags", "stamp_answers", "style_rows"]
+    names = ["style_requests", "style_catalogue", "theme_words",
+             "presentation_flags", "stamp_answers", "style_rows"]
     for name in names:
         bindings, changed = re.subn(
             rf"(let st = unsafe .*laser_at_selection_{name}\(.*?;)",
