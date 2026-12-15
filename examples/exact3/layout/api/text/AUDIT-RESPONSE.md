@@ -69,8 +69,8 @@ wide and dispatch probes compare a real Rust hasher result.
 The borrow test creates a live ID, sets its hold count to 2^32 and
 releases once. It checks high and low words and ID liveness. The
 [changed paths](oracle/witnesses.tsv) include both M3 and M10 and the
-swapped coordinates in G. The gate first requires the original test
-to pass, then runs the altered call path in fresh Wasm memory. See
+swapped coordinates in G. The gate first checks the original
+behavior, then runs the altered call path in fresh Wasm memory. See
 [research.md](research.md) for the additional six-file search and
 [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
 

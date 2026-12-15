@@ -175,8 +175,11 @@ done
 ```
 
 The normal gate replays the changed call paths in
-[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original test must
-pass before the changed one can count as refused. Equivalent mutations
+[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original path must
+meet its expectation. The negative accessor tests require a contract
+violation and require the loosened version to expose the adjacent
+record. The other tests require the original to succeed and the
+mutation to fail. Equivalent mutations
 are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
 The unchanged UTF-8 snapshot and shared core are dependencies. The
 search covers the six local implementations listed in SOURCES.
@@ -224,14 +227,14 @@ test instrumentation and do not enter the benchmark.
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, refusal probes, fixture capture, packer, Debug table reproducer and benchmark | 728 |
-| Rust adapter bodies | 469 |
-| Adapter installer and suite runner | 166 |
-| Python gate, replay generator and mutations | 394 |
-| K ABI bridges | 373 |
-| K differential helpers and graph tests | 734 |
-| Node Wasm replay and mutation checks | 98 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1403 |
+| Rust adapter bodies | 592 |
+| Adapter installer and suite runner | 192 |
+| Python gate, replay generator and mutations | 447 |
+| K ABI bridges | 418 |
+| K differential helpers and graph tests | 951 |
+| Node Wasm replay and mutation checks | 101 |
 
 The counts exclude generated bindings, vectors, the shell entry point,
 and the unchanged snapshot 006 base text helper. Scaffolding earns
-no source credit. The six local production K files total 1,073 lines.
+no source credit. The six local production K files total 1,209 lines.
