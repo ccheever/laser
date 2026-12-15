@@ -16,3 +16,23 @@ refusal. The adapter transfers successful recipes to the real 3D dependency
 for sealing and passes the result to hu_sealed. The caller drops all scratch
 and any refused result. world_sources.rs tests unrelated 2D dependencies
 and makes zero hull calls. The work unit and Cairn exercise this library.
+
+## Reproduction
+
+Scaffolding has 443 harness lines (check.sh, Python, JS, Rust
+observers, benchmark and K test helpers) and 80 Rust adapter lines.
+The vector transcript, vendor code, generated bindings and data files are
+excluded from both counts. None of the scaffolding counts as ported code.
+
+The joined implementation follows `modules` and uses reachable declarations
+from unchanged vendor sources. Set RUST_TREE to the reference checkout and
+use its pinned rustc. Supply LASER_COMMIT when the compiler has no adjacent
+Git checkout or KPORT pin file. `./check.sh` verifies and builds native and
+Wasm, compares fresh stock and adapter vectors, runs laser test and Node,
+rejects the edits in oracle/mutations.tsv, then tests an isolated Cargo
+overlay. The committed transcript is checked, never overwritten by default.
+
+To repeat the independent scan for each file in `modules`, use
+`kmutate FILE.lsrk --root . --run './check.sh replay'` in that environment.
+Replay builds the K tests and committed transcript for Node without Cargo.
+See oracle/km.tsv for scan results and research.md for follow-up tests.

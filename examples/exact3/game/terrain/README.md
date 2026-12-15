@@ -20,3 +20,23 @@ fragments with K's committed shader bytes. The adapter executes registration
 requests, maps external IDs and retains the renderer's resource handles.
 The component list macro is Rust type registration. An unavailable WGPU
 adapter causes check.sh to exit nonzero after recording evidence.
+
+## Reproduction
+
+Scaffolding has 563 harness lines (check.sh, Python, JS, Rust
+observers, benchmark and K test helpers) and 393 Rust adapter lines.
+The vector transcript, vendor code, generated bindings and data files are
+excluded from both counts. None of the scaffolding counts as ported code.
+
+The joined implementation follows `modules` and uses reachable declarations
+from unchanged vendor sources. Set RUST_TREE to the reference checkout and
+use its pinned rustc. Supply LASER_COMMIT when the compiler has no adjacent
+Git checkout or KPORT pin file. `./check.sh` verifies and builds native and
+Wasm, compares fresh stock and adapter vectors, runs laser test and Node,
+rejects the edits in oracle/mutations.tsv, then tests an isolated Cargo
+overlay. The committed transcript is checked, never overwritten by default.
+
+To repeat the independent scan for each file in `modules`, use
+`kmutate FILE.lsrk --root . --run './check.sh replay'` in that environment.
+Replay builds the K tests and committed transcript for Node without Cargo.
+See oracle/km.tsv for scan results and research.md for follow-up tests.
