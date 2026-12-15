@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk,K timer table and turn fence. Rust owns labels and engine and origins
-js/ibex/src/capsec.rs,1040,src,untouched,0,,Rust reference
-js/ibex/src/capsec_carriers.rs,728,src,untouched,0,,Rust reference
+js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage debit and turn reset. Rust lease and grant ledger
+js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk,K address and redirect and header checks. Rust transport and URL
 js/ibex/src/carrier.rs,242,src,untouched,0,,Rust reference
 js/ibex/src/carrier/local.rs,268,src,untouched,0,,Rust reference
-js/ibex/src/host.rs,618,src,untouched,0,,Rust reference
+js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy copy and log allowance. Rust VM bindings and OS
 js/ibex/src/intl.rs,769,src,untouched,0,,Rust reference
 js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM
 js/ibex/src/runtime.rs,112,src,untouched,0,,Rust reference

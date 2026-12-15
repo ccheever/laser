@@ -9,14 +9,14 @@
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
       "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/native --static-lib $LANE_ROOT/scratch/native/libibx.a"
     ],
-    "sha256": "79052fccf2fc1f7e100e0c4a2e003c70960fc3b2945370d2c03daead7fc887e8",
+    "sha256": "3521a866e13405da08611c6252be7d326648e8a875aef21a6e576035c3fad4a7",
     "native64": {
-      "approved": 132,
-      "residual": 177
+      "approved": 425,
+      "residual": 229
     },
     "wasm32": {
-      "approved": 132,
-      "residual": 177
+      "approved": 425,
+      "residual": 229
     }
   },
   "rung2": {
@@ -53,11 +53,31 @@
       "$LASER test $LANE_ROOT/scratch/libmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/libmut2.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/libmut3.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/libmut4.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/libmut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/host.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/host.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/host.wasm",
+      "$LASER test $LANE_ROOT/scratch/hostmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/hostmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/hostmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/hostmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsec.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/capsec.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/capsec.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/capsec.wasm",
+      "$LASER test $LANE_ROOT/scratch/capsecmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsecmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsecmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsec_carriers.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/capsec_carriers.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/capsec_carriers.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/capsec_carriers.wasm",
+      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut3.lsrk --json"
     ],
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 9,
+    "rust_tests": 12,
     "vectors_sha256": "ce14b859bae7aa629fb430b32fe061cc240e9aad42b8cb76af6b5037e8b72dcb",
     "text": {
       "arms": [
@@ -184,6 +204,86 @@
         [
           "(reply and c==0)",
           "(reply and c==1)"
+        ]
+      ]
+    },
+    "host": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 6,
+      "wasm_passed": 6,
+      "replay_sha256": "1aeb0e07d38e2155dbe5d208ca800daec2a926b86cdb0a9dfd099159d89bccf7",
+      "rejected": [
+        [
+          "label: b\"typescript\"",
+          "label: b\"type\""
+        ],
+        [
+          "line>left",
+          "line>=left"
+        ],
+        [
+          "bytes[offset+i]",
+          "bytes[i]"
+        ],
+        [
+          "kind==384, edit dst:",
+          "kind==512, edit dst:"
+        ]
+      ]
+    },
+    "capsec": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 7,
+      "wasm_passed": 7,
+      "replay_sha256": "ae9fb051a91a59b2f82a95b31dfce9725878d74f209d6c29dc5225b1aa259e85",
+      "rejected": [
+        [
+          "usage[4]<limits[4]",
+          "usage[4]<=limits[4]"
+        ],
+        [
+          "usage[j]=0",
+          "usage[j]=1"
+        ],
+        [
+          "usage[4]+1",
+          "usage[4]+2"
+        ]
+      ]
+    },
+    "capsec_carriers": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "wasm_passed": 1,
+      "replay_sha256": "a9ede1017332f0e7d7b599b2865c03d4462f88b5ec9c6c5d45d58464d2e1e9c1",
+      "rejected": [
+        [
+          "status==308",
+          "status==309"
+        ],
+        [
+          "literal: b\"cookie\"",
+          "literal: b\"cookies\""
+        ],
+        [
+          "a==127",
+          "a==126"
+        ],
+        [
+          "a==0x2002",
+          "a==0x2003"
         ]
       ]
     }

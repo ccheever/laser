@@ -111,3 +111,23 @@ owns the two distinct message escape policies, timeout precedence and
 stack/fuel limits. Formatting measures and fills in two calls. This is
 a cost risk for frequent errors. See the paired text experiment above
 for the only benchmark so far. No new language feature recommended.
+
+## Session budget and host operations
+
+[observed] Seven debit and reset traces, six host checks and a combined
+address and header trace bring replay to 244 functions with 31 rejected
+mutations. Each usage row holds five 64-bit counters. The adapter
+materializes three rows on admission. Rust retains the lease, epoch
+test and grant table. K computes saturating usage and reset. It owns
+redirect status, sensitive header recognition, IPv4 and IPv6 decisions.
+The URL and transport code stays Rust.
+
+[observed] K uses 132 bytes of stream state. Snapshot 002 supplies
+digest and text. Joining the vendored data/crypto functions requires
+indentation normalization and binding their UTF-8 predicate to
+base_validate in oracle/deps.py. No edits to the vendor files. K owns
+stream seeding and drawing, SHA and UUID formatting. Rust calls the
+OS for entropy and publishes VM values. A partial OS read or a VM
+allocation failure has no separate K replay. Copies through slices
+and conversion of each counter row need integrated measurement.
+No change to the language proposed for this section.

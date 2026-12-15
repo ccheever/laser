@@ -43,6 +43,7 @@ def adapt(abi):
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
     engine()
+    hosts()
 
 
 def replace_bodies(stem):
@@ -103,3 +104,29 @@ def engine():
                      ('if self.state != ActorState::Running {',
                       'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
                      ('if epoch != self.account_partition_epoch {','if gate==2 {')])
+
+
+def hosts():
+    for mod in ['capsec','capsec_carriers','host']:
+        replace_bodies(mod)
+    for name,adapter in [('capsec','usage'),('host','seed')]:
+        with (src/(name+'.rs')).open('a') as f:
+            print(Path('oracle/adapter',adapter+'.rs').read_text(),file=f)
+    change('capsec', [('acc.in_flight.saturating_sub(1)',
+                       'crate::k::ibx_release(self.session_epoch,self.session_epoch,true,acc.in_flight).unwrap()')])
+    change('host',[
+        ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
+        ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
+        ('AgentStream::new(seed, "")','ibx_agent(seed,true)'),
+        ('stream.fill(out);','assert!(crate::k::ibx_fill(stream,out).unwrap());'),
+        ('''            let count = out.len().min(ENTROPY_BUFFER_BYTES - self.offset);
+            let (head, tail) = out.split_at_mut(count);
+            head.copy_from_slice(&self.bytes[self.offset..self.offset + count]);''',
+         '''            let count=crate::k::ibx_entropy(&self.bytes[..],self.offset as u32,out).unwrap() as usize;
+            let (_,tail)=out.split_at_mut(count);'''),
+        ('let uuid = crypto::format_uuid(bytes);','''let mut uuid_bytes=[0;36];
+        assert_eq!(crate::k::crypto_format_uuid(&bytes,&mut uuid_bytes).unwrap(),36);
+        let uuid=std::str::from_utf8(&uuid_bytes).unwrap();'''),
+        ('let digest = crypto::digest(sha, input).into_boxed_slice();','''let kind=match sha{Sha::Sha256=>256,Sha::Sha384=>384,Sha::Sha512=>512};
+        let mut digest=vec![0;kind as usize/8].into_boxed_slice();
+        assert_eq!(crate::k::ibx_digest(kind,input,&mut digest).unwrap(),kind/8);''')])

@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import cases
+import deps
 import prepare
 from prepare import lane, work, overlay
 
@@ -32,6 +33,9 @@ def run(*args, cwd=None, reject=False):
     print(cmd, flush=True)
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(proc.returncode) != reject:
+        (work/"last-failure.log").write_text(proc.stdout)
+        if "verify" in args:
+            print(json.loads(proc.stdout).get("certification_errors"),flush=True)
         raise RuntimeError(proc.stdout[-4000:])
     return proc.stdout
 
@@ -142,8 +146,9 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib"]
+extra=["actor","lib","host","capsec","capsec_carriers"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
+components["host"] = deps.crypto()+components["host"]
 combined += ''.join(components.values())
 build(combined)
 if sys.argv[1:]==["bench"]:
