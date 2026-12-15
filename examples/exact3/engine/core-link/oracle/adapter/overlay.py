@@ -114,6 +114,7 @@ def prepare(root,rust,work):
     let parsed=exact_kernel_style::style::GridTracks::parse(text)?;
     crate::bridge::tracks(parsed.css())""")
     grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
+    grid=grid[:grid.index('fn configure_with(')]+(adapter/'configure.rs').read_text()
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     with (src/'bridge.rs').open('a') as f:
         f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')

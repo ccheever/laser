@@ -161,6 +161,23 @@ def case(row):
     elif op=='placement':
         (s,a),(e,b),ans=args
         check(f'cl_grid_placement(start: {s}, a: {a}, end: {e}, b: {b})',2**64-1 if ans is None else ans[0]+(ans[1]<<32))
+    elif op=='configure':
+        ids,responses,answer=args
+        a=array(lines,'ids',ids)
+        for term in (0,1):
+            lines.extend([f'var state{term}: FixedArray[u32, 3]=fixed_new()',f'var order{term}: FixedArray[u32, {max(1,len(ids))}]=fixed_new()'])
+            def poll(ok,req):
+                check(f'cl_grid_configure(ids: {a},terminal: {flag(bool(term))},accepted: {flag(ok)},edit state: state{term}.as_mut_slice(),edit order: order{term}.as_mut_slice())',req)
+            poll(False,int(bool(ids)))
+            for i,ok in enumerate(responses):
+                check(f'state{term}[0]',i)
+                poll(ok,4 if not ok else 1 if i+1<len(ids) else term+2)
+                if not ok: break
+            if answer is not None:
+                check(f'state{term}[1]',len(answer))
+                for j,x in enumerate(answer):
+                    check(f'order{term}[{j}]',len(ids)-1-ids[::-1].index(x))
+            else: assert not all(responses)
     elif op=='tracks':
         css,runs=args
         n=sum(count for _,count in runs) if runs is not None else 4096
@@ -243,7 +260,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

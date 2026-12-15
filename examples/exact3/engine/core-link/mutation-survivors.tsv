@@ -8,3 +8,4 @@ native.lsrk	10	<	<=	A matching Unicode escape consumes six bytes and the closing
 predicates.lsrk	45	>	>=	At equality pos equals rows.len. With zero nodes the loop returns false and with any nodes the short header check returns false at once.
 native.lsrk	33	st[0]<=before	false	base_pull consumes at least one byte on every token event. EOF and parse errors already returned above. The no-progress fallback protects against a broken parser or another mutation.
 cli.lsrk	93	state[4]==0 or state[4]>answers.len	false	The final query branch follows a checked two-byte write at state[4]-2. The first query starts with i=0 and ends.len>=3 so it cannot take this branch. The just-written length is in 2..=answers.len.
+native.lsrk	41	==	!=	Changing event==2 to event!=2 leaves scanning set after the outer grants array closes. The next key at depth one clears it before any new array can start. Otherwise the object ends. Nested array closes at depth two are unaffected.
