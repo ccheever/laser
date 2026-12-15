@@ -46,11 +46,18 @@ fn shapes(){
     let src=include_str!("../../../corpus/surface.contract");
     for perf in [false,true] {
         let text=if perf {src.replace("exactSurface","exactCanvasPerformance")}else{src.to_owned()};
-        for mutation in 0..4{
+        for mutation in 0..if perf {5}else{4}{
             let mut p=contract::compile(&text).unwrap();
             if mutation==1{p.resources[0].args.len=0;}
             if mutation==2{let ty=p.resources[0].ty;p.types[ty.0 as usize].kind=TypeKind::Number;}
             if mutation==3{p.surfaces.clear();}
+            if mutation==4 {
+                // A record without requested metrics is valid. Isolate that
+                // row from the unrelated invalid fields on later resources.
+                p.resources.truncate(1);
+                let ty=p.resources[0].ty;
+                p.types[ty.0 as usize].fields.len=0;
+            }
             let row=&p.resources[0];
             let name=exact_plan_analysis::surface_record::surface_name(&p,row);
             let valid=exact_plan_analysis::canvas_performance::validate(&p,row.ty).is_ok();
