@@ -9,6 +9,8 @@ fn main() {
     let mut stats = [0u64; 7];
     let mut table = vec![0u64; 9 + 12 * 1024];
     let mut input = [0; 129];
+    let mut path_table = [0u64; 21];
+    let mut pool = [0u8; 130];
     let mut good = 0;
     let mut bad = 0;
     for i in 0..1_000_000 {
@@ -42,6 +44,19 @@ fn main() {
             ffi::cli_session_path_order(a, b).unwrap(),
             expected as i32,
             "{i} {a:?} {b:?}"
+        );
+        // One existing file key, then an arbitrary second lookup. Two
+        // generation IDs can be equal only when Unix Path agrees.
+        let mut ends = [0u32; 4];
+        path_table[0] = 0;
+        assert_eq!(
+            ffi::cli_cache_path(&path_table, 1, true, a, &mut pool, &mut ends).unwrap(),
+            0
+        );
+        path_table[0] = 1;
+        assert_eq!(
+            ffi::cli_cache_path(&path_table, 1, true, b, &mut pool, &mut ends).unwrap(),
+            u32::from(!expected.is_eq())
         );
         let valid = std::str::from_utf8(src).is_ok();
         if valid {

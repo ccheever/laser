@@ -67,7 +67,8 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
             package='exact-agent-mcp' if 'exact-agent-mcp/' in heading or 'exact_agent_mcp' in heading else 'contract'
             step['suites_by_target'][package+' '+target_name]=line.split('; finished')[0]
         step['failures']=re.findall(r'^test (.*?) \.\.\. FAILED$',log,re.M)
-        ok=ok and step['passed']>0 and not step['failed'] and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
+        step['aborted']=re.findall(r'^Aborted test (.*?) signal ',log,re.M)
+        ok=ok and not step['aborted'] and step['passed']>0 and not step['failed'] and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
     if name=='wasm':
         step['passed']=int(re.search(r'(\d+) wasm replays passed',log)[1])
     if not ok:
@@ -165,6 +166,7 @@ def check():
     (work/'path_join.lsrk').write_text(join)
     run(2,'path_join',[laser,'test','path_join.lsrk'])
     mutations=[
+        ('intern','if live[id]!=0: continue','if live[id]==0: continue'),
         ('sort','a: paths[mid], b: path)<0','a: paths[mid], b: path)>0'),
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
@@ -183,7 +185,7 @@ def check():
         summary=run(2,'generated',['./generated'])
         good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
         assert good+bad==1000000
-        report['rungs']['2'][-1].update(path_order_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
+        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
     if not modes:
         run(3,'integrated',integration,root,pending=pending)
 

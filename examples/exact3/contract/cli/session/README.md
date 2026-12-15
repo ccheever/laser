@@ -10,9 +10,10 @@ distinguish direct replay from the subset invoked by the Rust adapter.
   K hashes, validates, searches, chooses a victim and writes its index.
   A miss charges the counter and reserves a key. Completion publishes a
   clean parse or cancels the reservation. The traversal can keep one
-  spill of up to 1,024 entries. The adapter holds PathBufs, recycles path
-  IDs, calls the parsers and moves or drops Arc payloads at the chosen
-  indices. It also remaps spans and supplies the file summary.
+  spill of up to 1,024 entries. K stores paths in a packed byte loan,
+  derives live IDs from both tables and replaces only an unpinned span.
+  The adapter grows the backing on request, calls the parsers and moves
+  or drops Arc payloads at the chosen indices. It also remaps spans and supplies the file summary.
 * The context borrows the session for one compile. K selects overlay
   keys and looks up the most recent matching pair. Staged replacements
   publish only on success. The adapter still lends a Rust map to imports,
@@ -114,7 +115,7 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 * `./check.sh --differential` skips integration and writes differential.json
   there. `./check.sh --k-only` uses committed vectors without a Rust build.
   `./check.sh --refresh` updates the vectors from the pinned source.
-* `./oracle/mutate.sh cache callbacks cx observe path_order retained session`
+* `./oracle/mutate.sh cache cache_paths callbacks cx observe path_order retained session`
   samples 40 faults per implementation with kmutate and replays the
   committed cases in Wasm. The import list has no executable statements.
 * `./check.sh bench` prints raw nanoseconds for alternating pairs of
@@ -123,9 +124,17 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 
 ## Scaffolding
 
-The oracle, checks, committed vectors and benchmark total 1,961 lines
+The oracle, checks, committed vectors and benchmark total 2,037 lines
 (check.sh and the top-level files in oracle). The adapter, staging and
-control scripts in oracle/adapter total 645 lines. Both figures exclude
+control scripts in oracle/adapter total 684 lines. Both figures exclude
 failure logs and generated bindings. Neither counts toward the 1,045
-assigned source lines. The group implementation has 619 lines including
+assigned source lines. The group implementation has 672 lines including
 its imports, excluding the shared schema and vendored base helpers.
+
+The Cargo runner lists the selected integration cases, runs every case
+except the known stack abort in one invocation, then runs that case
+alone in a fresh process. Failure of either invocation fails the suite.
+This preserves the original test body and the 2 MiB thread it creates.
+The separate abort is reported alongside ordinary passed, failed and
+ignored counts. See oracle/failures for the first failure and the
+paired diagnostic excerpts.

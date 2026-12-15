@@ -42,6 +42,7 @@ mod keys {
         assert_eq!(design_key(absent), dir.join(absent));
         // A regular file cannot be treated as an absent leaf.
         assert!(missing_file_key(relative).is_none());
+        assert_eq!(k::cli_missing_file_key(false, true, 0).unwrap(), u32::MAX);
     }
 }
 
@@ -77,6 +78,10 @@ fn main() {
         ],
         [1; 6]
     );
+    let other = std::path::Path::new("other.contract");
+    s.intern_data_bytes(other, DATA_A.as_bytes().to_vec())
+        .unwrap();
+    assert_eq!(s.stats().data_misses, 2);
     s.reset_stats();
     assert_eq!(s.stats(), cache::CacheStats::default());
     s.clear();

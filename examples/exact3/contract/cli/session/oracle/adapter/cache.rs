@@ -1,7 +1,7 @@
-use contract_syntax::{File, scope::FileRefSummary};
+use contract_syntax::{scope::FileRefSummary, File};
 use exact_forma as forma;
 use session_bindings::ffi as k;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -10,14 +10,8 @@ pub(crate) struct CachedFileUnit {
     pub(crate) summary: Arc<FileRefSummary>,
 }
 
-// Payloads are foreign leases. K chooses every slot, promotion and eviction.
-// Path equality and IDs are supplied by the host until the workspace joins.
-struct Lease<V> {
-    path: PathBuf,
-    id: u32,
-    value: V,
-}
-type Slots<V> = Vec<Option<Lease<V>>>;
+// Foreign payloads stay opaque. K owns numeric paths and their bytes.
+type Slots<V> = Vec<Option<V>>;
 #[derive(Default)]
 pub(crate) struct FileLoad {
     before: u64,
@@ -28,6 +22,8 @@ pub(crate) struct FileLoad {
 struct Loan<V> {
     words: Vec<u64>,
     values: Slots<V>,
+    ends: Vec<u32>,
+    names: Vec<u8>,
 }
 
 impl<V> Default for Loan<V> {
@@ -35,23 +31,14 @@ impl<V> Default for Loan<V> {
         Self {
             words: Vec::new(),
             values: Vec::new(),
+            ends: Vec::new(),
+            names: Vec::new(),
         }
     }
 }
 
 const CAP: usize = 1024;
 const MISS: u32 = u32::MAX;
-
-fn path_id<V>(a: &[Option<Lease<V>>], b: &[Option<Lease<V>>], path: &Path) -> u32 {
-    let mut used = [false; CAP * 2 + 1];
-    for hold in a.iter().chain(b).flatten() {
-        if hold.path == path {
-            return hold.id;
-        }
-        used[hold.id as usize] = true;
-    }
-    used.iter().position(|&live| !live).unwrap() as u32
-}
 
 impl<V> Loan<V> {
     fn reserve(&mut self, files: bool) {
@@ -60,13 +47,45 @@ impl<V> Loan<V> {
                 .resize(9 + 6 * CAP * if files { 2 } else { 1 }, 0);
         }
     }
+    fn path_id(&mut self, path: &Path, files: bool) -> u32 {
+        let raw = path.as_os_str().as_encoded_bytes();
+        if self.ends.is_empty() {
+            self.ends.resize(2 + CAP * if files { 2 } else { 1 }, 0);
+        }
+        loop {
+            let id = k::cli_cache_path(
+                &self.words,
+                CAP as u32,
+                files,
+                raw,
+                &mut self.names,
+                &mut self.ends,
+            )
+            .unwrap();
+            if id != u32::MAX - 4 {
+                assert!((id as usize) < self.ends.len() - 1);
+                return id;
+            }
+            let len = self
+                .names
+                .len()
+                .checked_add(raw.len())
+                .unwrap()
+                .max(512)
+                .max(self.names.len().saturating_mul(2));
+            self.names.resize(u32::try_from(len).unwrap() as usize, 0);
+        }
+    }
+
     fn clear(&mut self) {
         if !self.words.is_empty() {
             assert!(k::cli_session_cache_clear(&mut self.words).unwrap());
         }
         self.values.clear();
+        self.ends.clear();
+        self.names.clear();
     }
-    fn apply(&mut self, action: u32, spill: &mut Slots<V>, fresh: Option<Lease<V>>) -> &V {
+    fn apply(&mut self, action: u32, spill: &mut Slots<V>, fresh: Option<V>) -> &V {
         let slot = (action & 4095) as usize;
         let other = ((action >> 12) & 4095) as usize;
         assert!(slot < CAP);
@@ -86,7 +105,7 @@ impl<V> Loan<V> {
         if fresh.is_some() {
             self.values[slot] = fresh
         }
-        &self.values[slot].as_ref().unwrap().value
+        self.values[slot].as_ref().unwrap()
     }
 }
 
@@ -142,7 +161,7 @@ impl SessionCache {
             assert!(k::cli_file_load(&mut self.files.words, &start).unwrap());
             load.begun = true;
         }
-        let id = path_id(&self.files.values, &load.spill, path);
+        let id = self.files.path_id(path, true);
         let mut action =
             k::cli_parse_unit(&mut self.stats, &mut self.files.words, id, src.as_bytes()).unwrap();
         let mut fresh = None;
@@ -166,13 +185,9 @@ impl SessionCache {
                 partial
             })?;
             let summary = Arc::new(contract_syntax::scope::summary(&parsed));
-            fresh = Some(Lease {
-                path: path.to_owned(),
-                id,
-                value: CachedFileUnit {
-                    file: Arc::new(parsed),
-                    summary,
-                },
+            fresh = Some(CachedFileUnit {
+                file: Arc::new(parsed),
+                summary,
             });
         }
         let value = self.files.apply(action, &mut load.spill, fresh);
@@ -203,11 +218,7 @@ impl SessionCache {
                 result.is_ok(),
             )
             .unwrap();
-            fresh = Some(Lease {
-                path: PathBuf::new(),
-                id: 0,
-                value: Arc::new(result?),
-            });
+            fresh = Some(Arc::new(result?));
         }
         Ok(self.designs.apply(action, &mut Vec::new(), fresh).clone())
     }
@@ -217,7 +228,7 @@ impl SessionCache {
         bytes: Vec<u8>,
     ) -> Result<Arc<str>, std::string::FromUtf8Error> {
         self.data.reserve(false);
-        let id = path_id(&self.data.values, &[], path);
+        let id = self.data.path_id(path, false);
         let mut action =
             k::cli_intern_data_bytes(&mut self.stats, &mut self.data.words, id, &bytes).unwrap();
         let mut fresh = None;
@@ -227,11 +238,7 @@ impl SessionCache {
         if action == MISS {
             action =
                 k::cli_session_cache_complete(&mut self.stats, &mut self.data.words, true).unwrap();
-            fresh = Some(Lease {
-                path: path.to_owned(),
-                id,
-                value: String::from_utf8(bytes)?.into(),
-            });
+            fresh = Some(String::from_utf8(bytes)?.into());
         }
         Ok(self.data.apply(action, &mut Vec::new(), fresh).clone())
     }

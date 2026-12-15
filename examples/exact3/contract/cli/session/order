@@ -2,6 +2,7 @@ imports
 path_order
 observe
 cache
+cache_paths
 cx
 session
 retained

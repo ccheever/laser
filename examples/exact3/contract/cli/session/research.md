@@ -96,3 +96,36 @@ measure allocation traffic. Peak residency and whole-compiler cost
 remain open. The two ID runs agree on direction, with variable size.
 Keep shipping Rust. Follow up with a packed path loan supplied directly
 by the workspace and measure the full pass again.
+
+## Owning the cache path index
+
+[observed] The first adapter searched Rust PathBufs and computed the
+free ID from live leases. In the follow-up, K stores paths in two
+packed byte loans and chooses their IDs. cli_cache_path marks IDs
+from both the main and spill tables, matches by Unix components and
+replaces only an unpinned range. A pending parse prevents a second
+intern. A short loan is detected before a suffix moves. The host
+receives a grow request and retries with the original bytes.
+
+[observed] This adds 12,304 bytes for 3,076 u32 endpoints at production
+limits, plus the two byte loans and a 2,049 byte temporary bitmap.
+The original cache size above excludes these. Unused spans remain
+available until reuse or reset. A large replacement may shift the
+packed suffix. The arrays persist across calls in host backing.
+The typed AST, diagnostic and Forma payloads still require Rust leases.
+Compiler update 6 can pass records and editable arenas within one K
+call. It cannot put those foreign objects in a K arena or turn the
+driver's captured Rust closure into a private named operation.
+
+[observed] A shorter mutable prefix made with take was read-only.
+The [diagnostics](oracle/failures/path-loan.txt) led to lending the
+whole bounded bitmap and validating against the endpoint count.
+An initial bypass of cli_missing_file_key survived because the probe's
+successful ID was zero. The negative control now asks the binding
+directly to reject an existing entry. The new interning probe uses the
+same data at a second path so a constant ID cannot pass.
+
+[inferred] An index with separate ranges per slot could avoid shifting
+long suffixes, but must account for fragmentation and compaction.
+Measure full traversal time and memory after the graph and syntax
+leases are joined. This experiment proposes no language change.

@@ -49,3 +49,10 @@ failure. 0xfffffffe means invalid UTF-8 and 0xfffffffd means a conflict
 or short loan. Other results select the destination in bits 0–11, a
 one-based swap index in bits 12–23 and spill release in bit 24. Retire
 all remaining spill holds when the traversal ends.
+
+Use cli_cache_path before cli_parse_unit or cli_intern_data_bytes.
+Lend one packed pool per table and zeroed offsets for each possible
+row plus a pending ID and an endpoint (2,050 for files, 1,026 for
+data). On 0xfffffffb grow just the byte loan and retry. No borrowed
+path survives the call. Recycle the pool and offsets together on
+clear. While a key is pending the table refuses a second allocation.
