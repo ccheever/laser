@@ -15,3 +15,10 @@ offset_bits	if margins==0: return start	if margins==1: return start
 offset_bits	and free<0: return start	and free>0: return start
 baseline_bits	if last!=reversed: return value	if last==reversed: return value
 item_bits	if gd_auto_alignment(own): own=inherited	if not gd_auto_alignment(own): own=inherited
+keywords_bits	if not ignore_bounds:	if ignore_bounds:
+overflow_bits	overflow.first>LA_OVERFLOW_CLIP	overflow.first>=LA_OVERFLOW_CLIP
+row_bits	leaf!=LA_LEAF_SIZING_REPLACED	leaf==LA_LEAF_SIZING_REPLACED
+cyclic_bits	if line.present: return false	if not line.present: return false
+box_bits	b: p.second)	b: p.first)
+fit_bits	let padding_border=lu_sub(a: edges, b: gutter)	let padding_border=edges
+fit_bits	value: size, low: low.value.raw, high: high.value.raw	value: size, low: 0, high: high.value.raw

@@ -205,3 +205,18 @@ comparison. Raw pairs are in geometry/oracle/{alignment,solve}.csv.
 The adapters move small values repeatedly, including two calls per union.
 Neither workload supports adoption. Keep Rust. Defer optimization to
 the integrated pass and rerun the affected workloads then.
+
+### Sizing decisions and remaining dependency work
+
+Another 400 Rust comparisons cover intrinsic and stretch decisions,
+unit saturation, scroll and gutter effects, writing-dependent edges,
+cyclic baselines, ratio eligibility and error propagation. The harness
+calls the stock private grid routines with the same styles used to collect
+API length replies. K owns selection, clamping and error precedence. The
+API lanes still owe the full length and style table producers. Until they
+land, the focused test supplies LaResolvedLength and reads_basis results
+from Rust. It does not claim a port of the producer. The seven additional
+mutations were rejected. The 8,437 total includes the earlier 8,037.
+The arithmetic for SizeKeyword evaluation, specified border size, gutter
+extent and length tag checks in limits.lsrk substitutes for API lengths,
+views and tree helpers. Replace these local equivalents as they land.

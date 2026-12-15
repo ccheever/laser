@@ -26,23 +26,30 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json"
   ],
   "rung3": "See ../evidence.json for integrated bypasses",
   "rung1": {
-    "approved": 239,
+    "approved": 342,
     "residual": 51,
-    "source_sha256": "ffb71025e40b8b7e2254e5cd9a9504d1b38cd0e354a43ed1a6ec83e2252b5381"
+    "source_sha256": "629316ba55abd4c2445ad6b9621625a6131f4bd01276baf7929dacc5a246c53d"
   },
   "rung2": {
-    "vectors": 8037,
+    "vectors": 8437,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 11,
-    "wasm": 8037,
+    "tests": 17,
+    "wasm": 8437,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
       "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
@@ -60,8 +67,15 @@
       "offset_bits\tif margins==0: return start\tif margins==1: return start",
       "offset_bits\tand free<0: return start\tand free>0: return start",
       "baseline_bits\tif last!=reversed: return value\tif last==reversed: return value",
-      "item_bits\tif gd_auto_alignment(own): own=inherited\tif not gd_auto_alignment(own): own=inherited"
+      "item_bits\tif gd_auto_alignment(own): own=inherited\tif not gd_auto_alignment(own): own=inherited",
+      "keywords_bits\tif not ignore_bounds:\tif ignore_bounds:",
+      "overflow_bits\toverflow.first>LA_OVERFLOW_CLIP\toverflow.first>=LA_OVERFLOW_CLIP",
+      "row_bits\tleaf!=LA_LEAF_SIZING_REPLACED\tleaf==LA_LEAF_SIZING_REPLACED",
+      "cyclic_bits\tif line.present: return false\tif not line.present: return false",
+      "box_bits\tb: p.second)\tb: p.first)",
+      "fit_bits\tlet padding_border=lu_sub(a: edges, b: gutter)\tlet padding_border=edges",
+      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw"
     ],
-    "vector_sha256": "1c240b537fdc828315c0b5cd4bfe4f24b619a494d7416876940b198540d381a8"
+    "vector_sha256": "c9cec1749eb9b2f32a7617b03b14eca34ec69e3eaf1e8c162c7df1e58f3c6c00"
   }
 }

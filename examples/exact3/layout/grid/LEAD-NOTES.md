@@ -39,3 +39,11 @@ The lead supplies the following in the production join. Units are raw i32.
   returns i64. gd_item_geometry_baseline(item:, parent:, child:, axis:,
   size:, lines:) takes the child writing from its borrowed space. Its u64
   result has raw i32 in the low word, presence at bit 32 and last at bit 33.
+
+The geometry group now provides gd_box_edges(writing:, border:, padding:)
+on resolved sides, gd_non_scrolling_overflow(s: LaBoxStyle),
+gd_row_dependent_ratio(s: LaBoxStyle), gd_cyclic_baseline on the three
+height lengths with a size/min/max reads_basis mask and
+gd_apply_container_inline_keywords. The clamp and fit functions take
+LaResolvedLength replies until the API length resolver lands. The caller
+propagates padding failures before asking either function for a decision.

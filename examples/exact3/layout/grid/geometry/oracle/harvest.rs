@@ -61,6 +61,7 @@ fn main() {
     style_cases();
     axes_cases();
     item_cases();
+    limits_cases();
 }
 
 fn pack(a: LayoutUnit, b: LayoutUnit) -> u64 {
@@ -157,6 +158,86 @@ fn item_cases() {
                     println!("item_bits\t1\t1\t0\t0\t{axis}\t5\t{}\t{o}\t{i}\t{i}\t{o}\t{}",v as u32,answer as u32 | ((safe as u32)<<8));
                 }
             }
+        }
+    }
+}
+
+fn limits_cases() {
+    use LayoutUnit as U;
+    use LengthValue::*;
+    use SizeKeyword::*;
+    let u=U::from_raw;
+    let values=[Auto,Keyword(MinContent),Keyword(MaxContent),Keyword(FitContent),
+                Keyword(Stretch),Keyword(Content),Px(-0.),Px(10.),Percent(0.5)];
+    let mut style=BoxStyle::default();
+    let calc=CalcTable::default();
+    let sizes=MinMaxSizes{min_content:u(61),max_content:u(741)};
+    for n in 0..72 {
+        let (pref,lo,hi)=(n%6,(n/3)%6,(n/11)%6);
+        let flags=(n/5)%4;
+        style.size[0]=values[pref];
+        style.min_size[0]=values[lo];
+        style.max_size[0]=values[hi];
+        let input=IntrinsicInput { ignore_inline_bounds:flags&1!=0, ignore_preferred_inline_size:flags&2!=0, ..Default::default() };
+        let limit=if n%2==0 { i32::MAX } else {410};
+        let r=apply_container_inline_keywords(&style,&input,sizes,[u(9),u(limit)],u(21));
+        println!("keywords_bits\t{pref}\t{lo}\t{hi}\t{flags}\t61\t741\t9\t{limit}\t21\t{}",pack(r.min_content,r.max_content));
+    }
+    let overflows=[Overflow::Visible,Overflow::Hidden,Overflow::Clip,Overflow::Scroll,Overflow::Auto];
+    for x in overflows {
+        for y in overflows {
+            for gutter in [0,7] {
+                style.overflow=[x,y];
+                style.scrollbar_gutter=sides([u(gutter),u(0),u(-2),u(0)]);
+                println!("overflow_bits\t{}\t{}\t0\t{gutter}\t0\t-2\t0\t{}",x as u32,y as u32,non_scrolling_overflow(&style) as u8);
+            }
+        }
+    }
+    for ratio in [None,Some(AspectRatio::new(2.,1.))] {
+        for (tag,len) in [(0,Auto),(1,Px(0.))] {
+            for (leaf,sizing) in [(0,LeafSizing::Intrinsic),(3,LeafSizing::Replaced{ratio_from_host:true})] {
+                style.aspect_ratio=ratio;
+                style.size[0]=len;
+                style.leaf_sizing=sizing;
+                println!("row_bits\t{}\t{tag}\t{leaf}\t{}",ratio.is_some() as u8,row_dependent_ratio(&style) as u8);
+            }
+        }
+    }
+    for w in directions() {
+        let mut s=BoxStyle{writing:w,..Default::default()};
+        s.border=sides([3,11,19,27].map(u));
+        s.padding=[Px(1.),Px(2.),Px(3.),Px(4.)];
+        let [a,b]=box_edges(&s,None,&calc).unwrap();
+        println!("box_bits\t{}\t{}\t3\t11\t19\t27\t64\t128\t192\t256\t{}",w.mode as u32,w.direction as u32,pack(a,b));
+        for flags in 0..8 {
+            let lines=Baselines{first:(flags&1!=0).then_some(u(1)),last:(flags&2!=0).then_some(u(2))};
+            let height=usize::from(!w.mode.is_vertical());
+            let (pref,lo,hi)=match (flags+w.direction as usize)%4 {0=>(4,0,0),1=>(0,8,0),2=>(0,0,4),_=>(0,0,0)};
+            s.size[height]=values[pref];
+            s.min_size[height]=values[lo];
+            s.max_size[height]=values[hi];
+            let reads=(values[lo].reads_basis(&calc) as u32)<<1;
+            println!("cyclic_bits\t{}\t{flags}\t{pref}\t{lo}\t{hi}\t{reads}\t{}",w.mode as u32,cyclic_baseline(&s,lines,flags&4!=0,&calc) as u8);
+        }
+    }
+    let basis=Some(u(457));
+    let reply=|v|match resolve_length(v,basis,&calc) { Ok(Some(x))=>x.raw(),Ok(None)=>-1,Err(UnitDiagnostic::NeedsIntrinsicSize)=>-2,Err(e)=>panic!("{e:?}") };
+    for n in 0..90 {
+        let (pref,lo,hi)=(n%9,(n/3)%9,(n/8)%9);
+        let sizing=if n%2==0 {BoxSizing::ContentBox} else {BoxSizing::BorderBox};
+        let mut s=BoxStyle{box_sizing:sizing,..Default::default()};
+        s.size[0]=values[pref];
+        s.min_size[0]=values[lo];
+        s.max_size[0]=values[hi];
+        s.border=sides([0,4,6,22].map(u));
+        s.overflow=[Overflow::Hidden,Overflow::Visible];
+        s.scrollbar_gutter=sides([0,3,0,2].map(u));
+        let offer=[17,303,1123][n%3];
+        for clamp in [0,1] {
+            let result=if clamp==0 {resolve_fit_inline_width(&s,u(offer),basis,sizes,&calc)}
+                else {clamp_stretch(&s,0,u(offer),basis,basis,&calc)};
+            let bits=match result {Ok(v)=>v.raw() as u32 as u64,Err(UnitDiagnostic::NeedsIntrinsicSize)=>(1u64<<32)|4,Err(e)=>panic!("{e:?}")};
+            println!("fit_bits\t{clamp}\t{pref}\t{lo}\t{hi}\t{}\t31\t5\t{offer}\t61\t741\t{}\t{}\t{}\t{bits}",sizing as u32,reply(values[pref]),reply(values[lo]),reply(values[hi]));
         }
     }
 }
