@@ -46,3 +46,27 @@ def mutants(src, tests):
         assert trial!=tests[index], (chain,index)
         copies.append(re.sub(r'test_gc_\w+',f'test_gc_content_seed_{i}',trial))
     return src+''.join(copies)
+rows='gc_content_rows_case'
+part='gc_content_part_case'
+read='gc_look_part_read'
+decode='gc_look_part_decode'
+reader='gc_content_reader'
+lend='gc_sim_lend_look_rows'
+global_read='gc_global_out_look_row'
+faults.extend([
+    ([lend,rows],'other.found==0 or not','other.found==0 or',288),
+    ([lend,rows],'if other.found==0:\n','if other.found!=0:\n',288),
+    (['gc_content_search',global_read,'gc_out_look_row',rows],'r.probes=r.probes+1\n\tr.at','r.probes=r.probes+2\n\tr.at',288),
+    (['gc_content_install','gc_look_rows_set','gc_content_collision_case'],'if storage[start+i]!=spelling[i]: return r','if storage[start+i]==spelling[i]: break',290),
+    (['gc_view_tick_look_row','gc_content_bake_case'],'delivery: true','delivery: false',291),
+    (['gc_authoring_look_bake'],'found!=expected','found==expected',293),
+    ([global_read],'not gc_content_declared','gc_content_declared',294),
+    (['gc_look_part_digest',part],'bytes.tail(16)','bytes.tail(8)',296),
+    (['gc_content_part_header',read,part],'found!=expected','found==expected',297),
+    ([reader,read,part],'last_key>=key','last_key>key',299),
+    ([reader,read,part],'gd_fnv1a(spelling)!=key','false',301),
+    ([read,part],'if gc_content_codec','if 0!=0 and gc_content_codec',302),
+    (['gc_content_part_header',read,part],'checksum!=actual','checksum==actual',381),
+    ([decode],'r.code=7','r.code=0',382),
+    ([decode],'r.code=5','r.code=0',383),
+])

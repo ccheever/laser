@@ -1,9 +1,17 @@
+mod parts;
+mod look_rows;
+mod look_bake;
 use exact_game_core::{data, Content};
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 fn main() {
     commands();
+    std::panic::set_hook(Box::new(|_| {}));
+    look_rows::harvest();
+    look_bake::harvest();
+    std::panic::take_hook();
+    parts::harvest();
     let source = Content::default();
     let mut random = 0x243f6a88u32;
     for len in [0, 1, 2, 3, 7, 8, 9, 15, 16, 17, 47, 127] {

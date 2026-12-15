@@ -13,6 +13,9 @@ for i, line in enumerate(vectors.splitlines()):
     op, expected, raw = line.split(' ')
     assert op == 'hash'
     tests.append(f'pub fn test_gc_content_hash_{i}() -> bool:\n\treturn gc_content_hash({literal(raw)})=={expected}\n')
+import looks
+helper+=(group/"oracle/rows.lsrk").read_text()
+tests+=looks.replay(vectors.splitlines(),literal)
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)

@@ -30,3 +30,16 @@ words per active level. The extent traversal has another three u32 words
 per node and checks defaults before descending to siblings in reverse.
 The first shift count written as 8 *% i inferred u64 and failed LSR0105.
 Putting i first fixes the type.
+
+## Presentation rows
+
+[Observed] The two listing fixtures, missing key, asset and collision cases,
+8 and 64 row replacements and 89 part vectors brought the total to 384
+tests. Work counts were 32 and 448 initial probes, then 4 and 7 for the
+changed reader. K stores 48 directory bytes per live row plus spelling and
+canonical bytes. Replacement compacts the byte store, so write cost grows
+with retained data. Rust's typed adapter retains an Rc slot per row. The
+first integrated command-only run failed suite registration (558 passed,
+one failed, 17 ignored) with "Bun 1.3.14 is older than the pinned Bun 1.4.5".
+The runner now prefers the installed pin. The fixture macros need
+CARGO_PKG_NAME set when invoked via rustc.

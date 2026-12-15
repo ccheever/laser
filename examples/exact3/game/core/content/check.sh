@@ -29,7 +29,7 @@ if [[ $profile == release ]]; then
     python3 -c 'import subprocess,sys,resource; subprocess.run([sys.argv[1]],check=True);print("peak_rss_kib",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$TMPDIR/bench"
     exit
 fi
-rustc --edition 2021 "${libs[@]}" --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$GROUP/oracle/reference.rs" -o "$TMPDIR/reference"
+. "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 ./reference > vectors
 cmp vectors "$GROUP/oracle/vectors"

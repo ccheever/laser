@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 export CONTENT_ABI="$PWD/abi/content.rs" RUSTFLAGS="-Lnative=$PWD"
 export CARGO_TARGET_DIR="$PWD/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 python3 "$GROUP/oracle/adapter/overlay.py"
