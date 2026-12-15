@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,Metal host and baked shader examples require macOS
+gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,exact_gpu_bake::rewrite_frames and bake_metal require the macOS Metal toolchain
 gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,Metal host and baked shader examples require macOS
 gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk vendor/base/libm,Separate success and full u64 charge. Hypot radius and counted box passes including scratch. Filter jobs require prior admission
 gpu/painter/src/clip.rs,204,src,complete,2,clip.lsrk types.lsrk,Scissors and masks plus save and restore by value
