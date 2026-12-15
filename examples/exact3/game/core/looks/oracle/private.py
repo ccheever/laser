@@ -16,6 +16,7 @@ def harvest(game,work):
     for fault in ('CheckedCounters','CheckedLookups','CheckedPageProbes','CheckedRowProbes'):
         assert f'REFUSED {fault}: attempt to add with overflow' in msg
     assert re.search(r'REFUSED PublicationSerialBirth: .*declare it in one scope', msg)
+    assert "clone failure" in msg
     for case in ('proof_clone_keeps_slots_holes_and_hidden_before',
                  'proof_compares_every_renderer_observable','seeded_repacked_clone_is_refused'):
         assert f'test looks::proof_tests::{case} ... ok' in msg
@@ -34,3 +35,9 @@ def replay(records):
             n,count,capacity=map(int,re.findall(r'\d+',line))
             yield f'pub fn test_gc_looks_summary_{i}() -> bool:'
             yield f'\treturn gc_looks_test_summary(n: {n}, count: {count}, capacity: {capacity})'
+        if line.startswith("incremental"):
+            name,seed=re.search(r'incremental (\w+) seed=(\w+)',line).groups()
+            fault=['CheckedCounters','CheckedLookups','CheckedPageProbes','CheckedRowProbes'].index(name)
+            scopes,lookups,pages,probes=re.findall(r'=(\d+)',line)
+            yield f'pub fn test_gc_looks_scene_incremental_{i}() -> bool:'
+            yield f'\treturn gc_looks_scene_incremental(fault: {fault}, checked: {seed}, scopes: {scopes}, lookups: {lookups}, pages: {pages}, probes: {probes})'

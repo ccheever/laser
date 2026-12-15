@@ -1,0 +1,116 @@
+// Specialize ProbeScene. A nonzero phase publishes Seen on the first two
+// entities. The third always publishes Fragile. Its phase-one instance
+// requests the clone that fails before the row can be prepared.
+fn gc_looks_scene_stage(edit s: GcLooks, rows: Slice[u64], order, holes: Slice[u32], edit edits: Slice[u64], entity, phase: u32) -> u32:
+	if entity<2 and phase==0: return 0
+	if entity==2 and phase==1: return 5
+	var look: u64=1
+	if entity==2: look=2
+	let key=gc_looks_entity(entity: GcEntity(index: entity, generation: 0), look:)
+	let value=as_u64((entity+1)*10+phase)
+	return gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: b"", edit edits:, key:, value:, scope: as_u64(entity), remove: false, log_kept: false, slot: 0, born: 0)
+
+fn gc_looks_scene_commit(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edits: Slice[u64], edit log: Slice[u64], pending: u32) -> bool:
+	var retired: FixedArray[u64, 6]=fixed_new()
+	return gc_looks_publish(edit s:, edit rows:, edit order:, edit free_slots: holes, keys: b"", edits:, edit log:, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: pending))
+
+fn gc_looks_scene_change(s: GcLooks, rows: Slice[u64], order: Slice[u32], log: Slice[u64], count, i, index, kind: u32, look: u64) -> bool:
+	let window=gc_looks_changes(s:, log:, since: s.serial-1)
+	if window.count!=count: return false
+	let c=gc_looks_change_at(rows:, order:, log:, window:, i:)
+	return c.kind==kind and c.key.look==look and c.key.pair==gc_looks_pair(a: index, b: 0) and not c.key.instance
+
+fn gc_looks_scene_values(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], retained: bool) -> bool:
+	let a=gc_looks_get(edit s:, rows:, order:, entity: GcEntity(index: 0, generation: 0), look: 1)
+	let b=gc_looks_get(edit s:, rows:, order:, entity: GcEntity(index: 1, generation: 0), look: 1)
+	if s.live!=3 or not a.found or a.value!=13 or a.has_before!=retained: return false
+	if retained and a.before!=11: return false
+	return b.found and b.value==22 and not b.has_before
+
+// Counter tags follow COUNTERS in the Rust fixture. Saturation is the
+// normal result. Checked addition at exhaustion is the diagnostic seed.
+fn gc_looks_scene_add(edit counters: Slice[u64], at: u32, delta: u64, checked: bool) -> bool:
+	if delta>18446744073709551615-counters[at]:
+		if checked: return false
+		counters[at]=18446744073709551615
+	else:
+		counters[at]=counters[at]+delta
+	return true
+
+fn gc_looks_scene_incremental(fault: u32, checked: bool, scopes, lookups, pages, probes: u64) -> bool:
+	var s=gc_looks_default()
+	var rows: FixedArray[u64, 30]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var holes: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u64, 30]=fixed_new()
+	var log: FixedArray[u64, 48]=fixed_new()
+	if not gc_looks_prepare(edit s:): return false
+	for i in 0..<3:
+		var phase=i+1
+		if i==2: phase=0
+		if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: i, phase:)!=0: return false
+	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 0): return false
+	if not gc_looks_prepare(edit s:): return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 0, phase: 3)!=0: return false
+	// One changed Phase on one page. Only the affected scope was visited.
+	var counts: FixedArray[u64, 4]=fixed_new()
+	var delta: FixedArray[u64, 4]=fixed_new()
+	delta[0]=scopes
+	delta[1]=lookups
+	delta[2]=pages
+	delta[3]=probes
+	counts[fault]=18446744073709551615
+	for j in 0..<4:
+		if delta[j]!=as_u64(s.staged): return false
+		if not gc_looks_scene_add(edit counters: counts.as_mut_slice(), at: j, delta: delta[j], checked:):
+			return checked and j==fault and s.serial==1
+		if j==fault and counts[j]!=18446744073709551615: return false
+		if j!=fault and counts[j]!=delta[j]: return false
+	if checked: return false
+	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 0): return false
+	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 1, i: 0, index: 0, kind: 2, look: 1): return false
+	return gc_looks_scene_values(edit s:, rows: rows.as_slice(), order: order.as_slice(), retained: true)
+
+fn gc_looks_scene_abandon(seed: bool) -> bool:
+	var s=gc_looks_default()
+	var rows: FixedArray[u64, 30]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var holes: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u64, 30]=fixed_new()
+	var log: FixedArray[u64, 48]=fixed_new()
+	var drops: FixedArray[u64, 3]=fixed_new()
+	if not gc_looks_prepare(edit s:): return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 2, phase: 0)!=0: return false
+	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 0): return false
+	if not gc_looks_prepare(edit s:): return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 0, phase: 1)!=0: return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 2, phase: 1)!=5: return false
+	let slot=as_u32(edits[5])
+	let abandoned=edits[6]
+	if abandoned==0 or not gc_looks_abort(edit s:, edits: edits.as_slice(), edit retired: drops.as_mut_slice()): return false
+	var claim=GcLooksClaim(token: 0)
+	if not gc_looks_retire(edit s:, retired: drops.as_slice(), edit value: claim) or claim.token!=11: return false
+	if s.live!=1 or s.serial!=1 or s.breaks.count!=0 or s.logged!=1 or rows[7]!=30: return false
+	if not gc_looks_prepare(edit s:): return false
+	for i in 1..<3:
+		if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: i, phase: 2)!=0: return false
+	if seed: edits[6]=s.serial+1
+	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 1): return false
+	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 2, i: 0, index: 1, kind: 1, look: 1): return false
+	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 2, i: 1, index: 2, kind: 2, look: 2): return false
+	let hint=gc_looks_resolve(edit s:, rows: rows.as_slice(), order: order.as_slice(), keys: b"", key: gc_looks_test_key(0), slot:, born: abandoned)
+	if hint.found: return seed and hint.scope!=0 and hint.value==22
+	if seed or not gc_looks_prepare(edit s:): return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 0, phase: 3)!=0: return false
+	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 0): return false
+	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 1, i: 0, index: 0, kind: 1, look: 1): return false
+	return gc_looks_scene_values(edit s:, rows: rows.as_slice(), order: order.as_slice(), retained: false)
+
+pub fn test_gc_looks_scene_birth() -> bool:
+	return gc_looks_scene_abandon(false) and gc_looks_scene_abandon(true)
+
+pub fn test_gc_looks_scene_guard() -> bool:
+	var counts: FixedArray[u64, 1]=fixed_new()
+	counts[0]=18446744073709551614
+	if not gc_looks_scene_add(edit counters: counts.as_mut_slice(), at: 0, delta: 1, checked: true): return false
+	return not gc_looks_scene_add(edit counters: counts.as_mut_slice(), at: 0, delta: 1, checked: true)

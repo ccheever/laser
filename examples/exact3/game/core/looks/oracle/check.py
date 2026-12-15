@@ -103,7 +103,7 @@ import generated
 differential=generated.check(game,work,rlib,deps)
 records,private_cases=private.harvest(game,work)
 assert records==(here/'private.txt').read_text()
-replay+=(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
+replay+=(here/'incremental.lsrk').read_text()+(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
 def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     p=subprocess.run([laser,'test','testlooks.lsrk'],cwd=work,text=True,capture_output=True)
