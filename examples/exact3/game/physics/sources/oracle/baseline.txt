@@ -1,3 +1,4 @@
+motion windows, 102800 calls/sample, 112 input and 48 output bytes per call
 rust_ns=2371709 k_ns=4213333 digest=15434924054666777057
 rust_ns=2455042 k_ns=6132459 digest=15434924054666777057
 rust_ns=2375500 k_ns=4208834 digest=15434924054666777057

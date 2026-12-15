@@ -1,8 +1,3 @@
-// The wasm32 ABI passes the destination for both limbs as a hidden pointer.
-void __multi3(uint64_t *out, uint64_t a, uint64_t ah, uint64_t b, uint64_t bh) {
-    if (laser_motion_product_low(a, b, out)) __builtin_trap();
-    if (laser_motion_product_high(a, ah, b, bh, out + 1)) __builtin_trap();
-}
 // The four growable loans are separate. Grow only on K's explicit request.
 // The instance owns the linear memory and releases all blocks on teardown.
 typedef uint64_t U;

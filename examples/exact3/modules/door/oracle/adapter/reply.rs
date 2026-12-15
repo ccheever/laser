@@ -1,6 +1,6 @@
 use crate::*;
 
-struct Wire<'a>(&'a [u8]);
+pub(crate) struct Wire<'a>(pub(crate) &'a [u8]);
 impl Loan for Wire<'_> {
     fn lend(&self, dst: &mut Vec<u8>) {
         dst.extend_from_slice(self.0)
@@ -13,7 +13,7 @@ impl ModuleDoor {
         package_id: impl Into<String>,
         predicates: Vec<ResponsePredicate>,
     ) {
-        let k = &self.leases.0;
+        let k = &self.session;
         let pkg = k.name(&package_id.into());
         for pred in predicates {
             k.call(
@@ -29,7 +29,7 @@ impl ModuleDoor {
         }
     }
     fn update_calls(&mut self, req: u64) -> Vec<(u64, LeaseId)> {
-        let k = &self.leases.0;
+        let k = &self.session;
         if k.first(92, req) == 0 {
             self.calls.remove(&req);
         }
@@ -48,12 +48,13 @@ impl ModuleDoor {
         reg: &mut HostCoordinatorRegistry,
         req: u64,
     ) -> Vec<(u64, LeaseId)> {
-        self.leases.0.transaction(reg, 105, &[req]);
+        self.lease_transaction(reg, 105, &[req]);
         self.sync_events(None, None);
         self.update_calls(req)
     }
     pub fn retire_stale_call(&mut self, reg: &mut HostCoordinatorRegistry, req: u64) -> bool {
-        if self.leases.0.transaction(reg, 106, &[req]) == 0 {
+        self.import_fields();
+        if self.lease_transaction(reg, 106, &[req]) == 0 {
             return false;
         }
         self.sync_events(None, None);
@@ -93,13 +94,15 @@ impl ModuleDoor {
         mutated: bool,
         value: Option<&Json>,
     ) -> (Result<(), DoorError>, Vec<(u64, LeaseId)>) {
-        let k = &self.leases.0;
+        let k = &self.session;
+        self.import_fields();
         let key = k.name("result");
         let v = value.map_or(0, |v| k.value(0, key, v));
         let mut cursor = 0;
         let mut ok = 0;
         let status = loop {
-            let code = k.transaction(reg, 113, &[request_id, mutated as u64, v, key, cursor, ok]);
+            let code =
+                self.lease_transaction(reg, 113, &[request_id, mutated as u64, v, key, cursor, ok]);
             if code != 5 {
                 break code;
             }

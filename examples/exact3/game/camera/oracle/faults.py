@@ -1,0 +1,29 @@
+import os,subprocess
+from pathlib import Path
+w=Path(os.environ['TMPDIR'])
+src=(w/'tests.lsrk').read_text()
+faults=[
+    ('state','if status>=100:', 'if status>400:'),
+    ('refusal','fields[1]=209','fields[1]=109'),
+    ('reply','w[198]=cam_bit(s.reply.cut)','w[198]=cam_bit(s.reply.moving)'),
+    ('configuration','if x>scale: return 377','if x>=scale: return 377'),
+    ('collection','dst[used+2]=row[2]', 'dst[used+2]=row[0]'),
+    ('projection','s.height=s.shown_h', 's.height=s.want_h'),
+    ('script','gm_sin(time*0.2)*1.2','gm_sin(time*0.2)*1.1'),
+    ('inset','s.width-i.left-i.right','s.width-i.left+i.right'),
+    ('lead','s.lead_hl, snap:', 's.half_life, snap:'),
+    ('sweep','s.goal=s.requested*fraction','s.goal=s.requested'),
+    ('fit','let pad: f32=0.0001','let pad: f32=0.001'),
+    ("noise","s.trauma, lo: 0.0, hi: 1.0","s.trauma, lo: 0.0, hi: 0.25"),
+    ("blend","s.fault!=14","s.fault==14"),
+    ("director","s.mixing and s.fault!=23","s.mixing and s.fault==23"),
+]
+for name,old,new in faults:
+    assert src.count(old)==1,old
+    path=w/(name+'.lsrk')
+    path.write_text(src.replace(old,new))
+    result=subprocess.run([os.environ['LASER'],'test',path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (w/(name+'.log')).write_text(result.stdout)
+    assert result.returncode and 'FAIL test_cam_' in result.stdout, (name,result.stdout[:500])
+    print('refused', name)
+(w/'faults.txt').write_text('\n'.join(name for name,_,_ in faults))

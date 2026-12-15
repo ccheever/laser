@@ -2,12 +2,13 @@
   "crate": "exact-game-core",
   "group": "motion",
   "entry": "./check.sh",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "library_sha256": "21a277573dee6ec7b962d4a82f06bb9c8540f0b5806589908ff8bdb81df5c4a2",
+  "library_sha256": "75af3b2de3533bff25ebf67652a36334c724eabe7ea5102f9b3ea58912dd8769",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-    "rust": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
     "node": "v24.13.1",
     "bun": "1.4.5"
@@ -22,25 +23,27 @@
         "laser build motion.lsrk --lean --release --target=wasm32 -o motion.wasm"
       ],
       "native64": {
-        "approved": 221,
-        "total": 490,
-        "residual": 269
+        "approved": 236,
+        "total": 522,
+        "residual": 286
       },
       "wasm32": {
-        "approved": 221,
-        "total": 490,
-        "residual": 269
+        "approved": 236,
+        "total": 522,
+        "residual": 286
       },
-      "wasm_bytes": 18128
+      "wasm_bytes": 19269
     },
     "2": {
       "commands": [
         "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
+        "python3 oracle/audit.py compare",
         "python3 oracle/replay.py",
         "python3 oracle/phase.py",
         "python3 oracle/bells.py",
         "node oracle/wasm.mjs",
         "python3 oracle/mutate.py",
+        "python3 oracle/audit.py structure",
         "python3 oracle/edges.py (shader, projections, node oracle/wakes.mjs, keeper mutations)",
         "laser test for each listed replay program"
       ],
@@ -50,15 +53,18 @@
         "Pilot"
       ],
       "tests": {
-        "tests.lsrk": 19,
+        "tests.lsrk": 23,
         "phases.lsrk": 503,
         "bells.lsrk": 9,
+        "rotation.lsrk": 1,
+        "structure.lsrk": 5,
         "shader.lsrk": 2,
         "projection_cases.lsrk": 3,
-        "edges.lsrk": 6
+        "edges.lsrk": 10
       },
-      "total_tests": 542,
+      "total_tests": 556,
       "vectors": {
+        "refusals": 672,
         "words": 225,
         "ease": 504,
         "mix": 1025,
@@ -85,6 +91,7 @@
         "mix.bin": "e92666bf77abc331458d2050e178a8d6fcb49f768ebf849e87f97112691c2cbc",
         "phase.bin": "f2a8dce6f25a34c2930cd5f186023b23434f30563bbc4c15c52ff0874e8d233e",
         "ranges.txt": "e758e308a4d489edc10c2a4138c11ea9893504fd5bad79069ba87d4c94adc7fa",
+        "refusals.bin": "3239fe8d735c494fe171b417daaf9357fc8b4989fbd60e365bbb45ea931a94f7",
         "sample.bin": "ced6bb96af97487dc3aed1847a134275db14365d16253dffa92133edf172251b",
         "sampling.wgsl": "3703d428f27199eb624214ea492ccb11ca134313b4725d77b29f3a838b341895",
         "words.bin": "c706d5575e4d35965f1f82cfcbe4e55594c865ff388066e9f4d10a78d3e5c176"
@@ -112,6 +119,7 @@
         "failed": 0
       },
       "dependent": "exact-game-clips",
+      "adapter_refusal_cases": 672,
       "dependent_tests": {
         "passed": 99,
         "ignored": 4,

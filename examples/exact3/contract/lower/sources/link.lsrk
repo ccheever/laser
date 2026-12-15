@@ -1,0 +1,66 @@
+// Lookup in the projected declaration, mount, single-reply or checked
+// source names. CL_NONE means absent. Callers must keep span ordinals.
+@export_abi
+pub fn cl_sources_index(data: Slice[u8], names: Slice[u32], name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_sources_pairs(data:, rows: names, width: 2, offset: 0) or not cl_text(name): return CL_NONE
+  return cl_sources_find(data:, rows: names, width: 2, name:)
+
+fn cl_sources_type_list(data: Slice[u8], items: Slice[u32], start: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=start
+  let size=items.len/2
+  for i in 0..<size:
+    if i!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: data.tail(items[2*i]).take(items[2*i+1]))
+  return n
+
+// Reasons 1..6 share the declaration admission tags. The two sides of
+// the signature use the type checker's Display spelling. Result types
+// follow their respective argument lists.
+@export_abi
+pub fn cl_sources_link_message(reason: u32, name, data: Slice[u8], types: Slice[u32], split: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  var n: u32=0
+  if reason==5: n=cl_put(edit dst:, pos: 0, part: b"use ")
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  if reason==5: return cl_put(edit dst:, pos: n, part: b"` through its served collection or remove `next` for a single reply")
+  if reason>=1 and reason<=3:
+    n=cl_put(edit dst:, pos: n, part: b"` is ")
+    if reason==1: n=cl_put(edit dst:, pos: n, part: b"the account host's")
+    if reason==2: n=cl_put(edit dst:, pos: n, part: b"the runner's own")
+    if reason==3: n=cl_put(edit dst:, pos: n, part: b"a native module's")
+    return cl_put(edit dst:, pos: n, part: b" source; a declared source takes a name of its own")
+  if reason!=6 or not cl_sources_pairs(data:, rows: types, width: 2, offset: 0): return CL_NONE
+  if split<2 or split%2!=0 or split>=types.len: return CL_NONE
+  n=cl_put(edit dst:, pos: n, part: b"` is declared `(")
+  n=cl_sources_type_list(data:, items: types.take(split-2), start: n, edit dst:)
+  n=cl_put(edit dst:, pos: n, part: b") as shape ")
+  n=cl_sources_type_list(data:, items: types.tail(split-2).take(2), start: n, edit dst:)
+  n=cl_put(edit dst:, pos: n, part: b"`, and called as `(")
+  n=cl_sources_type_list(data:, items: types.tail(split).take(types.len-split-2), start: n, edit dst:)
+  n=cl_put(edit dst:, pos: n, part: b") as shape ")
+  n=cl_sources_type_list(data:, items: types.tail(types.len-2), start: n, edit dst:)
+  return cl_put(edit dst:, pos: n, part: b"`: a call passes the declared parameters and declares the same shape")
+
+@export_abi
+pub fn cl_sources_scheme_message(scheme, first, second: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"the image scheme `")
+  n=cl_put(edit dst:, pos: n, part: scheme)
+  n=cl_put(edit dst:, pos: n, part: b":` is declared by ")
+  n=cl_put(edit dst:, pos: n, part: first)
+  n=cl_put(edit dst:, pos: n, part: b" and by ")
+  n=cl_put(edit dst:, pos: n, part: second)
+  return cl_put(edit dst:, pos: n, part: b": a scheme is one package's, so the app uses one of them")
+
+@export_abi
+pub fn cl_sources_surface_message(reason: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reason==1: return cl_put(edit dst:, pos: 0, part: b"a surface is a name or `name(args)`")
+  if reason!=2: return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"Drawer ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  return cl_put(edit dst:, pos: n, part: b": place the call on a canvas with a checked argument signature")

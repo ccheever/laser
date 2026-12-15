@@ -60,7 +60,7 @@ fn cl_col_cmp(keys, idx: Slice[u32], a, b: u32) -> i32:
 pub fn cl_col_paths(text: Slice[u8], fields: Slice[u32], edit keys: Slice[u32], edit idx: Slice[u32], edit order: Slice[u32]) -> u32:
   facets no_gc, fuel
   let n=fields.len/4
-  if fields.len%4!=0 or idx.len<=n or order.len<n: return CL_NONE
+  if fields.len%4!=0 or idx.len<=n or order.len<n*2: return CL_NONE
   if keys.len<n or keys.len-n<text.len: return CL_NONE
   var pos: u32=0
   var end: u32=0
@@ -75,15 +75,34 @@ pub fn cl_col_paths(text: Slice[u8], fields: Slice[u32], edit keys: Slice[u32], 
     pos=cl_col_path(s: t.tail(start), explicit: fields[p+2]==1, pos:, edit keys:)
     if pos==CL_NONE: return i+1
     idx[i+1]=pos
-    // Stable insertion keeps the first field for equal token sequences.
-    var j=i
-    while j>0:
-      let prior=order[j-1]
-      if cl_col_cmp(keys:, idx:, a: prior, b: i)<=0: break
-      order[j]=prior
-      j-=1
-    order[j]=i
+    order[i]=i
   if end!=text.len: return CL_NONE
+  // Bottom-up stable merge. Keep schema order for equal paths and
+  // preserve the first failing pair even for a reverse-sorted schema.
+  var width: u32=1
+  while width<n:
+    var start: u32=0
+    while start<n:
+      var mid=start+width
+      if mid>n: mid=n
+      var limit=mid+width
+      if limit>n: limit=n
+      var left=start
+      var right=mid
+      for at in start..<limit:
+        var first=right==limit
+        if not first and left<mid:
+          first=cl_col_cmp(keys:, idx:, a: order[left], b: order[right])<=0
+        if first:
+          order[n+at]=order[left]
+          left+=1
+        else:
+          order[n+at]=order[right]
+          right+=1
+      start=limit
+    for i in 0..<n:
+      order[i]=order[n+i]
+    width=width*2
   for i in 1..<n:
     let a=order[i-1]
     let b=order[i]
@@ -121,18 +140,28 @@ pub fn cl_col_served(source, shape, argc: u32, rows: Slice[u32], text: Slice[u8]
 @export_abi
 pub fn cl_col_mapping(fields, paths: Slice[u32], second: u32, edit map: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if map.len<=fields.len or paths.len%2!=0: return CL_NONE
+  let n=fields.len
+  if map.len==0 or (map.len-1)/2<n or paths.len%2!=0: return CL_NONE
   map[0]=CL_NONE
-  for i in 0..<fields.len:
+  // A fresh schema interner uses the ordinal as its field symbol.
+  // Also accept borrowed symbol tables from older projections.
+  var dense=true
+  for i in 0..<n:
+    if fields[i]!=i: dense=false
     if fields[i]==second: map[0]=i
     map[i+1]=CL_NONE
+    map[n+i+1]=CL_NONE
   let count=paths.len/2
   for i in 0..<count:
-    var found=false
-    for j in 0..<fields.len:
-      if fields[j]==paths[i*2]:
-        found=true
-        map[j+1]=i
-    if not found: return (i*2)+1
+    var index=paths[i*2]
+    if not dense:
+      var j: u32=0
+      while j<n and fields[j]!=index:
+        j+=1
+      index=j
+    if index>=n: return (i*2)+1
     if paths[(i*2)+1]==0: return (i*2)+2
+    // Last pointer wins, but the diagnostic refers to the first spelling.
+    if map[index+1]==CL_NONE: map[n+index+1]=i
+    map[index+1]=i
   return 0

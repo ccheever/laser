@@ -1,0 +1,126 @@
+pub fn test_gc_saves_plan_steps() -> bool:
+	var steps: FixedArray[u64, 15]=fixed_new()
+	steps[0]=10
+	steps[1]=20
+	steps[2]=1
+	steps[3]=9
+	steps[4]=11
+	steps[5]=2
+	steps[6]=20
+	steps[7]=30
+	steps[8]=2
+	steps[9]=30
+	steps[12]=30
+	steps[13]=40
+	steps[14]=1
+	var chosen: FixedArray[u32, 4]=fixed_new()
+	let typed=gc_saves_plan(id: 10, steps: steps.as_slice(), content: false, edit chosen: chosen.as_mut_slice())
+	if typed.code!=0 or typed.id!=30 or typed.count!=3 or not typed.typed or not typed.removed: return false
+	if chosen[0]!=0 or chosen[1]!=2 or chosen[2]!=3: return false
+	let sealed=gc_saves_plan(id: 10, steps: steps.as_slice(), content: true, edit chosen: chosen.as_mut_slice())
+	if sealed.code!=0 or sealed.id!=20 or sealed.count!=1 or sealed.typed or sealed.removed: return false
+	let full=gc_saves_plan(id: 10, steps: steps.as_slice(), content: false, edit chosen: chosen.as_mut_slice().take_mut(2))
+	if full.code!=12 or full.count!=2: return false
+	let bad=gc_saves_plan(id: 10, steps: steps.as_slice().take(2), content: false, edit chosen: chosen.as_mut_slice())
+	steps[2]=3
+	let unknown=gc_saves_plan(id: 10, steps: steps.as_slice(), content: false, edit chosen: chosen.as_mut_slice())
+	return bad.code==1 and unknown.code==1
+
+pub fn test_gc_saves_plan_modes() -> bool:
+	if gc_saves_prepare(report: false, selected: true, typed: false, removed: true, equal_wire: false, fault: 0)!=1: return false
+	if gc_saves_prepare(report: false, selected: true, typed: false, removed: true, equal_wire: false, fault: 1)!=2: return false
+	if gc_saves_prepare(report: false, selected: true, typed: true, removed: false, equal_wire: false, fault: 0)!=2: return false
+	if gc_saves_prepare(report: true, selected: true, typed: true, removed: false, equal_wire: true, fault: 0)!=3: return false
+	if gc_saves_prepare(report: true, selected: false, typed: false, removed: false, equal_wire: true, fault: 0)!=0: return false
+	if gc_saves_prepare(report: true, selected: false, typed: false, removed: false, equal_wire: false, fault: 0)!=3: return false
+	if gc_saves_change(before: b"x", after: b"", compatible: false, removed: true): return false
+	if gc_saves_change(before: b"x", after: b"x", compatible: true, removed: false): return false
+	if not gc_saves_change(before: b"x", after: b"x", compatible: false, removed: false): return false
+	if not gc_saves_change(before: b"x", after: b"y", compatible: true, removed: false): return false
+	return gc_saves_change(before: b"xx", after: b"x", compatible: true, removed: false)
+
+pub fn test_gc_saves_resource_classes() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
+	a[2]=3
+	a[3]=1
+	b[0]=3
+	b[1]=1
+	let ok=gc_saves_classes(saved: a.as_slice(), registered: b.as_slice(), edit slots: slots.as_mut_slice())
+	if ok.code!=0 or ok.index!=2 or slots[0]!=1 or slots[1]!=0: return false
+	let full=gc_saves_classes(saved: a.as_slice(), registered: b.as_slice(), edit slots: slots.as_mut_slice().take_mut(1))
+	if full.code!=12: return false
+	b[1]=0
+	let mismatch=gc_saves_classes(saved: a.as_slice(), registered: b.as_slice(), edit slots: slots.as_mut_slice())
+	if mismatch.code!=2 or mismatch.index!=1 or mismatch.slot!=0: return false
+	b[2]=1
+	let missing=gc_saves_classes(saved: a.as_slice(), registered: b.as_slice(), edit slots: slots.as_mut_slice())
+	if missing.code!=1 or missing.index!=0: return false
+	for i in 0..<16:
+		let admitted=gc_saves_check_digest(saved: 0, current: as_u64(i&1), skip: (i&2)!=0, continued: (i&4)!=0, computed: (i&8)!=0)
+		if admitted!=(i!=1 and i!=5 and i!=9): return false
+	return true
+
+pub fn test_gc_saves_slots() -> bool:
+	var ids: FixedArray[u64, 3]=fixed_new()
+	ids[0]=9
+	ids[2]=9
+	if gc_saves_slot(ids: ids.as_slice(), id: 9)!=0 or gc_saves_slot(ids: ids.as_slice(), id: 0)!=1: return false
+	if gc_saves_slot(ids: ids.as_slice(), id: 8)!=3: return false
+	return gc_saves_rate(saved: 60, current: 60) and not gc_saves_rate(saved: 0, current: 60)
+
+pub fn test_gc_saves_restore() -> bool:
+	var a: u32=0
+	var i: u32=0
+	for j in 0..<13:
+		let stop=gc_saves_restore(action: a, index: i, ok: false, columns: 2, resources: 2, names: 2, hooks: 2)
+		if stop.action!=10 or stop.index!=i: return false
+		let r=gc_saves_restore(action: a, index: i, ok: true, columns: 2, resources: 2, names: 2, hooks: 2)
+		if j==2 or j==6 or j==9 or j==11:
+			if r.action!=a or r.index!=1: return false
+		else:
+			if r.action!=a+1 or r.index!=0: return false
+		a=r.action
+		i=r.index
+	let empty=gc_saves_restore(action: 6, index: 0, ok: true, columns: 0, resources: 0, names: 0, hooks: 0)
+	return a==9 and empty.action==9
+
+pub fn test_gc_saves_names() -> bool:
+	var a: FixedArray[u8, 3]=fixed_new()
+	var b: FixedArray[u8, 3]=fixed_new()
+	a[0]=7
+	b[0]=7
+	b[2]=9
+	if gc_saves_name(saved: a.as_slice(), current: b.as_slice()): return false
+	if gc_saves_name(saved: a.as_slice(), current: b.as_slice().take(2)): return false
+	if gc_saves_name(saved: b.as_slice().take(2), current: a.as_slice()): return false
+	if not gc_saves_name(saved: a.as_slice().take(2), current: b.as_slice().take(2)): return false
+	return not gc_saves_change(before: a.as_slice().take(2), after: b.as_slice().take(2), compatible: true, removed: false) and gc_saves_change(before: a.as_slice(), after: b.as_slice(), compatible: true, removed: false)
+
+pub fn test_gc_saves_hops() -> bool:
+	var steps: FixedArray[u64, 18]=fixed_new()
+	var live: FixedArray[u64, 12]=fixed_new()
+	var pairs: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<6:
+		steps[3*i]=as_u64(i)
+		steps[3*i+1]=as_u64(i+1)
+		steps[3*i+2]=2
+	steps[5]=1
+	steps[11]=0
+	let n=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice(), edit checks: pairs.as_mut_slice())
+	if n!=2 or pairs[0]!=0 or pairs[1]!=2 or pairs[2]!=4 or pairs[3]!=5: return false
+	steps[4]=1
+	steps[5]=2
+	steps[3]=9
+	steps[6]=1
+	let replaced=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice(), edit checks: pairs.as_mut_slice())
+	let full=gc_saves_hops(steps: steps.as_slice(), edit live: live.as_mut_slice().take_mut(11), edit checks: pairs.as_mut_slice())
+	return replaced==2 and pairs[0]==1 and pairs[1]==2 and full==4294967295
+
+pub fn test_gc_saves_rewrite() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if gc_saves_rewrite(mode: 0, src: b"abc", edit dst: dst.as_mut_slice())!=4: return false
+	if gc_saves_rewrite(mode: 1, src: b"abc", edit dst: dst.as_mut_slice())!=6: return false
+	if gc_saves_rewrite(mode: 2, src: b"abc", edit dst: dst.as_mut_slice())!=1: return false
+	return gc_saves_rewrite(mode: 1, src: b"ab", edit dst: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0,b"ab")

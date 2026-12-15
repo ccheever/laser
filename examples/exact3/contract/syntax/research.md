@@ -601,3 +601,173 @@ the combined build byte for byte. Lexical reachability of test inputs
 remains independently checked for all twelve test files, including
 four AST-only cases in inline/tests.rs. No test claim is inferred
 for a group whose ledger has yet to land.
+
+## Dispatching a view node
+
+The Rust lexer admits ASCII identifier heads. K uses those bytes for
+the component test and checks a platform key before interpreting a
+dotted map operation. Four token rows cover both forms. The original
+parser produced 88 cases including 24 seeded names, retired keywords
+and depths 255, 256 and 257. The replay compares node variants,
+continuation results, the children cursor, refusal IDs, all four span
+fields and message bytes. It does not compare the child expression
+tree. Those productions still run in Rust in the scratch adapter.
+
+The initial replay passed 52 tests on three builds and Wasm matched
+all 88 requests with the same token prefix. The added loan test passed
+separately on the three builds. It checks refusal at one byte short,
+exact retry, malformed rows, a truncated prefix and a missing newline
+message loan. The 27-source cursor join certified 1,336/2,365 sites,
+leaving 1,029 checks. Native integration and mutation results follow
+separately. The adapter allocates a new token vector, a text buffer
+and a message buffer per call. This run measures correctness only.
+
+## Seventh merge group replay
+
+Tree checked 1,876 vectors and 723 assertions, passed 46 three-arm
+checks plus 46 Wasm checks and rejected 37 mutations. All 168 tests
+passed through the tree adapter. Walk passed 39 observations in one
+parity test. Members built with 955/1,513 sites approved on both
+targets, then failed at layouts.rs:41:49 with
+``error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied``.
+The adapter fixture asks for the default before visiting ParamValue.
+LEAD-NOTES.md records the sample needed. No integrated members replay
+is claimed from this run. Previously any group failure prevented
+the final independent lexer run. The root check now records group
+statuses, runs lex even after failures, and refuses aggregate evidence
+unless every group succeeded.
+
+The separate node integration at e1a2f10a1 passed all 167 syntax
+tests and the contract-validate test with node_inner removed from
+the scratch parser. The 16 new node mutations and one existing CST
+mutation were refused in targeted runs. Wasm also repeated the 117
+tree and geometry checks and the 65 merge and 66 close streams.
+The Rust compiler reported the former stray diagnostic helper
+as unused after routing both keyword errors to K.
+
+## Statement requests
+
+K distinguishes contextual resource verbs, let and send from assignments,
+calls and bare names. It checks the nesting limit before consuming a
+token, closes each child once and retains the parent depth after errors.
+The Rust comparison used 115 complete statements, including 24 seeded
+names and cases at depths 62 through 65. The 54-test cursor suite
+passed on all three builds. A separate frame test passed on all three
+with a refused nested call, a failed child, a missing frame and a
+short diagnostic loan. Lean approved 1,380 of 2,413 sites in the
+28-source cursor join. The comparison uses numeric children and simple
+source targets. For if and match it checks the entry cursor and
+dispatch only. Collection detection comes from the declaration group.
+The full scratch parser has yet to adopt statement requests.
+
+## Statement adapter
+
+The eighth snapshot used the unchanged upstream 57ddbe47c and the
+lead's statement requests. Both targets built 46 files and Lean
+approved 2,058 of 3,408 checks. The 13 seeded statement mutations
+failed in their intended tests. The later adapter lends up to five
+rows and three times the token text plus 512 bytes. A four-word
+state loan distinguishes a failed head with a named target from
+a failed head without one. Failed send assignments can publish
+a binding before failing on the equals sign. K also owns the close
+and returns the parent depth before forwarding a failed child.
+
+Three builds agreed on all 56 focused cursor tests. Wasm matched
+115 heads, 53 closes and one cancellation with 1,405 of 2,442
+sites certified. The native adapter build with its additional ABI
+view approved 1,406 of 2,443. The differential still uses a simple
+child grammar. Additional Rust side tables and nested statements
+are observable only through integration. No timing improvement
+is inferred. The crossing and separate scratch vectors add work.
+
+The statement adapter passed all 167 syntax tests and the dependent
+validation regression. Ten mutations of the bounded interface failed
+in the intended tests. The compiler moved to 2f0700f0 during this
+cycle. Only a fresh run with a stable pin can publish new evidence.
+
+## Conditional chains
+
+Rust treats an elif as a nested if for depth and tree layout. It
+recognizes disabled alternatives and the special else-when error
+only after the initial if. A live else uses ordinary indented
+statements. Disabled ones use the block helper that accepts disabled
+items. Substituting either helper for the other changes diagnostics.
+
+The K comparison passed 57 tests on three builds. Its 87 conditional
+cases check token progress, disabled event counts, keyword spans,
+then and else lengths, refusal IDs, messages and four span fields.
+The driver also checks depth after every success and failure, through
+the depth limit. The separate short-buffer and discard restoration
+test passed on all three builds. The conditions and assignments use
+a restricted child grammar. Rust still builds the full conditional
+tree in the native adapter. This is partial coverage of blocks.rs.
+
+## Imports on compiler 2f0700f0
+
+All 15 mutations of branch storage, depth, restoration, guards,
+diagnostics and folding failed in their intended tests. There are
+163 cursor mutation seeds. The earlier full runs began on a different
+pin. These counts describe the additional focused checks.
+
+Update 3 supports both explicit targets in a graph. A three-file
+program passed a shared span to a function in a second module and
+returned it from another function there. The parity test passed
+and both builds approved 1/1 site. All 100 eligible shared records
+passed their construction tests again. The first full import line
+failed with LSR0202 for 91 unused records. Selecting the nine
+referenced types built 47 files on both targets, with Lean approving
+2,123 of 3,487 sites. All twenty boolean records and three nested
+records failed the import probe. A minimal sum failed LSR0203.
+The root generator keeps those declarations local. Only the scratch
+copy gains public visibility. The schema and its order stay fixed.
+
+## Action match arms
+
+The 59-test replay matched 91 action match inputs. It uses a single
+subject token, the original enum predicate, one-token patterns and
+numeric assignments. The comparison covers disabled alternative
+events, option binders, which arm lists survive, body lengths, source
+order, token position, depth and exact refusals. The frame and
+payload checks passed separately. The Rust closure captures option
+slots outside the discarded parser tables, so an otherwise disabled
+option arm still fills its slot. A disabled enum arm is omitted from
+the published list. The comparison confirmed this distinction in both
+orders. The native parser still constructs the original match body.
+
+## Combined statement construction
+
+All sixteen seeded match changes and the reselected send opener failed
+in their intended tests. There are 179 cursor mutation selectors.
+The ninth aggregate on 9a723f226 included the expression owner, the
+declaration owner and the view owner. Its 77 sources resolved 343
+distinct calls and imported 11 records. Both builds approved 3,930
+of 6,373 sites, leaving 2,443 runtime checks.
+
+Three additional tests on the 79-source graph passed on all three
+builds. They exercise private allocation prefixes and row relationships
+unobservable through the Rust AST. Two consume lexer output and the
+expression owner's lookahead, and call its actual pattern parser for
+qualified, string and wildcard patterns. The option case checks the
+tuple and name range. The nested conditional test supplies one checked
+body to both arms. One cell short of the final allocation the fold
+returns CS_NONE without advancing any live length. The exact-size
+retry preserves the inner and outer source lines. The three checks
+run with the full graph. Mutations use the corresponding standalone
+declarations needed by each test. The scope excludes general child
+expression evaluation and the top-level file commit.
+
+Six assembly mutations failed in the intended tests. They changed
+nested spans, inner and outer publication, pattern row type, tuple
+type and rollback after the last row failed.
+
+## Group report provenance
+
+The tree and members checks write their evidence in the temporary
+target directory named on the first log line. Other checks write it
+next to their group code. A committed copy can be older than a fresh
+successful run. Run group writers in a clean scratch copy without
+past reports. Bind each result to the successful status and to both
+pins. The ninth tree run reported 1,876 vectors, 723 assertions,
+61 three-build tests, 61 Wasm tests, 168 integrations and five
+supplemental tests. The loader selected that report and refused an
+absent cursor status.

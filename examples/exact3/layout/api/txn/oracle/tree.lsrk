@@ -109,3 +109,76 @@ pub fn test_la_txn_restore_guard() -> bool:
 	b=la_budget_new(1)
 	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=10: return false
 	return t.end.done and not t.active
+
+pub fn test_la_txn_private_value() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var program: FixedArray[u32, 8]=fixed_new()
+	program[2]=0x40230000
+	var table=LaCalcTable(count: 0, compare: false)
+	let a=la_layout_job_intern_calc_value(edit table:, edit rows: rows.as_mut_slice(), program: program.as_slice())
+	if a.error!=0 or a.id!=0 or table.count!=1 or rows[1]!=0x40230000: return false
+	let b=la_layout_job_intern_calc_value(edit table:, edit rows: rows.as_mut_slice(), program: program.as_slice())
+	if b.error!=LA_CALC_FULL: return false
+	let c=la_layout_job_intern_calc_value(edit table:, edit rows: rows.as_mut_slice(), program: program.as_slice().take(7))
+	return c.error==1 and table.count==1 and rows[1]==0x40230000
+
+pub fn test_la_txn_private_fields() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var log: FixedArray[u64, 64]=fixed_new()
+	var dirty: FixedArray[u64, 8]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	var style=la_box_style_default()
+	let node=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	if not node.present: return false
+	let key=node.node
+	let size=LaLayoutSize(width: 0, height: 0)
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	if not la_layout_job_txn_set_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, style:, prior: false, size:, placed: la_tree_none()): return false
+	if t.undo!=0: return false
+	style.display=LA_DISPLAY_FLEX
+	let id=la_tree_share_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), style:)
+	if id==0: return false
+	if la_layout_job_txn_set_shared_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice().take_mut(id+LA_TREE_BOX_STYLE_WORDS+7), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, id:, prior: false, size:, placed: la_tree_none()): return false
+	if la_layout_job_txn_set_shared_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, id: 0xffffffff, prior: false, size:, placed: la_tree_none()): return false
+	if t.undo!=0 or t.begun: return false
+	if not la_layout_job_txn_set_shared_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, id:, prior: false, size:, placed: la_tree_none()): return false
+	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
+	if t.undo!=1 or la_layout_tree_style(m: m.as_slice(), h: h.as_slice(), node: key).display!=LA_DISPLAY_FLEX: return false
+	let leaf=LaTreeLeaf(member: true, ready: true, source: 7, final_height: true)
+	if la_layout_job_txn_set_leaf(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice().take_mut(47), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, leaf:): return false
+	if not la_layout_job_txn_set_leaf(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice().take_mut(48), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, leaf:): return false
+	if t.undo!=2 or t.dirty!=1 or not la_layout_tree_has_measured_leaf(m: m.as_slice(), node: key): return false
+	var b=la_budget_new(2)
+	var table=LaCalcTable(count: 0, compare: false)
+	let done=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: false, edit budget: b)
+	return done==10 and t.end.replayed==2 and not la_layout_tree_has_measured_leaf(m: m.as_slice(), node: key) and la_layout_tree_style(m: m.as_slice(), h: h.as_slice(), node: key).display==LA_DISPLAY_INLINE
+
+pub fn test_la_txn_private_fields_parent() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var log: FixedArray[u64, 64]=fixed_new()
+	var dirty: FixedArray[u64, 8]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	var style=la_box_style_default()
+	let placed=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let parent=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: placed, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let child=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent:, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	if not placed.present or not parent.present or not child.present: return false
+	let key=child.node
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var host=style.host
+	host.position=2
+	style.host=host
+	let size=LaLayoutSize(width: 0, height: 0)
+	if not la_layout_job_txn_set_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, style:, prior: false, size:, placed:): return false
+	if t.undo!=1 or log[2]!=la_tree_pack(parent.node) or t.dirty!=3 or dirty[2]!=la_tree_pack(placed.node): return false
+	var text=la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: key)
+	text.letter_spacing=64
+	if not la_layout_job_txn_set_text_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, style: text): return false
+	return t.undo==2 and la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: key).letter_spacing==64

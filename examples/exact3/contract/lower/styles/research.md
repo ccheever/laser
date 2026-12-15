@@ -169,3 +169,145 @@ Rust suites invoked computed_list, sides and sides_literal through the
 116-file library. The adapter now requires all three markers in each
 suite. The trailing tab on an accepted vector denotes the empty fifth
 field. It is included in the vector digest.
+
+## Literal choice projection
+
+K walks the result nodes in preorder, checks child counts, distinguishes
+a computed value from an empty set of literal arms and returns indices
+into the borrowed tree. The Rust adapter retains strings and spans.
+The reference probes give each arm a different span, including equal
+strings. The 228 vectors and private probes passed 26 tests across the
+three engines. The Rust suites have yet to demonstrate this adapter.
+The word microbenchmark remains the group baseline. No separate timing
+or allocation comparison for the tree projection.
+
+## Text box grammar
+
+The 669 reference calls exercise text-box, text-box-edge and another
+property name. K resolves unsupported ideographic edges before checking
+trim placement, preserves case outside ASCII, normalizes edge spelling
+and emits the full paired value or diagnostic. An in-place compaction
+of the lowercase bytes reconstructs invalid edges in order. The first
+three-loop implementation failed the Lean cutpoint check in
+cl_styles_text_box. Splitting the special cases and trim parser retained
+the same input and output buffers and passed 1,508 of 2,467 sites.
+The text box and literal choice replay passed 69 tests on three arms.
+The adapter supplies disjoint scratch for each call. There is no separate
+performance comparison of the parser or its overhead. Rust still checks
+the interaction of effective trim with parent text, columns and display.
+
+## Scroll and view timelines
+
+The exact-kernel-style snapshot has no callable TimelineAxis::from_name.
+The local cl_styles_timeline_axis recognizes the four names in
+kernel/tables/schema.json and folds ASCII in a private six-byte array.
+The capture uses the pinned Rust TimelineAxis. Replace this helper when
+the upstream callable is available. The port retains the authored name
+and insets including embedded NUL. The axis is canonicalized. Invalid
+lists precede bad axis placement and excessive insets. The 387 new
+vectors and private probes passed 36 tests across three arms. Lean
+approved 1,546 of 2,524 sites in the style module. This comparison
+covers neither kernel inset validation nor plan publication.
+
+## Effective trim
+
+K walks attribute names and choice kinds in declaration order. It
+keeps four offsets into the input and resets them when later values clear
+a field. Column count takes precedence over column width. Inline text
+wins over either and display is checked last. The number test uses
+num_parse_f64, including nonfinite inputs, and splits columns on Unicode
+whitespace. The implementation uses the joined tag descriptor for text
+nodes, including runs. Invalid shorthand values are conservatively
+treated as possible trims, as in the pinned source.
+
+The replay compared 377 calls with the original check_text_box and
+passed 35 three-arm tests including private probes. Nine earlier
+literal choice mutations were refused. During the text-box and
+timeline mutation run, the body remained at the timeline checkpoint
+while replay read a new helper from disk. Attempts 119–134 reported
+LSR0102 unknown K function cl_styles_check_text_box. These are excluded
+from refusal totals. The retry uses a snapshot of all inputs.
+
+## Columns
+
+The reference accepts a plus sign and leading zeroes for a u16 count.
+An overflowing integer is still a possible width in the shorthand.
+The longhand refuses it. K uses num_css_f64 for width and shares the
+three named widths with atom line_width. The first 41 tests passed
+before sharing. The second replay added the line-width vectors and
+passed 48 tests. The 444 column vectors include signed zero bits,
+overflow, whitespace and the error priority of a fourth word. The
+style module verified 1,664/2,701 sites with checks retained elsewhere.
+The word baseline does not cover decimal parsing or row construction.
+
+## Font and axis names
+
+The schema snapshot under vendor/kernel/style provides sc_find and
+sc_group. The timeline parser now uses the TimelineAxis lookup in
+place of the temporary name table. The font parser reads textStyles,
+including their authored order for diagnostics. Until kernel/style
+publishes text_style, cl_styles_font_role and cl_styles_same_role
+implement that lookup. They preserve the distinction between CSS
+space around role names and Unicode whitespace in font_clear. A
+hyphen before the last byte allows an exact match of that byte even
+when it is a letter. WebKit aliases use ASCII case folding only.
+
+On 2f0700f0 the 60 focused tests passed on three arms covering 152
+font, 152 reset and 387 timeline answers plus private probes. Lean
+certified 1,842 of 2,938 sites. The longest reference diagnostic took
+388 bytes. The rest of the component dispatch is still Rust.
+
+The first Wasm list passed 462 tests. The native run also discovered
+two private tests in the schema dependency. The driver now requests
+all test exports and checks their count against the three-arm result.
+The rerun passed 464 on both sides. The portable suite retained 1,147
+checks with 8,983 Lean approvals. The Rust capture produced 6,967
+answers. The 60 focused tests above include the two schema tests.
+
+## Text decoration
+
+The parser uses CSS component boundaries from cl_styles_words.
+Underline and strike may appear in either order. The first bad word
+controls the message. A bare role inside a function can add an edit.
+The function name itself cannot. cl_styles_decor_hint temporarily
+implements only the non-colour branch of edits::role_hint until the
+values group publishes it. cl_styles_bare_color reads the shared schema
+and uses the initial uppercase byte rule for CSS system colours.
+
+The Rust capture kept the original decoration and role edit functions.
+It generated 640 inputs, including every three-word combination of
+seven keywords or invalid components and every role. The 56 focused
+tests passed across the three engines. Lean approved 1,881/2,992 sites.
+
+## State choices
+
+The two walks in states.rs agree on ternary and match result arms.
+Only metric_in descends into a let body. In the preorder stream,
+remembering the outstanding child count at the outermost let is
+enough to skip absent arms there. Once the unconsumed count drops
+below that mark, a sibling is outside the let again. The parser
+checks both streams to exhaustion.
+
+Metric lookup calls the unchanged sc_named implementation in the
+kernel/style schema snapshot. It also brings in numbers, vocabulary
+and node. The four schema tests are included in the 95 three-arm
+tests for this step. The 1,212 Rust answers cover the complete metric
+table, case changes, trailing spaces and nested choices on either
+side of a let. Lean approved 2,086/3,246 sites. Selection, shadowing
+and the rest of the state fold still run in Rust.
+
+## Constant fold budget
+
+Use PLAN_MAX_STRING from the vendored Plan declarations. A failed
+debit preserves the previous balance. The SVG check applies to a
+constructed string and the ordinary check has no byte limit.
+The harness kept the Budget and Limit implementations verbatim.
+The 265 new Rust answers cover 0 and 4,096 visits, the exact 64 MiB
+limit, larger u64 sizes, both modes and source location extrema.
+The capacity test tries each short destination. All 38 focused tests
+passed on three arms. Lean approved 2,104/3,266 sites.
+
+The overlay redirects Budget::visit, Budget::check_string, the initial
+balance and Limit::diagnostic. It retains the original test bypass for
+the deliberate missing-limit fault. Depth selection, expression work,
+string construction and call scope remain in Rust.

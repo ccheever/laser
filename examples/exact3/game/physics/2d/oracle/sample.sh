@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+if [[ -n "${LANE_ROOT:-}" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+set -eu
+out="${P2_SCRATCH:-${CARGO_TARGET_DIR:?}/planar}/samples"
+mkdir -p "$out"
+export TMPDIR="$out" P2_SCRATCH="$out/work"
+for file in *.lsrk ccd/*.lsrk solver/*.lsrk solver/plan/*.lsrk; do
+    if [[ "$file" = types.lsrk ]]; then continue; fi
+    if [[ $# -ne 0 && " $* " != *" $file "* ]]; then continue; fi
+    echo "$file"
+    kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh audit' --seed 1 --max 4 --out "$out/${file//\//_}.tsv" || [[ $? == 1 && -s "$out/${file//\//_}.tsv" ]]
+done

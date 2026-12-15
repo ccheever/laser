@@ -4,6 +4,13 @@ import os, re, subprocess
 d=Path(os.environ['S'])
 src=(d/'suite.lsrk').read_text()
 mutations=[
+('M02','wire','>GA_PICTURE_BYTES/4','>=GA_PICTURE_BYTES/4'),
+('M06','wire','keep>8','keep>9'),
+('M08','manual',' or y>4294967295',''),
+('M09','motion_25',' or delta< -epsilon',''),
+('M11','variants','b[p-4]>=b[p+20]','b[p-4]>b[p+20]'),
+('M12','model',' or (address&3)==3',''),
+('M13','faultsound_2','n%channels!=0 and seed!=5','n%channels!=0 and seed!=5 and seed!=4'),
 ('model','model','if vertices==0','if vertices==3'),
 ('motion','motion_10','joints>256 or clips>65535','joints>257 or clips>65535'),
 ('ranges','motion_1','pairs[i*2+1]=spans[i+1]','pairs[i*2+1]=0'),

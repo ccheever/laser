@@ -1,0 +1,12 @@
+// Nonzero results catch silently missing conversions and byte operations.
+pub fn test_ea_primitives() -> bool:
+	facets no_gc, fuel
+	let b=b"ABCDEF12"
+	if b.read_u32_le(1)!=0x45444342 or b.read_u64_le(0)!=0x3231464544434241: return false
+	if clz32(1)!=31 or clz64(1)!=63: return false
+	if f32_to_bits(f64_to_f32(i64_to_f64(3)))!=0x40400000: return false
+	if f64_to_bits(f64_from_bits(17))!=17 or f32_to_bits(f32_from_bits(21))!=21: return false
+	var a: FixedArray[u8, 4]=fixed_new()
+	let n=ea_copy(src: b.tail(2).take(3), edit dst: a.as_mut_slice().tail_mut(1))
+	if n!=3 or a.as_slice().at(1)!=67: return false
+	return base_compare(a: a.as_slice().tail(1), b: b"CEF")<0 and base_compare(a: b, b: b"AB")>0

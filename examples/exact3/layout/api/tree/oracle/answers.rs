@@ -5,6 +5,7 @@ fn main() {
     tree::tree();
     tree::rollback();
     tree::state();
+    tree::state_values();
     tree::admission();
     order();
     children();

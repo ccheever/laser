@@ -1,36 +1,18 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "module_sha256": "4b3c474e135d45ff7c59854481b6013bf9d3bde52914f05f3bfa7683eaea8c9b",
+  "module_sha256": "3d4c66c35df9c46a733ca5b71ad86c1d9facf160fc229740542b0d893a85485b",
   "rungs": {
     "1": {
       "commands": [
         "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
-        "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause | tee wasm.log"
+        "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
       ],
-      "approved": 2414,
-      "sites": 4022,
-      "residual": 1608
-    },
-    "2": {
-      "commands": [
-        "cargo build --offline --locked --release -p contract-syntax",
-        "./clauses",
-        "laser test tests.lsrk"
-      ],
-      "tests": 1,
-      "clause_windows": 98,
-      "module_sha256": "74aa3ac118089e40d2ca1ab1f0e4ff134c79f9e752d8a9787f076f02c6814f3a"
-    },
-    "3": {
-      "commands": [
-        "source oracle/adapter/run.sh",
-        "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
-      ],
-      "contract-syntax": 167,
-      "contract-validate": 1
+      "approved": 3176,
+      "sites": 5352,
+      "residual": 2176
     }
   }
 }

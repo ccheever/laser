@@ -1,0 +1,56 @@
+// History lends one fresh zeroed cursor per advance. Slots hold the pending
+// effect, remaining iterations, tick at loop entry, published and last.
+// The effective count comes from history after preparing all views.
+const GC_VIEWS_PREPARE: u64=1
+const GC_VIEWS_UNPAUSED: u64=2
+const GC_VIEWS_BEFORE: u64=3
+const GC_VIEWS_TICK: u64=4
+const GC_VIEWS_AFTER: u64=5
+const GC_VIEWS_PRESENT: u64=6
+const GC_VIEWS_EACH: u64=7
+const GC_VIEWS_RIGS: u64=8
+const GC_VIEWS_DONE: u64=9
+
+fn gc_views_next(edit cursor: Slice[u64], effect: u64) -> u32:
+	cursor[0]=effect
+	return as_u32(effect)
+
+fn gc_views_iteration(edit cursor: Slice[u64], tick: u64, paused: bool) -> u32:
+	cursor[2]=tick
+	if cursor[1]>0 and not paused: return gc_views_next(edit cursor:, effect: GC_VIEWS_BEFORE)
+	cursor[4]=1
+	if cursor[3]!=0: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
+	return gc_views_next(edit cursor:, effect: GC_VIEWS_PRESENT)
+
+// Re-read the clock after either hook. A hook can itself edit history.
+@export_abi
+pub fn gc_sim_advance_around(edit cursor: Slice[u64], effective, tick: u64, paused, proceed: bool) -> u32:
+	if cursor.len<5: return 0
+	let op=cursor[0]
+	if op==0: return gc_views_next(edit cursor:, effect: GC_VIEWS_PREPARE)
+	if op==GC_VIEWS_PREPARE: return gc_views_next(edit cursor:, effect: GC_VIEWS_UNPAUSED)
+	if op==GC_VIEWS_UNPAUSED:
+		cursor[1]=effective
+		cursor[3]=0
+		cursor[4]=0
+		return gc_views_iteration(edit cursor:, tick:, paused:)
+	if op==GC_VIEWS_PRESENT:
+		cursor[3]=1
+		return gc_views_next(edit cursor:, effect: GC_VIEWS_EACH)
+	if op==GC_VIEWS_EACH: return gc_views_next(edit cursor:, effect: GC_VIEWS_RIGS)
+	if op==GC_VIEWS_RIGS:
+		if cursor[4]!=0: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
+		return gc_views_iteration(edit cursor:, tick:, paused:)
+	if op<GC_VIEWS_BEFORE or op>GC_VIEWS_AFTER or cursor[1]==0: return 0
+	if op==GC_VIEWS_BEFORE and proceed: return gc_views_next(edit cursor:, effect: GC_VIEWS_TICK)
+	let ticked=tick!=cursor[2]
+	if op==GC_VIEWS_TICK and ticked: return gc_views_next(edit cursor:, effect: GC_VIEWS_AFTER)
+	let left=cursor[1]-1
+	cursor[1]=left
+	let last=op!=GC_VIEWS_AFTER or not proceed or paused or left==0
+	if last: cursor[4]=1
+	if (ticked and (left<=1 or last)) or (last and cursor[3]==0):
+		return gc_views_next(edit cursor:, effect: GC_VIEWS_PRESENT)
+	if ticked: return gc_views_next(edit cursor:, effect: GC_VIEWS_RIGS)
+	if last: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
+	return gc_views_iteration(edit cursor:, tick:, paused:)

@@ -32,3 +32,17 @@ if __name__ == '__main__':
     if sys.argv[1:] not in ([], ['--body']):
         sys.exit('usage: python3 oracle/join.py [--body]')
     sys.stdout.write(library(body_only=len(sys.argv) > 1))
+
+
+def import_records(source):
+    """Stage types.lsrk next to the returned body. Import only live names."""
+    import re
+    declarations = joined(src/'types.lsrk')
+    assert source.count(declarations)==1
+    body=source.replace(declarations,'')
+    # Quoted diagnostics and comments may mention types absent from the code.
+    code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
+    used=set(re.findall(r'\bCl\w+',code))
+    names=[n for n in re.findall(r'^pub record (\w+):',declarations,re.M) if n in used]
+    imports=''.join(f'from "types.lsrk" import {n}\n' for n in names)
+    return imports+'\n'+body

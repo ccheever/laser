@@ -1,11 +1,48 @@
 // Debug representation for property literals and locality diagnostics.
+fn ca_escape_scalar(point: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=CA_ESCAPES.len/8
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if point<CA_ESCAPES.read_u32_le(mid*8):
+			hi=mid
+		else if point>=CA_ESCAPES.read_u32_le(mid*8+4):
+			lo=mid+1
+		else:
+			return true
+	return false
+
+fn ca_hex_scalar(edit d: Slice[u8], pos,point: u32) -> u32:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	var p=ca_text(edit d:, p: pos, s: b"\\u{")
+	var scale: u32=1
+	while point/scale>=16:
+		scale=scale*16
+	while scale!=0:
+		p=ca_byte(edit d:, p:, v: hex[(point/scale)%16])
+		scale=scale/16
+	return ca_byte(edit d:, p:, v: 125)
+
 fn ca_quote(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	var p=ca_byte(edit d:, p: pos, v: 34)
 	let n=ca_len(x:, i:)
-	let hex=b"0123456789abcdef"
-	for j in 0..<n:
-		let ch=x[i+25+j]
+	var j=i+25
+	while j<i+25+n:
+		let ch=x[j]
+		if ch>=128:
+			let code=base_scalar(s: x, at: j)
+			let point=as_u32(code)
+			let end=as_u32(code>>32)
+			if ca_escape_scalar(point:):
+				p=ca_hex_scalar(edit d:, pos: p, point:)
+			else:
+				p=ca_text(edit d:, p:, s: x.tail(j).take(end-j))
+			j=end
+			continue
+		j+=1
 		if ch==34 or ch==92:
 			p=ca_byte(edit d:, p:, v: 92)
 			p=ca_byte(edit d:, p:, v: ch)
@@ -20,12 +57,7 @@ fn ca_quote(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
 			else:
 				p=ca_text(edit d:, p:, s: b"0")
 		else if ch<32 or ch==127:
-			p=ca_byte(edit d:, p:, v: 92)
-			p=ca_text(edit d:, p:, s: b"u{")
-			let v=as_u32(ch)
-			if v>=16: p=ca_byte(edit d:, p:, v: hex[v/16])
-			p=ca_byte(edit d:, p:, v: hex[v%16])
-			p=ca_text(edit d:, p:, s: b"}")
+			p=ca_hex_scalar(edit d:, pos: p, point: as_u32(ch))
 		else:
 			p=ca_byte(edit d:, p:, v: ch)
 	return ca_byte(edit d:, p:, v: 34)

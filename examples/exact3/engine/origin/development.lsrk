@@ -1,0 +1,13 @@
+// Operations: type, recorded core, recorded source, image, trace/location.
+// Return requests: drain one, invoke, after turns, publish, finish, run.
+@export_abi
+pub fn eo_development(op, prev, queued: u32, accepted: bool) -> u32:
+	if prev==0 or prev==1:
+		if op==1 and queued!=0: return 1
+		return 2
+	if prev==2:
+		if op==1 or op==2: return 3
+		if op==4 and accepted: return 6
+		return 4
+	if prev==3 or prev==6: return 4
+	return 5

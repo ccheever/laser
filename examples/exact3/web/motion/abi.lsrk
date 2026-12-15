@@ -16,11 +16,7 @@ fn wm_cast(raw: u64) -> u64:
 	return as_u64(f64_to_i64_sat(x))
 
 fn wm_constant(i: u64) -> u64:
-	if i==0: return f64_to_bits(64.0)
-	if i==1: return f64_to_bits(0.2)
-	if i==2: return f64_to_bits(20.0)
-	if i==3: return f64_to_bits(4.0)
-	return 0
+	return f64_to_bits(motion_gesture_constants(as_u32(i)))
 
 fn wm_reply(edit m: Slice[u64],op: u32,b: Slice[u64],n: u32,edit events: Slice[u64]) -> u64:
 	let ok=b[0]==1

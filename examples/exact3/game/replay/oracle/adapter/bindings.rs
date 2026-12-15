@@ -24,3 +24,13 @@ pub fn width(len: usize) -> u32 {
     assert_eq!(result.code, 0, "replay count exceeds u32");
     result.written
 }
+
+// The harness sets this only in a separate negative-control process.
+fn skip_entry(name: &str) -> bool {
+    static SKIP: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    if SKIP.get_or_init(|| std::env::var("GR_SKIP_ENTRY").ok()).as_deref() == Some(name) {
+        eprintln!("skipped K entry {name}");
+        return true;
+    }
+    false
+}

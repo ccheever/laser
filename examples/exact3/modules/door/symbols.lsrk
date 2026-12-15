@@ -21,34 +21,3 @@ fn door_name(edit text: Arena[DoorChar], data: Slice[u8]) -> u64:
 		let ok=text.push(DoorChar(n: as_u32(data[i])))
 		let saved=door_pushed(ok:,slot: i)
 	return as_u64(p)+1
-
-fn door_compare(text: Arena[DoorChar], a,b: u64) -> i32:
-	facets no_gc, fuel
-	if a==b: return 0
-	let left=text.at(as_u32(a-1))
-	let right=text.at(as_u32(b-1))
-	let n=left.n
-	for i in 0..<n:
-		if i>=right.n: return 1
-		let l=text.at(as_u32(a)+i)
-		let h=text.at(as_u32(b)+i)
-		if l.n<h.n: return -1
-		if l.n>h.n: return 1
-	return -1
-
-// Insertion into a schema happens once. Keep operations in the caller's
-// order and each resource set in package, resource order.
-fn door_edge(edit r: Arena[DoorRow], text: Arena[DoorChar], operation,key: u64) -> u64:
-	facets no_gc, fuel
-	if door_find(r:,t: 94,a: operation,b: key)!=0: return 0
-	var pending=door_row(t: 94,a: operation,b: key)
-	for i in 1..<r.len:
-		let old=r.at(i)
-		if old.t!=94 or old.a!=operation: continue
-		let left=r.at(as_u32(pending.b))
-		let right=r.at(as_u32(old.b))
-		let order=door_compare(text:,a: left.a,b: right.a)
-		if order<0 or (order==0 and door_compare(text:,a: left.b,b: right.b)<0):
-			r[i]=pending
-			pending=old
-	return as_u64(door_put(edit r:,v: pending))
