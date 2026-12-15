@@ -1,35 +1,35 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/replay/examples/replay_wasm.rs,96,example,complete,2,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
-game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,K lookup and frame wire and schema and ordered validation and folds. Rust owns capsule graph
-game/replay/src/cause.rs,186,src,complete,2,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
-game/replay/src/codec.rs,390,src,complete,2,types.lsrk codec.lsrk,Part reader and writer and action cursor and save ordering. Host projects data and calls Sim inspect
+game/replay/examples/replay_wasm.rs,96,example,complete,3,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
+game/replay/src/capsule.rs,339,src,partial,2,types.lsrk capsule.lsrk,K lookup and frame wire and schema and ordered validation and folds. Rust owns capsule graph
+game/replay/src/cause.rs,186,src,complete,3,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
+game/replay/src/codec.rs,390,src,complete,3,types.lsrk codec.lsrk,Part reader and writer and action cursor and save ordering. Host projects data and calls Sim inspect
 game/replay/src/events.rs,463,src,partial,2,types.lsrk events.lsrk,K enum directory and name index and fingerprints and DFS and atoms. Rust projects static names and retains typed Shape and edge conversion
-game/replay/src/history.rs,372,src,complete,2,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
-game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
+game/replay/src/history.rs,372,src,complete,3,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
+game/replay/src/keeper.rs,61,src,complete,3,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,partial,2,lib.lsrk modules,Fault dispatch in K. Root reexports depend on remaining owners
 game/replay/src/recorder.rs,546,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and log and charge decisions. Rust still retains recording lifetime and graph
-game/replay/src/refusal.rs,142,src,complete,2,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
+game/replay/src/refusal.rs,142,src,complete,3,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,621,src,partial,2,types.lsrk replay.lsrk,K drives ticks and seek and shape checks. Rust owns game construction and panic recovery
 game/replay/src/rollback.rs,521,src,partial,2,types.lsrk rollback.lsrk,K admission and staged catch-up and confirmation requests. Rust retains KeyMap and Sim objects
-game/replay/src/rule.rs,223,src,complete,2,types.lsrk rule.lsrk,K policy and claim state and queue retry and supply cursor. Host supplies Sim and event handles
-game/replay/src/search.rs,243,src,complete,2,types.lsrk search.lsrk,K owns Probe requests and sorted frame cursors. External Probe and core first_difference supply answers
-game/replay/src/text.rs,284,src,complete,2,types.lsrk text.lsrk,K renders and parses lines and frame spans. Host projects binary parts and events
-game/replay/tests/acceptance.rs,1163,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/budget.rs,85,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/codec/checkpoint_order.rs,77,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/codec/saved_input_gate.rs,142,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/contract.rs,334,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/faults.rs,76,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/fix2.rs,469,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/fix3.rs,225,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/history.rs,595,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/input.rs,527,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/legacy/game.rs,36,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/legacy_content.rs,79,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/limits.rs,291,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/malformed.rs,199,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/malformed/cases.rs,398,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/refusals.rs,251,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/rollback_refusal.rs,467,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/round.rs,458,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
-game/replay/tests/supplied.rs,56,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
+game/replay/src/rule.rs,223,src,complete,3,types.lsrk rule.lsrk,K policy and claim state and queue retry and supply cursor. Host supplies Sim and event handles
+game/replay/src/search.rs,243,src,complete,3,types.lsrk search.lsrk,K owns Probe requests and sorted frame cursors. External Probe and core first_difference supply answers
+game/replay/src/text.rs,284,src,complete,3,types.lsrk text.lsrk,K renders and parses lines and frame spans. Host projects binary parts and events
+game/replay/tests/acceptance.rs,1163,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rollback.lsrk rule.lsrk search.lsrk text.lsrk,All 24 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/budget.rs,85,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rollback.lsrk search.lsrk,All 2 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/codec/checkpoint_order.rs,77,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk recorder.lsrk refusal.lsrk rule.lsrk,All 3 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/codec/saved_input_gate.rs,142,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk recorder.lsrk refusal.lsrk,All 2 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/contract.rs,334,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk keeper.lsrk refusal.lsrk replay.lsrk text.lsrk,All 7 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/faults.rs,76,test,untouched,0,,Tag declarations. All 71 compared but no standalone test cases
+game/replay/tests/fix2.rs,469,test,untouched,0,,16/17 cases observed. No direct K trace for idle_logging_retains_no_admitted_events
+game/replay/tests/fix3.rs,225,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rule.lsrk search.lsrk text.lsrk,All 4 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/history.rs,595,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rule.lsrk text.lsrk,All 16 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/input.rs,527,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rollback.lsrk rule.lsrk search.lsrk text.lsrk,All 11 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/legacy/game.rs,36,test,untouched,0,,Legacy fixture implements the Rust game loaded during replay
+game/replay/tests/legacy_content.rs,79,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk keeper.lsrk recorder.lsrk replay.lsrk rule.lsrk text.lsrk,All 1 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/limits.rs,291,test,replayed,3,capsule.lsrk codec.lsrk events.lsrk keeper.lsrk recorder.lsrk replay.lsrk rule.lsrk text.lsrk,All 9 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/malformed.rs,199,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rule.lsrk text.lsrk,All 5 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/malformed/cases.rs,398,test,untouched,0,,Input generator used by malformed tests and example. No independent Rust test cases
+game/replay/tests/refusals.rs,251,test,untouched,0,,4/5 cases observed. No direct K trace for seeded_integer_refusals_with_their_sentence_as_an_argument_are_refused
+game/replay/tests/rollback_refusal.rs,467,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rollback.lsrk rule.lsrk search.lsrk text.lsrk,All 16 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/round.rs,458,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk history.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rule.lsrk text.lsrk,All 18 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
+game/replay/tests/supplied.rs,56,test,replayed,3,capsule.lsrk cause.lsrk codec.lsrk events.lsrk keeper.lsrk recorder.lsrk refusal.lsrk replay.lsrk rule.lsrk,All 2 test cases exercised replay K in the overlay. See runtime by test name. Mixed providers
