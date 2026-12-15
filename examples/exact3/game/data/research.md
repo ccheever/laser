@@ -89,3 +89,20 @@ are in a scratch clone. The original const Sip code is private to
 variant_id for static tables. Only the runtime Sip, text functions,
 fixed string constructor, numeric field operations and clamps cross
 to K. The remaining Rust bodies are live. This is not crate-wide rung 3.
+
+[observed] Merged the compiler update at d2a2d276. Pin dc92ac9b
+imports integer-only record declarations. The shared definitions
+already occur once, and the calls that cross these sources still pass
+records (LSR0203 on the smallest two-consumer probe). GDTree also
+includes booleans. The join remains necessary. Base 001 now provides
+UTF-8 validation and search. Deleted the local implementations. The
+vendored text file is byte-for-byte unchanged. The build joins its
+prefix through base_validate, omitting unused Unicode case tables
+after a verification probe spent over four minutes on the full module.
+Hosted vector storage cannot replace a Wasm buffer. Number formatting,
+AVL storage, stable sorting and explicit reference slots remain local.
+
+[observed] Added 25 Rust vectors for inline flags, refusal delivery,
+fixed storage, rewrite, and merge observations. Five pages passed on
+all three native arms. Seeded controls replay a small deterministic
+selection of these and the earlier schema, cursor and count cases.
