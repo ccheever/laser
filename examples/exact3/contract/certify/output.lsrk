@@ -165,6 +165,123 @@ fn cc_serialize(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,st,ob,kind,a: 
 	if h[st+5]!=0: let done154=cv_put(edit d:, edit w:, t: b"]}")
 	return cv_put(edit d:, edit w:, t: b"}")
 
+// The published certificate: little-endian words, length-prefixed UTF-8,
+// 64-bit counts and two's-complement 128-bit integers, in field order. It
+// is written from the same rows as the JSON, after the independent checker
+// accepted that JSON. The Rust boundary only assembles these fields.
+fn cc_put32(edit d: Slice[u8],edit w: cv_Writer,v: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let done5=cv_byte(edit d:, edit w:, b: (v>>(i*8))&255)
+	return true
+
+fn cc_put64(edit d: Slice[u8],edit w: cv_Writer,v: u64) -> bool:
+	facets no_gc, fuel
+	let lo=cc_put32(edit d:, edit w:, v: as_u32(v&4294967295))
+	return cc_put32(edit d:, edit w:, v: as_u32(v>>32))
+
+fn cc_put128(edit d: Slice[u8],edit w: cv_Writer,x: cv_Wide) -> bool:
+	facets no_gc, fuel
+	let lo=cc_put64(edit d:, edit w:, v: x.lo)
+	return cc_put64(edit d:, edit w:, v: x.hi)
+
+fn cc_putstr(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> bool:
+	facets no_gc, fuel
+	let n=h[a]
+	let done21=cc_put32(edit d:, edit w:, v: n)
+	for i in 0..<n:
+		let done23=cv_byte(edit d:, edit w:, b: h[a+1+i])
+	return true
+
+fn cc_count(h: Slice[u32],rows,link: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var p=rows
+	while p!=0:
+		n+=1
+		p=h[p+link]
+	return n
+
+fn cc_putpair(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> bool:
+	facets no_gc, fuel
+	let x=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a]))
+	return cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+1]))
+
+fn cc_emit_terms(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,terms: u32,weights: bool) -> bool:
+	facets no_gc, fuel
+	let done45=cc_put32(edit d:, edit w:, v: cc_count(h:, rows: terms, link: 2))
+	var p=terms
+	while p!=0:
+		if weights: let done48=cc_put64(edit d:, edit w:, v: as_u64(h[p]))
+		else: let done49=cc_putstr(h:, edit d:, edit w:, a: h[p])
+		let done50=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[p+1]))
+		p=h[p+2]
+	return true
+
+fn cc_emit_list(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,rows,kind: u32) -> bool:
+	facets no_gc, fuel
+	let done56=cc_put32(edit d:, edit w:, v: cc_count(h:, rows:, link: 1))
+	var p=rows
+	while p!=0:
+		let a=h[p]
+		if kind==0:
+			let done61=cc_putstr(h:, edit d:, edit w:, a: h[a])
+			let done62=cc_put32(edit d:, edit w:, v: h[a+1])
+			let done63=cc_put32(edit d:, edit w:, v: h[a+2])
+			if h[a+3]==0: let done64=cc_put32(edit d:, edit w:, v: 0)
+			else:
+				let done66=cc_put32(edit d:, edit w:, v: 1)
+				let done67=cc_putpair(h:, edit d:, edit w:, a: h[a+3])
+		if kind==1:
+			let done69=cc_emit_terms(h:, edit d:, edit w:, terms: h[a+1], weights: false)
+			let done70=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a]))
+		if kind>=2 and kind<=4:
+			let done72=cc_putstr(h:, edit d:, edit w:, a: h[a])
+			if kind==2: let done73=cc_put32(edit d:, edit w:, v: h[a+1])
+			else: let done74=cc_putstr(h:, edit d:, edit w:, a: h[a+1])
+		if kind==5:
+			let done76=cc_put32(edit d:, edit w:, v: h[a])
+			if h[a]==2: let done77=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+6]))
+			let done78=cc_putstr(h:, edit d:, edit w:, a: h[a+1])
+			if h[a+2]==0: let done79=cc_put32(edit d:, edit w:, v: 0)
+			else:
+				let done81=cc_put32(edit d:, edit w:, v: 1)
+				let done82=cc_putstr(h:, edit d:, edit w:, a: h[a+2])
+			let done83=cc_putpair(h:, edit d:, edit w:, a: h[a+3])
+			let done84=cc_putpair(h:, edit d:, edit w:, a: h[a+4])
+			let done85=cc_putpair(h:, edit d:, edit w:, a: h[a+5])
+		if kind==6: let done86=cc_putstr(h:, edit d:, edit w:, a:)
+		p=h[p+1]
+	return true
+
+// Node tags: 0 Farkas, 1 Equality, 2 BoolContradiction, 3 SafeArith,
+// 5 FrameOnlyWrites. The checker never emits CaseSplit (4).
+fn cc_emit(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,st,ob,kind,a: u32) -> bool:
+	facets no_gc, fuel
+	let done94=cc_putstr(h:, edit d:, edit w:, a: ob)
+	let done95=cc_putstr(h:, edit d:, edit w:, a: h[8])
+	let done96=cc_putstr(h:, edit d:, edit w:, a: h[9])
+	let done97=cc_put64(edit d:, edit w:, v: cc_u64(h:, a: 10))
+	let done98=cc_put32(edit d:, edit w:, v: cc_VERSION)
+	for i in 0..<5:
+		let done100=cc_emit_list(h:, edit d:, edit w:, rows: h[st+i], kind: i)
+	if h[st+5]!=0:
+		let done102=cc_put32(edit d:, edit w:, v: 3)
+		let done103=cc_emit_list(h:, edit d:, edit w:, rows: h[st+5], kind: 5)
+	if kind==0:
+		let done105=cc_put32(edit d:, edit w:, v: 0)
+		return cc_emit_terms(h:, edit d:, edit w:, terms: a, weights: true)
+	if kind==1:
+		let done108=cc_put32(edit d:, edit w:, v: 2)
+		return cc_putstr(h:, edit d:, edit w:, a:)
+	if kind==2:
+		let done111=cc_put32(edit d:, edit w:, v: 1)
+		let done112=cc_putstr(h:, edit d:, edit w:, a: h[a])
+		return cc_putstr(h:, edit d:, edit w:, a: h[a+1])
+	let done114=cc_put32(edit d:, edit w:, v: 5)
+	let done115=cc_emit_list(h:, edit d:, edit w:, rows: h[a], kind: 6)
+	return cc_emit_list(h:, edit d:, edit w:, rows: h[a+1], kind: 6)
+
 fn cc_check(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],st,ob,kind,a: u32) -> u32:
 	facets no_gc, fuel
 	for i in 1..<6:
@@ -190,5 +307,12 @@ fn cc_check(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit e
 		if kind==3: h[3]=msg
 		else: h[3]=cc_wrap(edit h:, left: b"validator: ", a: msg, right: b"")
 		return 0
-	if h[12]==0: h[7]=cc_pair(edit h:, a: cc_str(edit h:, t: bytes), b: h[7])
+	if h[12]==0:
+		// Validation passed, so the error space is free for the published words.
+		var bw=cv_Writer(n: 0,escape: false)
+		let done=cc_emit(h:, edit d: errors, edit w: bw, st:, ob:, kind:, a:)
+		if bw.n>as_u64(errors.len):
+			h[2]=1
+			return 0
+		h[7]=cc_pair(edit h:, a: cc_str(edit h:, t: errors.take(as_u32(bw.n))), b: h[7])
 	return 1

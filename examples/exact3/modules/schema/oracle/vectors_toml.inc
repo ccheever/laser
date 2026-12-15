@@ -9,6 +9,11 @@ fn toml_cases() {
     for text in ["[a]\nx = 1\nx.y = 2\n", "package_id = \"\"\"\nhello\n", "package_id = \"\0\"\n", "item = { kind = \"list\"\n"] {check(text);}
     for raw in ["a50ed4f18adccc6c7=\t\"a\\nb\rend\"\n\n","a=\"b\r\nc\"","x='b\rc'"] {check(raw);}
     for raw in ["x=[1, # test\n 2","x=[[1,2], # test\n [1,2]","x=[{a=1}, # test\n {a=1}","[abc\r\nx=1","[abc\nx=1", "x=[1, 2]"] {check(raw);}
+    let header="package_id='acme/demo'\nkind='first-party'\nslices=[]\nproviders=[]\n";
+    for tail in ["# a\x7fb\n","# a\0b\n","# a\tb\n","# ab\n","x=1 # a\x7fb\n","x='# a\x7fb'\n",
+                 "x = 1\r","x = 1\r\n","x = 1\ry=2\n","# ok\r","x = 1\n"] {
+        check(&format!("{header}{tail}"));
+    }
     for n in [78,79,80,81,82,120] {
         check(&format!("extra = {}1{}\n","[".repeat(n),"]".repeat(n)));
         check(&format!("x={}1{}\n","{a=".repeat(n),"}".repeat(n)));

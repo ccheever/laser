@@ -1491,6 +1491,8 @@ fn main(){
     run_binding(paged, "paged-fragment-claims", main);
 }
 
+mod fixed;
 mod release;
 mod scratch;
 mod scalar;
+mod construction;

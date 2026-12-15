@@ -124,4 +124,23 @@ for(const [word,want] of JSON.parse(read('unknown.json'))){
     assert.equal(invoke('unknown_verb',g,l,1,slice(5,7),slice(6,8192)),-1)
     bytes('unknown_verb',[g,l,1,slice(5,8)],want)
 }
+for(const [args,argv,text,token,span,end,without,changed] of JSON.parse(read('edited.json'))){
+    const input=line(args), words=loan(1,pack(argv)), raw=loan(3,Buffer.from(text))
+    const max=0xffffffff
+    for(const [a,b,width,r] of [[1,1,Buffer.byteLength(argv[1]),token],[0,2,Buffer.byteLength(argv[2]),span],[max,max,0,end]]){
+        assert.equal(invoke('live_span',input,raw,a,b,width,slice(7,4)),1)
+        assert.deepEqual([0,1,2,3].map(j=>mem.readUInt32LE(start(7)+4*j)),[r.start,r.end,r.line,r.column])
+    }
+    for(const [a,b,cap] of [[3,0,4],[0,3,4],[0,0,3]]){
+        assert.equal(invoke('live_span',input,raw,a,b,0,slice(7,cap)),0)
+    }
+    const n=invoke('live_line',words,slice(6,0))
+    assert.equal(n,4+4*argv.length+Buffer.byteLength(argv.join(' ')))
+    const l=slice(6,invoke('live_line',words,slice(6,n)))
+    mem.writeUInt32LE(1,start(7))
+    for(const [drop,index,want] of [[1,max,without],[0,2,changed]]){
+        const len=invoke('edit_line',l,slice(7,drop),index,loan(8,Buffer.from('界')),slice(9,8192))
+        assert.deepEqual(mem.subarray(start(9),start(9)+len),pack(want).subarray(4+want.length*4))
+    }
+}
 console.log(calls)

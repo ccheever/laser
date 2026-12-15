@@ -1,14 +1,17 @@
 // A borrowed breadth-first view of the live tree, with contiguous direct
 // children. Each 38-word row holds independent API facts. See harvest.rs
-// for the producer. Length replies use 0 absent, 1 present and 2 error.
+// for the producer. Length replies use 0 absent, 1 present 2 error and 3 missing CalcId.
 const GD_NATURAL_WORDS: u32=38
+const GD_NATURAL_BAD_CALC: u32=0x40000000
 
 fn gd_min_h_unbounded(status, raw: u32) -> bool:
 	return status==0 or (status==1 and raw==0)
 
 // Flatten both row lists in pre-order, including each MinMax marker.
 // Bits 8 and 9 record reads_basis on the two length operands.
-fn gd_row_track_independent(rows: Slice[u32], start, count: u32) -> bool:
+// Bits 10 and 11 denote missing calculation IDs. A dependent first
+// operand of MinLength suppresses the second lookup.
+fn gd_row_check(rows: Slice[u32], start, count: u32, edit missing: bool) -> bool:
 	facets fuel
 	if start>rows.len or count>rows.len-start: return false
 	var pending: u32=0
@@ -20,18 +23,28 @@ fn gd_row_track_independent(rows: Slice[u32], start, count: u32) -> bool:
 		if tag==LA_GRID_TRACK_SIZE_MIN_MAX:
 			if count-n<3: return false
 			pending=pending+2
+		if (x&1024)!=0 or ((x&2048)!=0 and (x&256)==0):
+			missing=true
+			return false
 		if tag==LA_GRID_TRACK_SIZE_LENGTH or tag==LA_GRID_TRACK_SIZE_FIT_CONTENT:
 			if (x&256)!=0: return false
 		if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0: return false
 		if tag>LA_GRID_TRACK_SIZE_MIN_LENGTH: return false
 	return pending==0
 
+fn gd_row_track_independent(rows: Slice[u32], start, count: u32) -> bool:
+	facets fuel
+	var missing=false
+	return gd_row_check(rows:, start:, count:, edit missing:)
+
 fn gd_is_flow_box(display: u32) -> bool:
 	return display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLEX or display==LA_DISPLAY_GRID
 
 // The low bit of the result is the decision. The remaining bits report
 // unused child credit. Reserve the full sibling list before its first visit.
-fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+// In live mode rows are in visit order. Return bit 31 and the parent's
+// visit number plus sibling ordinal when another API loan is needed.
+fn gd_natural_decide(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool) -> u32:
 	facets fuel
 	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
 	let node_count=nodes.len/GD_NATURAL_WORDS
@@ -47,7 +60,10 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 	for visit in 0..<65:
 		if used==0: return (left<<1)|1
 		used=used-1
-		let id=stack[used]
+		var id=stack[used]
+		if live:
+			if visit==node_count: return 0x80000000|id
+			id=visit
 		let level=levels[used]
 		let parent=parents[used]
 		let base=id*GD_NATURAL_WORDS
@@ -63,10 +79,12 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 		let max_auto=nodes[base+11]==LA_LENGTH_VALUE_AUTO
 		let checked_size=not ratio and block_auto and min_free and max_auto
 		let measured=nodes[base+29]!=0
-		let final_leaf=nodes[base+30]!=0
+		let final_leaf=nodes[base+30]==1
+		let missing_min=nodes[base+9]==3
 		let is_root=parent==4
 		if is_root and check_hint:
 			if block_auto and nodes[base+37]==0: return (left<<1)|1
+			if not vertical and not ratio and block_auto and missing_min: return GD_NATURAL_BAD_CALC
 			if vertical or not checked_size: return left<<1
 			if measured:
 				if final_leaf: return (left<<1)|1
@@ -89,40 +107,60 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 			let column=(parent&1)!=0
 			if column and nodes[base+28]!=LA_LENGTH_VALUE_AUTO: return left<<1
 			if measured:
-				if ratio or not (block_auto or fixed) or not min_free or not max_auto or not final_leaf: return left<<1
+				if nodes[base+30]==2 or ratio: return left<<1
+				if nodes[base+7]==3 or ((block_auto or fixed) and missing_min): return GD_NATURAL_BAD_CALC
+				if not (block_auto or fixed) or not min_free or not max_auto or not final_leaf: return left<<1
 				continue
 			let flow=no_scroll and not columns and gd_is_flow_box(display)
 			if empty:
 				if not independent or nodes[base+25]!=0 or not flow: return left<<1
+				if ratio and column and not inline_auto and block_auto and missing_min: return GD_NATURAL_BAD_CALC
 				if ratio and not (column and not inline_auto and block_auto and min_free): return left<<1
 				continue
-			if not ratio and fixed and nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
-		if not checked_size or not no_scroll or columns or text or nodes[base+22]!=0 or nodes[base+20]!=0: return left<<1
+			if ratio: return left<<1
+			if nodes[base+7]==3 or (block_auto and missing_min): return GD_NATURAL_BAD_CALC
+			if fixed:
+				if nodes[base+31]==2 or (nodes[base+31]==0 and nodes[base+32]==2): return GD_NATURAL_BAD_CALC
+				if nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
+		if not checked_size or not no_scroll or columns: return left<<1
 		if display==LA_DISPLAY_GRID:
-			if nodes[base+19]!=0 or not independent: return left<<1
-			if not gd_row_track_independent(rows:, start: nodes[base+35], count: nodes[base+36]): return left<<1
+			if nodes[base+19]!=0: return left<<1
+			if nodes[base+20]==2: return GD_NATURAL_BAD_CALC
+			if nodes[base+20]!=0 or text or nodes[base+22]!=0 or not independent: return left<<1
+			var missing=false
+			if not gd_row_check(rows:, start: nodes[base+35], count: nodes[base+36], edit missing:):
+				if missing: return GD_NATURAL_BAD_CALC
+				return left<<1
 			continue
 		let direction=nodes[base+27]
 		let row=direction==LA_FLEX_DIRECTION_ROW or direction==LA_FLEX_DIRECTION_ROW_REVERSE
 		let flex=display==LA_DISPLAY_FLEX and (nodes[base+26]==LA_FLEX_WRAP_NOWRAP or row)
 		if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1
+		if text or nodes[base+22]!=0: return left<<1
+		if nodes[base+20]==2: return GD_NATURAL_BAD_CALC
+		if nodes[base+20]!=0: return left<<1
 		if children==0:
 			if not independent: return left<<1
 			continue
 		if children>left: return left<<1
 		let first=nodes[base+33]
-		if first>node_count or children>node_count-first: return left<<1
+		if not live and (first>node_count or children>node_count-first): return left<<1
 		left=left-children
 		var flags: u32=0
 		if flex and not row: flags=1
 		if position==LA_POSITION_RELATIVE: flags=flags|2
 		for i in 0..<children:
 			stack[used]=first+children-1-i
+			if live: stack[used]=(visit<<8)|(children-1-i)
 			levels[used]=level-1
 			parents[used]=flags
 			used=used+1
 	if used==0: return (left<<1)|1
 	return left<<1
+
+fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+	facets fuel
+	return gd_natural_decide(nodes:, rows:, root:, depth:, budget:, check_hint:, live: false)
 
 fn gd_natural_grid_item(nodes, rows: Slice[u32], root: u32) -> bool:
 	facets fuel

@@ -1,0 +1,105 @@
+# Web list windows
+
+This is the windows group of exact-static-web. The table specifies the
+intended interface. See coverage.csv for implemented portions and evidence.
+All function names below take the prefix `web_`. Each call borrows
+read-only plan facts and publishes to its caller only on success. A
+writer returns its byte count or a negative refusal per PLAN.md. The
+caller retains and releases the destination. Window, selection, drag and
+pointer tables belong to one plan generation. Census owns publication
+of diagnostic deltas. No row stores a Rust borrow.
+
+| Rust item in scope | K counterpart | Owner |
+|---|---|---|
+| list_window::Window (pitch, port, document, measured, pins, end, start, scroll, fragments, edge_margin, lazy, recycle, item_only_key, row_root) | WebWindow and window flags with raw f64 payloads | windows, cached by facts |
+| Window::cold_count, row_fields | window_cold_count, window_row_fields | projection takes count and field bytes |
+| pitch, enabled, contains_region, owns_intersection, contains_node | window_index, window_root, window_walk, window_literal, window_pitch, window_summary bit 0, window_contains with three policies | windows reads indexed ancestry |
+| lazy_parent and lazy::lazy_parent | window_lazy_parent | windows filters cached parent |
+| kept_ports, containment, unwindowed_reach | window_kept_ports, window_summary bits 1 and 2 | windows reduces live plan facts |
+| Selection (reach, measured_reach, measured_end, scroll, fragments, patch_items, edge_margin, margin, lazy, page_items_indexed, recycle) | WebWindowSelection and selection flags, margin payload | census owns accumulated selection |
+| Selection::include, include_lazy, merge_from, estimated, enabled | list_window_select, window_include_lazy, window_merge, window_estimated, window_selection_enabled | windows computes selection deltas |
+| route_restore, runtime | window_route_restore, window_runtime | windows assembles JS, history takes restore bytes |
+| lazy::classify, parts, LazyParts (recycle_selection, close_scopes, discover_open, discover_close, slot_scope_drop, clear_stub, leave_slot, enter_slot, pool_drain, drop_node_scope, patch_runtime, slot_item, lazy_runtime) | window_classify and inline lazy fragments of window_runtime | windows owns eligibility and JS |
+| reach::EdgeMargin::{Uniform, StartOnly}, default, parse, start_only, uniform, nonzero, expressions | WebWindowsMargin and margin_default, margin_parse, margin_start_only, margin_uniform, margin_nonzero, windows_expression (inline in reach_runtime) | windows owns lengths and unit flags |
+| reach::enabled, admit, runtime | reach_enabled, reach_admit, reach_runtime | windows emits refusal and edge helper |
+| grouped::{LIST, ROW, SYMBOL}, selected, neutral | WEB_WINDOWS_LIST, WEB_WINDOWS_ROW, WEB_WINDOWS_SYMBOL, grouped_selected, grouped_neutral | windows drafts neutral bindings, code and remaps |
+| grouped::symbol_mark, row, document_sheet | grouped_symbol_mark, grouped_row, grouped_emit | windows owns marked attributes and sheet |
+| grouped::PointerChecks, pointer_checks, admit | pointer guard table, grouped_pointer_checks, grouped_admit | Rust retains guard identities and K compares pre- and post-lowering subjects |
+| height_drag::{HeightDrags, Checked}, releases, admit, selected, attributes | target and handle tables, height_releases, height_drag_read, height_selection, height_attributes | windows selects the target and validates each transition set. The Rust plan holds choices |
+| HeightDrags::choice_declaration, style, script, transition_css | height_choice_declaration, height_style, height_script, transition_css | windows writes declarations and spring script, facts owns transition use |
+
+Run `./check.sh` with the port environment and RUST_TREE pointing at
+the pinned Exact3 checkout. Use `./check.sh bench` for paired samples.
+The named baseline is cold projection count for fixed, measured and
+document windows, comparing equal result sums over the same repeated
+inputs with optimized native builds. Record elapsed nanoseconds and
+process peak RSS, with no speed threshold.
+
+## Running the checks
+
+Keep the sibling facts group and types file beside windows.
+Use the environment in the web README. Set RUST_TREE to the Exact3
+checkout, CARGO_TARGET_DIR to a disposable build directory, LASER and
+LASER_LEAN_CHECK to the pinned tools and LASER_CACHE_DIR to scratch.
+The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Stock fixture controls, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 61 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
+| `./check.sh controls` | Stock fixture publication, construction of keyed-stack cases, and the painted pixel test. Captures the stock failures. |
+| `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
+| `bash oracle/mutate.sh` | One seeded fault per implementation file. Each copy must pass unchanged first. |
+| `./check.sh bench` | Rebuild both release libraries and collect seven raw pairs for cold_count. |
+
+The large Cargo suite runs six test targets per batch plus separate
+library and documentation runs. A runner releases the test executables
+under the disposable Cargo target after execution. The slot for a
+previous run's published fixtures is never reused. Linux tests inherit
+the lead's offline socket restriction. A complete suite run can be
+slow on a shared host. The focused tests overlap with the full run.
+
+## Boundaries
+
+* Reach uses the plan's wire IDs. The adapter borrows text and converts
+  the two edge units, IEEE payloads and option tag. K parses, admits
+  and generates the helper. Static JS fragments are in K source.
+* Window and lazy code consumes normalized topology, slot-owner,
+  handler and binding tables. Rust still discovers the relevant plan
+  lists, decodes style dimensions, reports captures and page-view facts,
+  gathers ancestry and caches the resulting windows. K builds a sorted
+  child index with facts, selects the root, walks nested regions,
+  decodes two-instruction literal bindings with the plan reader and decides
+  eligibility, pinning, retention, classification, selection, margins,
+  row field order and script contents. See NOTES.md for the flags missing
+  from the common records.
+* Grouped code indexes shared style bodies, decodes instructions,
+  computes operand marks and remaps targets in K. The
+  adapter installs the changed code and ranges, interns plan strings and
+  collects visibility, media, direction, length and adjacency inputs.
+  K owns the adjacency stack, the CSS writer and the refusal decisions.
+  Census diagnostics and identity storage still use Rust.
+* Height code selects handles and targets, parses CSS through the motion
+  source, checks properties and springs and emits JS, curves and CSS.
+  Rust enumerates finite expression choices, caches and deduplicates
+  them, supplies projection names and easing text and constructs the
+  source-ranged diagnostic. The shared motion and numeric implementations
+  and their color and libm dependencies are unchanged vendor copies.
+* No structure passed to K contains a Rust pointer. The owner discards
+  drafts on failure. Byte writers return -1 for a short buffer. Other
+  negative statuses are specific to the API, including malformed spans
+  and refusal. A release window draft can be larger than its compacted
+  script. Its caller retries with a larger buffer.
+
+The six size-only growth probes use the input expressions and assertions
+from the Rust test and the limits in web/ratchets. The K comparator in
+oracle/ratchets.lsrk only runs during testing. The wasm check also
+measures the emitted helper with Node Brotli. The original cost test
+uses the Rust Brotli crate on the linked web publication.
+
+The adapter and harness are excluded from coverage. At this revision
+oracle/adapter contains 1,215 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 1,565
+lines, excluding K tests, captured output, vectors and generated bindings.
+The overlay is deliberately partial. No file claims rung 3.

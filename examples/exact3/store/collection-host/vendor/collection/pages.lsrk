@@ -140,3 +140,45 @@ pub fn col_run_bounds(id: u32,generation: u64,prefix,lo,hi: Slice[u8],edit lower
 pub fn col_page_strip(order,prefix: Slice[u8]) -> bool:
 	if order.len<prefix.len: return false
 	return col_eq(a: prefix,b: order.take(prefix.len))
+
+// Consume one typed delta at a time. Cursor[0] selects the loan.
+// Request 1 visits and binds the delta. Put and remove use 2..5,
+// marks use 6..9, and replacements validate before staging (10..11).
+@export_abi
+pub fn col_delta_step(edit cursor: Slice[u64],count: u64,code,done: u32) -> u32:
+	if cursor.len==0: return 17
+	if done==1:
+		if code==1: return 2
+		if code==2: return 3
+		if code==3 or code==4: return 6
+		if code==5: return 10
+		return 17
+	if done==3: return 4
+	if done==2 or done==4: return 5
+	if done==6:
+		if code==3: return 7
+		return 8
+	if done==7 or done==8: return 9
+	if done==10: return 11
+	if done!=0:
+		if cursor[0]>=count: return 17
+		cursor[0]+=1
+	if cursor[0]==count: return 0
+	return 1
+
+const COL_REPLACE_LOAD: u32=2
+// Replacement phases retire the ticket, load the generation runs,
+// offer the supplied rows and finally remove omissions run by run.
+// Each list resets the position before requesting its first item.
+@export_abi
+pub fn col_replace_step(edit slot: Slice[u64],rows,runs: u64,done: u32) -> u32:
+	if slot.len==0: return 17
+	if done==0: return 1
+	if done==1: return COL_REPLACE_LOAD
+	if done==2: slot[0]=0
+	if done==3 or done==4: slot[0]+=1
+	if done!=4:
+		if slot[0]<rows: return 3
+		slot[0]=0
+	if slot[0]<runs: return 4
+	return 0

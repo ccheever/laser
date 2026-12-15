@@ -34,6 +34,7 @@ def seeds(work,laser,tests,run):
         "full byte arena":("if not buf.push(s[i]): return false", "if not buf.push(s[i]): return true"),
         "Unicode range start":(r"\x00\x03\x00\x70\x03\x00",r"\x02\x03\x00\x70\x03\x00"),
         "legacy prefix":('word: b"__ZN"', 'word: b"__YX"'),
+        "base62 final increment":("if v==0xffffffffffffffff: break", "if v==0xffffffffffffffff: return 0"),
         "argument role":("if part==1 and code!=1","if part==1 and code==1"),
         "suffix":("symbol[end]!=36","symbol[end]!=37"),
         "constant":("if c==112: continue","if c==113: continue"),
@@ -44,6 +45,9 @@ def seeds(work,laser,tests,run):
         "debug quoting":("if x==9: c=116","if x==9: c=117"),
         "resource":('word: b"resource:"','word: b"resourceX"'),
         "swift":('word: b"swift:"','word: b"swiftX"'),
+        "recorded tail":("while reader.pos<recorded.len:", "while reader.pos>recorded.len:"),
+        "duplicate keys":("if base_compare(a: previous,b: name)>=0:", "if base_compare(a: previous,b: name)>0:"),
+        "reversed keys":("if base_compare(a: previous,b: name)>=0:", "if base_compare(a: previous,b: name)==0:"),
         "ceiling":("known and now<=ceiling","known and now<ceiling"),
         "forbidden hash":("end-dash!=17","end-dash!=16"),
         "sentinel":("r.owned+=1","r.owned+=2"),
@@ -55,6 +59,25 @@ def seeds(work,laser,tests,run):
         "completion identity":("!=job.generation: return false","==job.generation: return false"),
         "publication":("if dst.len<buf.len:", "if dst.len<=buf.len:"),
     }
+    changes["M5 identifier boundary"]=("if p<s.len and (s[p]&192)==128: return bad", "")
+    changes["M7 scalar padding"]=("if (name[i]&192)!=128: width+=1", "width+=1")
+    # Each accumulator must independently survive the release wrap boundary.
+    sums={
+        "M6 live bytes": "live=live+%f.size.value",
+        "group bytes": "n=n+%old.entry.bytes",
+        "bundle total": "totals.bundle=totals.bundle+%value",
+        "executable total": "totals.executable=totals.executable+%value",
+        "executable bytes": "n=n+%reader.value",
+        "unread bytes": "unread.bytes=unread.bytes+%size",
+        "owned bytes": "r.owned=r.owned+%size",
+        "inlined bytes": "r.inlined=r.inlined+%size",
+        "named bytes": "r.named=r.named+%size",
+        "owned column": "a=a+%own",
+        "inlined column": "b=b+%over",
+        "named column": "c=c+%named",
+    }
+    for label,statement in sums.items():
+        changes["wrap "+label]=(statement,statement.replace("+%","+"))
     source=(work/"replay.lsrk").read_text()
     for label,(old,new) in changes.items():
         assert old in source,label

@@ -1,0 +1,68 @@
+thread 'paint_edit::tests::signed_zero_is_a_changed_declaration' panicked at web/src/../tests/paint_edits/proof_plans.rs:26:5:
+assertion `left == right` failed: opacity:-0 must reach the declaration writer
+  left: 6
+ right: 2
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 559 filtered out; finished in 306.64s
+
+web-fixture/feed fixed shadow token candidate 0
+thread 'tokens::corpus::publishing_corpus' panicked at web/src/../tests/paint_edits/corpus.rs:403:55:
+called `Result::unwrap()` on an `Err` value: "node-style records differ"
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 559 filtered out; finished in 120.44s
+
+error[E0432]: unresolved import `web_edits`
+ --> web/src/paint_edit.rs:6:5
+  |
+6 | use web_edits::*;
+  |     ^^^^^^^^^ use of unresolved module or unlinked crate `web_edits`
+  |
+  = help: if you wanted to use a crate named `web_edits`, use `cargo add web_edits` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `web_edits`
+ --> web/src/paint_parts.rs:2:5
+  |
+2 | use web_edits::*;
+  |     ^^^^^^^^^ use of unresolved module or unlinked crate `web_edits`
+  |
+  = help: if you wanted to use a crate named `web_edits`, use `cargo add web_edits` to add it to your `Cargo.toml`
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0432`.
+error: doctest failed, to rerun pass `-p exact-static-web --doc`
+
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+test routes_publication_awaits_named_lowering ... FAILED
+test routes_history_blocking ... FAILED
+test seeded_url_lowering_compares_every_engine_url_row ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
+test result: FAILED. 84 passed; 7 failed; 21 ignored; 0 measured; 0 filtered out; finished in 17.16s
+
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+test reference_server_refuses_the_seeded_root_fallback ... FAILED
+test routes_publication_awaits_named_lowering ... FAILED
+test routes_history_blocking ... FAILED
+test seeded_url_lowering_compares_every_engine_url_row ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
+test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.03s
+
+$SCRATCH/lead/webjoined.lsrk: K line 1751: mixed indentation. Use one tab or two spaces per level throughout the file
+
+The updated lead now includes the original lexer. Removed the tab copies.
+edits/vendor/syntax/cs_shared.lsrk: duplicate CS_NONE also defined in edits/vendor/syntax/shared.lsrk
+
+Current lead assembly with every landed group
+records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk
+
+First concurrent mutation sweep during a test edit
+kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); nothing was seeded
+[LSR1003] aliasing conflict on `m`: cannot acquire Exclusive access while Shared lock (from 328627..328642) is active (Law 1)
+
+Earlier shadow capture before fixing the Python byte length
+b'{"ok":false,"passed":133,"failed":3,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_edits_rule_28","pilot":"Ok(0)","native-o3":"test_web_edits_rule_28 0 0","native-asan-ubsan":"test_web_edits_rule_28 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_39","pilot":"Ok(0)","native-o3":"test_web_edits_rule_39 0 0","native-asan-ubsan":"test_web_edits_rule_39 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_50","pilot":"Ok(0)","native-o3":"test_web_edits_rule_50 0 0","native-asan-ubsan":"test_web_edits_rule_50 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":4177.232}\n'
+
+Exit 1 at the first concurrent sweep after the unchanged-copy failure
+FileNotFoundError: [Errno 2] No such file or directory: '$CARGO_TARGET_DIR/web-edits/paint_edit.tsv'

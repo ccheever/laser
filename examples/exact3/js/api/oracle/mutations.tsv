@@ -13,3 +13,6 @@ s.replacements+=1	s.replacements+=2
 s.draws=draws	s.draws=0
 args[0]!=6	args[0]!=7
 if tag>=6:	if tag>=7:
+op>3	op>4
+tag>7	tag>8
+data[0]!=6	data[0]<6

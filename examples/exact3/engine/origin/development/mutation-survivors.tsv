@@ -1,0 +1,5 @@
+file	line	was	became	reason
+vendor/engine/origin/links.lsrk	31	64	65	The guarded branch already has the low mapped bit set. OR with 65 sets only the same paging decoder bit as OR with 64.
+vendor/engine/origin/links.lsrk	53	64	65	The branch requires the mapped bit, which the paging mask preserves. Setting it again cannot change pages.
+vendor/engine/origin/opening.lsrk	13	65	64	Only ASCII @ changes. Its folded byte would be a backtick. Neither byte occurs in the all-letter lowercase target and both are refused.
+vendor/engine/origin/opening.lsrk	13	90	91	Only ASCII left bracket changes. Its folded byte would be a left brace. Neither byte occurs in the all-letter lowercase target and both are refused.

@@ -1,0 +1,896 @@
+fn web_windows_rows(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let document=(selection&1)!=0
+	let element=(selection&2)!=0
+	let proven=(selection&4)!=0
+	let estimated=(selection&8)!=0
+	let pins=(selection&64)!=0
+	let unpinned=(selection&128)!=0
+	let measuredEnd=(selection&1024)!=0
+	let start=(selection&2048)!=0
+	let end=(selection&4096)!=0
+	let scroll=(selection&8192)!=0
+	let fragments=(selection&16384)!=0
+	let patch=(selection&32768)!=0
+	let literal=(selection&65536)!=0
+	let children=(selection&131072)!=0
+	let edge=(selection&262144)!=0
+	let noedge=(selection&524288)!=0
+	let lazy=(selection&1048576)!=0
+	let recycle=(selection&2097152)!=0
+	let norecycle=(selection&4194304)!=0
+	let page=(selection&8388608)!=0
+	let dev=(options&1)!=0
+	let keepHeights=(options&4)!=0
+	let baked=(options&16)!=0
+	let scoped=(options&128)!=0
+	let both=document and element
+	let mixedExtent=proven and estimated
+	let mixedPins=pins and unpinned
+	let mixedMargin=edge and noedge
+	let mixedItems=patch and literal
+	let mixedRecycle=recycle and norecycle
+	let kept=keepHeights and estimated
+	let directWidth=kept and not both
+	p=web_windows_put(edit dst:, p:, s: b"const windowLists=new WeakMap();")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"const windowHeights=new Map();")
+	p=web_windows_put(edit dst:, p:, s: b"\nfunction windowRows(node,row){\n  const rows=row.children,pitch=row.windowPitch;\n  let state=windowLists.get(node);\n  if(!state){\n    const rail=")
+	if baked:
+		p=web_windows_put(edit dst:, p:, s: b"node.firstElementChild||")
+	p=web_windows_put(edit dst:, p:, s: b"node.appendChild(document.createElement('div'));\n    ")
+	if baked:
+		p=web_windows_put(edit dst:, p:, s: b"if(!rail.style.position)")
+	p=web_windows_put(edit dst:, p:, s: b"rail.style.cssText='position:relative;overflow-anchor:none;flex:none';\n    rail.dataset.k='window-rail';\n    rail._windowRail=true;\n    const abort=new AbortController(),signal=abort.signal;\n    const port=")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"row.windowDocument?document.scrollingElement:node")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"document.scrollingElement")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"node")
+	p=web_windows_put(edit dst:, p:, s: b";\n    const scrollTarget=")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"port===node?node:document")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"document")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"node")
+	p=web_windows_put(edit dst:, p:, s: b";\n    const run=()=>{\n      state.frame=0;\n      ")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"const i=state.indexed;")
+	p=web_windows_put(edit dst:, p:, s: b"windowBand(node,state);")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"i!==state.indexed&&routeScrollWaiting===historyEntry().key&&routeScrollRestore(true);")
+	p=web_windows_put(edit dst:, p:, s: b"\n      ")
+	if end:
+		p=web_windows_put(edit dst:, p:, s: b"node._edgeQueue?.();")
+	if start:
+		p=web_windows_put(edit dst:, p:, s: b"node._startQueue?.();")
+	if scroll:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.scrollPending){state.scrollPending=false;state.reportScroll?.(windowScrollEvent(state));}")
+	p=web_windows_put(edit dst:, p:, s: b"\n    };\n    const queue=()=>{\n      // Synchronously materialize on large single-frame wheel displacements so fast wheel\n      // bursts never paint a blank frame waiting for requestAnimationFrame (`LLP 1250.003` D3).\n      const y=port===node?port.scrollTop:scrollY;\n      const h=port.clientHeight||innerHeight;\n      if(h&&state.rows&&Math.abs(y-state.offset)>h*0.35){\n        if(state.frame){cancelAnimationFrame(state.frame);state.frame=0;}\n        run();\n        return;\n      }\n      if(!state.frame)state.frame=requestAnimationFrame(run);\n    };\n    state={rail,node,port,pitch,slots:new Map(),keys:new Map(),first:0,end:0,offset:0,lead:1,queue,")
+	if mixedItems:
+		p=web_windows_put(edit dst:, p:, s: b"patchItems:row.windowPatch,")
+	if mixedRecycle:
+		p=web_windows_put(edit dst:, p:, s: b"recycle:row.windowRecycle,")
+	if recycle:
+		p=web_windows_put(edit dst:, p:, s: b"pool:[],")
+	p=web_windows_put(edit dst:, p:, s: b"\n      ")
+	if proven:
+		p=web_windows_put(edit dst:, p:, s: b"offsetAt:i=>i*pitch,rowAt:y=>Math.max(0,Math.floor(y/pitch)),")
+	if scroll:
+		p=web_windows_put(edit dst:, p:, s: b"scrollRecord:row.windowScroll,")
+	if mixedMargin:
+		p=web_windows_put(edit dst:, p:, s: b"edgeMargin:row.windowMargin,")
+	p=web_windows_put(edit dst:, p:, s: b"\n      close(){")
+	if kept:
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"if(state.heights)")
+		p=web_windows_put(edit dst:, p:, s: b"for(const key of state.heights.keys())if(!state.keys.has(key))state.heights.delete(key);")
+	if lazy and scoped:
+		p=web_windows_put(edit dst:, p:, s: b"for(const s of state.slots.values())if(s._windowScope){scopeRetire(s._windowScope,null);s._windowScope=null;}")
+	if recycle:
+		p=web_windows_put(edit dst:, p:, s: b"state.pool.length=0;")
+	p=web_windows_put(edit dst:, p:, s: b"abort.abort();observer.disconnect();cancelAnimationFrame(state.frame);")
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b"windowFragmentLists.delete(state);")
+	p=web_windows_put(edit dst:, p:, s: b"}\n    };\n    const observer=new ResizeObserver(")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"entries=>{if(state.resize")
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"?.")
+		p=web_windows_put(edit dst:, p:, s: b"(entries)&&state.rows===state.next)windowBand(node,state,")
+		if fragments:
+			p=web_windows_put(edit dst:, p:, s: b"undefined,")
+		p=web_windows_put(edit dst:, p:, s: b"true);queue();}")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"queue")
+	p=web_windows_put(edit dst:, p:, s: b");\n    ")
+	if estimated:
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"if(row.windowEstimate)")
+		p=web_windows_put(edit dst:, p:, s: b"measuredWindowExtent(state,observer,")
+		if not directWidth:
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"port===node?port:rail")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"rail")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"port")
+			p=web_windows_put(edit dst:, p:, s: b",")
+		p=web_windows_put(edit dst:, p:, s: b"signal,scrollTarget);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if baked:
+		p=web_windows_put(edit dst:, p:, s: b"windowAdopt(state,rows);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    windowLists.set(node,state);")
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b"if(row.windowFragment)windowFragmentLists.add(state);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork={")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"endMoves:0,")
+		p=web_windows_put(edit dst:, p:, s: b"frames:0,reads:0,positions:0,mounted:0,removed:0,patches:0,prefix:0,measurements:0,discovered:0,reindexed:0};")
+	if dev:
+		if fragments:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.fragments=0;")
+		if children:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.fragmentNodes=0;")
+	p=web_windows_put(edit dst:, p:, s: b"\n    scrollTarget.addEventListener('scroll',")
+	if estimated or measuredEnd or scroll:
+		p=web_windows_put(edit dst:, p:, s: b"()=>{")
+		if mixedExtent and measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"if(state.observer){")
+			p=web_windows_put(edit dst:, p:, s: b"const s=state,y=port.scrollTop,d=y-(s.y||0);s.y=y;if(d&&s.total&&node._edgeQueue){")
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.endMoves++;")
+			p=web_windows_put(edit dst:, p:, s: b"let a=s.scrolling&&s.a;if(!a){const x=")
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"(port===node?y:-rail.getBoundingClientRect().top)")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"-rail.getBoundingClientRect().top")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"y")
+			p=web_windows_put(edit dst:, p:, s: b"-d;a=s.a={n:s.total,o:x,x,h:port.clientHeight};}a.o=Math.min(a.o,a.x+=d);}s.scrolling=d<0?-1:1;")
+			p=web_windows_put(edit dst:, p:, s: b"}")
+		else:
+			if mixedExtent:
+				p=web_windows_put(edit dst:, p:, s: b"if(state.observer)state.scrolling=true;")
+			else:
+				if measuredEnd:
+					p=web_windows_put(edit dst:, p:, s: b"const s=state,y=port.scrollTop,d=y-(s.y||0);s.y=y;if(d&&s.total&&node._edgeQueue){")
+					if dev:
+						p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.endMoves++;")
+					p=web_windows_put(edit dst:, p:, s: b"let a=s.scrolling&&s.a;if(!a){const x=")
+					if both:
+						p=web_windows_put(edit dst:, p:, s: b"(port===node?y:-rail.getBoundingClientRect().top)")
+					else:
+						if document:
+							p=web_windows_put(edit dst:, p:, s: b"-rail.getBoundingClientRect().top")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"y")
+					p=web_windows_put(edit dst:, p:, s: b"-d;a=s.a={n:s.total,o:x,x,h:port.clientHeight};}a.o=Math.min(a.o,a.x+=d);}s.scrolling=d<0?-1:1;")
+				else:
+					if estimated:
+						p=web_windows_put(edit dst:, p:, s: b"state.scrolling=true;")
+		if scroll:
+			p=web_windows_put(edit dst:, p:, s: b"if(row.windowScroll)state.scrollPending=true;")
+		p=web_windows_put(edit dst:, p:, s: b"queue();}")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"queue")
+	p=web_windows_put(edit dst:, p:, s: b",{passive:true,signal});\n    observer.observe(port);\n    ")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"if(port!==node)observer.observe(rail);")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"observer.observe(rail);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if mixedPins:
+		p=web_windows_put(edit dst:, p:, s: b"if(row.windowPins){node._windowPins=true;")
+		p=web_windows_put(edit dst:, p:, s: b"node.addEventListener('focusout',queue,{signal});document.addEventListener('selectionchange',queue,{signal});")
+		p=web_windows_put(edit dst:, p:, s: b"}")
+	else:
+		if pins:
+			p=web_windows_put(edit dst:, p:, s: b"node.addEventListener('focusout',queue,{signal});document.addEventListener('selectionchange',queue,{signal});")
+	p=web_windows_put(edit dst:, p:, s: b"\n  }\n  if(state.next===rows)return;\n  const before=state.next||[],keys=state.keys,changed=[];\n  ")
+	if not dev and lazy:
+		p=web_windows_put(edit dst:, p:, s: b"if(!(rows._same&&before._same===rows._same)){")
+	p=web_windows_put(edit dst:, p:, s: b"for(let i=")
+	if page:
+		p=web_windows_put(edit dst:, p:, s: b"rows._publish?.(before)??")
+	p=web_windows_put(edit dst:, p:, s: b"0;i<rows.length;i++){\n    ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.discovered++;")
+	p=web_windows_put(edit dst:, p:, s: b"\n    if(keys.get(rows[i].key)!==i)changed.push(i);\n  }\n  for(let i=rows.length;i<before.length;i++)changed.push(i);\n  for(const i of changed)if(i<before.length)keys.delete(before[i].key);\n  for(const i of changed)if(i<rows.length)keys.set(rows[i].key,i);")
+	if not dev and lazy:
+		p=web_windows_put(edit dst:, p:, s: b"}")
+	p=web_windows_put(edit dst:, p:, s: b"\n  state.next=rows;\n  ")
+	if end:
+		p=web_windows_put(edit dst:, p:, s: b"const len=rows.length;state.arm||=!len||keys.get(before.at(-1)?.key)<len-(len<=before.length);")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"state.markKeys")
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"?.")
+		p=web_windows_put(edit dst:, p:, s: b"(changed);")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.reuse){state.reuse=0;state.revise(rows);}")
+	p=web_windows_put(edit dst:, p:, s: b"\n  state.shorter||=rows.length<before.length;\n  ")
+	if mixedItems:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.patchItems){")
+		p=web_windows_put(edit dst:, p:, s: b"if(changed[0]<before.length&&state.slots.size)windowPatchBand(state,rows,keys);\n  else for(const [i,slot]of state.slots){\n    const next=rows[keys.get(slot.dataset.k.slice(2))];\n    if(next)windowPatchItem(slot,next);\n    else windowRemoveSlot(state,i,slot);\n  }")
+		p=web_windows_put(edit dst:, p:, s: b"}else ")
+		p=web_windows_put(edit dst:, p:, s: b"if(changed[0]<before.length)for(const [i,slot]of state.slots)\n    if(!keys.has(slot.dataset.k.slice(2)))windowRemoveSlot(state,i,slot);")
+	else:
+		if patch:
+			p=web_windows_put(edit dst:, p:, s: b"if(changed[0]<before.length&&state.slots.size)windowPatchBand(state,rows,keys);\n  else for(const [i,slot]of state.slots){\n    const next=rows[keys.get(slot.dataset.k.slice(2))];\n    if(next)windowPatchItem(slot,next);\n    else windowRemoveSlot(state,i,slot);\n  }")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"if(changed[0]<before.length)for(const [i,slot]of state.slots)\n    if(!keys.has(slot.dataset.k.slice(2)))windowRemoveSlot(state,i,slot);")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(rows.length>=before.length){\n    ")
+	if mixedExtent:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.publish)state.publish(state.offsetAt(rows.length));else state.rail.style.height=(rows.length*pitch)+'px';")
+	else:
+		if estimated:
+			p=web_windows_put(edit dst:, p:, s: b"state.publish(state.offsetAt(rows.length));")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"state.rail.style.height=(rows.length*pitch)+'px';")
+	p=web_windows_put(edit dst:, p:, s: b"\n  }\n  state.queue();")
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b"if(row.windowFragment)windowQueueFragment();")
+	p=web_windows_put(edit dst:, p:, s: b"\n}\nfunction windowRemoveSlot(state,i,slot){\n  if(!slot)return;\n  ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"const work=state.node.windowRowWork;work.positions++;work.removed++;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  ")
+	if lazy and scoped:
+		p=web_windows_put(edit dst:, p:, s: b"if(slot._windowScope){scopeRetire(slot._windowScope,null);slot._windowScope=null;}")
+	p=web_windows_put(edit dst:, p:, s: b"patch(slot,[]);\n  ")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"state.observer?.unobserve(slot);")
+	p=web_windows_put(edit dst:, p:, s: b"\n  slot.remove();\n  state.slots.delete(i);\n  ")
+	if lazy:
+		p=web_windows_put(edit dst:, p:, s: b"windowClearStub(state.rows?.[i]);")
+	p=web_windows_put(edit dst:, p:, s: b"\n}\n")
+	if patch:
+		p=web_windows_put(edit dst:, p:, s: b"function windowPatchBand(state,rows,keys){\n  const {rail,slots,first,end,observer}=state;\n  const last=Math.min(rows.length,state.rows?end:slots.size);\n  const wanted=Array.from({length:Math.max(0,last-first)},(_,i)=>first+i);\n  const pinned=state.pins?.length;\n  for(const [i,slot]of slots){\n    const index=keys.get(slot.dataset.k.slice(2));\n    if(index===undefined)windowRemoveSlot(state,i,slot);\n    else if(pinned&&(i<first||i>=end)&&(index<first||index>=last))wanted.push(index);\n  }\n  if(pinned)wanted.sort((a,b)=>a-b);\n  const before=observer&&new Set(slots.values());\n  patch(rail,wanted.map(i=>windowSlot(state,i)));\n  slots.clear();\n  wanted.forEach((i,j)=>{\n    const slot=rail.children[j];\n    slots.set(i,slot);\n    if(before&&!before.delete(slot))observer.observe(slot);\n  });\n  if(before)for(const slot of before)observer.unobserve(slot);\n}\nfunction windowPatchItem(slot,row){\n  ")
+		if lazy:
+			p=web_windows_put(edit dst:, p:, s: b"row=windowResolve(slot,row);")
+		p=web_windows_put(edit dst:, p:, s: b"if(slot._windowItem===row)return;\n  patch(slot,[row]);\n  slot._windowItem=row;\n}\n")
+	p=web_windows_put(edit dst:, p:, s: b"function windowOutside(first,end,keepFirst,keepEnd,visit){\n  for(let i=end-1;i>=Math.max(first,keepEnd);i--)visit(i);\n  for(let i=Math.min(end,keepFirst)-1;i>=first;i--)visit(i);\n}\nfunction windowSlot(state,i){\n  const row=state.next[i];\n  return {tag:'div',key:'w:'+row.key,attrs:{role:'listitem','aria-posinset':i+1,'aria-setsize':state.next.length,\n    style:'position:absolute;inset-inline:0;top:'+state.offsetAt(i)+'px'},")
+	if mixedItems:
+		p=web_windows_put(edit dst:, p:, s: b"...(state.patchItems?{windowItem:row}:{")
+		if lazy:
+			p=web_windows_put(edit dst:, p:, s: b"children:[windowResolve(null,row)]")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"children:[row]")
+		p=web_windows_put(edit dst:, p:, s: b"})")
+	else:
+		if patch:
+			p=web_windows_put(edit dst:, p:, s: b"windowItem:row")
+		else:
+			if lazy:
+				p=web_windows_put(edit dst:, p:, s: b"children:[windowResolve(null,row)]")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"children:[row]")
+	p=web_windows_put(edit dst:, p:, s: b"};\n}\nfunction windowBand(node,state")
+	return p
+
+fn web_windows_band(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let document=(selection&1)!=0
+	let element=(selection&2)!=0
+	let proven=(selection&4)!=0
+	let estimated=(selection&8)!=0
+	let md=(selection&16)!=0
+	let me=(selection&32)!=0
+	let pins=(selection&64)!=0
+	let unpinned=(selection&128)!=0
+	let reach=(selection&256)!=0
+	let measuredEnd=(selection&1024)!=0
+	let start=(selection&2048)!=0
+	let fragments=(selection&16384)!=0
+	let edge=(selection&262144)!=0
+	let noedge=(selection&524288)!=0
+	let lazy=(selection&1048576)!=0
+	let recycle=(selection&2097152)!=0
+	let norecycle=(selection&4194304)!=0
+	let dev=(options&1)!=0
+	let recordScroll=(options&2)!=0
+	let keepHeights=(options&4)!=0
+	let retained=(options&32)!=0
+	let intersection=(options&64)!=0
+	let scoped=(options&128)!=0
+	let both=document and element
+	let mixedExtent=proven and estimated
+	let mixedPins=pins and unpinned
+	let mixedMargin=edge and noedge
+	let mixedRecycle=recycle and norecycle
+	let kept=keepHeights and estimated
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b",landing")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b",placing")
+	p=web_windows_put(edit dst:, p:, s: b"){\n  const {rail,port,slots,next:rows,rowAt,offsetAt}=state;\n  if(!node.isConnected)return;\n  const height=")
+	if reach:
+		p=web_windows_put(edit dst:, p:, s: b"state.height=")
+	p=web_windows_put(edit dst:, p:, s: b"port.clientHeight;")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"const rect=port===node?null:rail.getBoundingClientRect();")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"const rect=rail.getBoundingClientRect();")
+	p=web_windows_put(edit dst:, p:, s: b"\n  let actual=")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"rect?-rect.top:port.scrollTop")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"-rect.top")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"port.scrollTop")
+	p=web_windows_put(edit dst:, p:, s: b";\n  ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"const windowWork=node.windowRowWork;windowWork.frames++;windowWork.reads+=2;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(!height")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"||rect&&!rect.width&&!rect.height")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"||!rect.width&&!rect.height")
+	p=web_windows_put(edit dst:, p:, s: b")return;\n  ")
+	if measuredEnd:
+		p=web_windows_put(edit dst:, p:, s: b"if(!placing")
+		if fragments:
+			p=web_windows_put(edit dst:, p:, s: b"&&landing===undefined")
+		p=web_windows_put(edit dst:, p:, s: b"&&state.a){")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"windowWork.endObservations=(windowWork.endObservations??0)+1;")
+		p=web_windows_put(edit dst:, p:, s: b"if(state.a.h!==height)state.a=null;}")
+	p=web_windows_put(edit dst:, p:, s: b"const previous=state.rows;\n  let offset=actual,changed=previous!==rows;\n  const at=rowAt(actual),key=previous?.[at]?.key;\n  const top=offsetAt(at);\n  ")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"changed=state.revise")
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"?.")
+		p=web_windows_put(edit dst:, p:, s: b"(rows,key,actual-top,actual)||changed;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(changed&&key!==undefined&&")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"(port===node?actual>0:actual>=0&&port.scrollTop>0)")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"actual>=0&&port.scrollTop>0")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"actual>0")
+	p=web_windows_put(edit dst:, p:, s: b"){\n    ")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"offset=windowOffset(state,key,offset-top)??offset;")
+	else:
+		if recordScroll:
+			p=web_windows_put(edit dst:, p:, s: b"offset=windowOffset(state,key,offset-top,rows)??offset;")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"const i=state.keys.get(key)??-1;\nif(i>=0)offset+=offsetAt(i)-top;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  }\n  ")
+	if estimated:
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"offset=state.restore?.(offset,actual-top,placing)??offset;")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"offset=state.restore(offset,actual-top,placing);")
+		p=web_windows_put(edit dst:, p:, s: b"if(placing){if(changed)for(const [i,slot]of slots){")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"windowWork.positions++;")
+		p=web_windows_put(edit dst:, p:, s: b"slot.style.top=offsetAt(i)+'px';}if(offset!==actual)")
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"{if(state.move)state.move(offset);else ")
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"{if(port===node)node.scrollTo({top:offset,behavior:'instant'});else window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});}")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"node.scrollTo({top:offset,behavior:'instant'});")
+			p=web_windows_put(edit dst:, p:, s: b"}")
+		else:
+			if estimated:
+				p=web_windows_put(edit dst:, p:, s: b"state.move(offset);")
+			else:
+				if both:
+					p=web_windows_put(edit dst:, p:, s: b"{if(port===node)node.scrollTo({top:offset,behavior:'instant'});else window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});}")
+				else:
+					if document:
+						p=web_windows_put(edit dst:, p:, s: b"window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});")
+					else:
+						p=web_windows_put(edit dst:, p:, s: b"node.scrollTo({top:offset,behavior:'instant'});")
+		p=web_windows_put(edit dst:, p:, s: b"return;}")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(state.shorter){\n    state.shorter=false;\n    ")
+	if mixedExtent:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.publish)state.publish(offsetAt(rows.length),true);else rail.style.height=offsetAt(rows.length)+'px';")
+	else:
+		if estimated:
+			p=web_windows_put(edit dst:, p:, s: b"state.publish(offsetAt(rows.length),true);")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"rail.style.height=offsetAt(rows.length)+'px';")
+	p=web_windows_put(edit dst:, p:, s: b"\n    if(!state.keys.has(key))offset=actual=")
+	if both:
+		p=web_windows_put(edit dst:, p:, s: b"port===node?port.scrollTop:-rail.getBoundingClientRect().top")
+	else:
+		if document:
+			p=web_windows_put(edit dst:, p:, s: b"-rail.getBoundingClientRect().top")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"port.scrollTop")
+	p=web_windows_put(edit dst:, p:, s: b";\n  }\n  ")
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b"if(landing!==undefined)offset=offsetAt(landing);")
+	p=web_windows_put(edit dst:, p:, s: b"const start=rowAt(offset),bottom=offset+height,last=rowAt(bottom);\n  const delta=offset-state.offset;\n  if(!start)state.lead=1;\n  else if(start!==state.start&&delta)state.lead=Math.sign(delta);\n  // Pitch-scaled velocity-adaptive leading overscan (`LLP 1250.003` D3): small dense rows\n  // (e.g. 64 px crypto) expand up to 1.25x viewport during fast wheel bursts while tall rich\n  // rows (200+ px) cap at <= 4 extra rows so rAF CPU stays tight.\n  const pitch=Math.max(1,state.pitch);\n  const absDelta=Math.abs(delta);\n  const fast=absDelta>height*0.18&&absDelta<height*2.5;\n  const maxExtra=pitch<100?Math.ceil((height*1.25)/pitch):Math.min(4,Math.ceil(height/pitch));\n  const extra=fast?Math.min(maxExtra,Math.max(2,Math.ceil(absDelta*1.5/pitch))):1;\n  const first=Math.min(rows.length,Math.max(0,start-1-(state.lead<0?extra:0)));\n  const end=Math.min(rows.length,Math.max(first,last+(offsetAt(last)<bottom)+1+(state.lead>0?extra:0)));\n  state.offset=offset;\n  state.start=start;\n  ")
+	if kept:
+		p=web_windows_put(edit dst:, p:, s: b"// The last band records the row before route placement can clamp the port.\n  ")
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"if(state.heights)")
+		p=web_windows_put(edit dst:, p:, s: b"state.leading=offset>0")
+		if md and me:
+			p=web_windows_put(edit dst:, p:, s: b"&&(port===node||scrollY>0)")
+		else:
+			if md:
+				p=web_windows_put(edit dst:, p:, s: b"&&scrollY>0")
+		p=web_windows_put(edit dst:, p:, s: b"&&rows[start]?[rows[start].key,offset-offsetAt(start),offset")
+		if md and me:
+			p=web_windows_put(edit dst:, p:, s: b",port===node?undefined:scrollY+offset-actual")
+		else:
+			if md:
+				p=web_windows_put(edit dst:, p:, s: b",scrollY+offset-actual")
+		p=web_windows_put(edit dst:, p:, s: b"]:null;\n  ")
+	if pins or edge:
+		if pins:
+			p=web_windows_put(edit dst:, p:, s: b"const pins=[],")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"const pins=[];")
+	if pins:
+		p=web_windows_put(edit dst:, p:, s: b"selection=document.getSelection();")
+	if mixedPins:
+		p=web_windows_put(edit dst:, p:, s: b"if(node._windowPins)")
+	if pins:
+		p=web_windows_put(edit dst:, p:, s: b"for(let target of [document.activeElement,selection?.isCollapsed?null:selection?.anchorNode,selection?.isCollapsed?null:selection?.focusNode]){while(target&&target.parentElement!==rail)target=target.parentElement;if(!target)continue;let i=Number(target.getAttribute('aria-posinset'))-1;const key=target.firstElementChild?.dataset.k;if(changed&&rows[i]?.key!==key)i=state.keys.get(key)??-1;if(i>=0&&(i<first||i>=end)&&!pins.includes(i))pins.push(i);}")
+	if mixedMargin:
+		p=web_windows_put(edit dst:, p:, s: b"if(state.edgeMargin)")
+	if edge:
+		p=web_windows_put(edit dst:, p:, s: b"windowEdgePins(state,first,end,offset,height,pins);")
+	p=web_windows_put(edit dst:, p:, s: b"\n  ")
+	if estimated:
+		if mixedExtent:
+			p=web_windows_put(edit dst:, p:, s: b"if(state.revise)")
+		p=web_windows_put(edit dst:, p:, s: b"state.publish(offsetAt(rows.length));")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(!changed&&first===state.first&&end===state.end")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"&&pins.join()===state.pins?.join()")
+	if estimated:
+		if fragments:
+			p=web_windows_put(edit dst:, p:, s: b"&&(landing!==undefined||offset===actual)")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"&&offset===actual")
+	p=web_windows_put(edit dst:, p:, s: b")return;\n  const leave=i=>{\n    ")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"if(pins.includes(i))return;")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if recycle:
+		p=web_windows_put(edit dst:, p:, s: b"const s=slots.get(i);if(s&&")
+		if mixedRecycle:
+			p=web_windows_put(edit dst:, p:, s: b"state.recycle&&")
+		p=web_windows_put(edit dst:, p:, s: b"s.firstElementChild){")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"const work=state.node.windowRowWork;work.positions++;work.removed++;")
+		if lazy and scoped:
+			p=web_windows_put(edit dst:, p:, s: b"if(s._windowScope){scopeRetire(s._windowScope,null);s._windowScope=null;}")
+		if estimated:
+			p=web_windows_put(edit dst:, p:, s: b"state.observer?.unobserve(s);")
+		p=web_windows_put(edit dst:, p:, s: b"s.remove();slots.delete(i);s._windowItem=null;windowClearStub(state.rows?.[i]);state.pool.push(s);}else windowRemoveSlot(state,i,s);")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"windowRemoveSlot(state,i,slots.get(i));")
+	p=web_windows_put(edit dst:, p:, s: b"\n  };\n  if(changed){\n    const wanted=Array.from({length:end-first},(_,i)=>first+i)")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b".concat(pins).sort((a,b)=>a-b)")
+	p=web_windows_put(edit dst:, p:, s: b";\n    patch(rail,wanted.map(i=>windowSlot(state,i)));\n    ")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"for(const slot of slots.values())if(slot.parentElement!==rail)state.observer?.unobserve(slot);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    slots.clear();\n    wanted.forEach((i,j)=>{\n      const slot=rail.children[j];\n      slots.set(i,slot);\n      ")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"state.observer?.observe(slot);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    });\n    ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"windowWork.positions+=wanted.length;windowWork.patches+=wanted.length;")
+	p=web_windows_put(edit dst:, p:, s: b"\n    state.rows=rows;\n  }else{\n    ")
+	p=web_windows_put(edit dst:, p:, s: b"windowOutside(state.first,state.end,first,end,leave);\n    ")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"for(const i of state.pins||[])if(i<first||i>=end)leave(i);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if edge:
+		p=web_windows_put(edit dst:, p:, s: b"const enter=")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"windowOutside(first,end,state.first,state.end,")
+	p=web_windows_put(edit dst:, p:, s: b"i=>{\n      ")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"if(slots.has(i))return;")
+	p=web_windows_put(edit dst:, p:, s: b"\n      ")
+	if recycle:
+		p=web_windows_put(edit dst:, p:, s: b"let slot;if(")
+		if mixedRecycle:
+			p=web_windows_put(edit dst:, p:, s: b"state.recycle&&")
+		p=web_windows_put(edit dst:, p:, s: b"state.pool.length)slot=windowTakePool(state.pool,state,i);else{const fragment=document.createDocumentFragment();patch(fragment,[windowSlot(state,i)]);slot=fragment.firstElementChild;}")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"const fragment=document.createDocumentFragment();patch(fragment,[windowSlot(state,i)]);const slot=fragment.firstElementChild;")
+	p=web_windows_put(edit dst:, p:, s: b"let next=slots.get(i+1)||null;")
+	if start and edge:
+		p=web_windows_put(edit dst:, p:, s: b"if(i<first&&!next)next=slots.get(first)||null;")
+	p=web_windows_put(edit dst:, p:, s: b"\n      ")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"for(const pin of pins)if(pin>i&&(!next||pin<Number(next.getAttribute('aria-posinset'))-1))next=slots.get(pin);")
+	p=web_windows_put(edit dst:, p:, s: b"\n      rail.insertBefore(slot,next);\n      slots.set(i,slot);\n      ")
+	if dev:
+		p=web_windows_put(edit dst:, p:, s: b"windowWork.positions++;windowWork.mounted++;windowWork.patches++;")
+	p=web_windows_put(edit dst:, p:, s: b"\n      ")
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"state.observer?.observe(slot);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    }")
+	if edge:
+		p=web_windows_put(edit dst:, p:, s: b";windowOutside(first,end,state.first,state.end,enter);for(const i of pins)enter(i);")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b");")
+	if recycle:
+		p=web_windows_put(edit dst:, p:, s: b"while(state.pool.length>6)patch(state.pool.pop(),[]);")
+	p=web_windows_put(edit dst:, p:, s: b"\n    ")
+	if retained:
+		p=web_windows_put(edit dst:, p:, s: b"rail._slots=null;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  }\n  state.first=first;\n  state.end=end;\n  ")
+	if pins or edge:
+		p=web_windows_put(edit dst:, p:, s: b"state.pins=pins;")
+	p=web_windows_put(edit dst:, p:, s: b"\n  if(")
+	if fragments:
+		p=web_windows_put(edit dst:, p:, s: b"landing===undefined&&")
+	p=web_windows_put(edit dst:, p:, s: b"offset!==actual)")
+	if mixedExtent:
+		p=web_windows_put(edit dst:, p:, s: b"{if(state.move)state.move(offset);else ")
+		if both:
+			p=web_windows_put(edit dst:, p:, s: b"{if(port===node)node.scrollTo({top:offset,behavior:'instant'});else window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});}")
+		else:
+			if document:
+				p=web_windows_put(edit dst:, p:, s: b"window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"node.scrollTo({top:offset,behavior:'instant'});")
+		p=web_windows_put(edit dst:, p:, s: b"}")
+	else:
+		if estimated:
+			p=web_windows_put(edit dst:, p:, s: b"state.move(offset);")
+		else:
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"{if(port===node)node.scrollTo({top:offset,behavior:'instant'});else window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});}")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"node.scrollTo({top:offset,behavior:'instant'});")
+	p=web_windows_put(edit dst:, p:, s: b"\n}\nfunction windowDropTree(node){")
+	if intersection:
+		p=web_windows_put(edit dst:, p:, s: b"node._windowIntersection?.disconnect();")
+	if lazy and scoped:
+		p=web_windows_put(edit dst:, p:, s: b"if(node._windowScope){scopeRetire(node._windowScope,null);node._windowScope=null;}")
+	p=web_windows_put(edit dst:, p:, s: b"\n  const state=windowLists.get(node);\n  if(state){state.close();windowLists.delete(node);}\n  for(const child of node.children??node._slots?.values()??[])windowDropTree(child);\n}\nr.addEventListener('exact-retire',()=>windowDropTree(r));\n")
+	return p
+
+fn web_windows_extras(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let scroll=(selection&8192)!=0
+	let baked=(options&16)!=0
+	let intersection=(options&64)!=0
+	if baked:
+		p=web_windows_put(edit dst:, p:, s: b"function windowShape(node,row){\n  if(!node||node.localName!==row.tag||row.ns&&node.namespaceURI!==row.ns)return false;\n  if(row.windowPitch!==undefined)return true;\n  const rows=row.children||[];\n  return node.children.length===rows.length&&rows.every((child,i)=>windowShape(node.children[i],child));\n}\nfunction windowAdopt(state,rows){\n  for(const slot of [...state.rail.children]){\n    const i=Number(slot.getAttribute('aria-posinset'))-1,raw=rows[i],baked=slot.dataset.windowItem;\n    const suffix=baked?.lastIndexOf(':')??-1;\n    const key=suffix<0?undefined:JSON.stringify(JSON.parse(baked.slice(0,suffix)))+baked.slice(suffix);\n    const row=raw&&(typeof windowResolve==='function'?windowResolve(null,raw):raw);\n    if(!row||key===undefined||key!==windowItemKey(row.key)||\n      slot.children.length!==1||!windowShape(slot.firstElementChild,row)){\n      if(typeof windowClearStub==='function')windowClearStub(raw);\n      slot.remove();\n      continue;\n    }\n    if(typeof windowResolve==='function')windowResolve(slot,raw);\n    slot.dataset.k='w:'+row.key;\n    adopt(slot,[row]);\n    slot._windowItem=row;\n    state.slots.set(i,slot);\n    state.observer?.observe(slot);\n  }\n}\n")
+	if baked or scroll:
+		p=web_windows_put(edit dst:, p:, s: b"function windowItemKey(key){\n  const path=key.match(/^n[0-9]+(.*)$/)?.[1];\n  if(!path)return;\n  return path[0]==='['?JSON.parse(path).at(-1)?.[1]:path.slice(path.indexOf(':')+1);\n}\n")
+	if scroll:
+		p=web_windows_put(edit dst:, p:, s: b"function windowScrollEvent(state){\n  const {node,port,slots,rows}=state;\n  const top=port===node?node.getBoundingClientRect().top+node.clientTop:0;\n  const bottom=top+port.clientHeight;\n  let key=null,within=0,index=Infinity;\n  for(const [i,slot]of slots){\n    if(i>=index)continue;\n    const rect=slot.firstElementChild?.getBoundingClientRect();\n    if(!rect?.height||rect.top>=bottom||rect.bottom<=top)continue;\n    const item=windowItemKey(rows[i].key);\n    key=String(JSON.parse(item.slice(0,item.lastIndexOf(':'))));\n    within=top-rect.top;\n    index=i;\n  }\n  return {target:port,firstVisibleKey:key,firstVisibleOffset:within,stopPropagation(){}};\n}\n")
+	if intersection:
+		p=web_windows_put(edit dst:, p:, s: b"function windowObserveIntersection(node,run){\n  queueMicrotask(()=>{\n    if(!r.contains(node))return;\n    let root=node.parentElement;\n    for(;root&&root!==r;root=root.parentElement){\n      const state=windowLists.get(root);\n      if(state&&state.port!==root)continue;\n      const {overflowX,overflowY}=getComputedStyle(root);\n      if(/auto|scroll|hidden/.test(overflowX)||/auto|scroll|hidden/.test(overflowY))break;\n    }\n    if(root===r||root===document.scrollingElement)root=null;\n    const observer=new IntersectionObserver(([entry])=>{\n      if(r.contains(node)&&node._windowIntersection===observer)\n        run({isIntersecting:entry.isIntersecting,intersectionRatio:entry.intersectionRatio,stopPropagation(){},preventDefault(){}});\n    },{root});\n    node._windowIntersection=observer;\n    observer.observe(node);\n  });\n}\n")
+	return p
+
+fn web_windows_anchor(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let document=(selection&1)!=0
+	let element=(selection&2)!=0
+	let estimated=(selection&8)!=0
+	let md=(selection&16)!=0
+	let me=(selection&32)!=0
+	let measuredEnd=(selection&1024)!=0
+	let start=(selection&2048)!=0
+	let end=(selection&4096)!=0
+	let fragments=(selection&16384)!=0
+	let children=(selection&131072)!=0
+	let edge=(selection&262144)!=0
+	let dev=(options&1)!=0
+	let recordScroll=(options&2)!=0
+	let keepHeights=(options&4)!=0
+	let routeLinks=(options&8)!=0
+	let both=document and element
+	let kept=keepHeights and estimated
+	let uniform=(tag&1)!=0
+	if recordScroll:
+		if kept:
+			p=web_windows_put(edit dst:, p:, s: b"function windowRestore(state,key,y){\n  const a=state?.heights?.leading;\n  if(a?.[0]===key&&")
+			if md and me:
+				p=web_windows_put(edit dst:, p:, s: b"(a[4]??a[3])")
+			else:
+				if md:
+					p=web_windows_put(edit dst:, p:, s: b"a[4]")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"a[3]")
+			p=web_windows_put(edit dst:, p:, s: b"===y){\n    if(state.indexed!==state.next)return;\n    const next=windowOffset(state,a[1],a[2]);\n    if(next!==undefined)return ")
+			if md:
+				p=web_windows_put(edit dst:, p:, s: b"y+(next-a[3])")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"next")
+			p=web_windows_put(edit dst:, p:, s: b";\n  }\n  return y;\n}\n\nfunction windowOffset({keys,offsetAt},key,within){\n  const i=keys.get(key);\n  if(i>=0)return offsetAt(i)+within;\n}\n")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"function windowAnchor(node){\n  const state=windowLists.get(node),rows=state?.rows;\n  if(!rows?.length)return;\n  const {port,rail,offsetAt,rowAt}=state,at=")
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"port===node?port.scrollTop:-rail.getBoundingClientRect().top")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"-rail.getBoundingClientRect().top")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"port.scrollTop")
+			p=web_windows_put(edit dst:, p:, s: b";\n  const i=rowAt(at);\n  if(at>=0&&rows[i])return [rows[i].key,at-offsetAt(i),i];\n}\nfunction windowOffset({next,keys,offsetAt},key,within,rows,i){\n  if(rows===next)i=keys.get(key);\n  else if(rows?.[i]?.key!==key)i=rows?.findIndex(row=>row.key===key);\n  if(i>=0)return offsetAt(i)+within;\n}\n")
+	if edge:
+		p=web_windows_put(edit dst:, p:, s: b"function windowEdgePins(state,first,end,offset,height,pins){\n  const {node,next,offsetAt}=state;\n  const last=next.length-1;\n  if(last<0)return;\n  ")
+		if not uniform:
+			p=web_windows_put(edit dst:, p:, s: b"const [before,after]=listEdgeMargins(node,height);")
+		p=web_windows_put(edit dst:, p:, s: b"\n  ")
+		if start:
+			p=web_windows_put(edit dst:, p:, s: b"if(first>0&&node._startQueue&&offsetAt(1)>offset-(")
+			if uniform:
+				p=web_windows_expression(edit dst:, p:, bits: before, percent: (tag&2)!=0, port: b"height")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"before")
+			p=web_windows_put(edit dst:, p:, s: b")&&!pins.includes(0))pins.push(0);")
+		p=web_windows_put(edit dst:, p:, s: b"\n  ")
+		if end:
+			p=web_windows_put(edit dst:, p:, s: b"if(last>=end&&node._edgeQueue&&")
+			if measuredEnd:
+				if uniform and before==0 and after==0:
+					p=web_windows_put(edit dst:, p:, s: b"state.near?.(height,")
+					if uniform:
+						p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+					else:
+						p=web_windows_put(edit dst:, p:, s: b"after")
+					p=web_windows_put(edit dst:, p:, s: b")")
+				else:
+					if uniform:
+						p=web_windows_put(edit dst:, p:, s: b"(")
+						p=web_windows_put(edit dst:, p:, s: b"offsetAt(last)<offset+height+")
+						if uniform:
+							p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"after")
+						p=web_windows_put(edit dst:, p:, s: b"||")
+						p=web_windows_put(edit dst:, p:, s: b"state.near?.(height,")
+						if uniform:
+							p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"after")
+						p=web_windows_put(edit dst:, p:, s: b")")
+						p=web_windows_put(edit dst:, p:, s: b")")
+					else:
+						p=web_windows_put(edit dst:, p:, s: b"((before>0||after>0)&&")
+						p=web_windows_put(edit dst:, p:, s: b"offsetAt(last)<offset+height+")
+						if uniform:
+							p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"after")
+						p=web_windows_put(edit dst:, p:, s: b"||")
+						p=web_windows_put(edit dst:, p:, s: b"state.near?.(height,")
+						if uniform:
+							p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"after")
+						p=web_windows_put(edit dst:, p:, s: b")")
+						p=web_windows_put(edit dst:, p:, s: b")")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"offsetAt(last)<offset+height+")
+				if uniform:
+					p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"height")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"after")
+			p=web_windows_put(edit dst:, p:, s: b"&&!pins.includes(last))pins.push(last);")
+		p=web_windows_put(edit dst:, p:, s: b"\n}\n")
+	if fragments:
+		if children:
+			p=web_windows_put(edit dst:, p:, s: b"function windowFragmentRow(row,id")
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b",work")
+			p=web_windows_put(edit dst:, p:, s: b"){")
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b"work.fragmentNodes++;")
+			p=web_windows_put(edit dst:, p:, s: b"return row.attrs.id===id||row.children?.some(child=>windowFragmentRow(child,id")
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b",work")
+			p=web_windows_put(edit dst:, p:, s: b"));}\n")
+		p=web_windows_put(edit dst:, p:, s: b"const windowFragmentLists=new Set();\nlet windowFragmentFrame=0,windowFragmentLanded='';\nfunction windowRevealFragment(hash,repeat=false){\n  let id=hash.slice(1);\n  try{id=decodeURIComponent(id);}catch{}\n  const mounted=document.getElementById(id);\n  if(mounted){\n    windowFragmentLanded=hash;\n    if(!repeat||![...windowFragmentLists].some(state=>state.node.contains(mounted)))return false;\n    mounted.scrollIntoView({block:'start'});\n    return true;\n  }\n  for(const state of windowFragmentLists){\n    if(!state.node.isConnected||state.node.closest('[hidden],[inert]')||\n      !state.node.getClientRects().length)continue;\n    const index=state.next.findIndex(row=>{\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"state.node.windowRowWork.fragments++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      return ")
+		if children:
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b"windowFragmentRow(row,id,state.node.windowRowWork)")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"windowFragmentRow(row,id)")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"row.attrs.id===id")
+		p=web_windows_put(edit dst:, p:, s: b";\n    });\n    if(index<0)continue;\n    windowBand(state.node,state,index);\n    const target=")
+		if children:
+			p=web_windows_put(edit dst:, p:, s: b"document.getElementById(id)")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"state.slots.get(index)?.firstElementChild")
+		p=web_windows_put(edit dst:, p:, s: b";\n    if(target?.id===id){\n      target.scrollIntoView({block:'start'});\n      windowFragmentLanded=hash;\n      return true;\n    }\n  }\n  return false;\n}\nfunction windowQueueFragment(){\n  const hash=location.hash;\n  if(!hash||hash===windowFragmentLanded||windowFragmentFrame)return;\n  windowFragmentFrame=requestAnimationFrame(()=>{\n    windowFragmentFrame=0;\n    if(hash!==location.hash){windowQueueFragment();return;}\n    windowRevealFragment(hash);\n  });\n}\naddEventListener('hashchange',()=>{\n  windowFragmentLanded='';\n  windowQueueFragment();\n});\nfunction windowRepeatFragment(url){\n  return location.hash&&url===location.href&&windowRevealFragment(location.hash,true);\n}\n")
+		if routeLinks:
+			p=web_windows_put(edit dst:, p:, s: b"if(!window.navigation)")
+		p=web_windows_put(edit dst:, p:, s: b"r.addEventListener('click',event=>{\n  if(event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;\n  const link=event.target.closest('a[href]');\n  if(!(link instanceof HTMLAnchorElement)||link.hasAttribute('download')||\n    link.target&&link.target!=='_self')return;\n  if(windowRepeatFragment(link.href))event.preventDefault();\n});\n")
+	return p
+
+fn web_windows_measured(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let document=(selection&1)!=0
+	let element=(selection&2)!=0
+	let estimated=(selection&8)!=0
+	let pins=(selection&64)!=0
+	let measuredReach=(selection&512)!=0
+	let measuredEnd=(selection&1024)!=0
+	let dev=(options&1)!=0
+	let keepHeights=(options&4)!=0
+	let both=document and element
+	let kept=keepHeights and estimated
+	let fresh=kept and measuredReach
+	let directWidth=kept and not both
+	if estimated:
+		p=web_windows_put(edit dst:, p:, s: b"// The index holds measured deviations from the estimate.\nfunction measuredWindowExtent(state,observer,")
+		if not directWidth:
+			p=web_windows_put(edit dst:, p:, s: b"widthTarget,")
+		p=web_windows_put(edit dst:, p:, s: b"signal,scrollTarget){\n  const {rail,pitch,queue,port,node}=state;\n  let rows=[],")
+		if not kept:
+			p=web_windows_put(edit dst:, p:, s: b"width,")
+		p=web_windows_put(edit dst:, p:, s: b"invalid=false,anchor;\n  ")
+		if kept:
+			p=web_windows_put(edit dst:, p:, s: b"const key=JSON.stringify([routeTop()[0],node.dataset.k]),heights=windowHeights.get(key)??new Map();\nwindowHeights.delete(key);\nif(windowHeights.size===32)windowHeights.delete(windowHeights.keys().next().value);\nwindowHeights.set(key,heights);\n")
+		p=web_windows_put(edit dst:, p:, s: b"const tree=new Map(),")
+		if not kept:
+			p=web_windows_put(edit dst:, p:, s: b"heights=new Map(),")
+		p=web_windows_put(edit dst:, p:, s: b"pending=new Map(),dirty=new Set();")
+		if kept:
+			p=web_windows_put(edit dst:, p:, s: b"state.reuse=(state.heights=heights).size;")
+		if fresh:
+			p=web_windows_put(edit dst:, p:, s: b"const fresh=new Set();")
+		p=web_windows_put(edit dst:, p:, s: b"\n  state.markKeys=positions=>{")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"if(positions.length){state.a=null;state.y=port.scrollTop;}")
+		p=web_windows_put(edit dst:, p:, s: b"for(const i of positions)dirty.add(i);};\n  const reset=()=>{invalid=true;pending.clear();")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"state.a=null;")
+		p=web_windows_put(edit dst:, p:, s: b"queue();};\n  state.resize=entries=>{\n    for(const entry of entries){\n      if(entry.target===")
+		if directWidth:
+			if both:
+				p=web_windows_put(edit dst:, p:, s: b"port===node?port:rail")
+			else:
+				if document:
+					p=web_windows_put(edit dst:, p:, s: b"rail")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"port")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"widthTarget")
+		p=web_windows_put(edit dst:, p:, s: b"){\n        const next=entry.contentRect.width;\n        ")
+		if kept:
+			p=web_windows_put(edit dst:, p:, s: b"if((heights.width??next)!==next)reset();\n        heights.width=next;")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"if(width!==undefined&&width!==next)reset();\n        width=next;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      }else if(entry.target.parentElement===rail){\n        const key=entry.target.firstElementChild?.dataset.k;\n        const height=entry.contentRect.height;\n        if(key!==undefined&&(height>0||entry.target.getClientRects().length))pending.set(key,height);\n      }\n    }\n    return !invalid&&pending.size>0;\n  };\n  const fonts=document.fonts;\n  let ready;\n  function settle(){\n    const pending=fonts.ready;\n    if(pending===ready)return;\n    ready=pending;\n    ready.then(()=>{if(!signal.aborted)reset();});\n  }\n  fonts.addEventListener('loading',settle,{signal});\n  if(fonts.status==='loading')settle();\n  function adjust(i,from,to){\n    const delta=(to??pitch)-(from??pitch);\n    if(!delta)return false;\n    for(i++;i<=state.next.length;i+=i&-i){\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.prefix++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      tree.set(i,(tree.get(i)||0)+delta);\n    }\n    return true;\n  }\n  function deviationAt(i){\n    let y=0;\n    for(;i>0;i-=i&-i){\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.prefix++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      y+=tree.get(i)||0;\n    }\n    return y;\n  }\n  state.offsetAt=i=>i*pitch+deviationAt(Math.min(i,rows.length));\n  state.rowAt=y=>{\n    let i=0;\n    for(let step=2**Math.floor(Math.log2(rows.length||1));step>=1;step/=2){\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.prefix++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      const j=i+step,cost=(tree.get(j)||0)+step*pitch;\n      if(j<=rows.length&&cost<=y){y-=cost;i=j;}\n    }\n    return i;\n  };\n  state.revise=(next,key,d,actual)=>{\n    const y=(anchor||invalid)&&port.scrollTop;\n    if(anchor&&(anchor.k!==key||anchor.y!==y||!state.keys.has(key)))anchor=undefined;\n    let changed=invalid;\n    if(invalid){\n      if(actual>=0&&y>0&&state.keys.has(key))anchor??={k:key,d,y};\n      invalid=false;\n      heights.clear();")
+		if fresh:
+			p=web_windows_put(edit dst:, p:, s: b"fresh.clear();")
+		p=web_windows_put(edit dst:, p:, s: b"\n      tree.clear();")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"const n=next.length*pitch;if(node._edgeQueue&&actual+state.height<=n)state.publish(n,true);")
+		p=web_windows_put(edit dst:, p:, s: b"\n      for(const slot of state.slots.values()){observer.unobserve(slot);observer.observe(slot);}\n    }\n    const before=rows.length,after=next.length;\n    for(let i=after+1;i<=before;i++)tree.delete(i);\n    let inherited;\n    for(let i=before+1;i<=after;i++){\n      const left=i-(i&-i);\n      if(left>=before)continue;\n      inherited??=deviationAt(before);\n      const value=inherited-deviationAt(left);\n      if(value)tree.set(i,value);\n    }\n    for(const i of dirty){\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.reindexed++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      const oldKey=rows[i]?.key,newKey=next[i]?.key;\n      if(oldKey===newKey)continue;\n      adjust(i,heights.get(oldKey),heights.get(newKey));\n      if(!state.keys.has(oldKey))")
+		if fresh:
+			p=web_windows_put(edit dst:, p:, s: b"{heights.delete(oldKey);fresh.delete(oldKey);}")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"heights.delete(oldKey);")
+		p=web_windows_put(edit dst:, p:, s: b"\n    }\n    ")
+		if kept:
+			p=web_windows_put(edit dst:, p:, s: b"state.indexed=")
+		p=web_windows_put(edit dst:, p:, s: b"rows=next;\n    dirty.clear();\n    for(const [key,height] of pending){\n      const i=state.keys.get(key);\n      if(i===undefined)continue;\n      ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.measurements++;")
+		p=web_windows_put(edit dst:, p:, s: b"\n      changed=adjust(i,heights.get(key),height)||changed;\n      heights.set(key,height);")
+		if fresh:
+			p=web_windows_put(edit dst:, p:, s: b"fresh.add(key);")
+		p=web_windows_put(edit dst:, p:, s: b"\n    }\n    pending.clear();\n    return changed;\n  };\n  state.restore=(offset,d,placing)=>{\n    ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.resetChecks=(node.windowRowWork.resetChecks??0)+1;")
+		p=web_windows_put(edit dst:, p:, s: b"\n    if(!anchor)return offset;\n    const h=heights.get(anchor.k);\n    // Delivery can place slots before the rail can accommodate the restored offset.\n    const depth=placing?Math.min(anchor.d,d):anchor.d;\n    if(h!==undefined&&!placing)anchor=undefined;\n    return offset+Math.min(depth,Math.max(0,(h??pitch)-1))-d;\n  };\n  state.move=offset=>{\n    ")
+		if dev:
+			p=web_windows_put(edit dst:, p:, s: b"node.windowRowWork.corrections=(node.windowRowWork.corrections??0)+1;")
+		p=web_windows_put(edit dst:, p:, s: b"\n    ")
+		p=web_windows_put(edit dst:, p:, s: b"\n    ")
+		if both:
+			p=web_windows_put(edit dst:, p:, s: b"{if(port===node)node.scrollTo({top:offset,behavior:'instant'});else window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});}")
+		else:
+			if document:
+				p=web_windows_put(edit dst:, p:, s: b"window.scrollTo({top:scrollY+rail.getBoundingClientRect().top+offset,behavior:'instant'});")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"node.scrollTo({top:offset,behavior:'instant'});")
+		p=web_windows_put(edit dst:, p:, s: b"\n    // Use the accepted position because the browser can clamp or round the write.\n    ")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"state.y=port.scrollTop;if(anchor)anchor.y=state.y;")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"if(anchor)anchor.y=port.scrollTop;")
+		p=web_windows_put(edit dst:, p:, s: b"\n  };\n  state.measured=key=>")
+		if fresh:
+			p=web_windows_put(edit dst:, p:, s: b"fresh")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"heights")
+		p=web_windows_put(edit dst:, p:, s: b".has(key);\n  ")
+		if measuredEnd:
+			p=web_windows_put(edit dst:, p:, s: b"state.near=(h,m,c)=>{")
+			if dev:
+				p=web_windows_put(edit dst:, p:, s: b"const work=node.windowRowWork,key=c?'endChecks':'endPins';work[key]=(work[key]??0)+1;")
+			p=web_windows_put(edit dst:, p:, s: b"const a=state.a;return a?.h===h&&a.n>a.o+h+m&&a.n<=a.x+h+m&&a.n;};")
+		p=web_windows_put(edit dst:, p:, s: b"state.observer=observer;\n  const options={passive:true,signal};\n  scrollTarget.addEventListener('scrollend',()=>{state.scrolling=false;queue();},options);\n  scrollTarget.addEventListener('pointerdown',()=>{anchor=undefined;state.pressed=true;},options);\n  ")
+		if pins:
+			p=web_windows_put(edit dst:, p:, s: b"node.addEventListener('focusin',()=>{anchor=undefined;},{signal});")
+		p=web_windows_put(edit dst:, p:, s: b"\n  for(const name of ['pointerup','pointercancel','dragend'])addEventListener(name,()=>{\n    if(state.pressed){state.pressed=false;queue();}\n  },options);\n  state.publish=(total,force)=>{\n    const before=state.total;\n    if(!force&&total<before&&(state.scrolling||state.pressed))return;\n    if(total!==before){\n      state.total=total;\n      rail.style.height=total+'px';\n    }\n  };\n}\n")
+	return p
+
+// Release templates are ASCII. Drop empty and comment lines and their
+// indentation after substitution, preserving the original order.
+fn web_windows_release(edit dst: Slice[u8], n: u32) -> i64:
+	facets fuel
+	var at: u32=0
+	var pos: u32=0
+	while at<n:
+		while at<n and web_windows_space(dst[at]): at+=1
+		let first=at
+		while at<n and dst[at]!=10: at+=1
+		var last=at
+		while last>first and web_windows_space(dst[last-1]): last-=1
+		if last==first: continue
+		if last-first>=2 and dst[first]==47 and dst[first+1]==47: continue
+		for i in first..<last:
+			dst[pos]=dst[i]
+			pos+=1
+		if pos>=dst.len: return -1
+		dst[pos]=10
+		pos+=1
+		if at<n: at+=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_window_runtime(selection, options, tag: u32, before, after: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	p=web_windows_rows(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	p=web_windows_band(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	p=web_windows_extras(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	p=web_windows_lazy(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	p=web_windows_anchor(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	p=web_windows_measured(edit dst:, at: p, selection:, options:, tag:, before:, after:)
+	if p<0 or (options&1)!=0: return p
+	return web_windows_release(edit dst:, n: as_u32(p))

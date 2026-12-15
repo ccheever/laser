@@ -1,13 +1,14 @@
-module	seeded	refused_initially	survived_initially
-decode	40	37	3
-dispatch	40	36	4
-draw	40	34	6
-encode	40	37	3
-header	40	38	2
-owner	4	2	2
-read	40	37	3
-seam	34	34	0
-session	40	34	6
-snapshot	40	33	7
-types	6	6	0
-write	40	37	3
+module	seeded	refused	timed_out	survived	survivors_refused_by_new_tests	survivors_equivalent
+decode.lsrk	189	184	0	5	4	1
+draw.lsrk	92	92	0	0	0	0
+header.lsrk	120	120	0	0	0	0
+owner.lsrk	4	3	0	1	0	1
+session.lsrk	68	67	0	1	0	1
+seam.lsrk	34	34	0	0	0	0
+snapshot.lsrk	66	59	0	7	6	1
+types.lsrk	6	6	0	0	0	0
+read.lsrk	557	526	1	30	18	12
+encode.lsrk	626	584	0	42	37	5
+write.lsrk	897	855	0	42	34	8
+dispatch.lsrk	408	387	0	21	13	8
+total	3067	2917	1	149	112	37

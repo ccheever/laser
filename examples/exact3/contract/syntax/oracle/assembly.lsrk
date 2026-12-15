@@ -503,3 +503,125 @@ pub fn test_cs_joint_effect() -> bool:
   if maps[0]!=3 or maps[1]!=0 or maps[2]!=0 or maps[3]!=0 or repairs[0]!=0: return false
   if not cs_ex_equals(ranges: ranges.as_slice(), buf: buf.as_slice(), id: repairs[1], word: b"write \x60case _ =>\x60 for the default match arm"): return false
   return cs_ex_equals(ranges: ranges.as_slice(), buf: buf.as_slice(), id: repairs[2], word: b"case _")
+pub fn test_cs_joint_pending() -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 500]=fixed_new()
+  var toks: FixedArray[u32, 700]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 64]=fixed_new()
+  var input: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 320]=fixed_new()
+  var events: FixedArray[u32, 48]=fixed_new()
+  var row_store: FixedArray[u32, 160]=fixed_new()
+  var cell_store: FixedArray[u64, 190]=fixed_new()
+  var range_store: FixedArray[u32, 128]=fixed_new()
+  var kind_store: FixedArray[u8, 64]=fixed_new()
+  var edge_store: FixedArray[u32, 96]=fixed_new()
+  var output: FixedArray[u8, 200]=fixed_new()
+  let r=cs_lex(src: b"length(x.length) + length(y)", line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: input.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0: return false
+  let text=input.as_slice().take(r.bytes)
+  let tokens=toks.as_slice().take(r.count*11)
+  var p=cs_p_init(r.count)
+  var x=cs_ex_new()
+  var effects: FixedArray[u32, 64]=fixed_new()
+  let parsed=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: effects.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice())
+  if parsed.status!=0 or x.logs==0: return false
+  var state: FixedArray[u32, 3]=fixed_new()
+  var maps: FixedArray[u32, 64]=fixed_new()
+  var pending: FixedArray[u32, 15]=fixed_new()
+  var repairs: FixedArray[u32, 3]=fixed_new()
+  let split=cs_p_expr_effects(in_block: 0, side: effects.as_slice().take(x.logs*4), edit state: state.as_mut_slice(), edit maps: maps.as_mut_slice(), edit pending: pending.as_mut_slice(), edit repairs: repairs.as_mut_slice())
+  if split.status!=0 or state[1]!=3 or pending[0]!=2 or pending[5]!=4 or pending[10]!=4: return false
+  pending[4]=1
+  pending[14]=1
+  var calls: FixedArray[u32, 15]=fixed_new()
+  var links: FixedArray[u32, 3]=fixed_new()
+  var edits: FixedArray[u32, 12]=fixed_new()
+  var dst: FixedArray[u8, 16]=fixed_new()
+  let ranges=range_store.as_slice().take(x.tree.ranges*2)
+  let kinds=kind_store.as_slice().take(x.tree.ranges)
+  let small=cs_p_collect_calls(edit p:, tokens:, text:, ranges:, kinds:, pending: pending.as_slice(), edit calls: calls.as_mut_slice(), edit links: links.as_mut_slice(), edit edits: edits.as_mut_slice().take_mut(11), edit dst: dst.as_mut_slice())
+  if small.status!=CS_TOKEN_FULL or p.free!=0 or p.methods!=0: return false
+  let fit=cs_p_collect_calls(edit p:, tokens:, text:, ranges:, kinds:, pending: pending.as_slice(), edit calls: calls.as_mut_slice(), edit links: links.as_mut_slice(), edit edits: edits.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if fit.status!=CS_OK or fit.value!=16 or p.free!=2 or p.methods!=1: return false
+  if links[0]!=1 or links[1]!=2 or links[2]!=0: return false
+  if calls[2]!=0 or calls[7]!=1 or calls[12]!=1: return false
+  if calls[3]!=0 or calls[4]!=2 or calls[8]!=2 or calls[9]!=4 or calls[13]!=0 or calls[14]!=0: return false
+  if not cs_matches(data: dst.as_slice(), pos: 0, word: b").length).length"): return false
+  if edits[0]!=0 or edits[3]!=5 or edits[5]!=8 or edits[6]!=7 or edits[7]!=8 or edits[8]!=8 or edits[9]!=10 or edits[10]!=8 or edits[11]!=16: return false
+  var plans: FixedArray[u32, 3]=fixed_new()
+  var order: FixedArray[u32, 4]=fixed_new()
+  let empty=tokens.take(0)
+  let done=cs_p_finish_calls(edit p:, text:, declared: empty, hidden: empty, calls: calls.as_slice(), host: false, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if done.status!=0 or done.value!=3 or p.free!=0 or p.methods!=0 or p.edits!=2: return false
+  return plans[0]==CS_CALL_FORM and plans[1]==CS_CALL_FREE_LATER and plans[2]==CS_CALL_METHOD_LATER and order[0]==0 and order[1]==1
+
+pub fn test_cs_joint_collect() -> bool:
+  var toks: FixedArray[u32, 99]=fixed_new()
+  toks[7]=3
+  toks[4*11+6]=3
+  toks[4*11+7]=6
+  toks[8*11+6]=6
+  toks[8*11+7]=7
+  let text=b"foobarm"
+  let tokens=toks.as_slice()
+  var rows: FixedArray[u32, 2]=fixed_new()
+  var tags: FixedArray[u8, 1]=fixed_new()
+  var ids: FixedArray[u32, 15]=fixed_new()
+  ids[0]=4
+  ids[3]=4
+  ids[5]=2
+  ids[6]=8
+  ids[9]=1
+  ids[10]=4
+  ids[11]=4
+  ids[13]=8
+  ids[14]=1
+  var calls: FixedArray[u32, 15]=fixed_new()
+  var links: FixedArray[u32, 3]=fixed_new()
+  var edits: FixedArray[u32, 12]=fixed_new()
+  var dst: FixedArray[u8, 14]=fixed_new()
+  var p=cs_p_init(9)
+  for i in 0..<12:
+    tags[0]=1
+    rows[1]=1
+    ids[0]=4
+    ids[12]=0
+    ids[14]=1
+    var link_size: u32=3
+    var call_size: u32=15
+    var cap: u32=14
+    var want=CS_NONE
+    if i==0: tags[0]=0
+    if i==1: rows[1]=0
+    if i==2: ids[0]=1
+    if i==3: ids[12]=1
+    if i==4: ids[14]=2
+    if i==5: ids[6]=9
+    else: ids[6]=8
+    if i==6:
+      link_size=2
+      want=CS_TOKEN_FULL
+    if i==7:
+      call_size=14
+      want=CS_TOKEN_FULL
+    if i==8:
+      cap=13
+      want=CS_TEXT_FULL
+    if i==9: p.methods=1
+    else: p.methods=0
+    if i==10: p.free=1
+    else: p.free=0
+    if i==11: want=CS_OK
+    let before=p
+    let r=cs_p_collect_calls(edit p:, tokens:, text:, ranges: rows.as_slice(), kinds: tags.as_slice(), pending: ids.as_slice(), edit calls: calls.as_mut_slice().take_mut(call_size), edit links: links.as_mut_slice().take_mut(link_size), edit edits: edits.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
+    if r.status!=want: return false
+    if want!=0 and (p.free!=before.free or p.methods!=before.methods): return false
+    if want==0 and r.value!=14: return false
+  if p.free!=2 or p.methods!=1 or links[0]!=0 or links[1]!=2 or links[2]!=1: return false
+  if calls[0]!=0 or calls[1]!=3 or calls[5]!=3 or calls[6]!=6 or calls[10]!=6 or calls[11]!=7: return false
+  if calls[2]!=0 or calls[7]!=1 or calls[12]!=1: return false
+  if calls[3]!=0 or calls[4]!=2 or calls[8]!=2 or calls[9]!=4 or calls[13]!=0 or calls[14]!=0: return false
+  if edits[3]!=3 or edits[6]!=4 or edits[7]!=7 or edits[8]!=7 or edits[9]!=7 or edits[10]!=7 or edits[11]!=14: return false
+  return cs_matches(data: dst.as_slice(), pos: 0, word: b").foo()).bar()")

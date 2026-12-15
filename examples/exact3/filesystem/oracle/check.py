@@ -8,10 +8,10 @@ import shlex
 import subprocess
 
 s = Path(os.environ["TMPDIR"])
-pins = Path(os.environ["KPORT"])
+pins = os.environ
 laser = os.environ["LASER"]
-pin = (pins / "compiler-pin").read_text().strip()
-evidence = dict(compiler_pin=pin, exact3_pin=(pins / "exact3-pin").read_text().strip(),
+pin = pins["K_PIN"]
+evidence = dict(compiler_pin=pin, exact3_pin=pins["EXACT3_PIN"], rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
                 host=platform.platform(), rungs={str(i): [] for i in [1, 2, 3]})
 failed = []
 
@@ -88,7 +88,7 @@ if not build["exit"] and not harvest["exit"]:
             new = set(dep.get("failures", [])) - set(stock.get("failures", []))
             evidence["dependent_delta"] = dict(only_in_adapter=sorted(new),
                 only_in_stock=sorted(set(stock.get("failures", [])) - set(dep.get("failures", []))))
-if pin != (pins / "compiler-pin").read_text().strip():
+if pin != pins["K_PIN"]:
     failed.append("compiler pin changed during check")
 evidence["failed_steps"] = failed
 evidence["passed"] = not failed

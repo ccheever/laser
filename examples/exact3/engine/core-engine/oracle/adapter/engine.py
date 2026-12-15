@@ -78,7 +78,11 @@ def install(package):
                   Path('oracle/adapter/queue.rs').read_text())
     src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
                  Path('oracle/adapter/pairs.rs').read_text().rstrip())
-    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
+    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;\nmod ce_image;')
+    (path.parent / 'ce_image.rs').write_text(
+        '#[cfg(exact_core_no_std)]\nuse crate::no_std_prelude::*;\n' +
+        Path('oracle/adapter/image.rs').read_text() + '\n' +
+        Path('vendor/engine/core-data/oracle/adapter/tables.rs').read_text())
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
@@ -87,6 +91,8 @@ def install(package):
                  '    /// A widget can publish', Path('oracle/adapter/enqueue.rs').read_text())
     src = splice(src, '        if self.view.status.in_flight()\n            || self',
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
+    src = splice(src, '    /// Opt-in native button', '    /// Open a session scoped',
+                 Path('oracle/adapter/configure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
     src = splice(src, '    fn record_with_arrival(', '\n}\n',
