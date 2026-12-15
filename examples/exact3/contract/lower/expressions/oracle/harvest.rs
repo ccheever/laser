@@ -20,15 +20,19 @@ fn save(name: &str, args: &[Expr]) {
     }).collect();
     println!("command\t{name}\t{}\t{}", keys.join(","), answer.join(","));
 }
+include!("controls.rs");
 fn main() {
+    controls();
     shapes();
     plans();
+    record_read();
     functions();
     statements();
     private_assembly();
     statuses();
     pictures();
     static_cases();
+    damaged_constants();
     for data in [vec![], vec![0,1], vec![1], vec![3,4,5], vec![255], vec![2,1,0,0,0,255],
                  vec![6,255,255,255,255], vec![5;66], vec![0,0,0,0,0,0,0,240,127]] {
         let error=exact_plan::Value::from_bytes(&data).unwrap_err();
@@ -326,4 +330,33 @@ fn pictures() {
         };
         println!("picture\t{id}\t{want}\t{result}");
     }
+}
+
+// Hand-built checked inputs exercise failures hidden by front-end validation.
+fn damaged_constants(){
+    for (t,literal,bad,kind,who,reason) in [
+        ("number","1",&[255][..],1,"datum","UnknownValueTag(255)"),
+        ("number","1",&[6,0,0,0,0],3,"number",""),
+        ("Foo","Foo(x=1)",&[7,0,0,0,0],4,"Foo",""),
+    ] {
+        let source=format!("type Foo = {{ x: number }}\ndata datum: {t} = {literal}\nassert datum === datum\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let mut checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        checked.types.shapes.static_data.get_mut("datum").unwrap().1=bad.into();
+        let errors=contract_lower::compile_assert_plan(&checked).err().unwrap();
+        assert_eq!(errors.len(),1);
+        let e=&errors[0];
+        assert_eq!(e.id,if kind==4 {"lower-data-shape"} else {"lower-data-value"});
+        println!("data_message\t{kind}\t{who}\t{reason}\t{}",e.message);
+    }
+}
+
+fn record_read(){
+    let file=contract_syntax::parse("type Pair = { x: number; y: number }\nassert Pair(y=2, x=1).y === 2\ncomponent App:\n  view:\n    text \"ok\"\n").unwrap();
+    let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+    let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+    let bytes=plan.code(items[0].lhs);
+    assert_eq!(bytes[18],exact_plan::Opcode::Record as u8);
+    let ty=u32::from_le_bytes(bytes[19..23].try_into().unwrap());
+    emit_tree(&[0,0,0,0,0x3ff00000,0,0,0,0,0x40000000,17,0,2,ty,0,8,2,1,1,0],&[0,1,2],bytes);
 }
