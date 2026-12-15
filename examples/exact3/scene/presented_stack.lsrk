@@ -1,10 +1,5 @@
 // Route zero denotes absence. The selected visit sequence and retained
 // root set stay with the router for the duration of a selection pass.
-record ScenePresentedStack:
-	route: u32
-	visits: u32
-	roots: u32
-
 fn scene_stack(selected: u32) -> u32:
 	return selected
 
