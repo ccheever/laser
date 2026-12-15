@@ -35,3 +35,11 @@ fixtures and two refusals. Rust supplies lowered records. K constructs
 catalogue bytes and indices, expands compact paths, estimates lengths
 and handles wire I/O. The 16 mutants each failed a replay or private test.
 Serde and detailed diagnostic payloads remain Rust.
+
+The integrated check at dc92ac9b passed 33 vector tests (two ignored)
+and 17 SDUI host tests with the Rust record functions and catalogue
+builder replaced. Six additional refused encodings compare byte-exact
+messages. The three-arm replay now runs 526 vectors and rejects 17
+mutations. The overflow vectors omit unused tails following counts.
+The adapter materializes record tapes on both sides. It proves the
+forwarding boundary and makes no integrated performance claim.

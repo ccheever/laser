@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 996,
-          "residual": 171
+          "approved": 1022,
+          "residual": 176
         },
         "wasm32": {
-          "approved": 996,
-          "residual": 171
+          "approved": 1022,
+          "residual": 176
         }
       }
     },
@@ -35,12 +35,13 @@
       "vectors": {
         "seed": 162,
         "wire": 79,
+        "overflow": 6,
         "encode": 89,
         "geometry": 182,
         "bake": 6,
         "refusal": 2
       },
-      "vectors_sha256": "0eed8c17e8d9eb79d8f8027f0f992df9629e9cd497778542b06dd5d1c7be9bde",
+      "vectors_sha256": "a89594abaff71757c8f2658440cc6c7d90152b550d62d3ee4b24f0732ef0aaa9",
       "three_arm_tests": 53,
       "wasm_tests": 53,
       "native_differential": [
@@ -63,13 +64,27 @@
         "ellipse",
         "length",
         "alias",
-        "refusal"
+        "refusal",
+        "diagnostic"
       ]
     },
     "3": {
-      "commands": [],
-      "tests": 0,
-      "status": "not claimed"
+      "commands": [
+        "cargo test --offline --locked -p exact-vector (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-sdui-host (oracle/adapter/run.sh)"
+      ],
+      "passed": {
+        "exact-vector": 33,
+        "exact-sdui-host": 17
+      },
+      "ignored": {
+        "exact-vector": 2,
+        "exact-sdui-host": 0
+      },
+      "bypassed": [
+        "record.rs (wire, geometry, dash budget)",
+        "lib.rs (catalogue after lowering)"
+      ]
     }
   }
 }

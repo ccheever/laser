@@ -64,3 +64,12 @@ fn vector_replay_refusal(s,want: Slice[u8]) -> bool:
 	let r=vector_bake(records: words.as_slice(),refusals: s,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if as_u32(r)!=32 or (r>>32)!=as_u64(want.len): return false
 	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn vector_replay_overflow(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=vector_unpack(s:,edit words: words.as_mut_slice())
+	let result=vector_try_encode(r: words.as_slice().take(n),edit dst: dst.as_mut_slice())
+	let size=vector_encode_error(result:,edit dst: dst.as_mut_slice())
+	return size==want.len and base_compare(a: dst.as_slice().take(size),b: want)==0

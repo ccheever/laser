@@ -27,14 +27,8 @@ fn vector_refusals(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 			pos+=1
 		pos=vector_copy(edit dst:,pos:,s: b"svg plan node ")
 		if pos==0: return 23
-		var scale=1
-		while site/scale>=10:
-			scale=scale*10
-		while scale!=0:
-			if pos==dst.len: return 23
-			dst[pos]=as_u8(48+((site/scale)%10))
-			pos+=1
-			scale=scale/10
+		pos=vector_decimal(edit dst:,pos:,v: site)
+		if pos==0: return 23
 		for k in 0..<2:
 			if s.len-at<4: return 24
 			let n=s.read_u32_le(at)
@@ -71,6 +65,18 @@ fn vector_bake(records: Slice[u32],refusals: Slice[u8],edit tmp: Slice[u8],edit 
 		if words<4 or words>records.len-at: return 24
 		let rows=records[at+3]
 		let result=vector_try_encode(r: records.tail(at).take(words),edit dst: tmp)
+		if as_u32(result)>=25 and as_u32(result)<=31:
+			var prefix=vector_copy(edit dst:,pos: 0,s: b"svg plan node ")
+			if prefix==0: return 23
+			prefix=vector_decimal(edit dst:,pos: prefix,v: root)
+			if prefix==0: return 23
+			prefix=vector_copy(edit dst:,pos: prefix,s: b": ")
+			if prefix==0: return 23
+			let size=vector_encode_error(result:,edit dst: tmp)
+			if size==0: return 23
+			let end=vector_copy(edit dst:,pos: prefix,s: tmp.take(size))
+			if end==0: return 23
+			return (as_u64(end)<<32)|32
 		if as_u32(result)!=0: return result
 		let n=as_u32(result>>32)
 		let row_start=n-5*rows
