@@ -29,7 +29,7 @@ fn sample(seed: &mut u64, single: bool, i: usize) -> Words {
 
 fn cases(single: bool, mut visit: impl FnMut(Words)) {
     let mut edge = vec![0,1,2,15];
-    for x in [0.0_f64,-0.0,0.1,0.25,0.5,0.9,1.,1.1,1.5,1.9,2.,2.5,2.9,3.,4.,5.,100.,10000.,
+    for x in [0.0_f64,-0.0,0.1,0.25,0.5,0.9,1.,1.1,1.5,1.9,2.,2.5,2.8,2.9,3.,4.,5.,100.,10000.,
         3.0_f64.sqrt(),3.0_f64.sqrt()/3.,std::f64::consts::PI, -3./256.,709.,-745.,88.,-104.] {
         let b=if single {(x as f32).to_bits() as u64} else {x.to_bits()};
         edge.extend([b,b.wrapping_sub(1),b+1]);
@@ -74,12 +74,25 @@ fn main() {
     let single=id%2==1;
     let n:usize=args.get(3).map(|x|x.parse().unwrap()).unwrap_or(0);
     let mut seed=0x12480016;
+    let replay=|mut visit:&mut dyn FnMut(Words)| {
+        cases(single,&mut visit);
+        if let Ok(path)=std::env::var("HARVEST") {
+            for line in std::fs::read_to_string(path).unwrap().lines() {
+                let mut fields=line.split_whitespace();
+                if fields.next()!=Some(NAMES[id]) {continue}
+                let mut a=[0;3];
+                for (v,s) in a.iter_mut().zip(fields) {*v=s.parse().unwrap();}
+                visit(a);
+                if NAMES[id].starts_with("sincos") {a[1]=1;visit(a);}
+            }
+        }
+    };
     match args[1].as_str() {
-        "edges" => cases(single,|a|{
+        "edges" => replay(&mut |a|{
             let want=reference(id,a); let got=kernel(id,a);
             if got!=want {println!("{} {a:x?} {want:x} != {got:x}",NAMES[id]);}
         }),
-        "vectors" => cases(single,|a|{
+        "vectors" => replay(&mut |a|{
             println!("{} {} {} {}",a[0],a[1],a[2],reference(id,a));
         }),
         "platform" | "volume" => {

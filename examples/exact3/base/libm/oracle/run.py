@@ -174,7 +174,28 @@ def replay(i):
 
 print(work,flush=True)
 build()
-if mode in ('volume','platform'):
+from adapter import overlay
+if mode in ('check','integrate','harvest'):
+    commands=[]
+    cap=overlay.overlay(run,work,rows,names,signature,True)
+    evidence['harvest']=overlay.test(run,cap,True)
+    evidence['harvest']['commands']=commands
+    print(evidence['harvest'],flush=True)
+
+def integration():
+    global commands
+    commands=[]
+    dest=overlay.overlay(run,work,rows,names,signature,False)
+    tests=overlay.test(run,dest,False)
+    color=overlay.dependent(run,work,tree)
+    evidence['rung3']=dict(commands=commands,libm=tests,exact_color=color)
+    print(evidence['rung3'],flush=True)
+
+if mode=='integrate':
+    integration()
+elif mode=='harvest':
+    for i in enabled:sp.run([binary,'edges',names[i]])
+elif mode in ('volume','platform'):
     count=sys.argv[2] if len(sys.argv)>2 else '200000000'
     for i in enabled:
         name=names[i]
@@ -196,4 +217,5 @@ else:
     evidence['rung2']=dict(commands=commands)
     for i in enabled:
         evidence['rung2'][names[i]]=replay(i)
+    integration()
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -42,3 +42,16 @@ edge set found a signaling NaN in powi with exponent one. Returning x
 directly there preserves its bits. Both fmod widths implement libm's
 significand reduction using bounded u64 shifts in place of the Rust
 wide division optimization. The Wasm runtime needs no fmod import.
+
+## Elementary functions
+
+Adapted the game math turn, scalar and power files, the color trig
+reduction, the wire pow kernel and motion expm1 from this checkout.
+The shared names and raw-bit boundary are local. The color and wire
+domains are narrower. Here signed powers handle infinities, underflow,
+overflow and signed zero. The new binary exponent table is committed
+in K, with the original FreeBSD notice. No build reads Rust constants.
+Trial comparisons caught an exceptional case in atan2 and atan2f when
+both inputs are NaNs. The release oracle chose the first parameter
+among NaNs of equal signaling class. The K boundary follows that order.
+The scratch adapter passed all 115 debug tests and 22 exact-color tests.
