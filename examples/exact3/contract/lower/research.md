@@ -348,3 +348,10 @@ and longhands in both default suites. This covers helpers only.
 The root evidence keeps that library digest and those invocation
 records under base005_helper_integration, separate from the earlier
 full base 004 run and its own source digest.
+
+The 74-file join extends the previous overlay with the num decimal
+producer and the direct string path in shorthands::sides. Lean accepted
+2,670 of 4,652 sites. Both default suites reached sides_literal. All
+208 crate cases, 179 dependent cases and the supplemental spelling
+probe passed. See literal_sides_integration for the recorded commands
+and digest. The eight styles files remain partial.

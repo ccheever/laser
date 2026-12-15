@@ -128,3 +128,8 @@ The syntax dependency has now landed. The cl_tags_state_offset helper
 asks cs_state_of for the separator and returns the next index. No local
 list of prefixes remains. The first control passed 227 three-arm tests
 after the update. The original tag data and spelling tables are unchanged.
+
+The base 005 rerun of the amended suite passed all 228 tests on
+optimized native, sanitized native, Pilot and Wasm with 2,600 Rust
+vectors. All 76 seeded mutations failed their replay. The aggregate
+literal_sides_integration run includes these tag bodies in its 74 files.
