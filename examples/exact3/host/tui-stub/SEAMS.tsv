@@ -20,7 +20,7 @@ GenerationRing	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.
 SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	adopted
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
+LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 UpgradeConfig	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open

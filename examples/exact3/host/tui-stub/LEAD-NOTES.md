@@ -131,6 +131,7 @@ not free the rest of a source file.
 | PropertyRequest | property_request.lsrk | tui_property_request | serve_js/helpers.rs, serve_js.rs |
 | HttpReply | http_reply.lsrk | tui_http_reply | serve_js/net_rt.rs, serve_js.rs |
 | LatestBinarySlot | latest_binary_slot.lsrk | tui_latest_binary_slot | serve_js/net_rt.rs, serve_js.rs |
+| LazyTokioRuntime | lazy_tokio_runtime.lsrk | tui_lazy_tokio_runtime | serve_js/net_rt.rs, serve_js.rs |
 
 ### kernel
 

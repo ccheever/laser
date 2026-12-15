@@ -70,3 +70,4 @@ The VM or platform supplies the actual completion.
 | generation_ring.lsrk | TuiGenerationRingRow | tui_generation_ring_create, tui_generation_ring_find, tui_generation_ring_edit | generation, plan, ibc, ordinal, retired |
 | http_reply.lsrk | TuiHttpReplyRow | tui_http_reply_create, tui_http_reply_find, tui_http_reply_edit | kind, status, headers, body, socket_id, upgrade, latest |
 | latest_binary_slot.lsrk | TuiLatestBinarySlotRow | tui_latest_binary_slot_create, tui_latest_binary_slot_find, tui_latest_binary_slot_edit | data, notified, budget, limit, length |
+| lazy_tokio_runtime.lsrk | TuiLazyTokioRuntimeRow | tui_lazy_tokio_runtime_create, tui_lazy_tokio_runtime_find, tui_lazy_tokio_runtime_edit | commands, join_handle, running |

@@ -400,6 +400,27 @@
       "boundary_refusals": 1,
       "approved": 3,
       "residual": 3
+    },
+    "lazy_tokio_runtime": {
+      "inputs": "753bea105073ce1a43671cc48c44bc5eb13c0b567e8b7776a875def3bd81d5f4",
+      "commands": [
+        "laser test lazy_tokio_runtime_test.lsrk --json",
+        "laser build lazy_tokio_runtime_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm",
+        "laser test invalid.lsrk (requires)",
+        "laser test invalid.lsrk (weakened requires)"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "per_arm": 1,
+      "wasm": 1,
+      "mutations": 24,
+      "boundary_refusals": 1,
+      "approved": 3,
+      "residual": 3
     }
   }
 }
