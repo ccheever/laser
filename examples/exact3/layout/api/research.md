@@ -743,3 +743,20 @@ join. The smallest remaining overlap is in observe, with two such
 records out of seven. A group can use the integer subset for a small
 standalone consumer. No group can replace its shared source with
 imports while retaining all of its current declarations.
+
+## Returning early from the adapter
+
+An audit copy of the Rust binding returns Ok(0) without entering K
+for one named ABI call per process. Derive the names from the actual
+adapted crate. The stock driver exercises hashes, layouts, maps, pages,
+marks and the observed release queue. The audit copy additionally
+inspects the private node and directory views, empty loans after drain
+and reservation capacity. A marker confirms execution of the selected
+change. The clean control must reproduce the unmodified Rust output.
+A failure to build or a timeout is never a successful mutation test.
+
+The first direct compilation of the mirrored crate used the 2024
+edition of the generator and rejected gen in fragment.rs. The crate
+itself uses 2021. Correcting that flag let all 26 changes run. Fifteen
+produced different output and eleven failed Rust assertions or unwraps.
+The hooks are absent from the normal integration suites and timing run.

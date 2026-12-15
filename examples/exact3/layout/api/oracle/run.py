@@ -32,13 +32,13 @@ def run(*args, capture=False, cwd=API, env=None):
     return result.stdout
 
 
-def rust(work=RUST, *opts, env=None):
+def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
-    return ["--edition=2024", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
-            "--extern", f"exact_layout={libs['exact_layout']}",
+    return [f"--edition={edition}", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
+            "--extern", f"{library}={libs[library]}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
 

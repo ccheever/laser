@@ -188,6 +188,13 @@ def main(e):
         "suites":runs,"scope":"Core methods and host length resolution execute in K. Rust carries calculation rows and supplies external callbacks.",
         "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
     }
+    from adapter.bypass import check as bypass_check
+    e["rung3"]["bypasses"]=bypass_check(OUT/"integrated")
+    e["rung3"]["commands"].extend([
+        "rustc --edition=2024 oracle/adapter/bypass.rs against stock exact_layout",
+        "rustc --edition=2021 --cfg test on a scratch adapter with test projections and an instrumented layout_k binding",
+        "rustc --edition=2024 --cfg bypass on the same driver against this adapter",
+        "compare the control with stock, then set LA_SKIP_K once per generated binding call"])
     assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
     e["core_passed"]=True
     failures=e["combined"]["failed_groups"]
