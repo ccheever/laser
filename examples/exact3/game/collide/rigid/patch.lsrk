@@ -22,3 +22,10 @@ pub fn rg_patch(p: u64,piece: u32,a: Slice[u64],edit dst: Slice[u64]) -> u64:
 	dst[0]=v.kind
 	dst[1]=v.plane
 	return 1
+
+@export_abi
+pub fn rg_patch_tile(face: u32,line: i64,edit dst: Slice[u64]) -> bool:
+	let v=rg_tile_patch(face:,line:)
+	dst[0]=v.kind
+	dst[1]=v.plane
+	return true
