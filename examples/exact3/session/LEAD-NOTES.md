@@ -483,3 +483,11 @@ the builder closure with the selected tag and operation handle.
 Use ses_built_carrier in startup.lsrk for a built request. Keep the
 result even on failure. Only the engine or registered host performs
 the build. An absent app source must issue no request.
+
+## carriers
+
+For Starts in carried.rs import SesLaunch, ses_launch_new,
+ses_launch_start and ses_launch_finish from shared/starts.lsrk.
+On a start request from ses_carrier_ask, dispatch one fresh command
+for the issued epoch. Complete the matching epoch before passing
+the outcome to ses_carrier_started. Do not retry the same epoch.

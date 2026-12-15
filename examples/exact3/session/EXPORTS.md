@@ -212,3 +212,12 @@ Import SesCarrying(kind, operation, app, state, result) from
 operation zero or a registered launcher otherwise. ses_carry_begin
 requests the selected builder once for an app with sources. Pass its
 result handle to ses_carry_done. State 2 is ready, 3 is a held error.
+
+## Process starts
+
+Import SesCarrying from `shared/carrying.lsrk` and
+SesLaunch(epoch, factory, kind, pending) from `shared/starts.lsrk`.
+ses_launch_new retains a successful builder result. ses_launch_start
+chooses a fresh executable (1) or registered command factory (2).
+It rejects overlapping and repeated generations. ses_launch_finish
+clears the pending request for the matching generation only.
