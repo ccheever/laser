@@ -123,3 +123,12 @@ retained() includes the supplied native header. Owed vectors cover 77
 valid or malformed prefixes and trailing data. Session counters use
 exclusive K record updates across the optional debug callback. Boundary
 actions remain dependent on World and the tier's mark reader.
+
+### Dependency refresh at a4758abd
+Vendored the updated data, spatial, collide and game/core implementation
+groups unchanged. Adopted base order from snapshot 003 for permutations.
+Its scalar comparator cannot replace compound rows or counting passes.
+Game/core has paged *declaration* validation and staging utilities now,
+but no K interface for typed world access, marks or retained map traversal.
+The record import change at dc92ac9b covers public integer fields only.
+The shared geometry and settings functions still need a join.
