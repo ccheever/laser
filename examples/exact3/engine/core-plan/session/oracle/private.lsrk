@@ -174,3 +174,37 @@ pub fn test_cp_session_bad_actions() -> bool:
 	msg[4]=0
 	if cp_session_derive_turn(edit roots:, code: b"\x28\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	return roots.at(0).value==data[0] and roots.at(1).value==data[1]
+
+pub fn test_cp_journal_frames() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u64,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=91
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	if cp_session_once(text: b"abc", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0x600000000: return false
+	if ids[0]!=91: return false
+	// A valid scalar split across two lines is invalid in each.
+	if cp_session_once(text: b"\xc2\xa2a", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0x800000000: return false
+	if cp_session_once(text: b"ab", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0x800000000: return false
+	if cp_session_once(text: b"abcd", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0x800000000: return false
+	ends[1]=0
+	if cp_session_once(text: b"abc", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0x800000000: return false
+	if ids[0]!=91: return false
+	ends[1]=2
+	if cp_session_once(text: b"aab", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=2: return false
+	if ids[0]!=0 or ids[1]!=2: return false
+	// A batch must fit in full before a suffix can move. Retry a
+	// single unique line with exactly the remaining two words.
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(32)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if not cp_session_insert(edit rows:, key: b"cmd", args: ends.as_slice().take(0), at: 0): return false
+	msg[0]=1
+	if cp_session_commit_lines(edit s:, edit rows:, text: b"aab", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=2 or s.journal_end!=0 or s.modal_end!=0: return false
+	if not cp_session_match(rows:, start: 0, key: b"cmd"): return false
+	if cp_session_commit_lines(edit s:, edit rows:, text: b"aaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or s.journal_end!=2 or s.modal_end!=2: return false
+	return rows.len==4 and cp_session_match(rows:, start: 0, key: b"a") and cp_session_match(rows:, start: 2, key: b"cmd")

@@ -79,3 +79,14 @@ EDITS.update({
     "derive_stack": ("if frame.sp!=1: return 12", "if frame.sp==0: return 12"),
     "root_bound": ("if arg>=as_u64(roots.len): return 8", "if arg>=as_u64(roots.len): return 12"),
 })
+
+EDITS.update({
+    "lines_collision": ("and text.eq_at(prior,line)", "and true"),
+    "lines_order": ("chosen.push(i)", "chosen.push(0)"),
+    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width)", "if false"),
+    "lines_tail": ("if start!=text.len: return 8", "if false: return 8"),
+    "lines_space": ("if n>ids.len:", "if n>=ids.len:"),
+    "lines_credit": ("if msg[0]==0:\n\t\treturn 7", "if false:\n\t\treturn 7"),
+    "lines_suffix": ("s.modal_end=s.modal_end+width", "s.modal_end=width"),
+    "lines_rollback": ("at: s.journal_end, width:): return 6", "at: s.journal_end, width:): return 0"),
+})

@@ -231,3 +231,35 @@ that the roots retain their previous contents. The 30 tests passed
 on all arms with 492 certified and 413 residual sites. Both new manual
 mutations failed the new case, 29/30. All twelve sampled changes
 were refused on rerun. The session sample now contains 32 refusals.
+
+## A journal set per commit
+
+Session::write_slots with an empty write batch exercises the original
+once function and publication guard. The trace keeps a modal and a
+command queued while committing lines. It includes a refused turn,
+a retry, empty strings, embedded zeros, UTF-8, repetition within and
+across turns, and the same two FNV collisions as the index. The test
+compares every retained line and both neighboring queues. The 902
+operations in 26 traces and six private cases passed 32/32. Lean
+certified 546 of 990 sites and retained 444 checks. The unmodified
+turn with zero credit returned ResourceExhausted and added no lines.
+
+K uses open addressing on a temporary index table. It compares
+length and bytes on every collision. The chosen row indices are
+appended separately, so a nearly full table can slow probing without
+changing the output order. At most one u32 bucket and one selected
+index per input line are live, before arena capacity rounding. The
+owner reserves the entire batch before shifting either neighboring
+queue. An undersized arena rejected a two-line batch and then accepted
+a duplicate batch whose one distinct line exactly filled the arena.
+The projection uses the same selection code. Its adapter copies the
+input bytes and indices, moves the selected original strings and
+leaves reservation and publication to the existing graph. This adds
+temporary allocation at the boundary. The earlier modal timing does
+not measure journal work.
+
+Each of eight journal mutations failed at runtime in the three-arm
+test. These changed collision equality, source order, per-line UTF-8,
+the final byte end, output capacity, credit, the modal boundary and
+reservation failure. Four outstanding derive mutants, the single-value
+guard and the first out-of-range slot mutant also failed on this build.

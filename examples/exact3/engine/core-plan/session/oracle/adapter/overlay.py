@@ -129,3 +129,8 @@ def install(root):
                 Ok(())
             } else {
 """)
+    replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
+    replace(mount, "    session.journal = once(journal);", "\n",
+            '    session.journal = port::journal(journal).map_err(|e| format!("{e:?}"))?;')
+    replace(directory / "settlement.rs", "            let lines = once(journal);", "\n",
+            "            let lines = port::journal(journal)?;")

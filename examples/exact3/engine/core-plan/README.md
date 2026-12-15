@@ -74,7 +74,8 @@ readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
-still use Rust. The reharvest counts K evaluations and stores.
+still use Rust. The reharvest counts K evaluations and stores. The adapter also
+selects journal lines at mount and settlement through cp_session_once.
 
 ## Running index interface
 
@@ -127,9 +128,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,124 lines and the index Rust adapter has 357. The
-session oracle has 1,305 lines and its adapter has 161 lines of Rust
-and 131 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,129 lines and the index Rust adapter has 357. The
+session oracle has 1,415 lines and its adapter has 198 lines of Rust
+and 136 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file

@@ -159,3 +159,40 @@ pub(super) fn number_action(
     }
     true
 }
+
+// Marshal the borrowed UTF-8 pool. Only K decides which source
+// indices survive this commit. Move the original strings into order.
+pub(super) fn journal(mut lines: Vec<String>) -> Result<Vec<String>, super::CoreFault> {
+    use super::CoreFault::AllocationRefused;
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    let mut ids = Vec::new();
+    ends.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.resize(lines.len(), 0);
+    for line in &lines {
+        text.try_reserve(line.len())
+            .map_err(|_| AllocationRefused)?;
+        text.extend_from_slice(line.as_bytes());
+        ends.push(text.len() as u64);
+    }
+    let answer =
+        native::ffi::cp_session_once(&text, &ends, &mut ids).map_err(|_| AllocationRefused)?;
+    match answer >> 32 {
+        0 => (),
+        6 => return Err(AllocationRefused),
+        code => panic!("journal status {code}"),
+    }
+    let count = answer as usize;
+    #[cfg(not(exact_core_no_std))]
+    if !lines.is_empty() && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K journal {} lines {}", lines.len(), count);
+    }
+    for (dst, &src) in ids[..count].iter().enumerate() {
+        lines.swap(dst, src as usize);
+    }
+    lines.truncate(count);
+    Ok(lines)
+}

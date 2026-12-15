@@ -111,3 +111,20 @@ bits in word 0. A nonfinite derive returns status 14 and the id in
 word 0. A rejected turn preserves the slots. A derive cannot store or
 read action parameters. No graph dependency discovery or node text
 publication is included. See the division trace in oracle/turns.rs.
+
+## Committed journal lines
+
+Op 26 takes the concatenated UTF-8 bytes of one turn's journal in
+key, one exclusive byte end per line in args and outcome credit
+in word 0. A mounted session with credit publishes the first copy
+of each distinct line in input order. Word 0 receives the number
+added. No credit returns 7 and leaves the zero count unchanged.
+A malformed span or a split scalar returns 8. Op 9 is a direct log
+append, so duplicates survive it.
+
+The mounted graph can call cp_session_once directly before reserving
+publication space. It takes the same bytes and ends and a mutable
+slice of u32 source indices. A zero high word means success, with
+the output count in the low word. A short loan returns 6 in the
+high word. Rejected calls do not modify the loan. K owns the set
+for one call and drops it before the caller releases the input.
