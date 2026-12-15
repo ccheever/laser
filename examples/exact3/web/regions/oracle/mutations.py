@@ -93,6 +93,11 @@ def check(src,d,cases):
         chosen=[case for case in cases if ('test_web_regions_'+group) in case]
         if group=="boot": chosen=chosen[:1]
         assert chosen,group
+        if group=="pending_budget":
+            # The test-only copies have a smaller arena. Apply the same
+            # mutation there as to the unbounded production version.
+            assert chosen[0].count(anchor)==2
+            chosen=[chosen[0].replace(anchor,change)]
         f=d/f"mutant{idx}.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
         r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)

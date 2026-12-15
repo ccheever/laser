@@ -16,3 +16,7 @@ eligibility.lsrk	68	fragment_operand
 eligibility.lsrk	71	fragment_operand
 eligibility.lsrk	80	empty_frames
 eligibility.lsrk	139	empty_derive
+graph.lsrk	101	defer_gate
+graph.lsrk	108	handler_filter
+graph.lsrk	126	pending_budget
+graph.lsrk	145	pending_budget

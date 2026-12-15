@@ -45,6 +45,7 @@ def flatten_values(rows):
     return store.decode(),ops
 
 def replay(rows):
+    yield pending_budget()
     for i,row in enumerate(rows):
         kind,*args=row
         name=kind+str(i)
@@ -212,3 +213,27 @@ def raw_bytes(values):
 
 def array(name,values):
     return f"\tvar {name}: FixedArray[u32,{len(values)}]=fixed_new()\n"+''.join(f'\t{name}[{i}]={v}\n' for i,v in enumerate(values) if v)
+
+def pending_budget():
+    # Exercise the actual allocation refusal paths with space for zero
+    # and one pending u32. The shipping arena has no preset limit.
+    source=Path("graph.lsrk").read_text()
+    start=source.index("fn web_regions_only_names(")
+    body=source[start:source.index("\n\n",start) if "\n\n" in source[start:] else len(source)]
+    assert body.count("pending: Arena[u32]=arena_new(0)")==1
+    copies=[body.replace("web_regions_only_names",f"web_regions_pending_{size}")
+                .replace("pending: Arena[u32]=arena_new(0)",f"pending: Arena[u32]=arena_new({size})")
+            for size in (1,4)]
+    return "\n".join(copies)+"""
+pub fn test_web_regions_pending_budget() -> bool:
+	var offsets: FixedArray[u32,3]=fixed_new()
+	var ops: FixedArray[u32,3]=fixed_new()
+	offsets[1]=3
+	offsets[2]=3
+	ops[0]=7
+	if not web_regions_only_names(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice()): return false
+	if web_regions_pending_1(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice()): return false
+	if web_regions_pending_4(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice()): return false
+	ops[0]=1
+	return web_regions_pending_4(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice())
+"""
