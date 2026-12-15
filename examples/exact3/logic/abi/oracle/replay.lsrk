@@ -95,3 +95,24 @@ pub fn test_labi_publication() -> bool:
 	if not labi_publish(edit output:,limit: 8,data: b"ok"): return false
 	if labi_copy(output:,edit dst: dst.as_mut_slice())!=2: return false
 	return dst.as_slice().eq_at(0,b"ok")
+
+pub fn test_labi_foreign() -> bool:
+	facets no_gc, fuel
+	if labi_export(op: 0,session: 0,ptr: 0,size: 0)!=12: return false
+	if labi_export(op: 1,session: 0,ptr: 0,size: 0)!=0: return false
+	if labi_export(op: 1,session: 1,ptr: 0,size: 0)!=1: return false
+	if labi_export(op: 4,session: 0,ptr: 5,size: 1)!=0: return false
+	if labi_export(op: 4,session: 5,ptr: 0,size: 1)!=1: return false
+	if labi_export(op: 5,session: 0,ptr: 5,size: 1)!=1: return false
+	if labi_export(op: 5,session: 5,ptr: 0,size: 1)!=0: return false
+	if labi_export(op: 6,session: 0,ptr: 0,size: 7)!=7: return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	let denied=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x00",keys: empty.as_slice(),names: b"",edit fields: short.as_mut_slice())
+	if (denied>>32)!=99: return false
+	var room: FixedArray[u64, 4]=fixed_new()
+	let retry=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x00",keys: empty.as_slice(),names: b"",edit fields: room.as_mut_slice())
+	if retry!=4 or room[3]!=0: return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let malformed=labi_encode(mode: 2,f: empty.as_slice(),b: b"",edit dst: dst.as_mut_slice())
+	return (malformed>>32)==57

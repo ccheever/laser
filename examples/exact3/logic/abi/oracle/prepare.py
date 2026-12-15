@@ -20,8 +20,8 @@ def install(oracle,abi,work):
 def capture(abi):
     # Only the tracing build records the inputs to the K completion encoder.
     lib=abi/'src/lib.rs'
-    code=lib.read_text().replace('let candidate=encode(mode,a)?;',
-        'harvest::completion(mode,&a.f,&a.b); let candidate=encode(mode,a)?;')
+    code=lib.read_text().replace('let candidate = encode(mode, a)?;',
+        'harvest::completion(mode,&a.f,&a.b); let candidate = encode(mode, a)?;')
     assert 'harvest::completion(' in code
     lib.write_text(code)
     with (abi/'src/harvest/mod.rs').open('a') as h:

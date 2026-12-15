@@ -125,8 +125,10 @@ def main():
     matched=int(run(2,'node',oracle/'wasm.js'))
     assert matched==n
     report['wasm_vectors']=matched
-    failures=[]
-    for i,line in enumerate((oracle/'mutations.tsv').read_text().splitlines()):
+    from concurrent.futures import ThreadPoolExecutor
+    seeds=(oracle/'mutations.tsv').read_text().splitlines()
+    def refuse(item):
+        i,line=item
         file,old,new=line.split('\t')
         body=(src/file).read_text()
         assert old in body,(file,old)
@@ -137,8 +139,11 @@ def main():
         try:
             run(2,laser,'test',name,'--json',mutation=True)
         except RuntimeError:
-            failures.append(line)
-    report['mutations']=i+1
+            return line
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        failures=list(filter(None,pool.map(refuse,enumerate(seeds))))
+    report['mutations']=len(seeds)-len(failures)
+    report['survived']=failures
     install(oracle,abi,work)
     for file in ['tests.rs','socket_tests.rs']:
         assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
@@ -147,6 +152,10 @@ def main():
     dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
     assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
     assert not failures,failures
+    report['rust_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((rust/'logic/abi/src').glob('*.rs'))}
+    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt']}
+    report['projected_answers']=sum(row.split()[1]=='A' for row in wire)
+    report['rungs']['2'].sort(key=lambda row:int(re.search('mutant([0-9]+)',row['command'])[1])+1 if 'mutant' in row['command'] else 0)
     report['ok']=True
 
 try:

@@ -13,6 +13,8 @@ harvest::extra::canvas_edges R 1 - - 0c00000005000000000000 -
 harvest::extra::canvas_edges R 1 - - 0c00000005000000000000 -
 harvest::extra::canvas_edges R 1 - - 0c00000005000000000000 -
 harvest::extra::empty_preload R 7 - - - 4f6b2845727228556e617661696c61626c65282265786163745072656c6f6164206d757374206d61746368205e5b612d7a5d5b612d7a302d392d5d2a2422292929203436
+harvest::extra::export_draw_and_bad_bind R 1 - - 0c00000005000000000000 -
+harvest::extra::export_draw_and_bad_bind R 0 - - 0c00000005000000000000 6c6f676963204142493a204261644d61676963
 harvest::extra::headers_and_seeded_input R 0 - - 0c000000000000000000000000 -
 harvest::extra::headers_and_seeded_input R 0 - - 0c000000010003 -
 harvest::extra::headers_and_seeded_input R 0 - - 0c000000010003 -

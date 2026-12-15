@@ -113,6 +113,7 @@ fn labi_call(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], op: u64)
 		let seq=labi_num(edit r:, b:, width: 8)
 		let _=labi_emit(edit r:, edit fields:, v: seq)
 	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+	r.grants=true
 	if not labi_many(edit r:,b:,edit fields:,kind: 2): return false
 	if op==4:
 		if not labi_read_outcome(edit r:,b:,edit fields:): return false
