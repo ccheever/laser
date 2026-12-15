@@ -1498,6 +1498,10 @@
     "rung2": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --json"
     ],
+    "wasm32": [
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
+    ],
     "controls": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_address.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_advice.lsrk --json",
@@ -1554,10 +1558,6 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_watchops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_wide.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_windows.lsrk --json"
-    ],
-    "wasm32": [
-      "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
     ],
     "page": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --json",
