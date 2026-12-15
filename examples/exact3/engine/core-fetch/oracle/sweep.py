@@ -53,8 +53,8 @@ def run(group,dir):
     (dir/'unit.lsrk').write_text(unit)
     subprocess.run([os.environ['LASER'],'build','unit.lsrk','--dev','--lean','--force-all-checks','--emit-abi','abi','--static-lib','libunit.a',*(['--target=native64'] if native else [])],cwd=dir,stdout=subprocess.DEVNULL,check=True)
     driver=Path('oracle/sweep.c').read_text() if data else '#include "unit.h"\nint main(void) {return 0;}'
-    checks='\n'.join(f'if (laser_{name}(&ok) || !ok) return 1;' for name in tests)
-    (dir/'driver.c').write_text(driver.replace('int main(void) {','int main(void) {bool ok=false;\n'+checks+'\n'))
+    checks='\n'.join(f'if (laser_{name}(&ok) || !ok) {{fprintf(stderr, "{name} failed\\n"); return 1;}}' for name in tests)
+    (dir/'driver.c').write_text('#include <stdio.h>\n'+driver.replace('int main(void) {','int main(void) {bool ok=false;\n'+checks+'\n'))
     subprocess.run(['clang','-Iabi','driver.c','libunit.a','-lm','-o','run'],cwd=dir,check=True)
     return subprocess.run([dir/'run'],input=data,timeout=6).returncode
 if __name__=='__main__':

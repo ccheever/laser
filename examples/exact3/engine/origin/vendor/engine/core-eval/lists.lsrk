@@ -1,0 +1,180 @@
+fn ce_find(s, t: Slice[u8], strict: bool) -> u32:
+	var p: u32=5
+	let n=s.read_u32_le(1)
+	for i in 0..<n:
+		if s[p]==t[0]:
+			if t[0]==0:
+				let a=f64_from_bits(s.read_u64_le(p+1))
+				let b=f64_from_bits(t.read_u64_le(1))
+				if a==b or (not strict and a!=a and b!=b): return i
+			if t[0]==1 and s[p+1]==t[1]: return i
+			if t[0]==2 and ce_text_cmp(s:, a: p, t:, b: 0)==0: return i
+		p=ce_end(s:, at: p)
+	return CE_BAD
+
+fn ce_list_slice(s: Slice[u8], x, y: f64, edit dst: Slice[u8]) -> u32:
+	let n=s.read_u32_le(1)
+	let a=ce_clamp(x:, n:)
+	var z=ce_clamp(x: y, n:)
+	if z<a: z=a
+	var w=ce_writer(4294967295)
+	if not ce_list_head(edit dst:, edit w:, count: z-a): return w.err
+	var p: u32=5
+	for i in 0..<a:
+		p=ce_end(s:, at: p)
+	var q=p
+	for j in a..<z:
+		q=ce_end(s:, at: q)
+	if not ce_copy(edit dst:, edit w:, s:, a: p, z: q): return w.err
+	return w.pos
+
+fn ce_list_concat(s, t: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let total=as_u64(s.read_u32_le(1))+as_u64(t.read_u32_le(1))
+	if total>4294967295: return CE_SPACE
+	var w=ce_writer(4294967295)
+	if not ce_list_head(edit dst:, edit w:, count: as_u32(total)): return w.err
+	if not ce_copy(edit dst:, edit w:, s:, a: 5, z: s.len): return w.err
+	if not ce_copy(edit dst:, edit w:, s: t, a: 5, z: t.len): return w.err
+	return w.pos
+
+fn ce_flat_len(s: Slice[u8]) -> u32:
+	let n=s.read_u32_le(1)
+	var p: u32=5
+	var size: u32=0
+	for i in 0..<n:
+		if s[p]!=14: return CE_BAD
+		size+=s.read_u32_le(p+1)
+		p=ce_end(s:, at: p)
+	return size
+
+fn ce_flat(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let n=s.read_u32_le(1)
+	var p: u32=5
+	var w=ce_writer(4294967295)
+	if not ce_list_head(edit dst:, edit w:, count: 0): return w.err
+	var count: u32=0
+	for i in 0..<n:
+		let q=ce_end(s:, at: p)
+		if s[p]==14:
+			count+=s.read_u32_le(p+1)
+			if not ce_copy(edit dst:, edit w:, s:, a: p+5, z: q): return w.err
+		p=q
+	for j in 0..<4:
+		dst[j+1]=as_u8(count>>(8*j))
+	return w.pos
+
+fn ce_sum(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let n=s.read_u32_le(1)
+	var p: u32=5
+	var total: f64=0.0
+	for i in 0..<n:
+		if s[p]!=0: return CE_BAD
+		total=total+f64_from_bits(s.read_u64_le(p+1))
+		p+=9
+	var w=ce_writer(4294967295)
+	if not ce_value_number(edit dst:, edit w:, raw: f64_to_bits(total)): return w.err
+	return w.pos
+
+fn ce_before(keys: Slice[u8], a, b: u32, desc: bool) -> bool:
+	if keys[a]==2:
+		let cmp=ce_text_cmp(s: keys, a:, t: keys, b:)
+		if desc: return cmp>0
+		return cmp<0
+	var x=f64_from_bits(keys.read_u64_le(a+1))
+	var y=f64_from_bits(keys.read_u64_le(b+1))
+	if x!=x: x=0.0
+	if y!=y: y=0.0
+	if desc: return x>y
+	return x<y
+
+// Two alternating runs of (value offset, key offset) pairs. Prefer
+// the left run on equal keys, including NaNs compared as zero.
+fn ce_sort(s, keys: Slice[u8], desc: bool, edit idx: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=s.read_u32_le(1)
+	if n!=keys.read_u32_le(1): return CE_BAD
+	if n>idx.len/4: return CE_SPACE
+	var p: u32=5
+	var q: u32=5
+	for i in 0..<n:
+		if keys[q]!=keys[5] or (keys[q]!=0 and keys[q]!=2): return CE_BAD
+		idx[i*2]=p
+		idx[i*2+1]=q
+		p=ce_end(s:, at: p)
+		q=ce_end(s: keys, at: q)
+	var width: u32=1
+	var src: u32=0
+	while width<n:
+		let target=2*n-src
+		var lo: u32=0
+		while lo<n:
+			var mid=lo+width
+			var hi=mid+width
+			if hi>n: hi=n
+			if mid>n: mid=n
+			var i=lo
+			var j=mid
+			for k in lo..<hi:
+				var take_right=i==mid
+				if i<mid and j<hi:
+					take_right=ce_before(keys:, a: idx[src+j*2+1], b: idx[src+i*2+1], desc:)
+				var pick=i
+				if take_right:
+					pick=j
+					j+=1
+				else:
+					i+=1
+				idx[target+k*2]=idx[src+pick*2]
+				idx[target+k*2+1]=idx[src+pick*2+1]
+			lo=hi
+		src=target
+		width=width*2
+	var w=ce_writer(4294967295)
+	if not ce_list_head(edit dst:, edit w:, count: n): return w.err
+	for i in 0..<n:
+		let a=idx[src+i*2]
+		idx[i*2]=a
+		if not ce_copy(edit dst:, edit w:, s:, a:, z: ce_end(s:, at: a)): return w.err
+	return w.pos
+
+// Progress is observable even when an item exceeds the limit or
+// the separator was appended before a bad item.
+pub fn ce_join(s, sep: Slice[u8], initial: u32, limit: u64, edit dst: Slice[u8], edit progress: Slice[u32]) -> u32:
+	if progress.len==0 or initial>dst.len: return CE_SPACE
+	progress[0]=initial
+	if not ce_valid_value(s) or s[0]!=14 or not ce_valid(sep): return CE_BAD
+	var w=ce_writer(4294967295)
+	w.pos=initial
+	let count=s.read_u32_le(1)
+	var p: u32=5
+	for i in 0..<count:
+		if i>0 and not ce_put(edit dst:, edit w:, s: sep): return w.err
+		progress[0]=w.pos
+		let q=ce_end(s:, at: p)
+		if s[p]>2: return CE_BAD
+		if s[p]==0 and not ce_number(edit dst:, edit w:, raw: s.read_u64_le(p+1), js: true): return w.err
+		if s[p]==1 and not ce_bool(edit dst:, edit w:, bit: s[p+1]!=0): return w.err
+		if s[p]==2 and not ce_copy(edit dst:, edit w:, s:, a: p+5, z: q): return w.err
+		progress[0]=w.pos
+		if as_u64(w.pos)>limit: return CE_LONG
+		p=q
+	return 0
+
+pub fn ce_list(op: u32, s, t: Slice[u8], x, y: u64, edit idx: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if not ce_valid_value(s) or s[0]!=14: return CE_BAD
+	if op==11: return ce_list_slice(s:, x: f64_from_bits(x), y: f64_from_bits(y), edit dst:)
+	if op==17: return ce_sum(s:, edit dst:)
+	if op==18: return ce_flat_len(s)
+	if op==19: return ce_flat(s:, edit dst:)
+	if not ce_valid_value(t): return CE_BAD
+	if op==13: return ce_find(s:, t:, strict: x!=0)
+	if t[0]!=14: return CE_BAD
+	if op==12: return ce_list_concat(s:, t:, edit dst:)
+	if op==10: return ce_sort(s:, keys: t, desc: x!=0, edit idx:, edit dst:)
+	return CE_BAD
+
+pub fn ce_range(n: u32, start, end: f64) -> u64:
+	let a=ce_clamp(x: start, n:)
+	var z=ce_clamp(x: end, n:)
+	if z<a: z=a
+	return (as_u64(a)<<32)|as_u64(z)

@@ -4,6 +4,9 @@ Experimental mixed implementation at Exact3
 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. See [coverage.csv](coverage.csv)
 for file status and [research.md](research.md) for limitations. The
 library is the ordered join in `modules`. K builds without Rust source.
+The matching compiler is `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`.
+Use Rust 1.100.1 for the oracle. The lane uses unchanged files from
+base snapshot 002 and the game dependencies at coordinator a4758abd.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 

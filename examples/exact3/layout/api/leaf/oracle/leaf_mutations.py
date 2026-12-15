@@ -24,7 +24,7 @@ SEEDS=[
     ("la_leaf_table_edit","if depth>=capacity","if depth>capacity"),
     ("la_leaf_table_edit","links[1]=as_u64(slot+1)","links[1]=0"),
     ("la_leaf_table_edit","op==LA_LEAF_RESTORE and depth==0","false"),
-    ("la_leaf_table_edit","if capacity>keep","if capacity>=keep"),
+    ("la_leaf_table_edit","if as_u64(capacity)>keep","if as_u64(capacity)>=keep"),
     ("la_leaf_table_edit","result[0]=LA_PAGE_SOME|links[2]","result[0]=0"),
     ("la_leaf_table_edit","LA_LEAF_MORE_LINKS|as_u64(slot+4)","LA_LEAF_MORE_LINKS|as_u64(slot+5)"),
     ("la_leaf_memo_lookup","not direct and baseline>height","false"),

@@ -1,29 +1,99 @@
+// A typed Data read checks a variable count before touching any element.
+// An array has no count prefix. Read it in field order so an invalid
+// first field wins over a later truncation. gd_skip's aggregate size
+// preflight is for schema traversal, which has different errors.
+fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 195]=fixed_new()
+	var sp: u32=0
+	var p: u32=0
+	while true:
+		r.steps+=1
+		let kind=as_u32(nodes[p])
+		var n: u32=0
+		var fields: u32=0
+		if kind<11:
+			if not gd_leaf(edit r:, src:, kind:): return false
+		else if kind==11:
+			let length=gd_blob(edit r:, src:, text: true)
+			if r.code!=0: return false
+			let cap=as_u32(nodes[p+7])
+			if length>cap: return gd_error(edit r:, code: 6, at: cap, why: length)
+		else if kind==12:
+			let cap=as_u32(nodes[p+7])
+			if cap==GD_NONE:
+				n=gd_length(edit r:, src:, count: true)
+				let begin=r.pos
+				if n!=0 and nodes[p+13]==0: return gd_error(edit r:, code: 2, at: begin, why: 9)
+			else:
+				n=gd_seq_length(edit r:, src:, cap:)
+				if nodes[p+13]==0: n=0
+		else if kind==13:
+			if nodes[p+13]!=0: n=as_u32(nodes[p+2])
+		else if kind==14:
+			n=as_u32(gd_read(edit r:, src:, kind: 0))
+		else:
+			if kind==16:
+				p=gd_variant(edit r:, src:, nodes:, p:)
+				if r.code!=0: return false
+			n=as_u32(nodes[p+2])
+			fields=1
+		if r.code!=0: return false
+		if n>0:
+			stack[sp]=p+8
+			stack[sp+1]=n
+			stack[sp+2]=fields
+			sp+=3
+		for j in 0..<66:
+			if sp==0: return true
+			let left=stack.at(sp-2)
+			if left==0:
+				sp-=3
+				continue
+			p=stack.at(sp-3)
+			if stack.at(sp-1)==1: stack[sp-3]=as_u32(nodes[p+4])
+			stack[sp-2]=left-1
+			break
+	return false
+
 // The caller supplies the declaration (game/data Shape encoding).
 // Return scalar bits for leaves and a checked, complete canonical range
 // for composite values. Consumers materialize their own typed fields.
-fn gc_delivery_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+fn gc_delivery_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
 	var r=gd_shape_decode(src: shape, edit nodes:)
 	if not gd_end(edit r:, limit: shape.len): return r
+	// The wire shape omits capacities. A typed declaration supplies one
+	// LE32 per string or sequence in preorder. Empty selects wire defaults.
+	if caps.len!=0:
+		var c=gd_reader()
+		let count=as_u32(nodes[4])/8
+		for i in 0..<count:
+			let at=i*8
+			if nodes[at]==11 or nodes[at]==12:
+				let cap=gd_read(edit r: c, src: caps, kind: 3)
+				if c.code!=0: return c
+				nodes[at+7]=cap
+		if not gd_end(edit r: c, limit: caps.len): return c
 	r=gd_reader()
 	let kind=as_u32(nodes[0])
 	if kind<11:
 		let bits=gd_read(edit r:, src: payload, kind:)
 		r.ty=bits
 	else:
-		let _=gd_skip(edit r:, src: payload, nodes: nodes.tail(0), root: 0)
+		let _=gc_delivery_fields(edit r:, src: payload, nodes: nodes.tail(0))
 	if gd_end(edit r:, limit: payload.len): r.written=r.pos
 	return r
 
 @export_abi
-pub fn gc_message_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+pub fn gc_message_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
-	return gc_delivery_value(shape:, payload:, edit nodes:)
+	return gc_delivery_value(shape:, payload:, caps:, edit nodes:)
 
 @export_abi
-pub fn gc_cue_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+pub fn gc_cue_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
-	return gc_delivery_value(shape:, payload:, edit nodes:)
+	return gc_delivery_value(shape:, payload:, caps:, edit nodes:)
 
 // Read into detached stores. On an error no header references the
 // partially reconstructed offsets. Only the owner may pair and install

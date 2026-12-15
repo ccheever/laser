@@ -153,4 +153,4 @@ fn la_text_style_used_line_height(style: LaTextHeight) -> LaOptionalUnit:
 	return style.line_height
 
 fn la_text_style_font_size_unit(font_size: f32) -> LuResult:
-	return lu_saturating(px: la_lengths_max(a: f32_to_f64(font_size), b: 0.0), mode: LU_NEAREST)
+	return lu_saturating(px: f32_to_f64(f32_from_bits(base_fmaxf(x: f32_to_bits(font_size), y: 0))), mode: LU_NEAREST)

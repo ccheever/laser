@@ -95,6 +95,10 @@ def prepare(run, work, rust, target, laser):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
+        for group in ('values',):
+            script=here.parents[1]/group/'oracle/prepare.py'
+            if script.is_file():
+                runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
@@ -160,7 +164,19 @@ def integrate(run, work, rust, target, laser):
             by_package[owner]['ignored'] += int(counts[2])
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
-    return dict(files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs','poses.rs'],dependent='exact-game-2d',
+    files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs','poses.rs']
+    groups={}
+    if (here.parents[1]/'values/oracle/prepare.py').exists():
+        files+=['view.rs','looks.rs','faults.rs','refusal.rs']
+        fallback=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                    'fallback_contract::','--','--show-output','--test-threads=1',cwd=overlay/'game',label='fallback.log')
+        readback('fallback_contract',fallback,17)
+        groups['values']={}
+        for key,n in [('view',8),('rig',3),('rig_fixes',1),('fallback_contract',17),('refusal_wire',1)]:
+            cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['values'][key]=cases
+    return dict(files=files,group_cases=groups,dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

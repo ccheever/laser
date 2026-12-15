@@ -168,37 +168,37 @@
     }
   ],
   "audit": {
-    "declarations": 133,
+    "declarations": 135,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "1c61f1022ddd276aa14fc36d033af558d0c8f4f8d008b0ea74db3c4be10bfae8",
+  "source_sha256": "830b82972ae5b24386e4f4a8d5f25194099668010aedeb495c211ec3bc63e60a",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 203,
-    "lean_total_sites": 324,
+    "lean_approved_sites": 213,
+    "lean_total_sites": 329,
     "lean_certify_ok": true,
-    "residual": 121
+    "residual": 116
   },
   "wasm32": {
-    "lean_approved_sites": 203,
-    "lean_total_sites": 324,
+    "lean_approved_sites": 213,
+    "lean_total_sites": 329,
     "lean_certify_ok": true,
-    "residual": 121
+    "residual": 116
   },
   "audio_audit": {
-    "declarations": 723,
+    "declarations": 725,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "62293dd1c7dd04f5f3e8bff6f4ec2a857847f0eedebb9077a008013c9383904e",
-  "audio_wasm_bytes": 230402,
+  "audio_sha256": "fa2f6702385b34a001a24004c695014959076386b18410344cad8d527ee7c669",
+  "audio_wasm_bytes": 230588,
   "cargo_artifacts": {
     "exact_game_host": "release/libexact_game_host.rlib",
     "exact_game_core": "release/libexact_game_core.rlib",
@@ -214,10 +214,16 @@
     "audit_destination",
     "audit_clock_edges",
     "audit_gain",
-    "audit_command_edges"
+    "audit_command_edges",
+    "audit_gain_and_stride",
+    "audit_player_limits",
+    "audit_queue_saturation",
+    "audit_gain_modes",
+    "audit_storage_refusals",
+    "audit_skip_and_mix"
   ],
   "replay_audit": {
-    "declarations": 324,
+    "declarations": 338,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -228,8 +234,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 173,
-  "wasm_passed": 173,
+  "three_arm_passed": 179,
+  "wasm_passed": 179,
   "mutations": [
     [
       "rate/1000",
@@ -239,7 +245,7 @@
     [
       "q.count>=q.capacity",
       "q.count>q.capacity",
-      8
+      10
     ],
     [
       "level>1000",
@@ -269,7 +275,7 @@
     [
       "ply_skip: u64=8",
       "ply_skip: u64=7",
-      9
+      10
     ],
     [
       "lead+8",
@@ -441,6 +447,7 @@
         "ply_ramp",
         "ply_ready",
         "ply_refuse",
+        "ply_sample_count",
         "ply_set_volume",
         "ply_silence_tail",
         "ply_slot_capacity",
@@ -560,6 +567,7 @@
         "ply_ramp",
         "ply_ready",
         "ply_refuse",
+        "ply_sample_count",
         "ply_set_volume",
         "ply_stopped",
         "ply_tick",
