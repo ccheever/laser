@@ -10,7 +10,7 @@ the original files and include their unported portions. The lead owns
 
 The shared file was frozen at 3ea7f314d. All 33 declarations and 165
 fields passed cross-module argument and return tests on native O3,
-ASan/UBSan, Pilot and Wasm. The published assignments have not changed.
+ASan/UBSan, Pilot and Wasm. The published path sets have not changed.
 The current compiler is 9d7587d8, with Exact3 fa6a2bcc and rustc 1.100.1
 on macOS arm64. All reference sources and tests are unchanged.
 
@@ -41,7 +41,7 @@ on macOS arm64. All reference sources and tests are unchanged.
   The seven equivalent survivors have individual explanations.
 * Stock and joint adapter runs each passed 73 Apple tests, including all
   three roles cases and the Swift reader, and failed the same two tests.
-  The real dependent exact-apple-origin passed 28 tests and one doctest
+  The dependent exact-apple-origin passed 28 tests and one doctest
   in each run. No test was ignored. The full check exits 1.
 * The original optimized selector median for one million calls was 3.575250 ms
   for K and 3.178708 ms for Rust. The registry uses 40 bytes and the
@@ -49,10 +49,9 @@ on macOS arm64. All reference sources and tests are unchanged.
   At 9d7587d8 the medians were 2.897167 ms for K and 3.473542 ms
   for Rust. The repeat reversed their order and reached 5,603,328 bytes
   maximum RSS. The measurements do not establish a speedup.
-* After earlier 60-second timeouts, all four repository checks passed
-  separately and `npm run check` passed in 49.67 seconds. The gate
-  covered 22 regressions and 1,840 references with zero errors and
-  zero unchecked.
+* The latest offline npm run check passed in 16.13 seconds with 22
+  regression checks, 299 LLP documents and 1,889 references. The
+  checker reported zero errors and zero unchecked references.
 
 ## Additional checks
 
@@ -65,11 +64,22 @@ per entry point across 12 operations. Several operations share inputs.
 See the README for individual counts and each local research file for
 the difference between a full Rust body and a projection.
 
-The window run reported a stale Plan validator after the merge.
-The exact provider is refreshed at a020b0dc7. The final comparison and
-the window retry are in progress. The optional drawing run also exposed
-a Python name collision in provider selection. The corrected harness
-selects the two session input tests and the min-content test.
+The combined run linked ten release archives and exercised the registry,
+accessibility and snapshot smoke calls. The eight lead-owned adapters
+were present in the same Cargo workspace. Across the lead, snapshot
+and six added groups, 2,014 K tests passed on each of the four backends.
+The independent direct drivers detected 70 skipped calls. The combined
+run stayed red for the two stock failures and the absent gestures check.
+
+Two optional profiles also ran. Both versions passed five Ibex carrier
+tests and three Canvas library tests, including two native input cases
+and min-content measurement. The first optional drawing run found a
+Python name collision in provider selection and a filter omitted the
+shaping test. Both issues are fixed in the recorded comparison.
+
+The initial window run reported a stale Plan validator after the merge.
+The exact provider is refreshed at a020b0dc7. The combined check passed
+the provider comparison and the isolated window retry is running.
 
 ## Blockers and handoff
 
@@ -92,5 +102,6 @@ selects the two session input tests and the min-content test.
 
 The lane's BLOCKERS.md lists reproducers. In examples/exact3/apple,
 run ./check.sh after sourcing lane-env.sh. Evidence files retain the
-commands, pins and outcomes. Full stock and adapted Cargo logs are under
+commands, pins and outcomes. The final eight-group stock and adapted logs are saved
+under LANE_ROOT/scratch/checks/session. A fresh run writes both logs to
 CARGO_TARGET_DIR/apple-check. The shipping Rust source remains unchanged.

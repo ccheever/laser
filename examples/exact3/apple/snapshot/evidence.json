@@ -5,62 +5,62 @@
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.75,
+      "seconds": 0.291,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 12.535,
+      "seconds": 7.438,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 9.283,
+      "seconds": 5.814,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.259,
+      "seconds": 0.198,
       "exit": 0
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.723,
+      "seconds": 0.515,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 10.583,
+      "seconds": 6.7,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 8.927,
+      "seconds": 3.946,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.817,
+      "seconds": 0.186,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --json",
-      "seconds": 10.291,
+      "seconds": 5.864,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 4.111,
+      "seconds": 2.352,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.143,
+      "seconds": 0.096,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json",
-      "seconds": 34.418,
+      "seconds": 19.659,
       "exit": 1
     }
   ],
@@ -115,7 +115,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10272.822
+    "elapsed_ms": 5850.655
   },
   "wasm": 242,
   "faults": {

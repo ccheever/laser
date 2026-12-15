@@ -179,6 +179,36 @@
       "exit": 0
     },
     {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
       "command": "cargo build --offline --locked -p exact-apple-session --example apple_vectors",
       "rung": 2,
       "exit": 0
@@ -239,7 +269,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 7658.424
+    "elapsed_ms": 4369.736
   },
   "portable_wasm": 311,
   "admission_tests": {
@@ -254,7 +284,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 11180.972
+    "elapsed_ms": 9558.745
   },
   "admission_wasm": 11,
   "seeds": [
@@ -473,7 +503,13 @@
   },
   "joint_adapters": [
     "lead",
-    "snapshot"
+    "snapshot",
+    "text",
+    "canvas",
+    "calls",
+    "window",
+    "session",
+    "contracts"
   ],
   "adapter_calls": {
     "apple_accessibility": 36,
