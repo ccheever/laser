@@ -52,6 +52,14 @@ fn locales() {
     for tag in [
         long.as_str(),
         "en-US",
+        "AZ-ZZ",
+        "en-t-a9-foo",
+        "en-t-a9-xy",
+        "en-t-en-Latn-US-fonipa",
+        "en-t-en-CA-US",
+        "en-t-en-abcde",
+        "en-t-en-XX-CA",
+        "en-t-en-333",
         "en-abcde-abcde",
         "en-u",
         "en-u-x",
@@ -255,6 +263,12 @@ fn calendars() {
             -1751760000000,
             -2524521600000,
             -62167219200000,
+            1694044800000,
+            1679616000000,
+            4867603200000,
+            342835200000,
+            4446835200000,
+            7300022400000,
         ] {
             let want = cat.format_datetime(tag, &opts, epoch).unwrap();
             println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
@@ -409,6 +423,8 @@ fn main() {
     use icu_experimental::relativetime::provider::DatetimeRelativeDayLongV1;
     for (i, (l, v, auto)) in [
         ("en", 2., false),
+        ("en", 12345., true),
+        ("en", 9., true),
         ("en", -1., false),
         ("en", 1., true),
         ("ar", 2., false),
@@ -443,6 +459,9 @@ fn main() {
     let long = raw(&cat, DecimalCompactLongV1::INFO, "en", "");
     for (i, (v, s, is_long)) in [
         (12300., 0, false),
+        (1250.1, 0, false),
+        (f64::INFINITY, 0, false),
+        (f64::NEG_INFINITY, 1, false),
         (9274743., 0, true),
         (12., 1, true),
         (-12., 1, false),
@@ -504,6 +523,8 @@ fn main() {
         ("en", "JPY", true, 1234.5, false),
         ("de", "EUR", false, 1234.56, false),
         ("de", "EUR", false, -1234.5, false),
+        ("de", "EUR", false, f64::NAN, false),
+        ("en", "USD", false, 1234567890123456., true),
     ]
     .into_iter()
     .enumerate()
@@ -538,6 +559,96 @@ fn main() {
         writer();
         answer(format!("intl_currency(essentials: {essentials}, fractions: {fractions}, symbol: {symbol}, code: {}, symbols: {symbols}, digits: {digits}, compact: {patterns}, rules: {rules}, bits: {}, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",lit(code.as_bytes()),v.to_bits()),&want);
     }
+    // Reuse the real sparse payloads in a complete session. Cover the
+    // dispatch boundaries in addition to the lower-level formatter calls.
+    use icu_experimental::relativetime::provider::DatetimeRelativeSecondLongV1;
+    let mut packed = BlobBuilder::new();
+    for (m, loc, attr) in [
+        (DecimalSymbolsV1::INFO, "en", ""),
+        (DecimalDigitsV1::INFO, "und", "latn"),
+        (DecimalCompactShortV1::INFO, "en", ""),
+        (CurrencyFractionsV1::INFO, "und", ""),
+        (CurrencyEssentialsV1::INFO, "en", ""),
+        (CurrencySymbolsV1::INFO, "en", "USD"),
+        (PluralsCardinalV1::INFO, "en", ""),
+        (DatetimeRelativeSecondLongV1::INFO, "en", ""),
+    ] {
+        let locale = loc.parse().unwrap();
+        let mut req = DataRequest::default();
+        req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+            DataMarkerAttributes::try_from_str(attr).unwrap(),
+            &locale,
+        );
+        let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
+        packed.insert_entry(m, r.metadata.checksum, loc, attr, r.payload.get().to_vec());
+    }
+    start("cache_dispatch");
+    println!("\tlet wire: Slice[u8]={}", lit(&packed.finish().unwrap()));
+    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 256]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()\n\tvar ends: FixedArray[u32, 1]=fixed_new()");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
+    for (tag, kind, opt, value) in [
+        ("en", 0, 64, 12345.0),
+        ("en", 0, 66, 0.825),
+        ("en", 0, 98, 123.0),
+        ("en-u-nu-latn", 0, 68, 12345.0),
+        ("en", 4, 24, 0.0),
+        ("en", 4, 24, f64::INFINITY),
+        ("en", 0, 68, 12345.0),
+        ("en", 0, 70, 12345.0),
+        ("en", 0, 64, f64::NEG_INFINITY),
+    ] {
+        let want = if kind == 4 {
+            fresh.format_relative_time(
+                tag,
+                RelativeUnit::Second,
+                RelativeWidth::Long,
+                RelativeNumeric::Auto,
+                value,
+            )
+        } else {
+            let style = if opt & 3 == 2 {
+                NumberStyle::Currency {
+                    code: "usd".into(),
+                    display: if opt == 98 {
+                        CurrencyDisplay::Code
+                    } else {
+                        CurrencyDisplay::Symbol
+                    },
+                }
+            } else {
+                NumberStyle::Decimal
+            };
+            let notation = if opt & 4 != 0 {
+                NumberNotation::CompactShort
+            } else {
+                NumberNotation::Standard
+            };
+            fresh.format_number(
+                tag,
+                &NumberOptions {
+                    style,
+                    notation,
+                    ..Default::default()
+                },
+                value,
+            )
+        };
+        let n = match &want {
+            Ok(t) => t.len() as i64,
+            Err(msg) if msg.starts_with("invalid decimal") => -9,
+            Err(msg) => panic!("{msg}"),
+        };
+        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: {}, category: {kind}, options: {opt}, code: b\"usd\", bits: {}, minimum: 256, maximum: 256, text: b\"\", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={n}: return false",lit(tag.as_bytes()),value.to_bits());
+        if let Ok(want) = want {
+            println!(
+                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                lit(want.as_bytes())
+            );
+        }
+        println!("\tif state[0]!={}: return false", fresh.formatter_builds());
+    }
+    println!("\treturn true");
     use icu_casemap::provider::CaseMapV1;
     use icu_time::provider::iana::TimezoneIdentifiersIanaCoreV1;
     // Supply a valid Roman year override on the English medium pattern.
@@ -641,6 +752,8 @@ fn main() {
         ("hy", "և", true),
         ("en", "ﬃ 𐐀𐐷", true),
         ("tr", "I\u{328}\u{307}", false),
+        ("el", "ι υ ί υ Ϊ Ϋ α\u{301}ι α\u{301}υ Ω\u{345}ι", true),
+        ("el", "άι όυ α\u{301}ι αι αυ ι\u{308}", true),
         ("el", "Μάιος ή Ή και άυλος ῳ", true),
     ] {
         let want = if upper {
