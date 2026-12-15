@@ -544,3 +544,13 @@ The high word is 1 to remove the omitted entry or 2 to install those
 attributes. Install the kept rows either way. When the low word is
 nonzero, report that many bytes of diagnostic ID, NUL and message at
 the declaration span. All ones refuses an invalid argument or buffer.
+
+### Scroll and list defaults
+
+cl_styles_class_cover receives a covering tag and three projected
+attribute streams in the tags format. Pass the node, first arm and
+second arm, leaving the last empty for a scroll sheet. Begin with
+reply 0. Result 2 requests grouped_choice for a list. Propagate its
+error, or reply 1 for false and 2 for true. Result 1 requests the
+side defaults. Result 0 preserves both existing arms. CL_NONE rejects
+a malformed input or reply.

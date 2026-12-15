@@ -96,6 +96,10 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='class_cover':
+            if bytes.fromhex(key)==b'sheet':
+                key=b'scroll'.hex()
+            test=f'cl_styles_test_cover(tag: {lit(key)}, input: {lit(data)}, want: {code}, reply: {int(expected,16)})'
         elif tag=='class_merge':
             test=f'cl_styles_test_merge(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='class_pairs':

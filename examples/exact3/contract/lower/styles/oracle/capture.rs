@@ -122,6 +122,7 @@ fn main() {
     select_cases::run();
     select_cases::pairs();
     select_cases::merges();
+    select_cases::covers();
     declaration_cases::run();
     declaration_cases::indices();
     side_cases::run();

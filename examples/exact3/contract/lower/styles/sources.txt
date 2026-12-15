@@ -36,3 +36,4 @@ class_pairs.lsrk
 class_merge.lsrk
 class_check.lsrk
 class_index.lsrk
+class_cover.lsrk

@@ -679,3 +679,14 @@ kernel's classification for both names. The new comparison set has
 all eight written and metric flag combinations. The 149 focused tests
 including class_index and private probes passed. The two original
 mutations are unchanged for the next run.
+
+All 14 declaration validation faults were refused. The new covering
+decision passes 52 focused tests with 272 additional Rust cases from
+scroll_sheet and rows_mapped. The fixtures record calls to the grouped
+service and both side projections. Any explicit overflow row in any
+of the three streams disables scroll defaults. List coverage follows
+the grouped choice result. The class_rows adapter now requests the
+first class index from K before calling the inherited-row service.
+The release prefix built with 3,381 of 5,396 sites approved. Including
+the following range check in the stacks mutation selects the same
+site after the cover protocol introduced another identical reply test.

@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
     shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
@@ -34,6 +35,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_cover_k;\n')
         file.write('\nmod lower_index_k;\n')
         file.write('\nmod lower_check_k;\n')
         file.write('\nmod lower_merge_k;\n')
@@ -124,6 +126,13 @@ def install_styles(lower, tag_data):
                     Expr::Ternary(cond.clone(), Box::new(va), Box::new(vb), *span)
                 };
 ''' + text[end:]
+            text=text.replace('if !attrs.iter().any(|a| a.name == "class") {',
+                'if crate::lower_select_k::find(&crate::lower_select_k::names(attrs),"class").is_none() {')
+            text=text.replace('if !default_axes(attrs) || !default_axes(class) {',
+                'if !crate::lower_cover_k::cover("scroll",attrs,class,&[]).unwrap() {')
+            start=text.index('                Some((cx, tag)) if match tag {')
+            end=text.index(' => Some((',start)
+            text=text[:start]+'''                Some((cx,tag)) if crate::lower_cover_k::cover(tag,attrs,sa,sb)?''' + text[end:]
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)

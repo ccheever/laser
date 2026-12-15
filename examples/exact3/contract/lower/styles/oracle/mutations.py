@@ -297,7 +297,7 @@ seeds += [
     ('stacks','if state[8]==2 and reply==3:', 'if state[8]==2 and reply==4:'),
     ('stacks','if state[4]>=(state.len-9)/3: return CL_NONE', 'if state[4]>=(state.len-9)/3: return 2'),
     ('stacks','if reply<65536 or reply>131071:', 'if reply<=65536 or reply>131071:'),
-    ('stacks','if reply==1: return 0','if reply==1: return 2'),
+    ('stacks','if reply==1: return 0\n    if reply<65536','if reply==1: return 2\n    if reply<65536'),
     ('stacks','if kind==8: return cl_tags_trim(value)','if kind==7: return cl_tags_trim(value)'),
     ('stacks','if kind==7 and start==end: continue','if kind==7 and start!=end: continue'),
     ('stacks','if cl_same(a: key, b: family): return state[offset+2]', 'if not cl_same(a: key, b: family): return state[offset+2]'),
@@ -434,4 +434,13 @@ seeds += [
     ('class_index','if duplicate==1:\n    n=cl_put','if duplicate==0:\n    n=cl_put'),
     ('class_index','part: b"` is declared twice"','part: b"` is declared again"'),
     ('class_index','if plan.len-used<3: return CL_NONE','if plan.len-used<=3: return CL_NONE'),
+]
+seeds += [
+    ('class_cover','if cl_same(a: tag, b: b"list"):\n    if reply==0:', 'if not cl_same(a: tag, b: b"list"):\n    if reply==0:'),
+    ('class_cover','if reply==1: return 0\n    if reply==2: return 1','if reply==1: return 1\n    if reply==2: return 1'),
+    ('class_cover','if reply==2: return 1\n    return CL_NONE\n  if reply!=0:', 'if reply==2: return 0\n    return CL_NONE\n  if reply!=0:'),
+    ('class_cover','if not cl_same(a: tag, b: b"scroll"): return 0','if cl_same(a: tag, b: b"scroll"): return 0'),
+    ('class_cover','if node!=1: return node','if node==1: return node'),
+    ('class_cover','if left!=1: return left\n  return cl_styles_default_axes(second)','if left==1: return left\n  return cl_styles_default_axes(second)'),
+    ('class_cover','return cl_styles_default_axes(second)','return cl_styles_default_axes(first)'),
 ]

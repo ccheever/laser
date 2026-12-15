@@ -58,6 +58,8 @@ def prepare(work):
     (work/'index_input.rs').write_text((here/'adapter/class_index.rs').read_text().split('pub fn index<')[0])
     shutil.copyfile(here/'index_cases.rs',work/'index_cases.rs')
     shutil.copyfile(here/'declaration_cases.rs',work/'declaration_cases.rs')
+    (work/'class_scroll.rs').write_text(section('class','pub(crate) fn scroll_sheet(', 'pub(crate) fn rows_mapped'))
+    shutil.copyfile(here/'cover_cases.rs',work/'cover_cases.rs')
     shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])

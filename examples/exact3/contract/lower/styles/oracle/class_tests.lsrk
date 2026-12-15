@@ -267,3 +267,19 @@ pub fn test_cl_styles_index_bounds() -> bool:
   if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
   if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice())!=3: return false
   return plan[0]==0 and plan[1]==0 and plan[2]==4
+
+fn cl_styles_test_cover(tag, input: Slice[u8], want, reply: u32) -> bool:
+  facets no_gc, fuel
+  let attrs=input.tail(1).take(as_u32(input[0]))
+  let first=input.tail(2+attrs.len).take(as_u32(input[1+attrs.len]))
+  let second=input.tail(3+attrs.len+first.len)
+  let code=cl_styles_class_cover(tag:, attrs:, first:, second:, reply: 0)
+  if reply==0: return code==want
+  if code!=2: return false
+  return cl_styles_class_cover(tag:, attrs:, first:, second:, reply:)==want
+
+pub fn test_cl_styles_cover_bounds() -> bool:
+  facets no_gc, fuel
+  if cl_styles_class_cover(tag: b"list", attrs: b"", first: b"", second: b"", reply: 3)!=CL_NONE: return false
+  if cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"", reply: 1)!=CL_NONE: return false
+  return cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"x", reply: 0)==CL_NONE

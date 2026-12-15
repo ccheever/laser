@@ -16,6 +16,7 @@ families = {
     'class_select': ['class_select'],
     'class_pairs': ['class_pairs'],
     'class_merge': ['class_merge'],
+    'class_cover': ['class_cover'],
     'class_check': ['class_check'],
     'class_index': ['class_index'],
     'class_project': ['class_project'],
