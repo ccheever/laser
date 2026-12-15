@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/functions.rs,198,src,complete,2,functions.lsrk roster.lsrk projections.lsrk,All 71 entries and 63 signatures from indexed roster and grammar cells
-contract/cli/src/vocab.rs,1491,src,partial,1,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,Per-stream and ordered command replay. Expanded loan assertions and mutation checks pending
+contract/cli/src/vocab.rs,1491,src,complete,2,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,3233 commands plus bounds and merged stream order. OS handles belong to Command
 contract/cli/src/vocab/card.rs,617,src,complete,2,card.lsrk carddata.lsrk projections.lsrk,Whole card plus eight private projections. Seven unmodified card cases passed
 contract/cli/src/vocab/concepts.rs,81,src,complete,2,concepts.lsrk writer.lsrk guides.lsrk,Immutable guide table and checked writers
 contract/cli/src/vocab/frames.rs,41,src,complete,2,bytes.lsrk frames.lsrk,All note and command keys plus UTF-8 and short loans

@@ -9,7 +9,7 @@ def sample(root):
     import command_replay
     sides=['-h','-x','--json','--all','paddin','sortBy','h1','data-foo','aria-foo','slice','tap','contextmenu','press','change','input','resize','every','after','tabs','length','🔔','now','text','navigate','background','symbol','data-','loading','-exact-hit-slop','x-z','symbol','exactMIDI','bad','λ']
     with gzip.open(root/'oracle/commands.jsonl.gz','rt') as file:
-        rows=[x for x in map(json.loads,file) if not x[0] or (len(x[0])==1 and x[0][0] in sides) or x[0]==['--json','slice','paddin']]
+        rows=[x for x in map(json.loads,file) if not x[0] or (len(x[0])==1 and x[0][0] in sides) or x[0] in (['--json','symbol'],['--json','slice','paddin'])]
     source=tests(rows)+'\n'+(root/'oracle/bounds.lsrk').read_text()
     source+='\n'+command_replay.section_tests(json.loads((root/'oracle/sections.json').read_text()))
     for i,line in enumerate((root/'oracle/frames.tsv').read_text().splitlines()):

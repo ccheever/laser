@@ -135,3 +135,24 @@ def section_tests(values):
 	return dst.as_slice().eq_at(0,{lit(s)})
 """)
     return '\n'.join(cases)
+
+def failures(root,work,run):
+    # Keep the smallest relevant command subset so each failure is attributable.
+    from prepare import prepare
+    src=prepare(root,work)
+    with gzip.open(root/'oracle/commands.jsonl.gz','rt') as f:
+        rows=[v for v in map(json.loads,f) if v[0] in (['every','after','every','tabs','tabs'],['--json','slice','paddin'],['--bad'],['paddin'],['tabs'],['every'],['slice'])]
+    checks=tests(rows)+'\n'+(root/'oracle/bounds.lsrk').read_text()
+    faults=[
+        ('streams','info[at]=as_u32(w.n)','info[at]=as_u32(ew.n)'),
+        ('status','exit_code=1','exit_code=0'),
+        ('json','b"--json"): return 1','b"--json"): return 2'),
+        ('recipe','(seen&bit)!=0','(seen&bit)==0'),
+        ('concept','(shown.concepts&bit)!=0','(shown.concepts&bit)==0'),
+        ('overflow','if w.n>4294967295: return -3','if w.n>4294967295: return -1'),
+    ]
+    for name,old,new in faults:
+        assert src.count(old)==1,old
+        target='fault_'+name+'.lsrk'
+        (work/target).write_text(src.replace(old,new)+'\n'+checks)
+        run(2,os.environ['LASER'],'test',target,'--pilot-fuel','500000000',mutant=True)

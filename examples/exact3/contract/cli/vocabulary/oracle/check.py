@@ -121,6 +121,7 @@ def check():
 
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
+    command_replay.failures(root,work,run)
 
 def mutation_results():
     rows=[]
@@ -141,15 +142,18 @@ def mutation_results():
 def main():
     global report
     options=sys.argv[1:]
-    if options and options[0] not in ('differential','bench','mutate','capture','integrate','collect'):
+    if options and options[0] not in ('differential','bench','mutate','faults','capture','integrate','collect'):
         sys.exit('use ./check.sh [differential|bench|mutate|integrate]')
-    if options and options[0] in ('integrate','collect','mutate'):
+    if options and options[0] in ('integrate','collect','mutate','faults'):
         old=json.loads((root/'evidence.json').read_text())
         for key in ('compiler_pin','exact3_pin','rustc_version','host'):assert report[key]==old[key]
         report=old
     else:
         check()
         if options:return
+    if options==['faults']:
+        command_replay.failures(root,work,run)
+        return
     if not options or options==['mutate']:
         run(2,'python3',root/'oracle/mutate.py')
         mutation_results()
@@ -158,15 +162,19 @@ def main():
         base=Path(options[1]).resolve()
         mutation_results()
     else:
-        base=work/'workspace'
+        base=work.parent.parent/'vocabulary-workspace'
         base.mkdir(exist_ok=True)
         integration.setup(base,rust)
         for phase in ['stock','adapter']:
             for path in base.glob(phase+'-tail*.log'):path.unlink()
             integration.run(base,work,rust,phase)
+    if options and options[0]=='collect' and (base/'ordered-1.exit').exists():
+        import ordered
+        report['ordered_delivery_rerun']=ordered.collect(base)
+        report['integration_scope']='Initial full adapter used separate streams. The focused rerun used final per-argument output offsets.'
     if not integration.collect(base,root,report):sys.exit('Rung 3 failed. See evidence.json for both suites.')
 
 try:
     main()
 finally:
-    if not bench:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if not bench and report['rungs']['1']:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
