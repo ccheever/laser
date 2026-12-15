@@ -115,3 +115,31 @@ support/pool.lsrk	7	1	or	and	refused	5	if data.len<10 or limits.len<6: return 0
 support/pool.lsrk	8	1	data[0]!=0 or data[1]!=0 or data[2]<data[3]	false	refused	6	if data[0]!=0 or data[1]!=0 or data[2]<data[3]: return 0
 support/pool.lsrk	14	1	keep>64	true	refused	5	if keep>64: keep=64
 support/pool.lsrk	23	1	state.len<10	false	refused	5	if state.len<10: return 0
+lanes/frame.lsrk	62	1	false	true	refused	5	return GdLaneState(phase: GD_LANE_INIT,pending: 0,axis: 0,count: 0,index: 0,cursor: 0,mask: 0,pick:,ordered: false,intrinsic: false,bookmark: false,contained: false,equal: true,proved: true,definite: false,inner: 0,minimum: 0,gap: 0,stack_gap: 0,tolerance: 0,infinite: false,writing:,edges:,stack_start: 0,stack_basis: 0,has_basis: false,stack_min: 0,stack_max: 0,padding:,border:,overflow:,baseline: false,first: 0,last: 0)
+lanes/frame.lsrk	73	1	!=	==	refused	5	s.intrinsic=as_i64(v[1])!=0
+lanes/frame.lsrk	136	1	<	<=	refused	0	for i in 0..<s.count:
+lanes/frame.lsrk	169	1	and	or	refused	5	s.bookmark=as_i64(v[2])==0 and s.axis==0 and not s.ordered and oof.len==0 and s.count<=64 and as_i64(v[3])!=0 and as_i64(v[4])!=0 and as_i64(v[5])==0 and as_i64(v[6])==0
+lanes/intrinsic.lsrk	32	1	==	!=	refused	5	if t.maximum==2: size=item.low
+lanes/intrinsic.lsrk	62	1	<	<=	refused	0	for i in start..<end:
+lanes/intrinsic.lsrk	66	1	remainder>0	true	refused	5	if remainder>0:
+lanes/intrinsic.lsrk	84	1	>	>=	SURVIVED	5	if start>last: start=last
+lanes/layout.lsrk	74	1	<=	<	refused	5	if s.phase<=GD_LANE_COLLECT: return s.phase
+lanes/layout.lsrk	145	1	==	!=	refused	7	if s.axis==1:
+lanes/layout.lsrk	160	1	as_i64(v[18])==0	true	refused	5	if as_i64(v[18])==0: s.bookmark=false
+lanes/layout.lsrk	172	1	v.len!=6	false	refused	5	if v.len!=6: return GD_LANE_FAIL
+lanes/owner.lsrk	13	1	states.len==0	false	refused	2	if states.len==0:
+lanes/owner.lsrk	18	1	true	false	refused	2	if action>=GD_LANE_LIMIT: failed=true
+lanes/owner.lsrk	18	1	action>=GD_LANE_LIMIT	false	refused	4	if action>=GD_LANE_LIMIT: failed=true
+lanes/owner.lsrk	19	1	s.bookmark	true	refused	2	if s.bookmark: return action+256
+lanes/packing.lsrk	11	1	n==0	true	refused	8	if n==0: return 1
+lanes/packing.lsrk	21	1	==	!=	refused	5	if pair.first_tag==1:
+lanes/packing.lsrk	57	1	height>best	true	refused	5	if height>best: best=height
+lanes/packing.lsrk	90	1	==	!=	refused	7	if span==0 or span>depths.len or occupied.len!=depths.len or dst.len<1: return 0
+lanes/rules.lsrk	17	1	display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID	true	refused	5	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID: return LA_SOLVER_GRID
+lanes/rules.lsrk	19	1	display==LA_DISPLAY_TABLE	true	refused	5	if display==LA_DISPLAY_TABLE: return LA_SOLVER_TABLE
+lanes/rules.lsrk	76	1	==	!=	refused	6	if axis==0:
+lanes/rules.lsrk	110	1	raw<0	false	refused	5	if raw<0: return 0
+lanes/step.lsrk	9	1	!=	==	refused	6	if op!=pending: return 0
+lanes/step.lsrk	10	1	==	!=	refused	6	if op==GD_LANE_PROBE: return gd_lane_probe_reply(edit s:,v:,edit items:,order:)
+lanes/step.lsrk	18	1	==	!=	refused	5	if op==GD_LANE_COLLECT: return gd_lane_collect(edit s:,v:,edit items:,edit oof:,edit heap:,edit order:)
+lanes/step.lsrk	22	1	op==GD_LANE_DRAFT	true	refused	5	if op==GD_LANE_DRAFT: return gd_lane_size(edit s:,v:,edit dst:,edit tracks:,items:,order:)

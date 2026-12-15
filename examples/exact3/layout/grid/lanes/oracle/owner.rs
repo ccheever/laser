@@ -28,6 +28,10 @@ fn main() {
                 &words[end..end + answer as usize],
                 "trace {count} word {p}"
             );
+            if matches!(action & 255, 13 | 14) {
+                // Once refused, the slot cannot be resumed until destruction.
+                assert_eq!(session.drive(i, 0, &[], &mut out).unwrap(), 14);
+            }
             p = end + answer as usize;
         }
         session.destroy(i).unwrap();

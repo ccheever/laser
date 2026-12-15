@@ -1,6 +1,6 @@
 # Grid integration
 
-The initial published assignments apply. Geometry and place belong to
+The initial published assignments apply. Geometry, place, lanes and support belong to
 the lead. Tracks and sizing have handed off their work. Position remains its
 own group. See PLAN.md for the shared layout and call conventions.
 
@@ -351,3 +351,27 @@ All 65 grid tests and 192 enabled block tests passed together. No
 source edits were needed in staffed directories. The handoff checks
 now also cover the full sizing trace, live pool state and release order.
 The next fetch was already current at 9a723f226. No requests are pending.
+
+## Grid lanes at 2f0700f0
+
+The 04:02 Pacific merge still points to 9a723f226. The notes in place,
+tracks and sizing request no new declarations. The original schema is
+unchanged. The lanes group is ready for lane_updates. Keep the Rust
+incremental module in place until its own comparison passes.
+
+* Import GdPair, GdLanesFrame and GdLanePick. Join lanes/SOURCES after
+  geometry and place. The frame uses the existing GdRank heap.
+* gd_resolve_lane_span accepts a GdPair and a count. For gd_pick_lane,
+  pass a zero code for auto and one plus the start for an explicit lane.
+  Supply a nonempty depth slice and an equally long byte occupancy slice.
+  A nonzero byte means the lane already holds an item.
+* gd_has_item_bit and gd_set_item_bit use a 64-bit mask. gd_span_extent
+  takes the first and last track origins and the last base. The grid
+  owner records checkpoints before item 0 and each group of 32.
+* The owner owns scheduling and consumption of replies. The frame
+  adapter submits one dispatch per budget unit and destroys a refused
+  owner before reuse. No host reference crosses a K suspension.
+
+The [handoff check](oracle/handoffs.json) passed the 65 grid and 192
+enabled block tests with all eight replacement modules. The ignored
+incremental test still fails on the same seed in both arms.

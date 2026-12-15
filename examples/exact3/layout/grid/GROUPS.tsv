@@ -5,7 +5,7 @@ tracks	layout/grid/src/tracks.rs	-	yes	done
 place	layout/grid/src/repeat.rs,layout/grid/src/placement.rs	geometry,tracks	yes	done
 sizing	layout/grid/src/sizing.rs,layout/grid/tests/grid_solver/fractional_tracks.rs	geometry,tracks,place	yes	done
 position	layout/grid/src/position.rs	geometry	yes	open
-lanes	layout/grid/src/lanes.rs,layout/grid/tests/grid_lanes.rs	geometry,tracks,place	yes	lead
+lanes	layout/grid/src/lanes.rs,layout/grid/tests/grid_lanes.rs	geometry,tracks,place	yes	done
 support	layout/grid/src/simple_inline/support.rs,layout/grid/tests/grid_solver/empty_baseline.rs	geometry	yes	done
 lane_updates	layout/grid/src/lanes/incremental.rs	lanes,support	yes	open
 patch	layout/grid/src/simple_inline/patch_env.rs,layout/grid/src/simple_inline/patch.rs,layout/grid/tests/grid_solver/incremental_patch.rs	geometry,tracks,sizing,support	yes	open
