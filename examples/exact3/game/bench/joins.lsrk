@@ -22,14 +22,14 @@ pub fn gb_join_law(entities, rows, one_in: u32) -> GbJoinLaw:
 pub fn gb_read_packed(a, b, c: Slice[f32]) -> f32:
 	var total: f32=0.0
 	for i in 0..<a.len:
-		total+=a[i]+b[i]+c[i]
+		total=gb_accumulate(sum: total, x: a[i], y: b[i], z: c[i])
 	return total
 
 @export_abi
 pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> bool:
 	if b.len<a.len or c.len<a.len: return false
 	for i in 0..<a.len:
-		c[i]=a[i]+b[i]
+		c[i]=gb_join_value(x: a[i], y: b[i])
 	return true
 
 @export_abi
@@ -68,3 +68,13 @@ pub fn gb_query(a, b: Slice[f32], edit c: Slice[f32], presence: Slice[u64], rows
 			r.words+=as_u64(rows/64)*%3
 		at+=n
 	return r
+
+// The scalar path consumes one borrowed World row at a time. The packed
+// path uses the same expression without an ABI crossing per row.
+@export_abi
+pub fn gb_accumulate(sum, x, y, z: f32) -> f32:
+	return sum+(x+y+z)
+
+@export_abi
+pub fn gb_join_value(x, y: f32) -> f32:
+	return x+y
