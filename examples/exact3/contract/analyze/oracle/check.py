@@ -131,3 +131,7 @@ assert integrated==vectors
 three['adapter_comparisons']=len(cases)
 save()
 print(three)
+from entries import observe
+three['function_entries']=observe(d,vectors)
+save()
+print(three['function_entries'])

@@ -1,3 +1,4 @@
+mod extra;
 mod footprints;
 mod suggestions;
 use ca::{ActionFootprint, EffectFootprint, ProgramFootprints};
@@ -42,6 +43,7 @@ fn main() {
     if std::env::args().len() > 1 {
         return bench::bench();
     }
+    extra::cases();
     footprints::cases();
     {
         use contract_syntax::Span;

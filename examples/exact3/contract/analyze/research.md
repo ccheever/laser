@@ -188,3 +188,13 @@ collects child RSS, converting KiB to bytes on Linux. A Linux machine
 was unavailable for execution here. The committed oracle/vectors is a
 plain text record of the stock Rust stream. A full check reharvests it
 and requires exact equality before trusting it for replay.
+
+[observed] The K-only run from the archive passed with RUST_TREE,
+CARGO_TARGET_DIR and EXACT3_BASE unset. A separate build of the generated
+C backend with an entry trace recorded 201 of 204 analyzer functions.
+The missing entries were ca_function_args, ca_module and ca_permitted.
+After adding a user-defined identity function and twenty source/origin
+pairs, all 204 ran through the original inline tests, lower tests and
+adapter vector replay. The traced replay produced the original bytes.
+No trace is present in the ordinary tests, timing or deployed ABI.
+Reference line counts use newline counts, giving 5,438 lines.
