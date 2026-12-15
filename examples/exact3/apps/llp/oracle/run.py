@@ -49,7 +49,7 @@ if not build_only:
         e['compiler_checkout']=head
     e['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     if not e['rustc'].startswith('rustc 1.100.1 '): raise SystemExit(e['rustc'])
-base=Path('vendor/base/003/text.lsrk').read_text()
+base=Path('vendor/base/006/text.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
 e['declarations']=audit(src)
@@ -58,7 +58,7 @@ v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
 e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
 run(1,laser,'build','app.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libapp.a')
 os.environ['APP_BINDINGS']=str(work/'abi/app.rs')
-mdfiles="offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection entry"
+mdfiles="offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection stream entry"
 (work/'md.lsrk').write_text(src+'\n'+'\n'.join(Path('vendor/markdown/'+x+'.lsrk').read_text() for x in mdfiles.split()))
 e['joined_declarations']=audit((work/'md.lsrk').read_text())
 md=json.loads(run(1,laser,'build','md.lsrk','--release','--lean','--emit-abi','md','--static-lib','libmd.a','--json'))

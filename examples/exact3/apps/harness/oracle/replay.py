@@ -1,8 +1,8 @@
 """K-only differential replay in a disposable copy made by kmutate."""
 from pathlib import Path
 import os, subprocess
-source = [Path('vendor/base/003/text.lsrk').read_text()]
-source.append(Path('vendor/base/003/checksum.lsrk').read_text())
+source = [Path('vendor/base/006/text.lsrk').read_text()]
+source.append(Path('vendor/base/006/checksum.lsrk').read_text())
 source += [Path(name+'.lsrk').read_text() for name in Path('order').read_text().split()]
 source.append(Path('oracle/test.lsrk').read_text())
 source.append(Path('oracle/edges.lsrk').read_text())
