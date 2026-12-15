@@ -1,7 +1,7 @@
 # Ibex carrier experiment
 
 **Type:** Research
-**Status:** Draft
+**Status:** Findings recorded, full port blocked
 **Systems:** Exact3, Language, Interop
 **Author:** Codex
 **Date:** 2026-12-15
@@ -291,3 +291,9 @@ sources, one replayed test), seventeen are at 0. No rows are at 1,
 instrumentation, full bytecode verification, linked guest SDK bundles
 or the independent slab reader in ibex-seam. The per-file gaps are
 listed in the lane's BLOCKERS.md. No full-crate rung or adoption claim.
+
+[observed] Without the extra intl feature the same two stock tests
+again gave one pass and one failure. The retirement case reported
+`the pump waited 380.833µs for the retired runtime's call to end; the retired runtime woke the host 1 times`.
+The blocked-wake failure from the initial default-feature overlay did
+not reproduce on stock in either run. Its cause remains unresolved.
