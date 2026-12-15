@@ -19662,6 +19662,183 @@
           "strings"
         ]
       }
+    },
+    "wide11_partial": {
+      "adapter": "8d67536ac plus the margin cross-check from a7db6aa4d",
+      "completed": {
+        "integrated": {
+          "passed": 205,
+          "ignored": 3,
+          "log_sha256": "1e4d96e206e609c62c7e2325d48057365914ca8d106be74f40fa8b315e7abbf1",
+          "bindings": 333,
+          "termination": true
+        },
+        "dependent": {
+          "passed": 177,
+          "ignored": 2,
+          "log_sha256": "df8cb695a415d4bc6976c8e47c51acbefad31db10271de27986a61f14fb24371",
+          "bindings": 184,
+          "margin": true
+        },
+        "eval": {
+          "passed": 25,
+          "ignored": 0,
+          "log_sha256": "6ef9b3662c186371dd78cfe83975166ce35693ae5311c0ca1c56eb0761aa9662",
+          "bindings": 74
+        },
+        "cli": {
+          "passed": 110,
+          "ignored": 0,
+          "log_sha256": "2de04805c894448b7ab81d144d5f97d455df88fe2e9fe9e6e76ff51c3d074447",
+          "bindings": 322,
+          "termination": true
+        },
+        "termination": {
+          "passed": 12,
+          "ignored": 0,
+          "log_sha256": "5a98caeb7b2be6f7f8f2b631bda2150ff1afd27b9c9778f60e79cd3ba047e307",
+          "bindings": 148,
+          "termination": true
+        },
+        "width": {
+          "passed": 3,
+          "ignored": 0,
+          "log_sha256": "977f1198330ebaa80881121bc6140b57322e8ff3b3bb85719744976e9cf68481",
+          "bindings": 123
+        },
+        "sessions": {
+          "passed": 2,
+          "ignored": 0,
+          "log_sha256": "4d650ed077ef44f6db6e2fdbf8e6f27d6d1de94ea2df1913670a9c12025198f6",
+          "bindings": 125
+        },
+        "collection_work_abi_0": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "ae7943af052f4f5205c5c722f6c0e0bc09fba7fec978691886602c3b4c48d584",
+          "bindings": 128
+        },
+        "collection_work_abi_1": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "b1f5b997a3370e326aace61450bc549c8e6bf37124babf5139ad153de1ee6d10",
+          "bindings": 118
+        },
+        "collection_work_abi_2": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "5587223f708f76a1c3476d81c7345beaf92fe297d0a32a92fd40b75f7356cf30",
+          "bindings": 118
+        },
+        "collection_work_abi_3": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "1263f5e46bbd454011870cc106d48e6c9ee8e8ad5d1171b1385fdd7d5284f670",
+          "bindings": 120
+        },
+        "collection_work_abi_4": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "6f6c184901072478a8b957954921e6f6d7bd8da1e115c7516506370de5191ae6",
+          "bindings": 121
+        },
+        "collection_work_abi_5": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "e66038a551e59883903988c2d9bd0de68cf0ab5ce8c9d5422e88fb376ea2603a",
+          "bindings": 120
+        },
+        "collection_work_abi_6": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "c012a2efe448e6e32a0b5e07bcece4dd615eeb7500012aaa4f9292d807170071",
+          "bindings": 122
+        },
+        "collection_work_abi_7": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "0c035e1d6443cbc9e3994343306a2338d33e15f1cab1ac5e5dbd1fd57d02d449",
+          "bindings": 121
+        },
+        "collection_abi_edges_0": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "aabbfa5e719456fdf56d6f5356ec0e4387cb93384aa22846b642264ea0766366",
+          "bindings": 3
+        },
+        "collection_abi_edges_1": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "e39dec37a7251a4d007ffb2aa7f46e2bc2e718185d2ab3addb412f7b5b7f6b23",
+          "bindings": 11
+        },
+        "collection_abi_edges_2": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "fc14d35d97b9e6b136f09b1cee46babc340b5df02a275083cb065e5c0dd8a064",
+          "bindings": 7
+        },
+        "collection_abi_edges_3": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "58c5f081a93741523017be85b3e96ccc74f7071a282da195d18e03a237a25dd6",
+          "bindings": 13
+        },
+        "probe": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "944e76994979242e88443d813cce8ce88fcf73a329baa621fed571adfb5190fc",
+          "bindings": 2
+        },
+        "decorations": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "408c9226644a0a42f16b1d955377770639477457a09de3cec0f1f0114cd341fe",
+          "bindings": 100
+        },
+        "atoms": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "bca536337aca543a6b2b7c6906a240d88f78ff3cd71bfc73e347b82f4e8ef087",
+          "bindings": 99
+        },
+        "atom_style": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "4720c7b31bc044c3ec6f8ab79f95499b1a202ac7d8187325bb6d27e0cbf85eee",
+          "bindings": 102
+        },
+        "atom_faces": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "fb4278b604fb8cf0dbf0c3582bb8d9be59822c4c91e79f9037af0f26cdad37bb",
+          "bindings": 106
+        },
+        "states": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "54bb27313b4d88b8cb0ec27132627168dbfe07aca38f6d9a52b4a31a23eb5917",
+          "bindings": 129
+        },
+        "style_values": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "99a79dd342396a7cce2a5fc1c08f2dba99e29dbfbbdf6ed516a4037e558ee3f0",
+          "bindings": 9
+        },
+        "class": {
+          "passed": 1,
+          "ignored": 0,
+          "log_sha256": "0ebf7a3b428e3a403f47bf6265994dcf1315afe4593655b07bea02604a02ae69",
+          "bindings": 16
+        }
+      },
+      "failure": "called `Result::unwrap()` on an `Err` value: LowerError { id: \"lower-css-shorthand\", message: \"`padding` is computed here as a list of values, which no host splits at run time; write `padding-top`/`padding-right`/`padding-bottom`/`padding-left` (each may be computed), or a literal `padding`\", span: Span { line: 7, col: 24, end_col: 29, source_id: 0 } }",
+      "pending": [
+        "media",
+        "layout"
+      ],
+      "failure_note": "The new supplemental probe expected success on recursive padding. Rust returns this error on the same recursive graph. Retest the corrected expectation separately."
     }
   },
   "join_wide3": {

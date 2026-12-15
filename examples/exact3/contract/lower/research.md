@@ -1150,3 +1150,15 @@ join_part entry covers verification and library generation only.
 It predates the class declaration cursor. The assets driver in the
 earlier 0b6 aggregate passed 250 native and 250 portable tests plus
 205 lower and 25 evaluation cases on compiler 91ed8193.
+
+The wide11 adapter added the public intersection cross-check to the
+8d67536ac overlay. All 205 lower, 177 origin, 25 evaluation, 110 CLI
+library and 12 CLI termination cases passed. The three width cases,
+two model sessions and 20 supplemental cases passed. The limits
+probe failed before the media and layout probes. It incorrectly
+unwrapped computed_list on a cycle. The pinned function returns
+lower-css-shorthand at the outer call when expanding another body
+would exceed depth eight. The captured padding vector for a
+self-recursive two-node graph matches the returned ID and every
+diagnostic byte. The new probe requires this error and its span and
+still checks all three lookup traces. See join_computed.wide11_partial.
