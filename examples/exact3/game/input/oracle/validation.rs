@@ -387,3 +387,15 @@ fn zz_contact_handoff() {
     }
     h.holding(Tick(14));
 }
+
+#[test]
+fn zzz_line_boundaries() {
+    for s in [
+        "x0 action a KeyB",
+        "x0 action a KeyB\np0 action b KeyC",
+        "#hi\n\np255 action a KeyB",
+        "\n#hi\nbad",
+    ] {
+        let _ = Bindings::parse(s);
+    }
+}

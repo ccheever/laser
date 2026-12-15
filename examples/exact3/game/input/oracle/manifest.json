@@ -1510,5 +1510,21 @@
   "validation-0099-zz_wheel_signed_zero": [
     242,
     14
+  ],
+  "validation-0100-zzz_line_boundaries": [
+    244,
+    1
+  ],
+  "validation-0101-zzz_line_boundaries": [
+    245,
+    1
+  ],
+  "validation-0102-zzz_line_boundaries": [
+    246,
+    1
+  ],
+  "validation-0103-zzz_line_boundaries": [
+    247,
+    1
   ]
 }
