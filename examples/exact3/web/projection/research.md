@@ -149,3 +149,25 @@ There were 316 Wasm calls, 92 writer rows, 810 decoded route rows,
 768 control rows and 11 named seeded failures. Each Lean build approved
 221 sites with 106 residual checks. There is no file-wide equality
 claim for project_plan, emit_checked, painted_viewport_reads or boot.
+
+## Unmodified publication tests
+
+The mixed run passed all 9 root, 2 root-full and 1 root-multi cases.
+For scope_publications, both the stock and mixed binaries passed 12,
+failed 2 and ignored 6. Comparing the individual test outcomes and
+assertion messages found no difference. Both failures use the SCALAR
+source. The Contract parser rejects the first `and` on line 21 before
+projection. The fixture and its assertions are unchanged.
+
+The stock-only transcript is in oracle/scope-stock.txt. With the default
+build artifacts still present, reproduce it from this directory using
+the stock search paths and the unmodified test file.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/webprojection" CARGO_MANIFEST_DIR="$RUST_TREE/web"
+set -- "$CARGO_TARGET_DIR"/debug/build/tempfile/*/out/libtempfile-*.rlib
+rustc --test --edition=2021 "$RUST_TREE/web/tests/scope_publications.rs" \
+  "@$TMPDIR/stock.args" --extern "exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib" \
+  --extern "tempfile=$1" -o "$TMPDIR/scope_stock"
+RUST_TEST_THREADS=1 "$TMPDIR/scope_stock"
+```

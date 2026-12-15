@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/projection.rs,1495,src,partial,1,bytes.lsrk controls.lsrk document.lsrk page.lsrk routes.lsrk vendor/base/006/text.lsrk,K owns admitted HTML and script order plus control and route decisions and viewport input waves. Rust retains settlement and producer orchestration
 web/tests/browser_fixture.rs,880,test,untouched,0,,Browser server and prepared publications required
-web/tests/root-full.rs,267,test,untouched,0,,Some title and URL inputs harvested. Full builder and measurement required
-web/tests/root-journey/mod.rs,141,test,untouched,0,,Journey URLs harvested. Runner and event checkpoints required
-web/tests/root-multi.rs,122,test,untouched,0,,Current handler activation and event delivery required
-web/tests/root.rs,507,test,untouched,0,,Head text harvested. Full head and style publication required
-web/tests/scope_publications.rs,549,test,untouched,0,,Literal hrefs harvested. Request-specific script selection required
+web/tests/root-full.rs,267,test,untouched,0,,Two mixed passes. Rust owns preparation and measurement
+web/tests/root-journey/mod.rs,141,test,untouched,0,,Used by root-full. Engine frames and event delivery are Rust
+web/tests/root-multi.rs,122,test,untouched,0,,One mixed pass. Current handler activation and events still Rust
+web/tests/root.rs,507,test,untouched,0,,Nine mixed passes. Four stock page titles matched K. Head and style publication still Rust
+web/tests/scope_publications.rs,549,test,untouched,0,,12 passes 2 failures 6 ignored on both stock and mixed builds. Request helper selection still Rust
 web/tests/support/hatch-plan.rs,110,test,untouched,0,,Native property filtering and boot required
