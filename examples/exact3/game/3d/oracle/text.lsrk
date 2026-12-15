@@ -1,0 +1,25 @@
+fn g3_test_text_row(src: Slice[u8], cap: u32, n: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	for j in 0..<96:
+		dst[j]=165
+	let count=g3_keep(src:, edit dst: dst.as_mut_slice().take_mut(cap))
+	if count!=as_u64(n): return false
+	for j in 0..<96:
+		if dst[j]!=expected[j]: return false
+	return true
+
+@export_abi
+pub fn test_g3_text() -> bool:
+	facets fuel
+	let data=G3_TEXT_CASES
+	var pos: u32=0
+	while pos<data.len:
+		let row=data.tail(pos)
+		let size=row.read_u32_le(0)
+		let cap=row.read_u32_le(4)
+		let n=row.read_u32_le(8)
+		let tail=row.tail(12)
+		if not g3_test_text_row(src: tail.take(size), cap:, n:, expected: tail.tail(size)): return false
+		pos=pos+108+size
+	return pos==data.len and pos>0

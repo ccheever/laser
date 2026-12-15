@@ -22,7 +22,9 @@ def run(*args, cwd=work, **kwargs):
     return subprocess.run(args,cwd=cwd,check=True,text=True,**kwargs)
 def join(directory, manifest):
     return ''.join((directory/name).read_text()+'\n' for name in manifest.read_text().splitlines())
-lib=join(core,core/'base/join')+join(core/'motion',core/'motion/join')+join(core/'content',core/'content/join')+join(group,group/'join')
+base=join(core,core/'base/join')
+# Content now calls Schema, Delivery and World. Delivery includes base/data.join.
+lib=base+''.join(join(core/name,core/name/'join') for name in ('delivery','schema','motion','world','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
 assert not set(re.findall(r'\b((?:gd|gc)_\w+)\(',lib))-set(declared)
@@ -108,12 +110,18 @@ def test(body):
     passed,total=re.search(r'(\d+)/(\d+) passed',msg).groups()
     assert passed==total
     return int(passed)
-count=test(lib)
-(work/'replay.lsrk').write_text(lib+replay.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))
+# Only the base and sampling functions are called by this group's tests.
+replay_lib=base+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+(work/'replay_lib.lsrk').write_text(replay_lib)
+count=test(replay_lib)
+(work/'replay.lsrk').write_text(replay_lib+replay.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))
 run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm',stdout=(work/'wasm_tests.log').open('w'))
 run('node',here/'wasm.mjs',str(count))
 import fixtures
-extra=fixtures.check(lib,game,work,target,deps,records,laser)
+extra=fixtures.check(replay_lib,game,work,target,deps,records,laser)
+if fingerprint()!=identity: raise RuntimeError('compiler changed during replay')
+(work/'replay.json').write_text(json.dumps(dict(compiler_pin=identity[0],compiler_sha256=identity[1],
+    library_sha256=hashlib.sha256(lib.encode()).hexdigest(),fixtures=extra,tests=count,wasm_tests=count)))
 if mode=='scan':
     run(sys.executable,here/'scan.py',work)
 if mode in ('test','scan'): sys.exit()

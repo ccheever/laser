@@ -8,7 +8,7 @@ event	if kind==4: return 21	if kind==4: return 22
 search	q.low=mid+1	q.low=mid
 search	q.comparisons=1+q.comparisons	q.comparisons=q.comparisons+2
 structure	if unordered: return 917	if unordered: return 918
-structure	if as_u64(count)>left/least: return 929	if as_u64(count)>left/least: return 901
+structure	if count>4294967295 or count>left/least: return 929	if count>4294967295 or count>left/least: return 901
 encode	pos: end, tag: 255	pos: end, tag: 254
 structure	if required or frame or	if frame or
 grow	cost=45	cost=44
@@ -107,3 +107,12 @@ request	if refused and not forget: return 1	if refused: return 1
 fingerprint	if contacts and tag==7: return 12236532558014769719	if tag==7: return 12236532558014769719
 fingerprint	if tag==0: return 8234578009042223665	if tag==0: return 8234578009042223664
 publiclimit	if index==2: return as_u64(GR_HISTORY_CAP)	if index==2: return as_u64(GR_CHECKPOINT_CAP)
+archive	if gr_history_retain(tick: ticks[i], from_tick:): return i	if gr_history_retain(tick: ticks[i], from_tick:): return i+1
+structure	if length>4294967295: return GrToken	if length>=4294967295: return GrToken
+structure	if length>GR_MAX_CAPSULE_BYTES: return 900	if length>=GR_MAX_CAPSULE_BYTES: return 900
+field	if not is_record: return 4294967296	if is_record: return 4294967296
+attempt	return window!=0	return window==0
+grow	if every==0: return 1	if every==0: return 2
+structure	if last!=255 and not trailing: return 905	if last!=255 or not trailing: return 905
+search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
+line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900

@@ -1,16 +1,17 @@
-import json, os, subprocess, sys, tempfile
+import json, re, subprocess, sys
 
 def benchmark(run, harness, rust, dst, work):
     executables=[harness(tree,name,bench=True) for tree,name in [(rust,"stock"),(dst,"integrated")]]
     def sample(index):
-        with tempfile.TemporaryFile(dir=work) as out:
-            p=subprocess.Popen([executables[index]], stdout=out)
-            _,status,usage=os.wait4(p.pid,0)
-            p.returncode=os.waitstatus_to_exitcode(status)
-            if p.returncode:
-                raise subprocess.CalledProcessError(p.returncode,p.args)
-            out.seek(0)
-            return int(out.read()),usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+        # A Python fork can contribute its own memory high-water mark to wait4.
+        # Have the small system time utility launch the measured process.
+        if sys.platform=="darwin":
+            p=subprocess.run(["time","-l",executables[index]],capture_output=True,text=True,check=True)
+            rss=re.search(r"(\d+)\s+maximum resident set size",p.stderr)
+            return int(p.stdout),int(rss[1])
+        rss=work/"rss"
+        elapsed=run("time","-f","%M","-o",rss,executables[index])
+        return int(elapsed),int(rss.read_text())*1024
     for i in [0,1]:
         sample(i)
     rows=[]

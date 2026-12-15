@@ -1,0 +1,7 @@
+[
+ ["if m.tag==2:", "if m.tag==3:"],
+ ["half*chord", "one*chord"],
+ ["if planar: t.z=0.0", "if planar: t.z=1.0"],
+ ["gm_min(a: a.lo.x", "gm_max(a: a.lo.x"],
+ ["far+one", "far+far"]
+]

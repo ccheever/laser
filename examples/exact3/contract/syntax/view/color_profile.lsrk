@@ -1,0 +1,32 @@
+// First return the complete dashed name and literal-line context. Keys on
+// resume are descriptors followed by prior profiles with span pairs in rows.
+fn cs_p_color_profile(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    let head=cs_p_expect_word(edit p:, tokens:, text:, word: b"color-profile")
+    if head.status!=CS_OK: return cs_view_expected(p:, tokens:, text:, word: b"color-profile", edit f:, edit dst:)
+    let dashed=cs_p_eat_punct(edit p:, tokens:, text:, word: b"-") and cs_p_eat_punct(edit p:, tokens:, text:, word: b"-")
+    if not dashed or cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"a color profile's name is a dashed ident, as CSS's: `--brand`, found ")
+      n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+      return cs_view_error(edit f:, status: CS_VIEW_PROFILE, id: p.pos, size: n)
+    let name=cs_p_next(edit p:, tokens:)
+    var n=cs_bytes(edit dst:, pos: 0, src: b"color-profile --")
+    n=cs_p_print_atom(t: name, text:, edit dst:, pos: n)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[0]=1
+    f[3]=n
+    f[11]=14
+    return CsResult(status: CS_VIEW_LITERAL, value: n)
+  let count=keys.len-f[7]
+  let checked=cs_view_unique(keys: keys.take(count), names:, context:, edit f:, edit dst:)
+  if checked.status!=0: return checked
+  let name=context.tail(f[11])
+  let total=keys.len
+  for i in count..<total:
+    let r=cs_view_key(keys:, index: i)
+    if r.end-r.start==name.len and cs_matches(data: names, pos: r.start, word: name):
+      let j=(i-count)*2
+      f[8]=rows[j]
+      f[9]=rows[j+1]
+      return cs_view_repeat_decl(what: b"color-profile", name:, edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: count)

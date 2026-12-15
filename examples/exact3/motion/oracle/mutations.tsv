@@ -453,3 +453,51 @@ gesture_script	arena	var op=action[0]+1	var op=action[0]+2
 gesture_script	cancel	op=7	op=6
 gesture_script	enable	op=8	op=7
 gesture_script	interrupt	op=9	op=6
+gesture_arena_mod	capacity	a.len<144 or a[0]>	a.len<=144 or a[0]>
+gesture_arena_mod	registration	if a[4]>=256 or	if a[4]>=255 or
+gesture_arena_mod	rollback	before+1+as_u64(j),now:,edit events:	before+2+as_u64(j),now:,edit events:
+gesture_arena_mod	photo	if arg[2]!=0: count=2	if arg[2]!=0: count=3
+gesture_arena_mod	self	if arg[1]==arg[2]: return 41	if arg[1]==arg[2]: return 305
+gesture_arena_mod	relation	graph[5*m+1]=u32_to_f64((x-144)/96)	graph[5*m+1]=u32_to_f64((y-144)/96)
+gesture_arena_mod	unregister	id: waiters[i]	id: 0
+gesture_arena_mod	active	return r!=0 and motion_arena_active(a[r+13])	return r==0
+gesture_arena_mod	contact	return as_u32(a[7])	return as_u32(a[7])+1
+gesture_arena_mod	now	return f64_from_bits(a[3])	return f64_from_bits(a[3])+1.0
+gesture_arena_mod	deadline	x: f64_from_bits(a[r+28])+f64_from_bits(a[r+5])	x: f64_from_bits(a[r+28])+f64_from_bits(a[r+5])+1.0
+gesture_arena_mod	axes	if axes==0: return 0	if axes==0: return 1
+gesture_arena_mod	mask	if a[r+5]==0: return 28	if a[r+5]==0: return 19
+gesture_arena_mod	simultaneous	if scroll==2 or (scroll==4 and overlap): return 1	if scroll==2 or (scroll==4 and overlap): return 0
+gesture_arena_mod	disable	a[start]=node	a[start]=node+%1
+gesture_arena_mod	detach	motion_gesture_arena_detach_node(edit a:,node: arg[0]	motion_gesture_arena_detach_node(edit a:,node: 0
+gesture_arena_mod	interrupt	a[7]=0	a[7]=1
+gesture_arena_mod	time	if now<last: return 402	if now<last: return 401
+gesture_arena_mod	invalid	if not (l>=0.0 and t>=0.0): return 404	if not (l>=0.0 and t>=0.0): return 403
+gesture_arena_mod	advance	if held or gap:	if not held and not gap:
+gesture_arena_mod	centroid	return MotionPoint(x: x/count,y: y/count)	return MotionPoint(x: x/count,y: y/count+1.0)
+gesture_arena_mod	history	let speed=motion_velocity_tracker_estimate(r: next,now:)	let speed=motion_velocity_tracker_estimate(r: next,now: now+1.0)
+gesture_arena_mod	span	z: span,w: color_atan2	z: span+1.0,w: color_atan2
+gesture_arena_mod	angle	color_atan2(y: v-y,x: u-x)	color_atan2(y: y-v,x: u-x)
+gesture_arena_mod	payload	a[r+39]	0
+gesture_arena_mod	events	events[pos+2]=as_u64(kind)	events[pos+2]=as_u64(kind)+1
+gesture_arena_mod	allow	a[j+2]==a[r] and a[j+5]==0	a[j+2]==a[r] and a[j+5]==1
+gesture_arena_mod	dependency	if dep!=0 and a[dep+13]<5: return true	if dep!=0 and a[dep+13]<5: return false
+gesture_arena_step	phase	if s.phase==2 and not active: return	if s.phase==2: return
+gesture_arena_step	generation	a[2]=a[2]+%1	a[2]=a[2]+%2
+gesture_arena_step	limit	if a[7]>=16: return 306	if a[7]>=15: return 306
+gesture_arena_step	chain	a[c+7]=a[1]	a[c+7]=0
+gesture_arena_step	recycle	cancel.phase=3	cancel.phase=2
+gesture_arena_step	drift	drift>f64_from_bits(a[r+5])	drift<f64_from_bits(a[r+5])
+gesture_arena_step	tap	a[r+39]=f64_to_bits(u32_to_f64(as_u32(a[r+31])))	a[r+39]=f64_to_bits(0.0)
+gesture_arena_step	cone	let cone=motion_arena_tan(f64_from_bits(a[r+9]))	let cone=0.0
+gesture_arena_step	pan	a[r+31]=a[r+29]	a[r+31]=0
+gesture_arena_step	pair	value=g.z/base	value=base/g.z
+gesture_arena_step	rotate	let delta=motion_arena_wrap_pi(g.w-base)	let delta=motion_arena_wrap_pi(base-g.w)
+gesture_arena_step	release	if s.phase>=3:	if s.phase>=4:
+gesture_arena_step	changed	kind: 1,now:,edit events:	kind: 2,now:,edit events:
+gesture_arena_step	finish	kind: 2,now:,edit events:	kind: 3,now:,edit events:
+gesture_arena_step	cancel	kind: 3,now:,edit events:	kind: 0,now:,edit events:
+gesture_arena_step	priority	if (flags&1)!=0: continue	if (flags&1)==0: continue
+gesture_arena_step	compete	if motion_arena_active(a[q+13]) and not win:	if not motion_arena_active(a[q+13]) and not win:
+gesture_arena_step	pending	if r==0 or a[r+13]!=1 or	if r==0 or a[r+13]==1 or
+gesture_arena_step	unlock	a[j+5]=1	a[j+5]=0
+gesture_arena_step	reset	if a[r+13]<4 or a[r+15]!=0: continue	if a[r+13]<4 or a[r+15]==0: continue
