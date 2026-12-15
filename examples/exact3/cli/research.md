@@ -437,3 +437,18 @@ fix tests and the single cross-file scenario passed. The 167 CLI
 and 33 verifier outcomes agreed, including the three stock failures
 listed in REPORT.md. The comparison retained the original Rust tests
 and the same compiler pin. The typed decoder has separate evidence.
+
+## Formatter checks and writes
+
+[observed] The [formatter study](admission/research.md) covers a
+million spans and 96 real invocations. K supplies the bounded diagnostic
+span through a local stand-in for Contract's span_byte_range. Replace
+the helper when its dependency lands. Actual formatting still requires
+Contract's format_source_at. The final Rust operation also receives a
+materialized JSON value, so this file stays partial.
+
+[inferred] Sharing the prepared source and error paths with the check
+controller would avoid encoding spans twice. The separate writer has
+a shorter sequence than fix and no final revision guard. Keep that
+difference and the original sync semantics. The paired intervals leave
+both workloads unresolved. Keep Rust.

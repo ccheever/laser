@@ -1,0 +1,107 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/cases.rs @flags -o stockfmt",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockfmt",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/cases.rs @flags --cfg typed -L . -lstatic=manual -o kfmt",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kfmt",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/spans.rs @flags --cfg typed -L . -lstatic=manual -o spans",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/spans",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "handlers": 96,
+  "generated_spans": {
+    "present": 268055,
+    "absent": 731945
+  },
+  "tests": {
+    "ok": true,
+    "passed": 119,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 26508.408
+  },
+  "mutations": [
+    "target",
+    "canonical flag",
+    "read failure",
+    "write failure",
+    "write request",
+    "check first",
+    "formatted bytes",
+    "unchanged",
+    "canonical fix",
+    "whole revision",
+    "error id",
+    "range",
+    "skip metadata",
+    "exclusive name",
+    "empty write",
+    "retry",
+    "interrupted",
+    "short write",
+    "write zero",
+    "first error",
+    "sync",
+    "cleanup",
+    "exhausted",
+    "final name"
+  ],
+  "lean": {
+    "approved": 4225,
+    "residual": 2592,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4225,
+    "residual": 2592,
+    "calls": 9097
+  }
+}

@@ -1,0 +1,138 @@
+// Contract source spans use one-based byte columns. Restrict the
+// requested columns to one line before clamping to UTF-8 boundaries.
+fn xcli_a_span(s: Slice[u8], line, col, end_col: u32) -> u64:
+	facets fuel
+	if line==0: return ~0
+	var start: u32=0
+	var number: u32=1
+	while number<line:
+		while start<s.len and s[start]!=10: start+=1
+		if start==s.len: return ~0
+		start+=1
+		number+=1
+	var end=start
+	while end<s.len and s[end]!=10: end+=1
+	var lo=as_u64(start)
+	var hi=lo
+	if col>0: lo+=as_u64(col)-1
+	if end_col>0: hi+=as_u64(end_col)-1
+	if hi<lo: hi=lo
+	if hi>as_u64(end): hi=as_u64(end)
+	if lo>hi: lo=hi
+	return (as_u64(dg_clamp(s:, v: lo))<<32)|as_u64(dg_clamp(s:, v: hi))
+
+fn xcli_a_range(s: Slice[u8], span: u64, edit d: Slice[u8], edit p: u32) -> unit:
+	let r=dg_range(s:, start: span>>32, end: as_u64(as_u32(span)))
+	xcli_p_u(edit d:, edit p:, x: r.start)
+	xcli_p_u(edit d:, edit p:, x: r.end)
+	xcli_p_u(edit d:, edit p:, x: as_u32(r.line))
+	xcli_p_u(edit d:, edit p:, x: as_u32(r.column))
+
+fn xcli_a_unformatted(target, src, formatted: Slice[u8], canonical: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	var hash: FixedArray[u8, 71]=fixed_new()
+	let size=dg_revision(bytes: src, edit dst: hash.as_mut_slice())
+	let msg=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_b(edit d:, edit p:, s: target)
+	xcli_p_b(edit d:, edit p:, s: b"` is not formatted; run `exact fmt ")
+	if canonical: xcli_p_b(edit d:, edit p:, s: b"--canonical ")
+	xcli_p_b(edit d:, edit p:, s: target)
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_close(edit d:, p:, start: msg)
+	xcli_a_range(s: src, span: as_u64(src.len), edit d:, edit p:)
+	let title=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"Format `")
+	xcli_p_b(edit d:, edit p:, s: target)
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_close(edit d:, p:, start: title)
+	xcli_p_s(edit d:, edit p:, s: hash.as_slice().take(size))
+	xcli_p_s(edit d:, edit p:, s: formatted)
+
+fn xcli_a_format_error(src, id, detail, path, file: Slice[u8], info: Slice[u32], edit d: Slice[u8], edit p: u32) -> unit:
+	let msg=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"[")
+	xcli_p_b(edit d:, edit p:, s: id)
+	xcli_p_b(edit d:, edit p:, s: b"] ")
+	xcli_p_b(edit d:, edit p:, s: detail)
+	xcli_p_close(edit d:, p:, start: msg)
+	xcli_p_u(edit d:, edit p:, x: id.len+2)
+	xcli_p_b(edit d:, edit p:, s: b"[")
+	xcli_p_b(edit d:, edit p:, s: id)
+	xcli_p_b(edit d:, edit p:, s: b"]")
+	var span: u64=~0
+	if info[5]==0 or xcli_f_path(a: file, b: path):
+		span=xcli_a_span(s: src, line: info[6], col: info[7], end_col: info[8])
+	if span==~0: xcli_p_u(edit d:, edit p:, x: 0)
+	else:
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_a_range(s: src, span:, edit d:, edit p:)
+
+// Info holds phase, target present, canonical, check, stdout, error file
+// present, line, column and end column. The caller publishes a terminal
+// transfer only after a successful write or a non-writing decision.
+@export_abi
+pub fn xcli_fmt(target, src, formatted, id, detail, display, path, file: Slice[u8], info: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<9 or info[0]>6: return -2
+	let phase=info[0]
+	let check=info[3]!=0
+	let show=not check and info[4]!=0
+	var p: u32=0
+	if phase==0:
+		xcli_p_u(edit d:, edit p:, x: 1)
+		if info[1]==0: xcli_p_s(edit d:, edit p:, s: b"app.contract")
+		else: xcli_p_s(edit d:, edit p:, s: target)
+	else if phase==1:
+		xcli_p_u(edit d:, edit p:, x: 2)
+		xcli_p_u(edit d:, edit p:, x: info[2])
+	else if phase==4 or phase==6:
+		xcli_p_u(edit d:, edit p:, x: 4)
+		let msg=p
+		p+=4
+		if phase==4: xcli_p_b(edit d:, edit p:, s: b"cannot read `")
+		else: xcli_p_b(edit d:, edit p:, s: b"cannot write `")
+		xcli_p_b(edit d:, edit p:, s: target)
+		xcli_p_b(edit d:, edit p:, s: b"`: ")
+		xcli_p_b(edit d:, edit p:, s: detail)
+		xcli_p_close(edit d:, p:, start: msg)
+	else:
+		let changed=phase!=3 and (src.len!=formatted.len or not src.eq_at(0,formatted))
+		if changed and not check and not show and phase==2:
+			if d.len<4: return -1
+			xcli_p_u(edit d:, edit p:, x: 3)
+			return 4
+		var tag: u32=0
+		if phase==3: tag=5
+		else if check and changed: tag=6
+		xcli_p_u(edit d:, edit p:, x: tag)
+		let obj=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"{\x22changed\x22:")
+		if changed: xcli_p_b(edit d:, edit p:, s: b"true")
+		else: xcli_p_b(edit d:, edit p:, s: b"false")
+		xcli_p_b(edit d:, edit p:, s: b",\x22file\x22:")
+		if not xcli_c_quoted(edit d:, edit p:, s: target): return -1
+		xcli_p_b(edit d:, edit p:, s: b",\x22formatted\x22:")
+		if show and phase!=3:
+			if not xcli_c_quoted(edit d:, edit p:, s: formatted): return -1
+		else: xcli_p_b(edit d:, edit p:, s: b"null")
+		xcli_p_b(edit d:, edit p:, s: b"}")
+		xcli_p_close(edit d:, p:, start: obj)
+		let text=p
+		p+=4
+		if phase==3: xcli_p_b(edit d:, edit p:, s: display)
+		else if show: xcli_p_b(edit d:, edit p:, s: formatted)
+		else:
+			if changed and not check: xcli_p_b(edit d:, edit p:, s: b"formatted ")
+			xcli_p_b(edit d:, edit p:, s: target)
+			if check and changed: xcli_p_b(edit d:, edit p:, s: b": needs formatting")
+			else if check: xcli_p_b(edit d:, edit p:, s: b": formatted")
+			else if not changed: xcli_p_b(edit d:, edit p:, s: b": unchanged")
+		xcli_p_close(edit d:, p:, start: text)
+		if tag==5: xcli_a_format_error(src:, id:, detail:, path:, file:, info:, edit d:, edit p:)
+		if tag==6: xcli_a_unformatted(target:, src:, formatted:, canonical: info[2]!=0, edit d:, edit p:)
+	if p>d.len: return -1
+	return as_i64(p)

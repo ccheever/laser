@@ -57,7 +57,10 @@ parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.m
 JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays,
 orders nested edits, groups aliases, checks metadata and plans edits.
 K controls sibling creation,
-write progress, the final revision check and cleanup. Rust supplies dispatch, OS access and the unported handlers. The manual
+write progress, the final revision check and cleanup. [Admission](admission/README.md)
+owns the formatter command, diagnostic ranges and atomic file effects.
+Contract still supplies the actual formatting pass. Rust supplies
+dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
 table.rs suite. It also tests host admission, fixtures and handlers
 owned by other groups. The caller supplies valid typed OpSpec fields,
@@ -94,17 +97,18 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   makes the command fail even if stock and adapter agree. See
   [joined.json](joined.json), [manual and integration evidence](evidence.json),
   [parser evidence](parse/evidence.json), [catalog evidence](catalog/evidence.json)
-  and [fix evidence](fix/evidence.json).
+  [fix evidence](fix/evidence.json) and [admission evidence](admission/evidence.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,400 lines
+The root harness, benchmarks and integration drivers have 1,405 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,897 harness lines and 1,089 adapter
-lines. These counts exclude generated bindings and
+lines. Admission adds 618 harness lines and 225 adapter lines.
+These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

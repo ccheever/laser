@@ -19,3 +19,40 @@ as the other groups. The joined build supplies the command transfer
 writer, path component comparison and unmodified diagnostic helpers.
 Rust tests stay in the Exact3 tree. The integration driver uses a
 disposable copy.
+
+## Formatter
+
+The nine input words to xcli_fmt are phase, target present, canonical,
+check, stdout, error path present and three Contract span coordinates.
+Read the first result word before consuming the remaining fields.
+
+| Result | Host action and next phase |
+|---|---|
+| 1 | Read the given target under the working directory. Supply source on 1 or the I/O error on 4. |
+| 2 | Call Contract with the given canonical bit. Return formatted source on 2 or the error fields and Display text on 3. |
+| 3 | Start a fresh xcli_fmt_write. Complete on 5 or return its failure on 6. |
+| 4 | Publish the cli.internal refusal. |
+| 0, 5, 6 | Publish the value and text, adding the returned check finding for 5 or machine edit for 6. |
+
+Start at phase 0. On −1 increase capacity and repeat the current call.
+The write controller stores the operation, attempt, committed length,
+result, operand and first failed operation as six u64 words. Zero them
+once. A reply is 0 for success, 1 for collision, 2 for interruption,
+3 for another error. Only a write can return a nonzero count.
+
+| Operation | Effect |
+|---|---|
+| 1 | Read metadata |
+| 2 | Exclusively create the named sibling |
+| 3 | Write at the committed offset, up to the requested count |
+| 4 | Set the original permissions |
+| 5 | Sync the file |
+| 6 | Release the handle |
+| 7 | Rename the sibling over the target |
+| 8 | Unlink the sibling |
+| 0 | Return success, the saved I/O error, exhaustion or a zero write |
+
+The adapter still calls Contract's format_source_at. Its Rust dependency
+owns the actual Slate formatting and any imported style lookup. K owns
+the CLI choices and the replacement. The final JSON value is decoded
+into the Rust operation type. The Rust unit test remains byte-identical.

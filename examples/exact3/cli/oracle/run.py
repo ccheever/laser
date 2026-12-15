@@ -31,7 +31,7 @@ def run(*args, cwd=work, reject=False):
     return proc.stdout
 
 
-def link(source, binary, *extra):
+def link(source, binary, *extra, crates=()):
     # One scratch directory belongs to one oracle invocation and one Rust pin.
     # All helpers link the same release artifacts. Do not reacquire Cargo's
     # workspace lock between each pair of helpers.
@@ -53,7 +53,7 @@ def link(source, binary, *extra):
     flags = ['--edition=2021', '-O', '-Cpanic=abort']
     for path in sorted(paths):
         flags.extend(['-L', str(path)])
-    for crate in ('exact_cli', 'serde_json', 'exact_diag', 'exact_op'):
+    for crate in ('exact_cli', 'serde_json', 'exact_diag', 'exact_op', *crates):
         flags.extend(['--extern', crate + '=' + libs[crate]])
     (work / 'flags').write_text('\n'.join(flags) + '\n')
     run('rustc', oracle / source, '@flags', *extra, '-o', binary)

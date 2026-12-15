@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator and the fix controllers in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 44 | 15,324 | 25 source files and 19 Rust test files |
+| 0 | 43 | 15,156 | 24 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 19 | 3,392 | Eleven complete sources, three partial sources and five replayed test files |
+| 2 | 20 | 3,560 | Eleven complete sources, four partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -127,6 +127,11 @@ individual groups include the previously recorded runs.
   The suite rejected all ten directed faults after adding an exact
   check for the collision count. See fix/replacement-faults.json. Rename and rehearsal showed
   paired changes of +15.31% and +2.91% with wide intervals.
+* The formatter matched 96 real runs and 1,000,000 span decisions.
+  All 119 cases passed on native, sanitized native and Pilot. Wasm
+  checked 9,097 calls. All 24 directed changes were detected. Neither
+  checking nor replacing established parity. Contract still supplies
+  the formatter itself. See admission/research.md.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -224,7 +229,8 @@ a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
 The lead took admission after the 10:33 Pacific fetch of 513a16a27.
-The formatter is next. Dev, feedback, release, launch and process
+The remaining admission work covers check and module. Dev, feedback,
+release, launch and process
 were absent. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
