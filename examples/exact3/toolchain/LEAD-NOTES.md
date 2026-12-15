@@ -684,3 +684,15 @@ The pin in src/lib.rs may use xtc_app_pin on the original bytes.
 Its public errors include the serde_json parse cursor, and it must
 accept an unrelated nonboolean migration field. Keep that contract
 separate from enrollment, which rejects the field after pin validation.
+
+## Backup receipts
+
+### publish
+
+Import XtcBackup, xtc_backup_new, xtc_backup_slot and xtc_backup_finish
+from shared/backup/xtc_backup.lsrk. The end of Backup::run in
+src/backup.rs now uses xtc_receipt_install for both private staging
+requests, persistence order and sync. The caller in src/publish.rs
+must retain the command result and the locked signer directory.
+A failed sync never produces the completion observation. Command
+execution and reading the bounded stdout stream remain host effects.

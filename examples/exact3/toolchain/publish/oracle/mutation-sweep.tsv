@@ -65,3 +65,9 @@ publish/signer.lsrk	28	1	op == 13	false	refused	3	if op == 13: return op+256*xtc
 publish/signer.lsrk	36	1	kind==1	true	refused	3	if kind==1: extra=8
 publish/signer.lsrk	44	1	kind==1	false	refused	3	if kind==1:
 publish/signer.lsrk	46	1	kind==2	true	refused	3	if kind==2:
+publish/receipt_install.lsrk	8	1	state.len!=4	false	refused	3	if state.len!=4: return 255
+publish/receipt_install.lsrk	14	1	!=	==	refused	3	if op>6 or state[1]!=row.trust or state[2]!=0: return 255
+publish/receipt_install.lsrk	15	1	==	!=	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	15	1	or	and	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	15	1	not trusted and (op==3 or op==4)	false	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	22	1	row.pending==1 or row.pending==3	true	refused	3	if row.pending==1 or row.pending==3: state[3]=384

@@ -2045,3 +2045,19 @@ negative tests for the prefix and length. All twelve final changes
 were refused. The shared check passed with four invalid contracts.
 Joined native reported 6,408 approved checks and 3,098 residuals.
 Joined Wasm passed. The other readers retain distinct error contracts.
+
+### Compiler change and receipt publication
+
+The fresh combined run stopped after signing because the tools changed.
+After merging e8e8008207, the lane and compiler sources agreed on
+3214567e49a7c269f30b969994aa3e2fde1541a2. Every one of 94 K vendor
+files still matched its originating source. A new full run began
+under that pin. The previous checks remain historical measurements.
+
+Backup receipt installation had one million generated comparisons
+against the pinned tail of Backup::run, including all staging, persist
+and sync failures. The 1,282 publisher vectors stayed byte-identical
+with 22 million generated comparisons. Native and Wasm probes passed
+with four rejected invalid calls. Six shared and six publisher edits
+were refused. Joined native reported 6,431 approved checks and 3,089
+residuals. Joined Wasm passed.

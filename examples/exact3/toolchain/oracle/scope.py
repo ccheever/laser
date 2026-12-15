@@ -79,7 +79,7 @@ def check_shared(group, data):
               'client': ('app',),
               'transport': ('commit', 'deadline', 'origin', 'archive'),
               'origin': ('prepared', 'sync', 'floor', 'chain'),
-              'publish': ('paths', 'checkpoint', 'pages', 'reader', 'signer')}
+              'publish': ('paths', 'checkpoint', 'pages', 'reader', 'signer', 'backup')}
     root = group.parent
     for name in suites.get(group.name, ()):
         folder = root/'shared'/name

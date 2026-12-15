@@ -305,3 +305,20 @@ The module imports pull and json from the unmodified base snapshot.
 | `xtc_app_stamp(row, s, edit raw, edit tape, edit dst)` | Provide the same source and valid closing offset. Allow source length plus 32 scratch bytes and as many tape words. Return the pretty length including newline, −1 for short storage or −2 for invalid input. Discard provisional output on failure. |
 
 Run `./shared/app/check.sh` on the native and Wasm targets.
+
+## shared/backup/xtc_backup.lsrk
+
+XtcBackup keeps ledger and optional trust receipt slots, the pending
+operation and the first failure. Start `xtc_backup_new(trusted)`
+only after the command has succeeded and any required trust acknowledgement
+has been checked. `xtc_backup_slot(row)` returns the receipt to lend
+or zero. `xtc_backup_finish(edit row, op, ok)` consumes its reply.
+Both operations require a pending code between 1 and 8. Mismatched
+or repeated terminal replies return 255. Run `./shared/backup/check.sh`.
+
+| Codes | Meaning |
+|---|---|
+| 1 and 2 | Stage and persist the ledger receipt. |
+| 3 and 4 | Stage and persist the optional trust receipt. |
+| 5 and 6 | Sync the home directory, then observe completion. |
+| 7 and 8 | Success or failure. A later failure leaves earlier writes visible. |

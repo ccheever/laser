@@ -116,4 +116,7 @@ def install_publish(base,replace):
     j=s.index('            if !confirmed',i)
     s=s[:i]+'''            let confirmed=crate::xtc_publish::ack(&stdout_buf,&trust_hash,truncated);
 '''+s[j:]
-    file.write_text(s)
+    i=s.index('        let directory = self.receipt.parent()')
+    j=s.index('\n    }',i)
+    s=s[:i]+'        self.xtc_install_receipts(signer,receipt,trust_receipt,failed)'+s[j:]
+    file.write_text(s+'\n'+Path(__file__).with_name('receipt_driver.rs').read_text())

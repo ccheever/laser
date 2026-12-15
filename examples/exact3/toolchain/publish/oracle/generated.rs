@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 21];
+    let mut hits = [0; 22];
     let mut trials = 0;
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
@@ -26,6 +26,7 @@ pub fn run() {
         let t = rand();
         let (saved, ack) = backup_cases::generated(i as usize, n, t);
         trials += 1;
+        hits[21] += check_install::compare(n, t) as usize;
         hits[20] += check_signer::compare(n, t) as usize;
         hits[19] += check_reader::compare(n, t) as usize;
         hits[18] += check_pages::compare(n, t) as usize;
@@ -145,6 +146,7 @@ pub fn run() {
         "pages",
         "reader",
         "signer",
+        "install",
     ]
     .into_iter()
     .zip(hits)

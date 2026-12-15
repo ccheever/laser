@@ -18,7 +18,7 @@ catalog::record_of	callback	toolchain/src/catalog.rs,toolchain/src/publish.rs	24
 Places	storage	toolchain/src/local.rs,toolchain/src/publish.rs	1817	adopted
 Signer	object	toolchain/src/backup.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1723	adopted
 app_json	object	toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1556	adopted
-Backup	object	toolchain/src/backup.rs,toolchain/src/publish.rs	1523	open
+Backup	object	toolchain/src/backup.rs,toolchain/src/publish.rs	1523	adopted
 AuthenticatedOriginFloor	payload	toolchain/src/trust_publish_floor.rs	1475	open
 VerifiedCatalog	payload	toolchain/src/catalog.rs,toolchain/src/main.rs	1475	open
 TrustLedger	storage	toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1434	open

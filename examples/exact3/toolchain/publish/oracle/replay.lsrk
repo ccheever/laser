@@ -48,6 +48,7 @@ fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bo
 
 pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_receipt_install_private(): return false
 	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
 	if not xtc_publish_private_pages(): return false
@@ -351,3 +352,43 @@ fn xtc_publish_private_signer() -> bool:
 	if xtc_signer_name(kind: 1,name: b"b",edit dst: note.as_mut_slice().take_mut(8))!=9 or not note.as_slice().eq_at(0,b"a.ledger"): return false
 	if xtc_signer_name(kind: 1,name: b"b",edit dst: note.as_mut_slice())!=9 or not note.as_slice().eq_at(0,b"b.records"): return false
 	return xtc_signer_name(kind: 2,name: b"c",edit dst: note.as_mut_slice())==7 and note.as_slice().eq_at(0,b"c.trust")
+
+fn xtc_receipt_install_private() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,4]=fixed_new()
+	if xtc_receipt_install(trusted: true,ok: true,edit state: st.as_mut_slice().take_mut(3))!=255: return false
+	if xtc_receipt_install(trusted: true,ok: false,edit state: st.as_mut_slice())!=255: return false
+	for k in 1..<4:
+		st[k]=1
+		if xtc_receipt_install(trusted: false,ok: true,edit state: st.as_mut_slice())!=255: return false
+		st[k]=0
+	for k in 0..<2:
+		let trust=k==1
+		for fault in 1..<8:
+			for j in 0..<4:
+				st[j]=0
+			var prior: u32=0
+			for op in 1..<8:
+				if not trust and (op==3 or op==4): continue
+				let answer=xtc_receipt_install(trusted: trust,ok: prior!=fault,edit state: st.as_mut_slice())
+				if st[1]!=2*k: return false
+				if prior==fault:
+					if answer!=8 or st[0]!=8 or st[2]!=prior: return false
+					break
+				if st[0]!=op or st[2]!=0: return false
+				if op<=2 and answer!=op+256: return false
+				if (op==3 or op==4) and answer!=op+512: return false
+				if op>=5 and answer!=op: return false
+				if op==1 or op==3:
+					if st[3]!=384: return false
+				else:
+					if st[3]!=0: return false
+				if xtc_receipt_install(trusted: not trust,ok: true,edit state: st.as_mut_slice())!=255: return false
+				prior=op
+			if xtc_receipt_install(trusted: trust,ok: true,edit state: st.as_mut_slice())!=255: return false
+	for op in 3..<5:
+		st[0]=op
+		st[1]=0
+		st[2]=0
+		if xtc_receipt_install(trusted: false,ok: true,edit state: st.as_mut_slice())!=255: return false
+	return true
