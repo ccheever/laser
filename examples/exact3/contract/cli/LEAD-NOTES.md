@@ -201,6 +201,17 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+Import `shared/bake_frames.lsrk` in the tree and evaluator joins.
+In `src/bake/tree.rs`, replace pushes and pops of the four frame
+variants with `cli_bake_push` and `cli_bake_pop`. Write arm slot,
+component code and component value entries with `cli_binding_set`
+using separate map IDs. In `src/bake/mod.rs` use
+`cli_bake_owner_slot` before the root slot lookup,
+`cli_bake_component_arg` before derive evaluation, and
+`cli_bake_cut` for the carrier region. When evaluating an argument,
+exclude its own component by setting the live prefix to the
+position returned by `cli_bake_component_arg`.
+
 In `src/bake/mod.rs` import `shared/bake_eval.lsrk`. Replace reads and
 writes of the four parallel resource vectors with
 `cli_bake_resource_at` and `cli_bake_resource_put`. Pass the flags and
@@ -275,3 +286,6 @@ the checked read and does not change any admitted input.
 
 Bake resource and derive storage joined on 335a4d45. All 21 native
 and Wasm tests passed, with 40 of 40 evaluation mutations refused.
+
+The `bake_frames.lsrk` join on 335a4d45 passed 24 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

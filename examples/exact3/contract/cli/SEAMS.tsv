@@ -6,7 +6,7 @@ CompileSession	object	contract/cli/src/forma_contract.rs,contract/cli/tests/it/f
 SourceGraph	object	contract/cli/src/forma_contract.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs,contract/cli/tests/it/forma_set_param.rs	3476	published
 bake::layout::Frame	payload	contract/cli/src/bake/layout.rs,contract/cli/src/bake/mod.rs	2054	published
 BakeEval	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
-BakeFrame	payload	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
+BakeFrame	payload	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 TreeBuilder	object	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
 TreeBuilder::sites	map	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
 PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open

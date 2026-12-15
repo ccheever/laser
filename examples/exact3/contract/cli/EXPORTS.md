@@ -139,3 +139,20 @@ of u32 fields and pins the referenced objects for the entire evaluation.
 | `cli_bake_derive_request` | After component-property lookup, return cached value (0), malformed (1), required steps (4), or depth exhaustion (7). |
 | `cli_bake_derive_save` | Save a successful evaluation only for an unowned derive. |
 | `cli_bake_derive_reset` | Drop cached answers and report their count. |
+
+## Bake frame stack
+
+[bake_frames.lsrk](shared/bake_frames.lsrk) uses the frozen
+`CliBakeFrame` sum (kind 10) and u64 payload cells in schema order.
+Use separate u32 map IDs for slots, argument code and values.
+Only read prefixes of a stack built by the functions below.
+
+| Record or operation | Contract |
+| --- | --- |
+| `CliBakeBinding` | Store, key and leased value ID, all u32. |
+| `CliComponentArgument` | Frame position, code ID and optional value ID, all u32. |
+| `cli_binding_set`, `cli_binding_get` | Insert or update a map entry. Missing reads return the absent ID. |
+| `cli_bake_push`, `cli_bake_pop` | Validate a frame's tag, arity and payload widths and update both stack arenas together. |
+| `cli_bake_owner_slot` | Read the nearest slot in a live frame prefix. |
+| `cli_bake_component_arg` | Find the innermost matching component argument. Use its position as the argument evaluation prefix. |
+| `cli_bake_cut` | Resolve region depth, or total depth for an absent region. Refuse depths above 65535. |
