@@ -3,6 +3,73 @@ mod k;
 use exact_data_crypto as reference;
 fn main() {
     let mut seed = 0x18478291346u64;
+    if let Some(mode) = std::env::args().nth(1) {
+        let mut state = [0; 33];
+        let mut rust = reference::AgentStream::new(1, "typescript");
+        assert!(k::crypto_new(1, b"typescript", &mut state).unwrap());
+        let mut buf = [0; 4096];
+        let start = std::time::Instant::now();
+        let mut checksum = 0u64;
+        for i in 0..4096 {
+            if mode == "k" {
+                assert!(k::crypto_fill(&mut state, &mut buf).unwrap());
+            } else {
+                rust.fill(&mut buf);
+            }
+            checksum += std::hint::black_box(&buf)[i] as u64;
+        }
+        println!("{} {}", start.elapsed().as_nanos(), checksum);
+        return;
+    }
+    for i in 0..128 {
+        let label = ["", "typescript", "rust", "12345678901日本語"][i % 4];
+        let mut state = [42; 33];
+        assert!(!k::crypto_new(0, &[0xff], &mut state).unwrap());
+        assert_eq!(state, [42; 33]);
+        let mut rust = reference::AgentStream::new(seed, label);
+        assert!(k::crypto_new(seed, label.as_bytes(), &mut state).unwrap());
+        let mut total = 0;
+        for n in [0, 1, 62, 1, 64, 65, 127, 129, (seed % 500) as usize, 65536] {
+            let mut a = vec![0; n];
+            let mut b = a.clone();
+            rust.fill(&mut a);
+            assert!(k::crypto_fill(&mut state, &mut b).unwrap());
+            assert_eq!(a, b);
+            total += n;
+            assert_eq!(state[12] as usize, (total + 63) / 64);
+            assert_eq!(state[32] as usize, (total + 63) % 64 + 1);
+            if n != 65536 {
+                for (bits, alg) in [
+                    (256, reference::Sha::Sha256),
+                    (384, reference::Sha::Sha384),
+                    (512, reference::Sha::Sha512),
+                ] {
+                    let expected = reference::digest(alg, &a);
+                    let mut got = [55; 65];
+                    assert_eq!(
+                        k::crypto_digest(bits, &a, &mut got[..expected.len() - 1]).unwrap(),
+                        0
+                    );
+                    assert_eq!(got, [55; 65]);
+                    assert_eq!(
+                        k::crypto_digest(bits, &a, &mut got).unwrap() as usize,
+                        expected.len()
+                    );
+                    assert_eq!(&got[..expected.len()], expected);
+                    assert!(got[expected.len()..].iter().all(|&v| v == 55));
+                }
+            }
+        }
+        let mut clone = state;
+        let mut copy = rust.clone();
+        let mut a = [0; 128];
+        let mut b = a;
+        copy.fill(&mut a);
+        assert!(k::crypto_fill(&mut clone, &mut b).unwrap());
+        assert_eq!(a, b);
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+    }
+    println!("1280 draws, 128 clones and 3456 digest comparisons passed");
     for _ in 0..1000 {
         let bytes = std::array::from_fn(|_| {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);

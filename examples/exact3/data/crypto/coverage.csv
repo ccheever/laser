@@ -1,2 +1,2 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-data/crypto/src/lib.rs,205,partial,uuid.lsrk tests.lsrk,oracle/run.sh,Stream and SHA-2 remain in Rust
+data/crypto/src/lib.rs,205,complete,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk tests.lsrk,oracle/run.sh oracle/mutate.sh,Four inline tests and differential checks
