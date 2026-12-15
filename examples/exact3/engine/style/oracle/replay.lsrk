@@ -434,3 +434,13 @@ pub fn test_es_valid_reader_fields() -> bool:
 	var d: FixedArray[u8, 96]=fixed_new()
 	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
 	return es_chain_reason(b: b.as_slice(), t: t.as_slice(), a: 4, pos: 2, edit dst: d.as_mut_slice())==2
+
+pub fn test_es_suggestion_capacity() -> bool:
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=48
+	ids[1]=24
+	ids[2]=108
+	var d: FixedArray[u8, 43]=fixed_new()
+	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
+	if d[39]!=58 or d[40]!=32: return false
+	return es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice().tail_mut(40))==STYLE_BAD
