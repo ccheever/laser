@@ -465,3 +465,92 @@ pub fn test_sc_protocol_observations() -> bool:
 	var dst: FixedArray[u8,18]=fixed_new()
 	if sc_digest(value: 0xfedcba9876543210,edit dst: dst.as_mut_slice())!=18: return false
 	return base_compare(a: dst.as_slice(),b: b"0xfedcba9876543210")==0
+
+@export_abi
+pub fn test_sc_protocol_run_text() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n0=sc_run_text(code: 0,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n0!=55 or sc_test_prefix(data: dst.as_slice(),n: n0,expected: b"preflight found x refusal(s); correct every listed line")!=0: return false
+	let n1=sc_run_text(code: 1,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n1!=111 or sc_test_prefix(data: dst.as_slice(),n: n1,expected: b"start view x has invalid dimensions; give it finite positive size and scale and finite non-negative safe insets")!=0: return false
+	let n2=sc_run_text(code: 2,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n2!=68 or sc_test_prefix(data: dst.as_slice(),n: n2,expected: b"start view x is xxx pixels (zero pixels); increase its size or scale")!=0: return false
+	let n3=sc_run_text(code: 3,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n3!=66 or sc_test_prefix(data: dst.as_slice(),n: n3,expected: b"start view x appears more than once; give every view a distinct id")!=0: return false
+	let n4=sc_run_text(code: 4,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n4!=66 or sc_test_prefix(data: dst.as_slice(),n: n4,expected: b"line x: px action `x` has no binding; add it to the start's player")!=0: return false
+	let n5=sc_run_text(code: 5,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n5!=45 or sc_test_prefix(data: dst.as_slice(),n: n5,expected: b"line x: view x is absent; add it to the start")!=0: return false
+	let n6=sc_run_text(code: 6,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n6!=71 or sc_test_prefix(data: dst.as_slice(),n: n6,expected: b"line x: pointer coordinate is not finite; give a finite point in view x")!=0: return false
+	let n7=sc_run_text(code: 7,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n7!=85 or sc_test_prefix(data: dst.as_slice(),n: n7,expected: b"line x: pointer x,x is outside view x; give a point from 0 up to its width and height")!=0: return false
+	let n8=sc_run_text(code: 8,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n8!=58 or sc_test_prefix(data: dst.as_slice(),n: n8,expected: b"line x: a wait waits zero ticks; give it at least one tick")!=0: return false
+	let n9=sc_run_text(code: 9,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n9!=53 or sc_test_prefix(data: dst.as_slice(),n: n9,expected: b"line x: view x has no camera; set one in `Game::view`")!=0: return false
+	let n10=sc_run_text(code: 10,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n10!=27 or sc_test_prefix(data: dst.as_slice(),n: n10,expected: b"not run after line x failed")!=0: return false
+	let n11=sc_run_text(code: 11,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n11!=29 or sc_test_prefix(data: dst.as_slice(),n: n11,expected: b"loaded x save bytes at tick x")!=0: return false
+	let n12=sc_run_text(code: 12,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n12!=55 or sc_test_prefix(data: dst.as_slice(),n: n12,expected: b"capsule x bytes; no divergence; messages and cues agree")!=0: return false
+	let n13=sc_run_text(code: 13,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n13!=11 or sc_test_prefix(data: dst.as_slice(),n: n13,expected: b"tick x -> x")!=0: return false
+	let n14=sc_run_text(code: 14,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n14!=31 or sc_test_prefix(data: dst.as_slice(),n: n14,expected: b"held at tick x after x ticks: x")!=0: return false
+	let n15=sc_run_text(code: 15,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n15!=41 or sc_test_prefix(data: dst.as_slice(),n: n15,expected: b"last saw `x` at tick x; gave up at tick x")!=0: return false
+	let n16=sc_run_text(code: 16,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n16!=29 or sc_test_prefix(data: dst.as_slice(),n: n16,expected: b"x; wait stopped after x ticks")!=0: return false
+	let n17=sc_run_text(code: 17,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n17!=49 or sc_test_prefix(data: dst.as_slice(),n: n17,expected: b"save/load diverged at tick x: first difference: x")!=0: return false
+	let n18=sc_run_text(code: 18,fields: b"",edit dst: dst.as_mut_slice())
+	if n18!=31 or sc_test_prefix(data: dst.as_slice(),n: n18,expected: b"view transfer changed a view id")!=0: return false
+	let n19=sc_run_text(code: 19,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n19!=108 or sc_test_prefix(data: dst.as_slice(),n: n19,expected: b"world is paused at tick x; resume it by setting the game's declared pause argument to false before advancing")!=0: return false
+	let n20=sc_run_text(code: 20,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n20!=74 or sc_test_prefix(data: dst.as_slice(),n: n20,expected: b"world did not advance from tick x; correct the game clock before advancing")!=0: return false
+	let n21=sc_run_text(code: 21,fields: b"",edit dst: dst.as_mut_slice())
+	if n21!=22 or sc_test_prefix(data: dst.as_slice(),n: n21,expected: b"emitted output differs")!=0: return false
+	let n22=sc_run_text(code: 22,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n22!=31 or sc_test_prefix(data: dst.as_slice(),n: n22,expected: b"start arguments were refused: x")!=0: return false
+	let n23=sc_run_text(code: 23,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n23!=24 or sc_test_prefix(data: dst.as_slice(),n: n23,expected: b"recording refused (x): x")!=0: return false
+	return sc_run_text(code: 0,fields: b"bad",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_preflight() -> bool:
+	if sc_validate(tag: 1,bound: false,present: false,point: 0,ticks: 1,camera_pass: false,camera: false)!=4: return false
+	for i in 1..<4:
+		if sc_validate(tag: 3,bound: false,present: false,point: i,ticks: 0,camera_pass: false,camera: false)!=4+i: return false
+	if sc_validate(tag: 7,bound: true,present: true,point: 0,ticks: 0,camera_pass: false,camera: true)!=8: return false
+	if sc_validate(tag: 15,bound: false,present: false,point: 0,ticks: 0,camera_pass: false,camera: false)!=5: return false
+	if sc_validate(tag: 15,bound: false,present: true,point: 0,ticks: 0,camera_pass: true,camera: false)!=9: return false
+	var tags: FixedArray[u32,3]=fixed_new()
+	if sc_wants_record(tags.as_slice()): return false
+	tags[2]=11
+	return sc_wants_record(tags.as_slice())
+
+@export_abi
+pub fn test_sc_protocol_load() -> bool:
+	let seq=b"\x01\x02\x03\x04\x05\x06\x05\x06\x07\x08\x09\x0a\x00"
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<seq.len:
+		let req=sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: true,skip: false,reference: false,replace: false)
+		if req!=as_u32(seq[i]): return false
+	state[0]=3
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: true,same: true,skip: false,reference: false,replace: false)!=13: return false
+	state[0]=5
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: false,skip: true,reference: false,replace: false)!=14: return false
+	state[0]=7
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: true,skip: true,reference: true,replace: false)!=9: return false
+	return sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: false,diff: false,same: true,skip: false,reference: true,replace: false)==12
+
+@export_abi
+pub fn test_sc_protocol_after() -> bool:
+	for i in 0..<6:
+		if sc_after(phase: i,committed: true,follow: true,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 1,want_emitted: 2)!=i+1: return false
+	if sc_after(phase: 4,committed: true,follow: true,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 1,want_emitted: 3)!=8: return false
+	if sc_after(phase: 0,committed: false,follow: false,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 0,want_emitted: 3)!=6: return false
+	return sc_after(phase: 3,committed: true,follow: false,reference: true,recording: true,ok: false,world: 1,emitted: 2,want_world: 0,want_emitted: 3)==7

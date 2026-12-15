@@ -134,3 +134,8 @@ protocol	if seen==expected: return 0	if seen!=expected: return 0
 protocol	if records==0: return 10	if records!=0: return 10
 protocol	if moved==0: return 18	if moved!=0: return 18
 protocol	digits[as_u32(value>>(i*4))&15]	digits[as_u32(value>>(i*3))&15]
+protocol	if phase==3 and diff: return 13	if phase==3 and diff: return 12
+protocol	if not reference or replace: st[0]=8	if reference or replace: st[0]=8
+protocol	if tag==7 and ticks==0: return 8	if tag==7 and ticks!=0: return 8
+protocol	if phase<5 and committed and recording	if phase<4 and committed and recording
+protocol	if tags[i]==11: return true	if tags[i]==12: return true

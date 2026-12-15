@@ -12,19 +12,6 @@ def run_overlay(src,body):
     end=code.index('            report.push(',start)
     code=code[:start]+'''            stopped=scenario_k::sc_stop(stopped,position.try_into().unwrap(),status as u32).unwrap();
 '''+code[end:]
-    start=code.index('            let size_valid =')
-    end=code.index('                out.push(format!',start)
-    code=code[:start]+'''            let facts=spec.size.into_iter().chain([spec.scale]).chain(spec.safe_area).map(f32::to_bits).collect::<Vec<_>>();
-            let reason=scenario_k::sc_dimensions(&facts,pixels[0],pixels[1]).unwrap();
-            if reason==1 {
-'''+code[end:]
-    code=code.replace('else if pixels[0] == 0 || pixels[1] == 0','else if reason==2')
-    code=code.replace('if spec.is_none() {','''let [w,h]=spec.map_or([0.0;2],|s|s.size);
-                    let reason=scenario_k::sc_point(spec.is_some(),point[0].to_bits(),point[1].to_bits(),w.to_bits(),h.to_bits()).unwrap();
-                    if reason==1 {''')
-    code=code.replace('!point.iter().all(|value| value.is_finite())','reason==2')
-    start=code.index('else if spec.is_some_and(')
-    code=code[:start]+'else if reason==3 {'+code[code.index('}) {',start)+4:]
     start=code.index('        let result = match step {')
     end=code.index('        let collected =',start)
     code=code[:start]+'''        if let Step::Wait{condition,at_most}=step {return self.wait(condition,*at_most);}
@@ -34,7 +21,8 @@ def run_overlay(src,body):
     code=code.replace('if elapsed == at_most {','if verdict==1 {')
     code=code.replace('if advanced == 0 {','let refusal=scenario_k::sc_advance(tick_before.0,tick_after.0,self.sim.is_paused()).unwrap();\n        if refusal!=0 {')
     code=code.replace('return Err(if self.sim.is_paused() {','return Err(if refusal==1 {')
-    p.write_text(code+'\n'+(here/'steps.rs').read_text())
+    from adapter.run_policy import policy
+    p.write_text(policy(code,body)+'\n'+(here/'steps.rs').read_text())
 
     p=src/'run/types.rs'
     code=p.read_text()
