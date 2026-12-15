@@ -30,7 +30,8 @@ No shipping Rust replacement is authorized by these experiments.
 ## Running the lead checks
 
 After sourcing the lane environment, run `./check.sh` and `./check.sh bench`
-from this directory. Build and observation copies go to scratch. The first
-slice owns logical prefix rounding in core/alignment.lsrk. The rest remains
-in Rust. The oracle and measurement scaffolding contains 386 lines, including
-139 Rust lines, and zero adapter lines. Generated bindings are build output.
+from this directory. Build and observation copies go to scratch. K owns all packing decisions, including logical reflection, direction-sensitive
+rounding, baseline fallback, overflow alignment and static positioning.
+The adapter translates Rust enum tags and checks indices. Other files remain
+in Rust. The oracle and measurement scaffolding contains 610 lines plus
+75 adapter lines. Generated bindings are build output.
