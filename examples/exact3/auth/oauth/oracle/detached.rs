@@ -1,6 +1,6 @@
 // Additional public-interface probe, run in both scratch workspaces.
 use exact_auth_oauth::*;
-use exact_secrets::{LeasedBackend, OAuthMemoryStore};
+use exact_secrets::{CredentialLease, LeasedBackend, OAuthMemoryStore};
 struct Transport;
 impl TokenTransport for Transport {
     fn exchange(&self, url: &url::Url, form: &str) -> Result<TokenResponse, AuthError> {
@@ -17,6 +17,20 @@ impl TokenTransport for Transport {
     }
 }
 fn main() {
+    {
+        let records = OAuthMemoryStore::new();
+        let lease = records.lease().unwrap();
+        for (raw, answer) in [
+            (
+                r#"[1,"secret",0,2,"i","s",null,null]"#,
+                Err(AuthError::CorruptSession),
+            ),
+            (r#"[1,"secret",0,2,"i","s",null,null,null]"#, Ok(2)),
+        ] {
+            lease.write_credential("auth.session", Some(raw)).unwrap();
+            assert_eq!(committed_revision(&lease), answer);
+        }
+    }
     let store = OAuthMemoryStore::new();
     let cfg = AuthConfig {
         issuer: "https://issuer.test".into(),

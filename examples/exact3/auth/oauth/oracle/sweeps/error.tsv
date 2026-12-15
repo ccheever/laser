@@ -8,15 +8,15 @@ error.lsrk	54	1	tag==OA_CorruptSession	false	refused	1	if tag==OA_CorruptSession
 error.lsrk	56	1	==	!=	refused	1	if tag==OA_Storage: n=gr_put(edit dst:,p: 0,s: b"storage")
 error.lsrk	57	1	==	!=	refused	1	if tag==OA_StorageUnavailable: n=gr_put(edit dst:,p: 0,s: b"storage_unavailable")
 error.lsrk	58	1	==	!=	refused	1	if tag==OA_StorageBusy: n=gr_put(edit dst:,p: 0,s: b"storage_busy")
-error.lsrk	62	1	tag==OA_RandomUnavailable	true	refused	1	if tag==OA_RandomUnavailable: n=gr_put(edit dst:,p: 0,s: b"random_unavailable")
+error.lsrk	62	1	tag==OA_RandomUnavailable	true	refused	2	if tag==OA_RandomUnavailable: n=gr_put(edit dst:,p: 0,s: b"random_unavailable")
 error.lsrk	63	1	==	!=	refused	1	if tag==OA_SignInInProgress: n=gr_put(edit dst:,p: 0,s: b"sign_in_in_progress")
 error.lsrk	64	1	==	!=	refused	1	if tag==OA_NoPendingSignIn: n=gr_put(edit dst:,p: 0,s: b"no_pending_sign_in")
 error.lsrk	68	1	tag==OA_StateMismatch	false	refused	1	if tag==OA_StateMismatch: n=gr_put(edit dst:,p: 0,s: b"state_mismatch")
 error.lsrk	69	1	tag==OA_IssuerMismatch	false	refused	1	if tag==OA_IssuerMismatch: n=gr_put(edit dst:,p: 0,s: b"issuer_mismatch")
 error.lsrk	70	1	tag==OA_AccessDenied	false	refused	1	if tag==OA_AccessDenied: n=gr_put(edit dst:,p: 0,s: b"access_denied")
-error.lsrk	72	1	tag==OA_TokenTransport	true	refused	2	if tag==OA_TokenTransport: n=gr_put(edit dst:,p: 0,s: b"token_transport")
+error.lsrk	72	1	tag==OA_TokenTransport	true	refused	1	if tag==OA_TokenTransport: n=gr_put(edit dst:,p: 0,s: b"token_transport")
 error.lsrk	75	1	tag==OA_ExpiredToken	false	refused	1	if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
-error.lsrk	75	1	==	!=	refused	1	if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
+error.lsrk	75	1	==	!=	refused	2	if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
 error.lsrk	79	1	==	!=	refused	1	if n==0: return 0
 error.lsrk	81	1	display	false	refused	1	if display:
 error.lsrk	82	1	==	!=	refused	1	if tag==OA_TokenHttp:

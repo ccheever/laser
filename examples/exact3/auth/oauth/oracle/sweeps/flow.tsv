@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-flow.lsrk	10	1	and	or	refused	8	if m[6]==0 and m[7]==0 and m[54]==0: return oa_done(edit m:,e: 0)
-flow.lsrk	10	1	m[6]==0 and m[7]==0 and m[54]==0	true	refused	7	if m[6]==0 and m[7]==0 and m[54]==0: return oa_done(edit m:,e: 0)
-flow.lsrk	12	1	op==11	false	refused	8	if op==11:
-flow.lsrk	12	1	==	!=	refused	6	if op==11:
-flow.lsrk	22	1	expired!=0	false	SURVIVED	9	else if expired!=0:
-flow.lsrk	29	1	==	!=	refused	6	if op==5:
+flow.lsrk	10	1	and	or	SURVIVED	8	if m[6]==0 and m[7]==0 and m[54]==0: return oa_done(edit m:,e: 0)
+flow.lsrk	10	1	m[6]==0 and m[7]==0 and m[54]==0	true	SURVIVED	8	if m[6]==0 and m[7]==0 and m[54]==0: return oa_done(edit m:,e: 0)
+flow.lsrk	12	1	op==11	false	SURVIVED	5	if op==11:
+flow.lsrk	12	1	==	!=	refused	8	if op==11:
+flow.lsrk	22	1	expired!=0	false	refused	6	else if expired!=0:
+flow.lsrk	29	1	==	!=	refused	7	if op==5:
 flow.lsrk	29	1	op==5	true	refused	7	if op==5:
-flow.lsrk	39	1	m[10]!=m[15]	true	refused	7	if m[10]!=m[15]: return oa_done(edit m:,e: OA_StaleSignIn)
-flow.lsrk	39	1	!=	==	refused	8	if m[10]!=m[15]: return oa_done(edit m:,e: OA_StaleSignIn)
-flow.lsrk	42	1	or	and	SURVIVED	8	if op==7 or op==8:
-flow.lsrk	42	1	==	!=	refused	8	if op==7 or op==8:
-flow.lsrk	42	1	op==7 or op==8	false	SURVIVED	8	if op==7 or op==8:
-flow.lsrk	49	1	op==10	false	refused	8	if op==10: return oa_issue(edit m:,pc: 120,action: 2)
-flow.lsrk	58	1	error!=0	true	refused	8	if error!=0: return oa_done(edit m:,e: error)
-flow.lsrk	79	1	received!=0	true	SURVIVED	9	if received!=0:
+flow.lsrk	39	1	m[10]!=m[15]	true	SURVIVED	5	if m[10]!=m[15]: return oa_done(edit m:,e: OA_StaleSignIn)
+flow.lsrk	39	1	!=	==	SURVIVED	5	if m[10]!=m[15]: return oa_done(edit m:,e: OA_StaleSignIn)
+flow.lsrk	42	1	or	and	refused	5	if op==7 or op==8:
+flow.lsrk	42	1	==	!=	refused	5	if op==7 or op==8:
+flow.lsrk	42	1	op==7 or op==8	false	refused	7	if op==7 or op==8:
+flow.lsrk	49	1	op==10	false	SURVIVED	5	if op==10: return oa_issue(edit m:,pc: 120,action: 2)
+flow.lsrk	58	1	error!=0	true	SURVIVED	5	if error!=0: return oa_done(edit m:,e: error)
+flow.lsrk	79	1	received!=0	true	refused	7	if received!=0:
 flow.lsrk	83	1	==	!=	refused	7	if pc==74:
-flow.lsrk	88	1	!=	==	SURVIVED	9	if expiry!=0:
-flow.lsrk	91	1	!=	==	SURVIVED	7	if error!=0: return oa_done(edit m:,e: error)
-flow.lsrk	96	1	error!=0	true	refused	8	if error!=0: return oa_done(edit m:,e: error)
+flow.lsrk	88	1	!=	==	refused	8	if expiry!=0:
+flow.lsrk	91	1	!=	==	refused	7	if error!=0: return oa_done(edit m:,e: error)
+flow.lsrk	96	1	error!=0	true	SURVIVED	5	if error!=0: return oa_done(edit m:,e: error)
 flow.lsrk	99	1	pc==75 or pc==76	true	refused	6	if pc==75 or pc==76:
-flow.lsrk	100	1	==	!=	SURVIVED	9	if pc==76: error=oa_current(edit m:,edit d:,edit w:)
-flow.lsrk	101	1	!=	==	refused	8	if error!=0:
-flow.lsrk	104	1	pc==75	true	refused	8	if pc==75: return oa_issue(edit m:,pc: 76,action: 14)
-flow.lsrk	108	1	false	true	SURVIVED	9	let n=oa_request(m:,d:,refresh: false,edit w:)
-flow.lsrk	117	1	error!=0	true	refused	8	if error!=0: return oa_done(edit m:,e: error)
-flow.lsrk	119	1	expired!=0	true	refused	7	if expired!=0: return oa_done(edit m:,e: expired)
-flow.lsrk	119	1	expired!=0	false	SURVIVED	8	if expired!=0: return oa_done(edit m:,e: expired)
-flow.lsrk	119	1	!=	==	refused	6	if expired!=0: return oa_done(edit m:,e: expired)
-flow.lsrk	137	1	m[43]==0 and oa_needs_time(m)	true	refused	8	if m[43]==0 and oa_needs_time(m):
-flow.lsrk	141	1	pc==0	true	refused	8	if pc==0: return oa_start(edit m:,d:)
-flow.lsrk	142	1	pc<30	false	refused	7	if pc<30: return oa_restore(edit m:,edit d:,edit w:)
-flow.lsrk	145	1	pc<70	false	SURVIVED	8	if pc<70: return oa_header(edit m:,edit d:,edit w:)
-flow.lsrk	146	1	pc<80	true	refused	8	if pc<80: return oa_browser(edit m:,edit d:,edit w:)
-flow.lsrk	146	1	<	<=	refused	7	if pc<80: return oa_browser(edit m:,edit d:,edit w:)
-flow.lsrk	147	1	pc<100	false	refused	7	if pc<100: return oa_install(edit m:,edit d:,edit w:)
-flow.lsrk	148	1	pc>=300	true	refused	8	if pc>=300: return oa_clear_next(edit m:,edit d:)
-flow.lsrk	160	1	and	or	SURVIVED	8	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
-flow.lsrk	160	1	==	!=	SURVIVED	7	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
-flow.lsrk	160	1	and	or	SURVIVED	8	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
-flow.lsrk	163	1	and	or	SURVIVED	8	return pc>=80 and pc<=87 and oa_retry_storage(as_u32(m[2]))
+flow.lsrk	100	1	==	!=	refused	7	if pc==76: error=oa_current(edit m:,edit d:,edit w:)
+flow.lsrk	101	1	!=	==	refused	5	if error!=0:
+flow.lsrk	104	1	pc==75	true	SURVIVED	5	if pc==75: return oa_issue(edit m:,pc: 76,action: 14)
+flow.lsrk	108	1	false	true	refused	5	let n=oa_request(m:,d:,refresh: false,edit w:)
+flow.lsrk	117	1	error!=0	true	refused	7	if error!=0: return oa_done(edit m:,e: error)
+flow.lsrk	119	1	expired!=0	true	SURVIVED	5	if expired!=0: return oa_done(edit m:,e: expired)
+flow.lsrk	119	1	expired!=0	false	refused	7	if expired!=0: return oa_done(edit m:,e: expired)
+flow.lsrk	119	1	!=	==	refused	7	if expired!=0: return oa_done(edit m:,e: expired)
+flow.lsrk	137	1	m[43]==0 and oa_needs_time(m)	true	refused	6	if m[43]==0 and oa_needs_time(m):
+flow.lsrk	141	1	pc==0	true	refused	7	if pc==0: return oa_start(edit m:,d:)
+flow.lsrk	142	1	pc<30	false	SURVIVED	6	if pc<30: return oa_restore(edit m:,edit d:,edit w:)
+flow.lsrk	145	1	pc<70	false	refused	7	if pc<70: return oa_header(edit m:,edit d:,edit w:)
+flow.lsrk	146	1	pc<80	true	SURVIVED	8	if pc<80: return oa_browser(edit m:,edit d:,edit w:)
+flow.lsrk	146	1	<	<=	SURVIVED	6	if pc<80: return oa_browser(edit m:,edit d:,edit w:)
+flow.lsrk	147	1	pc<100	false	SURVIVED	7	if pc<100: return oa_install(edit m:,edit d:,edit w:)
+flow.lsrk	148	1	pc>=300	true	SURVIVED	8	if pc>=300: return oa_clear_next(edit m:,edit d:)
+flow.lsrk	160	1	and	or	refused	5	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
+flow.lsrk	160	1	==	!=	refused	7	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
+flow.lsrk	160	1	and	or	refused	7	return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
+flow.lsrk	163	1	and	or	refused	8	return pc>=80 and pc<=87 and oa_retry_storage(as_u32(m[2]))
