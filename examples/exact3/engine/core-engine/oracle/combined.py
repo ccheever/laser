@@ -10,6 +10,7 @@ import subprocess
 import sys
 import traceback
 import records
+import carrier
 
 
 def manifest():
@@ -173,6 +174,8 @@ def check(c, full):
     result = c.report['combined'] = dict(order=[], groups={}, passed=False)
     try:
         result['imports'] = records.probe(c.scratch / 'records')
+        if Path('state/oracle/ring.lsrk').exists():
+            result['carrier'] = carrier.probe(c)
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)

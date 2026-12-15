@@ -31,8 +31,10 @@ storage in Rust. See coverage.csv and BLOCKERS.md.
 
 ## Updated join at d45a2a5d3
 
-The 75-input joined source passed laser check and built a native
-archive with 6,026 Lean approvals and 6,996 residuals. The updated
+The 75-input joined source passed laser check. Both native64 and wasm32
+built with 6,026 Lean approvals and 6,996 residuals. Eight multi-window
+cases passed with the expanded adapters and the prefixed route archive.
+The carrier wrap probe passed all three execution modes. The updated
 combined run is in progress. The previous results below apply only
 to the groups as merged at 95645d51d.
 
@@ -47,6 +49,8 @@ suite passed eight cases through the new combined adapter. The expanded
 adapter matched 238 engine observations and passed 41 worker tests.
 The contract target failed on the same missing field as the stock build.
 The unmodified library passed 89 tests with four ignored.
+Regenerating the external fixture only in scratch passed 326 tests
+with six ignored. This is diagnostic only and includes the library.
 
 All five incoming groups passed their independent checks on this pin.
 They ran 171 tests per arm and on Wasm, with 25 targeted faults refused.
