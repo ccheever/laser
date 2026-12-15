@@ -5,7 +5,7 @@
   "commands": [
     "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
     "rustc --version",
-    "cargo build --manifest-path $RUST_TREE/Cargo.toml --offline --locked --profile host-dev --message-format=json -p exact-plan",
+    "cargo build --manifest-path $RUST_TREE/Cargo.toml --offline --locked --profile host-dev --message-format=json --target-dir $CARGO_TARGET_DIR/dt/reference -p exact-plan",
     "rustc --edition=2021 -Cpanic=abort -O $BUILD/main.rs -L $BUILD -l static=unit @$BUILD/args -o $BUILD/ref",
     "$BUILD/ref value",
     "$BUILD/ref quote",
