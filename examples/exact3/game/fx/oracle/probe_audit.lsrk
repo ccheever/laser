@@ -68,11 +68,20 @@ pub fn test_fx_pivot_tree() -> bool:
 			size=512
 			expected=292
 		if fx_pivot(rows: rows.as_slice(), keys: b"", order: o.as_slice(), lo: 0, n: size)!=expected: return false
+	// With the first item out of order, the first eight-element
+	// sample must be reduced before choosing the outer median.
+	rows[1]=100
+	if fx_pivot(rows: rows.as_slice(), keys: b"", order: o.as_slice(), lo: 0, n: 64)!=36: return false
 	for i in 0..<512:
 		rows[8*i+1]=i/32
 	if fx_admission(rows: rows.as_slice(), keys: b"", slots: 0, rings: 0, edit order: o.as_mut_slice())!=512: return false
 	for i in 0..<512:
 		if o[i]!=i: return false
+	// A repeated pivot partitions the equal prefix before larger keys.
+	let mid=fx_partition(rows: rows.as_slice(), keys: b"", edit order: o.as_mut_slice(), lo: 0, hi: 512, pick: 3, equal: true)
+	if mid!=31: return false
+	for i in 0..<512:
+		if (i<32)!=(o[i]<32): return false
 	return true
 
 pub fn test_fx_stream_limits() -> bool:
