@@ -435,3 +435,15 @@ pub fn test_gc_content_private_look_declaration() -> bool:
 	for i in 0..<15:
 		if gc_content_baked(read:, bytes: b"x", codec: i)!=751: return false
 	return true
+
+// Description::commands checks for duplicates before it asks the game for
+// the enum shape. All other roles, including LookKey, must be accepted.
+pub fn test_gc_content_private_command_role() -> bool:
+	var roles: FixedArray[u32, 7]=fixed_new()
+	if not gc_authoring_description_commands(roles.as_slice().take(0)): return false
+	for i in 0..<7: roles[i]=i
+	if not gc_authoring_description_commands(roles.as_slice().take(6)): return false
+	if gc_authoring_description_commands(roles.as_slice()): return false
+	roles[0]=6
+	roles[6]=0
+	return not gc_authoring_description_commands(roles.as_slice())

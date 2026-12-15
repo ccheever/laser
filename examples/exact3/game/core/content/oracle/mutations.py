@@ -188,3 +188,4 @@ faults.extend([
     (['gc_content_declared'],'not gd_utf8(key)','false',447),
     (['gc_content_provider'],'if listing:', 'if true:',447),
 ])
+faults.append((['gc_authoring_description_commands'],'roles[i]==6','roles[i]==5',448))
