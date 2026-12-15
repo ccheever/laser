@@ -44,6 +44,8 @@ fn main(){
     assert_eq!(a.linker_args()[3],a.path().display().to_string());
     assert_eq!(a.verify_link_map(&missing).map_err(reason),b.verify_link_map(&missing).map_err(reason));
     a.verify_link_map(&map).unwrap();
+    assert_eq!(adapter::windowed(good,&["b".into(),"a".into()],12).map_err(reason),
+        order_file::verify_link_map_order(good,&["b".into(),"a".into()]).map_err(reason));
     fs::write(&map,b"").unwrap();
     assert_eq!(a.verify_link_map(&map).map_err(reason),b.verify_link_map(&map).map_err(reason));
     let p=a.path().to_owned();
