@@ -8,6 +8,30 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
+## Current shared work at 549c1a092f
+
+[SEAMS.tsv](SEAMS.tsv) contains 80 entries. Of these, 42 are
+published and three adopted in an adapter. The 35 open entries
+belong to ten other crates. [NEEDS.md](NEEDS.md) lists the required
+operations and their owners. [EXPORTS.md](EXPORTS.md) and
+[LEAD-NOTES.md](LEAD-NOTES.md) describe imports and the next code
+changes. The largest two rows share 1,928 lines. The seven distinct
+rows hold 4,505 group-ledger lines or 4,507 under the lead census.
+No row meets the complete threshold solely from these interfaces.
+
+The shared check passed on native64 and wasm32. Its 145 production
+inputs yielded 11,344 approved and 6,905 residual sites per target.
+All 44 shared tests passed on three arms and Wasm. Across the 15
+production files 582 of 594 mutations were rejected. The remaining
+12 are equivalent and accounted for in mutation-survivors.tsv.
+The build-script probe rejects three omitted calls and three
+substituted answers. Its ordinary visitor matches all 7,683 bytes.
+The new library roster check compares the actual test names with
+the stock Cargo list. In earlier sections, a count of 90 library
+passes on the hooks candidate includes a fields adapter probe.
+The merged version has two such probes. Both ran all 93 original
+library tests, with 89 passing and four explicitly ignored.
+
 ## Coverage by highest rung at 549c1a092f
 
 | Rung | Files | Rust lines | Scope |
@@ -1554,7 +1578,7 @@ The earlier joined run on the hooks candidate finished while these
 changes were in progress. Both targets built with 10,844 approved and
 6,827 residual sites. Seven lead suites passed 262 tests per target.
 The native engine matched 551 observations, the worker passed 41
-tests and the unmodified library passed 90 with four ignored. The
+tests and the library passed 89 original cases and one adapter probe with four ignored. The
 joined command exited 1. Both stock and adapted contract builds
 exited 101 on E0063, missing clipboard in core-link/tests/fixtures/body.expr.
 The separate scratch diagnostic passed 327 with six ignored after

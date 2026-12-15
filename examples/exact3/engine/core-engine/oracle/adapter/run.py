@@ -130,7 +130,10 @@ def run_integrated(c, target):
             assert unit.returncode == 0, unit.stdout[-2000:]
             tested, skipped = re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored', unit.stdout).groups()
             results['packages'][package + ' --lib'] = dict(passed=int(tested), ignored=int(skipped))
-            print('unmodified --lib', tested, 'passed,', skipped, 'ignored', flush=True)
+            from . import roster
+            results['commands'].append('stock ' + ' '.join(lib) + ' -- --list')
+            results['library_roster'] = roster.check(c, lib, stock_env, unit.stdout)
+            print('library roster', results['library_roster'], flush=True)
             # Exercise all test bodies with the repository generator's output
             # as a separate diagnostic. This does not qualify as rung three.
             examples = root / 'engine/core-engine/examples'
