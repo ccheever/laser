@@ -26,3 +26,8 @@ for (const [mode,pos,len,code] of [[0,0,9,98],[5,0,9,99],[1,9,9,98],[4,4,9,98],[
   n++
 }
 console.log(n,"Wasm session probes matched")
+for(const key of [0,1,77,0x80000000,0xfffffffe,0xffffffff]){
+  assert.equal(api.laser_cs_storage_probe(key,heap+8),0)
+  assert.equal(new Uint32Array(api.memory.buffer)[at+2],key===0xffffffff?0:42)
+}
+console.log("6 Wasm storage probes matched")

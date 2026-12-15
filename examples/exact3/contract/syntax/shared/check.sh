@@ -7,5 +7,5 @@ cd "$work"
 cp "$src"/*.lsrk .
 "$LASER" test tests.lsrk
 "$LASER" build tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libtests.a"
-"$LASER" build tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_session_probe
+"$LASER" build tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_session_probe --wasm-export laser_cs_storage_probe
 node "$src/wasm.js"

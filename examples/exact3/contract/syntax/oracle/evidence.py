@@ -153,9 +153,13 @@ def combined():
                           passed=passed,local_sums=sums)
     checked,all_tests=numbers("shared.log",r"(\d+)/(\d+) passed")
     wasm,=numbers("shared.log",r"(\d+) Wasm session probes matched")
-    assert checked==all_tests and checked>=3 and wasm>=22
+    storage,=numbers("shared.log",r"(\d+) Wasm storage probes matched")
+    assert checked==all_tests and checked>=4 and wasm>=22 and storage>=6
+    for module in (src/"shared/sources.txt").read_text().splitlines():
+        assert graph["sha256"][module]==digest(src/"shared"/module)
+        assert module in graph["modules"]
     assert graph["sha256"]["session.lsrk"]==digest(src/"shared/session.lsrk")
-    graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm)
+    graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm,storage=storage)
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)

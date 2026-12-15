@@ -7,6 +7,21 @@ from seeds import run
 
 tests=Path('cursor_tests.lsrk').read_text()
 seeds=[
+    ('session_mode','if normalize: mode=1','if normalize: mode=2','entry_session'),
+    ('session_options','if request==3: p.canonical_option_edits=0','if request==4: p.canonical_option_edits=0','entry_session'),
+    ('session_lexical','if s.lexical>0:', 'if s.lexical>1:', 'entry_session'),
+    ('session_end','next.pos=pos-1','next.pos=pos','entry_session'),
+    ('session_margin','next.margins=margins','next.margins=0','entry_session'),
+    ('session_saved','dst[7]=s.edits','dst[7]=s.pos','entry_session'),
+    ('session_keyword','word: b"syntax-match-default"','word: b"syntax-match-defaulT"','entry_ids'),
+    ('session_exact','id.len==word.len and cs_matches','id.len>=word.len and cs_matches','entry_ids'),
+    ('session_touch','row.hi<=item.hi','row.hi<item.hi','entry_edits'),
+    ('session_overlap','item.hi>right.lo','item.hi>right.lo+1','entry_edits'),
+    ('session_text','if used!=text.len:', 'if used>text.len:', 'entry_edits'),
+    ('session_range','accept(src:, i: lo) and accept(src:, i: hi)','accept(src:, i: hi)','entry_edits'),
+    ('session_replace','old.value=item.value','old.value=old.key','entry_margins'),
+    ('session_key','values[j]=entry.key','values[j]=entry.value','entry_margins'),
+    ('session_bytes','values[j+3]=offsets.at(k+1)','values[j+3]=offsets.at(k+2)','entry_margins'),
     ('reserved','b"when\\x00if','b"wHen\\x00if','reserved'),
     ('mark','if raw<mark:','if raw<=mark:','credit'),
     ('capacity','if slot>=events.len/4:', 'if slot>=events.len/3:', 'credit'),

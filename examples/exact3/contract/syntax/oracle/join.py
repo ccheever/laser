@@ -91,6 +91,10 @@ def join(paths):
     parts = []
     for path in paths:
         source = path.read_text()
+        # A K arena can cross a module call, never a Wasm host call.
+        # In a flattened test entry those helpers must remain private.
+        if path in modules:
+            source=source.replace("pub fn ", "fn ")
         if path==src/"vendor/base/fields.lsrk":
             source = source.replace("pub record ", "record ")
         if path==src/"vendor/base/number.lsrk":
@@ -160,10 +164,15 @@ def graph(code):
     header='from "syntax_fields.lsrk" import '+', '.join(used)+'\n'
     for module in modules:
         source=module.read_text()
-        assert body.count(source)==1
-        body=body.replace(source,"")
+        inline=join([module])
+        assert body.count(inline)==1
+        body=body.replace(inline,"")
         (out/module.name).write_text(source)
-        exports=re.findall(r"^pub (?:record|fn) (\w+)",source,re.M)
+        exports=re.findall(r"^pub record (\w+)",source,re.M)
+        # Import operations called by the entry. Sibling-only helpers
+        # stay public to independent consumers and module tests.
+        names=re.findall(r"^pub fn (\w+)",source,re.M)
+        exports.extend(name for name in names if re.search(r"\b"+name+r"\(",body))
         assert exports and module.parent==src/"shared"
         header+=f'from "{module.name}" import '+', '.join(exports)+'\n'
     (out/"graph.lsrk").write_text(header+body)

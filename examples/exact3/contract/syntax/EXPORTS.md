@@ -35,3 +35,36 @@ its unpublished handles.
 Run shared/check.sh with the same compiler and scratch variables
 as the root check. It tests a real sibling import, native parity
 and a freestanding WebAssembly export.
+
+## locations.lsrk
+
+CsSpanEntry holds six u32 fields in order. The first four are line,
+col, end_col and source_id. The final two are document-local key and
+value handles. Reserve 0xffffffff for absence. A coordinate match
+ignores any expression ID in the caller's key payload.
+
+* Start with an empty Arena[CsSpanEntry] in the calling K function.
+* cs_span_lower(edit rows, item) finds the first position whose
+  coordinates are at least those of item.
+* cs_span_find(edit rows, item) returns the selected value handle or
+  0xffffffff. The two lookup calls leave storage unchanged.
+* cs_span_set(edit rows, item) inserts in order or updates the value
+  while retaining the first key. It returns false on allocation failure.
+
+## edits.lsrk
+
+CsRepairRange holds lo, hi, start and end as u32 byte offsets in
+that order. The first pair selects an interval of the original file.
+The second pair selects a replacement from the separate text loan.
+Both intervals are half-open. The caller checks UTF-8 boundaries.
+
+* cs_repair_after(edit rows, item) gives the upper bound in an
+  Arena[CsRepairRange] ordered by lo and hi. It preserves the order
+  of repeated insertions at a single byte.
+* cs_repair_insert(edit rows, item) checks the two neighbors and
+  inserts, returning false on overlap or allocation failure. Adjacent
+  edits are valid. Start with an empty arena.
+
+Keep both arenas in K for the duration of a call. Pass them by edit
+to sibling functions. At the host boundary copy only the selected
+handles, byte offsets and output bytes. No arena crosses that boundary.
