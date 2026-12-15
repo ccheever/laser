@@ -1,4 +1,5 @@
 pub fn results() {
+    drive(&Recording(Directories::default()), Path::new("probe"), 0, 0).unwrap();
     use Defect::*;
     for defect in [
         Reverse,
