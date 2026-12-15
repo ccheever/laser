@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+rust.lsrk	4	1	or	and	refused	6	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or c>=128
+rust.lsrk	17	1	==	!=	refused	7	if c==114:
+rust.lsrk	35	1	p<s.len	false	refused	8	while p<s.len:
+rust.lsrk	42	1	==	!=	refused	5	if x==61 and (c==61 or c==33 or c==60 or c==62 or c==43 or c==45 or c==42 or c==47): return p+1
+rust.lsrk	119	1	i>a and t.kind!=41 and t.kind!=93	false	refused	6	if i>a and t.kind!=41 and t.kind!=93:
+rust.lsrk	147	1	spans.len<4 or not wb_lex(s:, edit ts:)	true	refused	5	if spans.len<4 or not wb_lex(s:, edit ts:): return 1

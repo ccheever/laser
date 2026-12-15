@@ -58,6 +58,7 @@ def batches(mode):
     data = []
     # Keep the previous sample intact and add the audit probes separately.
     boundary = int((s/'round2-count').read_text())
+    end = int((s/'round3-count').read_text())
     for i, v in enumerate(vectors()):
         op, _, code, raw, *_ = v
         if mode in ('sample', 'focused'):
@@ -69,7 +70,7 @@ def batches(mode):
                 # projection probe, and the first URL of each declaration set.
                 if op in (25,27,28) and (i//3)%23 != 0:
                     continue
-            else:
+            elif mode != 'focused' or i >= end:
                 if sample[bucket] and (mode == 'sample' or op not in (11,12,14,23,24,27,29,31,33,34,35,36,44,45,49)):
                     continue
                 sample[bucket] += 1

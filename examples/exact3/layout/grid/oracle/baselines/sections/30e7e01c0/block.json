@@ -1,0 +1,24 @@
+{
+  "workload": "block",
+  "pairs": 15,
+  "k_change_percent": [
+    -30.17,
+    -1.75,
+    12.89
+  ],
+  "rust_control_change_percent": [
+    -30.97,
+    -1.36,
+    104.54
+  ],
+  "rust_rss_bytes": [
+    5013504,
+    5111808,
+    5128192
+  ],
+  "k_rss_bytes": [
+    4997120,
+    5079040,
+    5095424
+  ]
+}

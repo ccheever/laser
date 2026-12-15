@@ -1,0 +1,676 @@
+{
+  "commands": [
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native oracle/collect.rs --out-dir $TMPDIR/collector",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/collector/liblb_native.rlib -L dependency=$TMPDIR/collector\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/collector/liblb_native.rlib -L dependency=$TMPDIR/collector\" cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser test $TMPDIR/geometry/controls_replay.lsrk --json",
+    "laser build $TMPDIR/release.lsrk --target=wasm32 --release --lean -o $TMPDIR/release.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/release.wasm $TMPDIR/release.bin controls 16",
+    "laser build $TMPDIR/forced.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/forced.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/forced.wasm $TMPDIR/forced.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin controls 16",
+    "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/989c384371de486a",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features painted_button_incremental_layout_equals_fresh -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features painted_button_incremental_layout_equals_fresh -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib label_scope_reads_each_ancestor_and_descendant_once -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib label_scope_reads_each_ancestor_and_descendant_once -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features painted_button_incremental_layout_equals_fresh -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features painted_button_incremental_layout_equals_fresh -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib label_scope_reads_each_ancestor_and_descendant_once -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib label_scope_reads_each_ancestor_and_descendant_once -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/989c384371de486a/liblb_native.rlib -L dependency=$TMPDIR/owner/989c384371de486a\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib clamped_path_with_reused_indices -- --nocapture --test-threads=1)"
+  ],
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "lean": {
+      "approved": 11698,
+      "total": 20790
+    },
+    "production": {
+      "alignment": [
+        "alignment/alignment.lsrk",
+        "alignment/scroll.lsrk",
+        "alignment/wire.lsrk"
+      ],
+      "bands": [
+        "bands/edges.lsrk",
+        "bands/project.lsrk",
+        "bands/tree.lsrk",
+        "bands/index.lsrk"
+      ],
+      "controls": [
+        "controls/button.lsrk",
+        "controls/scope.lsrk",
+        "controls/clamp.lsrk",
+        "controls/sizes.lsrk",
+        "controls/wire.lsrk"
+      ],
+      "flow": [
+        "flow/align.lsrk",
+        "flow/turn.lsrk",
+        "flow/child.lsrk",
+        "flow/answer.lsrk",
+        "flow/relative.lsrk"
+      ],
+      "frame": [
+        "frame/factory.lsrk",
+        "frame/start.lsrk",
+        "frame/walk.lsrk",
+        "frame/step.lsrk",
+        "frame/wire.lsrk"
+      ],
+      "geometry": [
+        "geometry/logical.lsrk",
+        "geometry/geometry.lsrk",
+        "geometry/resolution.lsrk",
+        "geometry/metrics.lsrk",
+        "geometry/style_input.lsrk",
+        "geometry/trim.lsrk",
+        "geometry/vertical.lsrk",
+        "geometry/intrinsics.lsrk",
+        "geometry/empty.lsrk"
+      ],
+      "inline": [
+        "inline/lookahead.lsrk",
+        "inline/paragraph.lsrk",
+        "inline/pass.lsrk",
+        "inline/wire.lsrk"
+      ],
+      "lines": [
+        "lines/placement.lsrk",
+        "lines/columns.lsrk",
+        "lines/pending.lsrk",
+        "lines/output.lsrk",
+        "lines/wire.lsrk"
+      ],
+      "position": [
+        "position/positioned.lsrk",
+        "position/position.lsrk",
+        "position/wire.lsrk"
+      ],
+      "reuse": [
+        "reuse/resume.lsrk",
+        "reuse/simple.lsrk",
+        "reuse/patch.lsrk",
+        "reuse/wire.lsrk",
+        "reuse/absolute.lsrk"
+      ],
+      "shaping": [
+        "shaping/cache.lsrk",
+        "shaping/shaper.lsrk",
+        "shaping/glyphs.lsrk",
+        "shaping/index.lsrk"
+      ]
+    },
+    "sha256": "ac2de6645429119e5f6e51d620df92295a76b6237b2d6705e51e478846d2c02b"
+  },
+  "rung2": {
+    "by_case": {
+      "button::button_offers_and_labels": 8970,
+      "button::control_transition_edges": 15446,
+      "button::label_gate_neighbors": 943,
+      "button::shifted_baselines_columns_and_inset_labels": 1078,
+      "button_content::button_contents_and_host_measured_sizing_have_distinct_offers": 2,
+      "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": 205,
+      "button_content::fitted::fitted_button_questions_are_bounded": 18,
+      "button_content::painted_button_counts_each_translation_once_per_layout": 1,
+      "button_content::painted_button_incremental_layout_equals_fresh": 1,
+      "button_scope::tests::label_scope_reads_each_ancestor_and_descendant_once": 7,
+      "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": 17,
+      "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": 28,
+      "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": 20011,
+      "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": 529,
+      "line_clamp::edited_clamped_layouts_equal_fresh_layouts": 404
+    },
+    "distinct": 47498,
+    "forced": {
+      "approved": 621,
+      "matched": 47498,
+      "residual": 483,
+      "size": 52903
+    },
+    "mutations": {
+      "anonymous centering": {
+        "after": "d[1]=0",
+        "before": "d[1]=LA_ALIGN_CONTENT_CENTER",
+        "refused": true
+      },
+      "anonymous refusal": {
+        "after": "else if r[5]==0: d[0]=3",
+        "before": "else if r[5]!=0: d[0]=3",
+        "refused": true
+      },
+      "atomic refusal": {
+        "after": "r[5]==2 or as_i32(r[6])>=0",
+        "before": "r[5]==2 or as_i32(r[6])<=0",
+        "refused": true
+      },
+      "baseline": {
+        "after": "lu_add(a: edge,b: as_i32(r[9]))",
+        "before": "lu_sub(a: edge,b: as_i32(r[9]))",
+        "refused": true
+      },
+      "batch limit": {
+        "after": "d[1]=63\n",
+        "before": "d[1]=64\n",
+        "refused": true
+      },
+      "button fits": {
+        "after": "r[3]!=LA_FLOAT_SIDE_NONE and not lb_positioned(position: r[4])",
+        "before": "r[3]==LA_FLOAT_SIDE_NONE and not lb_positioned(position: r[4])",
+        "refused": true
+      },
+      "button sizing": {
+        "after": "r[2]!=LA_LEAF_SIZING_INTRINSIC or r[2]!=LA_LEAF_SIZING_BUTTON",
+        "before": "r[2]!=LA_LEAF_SIZING_INTRINSIC and r[2]!=LA_LEAF_SIZING_BUTTON",
+        "refused": true
+      },
+      "check once": {
+        "after": "if r[2]==0: d[0]=2",
+        "before": "if r[2]!=0: d[0]=2",
+        "refused": true
+      },
+      "child budget": {
+        "after": "else if r[6]==0:\n\t\td[0]=4",
+        "before": "else if r[6]!=0:\n\t\td[0]=4",
+        "refused": true
+      },
+      "clamp cut": {
+        "after": "hi: r[3]))>0: return",
+        "before": "hi: r[3]))>=0: return",
+        "refused": true
+      },
+      "compact table": {
+        "after": "if writes>words/4: return words",
+        "before": "if writes>=words/4: return words",
+        "refused": true
+      },
+      "compound flow": {
+        "after": "r[8]==2 and r[9]==0",
+        "before": "r[8]!=2 and r[9]==0",
+        "refused": true
+      },
+      "ellipsis revision": {
+        "after": "env<<28",
+        "before": "env<<29",
+        "refused": true
+      },
+      "exact offer": {
+        "after": "as_i32(r[4])>=as_i32(r[3])",
+        "before": "as_i32(r[4])>as_i32(r[3])",
+        "refused": true
+      },
+      "first outer": {
+        "after": "if r[21]!=0 and r[22]!=0",
+        "before": "if r[21]==0 and r[22]!=0",
+        "refused": true
+      },
+      "fitted minimum": {
+        "after": "lb_min(a: min,b: lb_min",
+        "before": "lb_max(a: min,b: lb_min",
+        "refused": true
+      },
+      "fixed block": {
+        "after": "if r[1]==2 or r[2]==0: return 0",
+        "before": "if r[1]==2 or r[2]!=0: return 0",
+        "refused": true
+      },
+      "fixed label": {
+        "after": "r[5]!=0 and lb_ct_normal(r[6])",
+        "before": "r[5]==0 and lb_ct_normal(r[6])",
+        "refused": true
+      },
+      "fixed path": {
+        "after": "d[2]=as_u32(lu_sub(a: as_i32(r[10]),b: size))",
+        "before": "d[2]=as_u32(lu_add(a: as_i32(r[10]),b: size))",
+        "refused": true
+      },
+      "flex label": {
+        "after": "display==LA_DISPLAY_INLINE_FLEX and display!=LA_DISPLAY_INLINE_GRID",
+        "before": "display!=LA_DISPLAY_INLINE_FLEX and display!=LA_DISPLAY_INLINE_GRID",
+        "refused": true
+      },
+      "flex parent": {
+        "after": "d[3]=lb_ct_bit(v: not lb_ct_items(r[3]))",
+        "before": "d[3]=lb_ct_bit(v: lb_ct_items(r[3]))",
+        "refused": true
+      },
+      "forgotten size": {
+        "after": "op==2 and (reply>>32)==0",
+        "before": "op==2 and (reply>>32)==1",
+        "refused": true
+      },
+      "give size": {
+        "after": "if r[1]==2 and r[2]!=0:",
+        "before": "if r[1]!=2 and r[2]!=0:",
+        "refused": true
+      },
+      "glyph fit": {
+        "after": "width<lu_pixels(as_i32(r[5]))",
+        "before": "width<=lu_pixels(as_i32(r[5]))",
+        "refused": true
+      },
+      "grow table": {
+        "after": "if live>words/4:",
+        "before": "if live>=words/4:",
+        "refused": true
+      },
+      "image room": {
+        "after": "as_u32(lu_add(a: right,b: used))",
+        "before": "as_u32(lu_sub(a: right,b: used))",
+        "refused": true
+      },
+      "label-free": {
+        "after": "d[0]=lb_ct_bit(v: r[1]!=0 and r[2]!=0)",
+        "before": "d[0]=lb_ct_bit(v: r[1]!=0 or r[2]!=0)",
+        "refused": true
+      },
+      "leading image": {
+        "after": "r[1]!=1 or r[2]!=0 or r[3]!=1",
+        "before": "r[1]!=1 or r[2]==0 or r[3]!=1",
+        "refused": true
+      },
+      "line decrement": {
+        "after": "hi: r[10])-%2",
+        "before": "hi: r[10])-%1",
+        "refused": true
+      },
+      "measuring pass": {
+        "after": "r[2]!=0 and r[3]==0 and r[4]!=0 and r[5]!=0",
+        "before": "r[2]!=0 and r[3]==0 and r[4]==0 and r[5]!=0",
+        "refused": true
+      },
+      "migrate value": {
+        "after": "value: as_u32(meta)+%1",
+        "before": "value: as_u32(meta)",
+        "refused": true
+      },
+      "mixed line": {
+        "after": "r[15]!=0 and remaining==0",
+        "before": "r[15]==0 and remaining==0",
+        "refused": true
+      },
+      "nested label": {
+        "after": "not (block or inner)",
+        "before": "not (block or inner or items)",
+        "refused": true
+      },
+      "nested path": {
+        "after": "if r[1]>=1:\n\t\td[0]=2",
+        "before": "if r[1]>1:\n\t\td[0]=2",
+        "refused": true
+      },
+      "nonzero glyph": {
+        "after": "r[2]!=1 or r[3]!=0: return false",
+        "before": "r[2]!=1 or r[3]==0: return false",
+        "refused": true
+      },
+      "one width": {
+        "after": "if r[4]>0: min=as_i32(r[6])",
+        "before": "if r[4]>1: min=as_i32(r[6])",
+        "refused": true
+      },
+      "path limits": {
+        "after": "if r[4]==0 and r[5]==0:\n\t\td[0]=3",
+        "before": "if r[4]==0 or r[5]==0:\n\t\td[0]=3",
+        "refused": true
+      },
+      "relative offset": {
+        "after": "(r[7]&0x7fffffff)==0",
+        "before": "(r[7]&0x7fffffff)!=0",
+        "refused": true
+      },
+      "retire pass": {
+        "after": "if r[1]==2: dst[0]=2",
+        "before": "if r[1]==3: dst[0]=2",
+        "refused": true
+      },
+      "run end": {
+        "after": "as_i64(remaining)<0 and r[11]==0",
+        "before": "as_i64(remaining)<=0 and r[11]==0",
+        "refused": true
+      },
+      "scroll child": {
+        "after": "r[6]!=0 and r[11]!=0",
+        "before": "r[6]!=0 and r[11]==0",
+        "refused": true
+      },
+      "search failure": {
+        "after": "if r[3]!=1: return 8",
+        "before": "if r[3]==1: return 8",
+        "refused": true
+      },
+      "second layout": {
+        "after": "if r[1]==0 or r[3]==0 or r[4]==1: return 3",
+        "before": "if r[1]!=0 or r[3]==0 or r[4]==1: return 3",
+        "refused": true
+      },
+      "separate child": {
+        "after": "r[2]==0 or r[3]!=LA_DISPLAY_BLOCK",
+        "before": "r[2]!=0 or r[3]!=LA_DISPLAY_BLOCK",
+        "refused": true
+      },
+      "size bounds": {
+        "after": "lb_min(a: as_i32(r[4]),b: lb_min(a: edge",
+        "before": "lb_max(a: as_i32(r[4]),b: lb_min(a: edge",
+        "refused": true
+      },
+      "skip button": {
+        "after": "r[1]==LA_DISPLAY_NONE or r[2]==0 or lb_ct_label",
+        "before": "r[1]==LA_DISPLAY_NONE or r[2]!=0 or lb_ct_label",
+        "refused": true
+      }
+    },
+    "observed": 47660,
+    "operations": {
+      "0": 75,
+      "1": 1200,
+      "2": 33,
+      "3": 3112,
+      "4": 2206,
+      "5": 4,
+      "6": 4,
+      "7": 980,
+      "8": 2441,
+      "9": 121,
+      "10": 6115,
+      "11": 1030,
+      "12": 1039,
+      "13": 3072,
+      "14": 21657,
+      "15": 1180,
+      "16": 16,
+      "17": 1008,
+      "18": 32,
+      "19": 1086,
+      "20": 1043,
+      "21": 4,
+      "22": 16,
+      "23": 24
+    },
+    "recorded_suite": {
+      "calls": {},
+      "failed": 0,
+      "ignored": 21,
+      "passed": 196
+    },
+    "release": {
+      "approved": 621,
+      "matched": 47498,
+      "residual": 483,
+      "size": 51670
+    },
+    "sha256": "878e368d3de2c7907b1fc7f8d6357ae74edce4116750f84373e947e1e3b9894d",
+    "three_arms": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failed": 0,
+      "passed": 529
+    }
+  },
+  "rung3": {
+    "assigned": {
+      "button_content::button_contents_and_host_measured_sizing_have_distinct_offers": {
+        "button_call": 2
+      },
+      "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": {
+        "button_call": 4680,
+        "scope_call": 1809
+      },
+      "button_content::fitted::fitted_button_questions_are_bounded": {
+        "button_call": 1444,
+        "scope_call": 624
+      },
+      "button_content::painted_button_counts_each_translation_once_per_layout": {
+        "button_call": 2
+      },
+      "button_content::painted_button_incremental_layout_equals_fresh": {
+        "button_call": 12
+      },
+      "button_scope::tests::label_scope_reads_each_ancestor_and_descendant_once": {
+        "button_call": 2,
+        "scope_call": 446
+      },
+      "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": {
+        "clamp_call": 199,
+        "visit": 14
+      },
+      "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": {
+        "clamp_call": 1000276,
+        "visit": 100001
+      },
+      "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": {
+        "clamp_call": 248333,
+        "visit": 2
+      },
+      "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": {
+        "clamp_call": 10021,
+        "migrate": 18,
+        "visit": 1160
+      },
+      "line_clamp::edited_clamped_layouts_equal_fresh_layouts": {
+        "clamp_call": 33673,
+        "migrate": 146,
+        "visit": 4324
+      }
+    },
+    "block": {
+      "calls": {
+        "add": 17215,
+        "edges": 4837,
+        "free": 44932,
+        "next_bottom": 7008
+      },
+      "crossings": {
+        "button_call": 6142,
+        "clamp_call": 1292502,
+        "migrate": 164,
+        "scope_call": 2879,
+        "visit": 105501
+      },
+      "failed": 0,
+      "ignored": 21,
+      "passed": 192
+    },
+    "bypasses": {
+      "button_call": {
+        "false": 1,
+        "true": 0
+      },
+      "clamp_call": {
+        "false": 1,
+        "true": 0
+      },
+      "migrate": {
+        "false": 1,
+        "true": 0
+      },
+      "scope_call": {
+        "false": 1,
+        "true": 0
+      },
+      "visit": {
+        "false": 1,
+        "true": 0
+      }
+    },
+    "cases": {
+      "button_content::button_contents_and_host_measured_sizing_have_distinct_offers": {
+        "button_call": 2
+      },
+      "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": {
+        "button_call": 4680,
+        "scope_call": 1809
+      },
+      "button_content::fitted::fitted_button_questions_are_bounded": {
+        "button_call": 1444,
+        "scope_call": 624
+      },
+      "button_content::painted_button_counts_each_translation_once_per_layout": {
+        "button_call": 2
+      },
+      "button_content::painted_button_incremental_layout_equals_fresh": {
+        "button_call": 12
+      },
+      "button_scope::tests::label_scope_reads_each_ancestor_and_descendant_once": {
+        "button_call": 2,
+        "scope_call": 446
+      },
+      "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": {
+        "clamp_call": 199,
+        "visit": 14
+      },
+      "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": {
+        "clamp_call": 1000276,
+        "visit": 100001
+      },
+      "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": {
+        "clamp_call": 248333,
+        "visit": 2
+      },
+      "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": {
+        "clamp_call": 10021,
+        "migrate": 18,
+        "visit": 1160
+      },
+      "line_clamp::edited_clamped_layouts_equal_fresh_layouts": {
+        "clamp_call": 33673,
+        "migrate": 146,
+        "visit": 4324
+      }
+    },
+    "parity": {
+      "calls": {
+        "add": 1619,
+        "edges": 1639,
+        "free": 136,
+        "next_bottom": 1108
+      },
+      "crossings": {
+        "button_call": 2640,
+        "clamp_call": 18116,
+        "migrate": 0,
+        "scope_call": 1741,
+        "visit": 1165
+      },
+      "failed": 0,
+      "ignored": 39,
+      "passed": 161
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

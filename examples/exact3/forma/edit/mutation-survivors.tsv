@@ -1,0 +1,2 @@
+file	line	was	became	reason
+edit/rename.lsrk	47	a==s.len	false	The core scanner returns both endpoints at the end when it finds no next word. The old name is nonempty. Appending the empty word writes zero bytes and the next loop guard exits.

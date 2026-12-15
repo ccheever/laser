@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "tool_sha256": {
-    "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+    "LASER": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
     "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -16,8 +16,8 @@
       "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-color/abi --static-lib $CARGO_TARGET_DIR/forma-group-color/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 3072,
-      "residual": 2398,
+      "approved": 3068,
+      "residual": 2402,
       "functions": 474
     }
   },
@@ -276,15 +276,15 @@
       "$LASER verify $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --target=wasm32 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/forma.wasm --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-color/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/replay.wasm --json",
-      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-color/replay.wasm"
+      "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-color/replay.wasm"
     ],
     "wasm32": {
-      "approved": 3072,
-      "residual": 2398,
+      "approved": 3068,
+      "residual": 2402,
       "functions": 474
     },
-    "forma_bytes": 507947,
-    "replay_bytes": 998794,
+    "forma_bytes": 504363,
+    "replay_bytes": 995414,
     "tests": [
       "laser_test_forma_icon_loans",
       "laser_test_forma_index_wrap",

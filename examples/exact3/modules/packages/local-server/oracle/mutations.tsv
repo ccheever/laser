@@ -9,11 +9,11 @@ authority.lsrk	14	1	==	!=	refused	if i==s.len: return false
 authority.lsrk	20	1	n>65535	true	refused	if n>65535: return false
 authority.lsrk	20	1	>	>=	refused	if n>65535: return false
 authority.lsrk	22	1	==	!=	refused	return n==port
-effects.lsrk	7	1	and	or	refused	if phase==2 and not oauth: return 6
-effects.lsrk	45	1	kind==0	false	refused	if kind==0: return as_u64(n)*3
-effects.lsrk	46	1	==	!=	refused	if kind==1: return (as_u64(n)/2+1)*3
-effects.lsrk	47	1	kind==2	true	refused	if kind==2: return as_u64(n)+3
-effects.lsrk	59	1	tag==3	false	refused	if tag==3: return as_u64(n)
+effects.lsrk	15	1	phase<2	false	refused	if phase<2:
+effects.lsrk	18	1	!=	==	refused	if servers!=0: return 3
+effects.lsrk	24	1	not	(removed)	refused	if not present: return 2
+effects.lsrk	49	1	==	!=	refused	if kind==1: size=(n/2+1)*3
+effects.lsrk	63	1	tag==3	false	refused	if tag==3: return as_u64(n)
 ffi.lsrk	5	1	op==0	false	refused	if op==0: return -1
 ffi.lsrk	5	1	op==0	true	refused	if op==0: return -1
 ffi.lsrk	5	1	==	!=	refused	if op==0: return -1
@@ -60,10 +60,10 @@ http.lsrk	63	1	hosts!=1	false	refused	if hosts!=1: return 6
 http.lsrk	80	1	false	true	refused	if c<32 or c==58 or c==127: return false
 http.lsrk	83	1	==	!=	refused	if c==0 or c==10 or c==13: return false
 query.lsrk	24	1	<	<=	refused	while i<s.len:
-query.lsrk	56	1	rows[i*3]!=rows[j*3]	false	refused	if rows[i*3]!=rows[j*3]: return rows[i*3]<rows[j*3]
-query.lsrk	73	1	not ls_less(buf:, rows:, i:, j: child)	true	refused	if not ls_less(buf:, rows:, i:, j: child): break
-query.lsrk	100	1	at!=j	true	SURVIVED	else if at!=j:
-query.lsrk	153	1	fields[0]==0	false	refused	if fields[0]==0: return 11
+query.lsrk	31	1	a<16 and b<16	true	refused	if a<16 and b<16:
+query.lsrk	82	1	count<2	true	refused	if count<2: return as_i64(count)
+query.lsrk	97	1	duplicate==count or rows[j*3]<rows[duplicate*3]	false	refused	if duplicate==count or rows[j*3]<rows[duplicate*3]: duplicate=j
+query.lsrk	154	1	fields[0]==0	false	refused	if fields[0]==0: return 11
 response.lsrk	15	1	code==0	true	refused	if code==0: return ls_callback_response(status: 200, reason: b"OK", body: b"Authentication complete. You may close this window.", edit dst:)
 response.lsrk	27	1	==	!=	refused	if code==12: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"invalid OAuth state", edit dst:)
 response.lsrk	41	1	==	!=	refused	if status==200: return ls_put(edit dst:, at: n, data: b" OK\r\n")
@@ -71,21 +71,21 @@ response.lsrk	42	1	==	!=	refused	if status==400: return ls_put(edit dst:, at: n,
 response.lsrk	46	1	not	(removed)	refused	if not ls_header(k:, v:): return 0
 schema.lsrk	9	3	0	1	refused	return ls_put(edit dst:, at: 0, data: LS_DESCRIPTOR)
 schema.lsrk	14	3	0	1	refused	return ls_put(edit dst:, at: 0, data: b"{\"listeners\":{},\"nextId\":1}")
-server.lsrk	25	1	ok	true	refused	if ok:
-server.lsrk	28	1	==	!=	refused	if op==1: return 7
-server.lsrk	61	1	family==6	false	refused	if family==6: origin=18
-server.lsrk	73	1	tag<1 or tag>3 or words.len<6	true	refused	if tag<1 or tag>3 or words.len<6: return false
-server.lsrk	101	1	reply	false	refused	if reply: return 1024+ls_put(edit dst: key, at: 0, data: b"address")
-session.lsrk	18	1	count+1>=ids.len	false	refused	if count+1>=ids.len: return 0
-session.lsrk	98	1	and	or	refused	if phase==2 and unix_removed: return 3
-session.lsrk	110	1	failed	false	refused	if failed: next=7
-session.lsrk	110	1	failed	true	refused	if failed: next=7
-session.lsrk	111	1	p==2 or p==3	false	refused	else if p==2 or p==3:
-transport.lsrk	39	1	err==1	true	refused	if err==1: return 4
-transport.lsrk	48	1	==	!=	refused	if used==0: return 7
-transport.lsrk	63	1	==	!=	refused	if p==1:
-transport.lsrk	102	1	==	!=	refused	if read==9: return 15
-transport.lsrk	104	1	==	!=	refused	if decision==13 or decision==14: return 2
+server.lsrk	28	1	ok	false	refused	if ok:
+server.lsrk	54	1	pending	false	refused	if pending: return 4
+server.lsrk	67	1	empty	true	refused	if empty: return 6
+server.lsrk	91	1	==	!=	refused	if tag==3: pos=ls_put(edit dst:, at: pos, data: nonce)
+server.lsrk	106	1	index==0	false	refused	if index==0: return 256+ls_put(edit dst: key, at: 0, data: b"host")
+session.lsrk	19	1	count+1>=ids.len	true	refused	if count+1>=ids.len: return 0
+session.lsrk	57	1	p==1	false	refused	if p==1:
+session.lsrk	61	1	or	and	refused	if (p==5 or p==6 or p==8) and failed:
+session.lsrk	73	1	directory	true	refused	if directory: return 448
+session.lsrk	118	1	state[1]<headers	true	refused	if state[1]<headers:
+transport.lsrk	70	1	==	!=	refused	else if result==0: next=4
+transport.lsrk	70	1	result==0	true	refused	else if result==0: next=4
+transport.lsrk	75	1	p==5	true	refused	else if p==5:
+transport.lsrk	107	1	not sent	true	refused	if not sent: return 9
+transport.lsrk	120	1	phase==3	true	refused	if phase==3: return 0
 wake.lsrk	5	1	failed	true	refused	if failed: return 9
 wake.lsrk	5	1	failed	false	refused	if failed: return 9
 wake.lsrk	6	1	phase==0	false	refused	if phase==0:

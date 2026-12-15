@@ -53,8 +53,12 @@ def module(group, dest, groups):
     if not files:
         raise ValueError(f"{name} has no K implementation yet")
     source=[]
-    local={f.resolve() for f in files if f.name!="types.lsrk"}
     seen=set()
+    for f in files:
+        if f.relative_to(group).parts[0]=="vendor":
+            dependency(f,dest,seen)
+    files=[f for f in files if f.relative_to(group).parts[0]!="vendor"]
+    local={f.resolve() for f in files if f.name!="types.lsrk"}
     for f in files:
         if f.name=="types.lsrk" and f.read_bytes()==Path("types.lsrk").read_bytes():
             continue

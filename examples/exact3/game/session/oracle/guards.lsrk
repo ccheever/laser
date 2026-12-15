@@ -486,6 +486,50 @@ pub fn test_gs_arrival_unrelated_caps() -> bool:
 pub fn test_gs_settings_empty_slot() -> bool:
 	var row: FixedArray[u64, 2]=fixed_new()
 	row[0]=99
-	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 0, level: 1000)!=GS_VOLUME_FULL: return false
-	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 0, level: 1001)!=GS_VOLUME_ERROR: return false
+	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 100, level: 1000)!=GS_VOLUME_FULL: return false
+	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 100, level: 1001)!=GS_VOLUME_ERROR: return false
 	return row[0]==99
+
+pub fn test_gs_settings_large_envelope() -> bool:
+	let bad_magic=gs_settings_prefix(head: b"BADMAGIC!\x00\x00\x00\x00\x00", total: 5000000000)
+	if bad_magic.error!=1: return false
+	let bad_flag=gs_settings_prefix(head: b"EXACT3PS\x01\x02\x00\x00\x00\x00", total: 5000000000)
+	if bad_flag.error!=3: return false
+	let ok_pref=gs_settings_prefix(head: b"EXACT3PS\x01\x00\x00\x00\x00\x00", total: 5000000000)
+	if ok_pref.error!=0 or ok_pref.end!=0: return false
+	let short_tot=gs_settings_prefix(head: b"EXACT3PS\x01\x00\x00\x00\x00\x00", total: 13)
+	if short_tot.error!=2: return false
+	let err_text=gs_settings_text(text: b"", header: bad_magic)
+	if err_text.error!=1: return false
+	let vh_ok=gs_volume_header(tail: b"\x02\x00\x00\x00", remaining: 5000000000)
+	if vh_ok.error!=0 or vh_ok.count!=2: return false
+	let vh_short=gs_volume_header(tail: b"\x02\x00\x00\x00", remaining: 3)
+	if vh_short.error!=2: return false
+	let vh_over=gs_volume_header(tail: b"\xff\xff\xff\xff", remaining: 5000000000)
+	if vh_over.error!=6: return false
+	var rows: FixedArray[u64, 4]=fixed_new()
+	let ch_short=gs_decode_volume_chunk(src: b"\x00\x00\x00\x00", live: 0, count: 1, edit rows: rows.as_mut_slice())
+	if ch_short.error!=2: return false
+	var pref_dst: FixedArray[u8, 13]=fixed_new()
+	if gs_encode_prefix(edit dst: pref_dst.as_mut_slice(), present: 0, text_len: 0)!=0: return false
+	var pref_ok: FixedArray[u8, 14]=fixed_new()
+	if gs_encode_prefix(edit dst: pref_ok.as_mut_slice(), present: 2, text_len: 0)!=0: return false
+	if gs_encode_prefix(edit dst: pref_ok.as_mut_slice(), present: 0, text_len: 1)!=0: return false
+	if gs_encode_prefix(edit dst: pref_ok.as_mut_slice(), present: 1, text_len: 1)!=14: return false
+	var vol_dst: FixedArray[u8, 20]=fixed_new()
+	rows[0]=5
+	rows[1]=100
+	rows[2]=9
+	rows[3]=200
+	if gs_encode_volumes_chunk(edit dst: vol_dst.as_mut_slice(), rows: rows.as_slice().take(3), has_prev: false, prev_bus: 0): return false
+	if gs_encode_volumes_chunk(edit dst: vol_dst.as_mut_slice().take_mut(19), rows: rows.as_slice(), has_prev: false, prev_bus: 0): return false
+	if gs_encode_volumes_chunk(edit dst: vol_dst.as_mut_slice(), rows: rows.as_slice(), has_prev: true, prev_bus: 5): return false
+	if not gs_encode_volumes_chunk(edit dst: vol_dst.as_mut_slice(), rows: rows.as_slice(), has_prev: true, prev_bus: 4): return false
+	return true
+
+pub fn test_gs_origin_large_blob() -> bool:
+	if gs_split_blob_tail(tail: b"\x00\x00\x00", total: 5000000000)!=0: return false
+	if gs_split_blob_tail(tail: b"\x00\x00\x00\x00", total: 3)!=0: return false
+	if gs_split_blob_tail(tail: b"\x0a\x00\x00\x00", total: 5000000000)!=4999999986: return false
+	if gs_split_blob_tail(tail: b"\x0a\x00\x00\x00", total: 13)!=18446744073709551615: return false
+	return true

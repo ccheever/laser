@@ -1,0 +1,98 @@
+// Tags 0..5 follow AtFailure. Tags 6 and 7 request a single check
+// and a compilation finding respectively. Only publish spans after the
+// entire row fits. The Fix borrows its command list in input order.
+record AtDiagnosticsPayload:
+	tag: u32
+	first: u32
+	count: u32
+
+fn at_diagnostics_payload(tag,n: u32) -> AtDiagnosticsPayload:
+	if tag==2 or tag==3: return AtDiagnosticsPayload(tag:, first: 0, count: n)
+	if tag<=7 and n==1: return AtDiagnosticsPayload(tag:, first: 0, count: 1)
+	return AtDiagnosticsPayload(tag: OP_BAD, first: OP_BAD, count: 0)
+
+// End offsets for id, message, lost, fix title, doc and catalogue title,
+// followed by the class and severity from the selected catalogue row.
+@export_abi
+pub fn at_failure_packet(tag: u32, id,text: Slice[u8], class_id,severity: u32, edit fields: Slice[u32], edit d: Slice[u8]) -> u32:
+	let row=at_diagnostics_payload(tag:, n: 1)
+	if fields.len<8 or row.tag==OP_BAD or row.tag==2 or row.tag==3: return 0
+	if base_validate(text)!=as_u64(text.len): return 0
+	var kind=row.tag
+	if kind==6 or kind==7: kind=2
+	var p: u32=0
+	var rank=at_failure_class(kind)
+	var level: u32=0
+	if kind==0:
+		if class_id<1 or class_id>4 or severity>1 or base_validate(id)!=as_u64(id.len): return 0
+		p=op_write(edit dst: d, p:, s: id)
+		rank=class_id
+		level=severity
+	else if kind==1: p=op_write(edit dst: d, p:, s: b"apple.environment")
+	else if kind==2: p=op_write(edit dst: d, p:, s: b"apple.check-failed")
+	else: p=op_write(edit dst: d, p:, s: b"cli.internal")
+	let name=p
+	if row.tag==5 or row.tag==7: p=op_write(edit dst: d, p:, s: b"app compilation refused: ")
+	p=op_write(edit dst: d, p:, s: text)
+	let message=p
+	if kind==0: p=op_write(edit dst: d, p:, s: b"Nothing ran.")
+	else if kind==1: p=op_write(edit dst: d, p:, s: b"The operation could not run on this machine.")
+	else if kind==2: p=op_write(edit dst: d, p:, s: b"This check does not qualify.")
+	else: p=op_write(edit dst: d, p:, s: b"The operation stopped on a defect in the tool or its sources.")
+	let lost=p
+	if kind==0: p=op_write(edit dst: d, p:, s: b"Correct the command and run it again")
+	else if kind==1: p=op_write(edit dst: d, p:, s: b"Install what the message names and run the operation again")
+	else if kind==2: p=op_write(edit dst: d, p:, s: b"Repair what the check names and rerun it")
+	else: p=op_write(edit dst: d, p:, s: b"Report the defect with this command and its envelope")
+	let fix=p
+	p=op_write(edit dst: d, p:, s: b"diag/REFERENCE.md#")
+	if p>d.len or name>d.len-p: return OP_BAD
+	for i in 0..<name:
+		d[p+i]=d[i]
+	p+=name
+	let doc=p
+	if kind==1: p=op_write(edit dst: d, p:, s: b"The Apple SDK, a simulator runtime or a tool is unavailable")
+	if kind==2: p=op_write(edit dst: d, p:, s: b"An Apple qualification check failed")
+	if p==OP_BAD: return OP_BAD
+	fields[0]=name
+	fields[1]=message
+	fields[2]=lost
+	fields[3]=fix
+	fields[4]=doc
+	fields[5]=p
+	fields[6]=rank
+	fields[7]=level
+	return p
+
+// Each input row carries optional raw file end, line, column and message
+// end. The two child list variants move their opaque diagnostics intact
+// on outcome, and visit these projections only for human display.
+@export_abi
+pub fn at_failure_list(tag: u32, bytes: Slice[u8], rows: Slice[u64], render: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len%4!=0: return OP_BAD
+	let r=at_diagnostics_payload(tag:, n: rows.len/4)
+	if r.tag!=2 and r.tag!=3: return OP_BAD
+	if not render: return r.count
+	var p: u32=0
+	var lo: u32=0
+	for j in r.first..<r.count:
+		let i=j*4
+		if j!=0:
+			if r.tag==3: p=op_write(edit dst: d, p:, s: b"\n")
+			else: p=op_write(edit dst: d, p:, s: b"; ")
+		if rows[i]!=0xffffffffffffffff:
+			if rows[i]>as_u64(bytes.len): return OP_BAD
+			let file=as_u32(rows[i])
+			p=op_copy(edit dst: d, p:, s: bytes, lo:, hi: file)
+			p=op_write(edit dst: d, p:, s: b":")
+			p=at_diagnostics_decimal(x: rows[i+1], start: p, edit d:)
+			p=op_write(edit dst: d, p:, s: b":")
+			p=at_diagnostics_decimal(x: rows[i+2], start: p, edit d:)
+			p=op_write(edit dst: d, p:, s: b": ")
+			lo=file
+		if rows[i+3]>as_u64(bytes.len): return OP_BAD
+		let hi=as_u32(rows[i+3])
+		p=op_copy(edit dst: d, p:, s: bytes, lo:, hi:)
+		lo=hi
+	return p

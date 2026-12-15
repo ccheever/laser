@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+replay.lsrk	23	1	n>as_u64(dst.len)	false	refused	4	if n>as_u64(dst.len): return -1
+replay.lsrk	33	1	nanos>=1000000000 or attempt>=1000	false	refused	3	if nanos>=1000000000 or attempt>=1000: return 0
+replay.lsrk	33	1	>=	>	refused	4	if nanos>=1000000000 or attempt>=1000: return 0
+replay.lsrk	40	1	<	<=	refused	0	for i in 0..<8:
+replay.lsrk	53	1	ok and flag	false	refused	3	if ok and flag: return 1
+replay.lsrk	54	1	flag and count==0	true	refused	3	if flag and count==0: return 2
+replay.lsrk	57	1	step==1	true	refused	7	if step==1:
+replay.lsrk	58	1	flag	true	refused	11	if flag: return 5
+replay.lsrk	63	1	step==3	true	refused	4	if step==3:
+replay.lsrk	63	1	==	!=	refused	6	if step==3:
+replay.lsrk	69	1	step==5	false	refused	11	if step==5:
+replay.lsrk	71	1	not flag	true	refused	9	if not flag: return 14
+replay.lsrk	72	1	count>=999	true	refused	4	if count>=999: return 15
+replay.lsrk	81	1	==	!=	refused	4	if step==8:
+replay.lsrk	81	1	step==8	true	refused	3	if step==8:
+replay.lsrk	82	1	not	(removed)	refused	7	if not ok: return 22
+replay.lsrk	82	1	not ok	false	refused	4	if not ok: return 22
+replay.lsrk	82	1	not ok	true	refused	4	if not ok: return 22
+replay.lsrk	84	1	==	!=	refused	3	if step==9:
+replay.lsrk	85	1	not ok	true	refused	3	if not ok: return 24
+replay.lsrk	90	1	step==12	true	refused	11	if step==12:
+replay.lsrk	101	1	field==0	false	refused	4	if field==0: return 390.0
+replay.lsrk	107	1	==	!=	refused	19	if kind==2: return vfy_append(edit dst:,at: 0,data: b"attempt to subtract with overflow")
+replay.lsrk	109	1	==	!=	refused	3	if kind==14:
+replay.lsrk	112	1	==	!=	refused	4	if kind==15: return vfy_append(edit dst:,at: 0,data: b"no free directory for a replay's session")
+replay.lsrk	113	1	kind==19	true	refused	4	if kind==19: return vfy_append(edit dst:,at: 0,data: b"an open after launch")
+replay.lsrk	113	1	==	!=	refused	3	if kind==19: return vfy_append(edit dst:,at: 0,data: b"an open after launch")
+replay.lsrk	113	1	kind==19	false	refused	3	if kind==19: return vfy_append(edit dst:,at: 0,data: b"an open after launch")
+replay.lsrk	114	1	kind==22	false	refused	3	if kind==22: return vfy_append(edit dst:,at: 0,data: b"the session published no revision")
+replay.lsrk	114	1	kind==22	true	refused	3	if kind==22: return vfy_append(edit dst:,at: 0,data: b"the session published no revision")
+replay.lsrk	128	1	<	<=	refused	5	if job.len<2: return 0
+replay.lsrk	129	1	step==0	true	refused	3	if step==0:
+replay.lsrk	133	1	length==0	true	refused	5	if length==0: return 0
+replay.lsrk	136	1	step==2	true	refused	3	if step==2: job[0]+=1
+replay.lsrk	136	1	==	!=	refused	3	if step==2: job[0]+=1
+replay.lsrk	137	1	<	<=	refused	6	if job[0]<job[1]: return 1
+replay.lsrk	139	1	==	!=	refused	4	if step==1 or step==3 or step==4 or step==6: return step+1
+replay.lsrk	139	1	or	and	refused	4	if step==1 or step==3 or step==4 or step==6: return step+1
+replay.lsrk	139	1	step==1 or step==3 or step==4 or step==6	false	refused	4	if step==1 or step==3 or step==4 or step==6: return step+1
+replay.lsrk	143	1	==	!=	refused	3	if step==7 or step==8: return 9
