@@ -27,3 +27,15 @@ was not instrumented. The control varied and these data cannot establish
 shipping parity. Initial 73 vectors agreed in all three arms and Wasm.
 Six seeded edits changed an observed answer. Lean certified 66 of 95
 sites in the native graph. The other 29 retain checks.
+
+## Apple containers and Windows
+
+The 288-vector replay passed three arms and Wasm with 393 of 662 native
+graph sites approved. Six mutations cover the older thin-image slice only.
+The newer parsers keep fixed stack state. They check every fat slice extent,
+including foreign entries, and back PE entry points with executable section
+data. A BSD member retains the enclosing file offset for diagnostics. The
+native shared XtcSpan import works without a second declaration. Base 005
+supplies integer parsing, UTF-8, whitespace and formatting. The API's
+unchanged Unicode escape table is joined for debug printing. No platform
+loader is called. DLL answers come through Rust's directory API.

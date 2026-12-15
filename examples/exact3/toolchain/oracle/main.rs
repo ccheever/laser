@@ -32,6 +32,71 @@ mod fixtures {
         let mut be = good.clone();
         for word in be.chunks_exact_mut(4) {word.reverse()}
         emit(8, "ø", &be);
+        let bad = build_macho64(0x0100_0007, Some(2));
+        emit(7, "libexact.a", &build_bsd_archive(&[("unit.o", &bad)]));
+        let ar = build_bsd_archive(&[
+            ("__.SYMDEF SORTED", &[0;8]),
+            ("very_long_rust_codegen_unit.rcgu.o", &good),
+        ]);
+        emit(7,"libexact.a",&ar);
+        emit(6,"archive",&ar);
+        let mut java=vec![0;64];
+        java[..8].copy_from_slice(&[202,254,186,190,0,0,0,61]);
+        emit(6,"fake.dylib",&java);
+        for magic in [0xcafebabeu32,0xbebafeca,0xcafebabf,0xbfbafeca] {
+            let le=matches!(magic,0xbebafeca|0xbfbafeca);
+            let wide=matches!(magic,0xcafebabf|0xbfbafeca);
+            let word=|v:u32| if le {v.to_le_bytes()} else {v.to_be_bytes()};
+            let head=if wide {40} else {28};
+            for body in [&good,&ar] {
+                let mut b=vec![0;head];
+                b[..4].copy_from_slice(&magic.to_be_bytes());
+                b[4..8].copy_from_slice(&word(1));
+                b[8..12].copy_from_slice(&word(arm));
+                let lo=if wide && !le {4} else {0};
+                let size=if wide {24} else {20};
+                b[16+lo..20+lo].copy_from_slice(&word(head as u32));
+                b[size+lo..size+4+lo].copy_from_slice(&word(body.len() as u32));
+                b.extend_from_slice(body);
+                for k in [2,6,7,8,9] {emit(k,"fat",&b)}
+                for n in [4,7,8,head-1,head,b.len()-1] {emit(7,"fat",&b[..n])}
+                for (at,x) in [(4,0),(4,64),(4,65),(8,0),(16+lo,head as u32-1),(size+lo,u32::MAX)] {
+                    let mut v=b.clone();
+                    v[at..at+4].copy_from_slice(&word(x));
+                    emit(7,"fat",&v);
+                }
+            }
+        }
+        for name in ["__.SYMDEF","/","//","/SYM64/","__.SYMDEF SORTED","x"] {
+            emit(7,"ar",&build_bsd_archive(&[(name,&[1])]));
+        }
+        let single=build_bsd_archive(&[("a",&good)]);
+        for n in [8,9,67,68,single.len()-1] {emit(7,"ar",&single[..n])}
+        for (at,bytes) in [(8,b"\xff".as_slice()),(56,b"\xff"),(56,b"\"1"),(56,b"1\x01"),(56,b"\0"),(56,b"9999999999"),(56,b"+56"),(8,b"#1/100"),(8,b"#1/x"),(8,b"#1/1"),(66,b"x"),(67,b"x")] {
+            let mut b=single.clone();
+            b[at..at+bytes.len()].copy_from_slice(bytes);
+            emit(7,"ar",&b);
+        }
+        let mut odd=build_bsd_archive(&[("/",&[1]),("a",&good)]);
+        emit(7,"ar",&odd);
+        odd[69]=42;
+        emit(7,"ar",&odd);
+        let (pe,dll)=images();
+        for x in [&pe,&dll] {
+            for length in [0,1,2,63,64,87,88,199,200,239,240,511,1023,1024] {
+                emit(3,"bin/exact.exe",&x[..length]);
+            }
+            emit(4,"bin/runtime.dll",x);
+        }
+        emit(3,"bin/exact.exe",b"not PE");
+        for (at,value) in [(60,63u32),(60,u32::MAX),(64,0),(68,0xaa64),(86,0),(88,0x10b),(104,0),(196,1),
+                           (70,0),(70,97),(84,111),(84,1024),(104,0xfff),(104,0x11ff),(104,0x1200),
+                           (216,0),(220,0),(220,u32::MAX),(236,0)] {
+            let mut b=pe;
+            let n=if [68,70,84,86,88].contains(&at) {2} else {4};
+            b[at..at+n].copy_from_slice(&value.to_le_bytes()[..n]);
+            emit(3,"bin/exact.exe",&b);
+        }
         let mut seed = 0x50ef68a5u32;
         for i in 0..32 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -46,6 +111,14 @@ mod fixtures {
 fn reference(kind: u32, path: &str, b: &[u8]) -> Result<()> {
     match kind {
         0..=3 => payload::verify_host_executable(b, Target::ALL[kind as usize].tag(), path),
+        4 => {
+            let root=std::env::temp_dir().join(format!("dll-{}",std::process::id()));
+            std::fs::create_dir_all(root.join("bin")).unwrap();
+            std::fs::write(root.join(path),b).unwrap();
+            let result=payload::verify_directory(exact_toolchain::Component::Core,&root,Target::WindowsX64.tag(),true);
+            std::fs::remove_dir_all(root).unwrap();
+            result
+        }
         5 => payload::verify_android_so(b, path),
         6|7 => payload::verify_ios_binary(b, path, kind==7),
         8|9 => payload::verify_ios_unsigned_binary(b, path, kind==9),

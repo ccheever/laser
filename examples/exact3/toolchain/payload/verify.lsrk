@@ -4,6 +4,7 @@ pub fn xtc_payload(kind: u32, data: Slice[u8], edit detail: Slice[u64]) -> u32:
 	if detail.len<4: return 255
 	for i in 0..<4:
 		detail[i]=0
+	if kind==3 or kind==4: return xtc_pe(b: data, dll: kind==4, edit detail:)
 	if kind==2 or (kind>=6 and kind<=9):
-		return xtc_thin(b: data, kind:, edit detail:)
+		return xtc_apple(b: data, kind:, edit detail:)
 	return 255
