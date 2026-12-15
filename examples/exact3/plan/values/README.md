@@ -1,8 +1,8 @@
 # Plan values
 
 Experimental group interface for the pinned exact-plan. See ../PLAN.md for
-join order. The following table is the target contract. The coverage rows
-describe what is executable.
+join order. The tables describe the K contract. See coverage.csv for the
+integrated subset of each file and evidence.json for checks at each rung.
 
 The caller owns a Page word and borrows its field name for one synchronous
 lookup. The session owns a value store, with one exclusive editor for its
@@ -103,8 +103,78 @@ Formatting and encoding append to the caller's writer with rollback.
 | Items and Value clone and drop | plan_value_retain, plan_value_release | value store |
 | Page Default, Copy, Clone, Eq, Debug | zero word, copy, canonical bits, plan_page_debug | caller |
 
-Run ./check.sh for verification and ./check.sh bench for paired samples.
-The first workload is page background selection over shuffled wire words,
-with the same returned bit, Rust control pairs and a paired median ratio.
-Use the full sample range for uncertainty. A range crossing parity leaves
-the result unresolved. Keep shipping Rust throughout.
+## Using the group
+
+Join the lead's types, entry, vendor/base/text, reader, writer, debug and
+pool in that order, then the files in `order`. Each num_ link refers to
+one unchanged module from the vendored exact-num snapshot. Use each
+module once in a wider join. The lead's records.py extracts eligible
+declarations for native builds. The tests also exercise a standalone
+join. Supply type, field, list maximum and name projections from the
+validated Plan. A name ID indexes an offset and byte length in the
+same lent buffer. No Plan storage or reader cursor is global.
+
+Use `Arena[PlanValuesSlot]` and `Arena[PlanValue]` together. The
+shared descriptors in the tables travel as tagged PlanValue words,
+including when passed to the Str and Items operations. The top byte
+of meta selects number, boolean, shared string, inline string, unit,
+option, list or record in order from 0 to 7. Test the tag before
+extracting a scalar. The boolean and number accessors return the
+payload only, with absence indicated by the tag. Tag 254 continues a
+private decode step and 255 refuses. Check the reader error and
+budget.exhausted before retry. The store uses a zero payload for
+None and immortal empty shared text, distinguished by tag.
+
+Use a live hold in its own store. Item ranges and byte positions are
+valid only while that hold is live. Retrieve text by byte index or
+append to a writer. Converting a held Str to Value consumes the hold.
+Creating a shared Str from Value returns a new hold. The child buffer
+passed to plan_items_from either lends or transfers its holds according
+to the borrow flag. Release each published result exactly once per hold.
+The last release traverses the children without allocating. Drop both
+arenas when the session ends.
+
+## What the integration proves
+
+Page and mismatch are complete for this pin. Rust still presents the
+public Page struct and its constants. K computes the page operations,
+debug text and mismatch result. The constants have separate Rust
+vectors. Two files remain partial.
+
+* In shared.rs, K constructs inline text and computes item equality and
+  debug output. Rust owns borrowed projections and its ArcStr and ThinArc
+  storage, addresses, counts, cloning and destruction. The K store's
+  equivalents have independent lifetime and differential checks.
+* In value.rs, K owns the wire codec, sharing decisions, comparison,
+  inline identity, type checks, field lookup and presentation. Rust
+  retains the public enum, Rc, conversions, carrier constructors and
+  projections. The adapter walks Rust inputs in postorder independently
+  of the wire codec. On decode it rebuilds the Rust carriers by K handle.
+  Rust callers do not hold K arena references between operations.
+
+The transport assumes Rust inputs fit u32 lengths. Recursive Rust
+marshalling and the temporary copies are costs of this experiment.
+The K traversals use explicit stacks. No test-file coverage is claimed
+outside the four assigned source rows. Keep shipping Rust.
+
+## Reproduction
+
+With the lane environment sourced, run `./check.sh` here. Other checkouts
+can set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE directly. Use the pinned Rust toolchain, installed dependencies,
+Python 3, Node and an archiver supporting deterministic archives. The
+driver rebuilds the Rust oracle offline, checks its bytes against the
+committed gzip files, replays all three K builds and rejects seeded faults.
+It verifies and builds with Lean, runs the page Wasm module and links
+the imported native library into a scratch copy of exact-plan for both
+Rust suites. It writes evidence.json. Run `./check.sh bench` for page
+background, list round trip and first mismatch paired samples.
+
+Scaffolding is excluded from coverage. Physical lines counted with wc
+include 684 Rust lines for harvesting and benchmarks, 407 K replay and
+private test lines, 39 JavaScript Wasm lines, 211 Python driver lines
+and 16 launcher lines. The adapter has 356 Rust lines and 102 Python
+lines including scratch test installation. Another 179 K lines in
+bridge.lsrk marshal the integrated calls. ABI exports in production
+files also serve the standalone tests. Generated bindings are build
+output.

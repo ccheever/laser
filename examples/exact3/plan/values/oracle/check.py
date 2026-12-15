@@ -14,7 +14,7 @@ receipt = dict(compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
                host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def portable(s):
-    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(laser,'LASER'),
+    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(src.parent,'PLAN'),(laser,'LASER'),
                      (env['PLAN_RUSTC'],'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
         s=s.replace(str(path),'$'+key)
     return s
@@ -145,6 +145,8 @@ def main():
         return
     rust('harvest')
     page_test=replay('page',page,290)
+    names=batches('names',page+join('oracle/names'),'plan_values_names')
+    mutate('names',names,[('source','b"exactPage"','b"wrongPage"'),('name','iframePartition','iframePartitioN')])
     build('page',page)
     mutate('page',page_test,[('override','(page.bits&32768)','(page.bits&1)'),('mask','bits&0xffff7fff','bits&0xffffffff'),('field','(b&8192)!=0','(b&4096)!=0'),('tier','high\\x00mid','high\\x00bad')])
     run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
@@ -160,12 +162,12 @@ def main():
     texts=batches('texts',core+join('oracle/codec','oracle/texts'),'plan_values_texts')
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
-    mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
+    mutate('values',tests,[('ref_limit','s.refs==0xffffffffffffffff: return false','s.refs==0xffffffffffffffff: return true'),('retire','if s.generation!=PLAN_NONE','if s.generation!=0'),('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
     build('values',full)
     run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
     info=json.loads(Path('imports.json').read_text())
     assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
-    receipt['imports']=info['used']
+    receipt['imports']=['PlanValuesSlot', *info['used']]
     imported=Path('imported.lsrk').read_text()
     slot=join('slots')
     assert imported.count(slot)==1

@@ -1,0 +1,213 @@
+# Plan values
+## For the lead
+No layout changes requested. The group order file includes unchanged
+numeric support via relative links. Use the lead's base/text once. The
+native build imports PlanPage and PlanValue along with 24 other frozen
+records and PlanValuesSlot. Nested, boolean and private records, sums,
+functions with record arguments and arena owners still need a join.
+
+At merge 4ee27804 the lead's sources() and combine() produced a wider
+module with eight failures under laser verify --lean. Rebuilding
+without values produces the same eight failures. Keeping values and
+omitting texts removes all eight. The values-only gate with lead
+dependencies passes. These are the aggregate diagnostics.
+
+```text
+  all.plan_texts_equal_ci (function 498), declared on K line 7266: Lean cutpoint check failed. Function not proved.
+  all.plan_texts_table (function 499), declared on K line 7272: Lean cutpoint check failed. Function not proved.
+  all.plan_resolve_locale (function 500), declared on K line 7281: Lean cutpoint check failed. Function not proved.
+  all.plan_localized (function 502), declared on K line 7308: Lean cutpoint check failed. Function not proved.
+  all.plan_format_data (function 503), declared on K line 7318: Lean cutpoint check failed. Function not proved.
+  all.plan_texts_check_rows (function 506), declared on K line 7359: Lean cutpoint check failed. Function not proved.
+  all.plan_validate_texts (function 507), declared on K line 7369: Lean cutpoint check failed. Function not proved.
+  all.plan_texts_locale_call (function 508), declared on K line 7386: Lean cutpoint check failed. Function not proved.
+```
+
+The full local logs are scratch/aggregate.log, scratch/without_values.log
+and scratch/without_texts.log. No other group's sources were modified.
+
+## Friction
+The frozen types file mixes private records, sums, constants and functions.
+The new sibling import only takes public fixed integer records from a
+declaration-only sibling. Keep the joined module for record calls.
+
+### Sibling declarations and target selection
+Plan::Value needs to pass allocation records. With slots.lsrk beside it,
+the following consumer works under laser test and verify --lean.
+
+    from "slots.lsrk" import PlanValuesSlot
+    pub fn test_plan_slot() -> bool:
+        facets no_gc
+        var slots: Arena[PlanValuesSlot]=arena_new(0)
+        return slots.push(PlanValuesSlot(first: 0, capacity: 0, len: 0, kind: 0, generation: 0, next: 0, refs: 0))
+
+Adding --target=native64 reports “--target requires a standalone K or Beam source file”.
+Use implicit native width with these portable fields. Wish for explicit target selection
+on the same module graph. Page stays a standalone Wasm build.
+
+### Page fields
+In a for loop over names, used an inner for loop to compare name[j] with words[start+j].
+“page.plan_values_field_index (function 50), declared on K line 1161: Lean cutpoint check failed. Function not proved.”
+Moved the inner loop into plan_values_equal_at. Wish the diagnostic identified the failing edge.
+
+### Persistent Rust views
+plan/src/shared.rs returns lifetime-bound &str and &[Value] from Deref,
+AsRef, Borrow and as_slice. Native session calls can pass byte slices
+synchronously. A copyable PlanValue cannot carry or return a persistent
+Rust view of a K arena. This is the minimal desired shape.
+
+    pub fn plan_values_view(data: Slice[u8]) -> Slice[u8]:
+        facets no_gc
+        return data
+
+Keep the Rust public enum, ArcStr, ThinArc and Rc as ABI storage for
+Rust callers, materialize K descriptors from loans, and use only K
+for port computations. The shared.rs integration claim covers only inline packing, item equality and Debug.
+
+```text
+check $LANE_ROOT/scratch/view.lsrk: FAILED (0.16 ms, 1 diags, 0/0 checks deleted)
+  [LSR1002] Error line 1:1 (0..54): function `plan_values_view` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+    hint: Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.
+@export_abi
+pub fn plan_values_view(project data: Arena[u8]) -> Slice[u8]:
+	facets no_gc
+	return data.as_slice()
+$LANE_ROOT/scratch/project.lsrk: K line 2: expected parameter or edit parameter
+
+```
+
+The second reproducer shows why marking an input as a projection alone
+does not express this K interface. WORKAROUNDS 05, 12 and 25 confirm
+the ABI and arena restrictions. Keep Rust holds for borrowed Rust
+projections. No requirement for a new Plan layout in the joined K module.
+
+### Freestanding Wasm
+plan/src/value.rs uses growable stacks and shared values.
+A native session can allocate them. The same minimal operation fails
+under laser build --target=wasm32 --release --lean. Use the page and
+scalar slice build for Wasm. A bounded loan would require explicit
+capacity in every call. The full compiler output follows.
+
+```text
+@export_abi
+pub fn plan_values_probe_byte(c: u8) -> bool:
+	facets no_gc
+	var bytes: Arena[u8]=arena_new(0)
+	return bytes.push(c)
+wasm32 clang failed (exit status: 1):
+<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |     ^~~~~~~~~~
+<stdin>:1302:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                     ^~~
+      |                     l_0
+<stdin>:1301:47: note: 'l_0' declared here
+ 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+      |                                               ^
+<stdin>:1302:24: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                     ~~~^~~~~
+<stdin>:1302:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                      ^~~
+      |                                      l_0
+<stdin>:1301:47: note: 'l_0' declared here
+ 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+      |                                               ^
+<stdin>:1302:41: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                      ~~~^~~~
+<stdin>:1302:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                    ^~~
+      |                                                    l_0
+<stdin>:1301:47: note: 'l_0' declared here
+ 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+      |                                               ^
+<stdin>:1302:55: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                    ~~~^~~~
+<stdin>:1302:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                                  ^~~
+      |                                                                  l_0
+<stdin>:1301:47: note: 'l_0' declared here
+ 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+      |                                               ^
+<stdin>:1302:69: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+      |                                                                  ~~~^~~~~
+<stdin>:1304:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+      |     ^
+<stdin>:1304:23: error: use of undeclared identifier 'l_1'
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+      |                       ^~~
+<stdin>:1304:29: error: use of undeclared identifier 'LaserLayoutDesc'
+ 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+      |                             ^~~~~~~~~~~~~~~
+<stdin>:1305:11: error: call to undeclared function 'laser_arena_push_u8'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+      |           ^
+<stdin>:1305:32: error: use of undeclared identifier 'l_1'
+ 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+      |                                ^~~
+<stdin>:1306:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1306 |     laser_arena_drop(&l_1);
+      |     ^
+<stdin>:1306:23: error: use of undeclared identifier 'l_1'
+ 1306 |     laser_arena_drop(&l_1);
+      |                       ^~~
+16 errors generated.
+```
+
+### Traversal and ownership diagnostics
+
+In the value.rs decode stack, replacing the read below with the direct
+arena read fails at a Lean cutpoint. This one-line change in
+plan_values_step of the joined wire.lsrk reproduces it.
+
+```diff
+-        let f=plan_values_top(frames)
++        let f=frames.at(frames.len-1)
+         frames.pop()
+```
+
+```text
+  cut.plan_values_step (function 158), declared on K line 2278: Lean cutpoint check failed. Function not proved.
+  cut.plan_values_read (function 159), declared on K line 2312: Lean cutpoint check failed. Function not proved.
+  cut.plan_value_decode (function 160), declared on K line 2328: Lean cutpoint check failed. Function not proved.
+  cut.plan_value_from_bytes_bounded (function 161), declared on K line 2333: Lean cutpoint check failed. Function not proved.
+  cut.plan_value_from_bytes (function 162), declared on K line 2351: Lean cutpoint check failed. Function not proved.
+  cut.plan_values_roundtrip (function 172), declared on K line 2462: Lean cutpoint check failed. Function not proved.
+```
+
+The three-statement read/pop/return alone did not reproduce. I kept
+the read helper and the identical bounds guard. In shape.lsrk I also
+isolated advancing the parent and pushing the child in plan_values_descend.
+I would like a local read and pop in either branch and diagnostics naming
+the edge and facts that the proof lost.
+
+The shared.rs text-pair driver initially declared its scratch writer
+inside the two-item loop. The test reported
+
+    texts_test.lsrk: K line 2104: [LSR1005] cannot consume outer moved value inside a loop body
+
+I moved `var dst: Arena[u8]=arena_new(0)` before the loop and used
+`dst.clear()` for each item. I wanted the local writer to die at the
+end of each iteration. Using a plain local for each nontrivial loop
+end also avoids the cutpoint issue in WORKAROUNDS 11.
+
+### Host build attempts
+
+Apple ar rejected rcsD with `illegal option -- D`. Select llvm-ar via
+a scratch PATH entry. Apple LLVM rejected the Rust bitcode with
+`Not an int attribute` (LLVM 23 producer, Apple LLVM 21 reader).
+Use Rust-side fat LTO for direct harness links. Supplying only the
+release dependencies directory also gave
+`error[E0463]: can't find crate for exact_plan`. Search all release
+rlib directories and pass the binding directory to the dependent.
+The first shared empty-text differential failed because two forced
+empty strings must share an immortal identity. Slot zero now represents
+that text without borrowing free-list state.
