@@ -88,3 +88,7 @@ kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 25
 
 The integration suite runs the original diagnostic and exact-op tests.
 The benchmark measures paired revisions.
+
+The check script, top-level oracle scripts and private tests contain
+1,379 lines of scaffolding, plus 426 adapter lines and 216 generated
+vector lines. None count toward port coverage.
