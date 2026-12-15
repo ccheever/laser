@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/foresight/src/carry.rs,210,src,untouched,0,,Pending
-game/foresight/src/hitstop.rs,139,src,untouched,0,,Pending
+game/foresight/src/hitstop.rs,139,src,complete,2,hitstop.lsrk,Exclusive 14-word state and exact frame replay
 game/foresight/src/lib.rs,575,src,untouched,0,,Pending
 game/foresight/src/moment.rs,418,src,untouched,0,,Pending
 game/foresight/tests/cairn_demo_reel.rs,153,test,untouched,0,,Pending
