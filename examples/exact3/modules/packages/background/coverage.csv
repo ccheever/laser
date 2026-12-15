@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/packages/background/src/lib.rs,515,src,partial,1,lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk,107 differential rows passed. Full mutation set and adapter pending
-modules/packages/background/src/native.rs,395,src,untouched,0,,Interface only
+modules/packages/background/src/native.rs,395,src,partial,1,native.lsrk wire.lsrk,Schedule and wake traces. Door pending
 modules/packages/background/src/swift_tests.rs,541,test,untouched,0,,Two ignored macOS Xcode probes
 modules/packages/background/src/tests.rs,1416,test,untouched,0,,Nine Rust tests

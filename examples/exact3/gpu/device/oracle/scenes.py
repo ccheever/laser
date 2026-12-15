@@ -13,7 +13,7 @@ if __name__=='__main__':
     data=list(rows())
     dictionary=(s/'dictionary').read_bytes()
     header=(s/'scene').read_bytes()+struct.pack('<I',len(dictionary))+dictionary
-    sources='types lifecycle schema wire'.split()+Path('validation.order').read_text().split()
+    sources='vendor/base/003/checksum vendor/base/003/radix types lifecycle schema wire'.split()+Path('validation.order').read_text().split()
     body='\n'.join(Path(x+'.lsrk').read_text() for x in sources)+Path('oracle/scene.lsrk').read_text()
     part=int(os.getenv("PART",0))
     parts=int(os.getenv("PARTS",1))
@@ -29,7 +29,7 @@ if __name__=='__main__':
         for j in range(0,len(batch),size):
             packet=header+b''.join(x for _,x in batch[j:j+size])
             src+=test(pos+j,packet).replace('gd_replay','gd_scenes').replace('edit buf:', 'edit reason:').replace('16384]=fixed_new','3584]=fixed_new').replace('4096]=fixed_new','256]=fixed_new')
-        key=hashlib.sha256((Path(os.environ['KPORT']+'/compiler-pin').read_text()+src).encode()).hexdigest()
+        key=hashlib.sha256((os.environ['K_PIN']+src).encode()).hexdigest()
         log=directory/(key+'.log')
         if not log.exists():
             file.write_text(src)
@@ -39,4 +39,3 @@ if __name__=='__main__':
             log.write_text(result.stdout)
         total+=len(batch)
         (s/f'scenes{part}.json').write_text(json.dumps(dict(passed=total)))
-        if 'PROBE' in os.environ:break

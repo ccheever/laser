@@ -1,0 +1,98 @@
+// One draft owns each touched row and a journal of pending work. A
+// refusal drops the draft and discards the ticket suffix. Pending states
+// are active, waiting, superseded and concluded (1 through 4).
+fn cd_mutation(mode: u32) -> CdMutation:
+	return CdMutation(mode:, active: 0, waiting: 0, follow: false, deferred: false, armed: 0, at: 0, concluded: 0, failure: 0)
+
+fn cd_arm(edit row: CdMutation, index: u32, now: u64) -> CdDue:
+	let next=cd_desired(follow: row.follow, active: row.active!=0, waiting: row.waiting!=0)
+	if row.armed!=next:
+		row.armed=next
+		row.at=now
+		if not (f64_from_bits(now)>=0.0): row.at=0
+	if row.deferred or next==0: return CdDue(at: 0, tag: 0, id: 0)
+	return CdDue(at: row.at, tag: next, id: index)
+
+@export_abi
+pub fn cd_can_defer(before, after, armed: bool) -> bool:
+	return before!=after and (not after or armed)
+
+fn cd_finish(edit row: CdMutation, seq, failure: u64, follow: bool) -> bool:
+	if follow and failure==0: row.follow=true
+	if not cd_conclude(parallel: row.mode==2, seq:, concluded: row.concluded): return false
+	row.concluded=seq
+	row.failure=failure
+	return true
+
+fn cd_remove_active(edit row: CdMutation, edit journal: Arena[CdPending], index: u32, edit tickets: Arena[CdTicket]) -> bool:
+	let n=journal.len
+	for i in 0..<n:
+		var entry=journal.at(i)
+		if entry.index!=index or entry.state!=1: continue
+		if not cd_retire(edit tickets:, ticket: entry.ticket, record_id: entry.record_id): return false
+		entry.state=3
+		journal[i]=entry
+		row.active-=1
+	return row.active==0
+
+fn cd_start(edit row: CdMutation, edit entry: CdPending, edit tickets: Arena[CdTicket], target, record_id: u64) -> bool:
+	if entry.failure!=0:
+		let newest=cd_finish(edit row:, seq: entry.seq, failure: entry.failure, follow: false)
+		entry.state=4
+		return true
+	let ticket=cd_stage(edit tickets:, record_id:, target:, work: entry.work, sequence: entry.seq, limit: CD_NONE, http: entry.http)
+	if ticket==0: return false
+	entry.record_id=record_id
+	entry.ticket=ticket
+	entry.state=1
+	row.active+=1
+	row.failure=0
+	return true
+
+// Return 0 on invalid input or allocation refusal, 1 for a new writer,
+// 2 for replacement, 3 for budget refusal, 4 for immediate failure.
+fn cd_send(edit row: CdMutation, edit journal: Arena[CdPending], edit tickets: Arena[CdTicket], index, source: u32, seq, work, target, record_id, failure: u64, http: bool) -> u32:
+	if row.mode==0 or row.mode>3 or seq==0: return 0
+	let action=cd_send_mode(mode: row.mode, active: row.active, staged: 0, waiting: row.waiting, follow: row.follow)
+	if action==0: return 3
+	var entry=CdPending(index:, seq:, source:, work:, failure:, record_id: 0, ticket: 0, state: 2, http:)
+	if action==2:
+		if not journal.push(entry): return 0
+		row.waiting+=1
+		return 1
+	if action==3:
+		if not cd_remove_active(edit row:, edit journal:, index:, edit tickets:): return 0
+	if not cd_start(edit row:, edit entry:, edit tickets:, target:, record_id:): return 0
+	if not journal.push(entry): return 0
+	if entry.state==4: return 4
+	if action==3: return 2
+	return 1
+
+fn cd_head(edit row: CdMutation, edit journal: Arena[CdPending], edit tickets: Arena[CdTicket], index: u32, target, record_id: u64) -> bool:
+	let n=journal.len
+	for i in 0..<n:
+		var entry=journal.at(i)
+		if entry.index!=index or entry.state!=2: continue
+		if not cd_start(edit row:, edit entry:, edit tickets:, target:, record_id:): return false
+		row.waiting-=1
+		journal[i]=entry
+		return true
+	return false
+
+fn cd_reply_send(edit row: CdMutation, edit journal: Arena[CdPending], index: u32, ticket, record_id, failure: u64, follow: bool) -> u32:
+	let n=journal.len
+	for i in 0..<n:
+		var entry=journal.at(i)
+		if entry.index!=index or entry.state!=1: continue
+		if entry.ticket!=ticket or entry.record_id!=record_id: continue
+		entry.state=4
+		journal[i]=entry
+		row.active-=1
+		if cd_finish(edit row:, seq: entry.seq, failure:, follow:): return 1
+		return 2
+	return 0
+
+fn cd_assign(edit row: CdMutation, edit journal: Arena[CdPending], index: u32, edit tickets: Arena[CdTicket]) -> bool:
+	row.failure=0
+	if row.mode!=3: return true
+	return cd_remove_active(edit row:, edit journal:, index:, edit tickets:)
