@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_ibx_name_order() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[IbxName,3]=fixed_new()
+	rows[0]=IbxName(at: 1,size: 1,slot: 1)
+	rows[1]=IbxName(at: 2,size: 2,slot: 2)
+	rows[2]=IbxName(at: 0,size: 1,slot: 0)
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"")!=0: return false
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"a")!=4294967297: return false
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"aa")!=1: return false
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"az")!=4294967298: return false
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"b")!=4294967296: return false
+	if ibx_name_find(rows: rows.as_slice(),pool: b"baaz",key: b"z")!=3: return false
+	return true

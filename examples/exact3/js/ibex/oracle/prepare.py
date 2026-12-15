@@ -53,6 +53,7 @@ def adapt(abi):
     link(abi)
     shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     replace_bodies('wire')
+    name_storage()
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
     replace_bodies('typed')
@@ -80,6 +81,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='names':
+            with (src/'lib.rs').open('a') as f:
+                print('#[cfg(test)] mod names {mod harvest {',extra,'}}',file=f)
+            continue
         if name=='origins':
             with (src/'actor.rs').open('a') as f:
                 print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
@@ -343,6 +348,7 @@ def generated(abi):
     """Leave all Rust bodies in place and attach private differential tests."""
     reset()
     link(abi)
+    attach_table()
     with (src/"carrier/local.rs").open("a") as f:
         print('\n#[cfg(test)] mod differential {',Path("oracle/generated_local.rs").read_text(),'}',file=f)
     with (src/"capsec_carriers.rs").open("a") as f:
@@ -364,7 +370,7 @@ pub(crate) fn ibx_stripped(name: &str) -> bool {
         print('use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};',file=f)
         print(fixtures,file=f)
         print('mod projection {use super::*;',projections,'}',file=f)
-        print(Path("oracle/generated.rs").read_text(),'}',file=f)
+        print(Path("oracle/generated.rs").read_text(), Path("oracle/generated_names.rs").read_text(),'}',file=f)
 
 
 def local_trace(adapted=False):
@@ -373,3 +379,21 @@ def local_trace(adapted=False):
         test = test.replace("host.next =", "host.ids[0] =")
     with (src/'carrier/local.rs').open("a") as f:
         print('\n#[cfg(test)] mod harvest_trace {',test,'}',file=f)
+
+
+def attach_table():
+    with (src/"lib.rs").open("a") as f:
+        print("mod ibx_names {", Path("oracle/adapter/names.rs").read_text(), "}", file=f)
+
+
+def name_storage():
+    attach_table()
+    change("carrier", [
+        ("sources: BTreeMap<String, SourceSpec>", "sources: crate::ibx_names::Names<SourceSpec>"),
+        ("let mut sources = BTreeMap::new();", "let mut sources = crate::ibx_names::Names::default();"),
+        ("            );\n        }\n        let engine =", "            )?;\n        }\n        let engine ="),
+        (".sources.keys().cloned()", ".sources.keys().map(str::to_owned)"),
+        ("self.sources.keys().map(String::as_str)", "self.sources.keys()")])
+    change("carrier/local", [
+        ("allowed: BTreeMap<String, (Option<Shape>, Shape)>", "allowed: crate::ibx_names::Names<(Option<Shape>, Shape)>"),
+        ("            );\n        }\n        Ok(host)", "            )?;\n        }\n        Ok(host)")])
