@@ -32,7 +32,8 @@ def run(*args, cwd=d, mutation=False):
         if r['failed'] > 0 and r['passed']+r['failed']>0:
             return r['failed']
     if p.returncode or mutation:
-        raise RuntimeError(cmd+'\n'+p.stderr[-3000:]+p.stdout[:1500])
+        detail=p.stderr if Path(args[0]).name=='grammar' else p.stderr[-3000:]
+        raise RuntimeError(cmd+'\n'+detail+p.stdout[:1500])
     return p.stdout
 
 
@@ -266,6 +267,19 @@ if not bench:
     instrument(d,exports)
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'witness.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
+    from grammar import prepare
+    prepare(examples,orig)
+    cargo('rustc','--release','-p','exact-module-schema','--example','grammar','--',
+          '--extern','schema_k='+str(d/'libschema_k.rlib'),'-Lnative='+str(d))
+    total=1_000_000
+    grammar=json.loads(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/grammar',str(total)))
+    required={'module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
+              'swift_pins','protocol_routes','apple_access','android_permissions','slug','valid_scheme','package_short_name'}
+    assert set(grammar['entries'])==required
+    for job,counts in grammar['entries'].items():
+        assert sum(counts)==total and counts[0]>0 and (counts[1]>0 or job=='valid_scheme'),(job,counts)
+    stage['grammar']=grammar
+    print('Grammar comparisons',sum(map(sum,grammar['entries'].values())),flush=True)
     run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
         '-Lnative='+str(d),'-o',d/'scalars',cwd=work)
     stage['unicode_scalars']=int(run(d/'scalars'))

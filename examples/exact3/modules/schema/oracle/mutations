@@ -206,3 +206,6 @@ protocol_schema_from_toml	if code==76: return ms_put	if code==176: return ms_put
 module_schema_from_toml	if code==78: return ms_put	if code==178: return ms_put
 protocol_schema_from_toml	let special=(bits&0x7ff0000000000000)==0x7ff0000000000000	let special=false
 parse_read	line=error_line	line=1
+module_schema_from_toml	and s[at]!=10 and not (s[at]==13	and not bt_line(s[at]) and not (s[at]==13
+protocol_schema_from_toml	if at==s.len and depth>0 and not header:	if at==s.len and depth>0 and header:
+module_schema_from_toml	if at<end and s[at]!=13: return ms_t_key_error	if at<end: return ms_t_key_error
