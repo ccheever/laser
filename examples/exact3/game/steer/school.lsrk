@@ -1,13 +1,15 @@
 // The sorting key is index first. The mixer consumes generation first.
 fn st_coincident(a,b: u64,p: u32) -> GMV3:
+	let st_one: f32=ST_ONE
+	let st_zero: f32=ST_ZERO
 	var lo=(a<<32)|(a>>32)
 	var hi=(b<<32)|(b>>32)
-	var sign=ST_ONE
+	var sign=st_one
 	if a>=b:
 		let tmp=lo
 		lo=hi
 		hi=tmp
-		sign= -ST_ONE
+		sign= -st_one
 	var h=(lo*%0x9e3779b97f4a7c15)^(hi*%0xbf58476d1ce4e5b9)
 	h=(h^(h>>30))*%0xbf58476d1ce4e5b9
 	h=(h^(h>>27))*%0x94d049bb133111eb
@@ -18,7 +20,7 @@ fn st_coincident(a,b: u64,p: u32) -> GMV3:
 	let angle=u*tau-pi
 	if p!=0: return st_project(v: gm_v3_scale(a: st_dir(a: angle,p:),k: sign),p:)
 	let z=f64_to_f32(u32_to_f64(as_u32((h>>16)&0xffffff))/8388608.0-1.0)
-	let r=gm_sqrt(st_clamp(x: ST_ONE-z*z,lo: ST_ZERO,hi: ST_ONE))
+	let r=gm_sqrt(st_clamp(x: st_one-z*z,lo: st_zero,hi: st_one))
 	let t=gm_sin_cos(angle)
 	return gm_v3_scale(a: GMV3(x: r*t.cosine,y: z,z: r*t.sine),k: sign)
 
@@ -97,3 +99,31 @@ pub fn st_forward(q: Slice[u32],p: u32,edit dst: MutSlice[u32]) -> bool:
 	dst[1]=f32_to_bits(v.y)
 	dst[2]=f32_to_bits(v.z)
 	return true
+
+// Select in nearest order before the index sort. Discarded rows have the
+// last possible key and never precede a retained row, even at u32::MAX.
+@export_abi
+pub fn st_selection(me,limit: u64,keep_order: bool,edit keys: MutSlice[u64],edit order: MutSlice[u32]) -> u32:
+	if keys.len!=order.len: return 0xffffffff
+	var count: u32=0
+	for i in 0..<keys.len:
+		if keys[i]==me or as_u64(count)>=limit:
+			keys[i]=0xffffffffffffffff
+		else:
+			keys[i]=(keys[i]&0xffffffff00000000)|as_u64(i)
+			if keep_order: keys[i]=as_u64(i)
+			count+=1
+	if count==0: return 0
+	if not base_sort64(keys:,edit p: order): return 0xffffffff
+	return count
+
+@export_abi
+pub fn st_distance(points: Slice[u32]) -> u64:
+	if points.len!=6: return 0
+	let d=st_sub(a: st_w(st_read(a: points,i: 0)),b: st_w(st_read(a: points,i: 3)))
+	return f64_to_bits(st_dot(a: d,b: d))
+
+@export_abi
+pub fn st_school_check(movers,results: u64) -> u32:
+	if movers!=results: return 356
+	return 0

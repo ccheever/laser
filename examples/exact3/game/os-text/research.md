@@ -1,1 +1,43 @@
-The first slice compares EXOG length admission with the painter bitmap returned by Rust. Prefixes and a trailing byte catch a relaxed length check. It says nothing about pixel copying or the other packet yet.
+# OS text sessions
+
+The first slice compared EXOG length admission with the painter bitmap returned by Rust. Prefixes and a trailing byte catch a relaxed length check. The expanded replay also covers pixel copying and shaped lines.
+
+## Whole session
+
+The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. In the revised version got_scratch consumes lock availability and got_packet owns both words of the operation. The synchronous bridge has no cancellation method. Base snapshot 002 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
+
+The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Apple-only font and Metal behavior was not exercised. Platform bindings are excluded under the host rule in PORTING.md.
+
+Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs line 184 occurs before it constructs a glyph engine. The checker preserves that failure. No claim above rung 2.
+
+
+## Added cases and limits
+
+The packet size probe compares the Rust decoder at 4,095, 4,096 and 4,097 zero glyphs. K replays the length decision on those counts and extents. The regular packets cover full field validation. Four banner runs include the two fallback lines from os_glyphs.rs plus an empty line and a final letter. The harness compares all source spans, separators and origin heights with ordinary, NaN, negative and zero line gaps. A truncated EXSL reply must fall back. The malformed-bridge vector uses the stock fallback output for the text. A mutant trusting the reply traps in all three arms. Private state tests cover capacity retry without publication, the counter ceiling, cache reset and scratch contention. The unmodified nested bridge test runs against the adapter.
+
+The fixed 5 by 7 glyph bytes are committed as K data. The build never reads Rust to construct the font or shader inputs. The host supplies storage for decoded Rust records and names. The header, spans and ten-word glyph rows are K data. Real platform handles, dynamic bridge calls, Mutex acquisition and the two cfg-gated Apple tests remain outside portable coverage. Both the benchmark and the tests include host storage allocation. The K raster benchmark lends 1,024 zeroed bytes even when a smaller bitmap is returned, which costs extra for letters.
+
+## Additional platform probes
+
+I used a second scratch overlay with the same adapter and compiled K archive to check the browser-specific Rust declarations and try another dependent. The Wasm Cargo check passed. It checks types only. Running the K suite under Node is separate. The contract-web package has no tests and cannot supply integrated evidence. Vector Swarm ran six tests, including three successes. Two calls could not acquire a wgpu device, and Vulkan baking could not find spirv-val. The failure output is in [oracle/platforms.txt](oracle/platforms.txt). To repeat using the checker overlay, set OUT to the first path printed by check.sh in the same environment.
+
+```bash
+export PORT_DIR="$OUT" PORT_ABI="$OUT/abi/port.rs"
+export PKG_CONFIG_PATH="$(dirname "$OUT")/alsa:${PKG_CONFIG_PATH:-}"
+cd "$OUT/copy/game"
+cargo check --offline --locked --target wasm32-unknown-unknown -p exact-game-os-text
+cargo test --offline --locked --no-fail-fast -p exact-game-vector-swarm
+```
+
+## Baseline
+
+The workload is 20,000 alternating letter and badge rasterizations, summing all output pixel bytes. Six release pairs with alternating execution order in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
+
+| Engine | Median ms | Range ms | Peak RSS range KiB |
+|---|---:|---:|---:|
+| Rust | 27.94 | 26.20–56.02 | 1536–1536 |
+| K | 46.97 | 28.47–51.61 | 1536–1536 |
+
+## Recorded checks
+
+[Evidence](evidence.json) records 318 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 31 source mutations. Lean approved 169 sites with 191 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.

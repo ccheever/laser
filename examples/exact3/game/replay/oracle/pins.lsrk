@@ -1,24 +1,95 @@
 fn gr_check_pins(row: Slice[u8]) -> bool:
-	var pins: Arena[GrPin]=arena_new(0)
+	var store: FixedArray[u64, 771]=fixed_new()
 	let start=row.read_u64_le(0)
 	let spacing=row.read_u64_le(8)
 	let end=row.read_u64_le(24)
-	var state=GrKeeperState(start:, spacing:, cap: as_u32(row.read_u64_le(16)))
+	var state=gr_keeper_new(start:, spacing:, cap: as_u32(row.read_u64_le(16)))
 	let size=as_u32((end-start)/spacing)+1
 	for i in 0..<size:
 		let tick=start+(as_u64(i)*spacing)
-		if gr_offer(pins:, state:, tick:)!=4294967295:
-			if not gr_keep(edit pins:, edit state:, tick:, thins: true): return false
-			if gr_offer(pins:, state:, tick:)!=4294967295: return false
-	if state.spacing!=row.read_u64_le(32) or as_u64(pins.len)!=row.read_u64_le(40): return false
+		if gr_offer(store: store.as_slice(), state:, tick:)!=4294967295:
+			let old=state.size
+			state=gr_keep(edit store: store.as_mut_slice(), old_state: state, tick:, thins: true)
+			if state.assigned>=state.allocated: return false
+			if state.size<old+1:
+				for j in state.size..<old+1:
+					let gone=gr_pin(store: store.as_slice(), index: j, retired: true)
+					if gr_due(state:, tick: gone.tick): return false
+			if gr_offer(store: store.as_slice(), state:, tick:)!=4294967295: return false
+	if state.spacing!=row.read_u64_le(32) or as_u64(state.size)!=row.read_u64_le(40): return false
 	var at: u32=48
-	for i in 0..<pins.len:
-		let p=pins.at(i)
-		if p.tick!=row.read_u64_le(at): return false
+	for i in 0..<state.size:
+		let p=gr_pin(store: store.as_slice(), index: i, retired: false)
+		if p.tick!=row.read_u64_le(at) or gr_find(store: store.as_slice(), state:, tick: p.tick)!=as_u64(i): return false
 		at=at+8
 	for i in 0..<6:
 		let tick=row.read_u64_le(at)
-		let p=pins.at(gr_before(pins:, tick:))
+		let p=gr_pin(store: store.as_slice(), index: gr_before(store: store.as_slice(), state:, tick:), retired: false)
 		if p.tick!=row.read_u64_le(at+8): return false
 		at=at+16
+	state=gr_release(edit store: store.as_mut_slice(), state:)
+	if state.size!=1 or gr_find(store: store.as_slice(), state:, tick: start)!=0: return false
+	let first=gr_pin(store: store.as_slice(), index: 0, retired: false)
+	if first.slot!=0: return false
 	return row.len==at
+
+fn gr_check_slots(row: Slice[u8]) -> bool:
+	var store: FixedArray[u64, 96]=fixed_new()
+	var occupied: FixedArray[u8, 32]=fixed_new()
+	var objects: FixedArray[u64, 32]=fixed_new()
+	var state=gr_keeper_new(start: 0, spacing: row.read_u64_le(0), cap: as_u32(row.read_u64_le(8)))
+	let thins=row.read_u64_le(16)!=0
+	let count=as_u32(row.read_u64_le(24))
+	state=gr_keep(edit store: store.as_mut_slice(), old_state: state, tick: 0, thins:)
+	if state.assigned!=0: return false
+	occupied[0]=1
+	var at: u32=32
+	for step in 0..<count:
+		let tick=row.read_u64_le(at)
+		let found=gr_find(store: store.as_slice(), state:, tick:)
+		if found!=row.read_u64_le(at+8): return false
+		if gr_due(state:, tick:)!=(row.read_u64_le(at+16)!=0): return false
+		let old=state.size
+		state=gr_keep(edit store: store.as_mut_slice(), old_state: state, tick:, thins:)
+		let slot=state.assigned
+		if found>4294967295:
+			if slot>=32 or occupied[slot]!=0: return false
+			occupied[slot]=1
+			objects[slot]=tick
+			for i in state.size..<old+1:
+				let freed=gr_pin(store: store.as_slice(), index: i, retired: true)
+				if occupied[freed.slot]!=1 or objects[freed.slot]!=freed.tick: return false
+				occupied[freed.slot]=0
+		else if slot!=4294967295:
+			return false
+		if state.spacing!=row.read_u64_le(at+24) or as_u64(state.size)!=row.read_u64_le(at+32): return false
+		at+=40
+		for i in 0..<state.size:
+			let p=gr_pin(store: store.as_slice(), index: i, retired: false)
+			if p.tick!=row.read_u64_le(at): return false
+			if occupied[p.slot]!=1 or objects[p.slot]!=p.tick: return false
+			at+=8
+	let size=state.size
+	state=gr_release(edit store: store.as_mut_slice(), state:)
+	for i in 1..<size:
+		let freed=gr_pin(store: store.as_slice(), index: i, retired: true)
+		if occupied[freed.slot]!=1 or freed.tick!=objects[freed.slot]: return false
+		occupied[freed.slot]=0
+	for i in 1..<32:
+		if occupied[i]!=0: return false
+	return at==row.len and state.size==1 and gr_loan_checks()
+
+// Storage refusal, retry and misuse are private K transitions.
+fn gr_loan_checks() -> bool:
+	var data: FixedArray[u64, 6]=fixed_new()
+	let bad=gr_keeper_new(start: 1, spacing: 0, cap: 3)
+	if bad.need!=0 or gr_due(state: bad, tick: 1): return false
+	let fresh=gr_keeper_new(start: 2, spacing: 1, cap: 3)
+	if fresh.need!=3: return false
+	let first=gr_keep(edit store: data.as_mut_slice(), old_state: fresh, tick: 2, thins: true)
+	let need=gr_keep(edit store: data.as_mut_slice().take_mut(3), old_state: first, tick: 3, thins: true)
+	if need.need!=6 or need.size!=1 or need.assigned!=4294967295: return false
+	let added=gr_keep(edit store: data.as_mut_slice(), old_state: need, tick: 3, thins: true)
+	if added.size!=2 or added.assigned!=1 or added.need!=0: return false
+	let missed=gr_keep(edit store: data.as_mut_slice(), old_state: added, tick: 1, thins: true)
+	return missed.assigned==4294967295 and missed.size==2 and data[0]==2 and data[3]==3

@@ -3,6 +3,8 @@ mod k { include!(concat!(env!("OUT_DIR"),"/kh.rs")); }
 #[link(name="kh",kind="static")]
 unsafe extern "C" {}
 mod pack;
+mod views;
+mod edit;
 pub mod activation;
 pub mod bridge;
 pub mod decorations;

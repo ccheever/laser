@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-logic/abi/src/draw.rs,243,src,partial,1,draw.lsrk encode.lsrk owner.lsrk session.lsrk,Recorder and codec built. Integrated evidence pending
-logic/abi/src/lib.rs,1247,src,partial,1,header.lsrk types.lsrk decode.lsrk dispatch.lsrk read.lsrk seam.lsrk write.lsrk encode.lsrk session.lsrk owner.lsrk,Codec built. Mutation suite still being extended
-logic/abi/src/socket_tests.rs,169,test,replayed,1,oracle/harvest.rs oracle/replay.lsrk,5 cases. Mutation gate pending
-logic/abi/src/tests.rs,1175,test,replayed,1,oracle/harvest.rs oracle/replay.lsrk,26 cases including native oversize. Mutation gate pending
+logic/abi/src/draw.rs,243,src,complete,3,draw.lsrk encode.lsrk session.lsrk owner.lsrk,Canvas and generation selection in K. Foreign Context2d instances stay with DataSource
+logic/abi/src/lib.rs,1247,src,complete,3,types.lsrk header.lsrk read.lsrk dispatch.lsrk seam.lsrk snapshot.lsrk decode.lsrk write.lsrk encode.lsrk session.lsrk owner.lsrk,K owns codec and session. Foreign input pointers and callback objects belong to the exporting module
+logic/abi/src/socket_tests.rs,169,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,5 unchanged tests
+logic/abi/src/tests.rs,1175,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,26 unchanged tests including native oversize

@@ -70,3 +70,94 @@ fn gb_replay_packed(data: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if f32_to_bits(c.at(i))!=data.read_u32_le(12+i*12): return false
 	return true
+
+fn gb_replay_journal(data: Slice[u8]) -> bool:
+	facets fuel
+	var old: FixedArray[u64, 3072]=fixed_new()
+	var log: FixedArray[u64, 4000]=fixed_new()
+	var indices: FixedArray[u32, 129]=fixed_new()
+	var saved: FixedArray[u64, 3]=fixed_new()
+	var counts: FixedArray[u32, 3]=fixed_new()
+	var whole: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3072:
+		old[i]=as_u64(i)+7
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(0)
+		let rows=d.read_u32_le(4)
+		let percent=d.read_u32_le(8)
+		let clustered=d.read_u32_le(12)!=0
+		var count: u32=0
+		for i in 0..<n:
+			if gb_moves(i:, entities: n, percent:, clustered:):
+				indices[count]=i
+				count+=1
+		let j=gb_journal(rows:, entities: n, indices: indices.as_slice().take(count), source: old.as_slice(), edit saved: saved.as_mut_slice(), edit counts: counts.as_mut_slice(), edit log: log.as_mut_slice(), edit whole: whole.as_mut_slice())
+		if j.status!=0 or j.bytes!=d.read_u64_le(16): return false
+		let logged=j.logged
+		for i in 0..<logged:
+			for v in 0..<6:
+				if log[7*i+1+v]!=old[as_u32(log[7*i])*6+v]: return false
+		let pages=j.promoted
+		let width=rows*6
+		for i in 0..<pages:
+			for v in 0..<width:
+				if log[7*logged+width*i+v]!=old[whole[i]*width+v]: return false
+		at+=24
+	return true
+
+fn gb_replay_query(data: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[f32, 513]=fixed_new()
+	var b: FixedArray[f32, 513]=fixed_new()
+	var c: FixedArray[f32, 513]=fixed_new()
+	var bitmap: FixedArray[u64, 9]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(0)
+		let rows=d.read_u32_le(4)
+		let one_in=d.read_u32_le(8)
+		for i in 0..<9:
+			bitmap[i]=0
+		for i in 0..<n:
+			let r=gb_rows(i)
+			a[i]=r.x
+			b[i]=r.y
+			c[i]=r.z
+			if gb_matches(i:, one_in:):
+				bitmap[i/64]=bitmap[i/64]|(as_u64(1)<<(i%64))
+		for k in 0..<3:
+			let q=gb_query(a: a.as_slice().take(n), b: b.as_slice(), edit c: c.as_mut_slice(), presence: bitmap.as_slice(), rows:, writes: k==1)
+			if q.status!=0 or q.matched!=d.read_u64_le(20) or q.words!=d.read_u64_le(28) or q.pages!=d.read_u64_le(36): return false
+			if k==0 and f32_to_bits(q.total)!=d.read_u32_le(12): return false
+			if k==2 and f32_to_bits(q.total)!=d.read_u32_le(16): return false
+		at+=44
+	return true
+
+fn gb_replay_timer(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		var t=gb_time(n)
+		var calls: u32=0
+		while t.remaining>0:
+			if calls>=n: return false
+			t=gb_elapsed(timer: t, ns: u32_to_f64(n-calls))
+			calls+=1
+		if calls!=data.read_u32_le(at+4): return false
+		if (f64_to_bits(t.best)==0x7ff0000000000000)!=(data.read_u32_le(at+8)!=0): return false
+		if n!=0 and t.best!=1.0: return false
+		at+=12
+	return true
+
+fn gb_replay_verdict(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let met=gb_met(reading: f64_from_bits(data.read_u64_le(at)), bar: f64_from_bits(data.read_u64_le(at+8)))
+		if met!=(data[at+16]!=0): return false
+		at+=17
+	return true

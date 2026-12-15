@@ -1,0 +1,40 @@
+@export_abi
+pub fn la_capable(strength: u32, passcode, simulator: bool) -> bool:
+	return strength==2 or (not simulator and passcode)
+
+// Service requests. A step can issue one capability query (10), prompt
+// (11 or 12), write (13) or read (14). Codes 1..8 end the call.
+@export_abi
+pub fn la_service(op, phase: u32, foreground, activated, gesture, capable: bool, outcome: u32) -> u32:
+	if phase==0:
+		if op==0: return 10
+		if not foreground: return 1
+		if not activated and not gesture: return 2
+		if op==1: return 11
+		return 10
+	if phase==10:
+		if op==0: return 0
+		if not capable: return 3
+		return 12
+	if phase==13 or phase==14:
+		if outcome==8 and phase==14: return 8
+		if outcome!=0: return 6
+		return 0
+	if outcome!=0: return outcome
+	if op==2: return 13
+	if op==3: return 14
+	return 0
+
+@export_abi
+pub fn la_reduce(call: bool, name: Slice[u8]) -> u32:
+	if call and name.len==15 and name.eq_at(0,b"canAuthenticate"): return 1
+	if call and name.len==12 and name.eq_at(0,b"authenticate"): return 2
+	return 0
+
+@export_abi
+pub fn la_protects(bio: Slice[u8]) -> bool:
+	return bio.len==13 and bio.eq_at(0,b"strong-class3")
+
+@export_abi
+pub fn la_increment(n: u64) -> u64:
+	return n+1

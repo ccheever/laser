@@ -1,0 +1,5 @@
+as_i64(lo)+1	as_i64(lo)+2
+a.e+rg_width(a)>128	a.e+rg_width(a)>127
+rg_mix(rg_mix(co_part_as_cell(p))^value)	rg_mix(co_part_as_cell(p)^value)
+return rg_next(r)	return r
+0x200000000000000|u	0x300000000000000|u

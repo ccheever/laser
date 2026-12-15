@@ -164,6 +164,13 @@ pub struct VimHost {
     reducer: IbexModule,
 }
 
+fn message(code: u32, s: &str, i: usize, n: usize) -> String {
+    let mut b = vec![0; s.len() + 96];
+    let len = k::vim_message(code, s.as_bytes(), i as u32, n as u32, &mut b).unwrap();
+    assert_ne!(len, u32::MAX);
+    b.truncate(len as usize);
+    String::from_utf8(b).unwrap()
+}
 impl VimHost {
     pub fn new(buffer: Buffer, cols: usize, rows: usize) -> Result<Self, String> {
         Self::with_module(
@@ -186,8 +193,8 @@ impl VimHost {
     ) -> Result<Self, String> {
         let reducer = IbexModule::new(module, config)?;
         let message = match &buffer.path {
-            Some(p) => format!("\"{}\" {}L", p.display(), buffer.lines.len()),
-            None => "[No Name]".into(),
+            Some(p) => message(16, &p.to_string_lossy(), buffer.lines.len(), 0),
+            None => message(18, "", 0, 0),
         };
         Ok(Self {
             buffer,
@@ -286,7 +293,7 @@ impl VimHost {
         if action == 1 {
             self.modal.row = p;
             self.modal.col = 0;
-            self.message = format!("line {}", p + 1);
+            self.message = message(action, "", p, 0);
             return;
         }
         let tail = cmd[p..].trim();
@@ -301,13 +308,11 @@ impl VimHost {
                 }
                 Err(e) => self.message = e,
             },
-            3 => self.message = "E37: No write since last change (add ! to override)".into(),
+            3 | 6 | 7 => self.message = message(action, "", 0, 0),
             4 => self.quit_requested = true,
-            6 => self.message = "E32: No file name".into(),
-            7 => self.message = "E37: No write since last change".into(),
             8 => match Buffer::open_file(Path::new(tail)) {
                 Ok(buf) => {
-                    self.message = format!("\"{tail}\" {}L", buf.lines.len());
+                    self.message = message(16, tail, buf.lines.len(), 0);
                     self.buffer = buf;
                     self.top_row = 0;
                     self.modal.row = 0;
@@ -319,7 +324,7 @@ impl VimHost {
                 b.set_search("");
                 self.message.clear()
             }
-            10 => self.message = format!("E492: Not an editor command: {}", &cmd[..p]),
+            10 => self.message = message(action, &cmd[..p], 0, 0),
             _ => {}
         }
     }
@@ -354,13 +359,7 @@ impl VimHost {
             10 => b.paste(r, c, slot_bool(f, 8).unwrap_or(true)),
             11 | 12 => {
                 let p = b.call_edit(op, r, c, 0, 0, 0, "");
-                self.message = match (op, b.m[12]) {
-                    (11, 1) => "undone",
-                    (12, 1) => "redone",
-                    (11, _) => "Already at oldest change",
-                    _ => "Already at newest change",
-                }
-                .into();
+                self.message = message(op, "", b.m[12] as usize, 0);
                 if b.m[12] != 1 {
                     return;
                 }
@@ -372,20 +371,16 @@ impl VimHost {
                 }
                 let q = &b.search_query;
                 if q.is_empty() {
-                    self.message = if op == 13 {
-                        String::new()
-                    } else {
-                        "E35: No previous search pattern".into()
-                    };
+                    self.message = message(op, q, 0, 0);
                     return;
                 }
                 let Some((x, y, i, n)) =
                     b.next_search_hit(r, c, op == 13 || slot_bool(f, 9).unwrap_or(true))
                 else {
-                    self.message = format!("E486: Pattern not found: {q}");
+                    self.message = message(op, q, 0, 0);
                     return;
                 };
-                self.message = format!("/{q} [{i}/{n}]");
+                self.message = message(op, q, i, n);
                 (x, y)
             }
             15 => {

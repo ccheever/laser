@@ -3,7 +3,8 @@ import json, os, platform, subprocess, sys, re, shutil
 root = Path.cwd()
 name = root.name
 pkg = {'data':'caltrain-data','vim':'exact-vim','llp':'llp-terminal','harness':'harness-terminal'}[name]
-rust = Path(os.environ['RUST_TREE']).resolve()
+build_only=sys.argv[1:]==['build']
+rust = Path(os.environ['RUST_TREE']).resolve() if not build_only else None
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work = target / ('app-' + pkg)
 work.mkdir(exist_ok=True)
@@ -13,13 +14,13 @@ e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 def save():
-    if not bench:
+    if not bench and not build_only:
         Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 def run(level,*cmd,cwd=work,refuse=False):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
     log=p.stdout+p.stderr
-    short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
+    short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     row=dict(command=short,exit=p.returncode)
     if refuse: row['expected']='test failure'
     row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed '))]
@@ -30,6 +31,16 @@ def run(level,*cmd,cwd=work,refuse=False):
     save()
     if not ok: raise SystemExit(log[-3000:])
     return p.stdout
+
+base=Path('vendor/base/002/text.lsrk').read_text()
+body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
+src=base+'\n'+body
+(work/'app.lsrk').write_text(src)
+v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
+e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
+run(1,laser,'build','app.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libapp.a')
+os.environ['APP_BINDINGS']=str(work/'abi/app.rs')
+if build_only: sys.exit()
 
 packages=['caltrain-data','caltrain','exact-vim','llp-terminal','harness-terminal']
 cargo=['cargo','test','--offline','--locked','--no-run','--message-format=json']
@@ -51,19 +62,12 @@ os.environ['RUSTUP_TOOLCHAIN']=subprocess.check_output(['rustup','show','active-
 def compile_rs(path,dest,crates,*args):
     cmd=['rustc','--edition=2021','-O',path,'-L', 'dependency='+str(depdir),'-o',dest,*args]
     for c in crates: cmd+=['--extern',c+'='+libs[c]]
-    run(3 if 'adapter' in str(path) or '--test' in args else 2,*cmd)
+    run(3 if 'adapter' in str(path) or '--test' in args or dest in ('through_k','interactive') else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
+refdeps=deps.copy()
 compile_rs(root/'oracle/ref.rs','reference',deps)
 vectors=run(2,'./reference')
 Path('oracle/vectors.txt').write_text(vectors)
-base=Path('vendor/base/002/text.lsrk').read_text()
-body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
-src=base+'\n'+body
-(work/'app.lsrk').write_text(src)
-v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
-e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
-run(1,laser,'build','app.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libapp.a')
-os.environ['APP_BINDINGS']=str(work/'abi/app.rs')
 if bench:
     compile_rs(root/'oracle/bench.rs','bench',deps,'-L','.','-lstatic=app')
     print(run(2,'./bench'))
@@ -76,14 +80,17 @@ test=test.replace('\n\npub fn test_case_2()', '\n\treturn true\n\npub fn test_ca
 e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 (work/'tests.lsrk').write_text(src+test)
-run(2,laser,'test','tests.lsrk')
+result=run(2,laser,'test','tests.lsrk')
+e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
 run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32')
-run(2,'node',root/'oracle/wasm.js')
+wasm=run(2,'node',root/'oracle/wasm.js')
+if 'matched '+str(e['parity_tests'])+' Wasm tests' not in wasm: raise SystemExit(wasm)
 for line in Path('oracle/mutations').read_text().splitlines():
     before,after=line.split('|')
     assert before in body
     (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
     run(2,laser,'test','mut.lsrk',refuse=True)
+    e['rungs']['2'][-1]['mutation']=line
 e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
 save()
 
@@ -113,17 +120,12 @@ if name=='data':
     deps='caltrain_data contract exact_core_engine exact_core_plan exact_data_seam exact_engine_api exact_engine_carrier exact_plan exact_scene'.split()
     replace('caltrain',app/'src/lib.rs',deps)
     tests(app/'tests/app.rs',deps+['caltrain'])
-else:
-    for a in artifacts:
-        if a['reason']=='build-script-executed' and (Path(a['out_dir'])/'terminal_links.rs').exists() and pkg in a['package_id']:
-            os.environ['OUT_DIR']=a['out_dir']
-    deps=['exact_plan','exact_terminal','contract']
-    if name=='vim':
-        deps.append('exact_js_ibex_compile')
-        units('buffer')
-        tests(adapter,deps,*link)
-    else:
-        deps.append('exact_markdown')
-    crate=pkg.replace('-','_')
-    replace(crate,adapter,deps,*link)
-    tests(next((app/'tests').glob('*.rs')),deps+[crate])
+
+# Repeat the same Rust input generator through the integrated public API.
+compile_rs(root/'oracle/ref.rs','through_k',refdeps,'-L','.')
+actual=run(3,'./through_k')
+if actual!=vectors:
+    import difflib
+    raise SystemExit(''.join(difflib.unified_diff(vectors.splitlines(True),actual.splitlines(True)))[:1600])
+e['adapter_vectors']=len(actual.splitlines())
+save()

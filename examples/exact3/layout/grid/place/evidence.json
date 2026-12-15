@@ -1,0 +1,122 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "cargo test --offline --locked -p exact-layout-grid -- --test-threads=2 --include-ignored",
+    "cargo test --offline --locked -p exact-layout-block -- --test-threads=2"
+  ],
+  "rung3": {
+    "bypassed": [
+      "layout/grid/src/repeat.rs"
+    ],
+    "exact-layout-grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "exact-layout-block": {
+      "passed": 181,
+      "failed": 0,
+      "ignored": 4
+    }
+  },
+  "rung1": {
+    "approved": 11,
+    "residual": 32,
+    "source_sha256": "083ff477baaf75652a81a4ef83eb87d582413b8edea2411cc0ea776bce9c11a8"
+  },
+  "rung2": {
+    "tests": 210,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "v.start>=first",
+        "v.start>first",
+        25
+      ],
+      [
+        "x!=y",
+        "x==y",
+        24
+      ],
+      [
+        "axis.tracks==0",
+        "axis.tracks==1",
+        15
+      ],
+      [
+        "axis.maximum!=2147483647",
+        "axis.maximum==2147483647",
+        6
+      ],
+      [
+        "if gap<0",
+        "if gap>0",
+        37
+      ],
+      [
+        "breadth<64",
+        "breadth<32",
+        1
+      ],
+      [
+        "copies=(free+size-1)/size",
+        "copies=free/size",
+        1
+      ],
+      [
+        "if copies<1",
+        "if copies<0",
+        1
+      ],
+      [
+        "if copies>as_i64",
+        "if copies>=as_i64",
+        1
+      ],
+      [
+        "if not valid:",
+        "if valid:",
+        49
+      ],
+      [
+        "plan.expanded/tracks",
+        "plan.expanded",
+        31
+      ],
+      [
+        "if not fit:",
+        "if fit:",
+        54
+      ],
+      [
+        "i=i-as_i64(plan.expanded)",
+        "i=i",
+        29
+      ]
+    ]
+  }
+}

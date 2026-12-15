@@ -87,19 +87,6 @@ def mutations(suite):
         rejected.append(row)
     return rejected
 
-def verify_join():
-    files = [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/unit/lib.lsrk")]
-    files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
-    text = "\n".join(f.read_text() for f in files)+"\n"+source()
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text)
-    assert len(names) == len(set(names)), "duplicate declaration in grid join"
-    src=work/"joined.lsrk"
-    src.write_text(text)
-    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
-    assert proof["ok"] and proof["lean_certify_ok"]
-    a=proof["lean_approved_sites"]
-    print("Layout API and grid",a,"approved,",proof["lean_total_sites"]-a,"residual",flush=True)
-
 def build():
     abi=work/"abi"
     src=work/"names.lsrk"
@@ -161,9 +148,14 @@ def integration(abi):
     from integration import overlay
     dst=overlay(rust,abi,work)
     info={"bypassed":["layout/grid/src/named_lines.rs"]}
+    if (abi/'geo.rs').exists():
+        info["bypassed"].append("layout/grid/src/style.rs")
+        assert 'gd_item_bits' in (abi/'geo.rs').read_text()
+        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset"]}
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
-        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        # Keep generated crate fingerprints specific to this adapter assembly.
+        log=run("cargo","test","--offline","--locked","--target-dir",work/"integrated","-p",crate,*extra,cwd=dst)
         (work/(crate+".log")).write_text(log)
         cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
         passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
@@ -180,8 +172,12 @@ def main():
     if sys.argv[1:] not in ([],["bench"],["build"],["stress"]):
         raise SystemExit("Usage: ./check.sh [build|bench|stress]")
     abi=build()
+    if sys.argv[1:] in ([],["build"]):
+        import groups
+        landed=groups.inventory(rust if not sys.argv[1:] else None)
+        evidence["schema"]=groups.imports(run,laser,work)
+        evidence["joined"]=groups.joined(run,laser,work,landed,source())
     if sys.argv[1:]==["build"]:
-        verify_join()
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
@@ -192,12 +188,16 @@ def main():
     if sys.argv[1:]==["stress"]:
         print(native_checks(abi,flags))
         return
+    os.environ["GRID_STAGE"]=str(abi)
+    evidence["groups"]=groups.checks(landed)
+    assert (abi/"geo.rs").exists()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)
     evidence["rung2"]=differentials(rows,suite)
     evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
+    assert not any(evidence["groups"].values()),evidence["groups"]
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

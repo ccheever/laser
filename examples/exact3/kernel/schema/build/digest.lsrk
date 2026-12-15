@@ -118,7 +118,7 @@ fn sc_canonical(files: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var depth: u32=0
 	var p: u32=1
 	while p!=0 or depth!=0:
-		if n==SC_NONE: return 0
+		if n>=SC_SHORT: return 0
 		if p!=0:
 			let c=sc_kind(p)
 			if c==91 or c==123:
@@ -166,7 +166,7 @@ fn sc_canonical(files: Slice[u8], edit dst: Slice[u8]) -> u32:
 				break
 		n=sc_copy(edit dst:,pos:n,s:files.tail(start).take(size))
 		i=stop+1
-	if n==SC_NONE: return 0
+	if n>=SC_SHORT: return 0
 	return n
 
 @export_abi

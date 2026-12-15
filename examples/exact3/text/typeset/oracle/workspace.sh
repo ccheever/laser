@@ -1,12 +1,11 @@
 #!/bin/bash
 set -eu
-source "${LANE_ROOT:?}/lane-env.sh"
-d="$LANE_ROOT/scratch/$1"
 mkdir -p "$d/layout" "$d/text" "$d/src"
 cd "$d"
 for crate in layout/api layout/unit text/engine text/tables text/balance text/typeset; do
-    if [ ! -d "$crate" ]; then cp -R "$LANE_ROOT/rust/$crate" "$crate"; fi
-    diff -qr "$LANE_ROOT/rust/$crate" "$crate"
+    mkdir -p "$crate"
+    cp -R "$RUST_TREE/$crate/." "$crate/"
+    diff -qr "$RUST_TREE/$crate" "$crate"
 done
 cat >Cargo.toml <<TOML
 [workspace]
@@ -27,6 +26,6 @@ exact-text = {path="text/engine"}
 exact-text-balance = {path="text/balance"}
 exact-text-typeset = {path="text/typeset"}
 TOML
-cp "$LANE_ROOT/laser/examples/exact3/text/$1/oracle/main.rs" src/main.rs
-cp "$LANE_ROOT/laser/examples/exact3/text/$1/oracle/Cargo.lock" .
+cp "$src/oracle/main.rs" src/main.rs
+cp "$src/oracle/Cargo.lock" .
 cargo test --offline --locked --release -p exact-text-"$1"

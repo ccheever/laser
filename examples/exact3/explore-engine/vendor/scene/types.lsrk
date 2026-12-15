@@ -1,0 +1,94 @@
+record SceneMode:
+	tabbed: bool
+	pending: bool
+	modal: u64
+
+record ScenePixelGrid:
+	scale: f64
+	integral: bool
+
+record ScenePresentedStack:
+	route: u32
+	visits: u32
+	roots: u32
+
+record SceneProducer:
+	session: u64
+	generation: u32
+	revision: u64
+	base: u64
+	held: u64
+	offered: u64
+	taken: bool
+	pending: u64
+
+record SceneReorderDropPayload:
+	pos: u32
+	used: u32
+	before: bool
+
+record SceneFacts:
+	tracked: bool
+	first: u64
+	second: u64
+	input: u64
+
+
+// UTF-8 names refer to a retained immutable catalogue. Fields and padding
+// occupy contiguous ranges in separate SceneFieldLayout arrays.
+record SceneRecordLayout:
+	name: u32
+	name_len: u32
+	stride: u64
+	align: u64
+	fields: u32
+	field_count: u32
+	padding: u32
+	padding_count: u32
+
+record SceneFieldLayout:
+	name: u32
+	name_len: u32
+	offset: u64
+	width: u64
+
+record ScenePlacement:
+	end: u64
+	align: u64
+
+record SceneDelta:
+	whole: bool
+	roots: u32
+	nodes: u32
+	removals: u32
+	children: u32
+	texts: u32
+	arena: u32
+
+record SceneListing:
+	parent: u32
+	has_parent: u32
+	order: u32
+	count: u32
+
+record SceneWireCursor:
+	pos: u32
+	written: u32
+	encode: bool
+	error: u32
+	invalid: u32
+	prev: u32
+
+record SceneWindow:
+	old: u32
+	new: u32
+	removed: u32
+	positions: u32
+	kids: u32
+	replaced: bool
+
+record ScenePairWork:
+	reads: u32
+	count: u32
+	left: u32
+	right: u32

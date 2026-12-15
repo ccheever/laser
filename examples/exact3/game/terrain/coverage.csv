@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/terrain/src/lib.rs,510,src,untouched,0,,Interface only
+game/terrain/src/road.rs,147,src,partial,2,road.lsrk,center_x only
+game/terrain/tests/terrain.rs,289,test,untouched,0,,Interface only

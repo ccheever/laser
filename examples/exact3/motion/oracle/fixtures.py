@@ -20,7 +20,35 @@ def fixture(d, entry):
         for path in [root/"src/parse.rs", *sorted((root/"tests").rglob("*.rs"))]:
             inputs.extend(re.findall(r'Transitions::parse\(\s*"([^"\\]*)"',path.read_text()))
         assert len(inputs)>25
+        bounded=(root/"tests/bounded_motion_1209.rs").read_text()
+        selectors=re.findall(r'TransitionProperty::from_name\("([^"]*)"\)',bounded)
+        assert len(selectors)==8
+        (d/"bounded_inputs.rs").write_text(json.dumps(selectors))
         (d/"transition_inputs.rs").write_text("&"+json.dumps(inputs,ensure_ascii=False))
+        return
+    if entry=="parse":
+        body=(d/"stock/motion/src/parse.rs").read_text().split("#[cfg(test)]")[1]
+        names=re.findall(r"#\[test\]\s+fn (\w+)\(",body)
+        assert len(names)==6
+        body=body.replace("#[test]","").replace("Transitions::parse(","crate::observe(")
+        actions="".join(n+"();\n" for n in names)
+        (d/"parse_cases.rs").write_text(body[:body.rindex("}")]+"pub fn run(){\n"+actions+"}\n}\n")
+        return
+    if entry=="animation":
+        root=d/"stock/motion"
+        private=(root/"src/animation/tests.rs").read_text()
+        private=private[:private.index("fn font_rows_parse_and_write_back_as_css")].rsplit("#[test]",1)[0]
+        chrome=(root/"tests/it/animation.rs").read_text()
+        chrome=chrome[chrome.index("fn samples_match_chrome"):chrome.index("fn a_drag_timeline_holds_its_consumer")].rsplit("#[test]",1)[0]
+        scheduler=(root/"tests/it/schedule.rs").read_text()
+        scheduler=scheduler[scheduler.index("fn animation("):scheduler.index("fn retargeting_and_competing_plays")].rsplit("#[test]",1)[0]
+        main=(root/"tests/it/main.rs").read_text()
+        cases=private+"\n#[test]\n"+chrome+"\n"+scheduler
+        names=re.findall(r"#\[test\]\s+fn (\w+)\(",cases)
+        assert len(names)==16, names
+        cases=cases.replace("#[test]","").replace(".sample(",".capture(").replace(".next_change(",".capture_next(")
+        (d/"animation_cases.rs").write_text(main[main.index("pub fn keyframed"):]+"\nmod cases {\n"+cases+
+        "\npub fn run(){\n"+"".join(n+"();\n" for n in names)+"}\n}\n")
         return
     if entry=="path":
         source=(d/"stock/motion/src/path.rs").read_text()

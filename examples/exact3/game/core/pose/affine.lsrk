@@ -1,0 +1,210 @@
+// The hierarchy's development mask uses the Rust HierFault order.
+const GC_POSE_FOR_SHEAR: u32=1
+const GC_POSE_STRUCTURE: u32=2048
+const GC_POSE_SINGULAR_IDENTITY: u32=4096
+const GC_POSE_AS_GIVEN: u32=8192
+const GC_POSE_UNSCALED: u32=8388608
+const GC_POSE_ORIGIN: u32=16777216
+const GC_POSE_UNCOUNTED: u32=134217728
+const GC_POSE_SHEAR: f32=0.00001
+const GC_POSE_SINGULAR: f32=0.000001
+const GC_POSE_POLAR_STEPS: u32=24
+
+record GcPoseAffine:
+	x: GcPoseMathV3
+	y: GcPoseMathV3
+	z: GcPoseMathV3
+	t: GcPoseMathV3
+
+fn gc_pose_finite(p: GcPose) -> bool:
+	let a=gc_pose_math(p)
+	let q=a.q
+	if not gc_pose_math_finite3(a.t) or not gc_pose_math_finite3(a.s): return false
+	return gc_pose_math_finite(q.x) and gc_pose_math_finite(q.y) and gc_pose_math_finite(q.z) and gc_pose_math_finite(q.w)
+
+fn gc_pose_affine_finite(m: GcPoseAffine) -> bool:
+	return gc_pose_math_finite3(m.x) and gc_pose_math_finite3(m.y) and gc_pose_math_finite3(m.z) and gc_pose_math_finite3(m.t)
+
+fn gc_pose_affine_of(p: GcPose) -> GcPoseAffine:
+	let a=gc_pose_math(p)
+	let x=gc_pose_math_q_rotate(q: a.q, v: gc_pose_math_v3_x())
+	let y=gc_pose_math_q_rotate(q: a.q, v: gc_pose_math_v3_y())
+	let z=gc_pose_math_q_rotate(q: a.q, v: gc_pose_math_v3_z())
+	let s=a.s
+	return GcPoseAffine(x: gc_pose_math_v3_scale(a: x, k: s.x), y: gc_pose_math_v3_scale(a: y, k: s.y), z: gc_pose_math_v3_scale(a: z, k: s.z), t: a.t)
+
+fn gc_pose_affine_linear(m: GcPoseAffine, v: GcPoseMathV3) -> GcPoseMathV3:
+	let x=gc_pose_math_v3_scale(a: m.x, k: v.x)
+	let y=gc_pose_math_v3_scale(a: m.y, k: v.y)
+	let z=gc_pose_math_v3_scale(a: m.z, k: v.z)
+	return gc_pose_math_v3_add(a: gc_pose_math_v3_add(a: x, b: y), b: z)
+
+fn gc_pose_affine_mul(m, o: GcPoseAffine) -> GcPoseAffine:
+	let x=gc_pose_affine_linear(m:, v: o.x)
+	let y=gc_pose_affine_linear(m:, v: o.y)
+	let z=gc_pose_affine_linear(m:, v: o.z)
+	let t=gc_pose_math_v3_add(a: gc_pose_affine_linear(m:, v: o.t), b: m.t)
+	return GcPoseAffine(x:, y:, z:, t:)
+
+fn gc_pose_max(a, b: f32) -> f32:
+	if b>a or a!=a: return b
+	return a
+
+fn gc_pose_largest(a: GcPoseMathV3) -> f32:
+	let xy=gc_pose_max(a: gc_pose_math_abs(a.x), b: gc_pose_math_abs(a.y))
+	return gc_pose_max(a: xy, b: gc_pose_math_abs(a.z))
+
+// Scale the linear part only. A NaN entry is ignored by Rust's max fold.
+fn gc_pose_factor(m: GcPoseAffine, faults: u32) -> f32:
+	let zero: f32=0.0
+	let xy=gc_pose_max(a: gc_pose_largest(m.x), b: gc_pose_largest(m.y))
+	let most=gc_pose_max(a: zero, b: gc_pose_max(a: xy, b: gc_pose_largest(m.z)))
+	if not gc_pose_math_finite(most) or most==zero or (faults&GC_POSE_UNSCALED)!=0: return 1.0
+	let e=f32_to_bits(most)>>23
+	if e>=254: return f32_from_bits(0x00800000)
+	return f32_from_bits((254-e)<<23)
+
+fn gc_pose_affine_scaled(m: GcPoseAffine, k: f32) -> GcPoseAffine:
+	let one: f32=1.0
+	if k==one: return m
+	let x=gc_pose_math_v3_scale(a: m.x, k:)
+	let y=gc_pose_math_v3_scale(a: m.y, k:)
+	let z=gc_pose_math_v3_scale(a: m.z, k:)
+	return GcPoseAffine(x:, y:, z:, t: m.t)
+
+fn gc_pose_affine_det(m: GcPoseAffine) -> f32:
+	return gc_pose_math_v3_dot(a: m.x, b: gc_pose_math_cross(a: m.y, b: m.z))
+
+fn gc_pose_affine_invertible(m: GcPoseAffine, faults: u32) -> bool:
+	let s=gc_pose_affine_scaled(m:, k: gc_pose_factor(m:, faults:))
+	let d=gc_pose_affine_det(s)
+	let size=gc_pose_math_v3_length(s.x)*gc_pose_math_v3_length(s.y)*gc_pose_math_v3_length(s.z)
+	let threshold: f32=GC_POSE_SINGULAR
+	return gc_pose_math_finite(d) and gc_pose_math_abs(d)>threshold*size
+
+fn gc_pose_square(a, b: GcPoseMathV3, la, lb, most: f32) -> bool:
+	let threshold: f32=GC_POSE_SHEAR
+	if la<=threshold*most or lb<=threshold*most: return true
+	return gc_pose_math_abs(gc_pose_math_v3_dot(a:, b:))<=threshold*la*lb
+
+fn gc_pose_affine_shears(m: GcPoseAffine, faults: u32) -> bool:
+	let s=gc_pose_affine_scaled(m:, k: gc_pose_factor(m:, faults:))
+	let x=gc_pose_math_v3_length(s.x)
+	let y=gc_pose_math_v3_length(s.y)
+	let z=gc_pose_math_v3_length(s.z)
+	let most=gc_pose_max(a: gc_pose_max(a: x, b: y), b: z)
+	if not gc_pose_square(a: s.x, b: s.y, la: x, lb: y, most:): return true
+	if not gc_pose_square(a: s.y, b: s.z, la: y, lb: z, most:): return true
+	return not gc_pose_square(a: s.z, b: s.x, la: z, lb: x, most:)
+
+fn gc_pose_affine_cofactors(m: GcPoseAffine) -> GcPoseAffine:
+	let d=gc_pose_affine_det(m)
+	let x=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.y, b: m.z), k: d)
+	let y=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.z, b: m.x), k: d)
+	let z=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.x, b: m.y), k: d)
+	return GcPoseAffine(x:, y:, z:, t: m.t)
+
+fn gc_pose_affine_inverse(m: GcPoseAffine, faults: u32) -> GcPoseAffine:
+	let k=gc_pose_factor(m:, faults:)
+	let cof=gc_pose_affine_cofactors(gc_pose_affine_scaled(m:, k:))
+	let a=cof.x
+	let b=cof.y
+	let c=cof.z
+	let x=gc_pose_math_v3_scale(a: GcPoseMathV3(x: a.x, y: b.x, z: c.x), k:)
+	let y=gc_pose_math_v3_scale(a: GcPoseMathV3(x: a.y, y: b.y, z: c.y), k:)
+	let z=gc_pose_math_v3_scale(a: GcPoseMathV3(x: a.z, y: b.z, z: c.z), k:)
+	let linear=GcPoseAffine(x:, y:, z:, t: gc_pose_math_v3_zero())
+	let t=gc_pose_math_v3_neg(gc_pose_affine_linear(m: linear, v: m.t))
+	return GcPoseAffine(x:, y:, z:, t:)
+
+fn gc_pose_mid(a, b: GcPoseMathV3) -> GcPoseMathV3:
+	let half: f32=0.5
+	return gc_pose_math_v3_scale(a: gc_pose_math_v3_add(a:, b:), k: half)
+
+fn gc_pose_affine_polar(m: GcPoseAffine) -> GcPoseMathQuat:
+	facets fuel
+	var p=m
+	for i in 0..<GC_POSE_POLAR_STEPS:
+		let c=gc_pose_affine_cofactors(p)
+		let x=gc_pose_mid(a: p.x, b: c.x)
+		let y=gc_pose_mid(a: p.y, b: c.y)
+		let z=gc_pose_mid(a: p.z, b: c.z)
+		if gc_pose_math_v3_eq(a: x, b: p.x) and gc_pose_math_v3_eq(a: y, b: p.y) and gc_pose_math_v3_eq(a: z, b: p.z) and gc_pose_math_v3_eq(a: p.t, b: p.t): break
+		p=GcPoseAffine(x:, y:, z:, t: m.t)
+	return gc_pose_math_columns(x: p.x, y: p.y, z: p.z)
+
+fn gc_pose_at(m: GcPoseAffine, i: u32) -> GcPoseMathV3:
+	if i==0: return m.x
+	if i==1: return m.y
+	return m.z
+
+fn gc_pose_longest(m: GcPoseAffine, skip: u32) -> u32:
+	var best: u32=0
+	if skip==0: best=1
+	if skip!=1 and gc_pose_math_v3_length(m.y)>gc_pose_math_v3_length(gc_pose_at(m:, i: best)): best=1
+	if skip!=2 and gc_pose_math_v3_length(m.z)>gc_pose_math_v3_length(gc_pose_at(m:, i: best)): best=2
+	return best
+
+fn gc_pose_orthogonal(u, v: GcPoseMathV3) -> GcPoseMathV3:
+	let k=gc_pose_math_v3_dot(a: u, b: v)
+	return gc_pose_math_v3_sub(a: v, b: gc_pose_math_v3_scale(a: u, k:))
+
+fn gc_pose_least(u: GcPoseMathV3) -> GcPoseMathV3:
+	// Magnitude words have the same ordering as total_cmp on absolute values.
+	let x=gc_pose_math_mag(gc_pose_math_v3_dot(a: u, b: gc_pose_math_v3_x()))
+	let y=gc_pose_math_mag(gc_pose_math_v3_dot(a: u, b: gc_pose_math_v3_y()))
+	let z=gc_pose_math_mag(gc_pose_math_v3_dot(a: u, b: gc_pose_math_v3_z()))
+	if x<=y and x<=z: return gc_pose_math_v3_x()
+	if y<=z: return gc_pose_math_v3_y()
+	return gc_pose_math_v3_z()
+
+fn gc_pose_basis(i, a, b: u32, ua, ub, uk: GcPoseMathV3) -> GcPoseMathV3:
+	if i==a: return ua
+	if i==b: return ub
+	return uk
+
+fn gc_pose_affine_squared(m: GcPoseAffine) -> GcPoseMathQuat:
+	let a=gc_pose_longest(m:, skip: 3)
+	let va=gc_pose_at(m:, i: a)
+	let size=gc_pose_math_v3_length(va)
+	let zero: f32=0.0
+	if size!=size or size==zero: return gc_pose_math_identity()
+	let ua=gc_pose_math_v3_div(a: va, k: size)
+	let rest=GcPoseAffine(x: gc_pose_orthogonal(u: ua, v: m.x), y: gc_pose_orthogonal(u: ua, v: m.y), z: gc_pose_orthogonal(u: ua, v: m.z), t: m.t)
+	let b=gc_pose_longest(m: rest, skip: a)
+	var vb=gc_pose_at(m: rest, i: b)
+	let left=gc_pose_math_v3_length(vb)
+	let shear: f32=GC_POSE_SHEAR
+	if left!=left or left<=shear*size:
+		vb=gc_pose_orthogonal(u: ua, v: gc_pose_least(ua))
+	let ub=gc_pose_math_v3_div(a: vb, k: gc_pose_math_v3_length(vb))
+	var uk=gc_pose_math_cross(a: ua, b: ub)
+	if b!=(a+1)%3: uk=gc_pose_math_cross(a: ub, b: ua)
+	let x=gc_pose_basis(i: 0, a:, b:, ua:, ub:, uk:)
+	let y=gc_pose_basis(i: 1, a:, b:, ua:, ub:, uk:)
+	let z=gc_pose_basis(i: 2, a:, b:, ua:, ub:, uk:)
+	return gc_pose_math_columns(x:, y:, z:)
+
+fn gc_pose_affine_nearest(m: GcPoseAffine, faults: u32) -> GcPose:
+	facets fuel
+	let k=gc_pose_factor(m:, faults:)
+	let n=gc_pose_affine_scaled(m:, k:)
+	var t=m.t
+	let tiny: f32=1.0e-10
+	if (faults&GC_POSE_ORIGIN)!=0 and k<tiny: t=gc_pose_math_v3_zero()
+	var flip: f32=1.0
+	let zero: f32=0.0
+	if gc_pose_affine_det(n)<zero: flip=-flip
+	let r=GcPoseAffine(x: gc_pose_math_v3_scale(a: n.x, k: flip), y: n.y, z: n.z, t:)
+	if (faults&GC_POSE_SINGULAR_IDENTITY)!=0 and not gc_pose_affine_invertible(m: r, faults:):
+		let s=GcPoseMathV3(x: gc_pose_math_v3_length(m.x)*flip, y: gc_pose_math_v3_length(m.y), z: gc_pose_math_v3_length(m.z))
+		return gc_pose_value(GcPoseMathPose(t:, q: gc_pose_math_identity(), s:))
+	var q=gc_pose_math_identity()
+	if gc_pose_affine_shears(m: r, faults:) and gc_pose_affine_invertible(m: r, faults:):
+		q=gc_pose_affine_polar(r)
+	else:
+		q=gc_pose_affine_squared(r)
+	let x=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_x()), b: m.x)
+	let y=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_y()), b: m.y)
+	let z=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_z()), b: m.z)
+	return gc_pose_value(GcPoseMathPose(t:, q:, s: GcPoseMathV3(x:, y:, z:)))

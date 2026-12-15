@@ -1,0 +1,5 @@
+const ST_REACH: i32=160
+const ST_GLIDE: i32=4
+@export_abi
+pub fn st_default() -> u32:
+	return 4

@@ -1,0 +1,139 @@
+const PA_ALL_FRAMES: u64=0xffffffffffffffff
+// Inputs are sorted by (variant, index). A single ordered insertion
+// handles duplicates across all bodies, including executable aliases.
+fn pa_insert(edit d: Slice[u8], pos, tag, id: u32) -> u32:
+	facets no_gc, fuel
+	var p: u32=9
+	while p<pos:
+		let t=as_u32(d[p])
+		let x=d.read_u32_le(p+1)
+		if tag==t and x==id: return pos
+		if tag<t or (tag==t and id<x): break
+		p+=5
+	if d.len-pos<5: return PA_FULL
+	var q=pos
+	while q>p:
+		q-=1
+		d[q+5]=d[q]
+	d[p]=as_u8(tag)
+	let saved=pa_word(edit d:, p: p+1, v: id)
+	return pos+5
+
+fn pa_out_of(mask: u64, depth: u32) -> u64:
+	if (mask>>63)!=0:
+		if depth>=63: return 0xffffffffffffffff
+		let shift: u32=63-depth
+		return (mask>>depth)|(PA_ALL_FRAMES<<shift)
+	if depth>=64: return 0
+	return mask>>depth
+
+fn pa_scan_code(s: Slice[u8], row, depth, pos: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=pa_count(s:, t: 6)
+	if n>=w.len or n>(w.len-1)/2: return PA_FULL
+	for i in 0..<n: w[i]=0
+	w[n]=row
+	var size=n+1
+	var mask=d.read_u64_le(0)
+	var p=pos
+	while size>n:
+		size-=1
+		let c=pa_resolve(s:, row: w[size])
+		var at=c.offset
+		let end=at+c.len
+		while at<end:
+			let next=pa_step(s:, at:, end:)
+			if next==0:
+				d[8]=1
+				break
+			let op=s[at]
+			let id=pa_arg(s:, at:, next:)
+			at=next
+			var tag=PA_FULL
+			if op==6: tag=0
+			if op==7:
+				if id<n:
+					let r=pa_row(s:, t: 6, i: id)
+					if s.read_u32_le(r+8)!=0:
+						if w[id]==0:
+							w[id]=1
+							w[size]=r
+							size+=1
+						continue
+				tag=1
+			if op==8 or op==53: tag=2
+			if op==43: tag=3
+			if op==44 or op==51 or op==52: tag=4
+			if op==45 or op==50: tag=5
+			if op>=56: d[8]=1
+			if op==33 and id==0: tag=6
+			if op==10 or op==11 or op==47:
+				var bit=id
+				if bit>63: bit=63
+				mask=mask|pa_out_of(mask: as_u64(1)<<bit, depth:)
+			if tag!=PA_FULL:
+				p=pa_insert(edit d:, pos: p, tag:, id:)
+				if p==PA_FULL: return p
+	let wrote=pa_long(edit d:, p: 0, v: mask)
+	return p
+
+// Parent and arm ownership are unique on a validated plan. Ascending
+// each path once per candidate avoids two growable queues. Only the
+// union of reads is visible, never the visitation order.
+fn pa_depth(s: Slice[u8], r, start, count: u32) -> u32:
+	facets no_gc, fuel
+	var row=r
+	var depth: u32=0
+	while true:
+		let parent=s.read_u32_le(row)
+		if parent!=PA_FULL:
+			row=pa_row(s:, t: 10, i: parent)
+			continue
+		let arm=s.read_u32_le(row+4)
+		if arm==PA_FULL: return PA_FULL
+		if arm>=start and arm-start<count: return depth
+		let a=pa_row(s:, t: 13, i: arm)
+		row=pa_row(s:, t: 12, i: s.read_u32_le(a))
+		let kind=s.read_u32_le(row+8)
+		if kind==1 or kind==2: depth+=1
+	return PA_FULL
+
+fn pa_dependencies(s: Slice[u8], id: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if d.len<9: return PA_FULL
+	for i in 0..<9: d[i]=0
+	var pos: u32=9
+	let region=pa_row(s:, t: 12, i: id)
+	let start=s.read_u32_le(region+28)
+	let count=s.read_u32_le(region+32)
+	let regions=pa_count(s:, t: 12)
+	for i in 0..<regions:
+		let r=pa_row(s:, t: 12, i:)
+		let depth=pa_depth(s:, r:, start:, count:)
+		if depth==PA_FULL: continue
+		pos=pa_scan_code(s:, row: r+12, depth:, pos:, edit d:, edit w:)
+		if pos==PA_FULL: return pos
+		if s.read_u32_le(r+24)!=0:
+			pos=pa_scan_code(s:, row: r+20, depth:, pos:, edit d:, edit w:)
+			if pos==PA_FULL: return pos
+	let nodes=pa_count(s:, t: 10)
+	for i in 0..<nodes:
+		let r=pa_row(s:, t: 10, i:)
+		let depth=pa_depth(s:, r:, start:, count:)
+		if depth==PA_FULL: continue
+		for group in 0..<2:
+			var t: u32=11
+			var b=r+8
+			if group==1:
+				let surface=s.read_u32_le(r+24)
+				if surface==PA_FULL: continue
+				t=15
+				b=pa_row(s:, t: 14, i: surface)
+			let n=s.read_u32_le(b+4)
+			for j in 0..<n:
+				let row=pa_row(s:, t:, i: s.read_u32_le(b)+j)
+				pos=pa_scan_code(s:, row:, depth:, pos:, edit d:, edit w:)
+				if pos==PA_FULL: return pos
+	let frames=pa_out_of(mask: d.read_u64_le(0), depth: 1)
+	let done=pa_long(edit d:, p: 0, v: frames)
+	return pos
