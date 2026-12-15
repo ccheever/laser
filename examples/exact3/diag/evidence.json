@@ -9,30 +9,36 @@
       "commands": [
         "laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json",
         "laser verify port.lsrk --lean --target={native64,wasm32} --json",
-        "laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm"
+        "laser build port.lsrk --lean --release --target=wasm32 -o port.wasm",
+        "laser build wasm_replay.lsrk --lean --release --target=wasm32 -o replay.wasm"
       ],
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1220,
-          "total": 2460,
-          "residual": 1240
+          "approved": 1264,
+          "total": 2619,
+          "residual": 1355
         },
         "wasm32": {
-          "approved": 1220,
-          "total": 2460,
-          "residual": 1240
+          "approved": 1264,
+          "total": 2619,
+          "residual": 1355
         }
       },
       "native_port": {
-        "approved": 1220,
-        "total": 2460,
-        "residual": 1240
+        "approved": 1264,
+        "total": 2619,
+        "residual": 1355
+      },
+      "wasm_port": {
+        "approved": 1264,
+        "total": 2619,
+        "residual": 1355
       },
       "wasm_replay": {
-        "approved": 1795,
-        "total": 3065,
-        "residual": 1270
+        "approved": 1865,
+        "total": 3250,
+        "residual": 1385
       }
     },
     "2": {
@@ -43,7 +49,7 @@
         "laser test replay.lsrk --target=native64 --json",
         "python3 oracle/mutate.py \"$s\"",
         "bash oracle/run.sh",
-        "node oracle/wasm.js port.wasm"
+        "node oracle/wasm.js replay.wasm"
       ],
       "reference": {
         "suites": [
@@ -64,15 +70,16 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 267,
-      "passed": 303,
+      "vectors": 276,
+      "passed": 315,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 303,
+      "wasm_passed": 315,
       "additional_native": [
+        "K catalogue matches the pinned diagnostic table",
         "1000000 generated diagnostic table acceptance comparisons matched",
         "427 diagnostic JSON outcomes matched",
         "1000000 generated Range::in_text comparisons matched",
@@ -100,7 +107,7 @@
         "1000000 generated catalog::find comparisons matched",
         "1000 revisions matched"
       ],
-      "refused": 34,
+      "refused": 35,
       "mutations": [
         "sha256",
         "argv",
@@ -135,13 +142,14 @@
         "crlf",
         "consequence_depth",
         "render_depth",
-        "multiline"
+        "multiline",
+        "file_crlf"
       ]
     },
     "3": {
       "suites": [
         {
-          "passed": 11,
+          "passed": 12,
           "failed": 0
         },
         {
@@ -157,7 +165,7 @@
           "failed": 0
         }
       ],
-      "passed": 21,
+      "passed": 22,
       "failed": 0,
       "failures": [],
       "command": "bash oracle/adapter/run.sh",

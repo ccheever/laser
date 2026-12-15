@@ -35,6 +35,33 @@ fn main() {
     assert_eq!(m8 >> 32, 0);
     assert_eq!(m8 as u32, (MAX + 5) as u32);
 
+    // encode.lsrk:108,165 — a descriptor refused after more than 16 MiB of
+    // measured output keeps its own error (57), not the size error (20).
+    const ABSENT: u64 = u64::MAX;
+    let (a, big, bad) = (span(0, 1), span(0, MAX as u32), span(MAX as u32 + 1, 1));
+    let effects = [
+        0, 0, 0, 3, a, big, 0, bad, ABSENT, 0, a, ABSENT, 0, 0, ABSENT, ABSENT, 0, a,
+    ];
+    assert_eq!(labi_encode(4, &effects, &bytes, &mut []).unwrap() >> 32, 57);
+    let overlay = [
+        a, a, big, 3, 1, a, a, a, ABSENT, 0, 2, bad, a, a, ABSENT, 0, 3, a, a, a, ABSENT, 0,
+    ];
+    assert_eq!(labi_encode(9, &overlay, &bytes, &mut []).unwrap() >> 32, 57);
+
+    // write.lsrk:263 — a canvas capture whose media span lies outside the
+    // loan, answered after more than 16 MiB of reply, keeps error 57.
+    let mut canvas = b"GET".to_vec();
+    canvas.extend(vec![b'a'; MAX]);
+    let (get, a3, big3, empty) = (span(0, 3), span(3, 1), span(3, MAX as u32), span(0, 0));
+    let outside = span(canvas.len() as u32 + 1, 1);
+    let later = [
+        ABSENT, 0, ABSENT, 3, a3, a3, outside, 0, 0, ABSENT, get, empty, empty, 0, 0, 0, 0,
+        ABSENT, ABSENT, 0, 0, 0, 0, 0, 0, ABSENT, ABSENT, 0, 0, 0, 0,
+    ];
+    let mut reply = vec![0, 0, 0, 1, a3, big3, 0, 0, ABSENT, ABSENT, 1];
+    reply.extend(later);
+    assert_eq!(labi_encode(4, &reply, &canvas, &mut []).unwrap() >> 32, 57);
+
     // decode.lsrk:5 — labi_decode rejects inputs exceeding 16 MiB with code 20.
     let mut fields = [0u64; 8];
     let over_dec = labi_decode(9, &vec![0u8; MAX + 1], &[], &[], &mut fields).unwrap();

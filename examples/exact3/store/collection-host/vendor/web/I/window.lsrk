@@ -1,0 +1,58 @@
+@export_abi
+pub fn sw_suffix_from(offset, length: u64) -> u64:
+	if length<=4136: return 0
+	let aligned=(offset+(length-4136))&18446744073709547520
+	if aligned<offset: return 0
+	return aligned-offset
+
+// Plan holds physical address, copy offset, read kind and whether
+// a successful file read goes into the cache. 0 short, 1 resident,
+// 2 fetch suffix and repeat, 3 suffix, 4 probe cache, 5 read.
+@export_abi
+pub fn sw_window(offset, length, at, size, index, begin, held: u64, resident, ahead, suffix, cached, missed: bool, edit plan: Slice[u64]) -> u32:
+	if plan.len!=4 or at>length or size>length-at: return 0
+	plan[1]=at
+	if resident: return 1
+	if index==0 and ahead:
+		if not suffix and size==length-at: return 2
+		if suffix and at>=begin:
+			let within=at-begin
+			if within<=held and size<=held-within:
+				plan[1]=within
+				return 3
+	plan[0]=offset+at
+	plan[2]=0
+	plan[3]=0
+	if index!=0:
+		plan[2]=3
+		if at<index: plan[2]=4
+		if cached:
+			plan[3]=1
+			if not missed: return 4
+	return 5
+
+@export_abi
+pub fn sw_held_admit(empty: bool, held, keys, apart, key, bytes, window: u64, pointer, unbounded: bool) -> bool:
+	if empty: return true
+	if held>window or bytes>window-held: return false
+	if not unbounded and (keys>window or key>window-keys): return false
+	return not pointer or apart<1024
+
+@export_abi
+pub fn sw_held_full(held, keys, window: u64, unbounded: bool) -> bool:
+	return held>=window or (not unbounded and keys>=window)
+
+@export_abi
+pub fn sw_part_clamp(key, fence: Slice[u8], bounded, high: bool) -> bool:
+	facets no_gc, fuel
+	if not bounded: return true
+	let cmp=sa_compare(a: key, b: fence)
+	if high: return cmp>0
+	return cmp<0
+
+@export_abi
+pub fn sw_part_below(key, lo: Slice[u8], lower: u32) -> bool:
+	facets no_gc, fuel
+	if lower==0: return false
+	let cmp=sa_compare(a: key, b: lo)
+	return cmp<0 or (cmp==0 and lower==2)

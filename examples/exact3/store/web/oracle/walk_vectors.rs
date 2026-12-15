@@ -1,4 +1,5 @@
 pub(super) fn cases() {
+    query_vectors();
     use super::super::{case, example, values::Pointer, write::Encoder, Fixture, RunFile};
     use crate::space::literal;
     let mut store = example();
@@ -260,3 +261,5 @@ fn fill_vectors(listed:&Rc<Vec<Part>>, p:&mut Parts, host:&mut super::super::Fix
         }
     }
 }
+include!("query_vectors.rs");
+include!("range_vectors.rs");

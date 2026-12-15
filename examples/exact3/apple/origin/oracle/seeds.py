@@ -32,6 +32,8 @@ SEEDS=[
     ('signal','if measured','if not measured'),
     ('attempt','if phase==2','if phase==1'),
     ('remaining','1000000000','1000000'),
+    ('remaining','*%','*'),
+    ('remaining','+%','+'),
     ('message','dst[pos+1]=191','dst[pos+1]=190'),
     ('retry','if busy','if not busy'),
     ('read','base_validate(bytes)','as_u64(bytes.len)'),
@@ -78,7 +80,6 @@ def check(src,tests,test,report):
     missed=[name for i,(name,_,_) in enumerate(SEEDS) if i not in seen]
     assert not missed,missed
     report['seeds']={'refused':len(seen),'failures':len(failures)}
-    report['previous_kmutate']=sweep('mutation-sweep.tsv')
 
 def sweep(path):
     def identity(r):
@@ -98,7 +99,9 @@ def sweep(path):
             seen.add(identity(row))
         else:
             assert row['result']=='refused',row
-    assert seen==set(same)
+    # Changing the implementation can change which faults kmutate samples.
+    # Only counted survivors in this fresh run earn an equivalence exemption.
+    assert seen==set(same)&{identity(row) for row in table}
     return {'seeded':len(table),'refused':sum(r['result']=='refused' for r in table),
             'equivalent':len(seen),'files':sorted(expected),'command':'oracle/mutate.sh'}
 

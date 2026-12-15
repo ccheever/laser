@@ -1,0 +1,45 @@
+// Ty projection. 1 string, 2 number, 3 bool, 4 enum, 5 ID,
+// 6..8 optional primitives, 9 another option, 10 all other types.
+// Zero represents a missing field in the caller's declared shape.
+@export_abi
+pub fn ct_collections_shape(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len!=8 or p[7]>d.len: return 0xfffffffe00000000
+	if p[1]==0: return ct_ag_msg(code: 1,fmt: b"`$a` needs a declared row shape; declare `shape $b`",a:,b:,c:,d:,edit dst:)
+	if p[2]>65536:
+		var digits: FixedArray[u8,10]=fixed_new()
+		let n=ct_ag_decimal(n: p[2],pos: 0,edit dst: digits.as_mut_slice())
+		return ct_ag_msg(code: 2,fmt: b"shape `$b` has $c fields; a row of `$a` holds at most 65536, the fields one instruction addresses: move the rest into another shape",a:,b:,c: digits.as_slice().take(n),d:,edit dst:)
+	if p[0]!=0:
+		for i in 0..<2:
+			if i==1 and p[4]==0: break
+			let key=p[3+2*i]
+			if key==1 or key==2: continue
+			if i==0: return ct_collections_key(code: 4,shape: b,key: c,edit dst:)
+			return ct_collections_key(code: 5,shape: b,key: d.tail(p[7]),edit dst:)
+		return 0
+	if p[3]!=1: return ct_ag_msg(code: 3,fmt: b"give shape `$b` the key field `$c: string`",a:,b:,c:,d:,edit dst:)
+	let order=d.take(p[7])
+	if not ct_ag_eq(a: order,b: c) and p[6]!=1 and p[6]!=2:
+		return ct_ag_msg(code: 6,fmt: b"order `$a` by one declared string or number field of `$b`; declare `$d` as a required string or number, or use `order ($c)`",a:,b:,c:,d: order,edit dst:)
+	return 0
+
+fn ct_collections_key(code: u32,shape,key: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ct_ag_msg(code:,fmt: b"give shape `$a` the key field `$b: string` or `$b: number`, not optional",a: shape,b: key,c: b"",d: b"",edit dst:)
+
+@export_abi
+pub fn ct_collections_field(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len!=3 or p[2]>d.len: return 0xfffffffe00000000
+	let t=p[1]
+	if t>=1 and t<=3: return 0
+	let loc=d.tail(p[2])
+	if p[0]!=0:
+		if t>=6 and t<=8: return 0
+		let start=ct_ag_msg(code: 0,fmt: b"field `$a` of shape `$b` is `$c`, which served collection `$d` (at ",a:,b:,c:,d: d.take(p[2]),edit dst:)
+		let pos=ct_ag_put(edit dst:,pos: as_u32(start),s: loc)
+		return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos:,s: b") cannot hold: a served row holds a string, number or bool, or an option of one, in each field; an enum, an id, a nested record or a list is later work"))
+	if t==4 or t==5: return 0
+	let prefix=ct_ag_msg(code: 0,fmt: b"field `$a` of shape `$b` is `$c`, which collection `$d` (at ",a:,b:,c:,d: d.take(p[2]),edit dst:)
+	let site=ct_ag_put(edit dst:,pos: as_u32(prefix),s: loc)
+	let pos=ct_ag_put(edit dst:,pos: site,s: b") cannot hold: an origin's row holds a string, number or bool in each field, so make `")
+	let end=ct_ag_put(edit dst:,pos:,s: a)
+	return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: end,s: b"` one of these"))

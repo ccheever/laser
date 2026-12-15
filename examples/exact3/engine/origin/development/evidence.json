@@ -1,19 +1,19 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 144,
-        "residual": 54,
+        "approved": 22,
+        "residual": 0,
         "commands": [
           "laser verify development.lsrk --target=native64 --lean --json",
           "laser build development.lsrk --target=native64 --lean --release --emit-abi . --static-lib libeod.a"
         ]
       },
       "wasm32": {
-        "approved": 144,
-        "residual": 54,
+        "approved": 22,
+        "residual": 0,
         "commands": [
           "laser verify development.lsrk --target=wasm32 --lean --json",
           "laser build development.lsrk --target=wasm32 --lean --release -o development.wasm"
@@ -28,28 +28,28 @@
         "node oracle/wasm.js replay.wasm",
         "laser test mutant.lsrk --target=native64 --json"
       ],
-      "tests": 59,
+      "tests": 65,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 59,
+      "wasm": 65,
       "failed_tests_by_mutation": {
         "length": 16,
         "contents": 20,
-        "admission": 5,
-        "selection": 5,
-        "selected": 6,
-        "directory": 10,
+        "admission": 6,
+        "selection": 6,
+        "selected": 7,
+        "directory": 11,
         "viewport": 1,
-        "admitted_paging": 2,
-        "notebook": 1,
+        "admitted_paging": 4,
+        "notebook": 2,
         "session": 3,
-        "mapped": 8,
-        "accounts": 8,
+        "mapped": 9,
+        "accounts": 9,
         "authored_accounts": 3,
-        "ordinary": 7,
+        "ordinary": 8,
         "running": 4,
         "source": 1,
         "changed": 5,
@@ -60,7 +60,13 @@
         "open_error": 3,
         "trace_error": 5,
         "remaining": 2,
-        "window_end": 3
+        "window_end": 3,
+        "unknown_text": 1,
+        "width": 1,
+        "height": 1,
+        "font": 1,
+        "font_slot": 1,
+        "mapped_paging": 3
       },
       "generated_comparisons": {
         "commands": [
@@ -74,18 +80,60 @@
         "pairs_per_entry": 1048576
       },
       "kmutate": {
+        "vendor/engine/api/viewport.lsrk:ea_default_viewport": {
+          "command": "kmutate vendor/engine/api/viewport.lsrk --root . --max 1000 --jobs 2 --run ./check.sh mutant --out $WORK/viewport.tsv",
+          "refused": 0,
+          "survived": []
+        },
+        "vendor/engine/origin/links.lsrk": {
+          "command": "kmutate vendor/engine/origin/links.lsrk --root . --max 1000 --jobs 2 --run ./check.sh mutant --out $WORK/links.tsv",
+          "refused": 265,
+          "survived": [
+            [
+              "vendor/engine/origin/links.lsrk",
+              "31",
+              "64",
+              "65"
+            ],
+            [
+              "vendor/engine/origin/links.lsrk",
+              "53",
+              "64",
+              "65"
+            ]
+          ]
+        },
+        "vendor/engine/origin/opening.lsrk": {
+          "command": "kmutate vendor/engine/origin/opening.lsrk --root . --max 1000 --jobs 2 --run ./check.sh mutant --out $WORK/opening.tsv",
+          "refused": 26,
+          "survived": [
+            [
+              "vendor/engine/origin/opening.lsrk",
+              "13",
+              "65",
+              "64"
+            ],
+            [
+              "vendor/engine/origin/opening.lsrk",
+              "13",
+              "90",
+              "91"
+            ]
+          ]
+        },
         "development.lsrk": {
-          "command": "kmutate development.lsrk --root . --max 1000 --jobs 2 --run ./check.sh replay --out $WORK/development.tsv",
-          "refused": 154
+          "command": "kmutate development.lsrk --root . --max 1000 --jobs 2 --run ./check.sh mutant --out $WORK/development.tsv",
+          "refused": 154,
+          "survived": []
         }
       },
-      "oracle_rows": 59
+      "oracle_rows": 62
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "73bcd22f205ed056240bef545f504abf078e7b59a6a4e01545440382936b5148",
-  "vectors_sha256": "6333a1c234ecfd532a15c86161c68c6846f0f6fe63a05aef79b32a4a2c832fa4",
+  "source_sha256": "2624ec781f259ff0e9f97fcae0ea289ad2f39620180d676daba51190fbf3f607",
+  "vectors_sha256": "8ab75c055ec2a583d8a381165e85f1654101e5e353dcbcd8e2a3b7e32bedf135",
   "integration_attempt": {
     "stock": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-session",
@@ -121,6 +169,7 @@
       "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-origin-development",
       "completed_native_calls": [
         "eo_for_admitted_plan",
+        "eo_select",
         "eod_compare",
         "eod_compare_next",
         "eod_compiled",
@@ -143,7 +192,7 @@
       "linked_archives": [
         {
           "path": "$WORK/libeod.a",
-          "sha256": "34ae9e10cdb5794c1aaa0339555e1d129cc37fa27dc4b08ca27cbe979cd31f2f"
+          "sha256": "a65d9e79233c735d9a95f64657238300fcde8b6a5f76c2e7ec23db9032fa9842"
         }
       ]
     },
@@ -185,7 +234,7 @@
       "linked_archives": [
         {
           "path": "$WORK/libeod.a",
-          "sha256": "34ae9e10cdb5794c1aaa0339555e1d129cc37fa27dc4b08ca27cbe979cd31f2f"
+          "sha256": "a65d9e79233c735d9a95f64657238300fcde8b6a5f76c2e7ec23db9032fa9842"
         }
       ],
       "EXACT_SESSION_TEST_PREBUILT": 1,
@@ -196,6 +245,7 @@
       "command": "cargo run --offline --locked -p exact-engine-origin-development --example eod",
       "completed_native_calls": [
         "eo_for_admitted_plan",
+        "eo_select",
         "eod_application_style_trace",
         "eod_compare",
         "eod_compare_next",
@@ -209,15 +259,51 @@
         "eod_trace_next",
         "eod_viewport"
       ],
-      "matched_rows": 59
+      "matched_rows": 62,
+      "native_returns": 164,
+      "calls_sha256": "d43bd05729825bad8d0bf59374026bd08c235e0e63611c21295c0c6e3334b824",
+      "viewport_bits": [
+        "1136852992",
+        "1146290176",
+        "1099431936"
+      ]
     },
     "same_session_failures": true,
-    "entry_bypasses_refused": [
-      "eod_compiled",
-      "eod_compiled_selected",
-      "eod_compiled_with_application",
-      "eod_style_trace",
-      "eod_application_style_trace"
-    ]
+    "same_session_results": true,
+    "controls": {
+      "command": "laser build probe.lsrk --target=native64 --lean --release --emit-abi . --static-lib libeod.a",
+      "oracle": "cargo run --offline --locked -p exact-engine-origin-development --example eod --quiet",
+      "probe_sha256": "0c74aceaf0c40a311f2f74a9306ca46fafe544efa00a86e72ee8cbf22b244289",
+      "linked_faults": {
+        "L1_equal": "changed",
+        "L2_changed": "panic",
+        "L3_short": "panic",
+        "L4_accounts": "changed",
+        "L5_paging": "panic",
+        "L6_mapped": "panic",
+        "L7_font": "panic",
+        "width": "panic",
+        "height": "panic",
+        "message": "changed",
+        "select": "panic",
+        "constructor": "panic",
+        "compile": "panic"
+      },
+      "adapter_bypasses_refused": [
+        "eod_compiled",
+        "eod_compiled_selected",
+        "eod_compiled_with_application",
+        "eod_style_trace",
+        "eod_application_style_trace",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "a8"
+      ]
+    }
   }
 }

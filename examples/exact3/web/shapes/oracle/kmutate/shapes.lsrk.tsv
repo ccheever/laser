@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shapes.lsrk	5	1	e.len<2 or e.len%2!=0	false	refused	4	if e.len<2 or e.len%2!=0: return -3
+shapes.lsrk	5	1	or	and	refused	5	if e.len<2 or e.len%2!=0: return -3
+shapes.lsrk	5	1	e.len<2 or e.len%2!=0	true	refused	2	if e.len<2 or e.len%2!=0: return -3
+shapes.lsrk	8	1	not buf.push(t[i])	false	refused	5	if not buf.push(t[i]): return -1
+shapes.lsrk	10	1	<	<=	refused	1	for h in 0..<(e.len-2)/2:
+shapes.lsrk	14	1	needle.len==0	false	refused	3	if needle.len==0: return -3
+shapes.lsrk	14	1	needle.len==0	true	refused	1	if needle.len==0: return -3
+shapes.lsrk	14	1	==	!=	refused	5	if needle.len==0: return -3
+shapes.lsrk	18	1	needle.len<=buf.len-pos	false	refused	3	while needle.len<=buf.len-pos:
+shapes.lsrk	21	1	hits>1	false	SURVIVED	4	if hits>1: break
+shapes.lsrk	21	1	>	>=	refused	4	if hits>1: break
+shapes.lsrk	33	1	>	>=	SURVIVED	7	if next>old:
+shapes.lsrk	33	1	next>old	false	refused	3	if next>old:
+shapes.lsrk	35	1	not buf.push(0)	false	refused	3	if not buf.push(0): return -1
+shapes.lsrk	35	1	not buf.push(0)	true	refused	4	if not buf.push(0): return -1
+shapes.lsrk	39	1	<	<=	refused	1	for i in 0..<(next-at-value.len):
+shapes.lsrk	61	1	>	>=	SURVIVED	4	if x!=y: return x>y
+shapes.lsrk	61	1	x!=y	false	refused	5	if x!=y: return x>y
+shapes.lsrk	68	1	!=	==	refused	4	if a[i]!=a[j] or a[i+1]!=a[j+1] or as_u64(a[i+2])+1!=as_u64(a[j+2]): return false
+shapes.lsrk	68	1	or	and	refused	5	if a[i]!=a[j] or a[i+1]!=a[j+1] or as_u64(a[i+2])+1!=as_u64(a[j+2]): return false
+shapes.lsrk	70	1	a[i+k]!=a[j+k]	true	refused	5	if a[i+k]!=a[j+k]: return false
+shapes.lsrk	70	1	!=	==	refused	2	if a[i+k]!=a[j+k]: return false
+shapes.lsrk	73	1	and	or	refused	6	return x.len==y.len and x.eq_at(0,y)
+shapes.lsrk	78	1	a[0]==0	false	refused	3	if a[0]==0: return 0
+shapes.lsrk	78	1	a[0]==0	true	refused	3	if a[0]==0: return 0
+shapes.lsrk	82	1	!=	==	refused	7	if a[4+7*i]!=0: continue
+shapes.lsrk	84	1	not	(removed)	refused	2	if not order.push(i): return -1
+shapes.lsrk	85	1	j>0	false	refused	5	while j>0:
+shapes.lsrk	94	1	<	<=	SURVIVED	4	while begin<order.len:
+shapes.lsrk	94	1	begin<order.len	false	refused	3	while begin<order.len:
+shapes.lsrk	97	1	not	(removed)	refused	5	if not web_shapes_same(a:, e:, t:, lhs: order.at(end-1), rhs: order.at(end)): break
+shapes.lsrk	99	1	>	>=	refused	4	if end-begin>1:
+shapes.lsrk	101	1	i>begin	true	refused	5	if i>begin:
+shapes.lsrk	110	1	<	<=	refused	3	if a.len<4 or e.len!=a.len-2: return -3
+shapes.lsrk	110	1	a.len<4 or e.len!=a.len-2	true	refused	2	if a.len<4 or e.len!=a.len-2: return -3
+shapes.lsrk	110	1	or	and	refused	5	if a.len<4 or e.len!=a.len-2: return -3
+shapes.lsrk	110	1	a.len<4 or e.len!=a.len-2	false	refused	5	if a.len<4 or e.len!=a.len-2: return -3
+shapes.lsrk	112	1	data.len==0	true	refused	3	if data.len==0: return 0
+shapes.lsrk	116	1	false	true	refused	3	web_shapes_escape(edit p:, edit d:, s: data, html: false, quoted: false)
+shapes.lsrk	134	1	a[3]!=0	false	refused	4	if a[3]!=0:

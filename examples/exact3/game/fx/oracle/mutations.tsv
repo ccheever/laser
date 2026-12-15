@@ -123,3 +123,7 @@ fx_finite::for i in 3..<6:	for i in 3..<5:	test_fx_content
 let half: f32=0.5	let half: f32=0.25	test_fx_rounding
 for i in 11..<14:	for i in 11..<13:	test_fx_content
 let saved=order[lo+1]	let saved=order[lo+2]	test_fx_mixed_ties
+fx_sort::count<=32	count<=31	test_fx_sort_edges
+fx_sort::limit+=2	limit+=1	test_fx_sort_edges
+fx_sort::let equal=ancestor and not fx_before(rows:, keys:, x: order[lo-1], y: order[pick])	let equal=false	test_fx_sort_edges
+fx_motion::return origin+velocity*fx_a(drag: drag, age: age)+gravity*fx_b(drag: drag, age: age)	return f64_to_f32(0.0)	test_fx_motion_switches

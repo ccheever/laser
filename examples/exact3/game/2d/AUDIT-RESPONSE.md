@@ -1,65 +1,100 @@
-# Response to the independent game/2d audit
+# Response to the second independent game/2d audit
 
-The prior verdict was REFUTED. This is a request for re-audit of the
-experimental port. Shipping Rust remains in place. The full clean check used
-Exact3 fa6a2bcc, Laser 9d7587d8 and rustc 1.100.1 on macOS arm64.
-The initial failing vectors were collected under 2f0700f0.
+The second verdict was REFUTED. Shipping Rust stays in place. This
+response covers the fixes for the narrow third audit. The full first
+response is in the history at 45fc6467b. Its target probe is obsolete.
 
-## 1. Mixed zero signs in report, text and HUD
+## 1. Optimized x86-64 tie probe
 
-I committed the inputs before the fix. Both projected rectangles, the
-centered AB layout, and the right anchor with a negative-zero extent
-are in the Rust harness. The first three-arm replay passed 240/242.
-The literal AB input with positive-zero advances and no kerning produced
-two positive-zero glyph origins here. Its expected left edge therefore
-differs from the audit. I kept that case and added reversed offsets and
-negative-zero advance with negative-zero kerning. These produce mixed
-origins in the real layout. The next replay passed 239/242 with all
-three arms reporting false for test_g2_zeroproj_0, test_g2_zerotext_0
-and test_g2_zeroanchor_0.
+I was wrong to infer a per-target rule from one expression. The same
+Rust compiler and hardware can select either operand of a mixed-zero
+minimum or maximum. The audit saw 46,994 projection differences at
+opt-level 2 and a panic at opt-level 3. Supplying the reported
+[true, true, true, true] to the old match reproduced exit 101 here.
+I kept the original cases and added the reported projection with
+16,777,216, opposite zeros and positive infinity before changing K.
 
-K now handles equal floats explicitly. The Rust ABI driver probes
-the target using both operand orders in oracle/ties.rs. It passes
-one flag to g2_projection, g2_layout and g2_anchor. It never computes
-bounds for K. On this host minima prefer negative zero and maxima
-prefer positive zero. The two lower coordinates of A are both negative
-zero and the two upper coordinates of B are both positive zero. The
-audit's x86 results select the incoming zero instead. The second mode
-supports that ordering. A different convention stops the check.
-NaNs from arithmetic compare by class. All other bits, including
-the sign of zero, must match. I have not executed the Linux binary.
+I removed oracle/ties.rs, both source injections, the ABI flag, and
+the mode words in the vectors. Projection, report, custom and built-in
+layout, and HUD now use one K rule. A mixed zero minimum is negative
+and a mixed zero maximum is positive. The Rust comparison permits
+either sign only when both signs compete at that extremum and the
+result is zero. K still has exact sign checks for each operand order.
+The tests compare glyph origins, ordinary zero results, nonzero
+numbers and payloads exactly. Arithmetic NaNs compare by class.
 
-## 2. Mutations that survived replay
+The full check builds the pinned HudAnchor method and projection loop
+at opt-levels 0, 1, 2, 3, s and z. Each executable compares two million
+anchor placements and one million projections against the same K
+library. The extrema section of evidence.json records the counts and
+allowed sign differences per build. The tests ran on macOS arm64.
+The Linux x86-64 check is for the coordinator to repeat. No local
+result is presented as a Linux run.
 
-The corpus includes a NaN extent with a left inset of 5, both directions
-of zero ties and the decimal midpoint 0x4c6ff4e0 with its neighbours
-and sign variant. The expected decimal for the midpoint is 62903168.
-M9 now targets the K minimum helper, M10 removes the NaN guard and
-M12 reverses the even test. They are also permanent seeds in
-oracle/mutations.tsv. The full seed check requires a named false Pilot
-test. A tool failure or a trap earns no credit there. I also replayed
-[all 12 independent mutations](oracle/independent-recheck.tsv) with
-the committed vectors in Wasm. M9, M10 and M12 failed zero_ties,
-zeroanchor_0 and roundtie_0 respectively.
+## 2. Centered anchor, layout capacity and zero choices
 
-I ran kmutate on each of the 21 implementation modules. Its 840 edits
-gave 823 initial refusals, 17 survivors and no timeouts. A duplicate
-test name stopped one unchanged control during development. I renamed
-the test and restarted the remaining modules from a frozen copy.
-[The sweep](oracle/post-sweep.tsv) retains the original outcomes,
-including tool refusals that can be compile errors. I repeated the
-first module (sort) after checking the compiler rollout time. All
-40 edits and outcomes matched on 9d7587d8. For ambiguous
-columns, oracle/retry.py tries every matching position and deduplicates
-identical edits. [Equivalences](mutation-survivors.tsv) are specific
-to a column where needed. The added tests cover a stale spare clip
-slot, the six-word report boundary, exact fit, negative-zero line gap,
-both kerning search directions, equal keys, packing bounds, UTF-8
-and the exact output window. Seven rows have whole-edit equivalences.
-All [13 distinct non-equivalent positions](oracle/post-recheck.tsv)
-failed named Wasm tests.
+I committed the new inputs first. In a copy with M3 and M10 applied,
+the native, sanitized and Pilot arms each failed the same two tests
+(248/250 passed). test_g2_centering_0 includes width 3, left inset
+1e-8, right inset 0 and box width 3. Rust returned 0x322bcc77.
+Reordering the subtraction changes the rounded value. Both axes
+are tested with positive and negative insets. The production K
+association was correct.
 
-## 3. Device and runtime selection
+test_g2_layout_capacity passes a newline to g2_layout with 18 and 19
+output words. The short window must return 2 without a write. A
+newline needs no glyph output, so the mutated bound fails by returning
+the wrong status without relying on an out-of-bounds trap. Both M3 and
+M10 are permanent seeds. M4 and M8 referred to the deleted mode. The
+replacement seeds remove the actual minimum and maximum tie branches.
+
+The new kmutate sample changes the seed for the three modified
+modules. One additional report edit changed the debug placeholder
+comparison. A direct test checks the same payload as a placeholder
+in both builds and as a shape. All five possible comparison positions
+on the line were rechecked. Another edit dropped text validation from
+layout. The tests now demand errors 281 and 282 before a later error
+can obscure them. See [the report](REPORT.md) and the sweep and
+recheck tables for the full accounting.
+
+## 3. K called but the answer discarded
+
+A post-call count alone cannot establish that the answer was used.
+The negative driver extracts the actual overlaid HudAnchor::place
+and the pinned Rust implementation. A third copy calls K, discards
+the packed point, and returns the original Rust calculation, as in
+F1. With ordinary inputs both versions agree. In the isolated probe
+only, the binding then substitutes a distinct two-coordinate result
+after the native call. The live wrapper must forward both words
+and the seeded fallback must fail that comparison. All nine tags
+and three geometries are exercised. The same driver changes a sort
+key and inverts rectangle and clip validation results.
+
+I also put F1 into the live wrapper in scratch. The driver exited 1
+with “HudAnchor::place did not propagate g2_anchor for tag 0,
+injected=true”. Separately, the full check compiles the overlaid
+library with the pinned rustc and examines its mid-level intermediate
+representation. It requires each unwrapped scalar result to be read
+or returned. The good library had 162 calls to 141 distinct bindings.
+The actual F1 build failed this check with “discarded K answer” in
+HudAnchor::place. This is a local use check. It cannot prove every
+downstream computation depends on the answer or every output byte is
+used. The dynamic substitutions, original cargo cases, per-wrapper
+counts and vector replays remain separate checks.
+
+## 4. Provider refresh and coverage
+
+The stale-base list contains no game/2d entry. Vendored text is
+identical to the latest snapshot 006 and to 005. I refreshed the
+two core files identified by the reviewer and two more changed
+provider files in the merged checkout. None participates in the join.
+I applied the reviewer’s rung 2 ratings at 564e260e0 before repairs.
+The current [coverage table](coverage.csv) lists the remaining Rust
+owners and [blockers](BLOCKERS.md) gives their reproducers.
+
+## Retained checks from the first round
+
+### Device and runtime selection
 
 The check runs a real scratch Cargo device probe before the suites.
 Only the provider's no-adapter result enables the exclusion list.
@@ -81,7 +116,7 @@ device and old Bun simulation, 194 ordinary 2D tests, one timing
 test and 43 tiles tests passed. This exercises host selection locally.
 It does not establish Linux execution.
 
-## 4. Partial and shared binding bypasses
+### Partial and shared binding bypasses
 
 The existing generated control skips each native binding in isolation.
 The new driver also extracts the actual overlaid rekey_y, validate_rect
@@ -100,7 +135,7 @@ counts against oracle/sites.tsv in addition to binding membership
 and the named mixed-suite requirements. A shared symbol cannot make
 up for a missing call from another wrapper.
 
-## 5. Example files and coverage
+### Example files and coverage
 
 The scratch overlay replaces the implementations in the actual
 lantern_sparks_wasm, layered_wasm and particles_wasm Cargo sources.
@@ -118,16 +153,3 @@ exact_particles_arrival, but tests/particle_arrival/wasm.rs owns the
 stationary arrival helper in Rust and remains uncredited. The picture
 bootstrap, HUD record publication and text const and handle owners
 also remain partial. See [coverage](coverage.csv) and [blockers](BLOCKERS.md).
-
-## Provider and reproducibility checks
-
-The base stale list had no game/2d rows. The local text provider
-matches snapshots 005 and 006 byte for byte. The runner verifies the
-latest published snapshot and checks the digest in an isolated
-mutation copy. I refreshed the other vendored dependencies from the
-merged checkout. All 196 vendor files match the providers. The full command, inventory, skip lists and digests
-are in [evidence](evidence.json). [The report](REPORT.md) records
-the clean archive, test counts, resource costs and remaining limits.
-After merging the update 4 compiler sources I refreshed six unused
-core files. The post-merge build with RUST_TREE unset exactly reproduced
-the joined source, ABI, native archive and Wasm from the clean check.

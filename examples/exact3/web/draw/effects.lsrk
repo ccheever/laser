@@ -81,3 +81,39 @@ pub fn web_draw_file(name,detail: Slice[u8],event,credit,flags: u32,pages: u64,c
 	else:
 		job[3]=completion[5]
 		return web_draw_report(code: 0,spent: 0,done: 1,credit:,detail: 0,edit progress:,length: 0)
+
+// Project one borrowed manifest object. Each field is a name followed by
+// tag 0 (other Value), 1 (string) or 2 (unsigned little-endian integer).
+// File state consumes these facts in order, even when both path and pages
+// are invalid. An empty string is a present path.
+@export_abi
+pub fn web_draw_manifest(fields: Slice[u8],edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len<3: return -1
+	var flags: u32=0
+	var path=WebSpan(start: 0,count: 0)
+	var pos: u32=0
+	var pages: u64=0
+	while pos<fields.len:
+		let key=web_draw_span(s: fields,edit pos:)
+		if key.start==0 or pos>=fields.len: return -3
+		let tag=fields[pos]
+		pos+=1
+		if key.count==4 and fields.eq_at(key.start,b"args"): flags=flags|1
+		if tag==1:
+			let value=web_draw_span(s: fields,edit pos:)
+			if value.start==0: return -3
+			if key.count==4 and fields.eq_at(key.start,b"wasm"):
+				flags=flags|2
+				path=value
+		else if tag==2:
+			if fields.len-pos<8: return -3
+			if key.count==12 and fields.eq_at(key.start,b"memory_pages"):
+				pages=fields.read_u64_le(pos)
+			pos+=8
+		else if tag!=0:
+			return -3
+	info[0]=flags
+	info[1]=as_u32(pages)
+	info[2]=as_u32(pages>>32)
+	let data=fields.tail(path.start)
+	return web_draw_copy(s: data.take(path.count),edit dst:)

@@ -1,0 +1,437 @@
+// body() and decided() of src/launch_set.rs as one loop over explicit
+// frames. Rust recurses for a derive and for the first way of a branch.
+// Here a derive or a first way is a frame above its caller. The frames
+// share one stack arena, one locals arena and one wrap arena, each frame
+// owning the suffix from its base. A branch copies the caller's suffixes
+// for its first way, and the caller continues as the second way. The
+// caller keeps a wrap (condition and first way) which turns the value it
+// returns into If(condition, first, value), innermost branch first.
+
+const PLAN_LAUNCH_ROOT: u8=0
+const PLAN_LAUNCH_DERIVE: u8=1
+const PLAN_LAUNCH_WAY: u8=2
+
+// Opcodes and Stdlib entries the derivation reads (generated Opcode).
+const PLAN_OP_NUMBER: u8=0
+const PLAN_OP_BOOL: u8=1
+const PLAN_OP_STR: u8=2
+const PLAN_OP_NONE: u8=3
+const PLAN_OP_SOME: u8=5
+const PLAN_OP_LOAD_SLOT: u8=6
+const PLAN_OP_LOAD_DERIVE: u8=7
+const PLAN_OP_LOAD_PARAM: u8=9
+const PLAN_OP_LOAD_ITEM: u8=10
+const PLAN_OP_LOAD_BOUND: u8=11
+const PLAN_OP_FIELD: u8=12
+const PLAN_OP_RECORD: u8=13
+const PLAN_OP_EQ: u8=21
+const PLAN_OP_NE: u8=22
+const PLAN_OP_NOT: u8=27
+const PLAN_OP_JUMP: u8=29
+const PLAN_OP_JUMP_IF_FALSE: u8=30
+const PLAN_OP_CALL: u8=33
+const PLAN_OP_BIND_LOCAL: u8=37
+const PLAN_OP_LOAD_LOCAL: u8=38
+const PLAN_OP_DROP_LOCAL: u8=39
+const PLAN_OP_RETURN: u8=40
+const PLAN_OP_LOAD_INDEX: u8=47
+const PLAN_STDLIB_PERFORMANCE_NOW: u64=0
+const PLAN_STDLIB_FORMAT_TIME: u64=1
+const PLAN_STDLIB_TOP: u64=16
+const PLAN_STDLIB_SEARCH_PARAM: u64=19
+const PLAN_STDLIB_FORMAT_DATE: u64=29
+
+record PlanLaunchLocal:
+	value: u32
+	read: bool
+
+record PlanLaunchWrap:
+	cond: u32
+	yes: u32
+
+record PlanLaunchFrame:
+	code: PlanCode
+	pc: u32
+	stack: u32
+	locals: u32
+	wraps: u32
+	kind: u8
+
+// What a resource has spent (Reads::spent): instructions, nodes, text.
+record PlanLaunchSpent:
+	steps: u32
+	nodes: u32
+	bytes: u32
+
+// What the derivation reads besides tables, cells and strings: the
+// router slot and the code pool. The plan itself is only read.
+record PlanLaunchPlan:
+	router: u32
+	code: PlanBytes
+
+record PlanLaunchResult:
+	why: u32
+	term: u32
+
+// Reads::spend. The counters saturate. The resource's own count decides
+// the refusal.
+fn plan_launch_spend(edit visits: PlanReads, edit spent: PlanLaunchSpent, steps, nodes, bytes: u32) -> u32:
+	facets no_gc
+	visits.instructions=plan_launch_sat(a: visits.instructions, b: steps)
+	visits.nodes=plan_launch_sat(a: visits.nodes, b: nodes)
+	visits.text=plan_launch_sat(a: visits.text, b: bytes)
+	spent.steps=plan_launch_sat(a: spent.steps, b: steps)
+	spent.nodes=plan_launch_sat(a: spent.nodes, b: nodes)
+	spent.bytes=plan_launch_sat(a: spent.bytes, b: bytes)
+	if spent.steps>1024: return PLAN_LAUNCH_COMPUTED
+	if spent.nodes>256: return PLAN_LAUNCH_TOO_LARGE
+	if spent.bytes>4096: return PLAN_LAUNCH_LONG
+	return 0
+
+// Rust's plan.str panics on an index the validator refuses. K reads it
+// as empty text instead. The span is lent from the plan's data.
+fn plan_launch_span(spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc
+	if id>=spans.len: return PlanText(offset: 0, len: 0, lent: true)
+	return spans.at(id)
+
+fn plan_launch_fail(why: u32) -> PlanLaunchResult:
+	facets no_gc
+	return PlanLaunchResult(why:, term: PLAN_NONE)
+
+// Pops a term from the frame's stack, or PLAN_NONE for "computed".
+fn plan_launch_term(edit stack: Arena[u32], base: u32) -> u32:
+	facets no_gc
+	if stack.len<=base: return PLAN_NONE
+	let x=stack.at(stack.len-1)
+	stack.pop()
+	if not plan_launch_is_term(x): return PLAN_NONE
+	return x
+
+// What a branch copies: the nodes and text of the frame's stack below
+// the condition and of its locals.
+fn plan_launch_copied(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], vslots: Arena[PlanValuesSlot], stack: Arena[u32], locals: Arena[PlanLaunchLocal], frame: PlanLaunchFrame) -> PlanLaunchCount:
+	facets no_gc, fuel
+	var n=PlanLaunchCount(nodes: 0, bytes: 0)
+	let s0=frame.stack
+	let s1=stack.len
+	let l0=frame.locals
+	let l1=locals.len
+	for i in s0..<s1: n=plan_launch_count(nodes:, children:, names:, slots: vslots, root: stack.at(i), start: n)
+	for i in l0..<l1: n=plan_launch_count(nodes:, children:, names:, slots: vslots, root: locals.at(i).value, start: n)
+	return n
+
+// The last operand of the instruction at the reader, as Rust's loop
+// keeps it. PLAN_NONE in high bits marks a short read.
+fn plan_launch_operand(edit r: PlanReader, code: Slice[u8], base, count: u32) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 0..<count:
+		n=plan_reader_word(edit r:, data: code, width: plan_code_width(PLAN_CODE_LAYOUT[base+2+i*4]))
+		if plan_sticky_failed(r): return 0
+	return n
+
+// Record: pops the type's fields, last first, and names each from the
+// plan, charging the names' text.
+fn plan_launch_record(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], n: u64, base: u32, edit stack: Arena[u32], edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit text: Arena[u8], edit visits: PlanReads, edit spent: PlanLaunchSpent) -> PlanLaunchResult:
+	facets no_gc, fuel
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let field_rows=tables.at(PLAN_TABLE_FIELDS)
+	if n>=as_u64(types.rows): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+	let ty=plan_types_read(t: types, cells:, data:, id: as_u32(n))
+	let width=ty.fields.len
+	if stack.len-base<width: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+	let at=children.len
+	for i in 0..<width:
+		if not children.push(PLAN_NONE) or not names.push(plan_launch_no_text()): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+	if not plan_launch_fields(edit stack:, base:, edit children:, at:, width:): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+	let size=plan_launch_field_names(tables:, cells:, data:, spans:, start: ty.fields.start, at:, width:, edit names:, edit text:)
+	if size==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_BROKEN)
+	let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: 0, bytes: size)
+	if spend!=0: return plan_launch_fail(spend)
+	var t=plan_launch_bare(kind: PLAN_LAUNCH_RECORD)
+	t.children=PlanRange(start: at, len: width)
+	return PlanLaunchResult(why: 0, term: plan_launch_push(edit nodes:, t:))
+
+// The last field is popped first, as Rust pops then reverses.
+fn plan_launch_fields(edit stack: Arena[u32], base: u32, edit children: Arena[u32], at, width: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<width:
+		let v=plan_launch_term(edit stack:, base:)
+		if v==PLAN_NONE: return false
+		children[at+width-1-i]=v
+	return true
+
+// Copies each field's name. The sum of their lengths saturates, or
+// PLAN_NONE when a field is outside its table.
+fn plan_launch_field_names(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], start, at, width: u32, edit names: Arena[PlanText], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let field_rows=tables.at(PLAN_TABLE_FIELDS)
+	var size: u32=0
+	for i in 0..<width:
+		if start+i>=field_rows.rows: return PLAN_NONE
+		let fr=plan_fields_read(t: field_rows, cells:, data:, id: start+i)
+		let s_at=plan_launch_span(spans:, id: fr.name.index)
+		let s=data.tail(s_at.offset).take(s_at.len)
+		size=plan_launch_sat(a: size, b: s.len)
+		let copied=plan_launch_copy(edit text:, s:)
+		if copied.offset==PLAN_NONE: return PLAN_NONE
+		names[at+i]=copied
+	return size
+
+// Copies a literal's text into the set's text arena.
+fn plan_launch_value_text(vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], v: PlanValue, edit text: Arena[u8]) -> PlanText:
+	facets no_gc, fuel
+	let size=plan_value_text_len(slots: vslots, v:)
+	let at=text.len
+	for i in 0..<size:
+		if not text.push(plan_value_text(slots: vslots, cells: vcells, v:, i:)): return PlanText(offset: PLAN_NONE, len: 0, lent: false)
+	return PlanText(offset: at, len: size, lent: false)
+
+// A first way gets copies of the caller's stack and locals.
+fn plan_launch_fork(edit stack: Arena[u32], edit locals: Arena[PlanLaunchLocal], f: PlanLaunchFrame) -> bool:
+	facets no_gc, fuel
+	let stack_end=stack.len
+	let locals_end=locals.len
+	let stack_start=f.stack
+	let locals_start=f.locals
+	for i in stack_start..<stack_end:
+		if not stack.push(stack.at(i)): return false
+	for i in locals_start..<locals_end:
+		if not locals.push(locals.at(i)): return false
+	return true
+
+// Closes a frame's branches, innermost first.
+fn plan_launch_close(edit wraps: Arena[PlanLaunchWrap], base, value: u32, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit visits: PlanReads, edit spent: PlanLaunchSpent) -> PlanLaunchResult:
+	facets no_gc, fuel
+	var v=value
+	while wraps.len>base:
+		let w=wraps.at(wraps.len-1)
+		wraps.pop()
+		if not plan_launch_is_term(w.yes) or not plan_launch_is_term(v): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+		let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: 1, bytes: 0)
+		if spend!=0: return plan_launch_fail(spend)
+		v=plan_launch_parent(edit nodes:, edit children:, edit names:, kind: PLAN_LAUNCH_IF, n: 3, a: w.cond, b: w.yes, c: v)
+		if v==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+	return PlanLaunchResult(why: 0, term: v)
+
+fn plan_launch_drop(edit stack: Arena[u32], edit locals: Arena[PlanLaunchLocal], f: PlanLaunchFrame) -> bool:
+	facets no_gc, fuel
+	let s=f.stack
+	let l=f.locals
+	while stack.len>s: stack.pop()
+	while locals.len>l: locals.pop()
+	return true
+
+// decided(): what the launch URL decides of one code range.
+fn plan_launch_decided(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, index: PlanIndex, store: Arena[u32], seeds: u32, code: PlanCode, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit visits: PlanReads, edit spent: PlanLaunchSpent) -> PlanLaunchResult:
+	facets no_gc, fuel
+	let pool=data.tail(p.code.offset).take(p.code.len)
+	var frames: Arena[PlanLaunchFrame]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	var locals: Arena[PlanLaunchLocal]=arena_new(0)
+	var wraps: Arena[PlanLaunchWrap]=arena_new(0)
+	if not frames.push(PlanLaunchFrame(code:, pc: 0, stack: 0, locals: 0, wraps: 0, kind: PLAN_LAUNCH_ROOT)): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+	let derives=tables.at(PLAN_TABLE_DERIVES)
+	while true:
+		var f=frames.at(frames.len-1)
+		// Rust slices the code as a body starts and at each step after its charge.
+		if f.code.offset>pool.len or f.code.len>pool.len-f.code.offset: return plan_launch_fail(PLAN_LAUNCH_BROKEN)
+		let bytes=pool.tail(f.code.offset).take(f.code.len)
+		let charged=plan_launch_spend(edit visits:, edit spent:, steps: 1, nodes: 0, bytes: 0)
+		if charged!=0: return plan_launch_fail(charged)
+		if f.pc>f.code.len: return plan_launch_fail(PLAN_LAUNCH_BROKEN)
+		var r=plan_reader_new()
+		let code=bytes.tail(f.pc)
+		let op=plan_reader_u8(edit r:, data: code)
+		if plan_sticky_failed(r) or as_u32(op)*14>=PLAN_CODE_LAYOUT.len: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+		let base=as_u32(op)*14
+		let count=as_u32(PLAN_CODE_LAYOUT[base])
+		let n=plan_launch_operand(edit r:, code:, base:, count:)
+		if plan_sticky_failed(r): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+		f.pc+=r.pos
+		frames[frames.len-1]=f
+		var pushed=PLAN_NONE
+		var made: u32=1
+		var cost: u32=0
+		var returned=false
+		var value=PLAN_NONE
+		let target=as_u32(PLAN_CODE_LAYOUT[base+3])
+		let reply=count==1 and PLAN_CODE_LAYOUT[base+2]==7 and (target==PLAN_TABLE_RESOURCES or target==PLAN_TABLE_MUTATIONS)
+		if op==PLAN_OP_NUMBER:
+			pushed=plan_launch_literal(edit nodes:, v: plan_value_number(n))
+		else if op==PLAN_OP_BOOL:
+			pushed=plan_launch_bool(edit nodes:, b: n!=0)
+		else if op==PLAN_OP_NONE:
+			pushed=plan_launch_literal(edit nodes:, v: plan_value_none())
+		else if op==PLAN_OP_SOME:
+			let inner=plan_launch_term(edit stack:, base: f.stack)
+			if inner==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			pushed=plan_launch_parent(edit nodes:, edit children:, edit names:, kind: PLAN_LAUNCH_SOME, n: 1, a: inner, b: 0, c: 0)
+		else if op==PLAN_OP_RECORD:
+			let made_record=plan_launch_record(tables:, cells:, data:, spans:, n:, base: f.stack, edit stack:, edit nodes:, edit children:, edit names:, edit text:, edit visits:, edit spent:)
+			if made_record.why!=0: return made_record
+			pushed=made_record.term
+		else if op==PLAN_OP_STR:
+			let id=as_u32(n)
+			if plan_lookup_token(tables:, cells:, data:, index:, store:, seeds:, edit visits:, s: id): return plan_launch_fail(PLAN_LAUNCH_TOKEN)
+			if id>=spans.len: return plan_launch_fail(PLAN_LAUNCH_BROKEN)
+			let s_at=plan_launch_span(spans:, id: )
+			let s=data.tail(s_at.offset).take(s_at.len)
+			if s.len>4096: return plan_launch_fail(PLAN_LAUNCH_LONG)
+			let v=plan_value_str(edit slots: vslots, edit cells: vcells, s:)
+			if plan_value_tag(v)==255: return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			pushed=plan_launch_literal(edit nodes:, v:)
+			cost=s.len
+		else if op==PLAN_OP_LOAD_SLOT:
+			if p.router==PLAN_NONE or as_u64(p.router)!=n: return plan_launch_fail(PLAN_LAUNCH_STATE)
+			pushed=PLAN_LAUNCH_ROUTER
+			made=0
+		else if reply:
+			return plan_launch_fail(PLAN_LAUNCH_REPLY)
+		else if op==PLAN_OP_LOAD_DERIVE:
+			if n>=as_u64(derives.rows): return plan_launch_fail(PLAN_LAUNCH_BROKEN)
+			let d=plan_derives_read(t: derives, cells:, data:, id: as_u32(n))
+			if d.owner!=PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_BELOW)
+			if not frames.push(PlanLaunchFrame(code: d.body, pc: 0, stack: stack.len, locals: locals.len, wraps: wraps.len, kind: PLAN_LAUNCH_DERIVE)): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			continue
+		else if op==PLAN_OP_LOAD_PARAM or op==PLAN_OP_LOAD_ITEM or op==PLAN_OP_LOAD_BOUND or op==PLAN_OP_LOAD_INDEX:
+			return plan_launch_fail(PLAN_LAUNCH_BELOW)
+		else if op==PLAN_OP_CALL:
+			let clock=n==PLAN_STDLIB_PERFORMANCE_NOW or n==PLAN_STDLIB_FORMAT_TIME or n==PLAN_STDLIB_FORMAT_DATE
+			var top=PLAN_NONE
+			if stack.len>f.stack:
+				top=stack.at(stack.len-1)
+				stack.pop()
+			if n==PLAN_STDLIB_TOP and top==PLAN_LAUNCH_ROUTER:
+				pushed=PLAN_LAUNCH_ENTRY
+				made=0
+			else if n==PLAN_STDLIB_SEARCH_PARAM:
+				if not plan_launch_is_term(top) or nodes.at(top).kind!=PLAN_LAUNCH_LITERAL: return plan_launch_fail(PLAN_LAUNCH_QUERY_NAME)
+				var entry=PLAN_NONE
+				if stack.len>f.stack:
+					entry=stack.at(stack.len-1)
+					stack.pop()
+				if entry!=PLAN_LAUNCH_ENTRY or not plan_launch_is_text(nodes:, x: top): return plan_launch_fail(PLAN_LAUNCH_QUERY_NAME)
+				var t=plan_launch_bare(kind: PLAN_LAUNCH_QUERY)
+				t.query=plan_launch_value_text(vslots:, vcells:, v: nodes.at(top).literal, edit text:)
+				if t.query.offset==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+				pushed=plan_launch_push(edit nodes:, t:)
+			else if clock:
+				return plan_launch_fail(PLAN_LAUNCH_CLOCK)
+			else:
+				return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+		else if op==PLAN_OP_FIELD:
+			var top=PLAN_NONE
+			if stack.len>f.stack:
+				top=stack.at(stack.len-1)
+				stack.pop()
+			if top==PLAN_LAUNCH_ENTRY and n==1:
+				pushed=plan_launch_push(edit nodes:, t: plan_launch_bare(kind: PLAN_LAUNCH_ROUTE_NAME))
+			else if top==PLAN_LAUNCH_ENTRY and n==4:
+				pushed=PLAN_LAUNCH_PARAMS
+				made=0
+			else if top==PLAN_LAUNCH_PARAMS:
+				var t=plan_launch_bare(kind: PLAN_LAUNCH_PARAM)
+				t.param=as_u32(n&65535)
+				pushed=plan_launch_push(edit nodes:, t:)
+			else:
+				return plan_launch_fail(PLAN_LAUNCH_BEYOND)
+		else if op==PLAN_OP_EQ or op==PLAN_OP_NE or op==PLAN_OP_NOT:
+			let b=plan_launch_term(edit stack:, base: f.stack)
+			if b==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			var t=b
+			if op!=PLAN_OP_NOT:
+				let a=plan_launch_term(edit stack:, base: f.stack)
+				if a==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+				let ka=plan_launch_kind(nodes:, children:, root: a)
+				if ka==PLAN_NONE or ka!=plan_launch_kind(nodes:, children:, root: b): return plan_launch_fail(PLAN_LAUNCH_KINDS)
+				let la=nodes.at(a)
+				let lb=nodes.at(b)
+				if la.kind==PLAN_LAUNCH_LITERAL and lb.kind==PLAN_LAUNCH_LITERAL:
+					t=plan_launch_bool(edit nodes:, b: plan_value_eq(slots: vslots, cells: vcells, a: la.literal, b: lb.literal))
+				else:
+					t=plan_launch_parent(edit nodes:, edit children:, edit names:, kind: PLAN_LAUNCH_EQ, n: 2, a:, b:, c: 0)
+				if t==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			if op==PLAN_OP_EQ:
+				pushed=t
+			else if plan_launch_is_bool(nodes:, x: t):
+				pushed=plan_launch_bool(edit nodes:, b: not plan_value_as_bool(nodes.at(t).literal))
+			else:
+				pushed=plan_launch_parent(edit nodes:, edit children:, edit names:, kind: PLAN_LAUNCH_NOT, n: 1, a: t, b: 0, c: 0)
+			if op==PLAN_OP_NE: made=2
+		else if op==PLAN_OP_BIND_LOCAL:
+			if stack.len<=f.stack: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			let v=stack.at(stack.len-1)
+			stack.pop()
+			if not locals.push(PlanLaunchLocal(value: v, read: false)): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			continue
+		else if op==PLAN_OP_LOAD_LOCAL:
+			if n>=as_u64(locals.len-f.locals): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			let at=f.locals+as_u32(n)
+			var local=locals.at(at)
+			let c=plan_launch_count(nodes:, children:, names:, slots: vslots, root: local.value, start: PlanLaunchCount(nodes: 0, bytes: 0))
+			var copied: u32=0
+			if local.read: copied=c.bytes
+			let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: c.nodes, bytes: copied)
+			if spend!=0: return plan_launch_fail(spend)
+			local.read=true
+			locals[at]=local
+			if not stack.push(local.value): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			continue
+		else if op==PLAN_OP_DROP_LOCAL:
+			if locals.len>f.locals: locals.pop()
+			continue
+		else if op==PLAN_OP_JUMP:
+			f.pc=as_u32(n)
+			frames[frames.len-1]=f
+			continue
+		else if op==PLAN_OP_JUMP_IF_FALSE:
+			let c=plan_launch_term(edit stack:, base: f.stack)
+			if c==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			if plan_launch_is_bool(nodes:, x: c):
+				if not plan_value_as_bool(nodes.at(c).literal):
+					f.pc=as_u32(n)
+					frames[frames.len-1]=f
+				continue
+			let copy=plan_launch_copied(nodes:, children:, names:, vslots:, stack:, locals:, frame: f)
+			let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: copy.nodes, bytes: copy.bytes)
+			if spend!=0: return plan_launch_fail(spend)
+			// The caller resumes as the second way. Its first way runs above it.
+			if not wraps.push(PlanLaunchWrap(cond: c, yes: PLAN_NONE)): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			let way=PlanLaunchFrame(code: f.code, pc: f.pc, stack: stack.len, locals: locals.len, wraps: wraps.len, kind: PLAN_LAUNCH_WAY)
+			if not plan_launch_fork(edit stack:, edit locals:, f:): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			f.pc=as_u32(n)
+			frames[frames.len-1]=f
+			if not frames.push(way): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			continue
+		else if op==PLAN_OP_RETURN:
+			if stack.len<=f.stack: return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+			value=stack.at(stack.len-1)
+			returned=true
+		else:
+			return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+		if returned:
+			let closed=plan_launch_close(edit wraps:, base: f.wraps, value:, edit nodes:, edit children:, edit names:, edit visits:, edit spent:)
+			if closed.why!=0: return closed
+			value=closed.term
+			let _=plan_launch_drop(edit stack:, edit locals:, f:)
+			frames.pop()
+			if f.kind==PLAN_LAUNCH_ROOT:
+				if not plan_launch_is_term(value): return plan_launch_fail(PLAN_LAUNCH_COMPUTED)
+				return PlanLaunchResult(why: 0, term: value)
+			if f.kind==PLAN_LAUNCH_WAY:
+				var w=wraps.at(wraps.len-1)
+				w.yes=value
+				wraps[wraps.len-1]=w
+				continue
+			// A derive's value goes to its caller, charged nothing more.
+			let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: 0, bytes: 0)
+			if spend!=0: return plan_launch_fail(spend)
+			if not stack.push(value): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+			continue
+		if pushed==PLAN_NONE: return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+		let spend=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: made, bytes: cost)
+		if spend!=0: return plan_launch_fail(spend)
+		if not stack.push(pushed): return plan_launch_fail(PLAN_LAUNCH_CAPACITY)
+	return plan_launch_fail(PLAN_LAUNCH_COMPUTED)

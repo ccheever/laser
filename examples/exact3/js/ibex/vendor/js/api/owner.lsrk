@@ -6,27 +6,107 @@ fn ja_save(edit bytes: Arena[u8], src: Slice[u8]) -> PlanBytes:
 	return PlanBytes(offset:, len: src.len)
 
 owner JaSession:
+	ready: bool=false
+	pending: bool=false
 	state: JaDispatcher=JaDispatcher(phase: 0, present: false, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
 	log: Arena[JaRecord]=arena_new(0)
 	bytes: Arena[u8]=arena_new(0)
-	keys: Arena[PlanBytes]=arena_new(0)
+	handles: Arena[u32]=arena_new(0)
+	keys: Arena[JaSignature]=arena_new(0)
+	configs: Arena[JaConfig]=arena_new(0)
+	modules: Arena[JaModule]=arena_new(0)
+
+	fn configure(words: Slice[u64], name, code: Slice[u8], format: u32) -> bool:
+		facets no_gc, fuel
+		if configs.len!=0 or words.len!=7 or format>2: return false
+		if not plan_utf8(data: name, offset: 0, len: name.len): return false
+		let config=JaConfig(memory: words[0], timeout: words[1], stack: words[2], disable_eval: words[3]!=0, freeze_intrinsics: words[4]!=0, seeded: words[5]!=0, seed: words[6])
+		let title=ja_save(edit bytes:, src: name)
+		let data=ja_save(edit bytes:, src: code)
+		if title.len==4294967295 or data.len==4294967295: return false
+		if not configs.push(config): return false
+		return modules.push(JaModule(name: title, format:, bytes: data))
+
+	fn config(edit words: Slice[u64]) -> bool:
+		if modules.len==0 or words.len<7: return false
+		let c=configs[0]
+		words[0]=c.memory
+		words[1]=c.timeout
+		words[2]=c.stack
+		words[3]=0
+		words[4]=0
+		words[5]=0
+		if c.disable_eval: words[3]=1
+		if c.freeze_intrinsics: words[4]=1
+		if c.seeded: words[5]=1
+		words[6]=c.seed
+		return true
+
+	fn module(edit name: Slice[u8], edit code: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		if modules.len==0: return 3
+		let m=modules[0]
+		let title=m.name
+		let data=m.bytes
+		if name.len!=title.len or code.len!=data.len: return 3
+		for i in 0..<name.len:
+			name[i]=bytes[title.offset+i]
+		for i in 0..<code.len:
+			code[i]=bytes[data.offset+i]
+		return m.format
+
+	fn pending_fault() -> u32:
+		return state.fault
+
+	fn factory_request() -> u32:
+		if modules.len==1 and not ready: return 2
+		return 0
 
 	fn init(success: bool) -> bool:
-		if not success or state.present or log.len!=0: return false
+		if modules.len!=1 or not success or ready: return false
+		ready=true
 		state=ja_init()
 		return true
 
-	fn signature(name: Slice[u8]) -> bool:
+	fn signature(name: Slice[u8], args: Slice[u32], result: u32) -> bool:
 		facets no_gc, fuel
 		if not plan_utf8(data: name, offset: 0, len: name.len): return false
+		if not ready or state.phase!=0 or pending or log.len!=0: return false
+		let start=handles.len
+		let saved=bytes.len
 		let k=ja_save(edit bytes:, src: name)
-		if k.len==4294967295: return false
-		return keys.push(k)
+		if k.len!=4294967295:
+			for i in 0..<args.len:
+				if not handles.push(args[i]): break
+			if handles.len-start==args.len:
+				if keys.push(JaSignature(name: k, args: PlanRange(start:, len: args.len), result:)): return true
+		while handles.len>start:
+			handles.pop()
+		while bytes.len>saved:
+			bytes.pop()
+		return false
+
+	fn arity(index: u32) -> u32:
+		if index>=keys.len: return 4294967295
+		let entry=keys[index]
+		let span=entry.args
+		return span.len
+
+	fn shapes(index: u32, edit args: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if index>=keys.len: return 4294967295
+		let entry=keys[index]
+		let span=entry.args
+		if span.len!=args.len: return 4294967295
+		for i in 0..<args.len:
+			args[i]=handles[span.start+i]
+		return entry.result
 
 	fn find(name: Slice[u8]) -> u32:
 		facets no_gc, fuel
 		for i in 0..<keys.len:
-			let k=keys[i]
+			let entry=keys[i]
+			let k=entry.name
 			if k.len!=name.len: continue
 			var same=true
 			for j in 0..<name.len:
@@ -35,13 +115,23 @@ owner JaSession:
 		return 4294967295
 
 	fn step(event: u32, args: Slice[u8], fault: u32, dead: bool, draws: u64, crossings: u32) -> u32:
-		return ja_step(edit s: state, event:, args:, fault:, dead:, draws:, crossings:)
+		if not ready or pending: return 0
+		let action=ja_step(edit s: state, event:, args:, fault:, dead:, draws:, crossings:)
+		if action==5 or action==6: pending=true
+		return action
 
 	fn publish(source, detail, lines: Slice[u8], number: u64) -> bool:
 		facets no_gc, fuel
-		if state.phase!=0: return false
+		if not pending or state.phase!=0: return false
 		if not plan_utf8(data: source, offset: 0, len: source.len): return false
 		if not plan_utf8(data: detail, offset: 0, len: detail.len): return false
+		var at: u32=0
+		while at<lines.len:
+			if lines.len-at<4: return false
+			let n=lines.read_u32_le(at)
+			at+=4
+			if not plan_utf8(data: lines, offset: at, len: n): return false
+			at+=n
 		let start=bytes.len
 		let name=ja_save(edit bytes:, src: source)
 		let text=ja_save(edit bytes:, src: detail)
@@ -49,7 +139,9 @@ owner JaSession:
 		if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
 			let f=JaFault(tag: state.fault, number:, detail: text)
 			let row=JaRecord(source: name, draws: state.draws, lines: console, fault: f, retired: state.retired, crossings: state.crossings)
-			if log.push(row): return true
+			if log.push(row):
+				pending=false
+				return true
 		while bytes.len>start:
 			bytes.pop()
 		return false
@@ -58,7 +150,7 @@ owner JaSession:
 		return log.len
 
 	fn read(i: u32, edit fields: Slice[u64]) -> bool:
-		if i>=log.len or fields.len<4: return false
+		if i>=log.len or fields.len<8: return false
 		let row=log[i]
 		let fault=row.fault
 		fields[0]=row.draws
@@ -66,6 +158,26 @@ owner JaSession:
 		fields[2]=as_u64(fault.tag)
 		fields[3]=0
 		if row.retired: fields[3]=1
+		let source=row.source
+		let detail=fault.detail
+		let lines=row.lines
+		fields[4]=fault.number
+		fields[5]=as_u64(source.len)
+		fields[6]=as_u64(detail.len)
+		fields[7]=as_u64(lines.len)
+		return true
+
+	fn text(i: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if i>=log.len: return false
+		let row=log[i]
+		let source=row.source
+		let fault=row.fault
+		let detail=fault.detail
+		let lines=row.lines
+		if source.len+detail.len+lines.len!=dst.len: return false
+		for j in 0..<dst.len:
+			dst[j]=bytes[source.offset+j]
 		return true
 
 	fn replacements() -> u64:

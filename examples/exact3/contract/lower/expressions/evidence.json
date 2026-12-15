@@ -1,0 +1,224 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+  },
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "source_sha256": "71f3067275739d94f2f37ddcfb3e74665190c7ad5bb45d745e857672cf580c22",
+  "vectors_sha256": "f9d9b7eae35ef3799aebe728e55da455e269af335df9a63eba102e6d5fb418cf",
+  "rung1": {
+    "commands": [
+      "laser build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi",
+      "laser verify expressions.lsrk --lean"
+    ],
+    "approved": 1464,
+    "residual": 722
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower --message-format=json",
+      "rustc -O harvest.rs && ./harvest",
+      "laser test parity.lsrk",
+      "laser test fault.lsrk",
+      "laser build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_expressions_invalid_command --wasm-export laser_test_cl_expressions_assert_replies --wasm-export laser_test_cl_expressions_static_commit --wasm-export laser_test_cl_expressions_budget --wasm-export laser_test_cl_expressions_operands --wasm-export laser_test_cl_expressions_routes --wasm-export laser_test_cl_expressions_variant --wasm-export laser_test_cl_expressions_overrides --wasm-export laser_test_cl_expressions_invalid_shape --wasm-export laser_test_cl_expressions_zero_fields --wasm-export laser_test_cl_expressions_bad_static --wasm-export laser_test_cl_expressions_internal_scopes --wasm-export laser_test_cl_expressions_record_capacity --wasm-export laser_test_cl_expressions_binding_cache --wasm-export laser_test_cl_expressions_status_errors --wasm-export laser_test_cl_expressions_statement_boundary --wasm-export laser_test_cl_expressions_assert_commit --wasm-export laser_test_cl_expressions_shape_0 --wasm-export laser_test_cl_expressions_shape_8 --wasm-export laser_test_cl_expressions_tree_0 --wasm-export laser_test_cl_expressions_tree_8 --wasm-export laser_test_cl_expressions_tree_16 --wasm-export laser_test_cl_expressions_tree_24 --wasm-export laser_test_cl_expressions_tree_32 --wasm-export laser_test_cl_expressions_status_0 --wasm-export laser_test_cl_expressions_tree_40 --wasm-export laser_test_cl_expressions_status_8 --wasm-export laser_test_cl_expressions_tree_48 --wasm-export laser_test_cl_expressions_picture_0 --wasm-export laser_test_cl_expressions_constant_0 --wasm-export laser_test_cl_expressions_constant_8 --wasm-export laser_test_cl_expressions_malformed_0 --wasm-export laser_test_cl_expressions_malformed_8 --wasm-export laser_test_cl_expressions_command_0 --wasm-export laser_test_cl_expressions_command_8 --wasm-export laser_test_cl_expressions_command_16 --wasm-export laser_test_cl_expressions_command_24 --wasm-export laser_test_cl_expressions_command_32 --wasm-export laser_test_cl_expressions_command_40 --wasm-export laser_test_cl_expressions_command_48 --wasm-export laser_test_cl_expressions_command_56 --wasm-export laser_test_cl_expressions_command_64 --wasm-export laser_test_cl_expressions_command_72 --wasm-export laser_test_cl_expressions_command_80 --wasm-export laser_test_cl_expressions_command_88 --wasm-export laser_test_cl_expressions_command_96 --wasm-export laser_test_cl_expressions_command_104 --wasm-export laser_test_cl_expressions_command_112 --wasm-export laser_test_cl_expressions_command_120 --wasm-export laser_test_cl_expressions_command_128 --wasm-export laser_test_cl_expressions_command_136",
+      "node oracle/wasm.js 51",
+      "kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk"
+    ],
+    "vectors": {
+      "shape": 12,
+      "tree": 54,
+      "status": 12,
+      "picture": 4,
+      "constant": 9,
+      "malformed": 9,
+      "command": 144
+    },
+    "tests": 51,
+    "wasm_tests": 51,
+    "mutations_refused": 10,
+    "generated_static_values": {
+      "command": "rustc -O oracle/generated.rs && ./generated",
+      "seed": 1243,
+      "accepted": 399236,
+      "refused": 600764
+    },
+    "kmutate": {
+      "commands.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "shape_types.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "tagged_enums.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "stmts.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "static_data.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "expr.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "asserts.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      },
+      "callbacks.lsrk": {
+        "sampled": 4,
+        "refused": 4
+      }
+    }
+  },
+  "rung3": {
+    "probes": {
+      "command": "cargo build --offline --locked -p contract-lower --example expressions_harvest --message-format=json",
+      "compared": 244,
+      "bypasses_rejected": [
+        {
+          "name": "cl_compile_assert_plan",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_compile_route_pages_plan",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_declare_shapes",
+          "status": 0,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_budget",
+          "status": 0,
+          "answers_changed": false
+        },
+        {
+          "name": "cl_expr_code",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_coerce_id",
+          "status": 0,
+          "answers_changed": false
+        },
+        {
+          "name": "cl_expr_command_args",
+          "status": 0,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_members",
+          "status": 0,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_static_binding",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_static_data",
+          "status": 0,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_static_ref",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expr_status",
+          "status": 0,
+          "answers_changed": false
+        },
+        {
+          "name": "cl_expressions_arguments",
+          "status": 0,
+          "answers_changed": false
+        },
+        {
+          "name": "cl_expressions_derive_name",
+          "status": 101,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_expressions_share_pictures",
+          "status": 0,
+          "answers_changed": true
+        },
+        {
+          "name": "cl_next_local",
+          "status": 101,
+          "answers_changed": true
+        }
+      ]
+    },
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3,
+      "reached": [
+        "cl_declare_shapes",
+        "cl_expr_budget",
+        "cl_expr_coerce_id",
+        "cl_expr_command_args",
+        "cl_expr_field_operand",
+        "cl_expr_members",
+        "cl_expr_overrides",
+        "cl_expr_static_binding",
+        "cl_expr_static_data",
+        "cl_expr_static_ref",
+        "cl_expr_status",
+        "cl_expressions_arguments",
+        "cl_expressions_derive_name",
+        "cl_expressions_write_pc",
+        "cl_next_local",
+        "ct_collections_shape"
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "reached": [
+        "cl_declare_shapes",
+        "cl_expr_budget",
+        "cl_expr_coerce_id",
+        "cl_expr_members",
+        "cl_expr_overrides",
+        "cl_expr_status",
+        "cl_next_local"
+      ]
+    },
+    "width": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "reached": [
+        "cl_declare_shapes",
+        "cl_expr_budget",
+        "cl_expr_coerce_id",
+        "cl_expr_field_operand",
+        "cl_expr_members",
+        "cl_next_local",
+        "ct_collections_shape"
+      ]
+    }
+  }
+}

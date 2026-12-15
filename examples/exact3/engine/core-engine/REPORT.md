@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 49a000de2
+## Coverage by highest rung at 0b618a2e6
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -889,3 +889,109 @@ evidence.json records this run, before ce_product used ce_sample.
 Individual group checks are separate. At 1d6071480 the state check
 also reached E0063. The new measurement and session samples at
 d1a55a319 each rejected 40 of 40 with zero timeouts.
+
+## Stacking workspace
+
+K now sizes flags and masks from the widest sibling set and checks
+all cumulative ends before editing the candidate map. After LSR0010
+on two unparenthesized shifts in the tests, the corrected build
+passed 76 tests per arm and Wasm and rejected four focused changes.
+The oracle reproduced 234 stock observations and checked 500,000
+valid and 500,000 malformed offset tables. Coverage remains partial.
+
+## Snapshot check and viewport update
+
+The a1c13045c snapshot check passed 169 K cases on each native arm,
+seven dependent tests, 94 engine library tests with four ignored
+and 160 other engine tests with two ignored. The stock and adapted
+contract builds failed with E0063. The group exited 1.
+
+Only viewport changed in this crate at 74a884c05. Its ledger adds
+more partial implementation of the same path. No totals change.
+The updated adapter stages with the common archive. The lead
+constructor fixture selects the sample loop including the 189
+previous inputs, leaving the new drivers to the full group check.
+The updated aggregate is awaiting a build slot. At d1a55a319 the
+revised product sample also rejected 40 of 40 with zero timeouts.
+
+## Engine at 9678f7049
+
+The engine check exited zero with 54 lifecycle and four initial-value
+tests on each native arm and Wasm. All 196 lifecycle changes and four
+initial-value changes were refused. The harness matched the 551 public
+observations and 189 constructor samples plus one million generated
+constructor inputs. See engine/evidence.json for the full breakdown.
+This is before the new schema column and settings bridge. The d1a55a319
+sampling of row pairs and lib.rs rejected 40 of 40 each with no timeouts.
+
+## Settings at 31f941fd6 and sampled changes at d1a55a319
+
+All 56 tests passed on three native arms and Wasm. All 18 targeted
+mutations failed. Both targets had 473 approvals and 383 residuals.
+The 1,280 configuration cases and 173 column and refusal cases
+matched. The viewport constructor matched the updated sample loop
+and one million generated inputs. See engine/oracle/settings-comparison.json.
+The full check with 128 inputs is running. In the 1d6071480 run
+windows passed 41 worker tests plus 248 selected engine tests with
+six ignored. The contract still failed at E0063.
+
+The sampled audit at d1a55a319 finished with 240 of 240 refused and
+no timeouts for measure, session, product, pairs, lib and turn. See
+oracle/audit-d1a55a319.json. This predates the new settings code.
+
+## Joined check at d92cef3ed
+
+The stacking workspace run built with 9,670 approvals and 8,247
+residuals on each target. All 259 tests passed per arm and Wasm,
+and all 143 changes were rejected. All 551 engine observations
+matched. The worker passed 41 tests and the library passed 90 with
+four ignored. Both contract builds stopped at E0063. Regenerating
+the external fixture gave 327 passes with six ignored. The check
+exited 1. The root evidence.json records that run, before the
+updated viewport and settings changes.
+
+## Current assembly and sample
+
+At 31f941fd6 the updated graph with 128 inputs had 9,893 approvals
+and 8,268 residuals per target. At 8f437cf65 npm run check passed
+22 tests and checked 1,978 references in 43,424 files. Sampling product
+and stacking rejected 80 of 80, zero timeouts. The audit exited 1
+with `obsolete [('paint/stacking.lsrk', '27', '>=', '>')]`. This
+older site was absent from the sample. Removing its allowance and
+auditing the same two reports exited zero. See oracle/audit-8f437cf65.json.
+
+## Updated groups at 0b618a2e6
+
+Fields now records carried.rs as partial. Viewport now records
+viewport.rs as complete. Both stay on rung 2. See LEAD-NOTES.md
+for the markdown scratch change, the downstream native copies and
+the viewport exchange. The lead refreshed the evaluator wire and
+the paired route declaration and Rust wire projection. All 42
+lead-owned non-base vendor files match their providers. The 128
+inputs assemble. Full and joined checks at 31f941fd6 and e2dd0c5af
+precede these three group updates.
+
+## Compiler change during integration
+
+The shared pin changed during the checks from
+9d7587d8ff26367b49c573e7b913cfbdd79e2d64 to
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full run at a1c13045c
+exited 1 on `RuntimeError: compiler pin changed during check` during
+the stacking replay. Neither that mixed run nor the other checks
+overlapping the pin change supply current compiler evidence.
+
+On the new compiler K decoded saved images and checked their resource
+types. The stock and adapted decoder agreed on all 1,000,369 inputs
+and the scheduler comparison matched 960 traces. A full rerun is
+needed. The root and engine evidence still describe the earlier pin.
+
+The 1d6071480, 31f941fd6 and 14e99a963 full checks each exited
+1 with the same compiler pin change. At 1d6071480 fields also
+reported `RuntimeError: compiler changed during check`. The latter
+two full runs reached the state lock without starting that group.
+
+At 083fae14e with compiler 91ed8193 the engine builds had 905
+approvals and 599 residuals per target. The 58 tests passed per
+native arm and Wasm and all nine focused saved-image changes were
+refused. See engine/oracle/saved-comparison.json. The 130-input
+aggregate and group checks have started on the same pin.

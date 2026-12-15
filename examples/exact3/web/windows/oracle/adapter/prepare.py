@@ -4,6 +4,7 @@ import os,shutil,subprocess
 def install(tree, work, rust):
     if not (tree/'Cargo.toml').exists():
         shutil.copytree(rust,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/"target").mkdir(exist_ok=True)
     adapter=Path(__file__).resolve().parent
     src=tree/'web/src'
     def read(name):return (rust/'web/src'/(name+'.rs')).read_text()
@@ -15,20 +16,28 @@ def install(tree, work, rust):
     println!("cargo:rerun-if-changed={}/libwindows_k.rlib",env!("WINDOWS_LIB"));'''))
     shutil.copy(adapter/'reach.rs',src)
     s=read('list_window')
-    s=(s[:s.index('impl Window')]+s[s.index('fn binding('):s.index('    let prop =')]
+    s=(s[:s.index('impl Window')]+s[s.index('fn binding('):s.index('    let constant =')]
        +(adapter/'pitch.rs').read_text()
-       +s[s.index('pub(crate) fn lazy_parent'):s.index('fn can_pin(')]
+       +s[s.index('pub(crate) fn lazy_parent'):s.index('fn descendants(')]
+       +(adapter/'index.rs').read_text()
        +s[s.index("fn windows<'"):s.index('fn contains(')]
        +s[s.index('pub(crate) fn enabled'):s.index('enum Retention')]
        +s[s.index('#[derive(Default, Clone, Copy)]'):s.index('impl Selection')]
        +(adapter/'selection.rs').read_text()
        +s[s.index('#[allow('):s.index('    let counter = |body|')]+(adapter/'window.rs').read_text()
        +s[s.index('#[cfg(test)]'):])
+    s=s.replace('fn admit(plan: &Plan, id:', 'fn admit(index:&WindowIndex, plan: &Plan, id:')
+    s=s.replace('list_windows.get_or_init(|| {','list_windows.get_or_init(|| { let mut index=None;')
+    s=s.replace('admit(plan, NodesId(i as u32), &node)','admit(index.get_or_insert_with(||WindowIndex::new(plan)),plan, NodesId(i as u32), &node)')
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
     s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('    let parent = Some(')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
     (src/'list_window_lazy.rs').write_text(s)
     s=read('grouped')
+    s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]
+       +(adapter/'neutral.rs').read_text()+s[s.index('fn is_prop'):s.index('fn length_metric')]+s[s.index('fn symbol('):])
+    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('    if !removed.is_empty()'):]
+    s=s.replace('at - removed.partition_point(|&index| index < at) as u32','crate::windows_k::web_grouped_remap(&removed,at).unwrap()')
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]
        +s[s.index('fn marked('):s.index('/// A bit per possible')]+(adapter/'grouped.rs').read_text())
@@ -62,6 +71,16 @@ def install(tree, work, rust):
     Ok(())
 }
 """+s[s.index('fn css_property'):])
+    s=(s[:s.index("fn validate(")]+(adapter/'transition.rs').read_text()
+       +s[s.index("fn parent("):s.index("fn css_property(")]+s[s.index("const MAX_SEGMENTS"):])
+    s=s.replace("Transitions::parse(&word)", "parse_transition(&word)")
+    s=s.replace('handles: BTreeMap<u32, u32>', 'table: Vec<u32>')
+    s=(s[:s.index('        .and_then(|drags|')]+"""
+        .and_then(|drags| selection(drags, snapshot))
+"""+s[s.index('        .map_err(|(site, message)|'):])
+    s=(s[:s.index('fn literal')]+(adapter/'drag_table.rs').read_text()
+        +s[s.index('fn transition_choices'):s.index('pub(crate) fn selected')]
+        +s[s.index('impl HeightDrags'):])
     (src/'height_drag.rs').write_text(s)
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',

@@ -39,6 +39,9 @@ def try_test(src,path):
 
 def mutate(body,tests,work):
     faults=[
+        ('instance_depths','if kept!=0','if kept==0'),
+        ('fragment_link','if v!=0: return v\n\t\t\tlet l=web_history_save','if v==0: return v\n\t\t\tlet l=web_history_save'),
+        ('fragment_link','if l!=0: return l\n\t\t\tif op!=30','if l==0: return l\n\t\t\tif op!=30'),
         ('persist_commit','persistSave();','persistSkip();'),('persist_init','m[i]==m[0]','m[i]!=m[0]'),
         ('stores_live','top!=2','top!=1'),('stores_live','id<=pc','id<pc'),('stores_live','origin=2','origin=1'),
         ('route_instances','if x==92','if x==93'),('route_instances','if ch==39','if ch==38'),
@@ -56,6 +59,9 @@ def mutate(body,tests,work):
         ('keep_indices','m[at]!=1','m[at]==1'),
         ('tab_select','if (role&2)==0','if (role&2)!=0'),
         ('split_style','@container exact-split','@container exact-test'),
+        ('tab_select','b"tablist"','b"badlist"'),
+        ('scroll_frames','m[p+6]==40','m[p+6]==41'),
+        ('scroll_client','m[9]==0 and back','m[9]==0 or back'),
         ('split_site','if width!=0','if width==0'),
         ('scroll_selector','b"[data-k^=n"','b"[data-k^=z"'),
         ('route_scroll_emit','routeScrollEpoch=0','routeScrollEpoch=1')]
