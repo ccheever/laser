@@ -39,6 +39,7 @@ mod census {
     }
 }
 include!("origin.rs");
+include!("frames.rs");
 use resource::quote;
 include!("shape.rs");
 include!("zero.rs");
@@ -323,6 +324,60 @@ fn main() {
             "{}",
             json!({"op":"origin","source":source,"answer":url_origin(source)})
         );
+    }
+    for doc in [
+        json!({}),
+        json!({"origin":null}),
+        json!({"origins":[]}),
+        json!({"origins":false}),
+        json!({"origins":["https://x","https://x","http://localhost"]}),
+        json!({"origin":"https://x","origins":["https://x"]}),
+        json!({"origin":"https://x"}),
+        json!({"origin":"https://X"}),
+        json!({"origin":"https://x/a"}),
+        json!({"origins":[false]}),
+        json!({"origin":"http://127.0.0.1:8080"}),
+        json!({"origin":"http://example.org"}),
+    ] {
+        let (form, entries): (u8, &[Value]) = match (doc.get("origin"), doc.get("origins")) {
+            (Some(v), None) => (1, std::slice::from_ref(v)),
+            (None, Some(Value::Array(v))) => (2, v),
+            _ => (3, &[]),
+        };
+        let entries: Vec<_> = entries.iter().map(|v| v.as_str().unwrap_or("")).collect();
+        let answer = match declared_origins(&doc) {
+            Ok(_) => 0,
+            Err(s) if s.starts_with("Set exactly") => -5,
+            Err(_) => -6,
+        };
+        println!(
+            "{}",
+            json!({"op":"policy","form":form,"entries":entries,"answer":answer})
+        );
+    }
+    for live in [false, true] {
+        for bound in [false, true] {
+            for count in [0, 1, 3] {
+                let mut entries = vec!["https://z", "http://localhost", "https://z"];
+                entries.truncate(count);
+                entries.extend(["https://a", "https://z"]);
+                let mut origins: BTreeSet<_> =
+                    entries[..count].iter().map(|s| s.to_string()).collect();
+                if bound {
+                    origins.extend(entries[count..].iter().map(|s| s.to_string()));
+                }
+                let mut assets = BTreeMap::new();
+                let answer = Previews { origins, live }.document_head(&mut assets);
+                assert_eq!(
+                    assets.contains_key("exact-preview.mjs"),
+                    live && !answer.is_empty()
+                );
+                println!(
+                    "{}",
+                    json!({"op":"head","live":live,"bound":bound,"literals":count,"entries":entries,"answer":answer})
+                );
+            }
+        }
     }
     for local in [false, true] {
         let mut answer = select_template(include_str!("modules.js"), "local", local);

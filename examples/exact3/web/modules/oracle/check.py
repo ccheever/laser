@@ -108,10 +108,11 @@ def main():
     def record():
         P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
     record()
-    if mode=='check':
+    if mode in ('check','isolated'):
         run('python3','-B','oracle/mutate.py','1')
         stats['rung2']['kmutate']=summarize(tmp)
         record()
+        if mode=='isolated': return
         from integration import integrate
         stats['rung3']=integrate(tmp,True)
         record()

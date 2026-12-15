@@ -2,6 +2,10 @@
 import json
 
 SEEDS=[
+    ('canonical policy', 'form==1 and ends.len!=1','form==1 and ends.len==1','policy'),
+    ('bound origins', 'if bound!=0: limit=ends.len','if bound==0: limit=ends.len','head'),
+    ('merge duplicate world','if relation<=0:', 'if relation!=0:', 'world_transfer'),
+    ('dynamic scale','selected=i+1','selected=i','option_commit'),
     ('payload depth', 'if depth>64:', 'if depth>65:', 'send'),
     ('message number conversion','Number.isSafeInteger(', 'Number.isInteger(', 'send'),
     ('message field diagnostics','game payload has no field ', 'missing field ', 'send'),

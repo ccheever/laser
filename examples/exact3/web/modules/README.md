@@ -67,3 +67,59 @@ provides schema capability names and expression bytes. The host performs
 esbuild work and the Rust site still supplies graph and import metadata.
 `web_modules_local_schema` emits an event parameter array. Surface rows
 use the same type index and return a bounded-list demand bit after success.
+
+## Scope of the table
+
+The table describes the intended handoff. The checked K bodies implement
+the named synchronous operations. WebModules and WebWorlds are frozen
+descriptors. The plan and census still hold the enclosing maps in Rust
+during integration. A test passing through one writer says nothing about
+another stage in that publication. See coverage.csv for each boundary.
+
+- The Contract workspace, package resolution, recursive directory walk,
+  schema load, process invocation, Oxc import analysis, API object and
+  lower-level expression collection remain in Rust. K chooses the package
+  files, grant subset, export decisions, pin, call text and script bytes.
+- The preview code accepts ASCII URL hosts and normalized numeric IPv4.
+  IDNA and source diagnostic ranges are outside this implementation.
+- K projects inbound messages from immutable name, type and bridge tables.
+  The adapter serializes the already admitted topic map for the ABI.
+  The accepted domain is compact serde JSON from the pinned bridge owner.
+  The adapter does no payload projection, literal selection or error
+  formatting for send. The separate bridge reader does not reproduce
+  every malformed serde diagnostic.
+- K assembles world selection, option order, delivery digest, markers,
+  canvas, surface rows and runtime scripts. Rust supplies plan constants,
+  route and expression facts, confined directory operations, map transfer
+  and final diagnostic envelopes. A wire microbenchmark is the only
+  performance result.
+
+For web_world_options the name and value tables have one end offset per
+argument. Kinds 0 to 4 denote dynamic, finite number, bool, raw string and
+unrepresentable. A negative result at or below −5 identifies the first
+invalid argument by −5 minus the result. The scale result is a one-based
+argument or zero. web_world_init takes two adjacent sorted name lists,
+plain first, with one positive site handle per delivery. It emits triples
+of name index, optional delivery handle and optional site handle. Publish
+only the returned number of triples. On an error discard the entire prefix.
+
+## Reproduction
+
+Run from this directory with the environment described above. The lane
+environment supplies RUST_TREE by default through check.sh. Outside a
+lane supply both pins and all tool and scratch variables explicitly.
+The build needs the matching base snapshot 006, the shared types and
+sanitize. The pinned Rust checkout is only needed for oracle work.
+
+| Command | Work |
+|---|---|
+| ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
+| ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample one kmutate edit per implementation file. Write evidence.json. |
+| ./check.sh | Run isolated checks and stock controls, then the full web and routes dependent suites on a private forwarding tree. Fail on any failed suite. |
+| ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
+
+Keep the oracle and adapter outside the production join. Scaffolding
+consists of 981 handwritten Rust lines in oracle/adapter and 1,437 lines
+across check.sh, the Python drivers, Rust harnesses, Wasm runner and
+private K checks. Generated Rust bindings, replay source, logs and vector
+data are excluded. The 1,984 top-level K lines include the script bytes.

@@ -94,3 +94,55 @@ metadata and web_dataset_emit results through the expressions interface.
 and immutable WebCompletion work across the new compiler's ABI. No
 language change is needed here. Extend negative tests for each provider
 branch before relying on this implementation for publication.
+
+## World assembly and preview policy
+
+[observed] A world can be declared in the plain map and also own a
+selected bundle. K now merges those sorted sets before the Rust caller
+installs indices in facts. It orders literal options by name, replaces
+duplicate literals and carries a dynamic renderScale separately. Rust
+supplies the exact-plan constant and formats the number. The scalar
+ABI avoids exposing a pointer to a Rust Code or a world delivery.
+The preview adapter stores unsorted origin bytes until K selects the
+literal subset, adds declared origins only for a bound source and
+deduplicates. Twelve policy and twelve head cases compare with the
+original Rust functions. Non-ASCII host conversion is still missing.
+
+[observed] A mutated merge consumed the plain row on a greater-than
+comparison. The overlapping test passed because the two mistakes
+cancelled on its last two keys. A disjoint case with the bundles first
+caught it. A sampled change made all world manifests appear absent.
+A short output slice, an unreachable invalid declaration and ordered
+selection now check that boundary. Neither discovery licenses claims
+about mutations outside the sample. The message projection has 58
+Rust cases after adding a recursive list fixture at depths 64 and 65.
+
+[inferred] Keep the fixed-width indices and borrowed byte views. They
+permit direct tests of order and failure. Building new string tables
+for every lookup in the Rust adapter is avoidable. An integrated owner
+could retain the sorted tables across route, view and resource queries.
+Until those costs are measured, a cheaper lookup in isolation would
+not establish a faster publication. No language change proposed.
+
+## Experimental workload and ownership
+
+[observed] The final seven alternating optimized world wire pairs
+measure 2,000 calls each. The median K to Rust elapsed ratio was 4.37
+with a range of 4.32 to 8.61. The corresponding repeated Rust control
+was 1.00 with a range of 0.70 to 1.06. Rust requested 9,428,000 heap
+bytes per batch and the K path with its Rust adapter requested 4,648,000.
+These are cumulative requested sizes, excluding stack and native memory
+outside the Rust allocator. Neither peak memory nor integrated cost was
+measured. The same private wire function runs in the Rust control and
+shipping Rust. Only the enabled fact is projected. There is no measured
+case for adopting the port. Keep the Rust implementation.
+
+[observed] The full trial used the earlier package and world writers.
+The subsequent adapter was type checked against the pinned Cargo
+artifacts and exercises more K through the original library and owned
+test targets. The existing source inspection reads the original
+modules.rs. The linked adapter executes modules_adapter.rs. Its claims
+are limited to production bodies and traced results, and the legacy
+source assertions provide no assurance about K. See REPORT.md for
+the two runs and external blockers. No sub-RFC was opened because this
+study makes no proposal to change K.
