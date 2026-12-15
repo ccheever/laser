@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 5,875 lines of oracle code include the Rust observers, K replay driver,
+Its 6,214 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -364,8 +364,15 @@ Pages owner and World. It checks every handle from the allocation
 sequence, the encoded EntityMap resource and its digest, a separate
 loaded map, the removal count, and the final bytes and digest. The
 original test still compares the whole simulation hash in Rust. This
-replay covers the EntityMap part of cow_paging_020.rs. The larger
-u64 map, predicate and unwind cases remain outside this World replay.
+replay covers the EntityMap part of cow_paging_020.rs. The [other map cases](oracle/ergonomics) use the same Rust run.
+The wide map lends 43,000 zeroed u64 words to Pages. An append-only
+array of 2,003 u64 values preserves all payloads through the fork's
+last read. The fixture checks the single changed key, both digests
+before and after compaction and every retained entry. A second
+world starts at 2^48 so a missing high half changes the answer.
+A set needs no row root. Pages supplies the operation windows for
+a failing update, a missing key's initializer and a retain predicate.
+Rust still executes the real closures and catches their unwinds.
 
 [The claim writer](oracle/claims.py) runs after the full adapter
 suites and the receipt writer. It updates the World rows from the

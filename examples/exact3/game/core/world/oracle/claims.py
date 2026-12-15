@@ -24,8 +24,8 @@ changes = {
         'The three hook tests run with K scheduling and ordered capability search. Rust owns typed effects and panic unwind.'),
     'tests/miri.rs': ('owned.lsrk oracle/owned/replay.lsrk oracle/maps/replay.lsrk',
         'Anchor conflicts, owning row copies and releases, small PagedMap splits and fork retirement. Checkpoint paths remain in Rust. Ordinary rustc only.'),
-    'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk',
-        'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.'),
+    'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
+        'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
 for name in ('scratch', 'scratch_boundaries'):
     changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',

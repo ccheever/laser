@@ -517,3 +517,12 @@ invalid edits on occupied short rows, a column overlapping the counters
 and a corrupt length that would read the next tag. All five tests
 passed on Update 3. All 19 surviving changes then failed tests when
 applied individually to the same input.
+
+[observed] The 2,000-entry Rust map and a 35-entry high-word seed
+matched the Wasm replay. The first fixed local placed a 344,048-byte
+frame on a 65,536-byte stack. The host now lends the 43,000 words
+to the K owner. The two shorter native parity cases passed, covering
+the seed, a zero-sized set and three callback failures. Twelve
+targeted changes each returned a mismatch on Wasm. A zero high word
+changed only the seed's first digest. The large three-arm test is
+still running and has no receipt yet.
