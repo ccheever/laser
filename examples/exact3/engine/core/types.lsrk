@@ -1,0 +1,3 @@
+// Portable status codes follow CoreFault in engine/core/src/lib.rs.
+const CORE_OK: u32=0
+const CORE_OUT_OF_BOUNDS: u32=10
