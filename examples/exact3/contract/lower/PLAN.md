@@ -175,7 +175,7 @@ function names. No ABI pointer survives a call.
 The root check reads GROUPS.tsv in dependency order. A group runs its
 own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
-can name additional modules from base snapshot 004. Names are relative
+can name additional modules from base snapshot 005. Names are relative
 to vendor/base. The shared prefix already supplies fields, text, checksum,
 radix and cursor. Keep tests under oracle. Record declaration imports
 work unchanged for scalar and slice exports. The aggregate target joins

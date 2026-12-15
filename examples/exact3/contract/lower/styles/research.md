@@ -89,3 +89,9 @@ splitting until the new length probes complete mutation testing.
 
 The optimized Wasm build also ran all 190 tests successfully, with
 3,962/4,625 sites approved for the suite including test code.
+
+The local checked_as prefix projection was replaced by cs_state_attr
+when contract/syntax/tree/state landed at d45a2a5d3. The vendored
+syntax helper uses the shared scalar and Unicode validation routines.
+The lead refreshed direct base modules from snapshot 005. The
+typeface dependency remains absent in the refreshed kernel snapshot.

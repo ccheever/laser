@@ -11,3 +11,4 @@ foundation/warning_rank.lsrk	9	>=	>	The search begins seven bytes past an existi
 tags/spelling.lsrk	79	n+1<name.len or n>name.len+1	false	cl_spelling_edit rechecks exactly the same two length differences before reading either token
 tags/tree.lsrk	26	and	or	Across all 31 fixed styles in the tag ROM, id 23 and the eight bytes absolute coincide only on dialog. All 31 have eight readable bytes from p+2 in the table. Either swapped conjunction selects the same sole row.
 tags/valued.lsrk	102	n==CL_NONE or n==0	false	The local buffer is 256 bytes. Every kind-zero descriptor has one kind byte plus at most 255 bytes of rows. Selection here guarantees a valid descriptor, so a failed or empty copy is unreachable.
+tags/roles.lsrk	25	>	>=	A 64-byte token cannot be concrete or abstract or a one-edit suggestion. The longest of all 144 concrete and abstract ASCII keys is 19 bytes. Lowercasing preserves byte length.

@@ -323,3 +323,14 @@ replays the original helper with a root import and explicit parentheses.
 The first scratch aggregation command imported an unrelated local
 groups.py and failed to locate BRIEF.md. Running with the safe Python
 search path loaded the crate driver and passed.
+
+## Base 005 and syntax
+
+The next joined build uses 70 files and 10,173 lines. Lean approved
+2,524/4,404 sites with 1,880 residuals. The native release library
+built with the same frozen types. The tag prefix scanner and style key
+formatter use the producer's cs_state_of and cs_state_attr now.
+Direct base imports are from 005. Nested vendor snapshots stay as their
+producers supplied them and are omitted from this join. Group checks
+run on a scratch copy to avoid writing another owner's evidence and
+to prevent a passing run from recycling a stale evidence file.

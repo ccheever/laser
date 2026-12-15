@@ -12,7 +12,7 @@ from capture import prepare,tree,target
 
 def prefix_code():
     extra=[Path(name).stem for name in entries(src,'base.txt')]
-    return library(extra=extra)+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
+    return library(extra=extra,syntax=True)+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
 
 
 def body_code():

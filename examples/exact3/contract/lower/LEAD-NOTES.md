@@ -7,7 +7,7 @@ and coverage under your group. The root check reads groups in GROUPS.tsv
 order. List the production .lsrk files in `sources.txt` in the group
 directory, one relative path per line, in build order. When that file is
 absent the lead tries top-level .lsrk files in filename order, excluding
-test drivers. List any extra base 004 modules in `base.txt` before the
+test drivers. List any extra base 005 modules in `base.txt` before the
 first consumer. The common prefix already includes fields, text, checksum,
 radix, cursor and the frozen types. Do not copy shared declarations into
 a group. Prefix private functions and constants by group.
@@ -44,7 +44,7 @@ builds consume the same list. No frozen layout change is needed.
 ## vocabulary and values
 
 Ready against the first tags slice. See tags/README.md for ordinal,
-expression and descriptor layouts. Names use UTF-8. Consume the five
+expression and descriptor layouts. Names use UTF-8. Consume the
 production sources in tags/sources.txt after foundation. No private copy
 of tables or types is needed. All tag and attribute lookup results, the
 head vocabulary, target rows and spelling functions are available now.
@@ -115,3 +115,12 @@ Assets supplies font axes, image checks, path validation and WAV data.
 Anatomy can also use the joined tag vocabulary. Keep pre-expanded
 fixtures while parameter traversal and the asset host calls are pending.
 Record missing calls in the affected coverage rows.
+
+## Base 005 and state syntax
+
+The lead now supplies base 005, with the original five common modules
+and number when tags is included. The tag and style prefixes now use
+contract/syntax/shared, lex/lib, lex/text, lex/grammar_table and tree/state
+in that order before the lowering types. The joined check builds each
+dependency once. Groups using only the foundation prefix can still call
+library() without arguments. For tags use library(syntax=True).

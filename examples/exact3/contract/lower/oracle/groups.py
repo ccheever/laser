@@ -1,7 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
-import csv,hashlib,json,os,re
-from join import joined, parts,src
+import csv,hashlib,json,os,re,shutil
+from join import joined, parts,src,syntax_parts
 from records import probe
 
 def entries(root, name):
@@ -24,8 +24,9 @@ orders = {
     'assets': ['font_axes','bundled','sounds','images','color_profile','confined'],
     'sources': ['root_names','fetches'],
 }
-base_deps = {'locales':['number'], 'assets':['digest'], 'sources':['table']}
+base_deps = {'tags':['number'], 'locales':['number'], 'assets':['digest'], 'sources':['table']}
 vendor_deps = {
+    'tags':['contract/syntax/'+name for name in syntax_parts],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
     'assets':['plan/semantics/paths'],
     'sources':['contract/types/shared','contract/types/lead/url'],
@@ -77,21 +78,31 @@ def assemble():
 def check(run,work,laser):
     results={}
     failures=[]
-    for folder in groups():
+    source,paths=assemble()
+    # Each writer owns their evidence. Stage an immutable input snapshot
+    # and require fresh output in the working copy of every group.
+    stage=work/'groups'
+    shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
+    for original in groups():
+        folder=stage/original.name
         if folder.name=='foundation':
             continue
         if not (folder/'check.sh').is_file():
             if sources(folder):
                 failures.append(folder.name+' has sources but no check.sh')
             continue
+        evidence=folder/'evidence.json'
+        evidence.unlink(missing_ok=True)
         print('Checking',folder.name,flush=True)
         cmd=['bash','check.sh']
         if 'LANE_ROOT' in os.environ:
             cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
         p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
         results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
-        if not p.returncode and (folder/'evidence.json').exists():
-            results[folder.name]['evidence']=json.loads((folder/'evidence.json').read_text())
+        if not p.returncode and evidence.is_file():
+            results[folder.name]['evidence']=json.loads(evidence.read_text())
+        elif not p.returncode:
+            failures.append(folder.name+' check wrote no evidence')
         if p.returncode:
             print(p.stdout[-1800:],flush=True)
             failures.append(folder.name+' check failed')
@@ -100,7 +111,8 @@ def check(run,work,laser):
     output=run(laser,'test','records.lsrk',log='records').stdout
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
-    source,paths=assemble()
+    if assemble()!=(source,paths):
+        raise SystemExit('joined sources changed during checks')
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
