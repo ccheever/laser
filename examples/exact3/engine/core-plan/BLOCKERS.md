@@ -272,3 +272,19 @@ reports `error: the generated executable for the input file "$PORT/oracle/words.
 The isolated slice passed and the full pinned Rust harvest produced
 the expected 113 rows when compiled to scan_words. Asked the group
 writer to change the executable name in LEAD-NOTES.md.
+
+### Replay cutpoint and retained owner storage
+
+Two additional local preview arenas in the general byte-frame
+interpreter passed all three arms but verify reported
+`[LEAN_CUTPOINT_FAIL] cp_trace ... Lean Checker rejected function
+cp_trace cutpoints or acyclicity check (entire function mask revoked fail-closed)`.
+Moving the two calls to a helper still failed. A generated sequence of
+calls outside the main loop passed the full verifier.
+
+The cost test for a single revision failed at phases.rs:158 with
+`156072 bytes at one row` on the third overlay. The limit is 155000.
+The generated native CpSession storage grew by 1072 bytes when one
+empty root arena was added. An owner with fewer persistent arena
+descriptors can still retain independent sequences in a single
+allocation. See session/research.md for sizes and the compact layout.

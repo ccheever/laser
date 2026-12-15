@@ -68,7 +68,9 @@ the native owner, the wasm32 scalar projection and manual mutations.
 Use `session/check.sh bench` for the paired modal workload. The
 [session evidence](session/evidence.json) is generated separately so
 the combined run leaves group files alone. The root default also
-installs selected session calls beside the index adapter. The rest of
+installs selected session calls beside the index adapter. It replays
+the full public session harvest against that overlay, including modal
+readback across multiple calls. The rest of
 the scene graph and action evaluator run in Rust in that overlay.
 
 ## Running index interface
@@ -122,9 +124,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 1,642 lines and the index Rust adapter has 357. The
-session oracle has 1,084 lines and its adapter has 40 lines of Rust
-and 104 lines of Python. Shell launchers are separate. These counts
+root oracle has 1,868 lines and the index Rust adapter has 357. The
+session oracle has 1,114 lines and its adapter has 81 lines of Rust
+and 122 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
