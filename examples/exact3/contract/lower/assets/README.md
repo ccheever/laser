@@ -19,7 +19,7 @@ and reporting elapsed times per batch and process peak resident memory.
 | bundled::check, image_svg_paths | cl_bundled_check, cl_image_svg_paths | Job owns inlined node traversal, observed paths and separate errors and warnings |
 | icon_svg::Svg { view_box, path, even_odd, not_template, fix }, read | ClSvg, cl_icon_svg_read | K owns inherited paint stack, path collection and distinct ordered reasons and fixes |
 | icons::confined::read and icons::read_confined, Unread { Missing, Leaves, Failed } | cl_icons_read_confined, ClUnread | Job owns pending request, checked descriptor and accumulated bytes until success or cleanup. Host executes requested operations |
-| icons::Home { root, package }, written_in, Home::of, svg, leaves, read | ClHome, cl_icons_written_in, cl_icons_home_of, cl_icons_home_svg, cl_icons_home_leaves, cl_icons_home_read | Home borrows package and app IDs. Job owns observed paths even on refusal |
+| icons::Home { root, package }, written_in, Home::of, svg, leaves, read | ClHome, cl_icons_written_in, cl_icons_home_of, cl_icons_home_svg, cl_icons_home_leaves, cl_icons_home_read | Home borrows package and app IDs. `cl_assets_home_action` selects ordinary or confined reads. Job owns observed paths even on refusal |
 | icons::Resolved { name, sf, view_box, path, svg }, form, TEMPLATE | ClResolved, cl_icons_form, CL_ICONS_TEMPLATE | Job owns resolved names, K serializes the host form |
 | icons::Target { name, from }, described, targets, shipped_targets, draws, shipped, non_apple_targets, without | ClTarget, cl_icons_described, cl_icons_targets, cl_icons_shipped_targets, cl_icons_draws, cl_icons_shipped, cl_icons_non_apple_targets, cl_icons_without | Job owns sorted unique target names and ordered origins |
 | icons::declare, clear, mark_refused, is_refused, named, role_or_accessory, used, computed, kept | cl_icons_declare, cl_icons_clear, cl_icons_mark_refused, cl_icons_is_refused, cl_icons_named, cl_icons_role_or_accessory, cl_icons_used, cl_icons_computed, cl_icons_kept | Lowering context owns resolved, refused and retained sets and computed flag |
@@ -98,7 +98,7 @@ after a failed call. A trap discards the job with unknown charge.
 
 The Rust scaffolding adapts existing job, builder, filesystem and AST
 interfaces. `oracle/adapter` has 1,689 Rust lines. Harness sources directly
-in `oracle` have 1,697 lines excluding vectors, measurements and logs.
+in `oracle` have 1,703 lines excluding vectors, measurements and logs.
 The SVG provider contributes another 790 bridge lines and 28 staging
 lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
 None of these lines count toward coverage.
