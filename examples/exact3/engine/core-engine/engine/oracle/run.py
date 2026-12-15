@@ -11,7 +11,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.stack + join.join('engine/lib', 'engine/lifecycle', 'engine/queue')
+source = join.stack + join.join(*('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -32,6 +32,15 @@ def suite(text):
     for kind, *args in cases:
         if kind == 'life':
             data.extend(struct.pack('<12I', *args))
+        elif kind == 'open':
+            url, before, accepted, after = args
+            expected = 1 if not accepted else 2 if after != before else 3
+            tests += f'\tif ce_open(routes:true,router:false,opened:{boolean(bool(before))},url:{literal(url.encode())})!={expected}: return false\n'
+        elif kind == 'kept':
+            mode, image, path, cold, live, clean = args
+            assert path == '/item/42'
+            tests += (f'\tif not ce_test_image(mode:{mode},image:{boolean(image)},cold:{boolean(cold)},'
+                      f'live:{boolean(live)},clean:{boolean(clean)}): return false\n')
         elif kind == 'queue':
             queue.extend(bytes(args))
         elif kind == 'selection':
@@ -48,6 +57,20 @@ def suite(text):
 
 def mutations():
     return [
+        ('idle', 'if (facts&1)==0: return 16', 'if (facts&1)!=0: return 16'),
+        ('ended clock', '(facts&4)==0: return 18', '(facts&4)!=0: return 18'),
+        ('due precedence', 'if (facts&4)!=0: return 20', 'if (facts&4)==0: return 20'),
+        ('redaction order', 'if (facts&2)!=0: return 14', 'if (facts&2)==0: return 14'),
+        ('query drain', 'if not idle: return 1', 'if idle: return 1'),
+        ('development', 'question==4 and std and development', 'question==4 and std'),
+        ('no decode on empty', 'if image: return 3', 'if true: return 3'),
+        ('fresh image', 'if previous==5: return 7', 'if previous!=5: return 7'),
+        ('root byte', 'url[0]!=47', 'url[0]!=46'),
+        ('routed session', 'if opened: return 5', 'if opened: return 4'),
+        ('unscoped', 'scoped and not key', 'scoped and key'),
+        ('decoded launch', 'if success: return 4', 'if success: return 2'),
+        ('account refusal', 'if not success: return 9', 'if not success: return 7'),
+        ('one shot', 'dirty[0]=0', 'dirty[0]=1'),
         ('queue bound', 'if n==16: return 0', 'if n==15: return 0'),
         ('FIFO wrap', 'q[0]=slot&15', 'q[0]=slot&14'),
         ('FIFO read', 'q[0]+index', 'q[0]+0'),
@@ -58,7 +81,7 @@ def mutations():
         ('router', 'return routes\n', 'return not routes\n'),
         ('tab selection', 'properties&allow', 'properties|allow'),
         ('retirement detaches', 'previous==1 and session', 'previous==1 and not session'),
-        ('poll yield', 'return 6\n', 'return 5\n'),
+        ('poll yield', 'if ready: return 4\n\t\treturn 6', 'if ready: return 4\n\t\treturn 5'),
         ('captured', 'if captured and shown:', 'if captured and not shown:'),
         ('nested submit', 'if nested_submit: return 3', 'if nested_submit: return 8'),
         ('fence', 'not has_top or want!=top','has_top or want!=top'),
@@ -99,7 +122,8 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(operations=counts.count("life"), queue=counts.count("queue"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
+    entry.update(operations=counts.count("life"), queue=counts.count("queue"),
+                 opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
     c.report['passed'] = True

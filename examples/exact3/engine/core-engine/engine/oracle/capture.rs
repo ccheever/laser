@@ -217,6 +217,69 @@ fn main() {
         }
         queue.restore_posted_events(events);
     }
+    // A plan without a router refuses a non-root even after a successful open.
+    let mut plain = CoreEngine::new(&plan, 31, host(320., 240.)).unwrap();
+    for url in ["", "/other", "/é", "/", "/", "/invalid"] {
+        let before = plain.next_turn_index();
+        let result = plain.open(url);
+        if let Err(e) = &result {
+            assert_eq!(e.detail, url);
+            assert_eq!(e.fix, "open / for a plan without routes");
+        }
+        println!(
+            "{}",
+            json!(["open", url, before, result.is_ok(), plain.next_turn_index()])
+        );
+    }
+    let notes = include_str!(concat!(
+        env!("RUST_TREE"),
+        "/engine/core-engine/src/kept_answers_tests.rs"
+    ));
+    let source = notes
+        .split_once("const KEPT_NOTES: &str = r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    let plan = contract::compile(source).unwrap();
+    for (i, account) in [None, Some(""), Some("account")].into_iter().enumerate() {
+        for image in [&[][..], b"bad image"] {
+            let mut e = CoreEngine::new(&plan, 50 + i as u64, host(390., 844.)).unwrap();
+            let open = |e: &mut CoreEngine| match account {
+                None => e.open_kept("/item/42", image),
+                Some(key) => e.open_kept_for_account("/item/42", key, image),
+            };
+            let first = open(&mut e).unwrap();
+            let second = open(&mut e).unwrap_err();
+            assert_eq!(second.detail, "session is already open");
+            let cold = e.take_kept().is_some();
+            let work = e.take_work();
+            let v = e.deliver(
+                &work[0].capability,
+                Reply::Response {
+                    status: 200,
+                    headers: vec![("Cache-Control".into(), "max-age=60".into())],
+                    body: br#"{"title":"Hello Kept"}"#.to_vec(),
+                },
+            );
+            assert_eq!(v, Verdict::Accepted);
+            let live = e.take_kept();
+            let clean = e.take_kept().is_some();
+            println!(
+                "{}",
+                json!([
+                    "kept",
+                    i,
+                    !image.is_empty(),
+                    first,
+                    cold,
+                    live.is_some(),
+                    clean
+                ])
+            );
+        }
+    }
     for flags in 0..4 {
         let mut links = exact_core_link::dynamic(exact_core_plan::StyleColumn::Web);
         if flags & 1 == 0 {

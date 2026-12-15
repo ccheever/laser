@@ -162,3 +162,108 @@ fn test_ce_queue_limits() -> bool:
 	if ce_queue_at(q:q.as_slice(),index:1)!=1: return false
 	if ce_queue_pop(edit q:q.as_mut_slice())!=16: return false
 	return q[0]==0 and q[1]==1
+
+fn ce_test_image(mode: u32, image, cold, live, clean: bool) -> bool:
+	let start=ce_open_kept(previous:0,opened:false,data:true,declared:true,scoped:mode!=0,key:mode==2,image:,success:false)
+	var boot=start
+	if start==3:
+		boot=ce_open_kept(previous:3,opened:false,data:true,declared:true,scoped:mode!=0,key:mode==2,image:,success:false)
+	if (image and mode!=1)!=(start==3): return false
+	if mode==2 and boot!=5: return false
+	if mode!=2 and boot!=2: return false
+	let commit=ce_open_kept(previous:boot,opened:false,data:true,declared:true,scoped:mode!=0,key:mode==2,image:,success:true)
+	if mode==2 and commit!=7: return false
+	if mode!=2 and commit!=8: return false
+	if ce_open_kept(previous:0,opened:true,data:true,declared:true,scoped:mode!=0,key:mode==2,image:,success:true)!=1: return false
+	var dirty: FixedArray[u8,1]=fixed_new()
+	if (ce_take_kept(data:true,present:commit==7,edit dirty:dirty.as_mut_slice())==1)!=cold: return false
+	dirty[0]=1
+	if (ce_take_kept(data:true,present:true,edit dirty:dirty.as_mut_slice())==1)!=live: return false
+	return (ce_take_kept(data:true,present:true,edit dirty:dirty.as_mut_slice())==1)==clean
+
+@export_abi
+fn test_ce_launch_permissions() -> bool:
+	facets fuel
+	if ce_open(routes:false,router:true,opened:false,url:b"/a")!=1: return false
+	if ce_open(routes:true,router:true,opened:false,url:b"/item/42")!=4: return false
+	if ce_open(routes:true,router:true,opened:true,url:b"/item/42")!=5: return false
+	if ce_open(routes:true,router:true,opened:true,url:b"\xff")!=0: return false
+	if ce_open_kept(previous:0,opened:false,data:false,declared:true,scoped:true,key:true,image:true,success:true)!=2: return false
+	if ce_open_kept(previous:0,opened:false,data:true,declared:false,scoped:true,key:true,image:true,success:true)!=2: return false
+	if ce_open_kept(previous:3,opened:false,data:true,declared:true,scoped:true,key:true,image:true,success:true)!=4: return false
+	if ce_open_kept(previous:4,opened:false,data:true,declared:true,scoped:true,key:true,image:true,success:true)!=6: return false
+	if ce_open_kept(previous:4,opened:false,data:true,declared:true,scoped:true,key:true,image:true,success:false)!=5: return false
+	if ce_open_kept(previous:4,opened:false,data:true,declared:true,scoped:false,key:false,image:true,success:false)!=2: return false
+	if ce_open_kept(previous:5,opened:false,data:true,declared:true,scoped:true,key:true,image:true,success:false)!=9: return false
+	if ce_open_kept(previous:2,opened:false,data:true,declared:true,scoped:false,key:false,image:false,success:false)!=9: return false
+	if ce_open_kept(previous:7,opened:false,data:true,declared:true,scoped:false,key:false,image:false,success:true)!=0: return false
+	var d: FixedArray[u8,2]=fixed_new()
+	if ce_take_kept(data:true,present:true,edit dirty:d.as_mut_slice())!=2: return false
+	d[0]=2
+	if ce_take_kept(data:true,present:true,edit dirty:d.as_mut_slice().take_mut(1))!=2: return false
+	d[0]=1
+	if ce_take_kept(data:false,present:true,edit dirty:d.as_mut_slice().take_mut(1))!=0: return false
+	if ce_take_kept(data:true,present:false,edit dirty:d.as_mut_slice().take_mut(1))!=0: return false
+	return d[0]==1
+
+// Private ordering is observable to each of the borrowed owners. Cover
+// both early exits and the commit, redaction and turn-record sequence.
+@export_abi
+fn test_ce_dequeue_and_clock() -> bool:
+	if ce_run(previous:0,facts:0)!=1: return false
+	if ce_run(previous:1,facts:0)!=16: return false
+	if ce_run(previous:1,facts:3)!=2: return false
+	if ce_run(previous:2,facts:0)!=17: return false
+	if ce_run(previous:1,facts:1)!=3: return false
+	if ce_run(previous:3,facts:0)!=17: return false
+	if ce_run(previous:3,facts:3)!=18: return false
+	if ce_run(previous:3,facts:1)!=8: return false
+	if ce_run(previous:3,facts:7)!=8: return false
+	if ce_run(previous:3,facts:63)!=4: return false
+	if ce_run(previous:4,facts:63)!=5: return false
+	if ce_run(previous:5,facts:63)!=6: return false
+	if ce_run(previous:6,facts:127)!=7: return false
+	if ce_run(previous:7,facts:127)!=17: return false
+	if ce_run(previous:3,facts:55)!=5: return false
+	if ce_run(previous:3,facts:23)!=6: return false
+	if ce_run(previous:3,facts:21)!=8: return false
+	if ce_run(previous:3,facts:37)!=8: return false
+	if ce_run(previous:4,facts:13)!=8: return false
+	if ce_run(previous:4,facts:31)!=6: return false
+	if ce_run(previous:5,facts:53)!=8: return false
+	return ce_run(previous:6,facts:63)==8
+
+@export_abi
+fn test_ce_fence_and_commit() -> bool:
+	if ce_run(previous:8,facts:1)!=9: return false
+	if ce_run(previous:8,facts:3)!=11: return false
+	if ce_run(previous:8,facts:0)!=11: return false
+	if ce_run(previous:8,facts:7)!=10: return false
+	if ce_run(previous:9,facts:0)!=19: return false
+	if ce_run(previous:10,facts:1)!=9: return false
+	if ce_run(previous:10,facts:0)!=11: return false
+	if ce_run(previous:11,facts:1)!=12: return false
+	if ce_run(previous:11,facts:0)!=13: return false
+	if ce_run(previous:12,facts:3)!=14: return false
+	if ce_run(previous:13,facts:2)!=14: return false
+	if ce_run(previous:12,facts:1)!=15: return false
+	if ce_run(previous:13,facts:0)!=15: return false
+	if ce_run(previous:14,facts:0)!=15: return false
+	if ce_run(previous:15,facts:4)!=20: return false
+	if ce_run(previous:15,facts:3)!=21: return false
+	return ce_run(previous:21,facts:0)==0
+
+@export_abi
+fn test_ce_question_loans() -> bool:
+	if ce_sync(idle:false,opened:false,question:0,std:true,development:false,inspected:false)!=1: return false
+	if ce_sync(idle:true,opened:false,question:0,std:true,development:false,inspected:false)!=2: return false
+	if ce_sync(idle:true,opened:true,question:0,std:true,development:false,inspected:false)!=3: return false
+	if ce_sync(idle:true,opened:true,question:1,std:true,development:false,inspected:false)!=4: return false
+	if ce_sync(idle:true,opened:true,question:2,std:false,development:false,inspected:false)!=5: return false
+	if ce_sync(idle:true,opened:true,question:2,std:true,development:true,inspected:true)!=6: return false
+	if ce_sync(idle:true,opened:true,question:2,std:true,development:true,inspected:false)!=7: return false
+	if ce_sync(idle:true,opened:true,question:3,std:true,development:true,inspected:true)!=8: return false
+	if ce_sync(idle:true,opened:true,question:3,std:true,development:true,inspected:false)!=9: return false
+	if ce_sync(idle:true,opened:true,question:3,std:false,development:false,inspected:false)!=11: return false
+	if ce_sync(idle:true,opened:true,question:4,std:true,development:true,inspected:false)!=10: return false
+	return ce_sync(idle:true,opened:true,question:4,std:true,development:false,inspected:false)==11

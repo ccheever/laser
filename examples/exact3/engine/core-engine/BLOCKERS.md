@@ -20,10 +20,11 @@ fixture there. This is separate from results with the unmodified fixture.
 
 ## Limits on full replacement
 
-The coordinator assigns the 19 other groups in GROUPS.tsv. They account
-for 112 files, including all dedicated test files. Five groups are
-independently ready and 14 need earlier groups. They remain open. No
-other group is counted as ported or marked blocked by a compiler issue.
+The lead holds paint and engine. The coordinator owns assignment of
+the other eighteen groups, with fourteen ready and four awaiting the
+joined runtime. At ff3c572c6 none of those groups had a directory or a
+request for the lead. The file assignments are frozen. Their boundaries
+are listed in PLAN.md and GROUPS.tsv.
 
 * build.rs has a bounded JSON image from the schema port. The reader's
   depth limit is 64. Rust panic text and the full serde_json input domain
@@ -40,6 +41,25 @@ other group is counted as ported or marked blocked by a compiler issue.
   src/paint.rs, src/code.rs and src/sites.rs are untouched. Local K
   predicates are listed in research.md. Retained slot edits and the
   actual reverse traversal have independent oracle comparisons.
+
+* lib.rs still needs the plan admission and boot implementations, router,
+  persistent session and generation, event payloads, due work, reply
+  authorities, publication, scene and turn log. The new K scheduler calls
+  the corresponding Rust operations in the scratch overlay. The saved-image
+  state machine leaves decoding and resource conformance to core-plan.
+  The cold and repeated takes in the adapter also require its real store.
+* lifecycle.rs schedules approved event and resize operations. The grouped
+  bridge supplies viewport validation, concrete publisher, clock turn
+  scanning, SessionRecord storage and payloads. The state, viewport, input,
+  data and publication groups supply the missing interfaces.
+* Of the five engine test rows, initial_tests.rs still needs measurement
+  and unnamed-control defaults, projection and command publication.
+  failure_tests.rs and work_tests.rs compare scenes and reader counters
+  on the real session. tests/oracle.rs imports core-difftest's Lean ledger
+  comparisons. Executing these with a partial bridge leaves Rust subjects.
+  tests/targets.rs is ignored at the pin and requires aarch64-apple-ios.
+  That target is absent from rustup target list --installed. The assignment
+  forbids installing it.
 
 These are coverage limits. The pinned fixture is the observed failure
 of the integrated check. Publication, caller lifetimes and unported

@@ -137,8 +137,44 @@ def install(package):
             other => panic!("bad post action {other}"),
         }
 ''')
-    src = replace(src, 'if blocked || (ROUTES && want.is_some_and(|w| self.back_top_visit() != Some(w))) {',
-                  '''let top = self.back_top_visit();
-            if ce_bindings::ce_back_dropped(blocked, ROUTES, want.is_some(),
-                want.unwrap_or_default(), top.unwrap_or_default(), top.is_some()).unwrap() {''')
+    src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
+                 Path('oracle/adapter/run.rs').read_text() + '\n')
+    src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
+                 Path('oracle/adapter/launch.rs').read_text() + '\n')
+    src = splice(src, '        let routed = ROUTES && self.plan.router.is_some();',
+                 '                let mut writes = Vec::new();', '''
+        let action = ce_bindings::ce_open(ROUTES, self.plan.router.is_some(),
+            self.session.is_some(), url.as_bytes()).unwrap();
+        let canonical = match action {
+            1 => return Err(Refusal {
+                reason: Reason::UnknownRoute,
+                detail: url.into(),
+                fix: "open / for a plan without routes",
+            }),
+            2 => url.into(),
+            3 => return Ok(self.url.clone()),
+            4 | 5 => exact_core_route::canonical_url(&self.plan, Some(url))?,
+            _ => panic!("invalid URL loan"),
+        };
+        if action == 5 {
+            {
+''')
+    src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', '''
+    fn open_kept(&mut self, url: &str, kept: &[u8]) -> Result<String, Refusal> {
+        self.ce_boot(url, None, kept)
+    }
+
+    fn take_kept(&mut self) -> Option<Vec<u8>> {
+        let mut dirty = [u8::from(self.kept.as_ref().is_some_and(|store| store.dirty))];
+        match ce_bindings::ce_take_kept(DATA, self.kept.is_some(), &mut dirty).unwrap() {
+            0 => None,
+            1 => {
+                let store = self.kept.as_mut().unwrap();
+                store.dirty = dirty[0] != 0;
+                Some(store.image.encode())
+            }
+            other => panic!("bad image action {other}"),
+        }
+    }
+''')
     path.write_text(src)

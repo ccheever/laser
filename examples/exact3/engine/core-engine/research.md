@@ -249,3 +249,41 @@ the optimized K ABI. All checksums were 19,420,000. GNU time reported
 one checked K boundary per operation and includes no heap growth, clock
 effects or event dispatch. This is a loss on the measured boundary.
 Use `engine/check.sh bench` to reproduce the comparison.
+
+## Launch and turn sequencing
+
+The lead adapter links libcombined.a and uses the generated Rust entry
+points for the build visitor and runtime. It replaces CoreEngine's
+queue, post filters, run and sync scheduling, dynamic mask, kept launch
+policy, one-shot image selection and retirement loop. Lifecycle now uses
+K for activity, presentation, suspension, wake tracking, viewport order
+and drain progress. SessionRecord payloads, publisher calls, engine
+callbacks, validation and projection into Rust return types remain Rust.
+The spans of lib.rs and lifecycle.rs in coverage include this work still
+to do. The Rust const edits and routes selectors remain available for
+compile-time use. Their four input pairs have separate K comparisons.
+
+A post returns a slot to the caller only when there is room. On run the
+event is removed before wake or shown admission. Timed input processes
+due work before target validation. Invalid targets skip the event log.
+A dispatched event is logged after settlement and optional masking,
+even when a due verdict wins. The order tests exercise private requests
+and completions. The external oracle replays clock queue transfers on a
+live session and the adapter compares the whole captured output. Callback
+bodies in input, state, data and publication are still Rust.
+
+The launch vectors include the root-only case before and after a
+successful boot. Six saved-image cases use the note resource fixture from
+kept_answers_tests.rs, with and without an account key, empty input and
+an unreadable image. The harness records cold and repeated takes around
+a successful response. K chooses whether to decode, boot with the image,
+retry cold, install a fresh account image and encode a dirty image.
+Decoding, resource type checks, actual boot, installation of a Rust
+KeptStore and encoding still use the original dependencies. Failure
+injection at the boot boundary uses private K action checks.
+
+The engine API and scene declarations were refreshed from ff3c572c6.
+The checked schema helpers retain their original snapshot. The newer
+schema common file reserves SC_NONE minus one for short writes. That
+value already names unsupported features in the visitor. Adopting the
+new capacity result requires changing those two cases together.
