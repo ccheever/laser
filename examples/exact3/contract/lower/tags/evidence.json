@@ -26,7 +26,8 @@
       "./generate",
       "laser test test.lsrk",
       "node oracle/wasm.js 228",
-      "laser test mutant.lsrk"
+      "laser test mutant.lsrk",
+      "./generate <entry> for each instrumented binding"
     ],
     "tests": 228,
     "wasm_tests": 228,
@@ -36,7 +37,32 @@
       "spelling": 1000000,
       "roles": 1000000,
       "validation": 1000000,
-      "invalid": 1000000
+      "invalid": 1000000,
+      "trees": 1000000,
+      "skipped_entries_refused": [
+        "cl_roles_check",
+        "cl_spelling_similar_attr",
+        "cl_spelling_similar_tag",
+        "cl_tags_attr",
+        "cl_tags_attr_valued",
+        "cl_tags_check_exclusion",
+        "cl_tags_entry",
+        "cl_tags_flex_container",
+        "cl_tags_host_transform_recipients",
+        "cl_tags_html_tag",
+        "cl_tags_link_color",
+        "cl_tags_link_colour",
+        "cl_tags_multicol_on_flex",
+        "cl_tags_paragraph",
+        "cl_tags_prop_ty",
+        "cl_tags_renamed",
+        "cl_tags_requires_authored_value",
+        "cl_tags_rows",
+        "cl_tags_style",
+        "cl_tags_tag",
+        "cl_tags_validate_list",
+        "cl_tags_value_admission"
+      ]
     },
     "mutations_refused": 76,
     "vectors": {

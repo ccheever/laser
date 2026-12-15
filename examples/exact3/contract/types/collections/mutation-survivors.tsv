@@ -1,0 +1,2 @@
+file	line	was	became	reason
+lookup.lsrk	52	owner==0	false	Owner zero is absent. Every result row stores a positive owner ID, so the scan skips every result and reaches the same zero return.

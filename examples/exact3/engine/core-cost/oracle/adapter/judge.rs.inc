@@ -1,7 +1,7 @@
 use crate::k::*;
 impl Reading {
     pub fn of(phases: &[(String, u64)], changes: &[usize], bytes: usize) -> Self {
-        let d = crate::drive::reading(phases);
+        let d = crate::drive::reading(phases,3);
         match cc_attempts(d[6], d[9], changes.len() as u64).unwrap() {
             0 => {}
             1 => panic!("no subject has a layout entry"),
@@ -88,7 +88,7 @@ fn run(
     whole: bool,
 ) -> Vec<String> {
     let mut r = vec![];
-    for v in reads {
+    for v in reads.iter().take(SIZES.len()) {
         r.extend([
             v.work.to_bits(),
             v.input.to_bits(),
@@ -103,6 +103,7 @@ fn run(
     }
     let mut d = vec![0; 5 * (20 + 5 * reads[0].attempts.len())];
     let len = cc_judge(l as u32, allowance, notes, whole, shown, true, &r, &mut d).unwrap();
+    assert_ne!(len, u32::MAX, "invalid judge readings or output capacity");
     let mut values = [0.; 4];
     d[..len as usize]
         .chunks_exact(5)

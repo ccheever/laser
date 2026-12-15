@@ -1,0 +1,69 @@
+from "duration.lsrk" import gm_report_ns
+
+fn gm_executor_add(a, b: u64) -> u64:
+	let maximum: u64=0xffffffffffffffff
+	if b>maximum-a: return maximum
+	return a+b
+
+@export_abi
+pub fn gm_executor_period(minimum, target: u64, measure, held: bool, edit previous: Slice[u64]) -> u64:
+	var period=minimum
+	if period<16666667: period=16666667
+	if measure:
+		if held and target>=previous[0]:
+			let delta=target-previous[0]
+			if delta>=1000000 and delta<=250000000: period=delta
+		previous[0]=target
+	return period
+
+@export_abi
+pub fn gm_executor_seconds(bits: u64, edit result: Slice[u64]) -> bool:
+	let n=gm_report_ns(bits:)
+	if bits==0 or (n==0 and bits>=0x3ff0000000000000): return false
+	result[0]=n
+	return true
+
+@export_abi
+pub fn gm_executor_rate(hz: u32) -> u64:
+	return (999999999+as_u64(hz))/as_u64(hz)
+
+@export_abi
+pub fn gm_executor_expiry(pending: bool, now, began: u64) -> u64:
+	if not pending: return began
+	if began>now: return gm_executor_add(a: began, b: 2050000000)
+	return gm_executor_add(a: now, b: 2050000000)
+
+// Mode 0 disabled, 1 forecast, 2 display link. State words hold forecast,
+// park duration and the published target. A K call never holds a native loan
+// over a park. Wake and deadline precede any action on the display slot.
+@export_abi
+pub fn gm_executor_wait(edit state: Slice[u64], mode: u32, call, now, bound, period, deadline: u64, timed, interrupted, kept, fault, paused, pending, resizing: bool, updated, resumed: u64) -> u32:
+	if mode==1 and not kept: state[0]=gm_executor_add(a: call, b: period)
+	if interrupted: return 1
+	if timed and deadline<=now: return 2
+	if mode==0:
+		if not timed: return 4
+		state[1]=deadline-now
+		return 3
+	var base=call
+	if mode==2:
+		if fault: return 7
+		if paused: return 8
+		if pending and not resizing: return 9
+		if updated>base: base=updated
+		if resumed>base: base=resumed
+	let rest=gm_executor_add(a: base, b: bound)
+	var due=rest
+	if mode==1:
+		let target=state[0]
+		if target<=now:
+			state[2]=target
+			var next=gm_executor_add(a: target, b: period)
+			if next<=now: next=gm_executor_add(a: now, b: period)
+			state[0]=next
+			return 5
+		if target<due: due=target
+	if now>=rest: return 6
+	if timed and deadline<due: due=deadline
+	state[1]=due-now
+	return 3

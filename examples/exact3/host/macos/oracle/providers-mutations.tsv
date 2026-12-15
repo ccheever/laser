@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	8	1	and	or	refused	1	if origin and swift: return 3
+providers.lsrk	10	1	not	(removed)	refused	0	if not mac_checked_list(data:sources,expected:retained.len): return 9
+providers.lsrk	16	1	or	and	refused	9	if left==0 or not file: return 5
+providers.lsrk	18	1	typescript	true	refused	0	if typescript: return 6
+providers.lsrk	30	1	==	!=	refused	8	if retained[j]==1 and width==size and sources.eq_at(cursor,key):
+providers.lsrk	40	1	typescript	true	refused	10	if typescript: return 1
+providers.lsrk	40	1	typescript	false	refused	0	if typescript: return 1
+providers.lsrk	41	1	==	!=	refused	1	if left==0: return 0

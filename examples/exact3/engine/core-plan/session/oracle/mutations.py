@@ -228,3 +228,15 @@ EDITS.update({
     "live_cutoff": ("cutoff: f64_from_bits(msg[9]), edit slot:", "cutoff: f64_from_bits(msg[8]), edit slot:"),
     "live_timer": ("slot[3]=msg[6]", "slot[3]=0"),
 })
+
+EDITS.update({
+    "site_occurrence": ("var chosen=occurrence", "var chosen=fixed"),
+    "site_declaration": ("chosen==0 and mode==0: chosen=declaration", "chosen==0 and mode==1: chosen=declaration"),
+    "site_handler": ("chosen==0 and mode==3: chosen=declaration", "chosen==0 and mode==2: chosen=declaration"),
+    "site_live": ("mode==2 and chosen!=0", "mode==2 and chosen==0"),
+    "site_role": ("else if repeated!=0:", "else if repeated==0:"),
+    "site_time": ("else if live!=0: source=3", "else if live!=0: source=0"),
+    "site_shown": ("var shown=live", "var shown: u64=0"),
+    "site_span": ("first+as_u64(events.len)>0x100000000", "first+as_u64(events.len)>=0x100000000"),
+    "site_event": ("if result>=2: msg[0]=result-1", "if result>=2: msg[0]=result"),
+})

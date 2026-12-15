@@ -540,3 +540,45 @@ declaration transcripts cover membership, invalid locations and
 non-string versions. A separate loan test checks retry before mutation.
 The revised package suite passed 282 cases and the million-input
 resolver run still agreed, including 934337 refusals.
+
+### Tool effect and manifest checks
+
+The initial 22 complete manifests matched with the sends fact from
+exact_plan_analysis. This boundary was removed. The compiler refused
+a duplicated base_compare export when pa_scans and base/text were
+joined separately. Merely importing base_validate failed the no_alloc
+certificate on plan_utf8 and plan_reader_str. Keeping the unchanged
+text source with the plan-analysis scans join, staged as text.lsrk in
+scratch, passed the Lean gate. This arrangement shares both the symbols
+and the certificate. The vendored plan/code decoder is the upstream
+plan version, with the additional error fields and iterator.
+
+The new adapter passes through four columns of the original plan.
+The K scan matched a million bodies, including 129016 positive cases.
+The compositional replay still passed 22/22 with the real code pool
+and derive indirection. The JSON reader matched 1000000 cases, including
+490066 refusals and 92697 invalid encodings. Bypasses for the manifest
+entry and the five individual to_json methods produced mismatches. The
+five methods were checked as free functions with the same bodies in the
+probe because Rust forbids adding inherent methods to external types.
+
+### Resolver mutation follow-up
+
+With the finite transition loop the first recheck had six survivors
+and no timeouts. Exercising each backing slice independently, including
+the exact 515-byte minimum for a one-byte specifier, invalid state,
+a zero-length ancestor and a full arena, left one redundant check.
+The latest isolated three-mode replay passed 282 cases. The new
+package audit rejected 39 out of 40 mutations, with the remaining
+case documented in paths/mutation-survivors.tsv. The combined run
+that began before the guard still uses the former transition loop.
+
+The first combined agent run stopped at the projection harness with
+E0432 (missing exact_plan). The standalone projection probe already
+had that dependency. Selecting the release artifact in the group
+driver fixes the discrepancy. A separate complete entry comparison
+ran 1,000,000 generated plans at seed da7a17c9. The Rust and K results
+agreed on all 250094 refusals and 749906 complete manifests. The
+generator varied the actual Send body, nested shape, consequence,
+route, query and face. It included 499840 Send bodies. The adapter
+comparison includes the domain-separated hash of every success.

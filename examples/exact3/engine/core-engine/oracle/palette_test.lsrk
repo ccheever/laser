@@ -104,3 +104,31 @@ fn test_ce_issue_short_loans() -> bool:
 	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
 	b[1]=0
 	return ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())==0
+
+@export_abi
+fn test_ce_live_diagnostic_reads() -> bool:
+	facets fuel
+	var row: FixedArray[u32,4]=fixed_new()
+	let code=b"\x02\x01\x00\x00\x00\x28"
+	// The first node is empty. The second refers to two strings. The
+	// first string needs no report and the second publishes one issue.
+	let expect=b"\x04\x04\x05\x01\x05\x01\x02\x00"
+	var action: u32=0
+	var n: u32=0
+	for i in 0..<8:
+		if i==2: n=2
+		if i==4:
+			action=ce_colour_step(prior:action,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"red",edit cursor:row.as_mut_slice())
+		else:
+			action=ce_colour_step(prior:action,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"color(p3)",edit cursor:row.as_mut_slice())
+		if action!=as_u32(expect[i]): return false
+		if i==2 and row[2]!=1: return false
+		if i==4 and row[2]!=2: return false
+		if i==6 and row[0]!=1: return false
+	if row[0]!=2: return false
+	if ce_colour_step(prior:5,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"",edit cursor:row.as_mut_slice())!=SC_NONE: return false
+	row[0]=1
+	if ce_colour_step(prior:1,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"",edit cursor:row.as_mut_slice())!=SC_NONE: return false
+	if ce_colour_step(prior:6,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"",edit cursor:row.as_mut_slice())!=SC_NONE: return false
+	row[2]=2
+	return ce_colour_step(prior:5,count:2,slots:3,start:1,n:,field:65583,p:0,size:6,code:,raw:b"",edit cursor:row.as_mut_slice())==SC_NONE

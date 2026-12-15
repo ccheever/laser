@@ -16,7 +16,7 @@ pub fn fs_trigger(edit state: MutSlice[u32], pose: Slice[u32], frames, shake, ga
 	state[0]=frames
 	state[1]=frames
 	state[2]=0
-	if f32_from_bits(shake)>=zero: state[2]=shake
+	if f32_from_bits(shake)>zero: state[2]=shake
 	state[3]=gain
 	if f32_from_bits(gain)<zero: state[3]=0
 	if f32_from_bits(gain)>one: state[3]=0x3f800000
