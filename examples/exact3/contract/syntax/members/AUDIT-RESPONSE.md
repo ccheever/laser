@@ -45,8 +45,11 @@ the Rust answers. The new check exited nonzero and printed the following.
 missing successful K calls: cs_method_fix, cs_param_attr, cs_take_marks
 ~~~
 
-The clean adapter produced all 160 routes. A K symbol in the executable
-alone cannot satisfy this test. No serde decoder, platform I/O or parser
+The clean adapter produced all 160 routes and the release Rust control
+produced zero. In a second scratch test I deleted each of the 160 keys
+individually. Every omission failed verification with the right name
+despite identical answer files. A K symbol in the executable alone
+cannot satisfy this test. No serde decoder, platform I/O or parser
 has moved into the adapter. Rust continues to own the AST objects behind
 borrowed handles, the projection into loaned slices and application of
 the retention mask and returned permutation.
@@ -89,6 +92,7 @@ The number renderer returns a positive byte length or −1, whose low
 Run `./check.sh` with the environment in [README.md](README.md).
 The check verifies the four shared base files against the newest
 snapshot before joining. The merged vendor files already matched 006.
+Substituting text.lsrk from 003 in scratch failed this check.
 The root ledger now excludes the nine group rows. The check takes the
 compiler pin from the active environment, verifies the compiler binary
 hash at both ends of the run and checks the Rust version. It no longer
@@ -102,3 +106,17 @@ lines, declaration and tool text, and mark extraction. It also checks
 128 malformed single-byte inputs at the K boundary. The first differing
 case reports its input and generator state. The batch runs separately
 from the adapted driver so it cannot satisfy any runtime route check.
+
+
+The fresh archive produced 137,307 calls and 1,394 distinct projections.
+Both drivers agreed on 1,941 answer rows. Adding the 91 layout cases
+gave 2,032 vectors. All 585 cases passed in native, sanitizer, Pilot and
+Wasm runs. The 72 negative tests include 42 targeted faults. The adapter
+passed all 167 syntax tests, one dependent test and both bad-cut panic
+probes. The 23-source join built for both targets with RUST_TREE unset.
+These checks ran on macOS arm64. Linux x86-64 remains unverified.
+
+The standard sweep rejected 84 of 84 edits without timeouts. The
+archive of the syntax tree and published base snapshots at 4e5b06b00
+retained the same 631 file paths, modification times and SHA-256
+hashes. The new evidence was copied from scratch after the check.
