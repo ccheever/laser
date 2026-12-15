@@ -378,3 +378,34 @@ pub fn test_st_invalid_template() -> bool:
 	if st_fill(pattern: b"\x11",args: b"ab",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
 	if st_fill(pattern: b"\x10",args: b"a",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
 	return st_fill(pattern: b"\x10",args: b"\xffx",ends: ends.as_slice(),edit dst: dest.as_mut_slice())==GD_NONE
+
+pub fn test_st_dispatch_guards() -> bool:
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	a[7]=0x3f800000
+	a[16]=0x3f800000
+	a[17]=0x40800000
+	a[18]=1
+	a[19]=1
+	a[20]=19
+	if st_direct(a: a.as_slice().take(21),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0x3f800000: return false
+	// The narrow distance rounds down to the stop exactly. Wide seek moves.
+	a[8]=0x38d1b717
+	a[13]=0x3f800000
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	a[20]=0
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]==0: return false
+	a[8]=0
+	a[20]=19
+	a[21]=5
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0x3f800000: return false
+	a[21]=0
+	a[7]=0x7f7fffff
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	a[20]=0
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]==0: return false
+	a[7]=0
+	a[20]=2
+	return st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())==0 and dst[3]!=0
