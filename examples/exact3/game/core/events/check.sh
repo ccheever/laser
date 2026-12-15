@@ -41,6 +41,9 @@ if [[ ${1:-check} == bench ]]; then
     source "$E/oracle/paired.sh"
     exit 0
 fi
+# One mutation worker leaves two Cargo workers and one replay worker.
+python3 "$E/oracle/samples.py" "$TMPDIR/mutations" 1 &
+samples=$!
 cp "$E/oracle/topics.rs" "$TMPDIR"
 sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
 cp core/tests/input_tags.rs "$TMPDIR/tags.rs"
@@ -62,5 +65,5 @@ replay_status=0
 python3 -u "$E/oracle/check.py" || replay_status=$?
 wait "$adapter"
 if (( replay_status )); then exit "$replay_status"; fi
-python3 "$E/oracle/samples.py" "$TMPDIR/mutations"
+wait "$samples"
 python3 "$E/oracle/evidence.py"

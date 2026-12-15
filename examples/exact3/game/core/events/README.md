@@ -123,8 +123,8 @@ is confined to InputKind tag operations. The adapter checks Rust test
 sources against the reference. See [the receipt](evidence.json) for pins,
 host, vector digests, test totals and mutation names.
 
-The oracle and benchmark drivers contain 1,938 lines including 331
-committed K vector lines. The adapter has 959 lines and check.sh has 66.
+The oracle and benchmark drivers contain 1,939 lines including 331
+committed K vector lines. The adapter has 959 lines and check.sh has 69.
 These counts exclude tabular data and generated bindings. None contributes
 to ported coverage. The kmutate results are under [mutations](oracle/mutations).
 Each accepted change must match [the ledger](mutation-survivors.tsv).

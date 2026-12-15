@@ -41,11 +41,12 @@ def check(directory):
 if __name__ == '__main__':
     out = Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    workers = sys.argv[2] if len(sys.argv)>2 else '2'
     for module in modules:
         dest = out/(module+'.tsv')
         dest.unlink(missing_ok=True)
         cmd = ['kmutate', module+'.lsrk', '--root', '..', '--run',
-               'python3 events/oracle/mutate.py '+module, '--jobs', '2', '--out', str(dest)]
+               'python3 events/oracle/mutate.py '+module, '--jobs', workers, '--out', str(dest)]
         # A survivor is accepted only if it matches the reviewed ledger below.
         result = subprocess.run(cmd, cwd=root)
         if result.returncode and not (result.returncode == 1 and dest.exists()
