@@ -713,3 +713,21 @@ final pop and push in the new trace costs 21 entries.
 The direct replay passed 29/29 with 560/1,149 Lean approvals. The
 native membership count rose to 187. The earlier measurement build
 caught seven new work mutations and the more specific splice seed.
+
+## Visit lifetime and rebuild counters
+
+The original tree owns its test-only visit count. Recording the count
+at arm time loses subsequent reads on in-place rollback. K freezes the
+old count on the first saved tree or whole snapshot. It also distinguishes
+a same-capacity splice from creation of a fresh tree. Only accepted
+membership replacements increment rebuilds. The additional trace
+checks retained counts after two splices, a growth followed by an
+ordered rebuild, a committed resize and an indexed replacement.
+The replay now checks these observations in every full inspection.
+All 30 tests passed with 565/1,161 sites approved. All eleven targeted
+end, rollback and visit mutations caused failures.
+
+The mounted overlay through the end-growth changes matched the 1,281
+stock session observations. The dependent phases suite passed four
+and ignored one. It held 153,952 bytes for one row, 81,682,036 for
+10,000 rows and 8,153 per added row. Expressions passed 4/4.

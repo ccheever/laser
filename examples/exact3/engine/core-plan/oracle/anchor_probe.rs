@@ -283,7 +283,7 @@ fn replay_membership(trace: &str) -> usize {
                 Ok(())
             }
             "34" => Ok(assert_eq!(segments[args[0] as usize], range(expected[0]))),
-            "35" => continue,
+            "35" | "50" => continue,
             "47" => Ok(assert_eq!(
                 [index.leading(), index.trailing(), index.item_gap()].map(f64::to_bits),
                 expected[..3]

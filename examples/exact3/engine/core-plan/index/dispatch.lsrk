@@ -84,6 +84,10 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 		let next=as_u32(msg[6])
 		return cp_index_retarget(edit s:, nodes:, edit msg:, next:)
 	if op==32: return cp_size_index_restore_anchor(edit s:, nodes:, edit msg:)
+	if op==50:
+		msg[0]=s.tree_visits
+		msg[1]=s.rebuilds
+		return 0
 	if op==47:
 		msg[0]=s.leading
 		msg[1]=s.trailing

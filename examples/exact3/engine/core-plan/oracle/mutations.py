@@ -150,3 +150,11 @@ EDITS.update({
     "ends_restore_charge": ("s.entries=restored", "s.entries=0"),
     "ends_checkpoint": ("s.rollback_work=0", "s.rollback_work=1"),
 })
+
+EDITS.update({
+    "lifetime_tree": ("if next.base==s.base: next.tree_visits=s.tree_visits", "if false: next.tree_visits=s.tree_visits"),
+    "lifetime_arm": ("if s.armed and s.saved_visits==CP_UNUSED:", "if s.armed:"),
+    "lifetime_rollback": ("s.tree_visits=visits", "s.tree_visits=0"),
+    "lifetime_rebuild": ("next.rebuilds+=1", "next.rebuilds+=0"),
+    "lifetime_grow": ("s.tree_visits=0\n\ts.base=base", "s.tree_visits=1\n\ts.base=base"),
+})

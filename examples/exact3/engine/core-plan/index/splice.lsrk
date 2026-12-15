@@ -8,11 +8,14 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	let count=moves.len/2
 	let n=s.length-(end-start)+count
 	if s.armed:
+		let visits=s.tree_visits
+		let _=cp_index_save_visits(edit s:, count: visits)
 		let cost=cp_index_copy_cost(s)
 		s.journal_work+=cost
 		s.entries+=cost
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
+	if next.base==s.base: next.tree_visits=s.tree_visits
 	next.front=0
 	next.back=0
 	next.active_bytes=0

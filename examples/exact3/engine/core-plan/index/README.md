@@ -63,6 +63,7 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 47 | None | Leading, trailing and item gap, without reading the tree |
 | 48 | Row number | Presence of a shared key, charging one read if present |
 | 49 | Row number and candidate height | Same as 18 with the work of denoised rather than noise_at |
+| 50 | None | Lifetime visits of the current tree, committed or provisional rebuild count |
 
 Use read_key after 12 or order after 36 with caller storage for the
 reported sizes. Order returns concatenated key bytes and exclusive u32
@@ -192,3 +193,11 @@ such as op 19 may change. The original tree is kept for rollback while
 armed. Ops 3 and 5–8 also report logical work in word 9. An undo of a
 row measurement or a push reads one old leaf plus five entries per
 ancestor. Undoing a pop only reads the five entries per ancestor.
+
+Visits follow the sum tree. In-place row edits and a same-capacity
+splice keep its count. A new tree starts at zero. While armed, the
+first whole snapshot or tree replacement freezes the old count for
+rollback. In the absence of such a snapshot, queries after arming
+still count after a row-only rollback. Rebuilds count successful
+ordered or indexed membership changes. Rollback restores the count
+from the first arm.

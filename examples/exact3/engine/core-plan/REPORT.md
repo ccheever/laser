@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,570 and 1,161 production K lines respectively. All twenty
+and session, 1,600 and 1,161 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
@@ -43,7 +43,7 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 29/29 | 1,833 operations in 26 traces plus three private tests |
+| Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
 | Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 52/52 | 1,281 operations in 36 traces plus 16 private tests |
 | Session portable subset | Node passed | 74 launch and modal cases |
@@ -51,16 +51,21 @@ layout turns still use Rust. See the two group READMEs.
 | Joined graph | 9/9 | All ten landed groups, through the native preview pool |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-Lean certified 560/1,149 sites on the index trace, 972/1,557 on the
+Lean certified 565/1,161 sites on the index trace, 972/1,557 on the
 session trace and 4,647/9,191 on the joined helpers. The join predates
 the measurement work changes. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
-splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. The earlier 1,059-call command slice
+splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
+targeted end, rollback and visit mutations were detected. The earlier 1,059-call command slice
 caught all 87 seeded mutations. The new mounted harness observed 17
 numeric actions and 30 stores, six nonempty journal batches, 50 geometry
 calls, 316 name lookups, 98 write-position reads, 14 timer snapshots,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
+
+The mounted overlay with the recentred index matched all 1,281
+operations. Expressions passed 4/4. The cost phases suite passed four,
+ignored one and held 153,952 bytes for a single row.
 
 ## Combined check in progress
 
@@ -78,7 +83,11 @@ on both native and wasm32. It detected 12 mutations. The stock
 census and the adapted plan run failed the same census with identical
 output. The latter also passed 457 tests. The adapted cost tests
 passed 25 and ignored six. Paint passed native and wasm32 replay.
-Its integration tests are running.
+Its stock tests repeated 457 passes and the census failure, and 25
+cost passes with six ignored. Both adapted builds failed before tests
+with a missing paint_ffi.rs at engine/core-plan/src/lib.rs:470:52.
+The shared Cargo target still contained clocks.rs. See LEAD-NOTES.md.
+The combined run has moved on to links.
 
 ## Earlier failures and corrections
 

@@ -104,6 +104,8 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	let n=s.length
 	let mark=nodes.len
 	if s.armed:
+		let visits=s.tree_visits
+		let _=cp_index_save_visits(edit s:, count: visits)
 		let copied=cp_index_copy_cost(s)
 		s.journal_work+=copied
 		s.entries+=copied

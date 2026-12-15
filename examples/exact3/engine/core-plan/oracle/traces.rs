@@ -357,6 +357,7 @@ impl Trace {
                 }
             }
             35 => Ok(vec![bits(idx.tree.sums[i]), idx.tree.measured[i]]),
+            50 => Ok(vec![idx.tree.visits.get() as u64,idx.rebuilds as u64]),
             47 => Ok(vec![bits(idx.leading()),bits(idx.trailing()),bits(idx.item_gap())]),
             48 => Ok(vec![idx.shared_key(i).is_some() as u64]),
             49 => {
@@ -458,6 +459,7 @@ impl Trace {
         );
         self.do_op(10, &[]);
         self.do_op(14, &[]);
+        self.do_op(50, &[]);
         for i in 0..=self.idx.len() + 1 {
             self.do_op(12, &[i as u64]);
             self.do_op(13, &[i as u64]);
@@ -744,6 +746,45 @@ pub fn traces() {
     t.do_op(3, &[]);
     t.do_op(7, &[]);
     t.do_op(8, &[]);
+    t.inspect();
+    let mut t = Trace::new("visit_lifetime", 1.);
+    t.replace(&["a","b","c","d"],None);
+    t.do_op(13,&[2]);
+    t.do_op(1,&[]);
+    t.do_op(15,&[1,3]);
+    t.measure(1,2.);
+    t.do_op(3,&[]);
+    t.do_op(50,&[]);
+    t.do_op(1,&[]);
+    t.do_op(16,&[bits(2.5)]);
+    t.do_op(50,&[]);
+    t.splice(1,2,&[("z",None)]);
+    t.do_op(50,&[]);
+    t.do_op(13,&[1]);
+    t.do_op(50,&[]);
+    t.splice(1,4,&[]);
+    t.do_op(50,&[]);
+    t.do_op(3,&[]);
+    t.do_op(50,&[]);
+    t.do_op(1,&[]);
+    t.step(5,"tail",&[]);
+    t.do_op(50,&[]);
+    t.do_op(13,&[1]);
+    t.replace(&["a","b"],None);
+    t.do_op(50,&[]);
+    t.do_op(3,&[]);
+    t.do_op(50,&[]);
+    t.do_op(1,&[]);
+    t.do_op(26,&[bits(2.),bits(0.)]);
+    t.do_op(50,&[]);
+    t.do_op(13,&[1]);
+    t.do_op(2,&[]);
+    t.do_op(1,&[]);
+    t.do_op(15,&[1,3]);
+    t.indexed(&["b","a"],&[1,0]);
+    t.do_op(50,&[]);
+    t.do_op(3,&[]);
+    t.do_op(50,&[]);
     t.inspect();
     let mut t = Trace::new("refused_growth", f64::MAX);
     t.replace(&["one"],None);
