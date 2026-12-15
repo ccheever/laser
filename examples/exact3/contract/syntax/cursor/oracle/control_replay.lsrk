@@ -387,3 +387,95 @@ fn cs_verify_resolve(data: Slice[u8]) -> bool:
       if n!=18 or not cs_matches(data:, pos:, word: b"captured free call"): return false
     pos+=n
   return pos==data.len
+
+// File close runs before the optional merge with lexical diagnostics.
+// The capture assigns each pending message its decimal input index.
+fn cs_verify_closing(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32, 237]=fixed_new()
+  var order: FixedArray[u32, 79]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    let count=data.read_u32_le(pos+4)
+    pos+=8
+    let size=n*3
+    for i in 0..<size:
+      rows[i]=data.read_u32_le(pos)
+      pos+=4
+    let r=cs_p_file_refusals(rows: rows.as_slice().take(size), edit order: order.as_mut_slice().take_mut(n))
+    if r.status!=0 or r.value!=count: return false
+    for i in 0..<count:
+      if order[i]!=data.read_u32_le(pos): return false
+      pos+=4
+  return pos==data.len
+
+// Children here are single-token literals and identifiers. The full
+// expression and unit grammars are separate producers.
+fn cs_verify_literals(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 120]=fixed_new()
+  var toks: FixedArray[u32, 180]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 100]=fixed_new()
+  var msg: FixedArray[u8, 320]=fixed_new()
+  var rows: FixedArray[u32, 9]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let width=data.read_u32_le(pos)
+    let context=data.tail(pos+4).take(width)
+    pos+=4+width
+    let end=data.read_u32_le(pos)
+    let want=data.read_u32_le(pos+4)
+    pos+=8
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 51, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    let text=bytes.as_slice()
+    let tokens=toks.as_slice()
+    var count: u32=0
+    var status: u32=0
+    var n: u32=0
+    var error=cs_span_point(line: 0, col: 0)
+    while p.pos<p.tokens:
+      let req=cs_p_literal_next(edit p:, tokens:, text:)
+      if req.status==CS_P_ATTR_END: break
+      if req.status!=0:
+        status=CS_P_ATTR_FORM
+        let first=cs_p_peek(p:, tokens:)
+        error=first.span
+        n=cs_p_literal_expected(p:, tokens:, text:, context:, status: req.status, edit dst: msg.as_mut_slice())
+        break
+      let child=cs_p_next(edit p:, tokens:)
+      var tag: u32=0
+      if child.kind==CS_T_STR: tag=1
+      if child.kind==CS_T_IDENT:
+        tag=7
+        if cs_token_word(t: child, text:, word: b"true") or cs_token_word(t: child, text:, word: b"false"): tag=3
+        if cs_token_word(t: child, text:, word: b"none"): tag=4
+      let res=cs_p_literal_resume(p:, tokens:, text:, context:, head: req.value, tag:, value: tag, index: count, bits: child.bits, at: child.span, edit error:, edit dst: msg.as_mut_slice(), edit attrs: rows.as_mut_slice())
+      if res.status!=0:
+        status=res.status
+        n=res.value
+        break
+      if res.value!=count+1: return false
+      count=res.value
+    if p.pos!=end or status!=want: return false
+    if status==0:
+      if count!=data.read_u32_le(pos): return false
+      pos+=4
+      let words=count*3
+      for i in 0..<words:
+        if rows[i]!=data.read_u32_le(pos): return false
+        pos+=4
+    else:
+      if not cs_check_span(data:, pos:, at: error): return false
+      pos+=16
+      if n==CS_NONE or n!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+      pos+=4+n
+  return pos==data.len
