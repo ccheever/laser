@@ -369,7 +369,6 @@ def check():
     if sys.argv[1:] == ["bench"]:
         native()
         compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs",deps=("exact_fs","libc"))
-        print(run(s/"bench"), end="")
         return
     phase = steps["rung2"]
     win_module=s/"reference.rs"
