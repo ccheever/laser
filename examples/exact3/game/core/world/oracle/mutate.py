@@ -153,6 +153,20 @@ if sys.argv[1:] == ['directory']:
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
     }
+if sys.argv[1:] == ['capabilities']:
+    suite = 'capabilities_test'
+    edits = {
+        'empty': ('if count!=0: action=1', 'if count==0: action=1'),
+        'first': ('slot: 0, action:', 'slot: 1, action:'),
+        'mode': ('search.write=true', 'search.write=false'),
+        'completed': ('search.action!=1 or slot', 'search.action==1 or slot'),
+        'wrong_slot': ('slot!=search.slot:', 'slot<search.slot:'),
+        'match': ('if matches:', 'if not matches:'),
+        'read': ('search.action=2', 'search.action=3'),
+        'write': ('search.action=3', 'search.action=2'),
+        'advance': ('search.slot=slot+1', 'search.slot=slot+0'),
+        'missing': ('search.slot==search.count:', 'search.slot>search.count:'),
+    }
 if sys.argv[1:] == ['entities']:
     suite = 'entities_test'
     edits = {

@@ -52,6 +52,13 @@ if joined:
     start = s.index("        struct Taken<'w> {", s.index('pub(crate) fn boundaries('))
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'boundary.rs').read_text().rstrip() + s[end:]
+    start = s.index('        let found = self.capabilities.iter().position(')
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'capability.rs').read_text().rstrip() + s[end:]
+    assert s.count('self.capability_at::<T>()') == 2
+    s = s.replace('fn capability_at<T: Capability>(&self)', 'fn capability_at<T: Capability>(&self, write: bool)')
+    for mode in ('false', 'true'):
+        s = s.replace('self.capability_at::<T>()', f'self.capability_at::<T>({mode})', 1)
     p.write_text(s)
     # K chooses the digest source and publication. Rust retains the
     # opaque paged callback, canonical serializer and cell backing.

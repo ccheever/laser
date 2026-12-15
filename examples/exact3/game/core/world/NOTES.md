@@ -487,3 +487,11 @@ only an argument copied to an unused return field. gc_proof_finish
 reads the discrepancy flag and count from gc_sim_prove_scratch.
 The report reads the pre-step tick from state[2] and never overwrites
 it from that result. Both cases are in mutation-survivors.tsv.
+
+Capability lookup now runs through K in the joined adapter. Four
+Rust cases (three original boundary tests and one seed) produced
+102 lookups, 62 misses, 150 shared type probes and 19 exclusive
+accesses. Two three-arm tests and the Wasm replay matched. All ten
+targeted edits failed. The isolated World adapter passed the four
+cases with byte-identical logs and 19 broader tests with one ignore.
+The current receipt predates this extension.

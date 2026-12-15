@@ -53,6 +53,9 @@ The [boundary scheduler](world/boundary.lsrk) selects each registered
 hook, rejects a second outstanding invocation and restores the prior
 access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
 capabilities, holds the store guard and restores the boxes on unwind.
+The [capability search](world/capabilities.lsrk) asks for type
+comparisons through the first match. The adapter supplies the game's
+as_any answers and performs the selected downcast.
 The Rust scratch bridge translates opaque TypeId values into stable
 tokens, retains typed boxes and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
@@ -917,9 +920,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 582 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 419
-lines are Rust forwarding code and 163 prepare and run the overlay.
+The 1,179 lines of oracle/base code and 610 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 440
+lines are Rust forwarding code and 170 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
 compiler errors to their source files. The 125 lines in oracle/ledger.py

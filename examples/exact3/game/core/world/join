@@ -14,6 +14,7 @@ writes.lsrk
 vendor/game/store/base/listed_slot.lsrk
 directory.lsrk
 boundary.lsrk
+capabilities.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk
 column.lsrk

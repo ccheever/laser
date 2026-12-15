@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 5,483 lines of oracle code include the Rust observers, K replay driver,
+Its 5,720 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -81,6 +81,17 @@ On unwinding, the host signals an interrupted callback, restores the
 boxes and continues with the original panic payload. Rust retains
 the cause of that interruption. The K replay distinguishes the
 write refusal and the explicit panic from the recorded fixture.
+
+## Capability lookup
+
+Use [gc_world_capability or gc_world_capability_mut](capabilities.lsrk)
+with the number of registered capabilities. Keep the list unchanged
+throughout the search. Action 1 requests a shared type check for the
+given slot. Return its result to gc_world_capability_result. A different
+slot or an answer after completion is refused. Action 0 signals absence.
+Actions 2 and 3 select a shared or exclusive downcast, respectively.
+The game can observe each as_any call, so the search stops requesting
+comparisons as soon as one matches.
 
 ## Resources and capability boundaries
 

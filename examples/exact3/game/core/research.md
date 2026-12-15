@@ -545,3 +545,14 @@ refusal preserved its panic text and the armed destructor observed
 zero releases during unwind. These tests run against the World
 library by itself. The 120-source root build on 378c10b8 still fails
 at tree/batch.lsrk:114:4 with LSR0105, expected u64 and found GcPoseCount.
+
+[observed] A capability can expose effects through as_any.
+Precomputing the type table visits entries that Rust never visits.
+The [K search](world/capabilities.lsrk) therefore asks for one
+comparison at a time and stops on the first match. A writer uses
+shared probes before the final exclusive downcast. Rust retains
+the typed objects, downcasts and panic. The registration count
+must fit u32. Four cases gave 102 searches with 62 misses.
+The isolated adapter emitted the same probe and access sequence,
+including repeated types. The library compiled for native and
+Wasm with 698 of 1,264 sites approved on Wasm.
