@@ -211,7 +211,73 @@
     ],
     "results": "baseline.json"
   },
-  "status": "In progress. Integration and mutation results include only completed stages.",
+  "mutations": {
+    "commands": [
+      "./check.sh mutate"
+    ],
+    "number_rows": {
+      "refused": 67,
+      "SURVIVED": 1
+    },
+    "dataset_format": {
+      "refused": 74,
+      "SURVIVED": 1
+    },
+    "expr_script": {
+      "refused": 30
+    },
+    "disposition": {
+      "refused": 5
+    },
+    "expr_print": {
+      "refused": 5
+    },
+    "dataset": {
+      "refused": 5
+    },
+    "dataset_turn": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "expr": {
+      "refused": 5
+    },
+    "scope": {
+      "refused": 5
+    },
+    "dataset_map": {
+      "refused": 5
+    },
+    "page": {
+      "refused": 5
+    },
+    "arguments": {
+      "refused": 5
+    },
+    "group": {
+      "refused": 5
+    },
+    "entry": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "finish": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "walk": {
+      "refused": 5
+    },
+    "frames": {
+      "refused": 5
+    },
+    "paint": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "unreviewed": [],
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
   "rung3": {
     "commands": [
       "rustc --edition=2021 -O --crate-type=rlib --crate-name expr_k -L native=$TMPDIR -l static=expressions oracle/adapter/lib.rs -o $TMPDIR/libexpr_k.rlib",
@@ -237,7 +303,11 @@
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root_height --test route_conformance --test route_requests --test routed_items",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test routed_turn_differential --test row-markup --test saves --test scope_publications",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test shadow --test source_state --test sources --test sources-requests",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits"
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test token_shape --test turn --test turn-correctness --test turn-journey",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test tx_split_adoption --test value_projections --test viewport --test viewport_copies",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test wprops",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --doc"
     ],
     "expressions": {
       "passed": 21,
@@ -482,99 +552,62 @@
         "observed": 1,
         "missing": []
       }
+    },
+    "web76": {
+      "passed": 33,
+      "failed": 1,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web76.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web80": {
+      "passed": 17,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "output": "oracle/failures/web80.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web84": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 5,
+      "exit": 0
+    },
+    "doc": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "matrix": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "integration_targets": 86,
+    "integration_totals": {
+      "passed": 581,
+      "failed": 47,
+      "ignored": 133,
+      "source": "Last libtest summary of each Cargo integration test target. Excludes nested test processes, library, dependent and doc tests."
     }
   },
-  "mutations": {
-    "commands": [
-      "./check.sh mutate number_rows dataset_format expr_script disposition expr_print dataset dataset_turn expr scope dataset_map page arguments group entry finish walk frames paint"
-    ],
-    "number_rows": {
-      "refused": 67,
-      "SURVIVED": 1
-    },
-    "dataset_format": {
-      "refused": 74,
-      "SURVIVED": 1
-    },
-    "expr_script": {
-      "refused": 30
-    },
-    "disposition": {
-      "refused": 5
-    },
-    "expr_print": {
-      "refused": 5
-    },
-    "dataset": {
-      "refused": 5
-    },
-    "dataset_turn": {
-      "refused": 4,
-      "SURVIVED": 1
-    },
-    "expr": {
-      "refused": 5
-    },
-    "scope": {
-      "refused": 5
-    },
-    "dataset_map": {
-      "refused": 5
-    },
-    "page": {
-      "refused": 5
-    },
-    "arguments": {
-      "refused": 5
-    },
-    "group": {
-      "refused": 5
-    },
-    "entry": {
-      "refused": 4,
-      "SURVIVED": 1
-    },
-    "finish": {
-      "refused": 4,
-      "SURVIVED": 1
-    },
-    "walk": {
-      "refused": 5
-    },
-    "frames": {
-      "refused": 5
-    },
-    "paint": {
-      "refused": 4,
-      "SURVIVED": 1
-    },
-    "unreviewed": []
-  },
+  "failure": "Adapter test failures in library, dependent, web00, web04, web08, web12, web16, web20, web24, web28, web32, web40, web44, web56, web60, web64, web72, web76, web80",
   "invocation": "./check.sh",
   "repository": {
     "check": "timeout",
     "log": "oracle/failures/check-steer.txt",
     "parts": "oracle/check-parts.txt"
-  },
-  "failure": {
-    "targets": [
-      "library",
-      "dependent",
-      "web00",
-      "web04",
-      "web08",
-      "web12",
-      "web16",
-      "web20",
-      "web24",
-      "web28",
-      "web32",
-      "web40",
-      "web44",
-      "web56",
-      "web60",
-      "web64",
-      "web72"
-    ]
   }
 }

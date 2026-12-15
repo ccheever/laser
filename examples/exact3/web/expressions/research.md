@@ -277,3 +277,24 @@ algorithms and the mapping from the compiled plan to value handles
 are still missing. A new function parameter cannot capture or retain
 the plan and the action draft. The K layer already keeps its local
 state in value records, private arenas and indexed scratch.
+
+## Completed integration run
+
+The complete check at 335a4d45 returned 1. All 21 focused tests ran with
+K, including both ignored hourly cases. The library reported 451 passes,
+four failures and 117 ignored tests. All 86 integration targets ran once.
+They reported 581 passes, 47 failures and 133 ignored tests. This count
+includes ten successful mechanism tests and takes the last libtest
+summary per target because two fixtures also start nested test runs.
+The doc test passed. The routes dependent reported 85 passes, six
+failures and 21 ignored tests. The focused run overlaps the library.
+
+The [lead library and integration control](../oracle/failures/stock-exact-static-web.txt)
+and [routes control](../oracle/failures/stock-exact-web-routes-check.txt)
+contain every failing name except the authored_data browser fixture.
+The [separate stock run](../timers/oracle/failures/stock-browser.txt)
+matches that missing rolldown/parseAst diagnostic at authored_data.rs
+line 663. Name matches alone cannot rule out a different cause. The
+failed exits and output excerpts remain in evidence.json and
+oracle/failures. The default check remains red. The repository gate
+timed out at 60 seconds. Its four checks passed individually.
