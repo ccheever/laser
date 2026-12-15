@@ -11,6 +11,9 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
+    if kind == "fixture":
+        s,name,message,aborted,expected=row
+        return f"return at_devices_caught(s: {lit(s)}, fixture: {lit(name)}, message: {lit(message)}, aborted: {lit(aborted)})=={flag(expected)}"
     if kind == "rulings":
         s,seed,diagnostic,expected=row
         return f"return at_devices_diagnostic(s: {lit(s)}, seed: {lit(seed)}, diagnostic: {lit(diagnostic)})=={flag(expected)}"

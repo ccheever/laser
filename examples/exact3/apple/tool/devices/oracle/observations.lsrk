@@ -16,3 +16,24 @@ fn at_devices_diagnostic(s,seed,diagnostic: Slice[u8]) -> bool:
 		if line.tag==6 and base_find(s: b.take(line.hi).tail(line.lo), needle: diagnostic, start: 0)>=0: return true
 		i=line.end
 	return false
+
+fn at_devices_caught(s,fixture,message,aborted: Slice[u8]) -> bool:
+	facets fuel
+	if base_find(s: aborted, needle: message, start: 0)>=0: return true
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return false
+	var cursor: u32=0
+	if at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)!=0: return false
+	let b=text.as_slice()
+	var i: u32=2
+	while i<t.at(1).end:
+		if at_devices_has(b:, t:, parent: i, key: b"name", value: fixture):
+			let errors=at_devices_member(b:, t:, parent: i, key: b"failures")
+			var j=errors+1
+			while j<t.at(errors).end:
+				let issue=t.at(at_devices_member(b:, t:, parent: j, key: b"diagnostic"))
+				if issue.tag==6 and base_find(s: b.take(issue.hi).tail(issue.lo), needle: message, start: 0)>=0: return true
+				j=t.at(j).end
+		i=t.at(i).end
+	return false

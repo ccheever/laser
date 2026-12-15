@@ -4,7 +4,7 @@ apple/tool/src/simulator.rs,784,src,partial,2,pin.lsrk values.lsrk simulator.lsr
 apple/tool/tests/simulator.rs,440,test,untouched,0,,Four source ranges and one paired launch replay. Live suite blocked and ignored navigation test panics.
 apple/tool/tests/simulator/buttons.rs,365,test,untouched,0,,Ignored native button and font observations create simulator devices.
 apple/tool/tests/simulator/core.rs,127,test,untouched,0,,Ignored engine comparison requires two native products running on a simulator.
-apple/tool/tests/simulator/fixtures.rs,699,test,untouched,0,,Ignored pixel and applier fixtures require simulator ownership.
+apple/tool/tests/simulator/fixtures.rs,699,test,untouched,0,oracle/observations.lsrk,K checks aborts and row diagnostics for 48 seeds. Rendering and pixel evidence require CoreSimulator.
 apple/tool/tests/simulator/geometry.rs,109,test,untouched,0,,Resize helper needs a live content size change and app events in the ignored suite.
 apple/tool/tests/simulator/press.rs,47,test,replayed,2,oracle/fixtures.lsrk,All five captured press comparisons including invalid generation and revision.
 apple/tool/tests/simulator/qualification.rs,103,test,replayed,2,oracle/fixtures.lsrk,All eight captured qualification comparisons including duplicate and missing observations.

@@ -18,4 +18,21 @@ def observations(tests,examples):
           }
         }
         '''
+    src=(tests/"fixtures.rs").read_text()
+    loop=src[src.index("for (seed, fixture, message) in ["):]
+    guard=loop[loop.index("let caught ="):loop.index("let table:")]
+    rust+=loop[:loop.index("] {")+3]+"""
+        if seed.is_empty() {continue}
+        let row=|name:&str, text:&str|json!({"name":name,"failures":[{"diagnostic":"unrelated"},{"diagnostic":text}]});
+        for (rows,aborted) in [
+            (vec![row("wrong",message),row(fixture,"wrong")],None),
+            (vec![row("wrong","other"),row(fixture,&format!("record {message} observed"))],None),
+            (vec![],Some(format!("launch aborted {message}"))),
+            (vec![],Some(String::from("other failure"))),
+        ]{
+           """+guard+"""
+           println!("{}",json!(["fixture",json!(rows).to_string(),fixture,message,aborted.unwrap_or_default(),caught]));
+        }
+    }
+    """
     (examples/"observations.inc").write_text(rust+"}\n")
