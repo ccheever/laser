@@ -43,6 +43,68 @@
       "bindings": 4,
       "region": 12
     },
-    "mutations_refused": 49
+    "mutations_refused": 49,
+    "kmutate": {
+      "command": "python3 -B oracle/mutate.py",
+      "seed": 1243,
+      "maximum_per_file": 8,
+      "results": {
+        "regions.lsrk": {
+          "refused": 8,
+          "survived": 0
+        },
+        "sites.lsrk": {
+          "refused": 8,
+          "survived": 0
+        },
+        "choices.lsrk": {
+          "refused": 7,
+          "survived": 1
+        },
+        "arms.lsrk": {
+          "refused": 8,
+          "survived": 0
+        }
+      },
+      "explanations": "mutation-survivors.tsv"
+    }
+  },
+  "rung3": {
+    "adapter": "oracle/adapter/run.py",
+    "suites": {
+      "contract-lower": {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "reached": [
+          "cl_capture_sites_is_mapped",
+          "cl_selection_program"
+        ]
+      },
+      "operand_limits": {
+        "command": "operand_limits --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-engine-origin": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "reached": [
+          "cl_capture_sites_is_mapped",
+          "cl_selection_program"
+        ]
+      },
+      "origin_model": {
+        "command": "ORIGIN_MODEL_SEED=1243 origin_model --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "tests": 387
   }
 }

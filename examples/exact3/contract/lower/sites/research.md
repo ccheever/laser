@@ -170,3 +170,35 @@ K minus Rust time was −5,265,614 ns, with inclusive quartiles of
 in K. The Rust control alone varied from 6,847,287 ns faster to
 2,864,831 ns slower than its pair. The workload and byte counts stayed
 fixed. Neither sample separates compiler effects from shared load.
+
+## Integrated result
+
+The [evidence](evidence.json) covers the three assigned paths in the
+parent plan's synchronous storage model. The adapter replaces both
+implementation sections in the scratch tree. Comparison with the pin
+confirmed the test suffixes, region test file, lower integration tests
+and origin dependent sources remained unchanged. The reference copy
+kept all implementation bodies. It appended two test-only module
+declarations for private access.
+
+With Cargo running sequentially, contract-lower passed 205 default
+tests, including the three inline selection cases and the three region
+cases. The three ignored operand-limit cases passed in a separate run.
+The real dev dependent exact-engine-origin passed 177 default tests
+including the compile-fail doctest. Traces created after successful
+ABI returns record cl_capture_sites_is_mapped and cl_selection_program
+for each package. A trace proves reachability. It does not show that
+the dependent exercises every branch of either module.
+
+These results apply to the assigned operations. The enclosing Rust job
+in the adapter still owns backing allocations for public fields, lookup
+sources such as expansion tags and extents, and the final Rust objects.
+Other groups supply producer responses. Whole-pipeline K allocation,
+performance and integration with every other group remain unmeasured.
+
+Both ignored origin model cases passed separately. The single session
+used seed 1243 and the full model exercised its 200 generated sessions.
+The final total is 387 tests across both suites and both ignored runs.
+For this audit the core and mutation steps ran separately. The model
+extension ran on the same origin test executable after its default
+suite. The default script now includes all steps in one invocation.

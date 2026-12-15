@@ -32,6 +32,18 @@ def run(name, *args, cwd=work, refusal=False):
         sys.exit(name+' failed\n'+p.stdout[-3500:])
     return p.stdout
 
+def sampled_edits(work,parts):
+    import csv
+    results={}
+    for part in parts:
+        with (work/(part+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==8
+        counts=collections.Counter(r['result'] for r in rows)
+        results[part]=dict(refused=counts['refused'],survived=counts['SURVIVED'])
+    return dict(command='python3 -B oracle/mutate.py',seed=1243,maximum_per_file=8,
+                results=results,explanations='mutation-survivors.tsv')
+
 def harvest():
     tree = Path(env['RUST_TREE']).resolve()
     copy = work/'reference'
@@ -133,6 +145,8 @@ ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
                    approved=approved,residual=all_sites-approved),
         rung2=dict(commands=[' '.join(cargo),'laser test parity.lsrk','laser test faults.lsrk'],
                    wasm_tests=total,wasm_commands=['laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],tests=passed,vectors=counts,mutations_refused=len(edits)))
+if not sys.argv[1:]:
+    ev['rung2']['kmutate']=sampled_edits(work,parts)
 ev['rung3']=dict(adapter='oracle/adapter/run.py', suites=results,
                  tests=sum(s['passed'] for s in results.values()))
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
