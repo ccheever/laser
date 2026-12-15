@@ -465,3 +465,38 @@ pub fn test_st_wire_edges() -> bool:
 	if st_diagnostic(slot: 0,arity: 99)!=0 or st_diagnostic(slot: 99,arity: 0)!=0: return false
 	if st_payload(kind: 1,got: b"xx",want: b"x")!=3: return false
 	return st_payload(kind: 1,got: b"xy",want: b"xx")==3
+
+pub fn test_st_school_thresholds() -> bool:
+	if st_resolved(length: 1.0e-6,scale: 1.0) or st_resolved(length: 1.0,scale: 1.0e12): return false
+	if not st_resolved(length: 2.0,scale: 1.0e12): return false
+	var buf: FixedArray[u64,10]=fixed_new()
+	var points: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	if st_neighbour(edit buf: buf.as_mut_slice(),a: 1,b: 2,points: points.as_slice().take(8),radius: 0,p: 0): return false
+	if not st_neighbour(edit buf: buf.as_mut_slice(),a: 1,b: 2,points: points.as_slice(),radius: 0x3f800000,p: 0): return false
+	if not (st_len(st_total(buf: buf.as_slice(),at: 0))>0.99): return false
+	if st_forward(q: args.as_slice(),p: 1,edit dst: dst.as_mut_slice()): return false
+	if st_school_direction(buf: buf.as_slice().take(9),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()): return false
+	if st_school_direction(buf: buf.as_slice(),args: args.as_slice().take(5),p: 1,narrow: true,edit dst: dst.as_mut_slice()): return false
+	if not st_sum(edit buf: buf.as_mut_slice(),at: 3,v: StWide(x: 0.0,y: 1.0,z: 0.0),k: 1.0): return false
+	args[0]=0x3f800000
+	args[4]=0x3f800000
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()) or dst[1]==0: return false
+	buf[9]=0
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()) or dst[1]!=0: return false
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: dst.as_mut_slice()): return false
+	return dst[1]!=0
+
+pub fn test_st_rule_precedence() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	a[0]=0xbf800000
+	if st_school_plan(movers: 2,results: 1,limit: 0,retained: 0,all: false,fault: 0,values: a.as_slice()).code!=356: return false
+	a[0]=0
+	for i in 0..<24:
+		let r=st_school_plan(movers: 1,results: 1,limit: 1,retained: 1,all: false,fault: i,values: a.as_slice())
+		if r.code!=0 or r.lists!=1: return false
+		if (r.keep!=0)!=(i==23) or (r.reset!=0)!=(i==20): return false
+		if (r.scan!=0)!=(i==4) or (r.check_all!=0)!=(i==21): return false
+		if (r.in_order!=0)!=(i==5) or (r.exclude!=0)!=(i==6): return false
+	return true
