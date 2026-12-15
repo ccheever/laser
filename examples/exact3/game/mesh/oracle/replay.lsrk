@@ -288,8 +288,56 @@ fn gmsh_projection() -> bool:
 	if gmsh_channel(a: 127, b: 16, c: 16)!=0: return false
 	return gmsh_channel(a: 128, b: 16, c: 16)==1
 
+// Compare preflight, release and publication independently. A seeded
+// preflight bypass still releases the old owner before checking new slots.
+fn gmsh_transfer_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	models[3]=2
+	var p: FixedArray[u32,50]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var log: FixedArray[u32,16]=fixed_new()
+	let blank=models.as_slice()
+	let empty=blank.take(0)
+	rows[0]=7
+	rows[5]=1
+	rows[6]=8
+	rows[8]=1
+	rows[10]=1
+	rows[11]=1
+	if gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 0, part: 0): return false
+	if not gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 1, part: 0): return false
+	if not gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 0, part: 1): return false
+	p[11]=1
+	p[14]=9
+	if not gmsh_tint(edit p: p.as_mut_slice(), at: 0, tint: 8, edit log: log.as_mut_slice()): return false
+	if not gmsh_release(edit p: p.as_mut_slice(), scope: 0, owner: 9, keep: 0, edit log: log.as_mut_slice()): return false
+	if p[14]!=9 or log[2]!=1: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice())!=2: return false
+	p[14]=7
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice())!=0: return false
+	p[39]=8
+	rows[2]=1
+	rows[8]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=0: return false
+	if p[14]!=8 or p[39]!=7: return false
+	s[1]=32
+	rows[2]=2
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=1: return false
+	if log[1]!=2 or p[39]!=0: return false
+	// Two changes to the same owner. No release may occur on pass two.
+	rows[2]=1
+	rows[6]=7
+	rows[10]=0
+	p[14]=0
+	s[1]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=0: return false
+	return p[14]==7 and p[39]==7
+
 fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not gmsh_transfer_edges(): return false
 	if not gmsh_projection(): return false
 	if not gmsh_preflight_edges(): return false
 	if not gmsh_claims(): return false
