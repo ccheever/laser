@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,742 lines of oracle code include the Rust observers, K replay driver,
+Its 11,788 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -455,10 +455,11 @@ recording them and checks how many times the callback runs.
 
 ## Body snapshots in the checkpoint fixture
 
-The [Drift test](oracle/drift) starts with the 150 Body rows after
-setup. Only the initial frame supplies entity ids, phases, positions
-and velocities. K computes the subsequent rows using the addressed
-roll and the game/math rotation code. The [page pool](body_pages.lsrk)
+The [Drift test](oracle/drift) places 150 bodies on the 32-column
+grid. It rolls vx and vy for the 75 movers and phase for the 25
+drifters using the numeric key at tick zero. The step uses the
+entity key for jitter and the game/math rotation code. All twelve
+frames, including the initial one, are comparison data. The [page pool](body_pages.lsrk)
 lends three 64-row pages to each of four live roots. A write to a
 shared page copies all 256 words before changing its directory entry.
 The reader of row zero resolves the new page after the adjacent write.
@@ -468,7 +469,7 @@ live rows into independent contiguous storage in one page.
 The observer adds twelve snapshots to the first miri.rs test. It
 keeps the original assertions about hashes, load and fork lifetime.
 The K comparison includes all four raw Body words per entity, tick,
-entity generation and optional Drifter phase. Rust retains setup,
+entity generation and optional Drifter phase. Rust retains
 save encoding, hash, presentation and other columns. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.

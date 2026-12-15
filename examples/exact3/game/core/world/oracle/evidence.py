@@ -109,7 +109,7 @@ drift_rows = Path('drift/drift.bin').stat().st_size // 4816 * 150
 assert drift_rows == 1800
 drift_edits = [line.split()[1] for line in Path('drift/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
-assert len(set(drift_edits)) == len(drift_edits) == 14
+assert len(set(drift_edits)) == len(drift_edits) == 22
 notes = Path('notes')
 notes_hashes = (notes/'notes.hashes').read_text().split()
 assert len(notes_hashes) == 2 and notes_hashes == (root/'oracle/notes/notes.hashes').read_text().split()
@@ -473,7 +473,7 @@ evidence = {
               'fallback_rows': fallback_rows, 'fallback_sha256': digest('fallback/fallback.bin'),
               'fallback_costs': fallback_costs, 'fallback_costs_sha256': digest('fallback/cost.bin'),
               'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
-              'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
+              'drift_bodies': drift_rows, 'drift_seeded': 150, 'drift_sha256': digest('drift/drift.bin'),
               'notes_frame': {'hashes': len(notes_hashes), 'bytes': notes_size, 'sha256': digest('notes/notes.save')},
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),

@@ -1,73 +1,78 @@
-// The first observation supplies the inputs. All subsequent body
-// words are exclusively expectations. Return the first bad byte + 1.
-fn gc_drift_compare(roots, data: Slice[u32], input: Slice[u8], root, tag, tick: u32) -> u32:
+// All twelve snapshots are expectations, including the first.
+// Return the first mismatched byte offset plus one.
+fn gc_drift_compare(roots, data, phases: Slice[u32], input: Slice[u8], root, tag, tick: u32) -> u32:
 	facets no_gc, fuel
 	let offset=GC_DRIFT_FRAME*tag
 	if input.read_u32_le(offset)!=tag: return offset+1
 	if input.read_u32_le(offset+4)!=tick: return offset+5
-	if input.read_u32_le(offset+8)!=input.read_u32_le(8): return offset+9
+	if input.read_u32_le(offset+8)!=f32_to_bits(gc_drift_dt()): return offset+9
 	if input.read_u32_le(offset+12)!=150: return offset+13
 	for i in 0..<150:
 		let at=gc_body_at(roots:, root:, row: i)
+		let src=offset+16+32*i
+		if input.read_u32_le(src)!=i: return src+1
+		if input.read_u32_le(src+4)!=0: return src+5
+		var drifts: u32=0
+		if i%6==0: drifts=1
+		if input.read_u32_le(src+8)!=drifts: return src+9
+		if input.read_u32_le(src+12)!=phases[i]: return src+13
 		for j in 0..<4:
-			let src=16+32*i+4*j
-			if input.read_u32_le(offset+src)!=input.read_u32_le(src): return offset+src+1
-			if input.read_u32_le(offset+src+16)!=data[at+j]: return offset+src+17
+			if input.read_u32_le(src+16+4*j)!=data[at+j]: return src+17+4*j
 	return 0
 
 fn gc_drift_schedule(edit roots, edit data: Slice[u32], input: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	for i in 0..<3:
 		roots[i]=i+1
-	for i in 0..<150:
-		for j in 0..<4:
-			data[4*i+j]=input.read_u32_le(32+32*i+4*j)
-	var err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 0, tick: 0)
+	var phase_words: FixedArray[u32, 150]=fixed_new()
+	let phases=phase_words.as_mut_slice()
+	if not gc_drift_setup(edit data:, edit phases:): return 60019
+	var err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 0, tick: 0)
 	if err!=0: return err
 	for i in 0..<2:
-		if not gc_drift_step(edit roots:, edit data:, input:, root: 0, tick: i): return 60001
+		if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: i): return 60001
 	if not gc_body_share(edit roots:, src: 0, dst: 1): return 60002
-	err=gc_drift_compare(roots:, data:, input:, root: 1, tag: 1, tick: 2)
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 1, tag: 1, tick: 2)
 	if err!=0: return err
-	if not gc_drift_edit(edit roots:, edit data:, input:): return 60003
-	err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 2, tick: 2)
+	if not gc_drift_edit(edit roots:, edit data:): return 60003
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 2, tick: 2)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 0, tick: 2): return 60004
-	err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 3, tick: 3)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 2): return 60004
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 3, tick: 3)
 	if err!=0: return err
 	if not gc_body_share(edit roots:, src: 0, dst: 2): return 60005
 	if not gc_body_share(edit roots:, src: 0, dst: 3): return 60006
 	for i in 3..<5:
-		if not gc_drift_step(edit roots:, edit data:, input:, root: 2, tick: i): return 60007
-	err=gc_drift_compare(roots:, data:, input:, root: 2, tag: 4, tick: 5)
+		if not gc_drift_step(edit roots:, edit data:, phases:, root: 2, tick: i): return 60007
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 2, tag: 4, tick: 5)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 3, tick: 3): return 60008
-	err=gc_drift_compare(roots:, data:, input:, root: 3, tag: 5, tick: 4)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 3, tick: 3): return 60008
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 3, tag: 5, tick: 4)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 2): return 60009
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 0, tick: 3): return 60010
-	err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 6, tick: 4)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 3): return 60010
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 6, tick: 4)
 	if err!=0: return err
 	if not gc_body_share(edit roots:, src: 1, dst: 0): return 60011
-	err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 7, tick: 2)
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 7, tick: 2)
 	if err!=0: return err
 	for i in 0..<150:
 		let src=gc_body_at(roots:, root: 0, row: i)
 		let dst=gc_body_at(roots:, root: 4, row: i)
 		for j in 0..<4:
 			data[dst+j]=data[src+j]
-	err=gc_drift_compare(roots:, data:, input:, root: 4, tag: 8, tick: 2)
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 4, tag: 8, tick: 2)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 4, tick: 2): return 60012
-	err=gc_drift_compare(roots:, data:, input:, root: 4, tag: 9, tick: 3)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 4, tick: 2): return 60012
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 4, tag: 9, tick: 3)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 0, tick: 2): return 60013
-	err=gc_drift_compare(roots:, data:, input:, root: 0, tag: 10, tick: 3)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 2): return 60013
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 10, tick: 3)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 0): return 60014
 	if not gc_body_drop(edit roots:, root: 1): return 60015
-	if not gc_drift_step(edit roots:, edit data:, input:, root: 3, tick: 4): return 60016
-	err=gc_drift_compare(roots:, data:, input:, root: 3, tag: 11, tick: 5)
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 3, tick: 4): return 60016
+	err=gc_drift_compare(roots:, data:, phases:, input:, root: 3, tag: 11, tick: 5)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 3): return 60017
 	for i in 0..<12:

@@ -88,6 +88,9 @@ if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
         notes.replace('Checkpoint paths remain in Rust.', 'K replays 12 checkpoint and fork snapshots of Body. Sim hashes and save codecs remain in Rust.'))
+if proof['2'].get('drift_seeded') == 150:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths, notes.replace('K replays 12', 'K initializes positions, velocities and phases from the seed and replays 12'))
 if 'anchor_hashes' in proof['2']:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' oracle/anchors/replay.lsrk oracle/stage_frames/digest.lsrk',

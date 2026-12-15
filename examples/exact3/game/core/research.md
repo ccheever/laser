@@ -1046,3 +1046,14 @@ base_digits and an external GDSip declaration. The frozen provider
 is self-contained. Motion, Looks, Pose, Frames, World and Saves
 build smaller programs that include one or both files directly.
 Updating the provider requires changing those joins together.
+
+[observed] The first eight Anchor mutations reached the required
+comparison sites. An invalid K assignment in an attempted nested
+single-line conditional stopped the ninth build. Expressing both
+restore omissions as truncated loops gave ten compiled Wasm
+mismatches at the specified sites on a clean rerun.
+
+[observed] At a7ac1f59c, 190 sources joined on 9d7587d8. Both Lean
+targets approved 6,551 of 11,866 sites with 5,315 residual.
+The release Wasm file was 777,825 bytes. Neither the independent
+build nor a partial combined run earns a new combined receipt.
