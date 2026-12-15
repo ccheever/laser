@@ -4,6 +4,14 @@ include!("source.rs");
 
 fn main() {
     let path = Path::new("overlay/game/3d/src");
+    fs::write(
+        path.join("cell_count.rs"),
+        format!(
+            "pub(crate) const CELLS: usize = {};\n",
+            k::g3_grid_words(3).unwrap()
+        ),
+    )
+    .unwrap();
     let mut finishes = String::from("pub const FINISHES: &[(&str,Override)]=&[\n");
     for i in 0..k::g3_finish_count().unwrap() {
         let mut buf = [0; 64];

@@ -65,3 +65,46 @@ pub fn test_g3_nearest() -> bool:
 	for i in 0..<count:
 		if order[i]!=row.read_u32_le(2184+i*4): return false
 	return true
+
+@export_abi
+pub fn test_g3_grid_refusals() -> bool:
+	facets fuel
+	var cam: FixedArray[u32, 17]=fixed_new()
+	var lights: FixedArray[u32, 4112]=fixed_new()
+	var splits: FixedArray[u32, 4]=fixed_new()
+	var state: FixedArray[u32, 33314]=fixed_new()
+	var runs: FixedArray[u32, 5960]=fixed_new()
+	var data: FixedArray[u32, 17960]=fixed_new()
+	for i in 0..<17:
+		cam[i]=G3_GRID_TRACE.read_u32_le(4+i*4)
+	for i in 0..<10:
+		var camera: u32=17
+		var rows: u32=0
+		var bounds: u32=4
+		var bank: u32=33314
+		var room: u32=5960
+		var bytes: u32=17960
+		state[0]=1
+		cam[0]=1
+		runs[0]=95
+		runs[1]=96
+		data[0]=97
+		if i==0: room=5959
+		if i==1: bank=33313
+		if i==2: bytes=17959
+		if i==3: camera=16
+		if i==4: bounds=3
+		if i==5: rows=4112
+		if i==6: rows=17
+		if i==7: state[0]=258
+		if i==8: cam[0]=0
+		if i==9: cam[0]=3
+		let before=state[0]
+		let w=g3_grid_update(cam: cam.as_slice().take(camera), lights: lights.as_slice().take(rows), splits: splits.as_slice().take(bounds), force: true, edit state: state.as_mut_slice().take_mut(bank), edit runs: runs.as_mut_slice().take_mut(room), edit data: data.as_mut_slice().take_mut(bytes))
+		if state[0]!=before or runs[1]!=96 or data[0]!=97 or w.bytes!=0: return false
+		if i==0 and runs[0]!=95: return false
+		if i!=0 and runs[0]!=0xffffffff: return false
+	if g3_cluster_nearest(cam: cam.as_slice(), lights: lights.as_slice().take(0), edit order: runs.as_mut_slice())!=0xffffffff: return false
+	cam[0]=1
+	if g3_cluster_nearest(cam: cam.as_slice(), lights: lights.as_slice().take(1), edit order: runs.as_mut_slice())!=0xffffffff: return false
+	return g3_cluster_nearest(cam: cam.as_slice(), lights: lights.as_slice().take(0), edit order: runs.as_mut_slice().take_mut(0))==0

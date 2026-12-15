@@ -156,7 +156,11 @@ fn projection_data() {
     }
     std::fs::write("projection.bin", out).unwrap();
 }
+include!("live.rs");
 fn main() {
+    if let Some(path) = std::env::args().nth(1) {
+        return live(&path);
+    }
     projection_data();
     grid_data();
 }
@@ -203,25 +207,32 @@ fn grid_data() {
     let mut splits = [0.; 4];
     let mut raw = vec![];
     let mut frames = 0u32;
-    for i in 0..14 {
+    for i in 0..17 {
         match i {
             0 => {}
-            1 => lights.extend((0..18).map(sample)),
+            1 => {
+                lights.extend((0..18).map(sample));
+                lights[16].data[7] = 0.;
+                lights[17].data[7] = 0.;
+            }
             2 => {}
             3 => splits = [0.3, 4., 20., 100.],
             4 => lights[0].data[0] = 2.2,
             5 => lights[2].data[7] = 12.,
             6 => lights.truncate(15),
-            7 => at.pixels = [128, 128],
-            8 => at = frame(Lens::orthographic(12.), Pose::IDENTITY, [128, 128]),
-            9 => lights.clear(),
-            10 => lights.push(sample(5)),
-            11 => lights[0].data[2] = 2000.,
-            12 => lights.clear(),
-            13 => {}
+            7 => lights[0] = sample(0),
+            8 => at.camera.pose.translation.x = 0.1,
+            9 => at.pixels = [128, 128],
+            10 => at = frame(Lens::orthographic(12.), Pose::IDENTITY, [128, 128]),
+            11 => lights.clear(),
+            12 => lights.push(sample(5)),
+            13 => lights[0].data[2] = 2000.,
+            14 => lights.clear(),
+            15 => splits = [0., 0.3, 4., 20.],
+            16 => {}
             _ => unreachable!(),
         }
-        let force = i == 0 || i == 10;
+        let force = i == 0 || i == 12;
         let (mut commands, mut payload) = (Vec::new(), Vec::new());
         grid.update(
             &at,
@@ -253,17 +264,7 @@ fn grid_data() {
             .map(|v| v as u32),
         );
         // Count overflow only for the cells included in this submission.
-        let count = commands
-            .chunks_exact(3)
-            .filter(|c| c[0] == 10 && c[1] >= 160)
-            .map(|c| {
-                let start = ((c[1] - 160) / 16) as usize;
-                grid.cells[start..start + (c[2] / 4) as usize]
-                    .iter()
-                    .filter(|cell| cell.iter().map(|x| x.count_ones()).sum::<u32>() > 15)
-                    .count() as u32
-            })
-            .sum::<u32>();
+        let count = overflow(&grid, &commands);
         raw.extend([(commands.len() / 3) as u32, count]);
         raw.extend(commands);
         assert_eq!(w.bytes, payload.len() as u64 * 4);
@@ -306,4 +307,18 @@ fn grid_data() {
             .collect::<Vec<_>>(),
     )
     .unwrap();
+}
+
+fn overflow(grid: &Grid, commands: &[u32]) -> u32 {
+    commands
+        .chunks_exact(3)
+        .filter(|c| c[0] == 10 && c[1] >= 160)
+        .map(|c| {
+            let start = ((c[1] - 160) / 16) as usize;
+            grid.cells[start..start + (c[2] / 4) as usize]
+                .iter()
+                .filter(|cell| cell.iter().map(|x| x.count_ones()).sum::<u32>() > 15)
+                .count() as u32
+        })
+        .sum::<u32>()
 }

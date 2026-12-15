@@ -21,6 +21,17 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if test.starts_with("cluster") {
+        if let Some(path) = std::env::var_os("G3_CLUSTER_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if !matches!(
         test.split("::").next(),
         Some("shadow" | "shadow_quality" | "cover" | "cascades" | "seams")

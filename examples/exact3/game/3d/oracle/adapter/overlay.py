@@ -212,6 +212,8 @@ def integrate(run,work,tree):
         cwd=game,merged=True)
     del os.environ['G3_TEST_TRACE'],os.environ['G3_FIT_TRACE']
     entries=witnesses(debug,trace)
+    from clusters.oracle.adapter.overlay import scenes
+    cluster_tests=scenes(run,work,game)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -258,7 +260,7 @@ def integrate(run,work,tree):
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

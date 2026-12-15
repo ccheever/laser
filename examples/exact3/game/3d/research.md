@@ -155,3 +155,33 @@ and renderer experiments. The combined build pulls the unchanged
 game-math turn, power, scalar, vector and type definitions it reaches.
 The emitter stores its own WGSL constants. The unmodified Rust source
 is needed for the differential, never for a production K build.
+
+## Local lights
+
+The grid owner uses a bitmap for the deduplicated dirty cells and
+traverses it in numeric order. This avoids a temporary sort. Each
+overfull cell retains the best 15 entries by stable insertion. A
+separate stable merge sort culls and orders lights before truncation.
+The underlying camera transforms, trigonometry and depth powers come
+from the same unchanged game-math files as the sun group.
+
+The differential compiles the private Light, Projection, Grid and
+nearest bodies from the pin. FrameAt is non-exhaustive, so the harness
+lends the two fields those bodies use. A recording FrameData collects
+the complete write stream. Every zero is checked, including contiguous
+runs emitted when a device is rebuilt. The original grid uses four
+u64s per cell. Two u32 lanes per word let K enumerate all 256 indices
+in the same order on both targets. Initial ranking samples missed a
+wrong replacement in the final slot. A pair of weak late arrivals now
+distinguishes it. Isolated changes of the camera origin and exactly
+15 candidates exercise separate branches from resizing and overflow.
+
+The overlay replaces clusters.rs and lamps/illuminance.rs. The test
+observer logs frame inputs, completed work counters and writes, plus
+the visible permutation for oversized light sets. A separate stock
+process replayed 3,524 frames and 403 selections. It agreed on all
+75,130 writes and 66,728,720 bytes. Of 41 development tests, 38
+actually invoked the grid. One rejection exercised only K values
+and two shader-error-bound cases used their own arithmetic. Those
+three do not establish any additional grid coverage. The camera and
+ordered-write experiment makes no claim on the remaining lamp owner.

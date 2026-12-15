@@ -48,7 +48,7 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus=='clusters':
+    if focus in (None,'clusters'):
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
@@ -228,6 +228,9 @@ if focus=='sun' and mode=='check':
     info['rungs'][2]['generated_cameras']=driver.cameras(run,work,flags)
 if not focus and mode in ('integrate','check'):
     if str(root) not in sys.path: sys.path.insert(0,str(root))
+    from clusters.oracle.driver import grid_reference
+    if mode=='integrate': flags=harvest()
+    grid_reference(run,work,src,flags,False)
     from adapter.overlay import integrate
     info['rungs'][3]=integrate(run,work,tree)
     if mode=='check':

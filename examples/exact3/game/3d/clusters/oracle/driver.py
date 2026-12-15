@@ -15,11 +15,15 @@ def harvest(run,work,src,flags,update):
     if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
     assert rows==bytes.fromhex(path.read_text()),'stock illuminance drift'
 
+    grid_reference(run,work,src,flags,update)
+
+def grid_reference(run,work,src,flags,update):
     grid=(src/'clusters.rs').read_text()
     lamps=(src/'lamps.rs').read_text()
     counts=lamps[lamps.index('pub struct ClusterWork {'):].split('}',1)[0]+'}'
     (work/'original_grid.rs').write_text('#[derive(Clone,Copy,Default)]\n'+counts+'\n'+grid[grid.index('pub(crate) const CELLS'):])
     shutil.copy(base/'project.rs',work)
+    shutil.copy(base/'live.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'project.rs','-o','project')
     run('./project')
     rows=(work/'projection.bin').read_bytes()

@@ -4,14 +4,18 @@ This is an experimental, split port. The interface below includes planned
 operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
-own [seven rows](sun/coverage.csv). Every path has one writer.
+own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
+with [22 rows](clusters/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
 
-The two implemented groups cover six Rust sources (1,355 lines) and
-seven unchanged Rust tests (1,608 lines). The other 129 files belong to
-11 separate groups. The renderer, GPU, scene, animation, streaming and
+Values and sun cover six Rust sources (1,355 lines) and seven unchanged
+Rust tests (1,608 lines). Local lights add the point and spot illuminance
+methods, projection and a retained grid. The grid records membership
+changes and issues ordered uploads. Its disposable adapter retains
+opaque buffers of K's requested sizes. The lamp registry, socket access
+and frame orchestration are still in Rust. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -113,6 +117,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
+| `./clusters/check.sh` | Compare point and spot samples, projection, membership, ranking and ordered grid writes |
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
 
@@ -123,7 +128,9 @@ command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
-sun modules to include all development-only cases. The combined evidence
+sun modules and eight cluster modules. It feeds observed light rows,
+cameras and exact GPU submissions into a second process that runs the
+unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second
 executable injects a single early return in each lead binding. The
 unchanged executable must pass and each injected one must fail a
@@ -137,9 +144,10 @@ development-profile failure.
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 348. The root and sun oracles outside
-the adapter contain 1,736 Rust, 692 Python, 336 K and 14 JavaScript
-lines. The adapters contain 850 Rust and 261 Python lines including
-source templates. The two shell drivers have 24 lines. Scaffolding,
+and the sun implementation has 348. Local lights currently add 552.
+The root, sun and cluster oracles outside the adapters contain 2,421
+Rust, 833 Python, 515 K and 14 JavaScript lines. The adapters contain
+1,129 Rust and 312 Python lines including templates and observers.
+The three shell drivers have 31 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

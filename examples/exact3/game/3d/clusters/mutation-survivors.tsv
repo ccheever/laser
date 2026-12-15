@@ -5,3 +5,4 @@ illuminance.lsrk	48	>	>=	The changed branch assigns floor2 to a value already bi
 projection.lsrk	52	>	>=	The far boundary is the positive maximum of 1000 and twice near. Equality assigns the same 1000 bits.
 projection.lsrk	141	!=	==	The four iterations enumerate two edges times two depths. Swapping depths within each edge leaves the minimum and maximum tiles unchanged.
 projection.lsrk	173	<	<=	Equal finite operands differ only for signed zero. The minimum is used for squared deltas and sign-insensitive clamping, so the only possible changed zero sign vanishes in the square or the zero-distance branch.
+grid.lsrk	178	n<old	true	Nonresident bounds are empty. New banks start at zero and every removal resets all six words. Visiting an empty previous box changes no masks, work counts or commands.
