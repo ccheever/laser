@@ -150,3 +150,53 @@ whole corpus lets the same mutant fail on a wrong result. In the
 default sample, skipping the finished-root shortcut and skipping the
 unframed shortcut are equivalent for observable behavior. Both changes
 waste work. Keep the shortcuts.
+
+## Diagnostics and data edits
+
+[observed] K now formats the compact PlanError display using the
+lead's tags and UTF-8 quoting. Each format consumes the resolved
+labels and numeric payloads by index. No borrowed label survives the
+call. The eight nested errors carry pc and value separately. The
+adapter preserves the high bits of host-created usize PCs across the
+wire-sized PlanCodeError. The icon marker stays private to the join.
+Only the test adapter exposes the raw reader to its Rust counterpart.
+All 35 plan variants and all eight nested code variants are covered.
+Extra cases cover all three region kinds, both italic states and
+escaping a long multilingual string. Each test checks a short buffer
+before retrying at exact size.
+
+[observed] Replacing each_bytes_mut in the test adapter removed a
+dependency on Rust choosing the traversal order. K visits each of
+the three resource columns in order, then the routes. The Rust side
+only presents and stores rows. The check pins the four schema fields
+and replays overlapping spans that would change the output if visited
+in row order. Replacing the callback with an explicit cursor works
+without requiring a language change.
+
+[inferred] Keep the explicit error projection. The representation
+needs an agreed field order and casts. A typed enum payload would
+help prevent a mismatch, but the existing joined declarations and
+the comparison with Rust cover this case. No new sub-RFC is proposed.
+Redecode and structure generation still depend on the codec group.
+The probe in repro/codec.lsrk establishes the absence of those names.
+
+## Update 2 measurements
+
+[observed] [New samples](update2.csv) use the same rotating benchmark
+on 378c10b8 and Rust 1.100.1. K took a median 5.340 ms, shipping Rust
+1.369 ms, repeat control 1.367 ms and validating Rust 1.974 ms. Median
+paired K/Rust ratios and sample quartiles were 3.91 (3.19–3.92) and
+2.69 (2.26–2.74) respectively. Both kernels retain constant scratch
+and zero heap allocation. This shared-host run overlapped test work.
+The quartiles describe sample dispersion. Neither the integrated cost
+nor the peak process memory was measured. Keep shipping Rust. A future
+optimization pass should separate the checked call boundary and the
+second scan over validated bytes before drawing compiler conclusions.
+
+[observed] Final joined-source audit counted 240 distinct declarations
+in the Wasm predicate source and 966 in the native test source. No
+duplicates, missing plan or base calls, reserved scalar field names,
+dynamic eq_at needles, nonzero arena budgets, exported arenas, f32
+operations or Slice[i64] parameters appeared. The Wasm source had no
+fixed arrays. The new native diagnostic formatter adds a 20-byte
+decimal scratch array.

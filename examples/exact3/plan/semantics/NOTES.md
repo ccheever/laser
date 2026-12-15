@@ -16,7 +16,7 @@ words per argument). The codec must complete structural validation first.
 
 In the production join put paths, sources, components and topology
 after schema and before the code/value groups. Add base, validate,
-lookups, edits and design after code, values and texts. The check
+lookups, edits, design and diagnostics after code, values and texts. The check
 driver lists the exact prerequisite subset. No shared-type edits.
 The staged design API consumes both structure images and the old
 mask. Connect plan_semantics_terminal to encode and decode when
@@ -34,3 +34,17 @@ our snapshot, plus one final blank line). Its separate rows join
 then failed with LSR0102 on base_validate. Include vendor/base/text
 before reader in that join. Our production and mutation joins already
 include that definition.
+
+For byte compaction pass three consecutive ranges per resource in
+initial, initial_args, placeholder_value order, followed by pages_args
+per route. K visits the fields in schema order. Offsets return in input
+order. Keep the original plan alive until the new bytes are published.
+
+The diagnostic writer takes eight words and three borrowed labels.
+Words are tag, row, x, y, field, code tag, pc and code value. Supply
+resolved table, field and nested code labels as UTF-8. WrongSurface
+uses plan and host for the first two labels. A short output returns
+the required length and leaves the destination untouched.
+The isolated schema rows join verified and built in scratch when
+prefixed with ../vendor/base/text.lsrk (1,062 Lean approvals and 113
+residuals). The schema directory remains unchanged.

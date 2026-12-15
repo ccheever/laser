@@ -1,5 +1,5 @@
 """Rebuild the K library, independent Rust answers and the scratch adapter."""
-import gzip, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+import csv, gzip, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 src = Path.cwd()
@@ -76,6 +76,8 @@ def prepare_tables():
     from adapter.project import projection,layouts
     tables=json.loads((rust/'plan/tables/format.json').read_text())['tables']
     names=set('component_defs component_uses component_def_frames component_use_frames component_use_actions component_slots derives slots regions arms nodes sources modules fetch_parts fetches module_events views tools hatches route_guards types fields faces families stacks stack_members resources mutations args timers surface_args surfaces activity_slots looks routes texts locales list_maxima route_inspectors resource_pages'.split())
+    assert [(t['name'], f['name']) for t in tables for f in t['fields'] if f['codec']=='bytes'] == [
+        ('resources','initial'), ('resources','initial_args'), ('resources','placeholder_value'), ('routes','pages_args')]
     fields=[(i,t['name'],j,f['name']) for i,t in enumerate(tables) for j,f in enumerate(t['fields'])]
     (work/'fields.rs').write_text('match (table,field){'+''.join(f'("{t}","{f}")=>({i},{j}),' for i,t,j,f in fields)+'_=>panic!()}')
     field='fn sem_field(table:&str,field:u8)->&\'static str{match (table,field){'+''.join(f'("{t}",{j})=>"{f}",' for i,t,j,f in fields)+'_=>panic!()}}'
@@ -131,7 +133,7 @@ def integrated():
             assert (passed,ignored)==((164,3) if crate=='exact-plan' else (28,0))
             result['rungs']['3'][-1].update(passed=passed,ignored=ignored)
 
-    shutil.copy(src/'oracle/adapter/probes.rs',work)
+    (work/'probes.rs').write_text((src/'oracle/adapter/probes.rs').read_text() + (src/'oracle/errors.rs').read_text())
     compile_rust('probes')
     expected=run(2,'./probes')
     (tree/'plan/examples').mkdir(exist_ok=True)
@@ -141,7 +143,20 @@ def integrated():
     result['extra_output_lines']=len(expected.splitlines())
     result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 
+def diagnostic_tests(code):
+    for name in ('diagnostics.rs', 'errors.rs', 'adapter/labels.rs'):
+        shutil.copy(src/'oracle'/name,work)
+    compile_rust('diagnostics')
+    vectors=run(2,'./diagnostics')
+    result['diagnostics']=vectors.count('pub fn test_plan_')
+    result['diagnostics_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    assert result['diagnostics']==45
+    replay('diagnostics',code,vectors,[('Truncated { needed: 2','Truncated { needed: 3'),
+        ('BadJump { pc: 6, target: 7','BadJump { pc: 6, target: 6'),
+        ('if n>output.len: return n','if n>=output.len: return n')])
+
 def edit_tests(code):
+    shutil.copy(src/'oracle/adapter/ranges.rs',work)
     shutil.copy(src/'oracle/edits.rs',work)
     compile_rust('edits')
     cases=run(2,'./edits').split('---\n')[1:]
@@ -149,6 +164,8 @@ def edit_tests(code):
     result['edits']=len(cases)
     result['edits_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('edits',code,vectors+join('oracle/state'),[
+        ('b"terminal"','b"terminaL"'),
+        ('slot=(i%n)*3+i/n','slot=i'),
         ('if borrow: return 1','if borrow: return 0'),
         ('sources[i%n]>=2','sources[i%n]>2'),
         ('if seen.at(j)==range:', 'if seen.at(j)!=range:'),
@@ -186,9 +203,9 @@ def full():
     rows=join('../schema/wire','../schema/rows','oracle/typed')
 
     deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/common texts/strings texts/locales'
-    code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design')
+    code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design','diagnostics')
     if sys.argv[1:]!=['build']:
-        code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits')
+        code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits','oracle/adapter/diagnostics')
     code=re.sub(r'(?m)^from .*\n','',code)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code)
     assert len(names)==len(set(names))
@@ -199,10 +216,27 @@ def full():
     run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
     if sys.argv[1:]==['build']: return
     narrow=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
+    diagnostic_tests(lead+join('paths','sources','diagnostics','oracle/adapter/diagnostics'))
     edit_tests(code)
     validation_tests(code)
     component_tests(narrow)
     integrated()
+
+def mutation_receipt():
+    path=src/'oracle/component-mutations.tsv'
+    with path.open() as file:
+        rows=list(csv.DictReader(file,delimiter='\t'))
+    with (src/'mutation-survivors.tsv').open() as file:
+        explanations=list(csv.DictReader(file,delimiter='\t'))
+    source=(src/'components.lsrk').read_text().splitlines()
+    for r in rows:
+        assert r['source']==source[int(r['line'])-1].strip()
+    def key(r):
+        return tuple(r[k] for k in ('file','line','was','became'))
+    assert {key(r) for r in rows if r['result']=='SURVIVED'}=={key(r) for r in explanations if r['reason']}
+    assert len(rows)==40 and all(r['result'] in ('refused','SURVIVED') for r in rows)
+    result['kmutate_receipt']=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        sampled=len(rows), refused=sum(r['result']=='refused' for r in rows), equivalent=len(explanations))
 
 def main():
     narrow=join('../types','../vendor/base/text','paths','sources')
@@ -231,6 +265,8 @@ def main():
     assert checks==result['paths']+result['words']*6
     result['wasm']=checks
     full()
+    mutation_receipt()
+    assert result['diagnostics']==45 and result['components']==174 and result['edits']==8
     result['files']={'plan/src/components.rs':3,'plan/src/lib.rs':3}
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
