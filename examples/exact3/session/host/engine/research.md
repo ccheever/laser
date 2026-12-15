@@ -39,7 +39,9 @@ the .forma dotfile, ignored .exact directories and a nested directory
 whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
 The carrier performs the OS reads and holds open handles. The host
-stage file is copied from e1c90be60. Newer stage code in 57ddbe47c
+stage file and diagnostic SHA implementation are unchanged files from
+e1c90be60. The other 11 joined vendor files match 57ddbe47c. The
+newer stage code in 57ddbe47c
 calls base_json_number from base 003, absent in 004. The earlier file
 provides the same manifest helpers against this join. Its stage-file
 protocol is outside the engine interface.
