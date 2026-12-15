@@ -13,6 +13,14 @@ if ! command -v "wasm-ld-$version" >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$TMPDIR/linker/wasm-ld-$version"
     export PATH="$TMPDIR/linker:$PATH"
 fi
+if [[ "$(uname -s)" == Darwin ]]; then
+    WEB_NATIVE_CC=$(command -v clang)
+    WEB_NATIVE_LD=$(xcrun --find ld)
+    export WEB_NATIVE_CC WEB_NATIVE_LD
+    mkdir -p "$TMPDIR/linker"
+    ln -sf "$PWD/oracle/clang-driver" "$TMPDIR/linker/clang"
+    export PATH="$TMPDIR/linker:$PATH"
+fi
 if [[ "${1:-}" == mutations ]]; then exec python3 -B oracle/audit.py --standalone "${@:2}"; fi
 if [[ "${1:-}" == collect ]]; then exec python3 -B oracle/results.py; fi
 exec python3 -B oracle/check.py "$@"

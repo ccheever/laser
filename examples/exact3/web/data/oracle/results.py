@@ -18,17 +18,24 @@ def audit(work,report,files=None):
     results=json.loads((work/'audit/audit.json').read_text())
     stage['mutations']=results
     equivalent=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
-    stage['mutation_counts']=counts={'refused':0,'equivalent':0,'unresolved':0}
+    stage['mutation_counts']=counts={'refused':0,'build_errors':0,'control_errors':0,'equivalent':0,'unresolved':0}
     for path in sorted(Path('.').glob('*.lsrk')):
         name=str(path)
         if files and name not in files: continue
         info=results.get(name,{})
         if info.get('compiler_pin')!=os.environ['K_PIN']:
             report['failures'].append('Stale mutation compiler for '+name)
-        if info.get('attempts')!=8:
+        if not info.get('control_passed'):
+            counts['control_errors']+=1
+            report['failures'].append('Missing passing control for '+name)
+        if info.get('attempts')!=info.get('limit') or not info.get('rows'):
             report['failures'].append('Missing mutation run for '+name)
         for row in info.get('rows',[]):
-            if row['result']=='refused':
+            if row['result']=='build_error':
+                counts['build_errors']+=1
+                report['failures'].append('Mutation failed to build or run at '+name+' line '+row['line'])
+                continue
+            if row['result']=='refused' and row.get('failed_tests'):
                 counts['refused']+=1
                 continue
             matched=[e for e in equivalent if all(e[k]==row[k] for k in ('file','line','was','became'))]
@@ -44,6 +51,7 @@ def native(work,stage):
     import re
     limits=json.loads((work/'limits.json').read_text())
     bypass=json.loads((work/'bypass.json').read_text())
+    assert limits['archive_sha256']==stage['archive_sha256']
     stage['list_diagnostics']=limits['matched']
     stage['generated']=limits['generated']
     stage['early_returns_refused']=bypass['refused']
