@@ -675,3 +675,18 @@ bit 33 marks component ownership. With a store attached, K selects
 persistent roots in declaration order for boot and in commit order
 for saves. The host calls RootSettings. The candidate checker applies
 the declared type before the next initializer can see the value.
+
+## Viewport projection and resize
+
+Op 87 projects six signed layout units, an optional point pair and
+an optional layout environment. The first 34 result words use
+core-data's viewport layout. The last two preserve the separate
+viewport used for font calculations. A full environment supplies
+the data sample even when the host supplies explicit dimensions.
+The router receives the nonnegative whole-pixel width.
+
+Op 88 takes either two point words or a complete sample. On change
+it returns 1, fills the rollback loan and replaces the current sample.
+A return of zero preserves both loans. Status 8 rejects an incorrect
+length. Rust applies the sample to layout and restores the old value
+when the surrounding settlement fails.

@@ -67,8 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if resized + retained != 1_000_000 or min(resized, retained) == 0:
+        raise ValueError("incomplete viewport comparison")
+    evidence["rungs"]["2"][-1].update(viewport_changes=resized, viewport_unchanged=retained, viewport_seed="da7a55c014f2")
     if callbacks != 1_000_000 or combined == 0:
         raise ValueError("incomplete callback or demand comparison")
     evidence["rungs"]["2"][-1].update(callbacks=callbacks, demands_combined=combined, callback_seed="da7a55c014f1")

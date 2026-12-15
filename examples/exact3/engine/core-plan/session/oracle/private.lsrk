@@ -1077,3 +1077,18 @@ pub fn test_cp_setting_loan() -> bool:
 	rows[0]=0x100000005
 	if cp_session_settings(attached: true, size: 2, edit slots: rows.as_mut_slice())!=2: return false
 	return rows[0]==5 and rows[1]==7
+
+pub fn test_cp_viewport_lengths() -> bool:
+	facets no_gc, fuel
+	var units: FixedArray[i32,6]=fixed_new()
+	var dst: FixedArray[u32,36]=fixed_new()
+	var row: FixedArray[u32,34]=fixed_new()
+	var old: FixedArray[u32,34]=fixed_new()
+	dst[0]=42
+	if cp_session_viewport(units: units.as_slice().take(5), points: row.as_slice().take(0), env: row.as_slice(), prefs: 0, body: 0, ios: false, edit dst: dst.as_mut_slice()): return false
+	if cp_session_viewport(units: units.as_slice(), points: row.as_slice().take(1), env: row.as_slice(), prefs: 0, body: 0, ios: false, edit dst: dst.as_mut_slice()): return false
+	if cp_session_viewport(units: units.as_slice(), points: row.as_slice().take(2), env: row.as_slice().take(33), prefs: 0, body: 0, ios: false, edit dst: dst.as_mut_slice()): return false
+	if cp_session_viewport(units: units.as_slice(), points: row.as_slice().take(2), env: row.as_slice(), prefs: 0, body: 0, ios: false, edit dst: dst.as_mut_slice().take_mut(35)): return false
+	if cp_session_resize(body: 0, next: dst.as_slice().take(1), edit current: row.as_mut_slice(), edit old: old.as_mut_slice())!=8: return false
+	if cp_session_resize(body: 0, next: dst.as_slice().take(2), edit current: row.as_mut_slice().take_mut(33), edit old: old.as_mut_slice())!=8: return false
+	return dst[0]==42 and row[0]==0 and old[0]==0

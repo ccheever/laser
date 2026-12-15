@@ -985,3 +985,23 @@ the check. The fresh overlay matched 4,623 operations, SHA-256
 f9ec47dc9b2ee82bcefc3ad8037226fbf244136bd04a0c32d3c61821ec0258a3,
 and passed the original settings unit test. The native and wasm32
 suites both passed 246/246. All seven targeted edits were caught.
+
+## Viewport geometry
+
+The harness lifts the sample-building block in mount.rs and the
+width expression in boot.rs. The existing core_point_value and
+cd_viewport functions are taken from the unchanged providers. An
+early build failed LSR0102 because cp_session_width already reads a
+queue header. I named the pixel conversion cp_session_split_pixels.
+The first scratch overlay looked for the test workspace under the
+stock target, failing its directory assertion. The corrected overlay
+observed 179 initial viewport calls. The viewport-pointer fixture
+sent two point changes and two full samples. In order they returned
+0, 1, 1 and 0. The comparison matched 5,103 operations with SHA-256
+cb74ac969a9ea347050a973342b9fe6e55402d6ef90caada1b293548a81f9b0d.
+
+The two K targets passed 258/258. The 480 direct comparisons cover
+signed extrema, f32 rounding, separate point and environment values,
+a fold, the accessibility threshold and NaN. All 1,000,000 seeded
+projections and resizes matched including 740,404 changes. The test
+checks saved samples on change and untouched storage on equality.

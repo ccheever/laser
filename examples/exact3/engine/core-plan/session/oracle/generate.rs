@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_viewports();
     let source = include_str!("parameters.rs").split_once("let source = r#\"").unwrap().1
         .split_once("\"#;").unwrap().0;
     let plan: Plan = contract::compile(source).unwrap();
@@ -387,4 +388,53 @@ fn demand_batches(rng: &mut Seed) -> (usize,usize) {
         count+=1;
     }
     (count,merged)
+}
+
+mod projection {include!("viewport.rs.projection");}
+mod viewport_cases {include!("viewport_cases.rs");}
+
+fn differential_viewports() {
+    use projection::{words,decode,env_words};
+    let mut rng = Seed(0xda7a55c014f2);
+    let mut changed = 0u32;
+    let mut retained = 0u32;
+    for i in 0..1_000_000 {
+        let flags = rng.next() as u32;
+        let width = rng.next() as i32;
+        let height = rng.next() as i32;
+        let ios = flags&4 != 0;
+        let body = f32::from_bits(rng.next() as u32);
+        let (inputs,_,mut reference,points,pixels) = viewport_cases::sample(flags,width,height,ios,body);
+        let [a,b,c,d]=inputs.insets;
+        let host=inputs.viewport_points.map(|p|p.map(f32::to_bits));
+        let env=inputs.layout_env.as_ref().map(env_words);
+        let mut dst=[u32::MAX;36];
+        assert!(ffi::cp_session_viewport(&[width,height,a,b,c,d],host.as_ref().map_or(&[],|p|&p[..]),
+            env.as_ref().map_or(&[],|e|&e[..]),flags,body.to_bits(),ios,&mut dst).unwrap());
+        assert_eq!(ffi::cp_session_split_pixels(width).unwrap(),pixels);
+        assert_eq!(&dst[34..],&points.map(f32::to_bits));
+        assert_eq!(&dst[..34],&words(&reference));
+        assert_eq!(words(&decode(&dst)),words(&reference));
+        let mut proposed = reference;
+        match i%7 {
+            0 => proposed.points[1] = f32::from_bits(rng.next() as u32),
+            1 => proposed.preferences ^= flags,
+            2 => proposed.fold.separating ^= true,
+            3 => proposed.fold.segments[i%4].x = f32::from_bits(rng.next() as u32),
+            4 => proposed.ios_accessibility_text_size = Some(true),
+            5 => proposed.safe_area[i%4] = -0.,
+            _ => (),
+        }
+        let host = if i%2==0 { body } else { f32::from_bits(rng.next() as u32) };
+        let mut current = words(&reference);
+        let mut old = [0xabbadaba;34];
+        let saved=reference.resize(proposed,host);
+        let n=if i%7==0 {2} else {34};
+        let code=ffi::cp_session_resize(host.to_bits(), &words(&proposed)[..n], &mut current, &mut old).unwrap();
+        assert_eq!(code, saved.is_some() as u32);
+        assert_eq!(current,words(&reference));
+        assert_eq!(old,saved.as_ref().map(words).unwrap_or([0xabbadaba;34]));
+        if saved.is_some() { changed+=1; } else { retained+=1; }
+    }
+    println!("{changed} {retained}");
 }

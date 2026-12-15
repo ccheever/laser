@@ -530,3 +530,16 @@ EDITS.update({
     'setting_new_id': ('slots[count]=row&0xffffffff', 'slots[count]=row&0xffff'),
     'setting_new_order': ('slots[count]=row&0xffffffff', 'slots[i]=row&0xffffffff'),
 })
+
+EDITS.update({
+    'viewport_new_unit': ('return as_u32(width)/64', 'return as_u32(width)/63'),
+    'viewport_new_font': ('dst[35]=h', 'dst[35]=w'),
+    'viewport_new_setup': ('if env.len==34:', 'if env.len==33:'),
+    'viewport_new_host': ('if points.len==2:', 'if points.len==3:'),
+    'viewport_new_inset': ('dst[2+i]=core_point_value(units: units[2+i])', 'dst[2+i]=core_point_value(units: units[i])'),
+    'viewport_new_category': ('dst[11]=cd_viewport_with_host_body(ios:, points: body)', 'dst[11]=cd_viewport_with_host_body(ios: false, points: body)'),
+    'viewport_new_preference': ('dst[7]=prefs', 'dst[7]=0'),
+    'viewport_new_size': ('sample[0]=next[0]', 'sample[0]=next[1]'),
+    'viewport_new_resize': ('if next.len!=34: return 8', 'if next.len!=34: return 0'),
+    'viewport_new_rollback': ('if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 1', 'if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 0'),
+})

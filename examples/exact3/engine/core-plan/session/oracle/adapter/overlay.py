@@ -241,6 +241,7 @@ def install(root):
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
+    install_viewport(directory)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -853,3 +854,24 @@ def install_settings(directory):
                 let id = SlotsId(slot as u32);
                 store.save(&self.plan, id, &state.graph.slots[id.0 as usize].value);
             }""")
+
+
+def install_viewport(directory):
+    shutil.copyfile(Path(__file__).with_name("viewport.rs"), directory / "viewport.rs")
+    mount = directory / "mount.rs"
+    replace(mount, "    let points = inputs", "    let port = port::Port::new();", """    let insets = inputs.insets;
+    let initial_env = inputs.layout_env;
+    let (points, viewport_sample) = port::initial_viewport(
+        space, &inputs, crate::AdmissionHost::CURRENT.uikit_viewport(links.style_column),
+    );
+""")
+    turns = directory / "turns.rs"
+    for path in [directory / "boot.rs", turns]:
+        replace(path, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
+                "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
+    replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
+            "super::port::layout_points(space)")
+    replace(turns, "                    let next = exact_core_data::viewport::Sample", "\n                })",
+            "                    super::port::resize(sample, &points.map(f32::to_bits), host.points())")
+    replace(turns, "sample.resize(viewport_sample, host.points())", "\n",
+            "super::port::resize(sample, &super::port::sample_words(&viewport_sample), host.points()))")

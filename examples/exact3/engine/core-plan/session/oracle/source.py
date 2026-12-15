@@ -63,6 +63,7 @@ def region_declarations():
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     for path, name in [
         ("engine/core-regions/mounted.lsrk", "cr_handler"),
+        ("engine/core/geometry/points.lsrk", "core_point_value"),
         ("engine/core-regions/template.lsrk", "cr_next"),
         ("plan/reader.lsrk", "plan_utf8"),
     ]:
@@ -78,6 +79,7 @@ def data_declarations():
         ("types", "CdField"),
         ("fields", "cd_eq cd_empty_field cd_field"),
         ("host_facts", "cd_host_reads_window"),
+        ("viewport", "cd_viewport_with_host_body cd_viewport_from_points cd_viewport_from_env cd_viewport_resize"),
     ]:
         path = vendor / (module + ".lsrk")
         source = path.read_text()

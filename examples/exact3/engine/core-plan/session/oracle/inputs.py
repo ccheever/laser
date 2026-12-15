@@ -311,6 +311,23 @@ impl Budget<'_> {
     }
 }
 """)
+    pin = Path(os.environ["RUST_TREE"])
+    mount = (pin / "engine/core-plan/src/state/mount.rs").read_text()
+    boot = (pin / "engine/core-plan/src/state/boot.rs").read_text()
+    body = mount[mount.index("    let points = inputs"):mount.index("    let mut session = Session {")]
+    for expr, param in [("crate::AdmissionHost::CURRENT.uikit_viewport(links.style_column)", "ios"),
+                        ("inputs.body.points()", "body")]:
+        assert body.count(expr) == 1
+        body = body.replace(expr,param)
+    width, = re.findall(r"^    +let width_px = .*?;", boot, re.M)
+    (work / "viewport_reference.rs").write_text("""
+fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
+""" + body + width + """
+    (points,viewport_sample,width_px)
+}
+""")
+    shutil.copy(pin / "apps/web-fixture/viewport-pointer/app.contract",work / "viewport.contract")
+    shutil.copy(Path(__file__).with_name("adapter") / "viewport.rs",work / "viewport.rs.projection")
     settings = (src / "src/state/settings_tests.rs").read_text()
     settings = settings[settings.index("use alloc::sync::Arc;"):]
     for old, new in [
@@ -337,7 +354,7 @@ impl Budget<'_> {
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

@@ -1316,3 +1316,45 @@ pub(super) fn settings(stage: &str, attached: bool, rows: &mut [u64]) -> usize {
     }
     n
 }
+
+mod viewport { include!("viewport.rs"); }
+
+pub(super) fn initial_viewport(
+    space: exact_core::layout_seam::Constraints,
+    inputs: &exact_core::layout_seam::SessionInputs, ios: bool,
+) -> ([f32;2],exact_core_data::viewport::Sample) {
+    let [a,b,c,d] = inputs.insets;
+    let host = inputs.viewport_points.map(|p| p.map(f32::to_bits));
+    let env = inputs.layout_env.as_ref().map(viewport::env_words);
+    let mut result = [0;36];
+    assert!(native::ffi::cp_session_viewport(&[space.width,space.height,a,b,c,d],
+        host.as_ref().map_or(&[], |p| &p[..]), env.as_ref().map_or(&[], |p| &p[..]),
+        inputs.viewport_preferences, inputs.body.points().to_bits(), ios, &mut result).unwrap());
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K viewport {} {} {}", host.is_some() as u8, env.is_some() as u8, result[7]);
+    }
+    ([result[34],result[35]].map(f32::from_bits), viewport::decode(&result))
+}
+
+pub(super) fn layout_points(space: exact_core::layout_seam::Constraints) -> [f32;2] {
+    let pair = native::ffi::cp_session_points(space.width, space.height).unwrap();
+    [pair as u32,(pair>>32) as u32].map(f32::from_bits)
+}
+
+pub(super) fn resize(
+    current: &mut exact_core_data::viewport::Sample, next: &[u32], body: f32,
+) -> Option<exact_core_data::viewport::Sample> {
+    let mut words = viewport::words(current);
+    let mut old = [0;34];
+    let status = native::ffi::cp_session_resize(body.to_bits(), next, &mut words, &mut old).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K resize {} {status}", next.len());
+    }
+    match status {
+        0 => None,
+        1 => { *current=viewport::decode(&words); Some(viewport::decode(&old)) },
+        _ => panic!("invalid viewport projection"),
+    }
+}
+
+pub(super) use viewport::words as sample_words;

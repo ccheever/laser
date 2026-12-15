@@ -1291,3 +1291,13 @@ are still isolated copies. A run from the replica passed in 13.56 s
 with 22 budget tests, issue checks and 2,028 references in 299 LLP
 documents across 45,957 files. The new combined run uses compiler
 91ed8193 through the settings slice and all eleven landed groups.
+
+## Initial and replacement viewport samples
+
+The K boot path now supplies the router width and combines solver
+units, host points, layout environment and preferences. The adapter
+passes samples through the core-data ABI for replacement and rollback.
+Phase ordering and layout publication remain in Rust. Both targets
+passed all 258 cases. The native overlay matched all 5,103 operations.
+See session/research.md for generated checks and both setup errors.
+The eleven-group build passed 10/10 and certified 5,910/11,603 sites.
