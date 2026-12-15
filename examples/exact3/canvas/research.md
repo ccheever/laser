@@ -178,3 +178,11 @@ negative infinity, negative zero, sub-millidecimal numbers and the
 largest finite binary64. Truncation follows the original line budget,
 including the reserved last line. Empty output and the malformed-list
 marker have separate vectors.
+
+A scratch overlay edit marked the geometry module's test-only imports
+with cfg(test). The extractor then found that marker before the test
+module. Rust reported “error[E0428]: the name round_rect is defined
+multiple times” and duplicates for Matrix, Seg, Radius and two imports.
+Searching after the radius declaration preserves the original test
+section once. The corrected overlay passed 18 unit tests, 8 cases
+tests and 32 painter-dash tests.
