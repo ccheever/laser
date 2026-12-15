@@ -1,5 +1,13 @@
 # Plan texts limits
 
+## Current status
+
+No assigned source file is blocked. Compiler 378c10b8 fixed dynamic
+needles, unknown calls, arena budgets, record-field loop ends, signed
+slices and system archiving. The notes below retain the earlier failures
+for comparison. The runner no longer substitutes llvm-ar. The explicit
+diagnostic limit still checks rollback independently of arena size.
+
 ## Friction
 
 The first native build of hour.lsrk failed with `ar: illegal option -- D`
@@ -66,7 +74,7 @@ Rust also rejected the direct runtime/const dispatch probe with
 `const_eval_select is not yet stable as a const intrinsic`.
 
 The original obstacle covered the two constructors and copy helper,
-30 of 295 lines (10.2%). It now holds back zero lines. requests.lsrk
+30 of 294 lines (10.2%). It now holds back zero lines. requests.lsrk
 supplies a scalar K state machine. Compile it for Wasm and interpret
 those instructions in both const and dynamic Rust calls. The host only
 projects fields and performs requested copies. A K span selects each
@@ -128,7 +136,7 @@ pub fn test_plan_drop() -> bool:
 ## Friction after the merge
 
 The initial diagnostic refusal test depended on a 1,024-byte arena.
-The Pilot and native allocator disagree at other limits. Use an
+On the earlier compiler the Pilot and native allocator disagreed at other limits. Use an
 unbounded arena and roll back the attempted diagnostic when its final
 length exceeds an explicit allowance. Prefer identical byte allowances
 on every backend. Exercise 8, 1,024, 1,500 and both sides of exact fit.
