@@ -41,6 +41,10 @@ fn g3_test_model_open(edit state: Slice[u64], plan: Slice[u32]) -> bool:
 	if p.status!=0 or p.detail!=0 or p.completed!=0: return false
 	for i in 0..<128:
 		if row[i]!=G3_MODEL_PAYLOAD[i]: return false
+	var short: FixedArray[u8,127]=fixed_new()
+	if g3_model_arrival_material(cat: G3_MODEL_SCENE, data: G3_MODEL_MESH, spans: spans.as_slice(), part: 0, edit dst: short.as_mut_slice()).status!=1: return false
+	spans[6]=spans[5]
+	if g3_model_arrival_material(cat: G3_MODEL_SCENE, data: G3_MODEL_MESH, spans: spans.as_slice(), part: 0, edit dst: row.as_mut_slice()).status!=834: return false
 	return true
 
 fn g3_test_model_index_rows(event: Slice[u8], first,n,second: u32) -> bool:
@@ -210,3 +214,60 @@ pub fn test_g3_model_arrival_limits() -> bool:
 	if white.detail!=6 or white.completed!=0 or white.remaining!=0 or state[17]!=16: return false
 	let done=g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 0, culling: false, edit state: state.as_mut_slice())
 	return done.detail==7 and done.completed==0
+
+@export_abi
+pub fn test_g3_model_bad_buffers() -> bool:
+	facets fuel
+	var state: FixedArray[u64,29]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var transfers: FixedArray[u32,1]=fixed_new()
+	state[13]=2
+	if g3_model_arrival_record(cat: G3_MODEL_SCENE, data: b"", digest: 0, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice()).status!=1: return false
+	var enough: FixedArray[u32,2]=fixed_new()
+	var short_order: FixedArray[u32,1]=fixed_new()
+	var short_slots: FixedArray[u32,25]=fixed_new()
+	if g3_model_arrival_record(cat: G3_MODEL_SCENE, data: b"", digest: 0, edit state: state.as_mut_slice(), edit order: short_order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: enough.as_mut_slice()).status!=1: return false
+	if g3_model_arrival_record(cat: G3_MODEL_SCENE, data: b"", digest: 0, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: short_slots.as_mut_slice(), edit transfers: enough.as_mut_slice()).status!=1: return false
+	let _=g3_model_arrival_state(cmd: 1, value: 1, debug: false, edit state: state.as_mut_slice())
+	if state[22]!=0 or g3_model_room(bound: 3, written: 5, fault: 0, last: false)!=0: return false
+	var plan: FixedArray[u32,23]=fixed_new()
+	plan[13]=3
+	plan[14]=1
+	plan[17]=4
+	plan[20]=7
+	if g3_model_place(plan: plan.as_slice(), slot: 7)!=2: return false
+	if g3_model_place(plan: plan.as_slice().take(17), slot: 4)!=0xffffffff: return false
+	var empty: FixedArray[u8,40]=fixed_new()
+	if not g3_model_arrival_indices(data: empty.as_slice(), first: 0, count: 0, edit dst: order.as_mut_slice()): return false
+	var short_state: FixedArray[u64,28]=fixed_new()
+	if g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 0, culling: false, edit state: short_state.as_mut_slice()).status!=1: return false
+	if g3_model_arrival_finish(plan: plan.as_slice().take(13), unwritten: 0, culling: false, edit state: state.as_mut_slice()).status!=1: return false
+	if g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 64, culling: false, edit state: state.as_mut_slice()).status!=1: return false
+	if g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 63, culling: false, edit state: state.as_mut_slice()).status!=4: return false
+	state[20]=1
+	if g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 0, culling: true, edit state: state.as_mut_slice()).status!=4: return false
+	state[20]=0
+	state[1]=1
+	return g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 0, culling: false, edit state: state.as_mut_slice()).status==4 and state[21]==0
+
+@export_abi
+pub fn test_g3_model_version() -> bool:
+	facets fuel
+	var state: FixedArray[u64,29]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var transfers: FixedArray[u32,2]=fixed_new()
+	var cat: FixedArray[u8,156]=fixed_new()
+	var data: FixedArray[u8,40]=fixed_new()
+	let _=ga_copy(edit dst: data.as_mut_slice(), p: 0, src: b"EXAR\x05\x02")
+	let _=ga_copy(edit dst: cat.as_mut_slice(), p: 0, src: G3_MODEL_SCENE)
+	let digest=ga_hash(data.as_slice())
+	let _=ga_wide(edit b: cat.as_mut_slice(), p: 36, v: digest)
+	for i in 0..<2:
+		let q=g3_model_assets_group(cat: cat.as_slice(), group: 31, bound: 256, registered: true, moving: i==1, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())
+		if q.status!=0: return false
+		let r=g3_model_arrival_record(cat: cat.as_slice(), data: data.as_slice(), digest:, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())
+		if i==0 and r.status!=823: return false
+		if i==1 and r.status!=838: return false
+	return true

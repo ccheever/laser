@@ -1,0 +1,3 @@
+// Test-only comparator for the raw and compressed byte ceilings.
+fn web_windows_growth(raw, brotli, limit, compressed: u64) -> bool:
+	return raw>limit or brotli>compressed

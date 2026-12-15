@@ -9,7 +9,8 @@ with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/READ
 with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
 with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
 adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
-[sixteen rows](models/coverage.csv). Every path has one writer.
+[sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
+[sixteen rows](animation/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -130,7 +131,8 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
-| `./models/check.sh` | Check model effects, catalogue admission, texture pools and the Wasm setup digest |
+| `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
+| `./animation/check.sh` | Replay clock intervals and palette byte ranges |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -172,10 +174,11 @@ and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
-Models currently adds 581.
-The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 6,265
-Rust, 1,906 Python, 2,932 K and 14 JavaScript lines. The adapters contain
-4,002 Rust and 763 Python lines including templates and observers.
-The seven shell drivers have 59 lines. Scaffolding,
+Models currently adds 884.
+Animation currently adds 145.
+The root, sun, cluster, effects, geometry, visibility, models and animation oracles outside the adapters contain 6,842
+Rust, 2,107 Python, 3,445 K and 14 JavaScript lines. The adapters contain
+4,692 Rust and 903 Python lines including templates and observers.
+The eight shell drivers have 66 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.
