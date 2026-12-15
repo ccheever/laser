@@ -152,6 +152,9 @@ fn choice_line(selection:u32,text:&str)->String{
         3=>(None,stay(result.err().unwrap())),
         _=>unreachable!(),
     }''')
+    body('window/both.rs','    let ended = both.refused', '    finished(run', '''    let ended=match gn::gn_finished(both.refused.is_some(),native.is_some(),wgpu.is_some()).unwrap(){
+        1=>both.refused.map(Err),2=>native.flatten(),3=>wgpu.flatten(),_=>None,
+    };''')
     body('window/both.rs','        match (&mut $both.native', '\n    };', '''        match gn::gn_target($both.native.is_some(),$both.wgpu.is_some()).unwrap() {
             1=>{let $app=$both.native.as_mut().unwrap(); $given},
             2=>{let $app=$both.wgpu.as_mut().unwrap(); $given},
