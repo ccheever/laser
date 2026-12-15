@@ -1,0 +1,40 @@
+import csv,hashlib,os
+from pathlib import Path as P
+
+def verify(src):
+    # Rebuild deterministic changes in one test graph. Each private
+    # clone has the same inputs as its unchanged control.
+    changes=[
+        ('covered.lsrk','if node==0: continue','if node!=0: continue'),
+        ('cache.lsrk','return 3+moved.len','return 2+moved.len'),
+        ('routing.lsrk','row[0]=ordinal','row[0]=0'),
+        ('navigation.lsrk','if phase==3 and ok','if phase==3 and not ok'),
+        ('dialogs.lsrk','if not accepted: return 0','if accepted: return 0'),
+        ('guards.lsrk','if (flags&8)!=0','if (flags&8)==0'),
+        ('diagnostic.lsrk','return held','return 0'),
+    ]
+    for file,before,after in changes:
+        body=P(file).read_text()
+        assert body.count(before)==1 and body in src
+        yield file,src.replace(body,body.replace(before,after))
+
+def results():
+    summary={}
+    with open('mutation-survivors.tsv') as stream:
+        known={(r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t')}
+    for file in P('join.list').read_text().splitlines():
+        path=P('oracle',P(file).stem+'.tsv')
+        with path.open() as stream:
+            rows=list(csv.DictReader(stream,delimiter='\t'))
+        assert rows and all(r['file']==file for r in rows)
+        lines=P(file).read_text().splitlines()
+        for row in rows:
+            assert lines[int(row['line'])-1].strip()==row['source'].strip(),row
+            if row['result']=='refused':continue
+            key=(file,row['line'])
+            assert row['result'].lower()=='survived' and key in known,row
+            known.remove(key)
+        summary[file]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
+            sha256=hashlib.sha256(P(file).read_bytes()).hexdigest())
+    assert not known
+    return summary

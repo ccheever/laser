@@ -61,6 +61,7 @@ def replay():
         cases.append(f'ce_routes_check_coverage(tabs: {str(bool(t)).lower()}, start: {a}, end: {b}, data: {words(rows)}, expected: {words(result)})')
     cases.extend(trace_cases.expressions(words))
     body=P('oracle/replay.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
+    body+=providers.take('vendor/engine/product.lsrk','ce_product_tabs').replace('  ','\t')+P('oracle/links.lsrk').read_text()
     body+=''.join(p.read_text()+'\n' for p in sorted(P('oracle').glob('*_test.lsrk')))
     for i in range(0,len(cases),8):
         body+=f'\npub fn test_ce_routes_rows_{i}() -> bool:\n'
@@ -69,29 +70,88 @@ def replay():
         body+='\treturn true\n'
     return body
 
+def compare(stage):
+    import harvest
+    (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
+    run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
+    stage['navigation_keys']=dict(count=1000000,seed=1209,accepted=int(run('./keys')))
+    assert oracle()==P('oracle/coverage.jsonl').read_text()
+    harvest.harvest(rust,tree,stage)
+    captured=harvest.captured(tree)
+    assert captured==P('oracle/captured.json').read_text(), 'Rust capture changed, see portable.tsv and native.tsv'
+    stage['observations']={name:sum(sum(vector.values()) for vector in cases.values()) for name,cases in json.loads(captured).items()}
+    stage['distinct_inputs']=len(trace_cases.inputs())
+
+def suite_tests(stage):
+    suite=work/'suite.lsrk'
+    text=source()+replay()
+    suite.write_text(text)
+    result=run(laser,'test',suite,'--json')
+    tests=stage['tests']=json.loads(result)
+    assert tests['ok'] and tests['passed']==text.count('pub fn test_ce_') and len(tests['arms'])==3
+    print(result[:650],flush=True)
+    stage['coverage_vectors']=len(P('oracle/coverage.jsonl').read_text().splitlines())
+    if mode=='mutant': return
+    run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'suite.wasm')
+    stage['wasm_passed']=int(run('node',P('oracle/wasm.js').resolve(),work/'suite.wasm'))
+    assert tests['passed']==stage['wasm_passed']
+
+def refuse(stage):
+    import verify_mutations
+    stage['sweeps']=verify_mutations.results()
+    stage['sweep_command']='./oracle/mutations.sh '+' '.join(P(f).stem for f in stage['sweeps'])
+    stage['refused']={}
+    for file,changed in verify_mutations.verify(source()):
+        trial=work/('fault_'+file)
+        trial.write_text(changed+replay())
+        name='laser test '+trial.name+' --json'
+        print('Checking',name,flush=True)
+        p=subprocess.run([laser,'test',trial,'--json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        data=json.loads(p.stdout)
+        assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
+        stage['refused'][file]=dict(command=name,failed=data['failed'])
+
 def main():
     global stage
     report['rustc']=run('rustc','--version').strip()
     report['laser']=run(laser,'--version').strip()
-    assert report['compiler'] in report['laser']
+    assert report['compiler'] in report['laser'] and report['rustc'].startswith('rustc 1.100.1 ')
     if mode=='refresh':
         P('oracle/coverage.jsonl').write_text(oracle())
         return
-    if mode!='mutant': build()
-    stage=report['rungs'][2]={}
+    if mode=='mutant':
+        suite_tests({})
+        return
+    assert mode in ('k','check','bench')
+    providers.verify()
+    build()
     if mode=='bench':
         print(oracle(True))
         return
-    if mode=='check':
-        assert oracle()==P('oracle/coverage.jsonl').read_text()
-    suite=work/'suite.lsrk'
-    suite.write_text(source()+replay())
-    result=run(laser,'test',suite,'--json')
-    stage['tests']=json.loads(result)
-    assert stage['tests']['ok'] and stage['tests']['passed']>0
-    print(result[:650])
-    stage['coverage_vectors']=len(P('oracle/coverage.jsonl').read_text().splitlines())
-    if mode=='check':
-        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    providers.compile_route(run,laser,work,abi)
+    providers.location(run,laser,work,abi)
+    report['verified_rung']=1
+    stage=report['rungs'][2]={}
+    suite_tests(stage)
+    if mode=='k': return
+    import csv,integration
+    for row in csv.DictReader(P('coverage.csv').open()):
+        assert (rust/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines'])
+    refuse(stage)
+    compare(stage)
+    report['verified_rung']=2
+    stage=report['rungs'][3]={}
+    integration.integration(rust,tree,abi,stage)
+    report['passed']=stage['passed']
+    if stage['passed']: report['verified_rung']=3
+    else: print('Rung 2 passed. Stock and adapted contract builds both failed with E0063.')
 
-if __name__=='__main__': main()
+if __name__=='__main__':
+    try: main()
+    except Exception as exc:
+        report['error']=str(exc)
+        raise
+    finally:
+        if mode=='check':
+            data=json.dumps(report,indent=2).replace(str(P.cwd()),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE')
+            P('evidence.json').write_text(data+'\n')

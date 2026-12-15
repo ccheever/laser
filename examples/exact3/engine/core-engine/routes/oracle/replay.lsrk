@@ -41,3 +41,19 @@ fn ce_routes_check_entry(prior: Slice[u8], native, tab: bool, ordinal, presentat
 	for i in 0..<5:
 		if row[i]!=expected.read_u32_le(i*4): return false
 	return true
+
+fn ce_routes_check_batch(open, before, expected: Slice[u8]) -> bool:
+	var presented: FixedArray[u32,16]=fixed_new()
+	var commands: FixedArray[u64,32]=fixed_new()
+	var pending: FixedArray[u64,32]=fixed_new()
+	var found: FixedArray[u32,32]=fixed_new()
+	for i in 0..<open.len/4: presented[i]=open.read_u32_le(i*4)
+	let n=before.len/8
+	for i in 0..<n:
+		found[i]=1
+		commands[i]=as_u64(before.read_u32_le(i*8))|(as_u64(before.read_u32_le(i*8+4))<<32)
+	let result=ce_routes_resolve(presented: presented.as_slice().take(open.len/4), commands: commands.as_slice().take(n), found: found.as_slice().take(n), prior: 0, edit pending: pending.as_mut_slice())
+	if result!=expected.len/8: return false
+	for i in 0..<result:
+		if as_u32(pending[i])!=expected.read_u32_le(i*8) or as_u32(pending[i]>>32)!=expected.read_u32_le(i*8+4): return false
+	return true

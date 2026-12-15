@@ -1,3 +1,4 @@
+import observe as extra_probes
 import os, re, shutil, subprocess
 from pathlib import Path as P
 
@@ -29,9 +30,9 @@ def observe(rust,tree):
             routing::routes_trace(format!("coverage [{present},{},{},{rows:?},{nodes:?}]",s.start,s.end));
             nodes
         };''')
-    write(path,code)
+    write(path,extra_probes.navigation(code))
     path=src/'routing.rs'
-    code=path.read_text()+P('oracle/trace.rs').read_text()
+    code=path.read_text()+P('oracle/trace.rs').read_text()+extra_probes.probes(src)
     code=code.replace('entries.rows.insert(item.visit_id,', '''{
             #[cfg(exact_native)]
             let (tab,pushed,stack)=(selected.is_some(),entries.pushed.contains(&item.visit_id),row.presented_stack);
@@ -47,7 +48,9 @@ def observe(rust,tree):
     code=code.replace('let ok = spelling.is_some_and(|spelling| spelling.is_some());','''let state=match &spelling {None=>0,Some(None)=>1,_=>2};
             let ok = spelling.is_some_and(|spelling| spelling.is_some());
             routes_trace(format!("admit [{state},{}]",ok as u32));''')
-    write(path,code)
+    write(path,extra_probes.projection(code))
+    path=src/'dialogs.rs'
+    write(path,extra_probes.dialog(path.read_text()))
 
 def cargo(tree,label,args,stage,flags='',allow=False):
     cmd=['cargo','test','--offline','--locked','-p',*args]
@@ -61,7 +64,9 @@ def cargo(tree,label,args,stage,flags='',allow=False):
     row=stage[label]=dict(command=' '.join(cmd),flags=flags,exit=result.returncode,
         **{name:sum(int(c[i]) for c in counts) for i,name in enumerate(['passed','failed','ignored'])})
     if result.returncode:
-        row['failure']=log[-1800:].replace(str(tree.resolve()),'$TREE')
+        error=log.find('error[E')
+        failure=log[error:error+1800] if error>=0 else log[-1800:]
+        row['failure']=failure.replace(str(tree.resolve()),'$TREE')
     print(row,flush=True)
     if not allow: assert row['passed'] and not result.returncode
     return log
@@ -74,6 +79,9 @@ def harvest(rust,tree,stage):
         os.environ['CE_ROUTES_TRACE']=str(path)
         for label,args in [('unit',['--lib','routing_tests::']),('scene',['--test','declarative_scene_1209'])]:
             cargo(tree,name+'_'+label,['exact-core-engine',*args],stage,flags)
+        extra=['routes_probes::']
+        if flags: extra+=['dialog_commands_follow_action_order']
+        cargo(tree,name+'_extra',['exact-core-engine','--lib','--',*extra],stage,flags)
         print(name,len(path.read_text().splitlines()),flush=True)
 if __name__=='__main__':
     harvest(P(os.environ['RUST_TREE']),P(os.environ['TMPDIR']).resolve()/'tree',{})

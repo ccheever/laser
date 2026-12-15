@@ -21,7 +21,7 @@ def verify():
             original=P('../../core-route')/file.relative_to('vendor/core-route')
             if original.exists(): assert original.read_bytes()==file.read_bytes(),file
             continue
-        folder={'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
+        folder={'engine':P('../engine'),'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
         original=folder/(file.relative_to('vendor/route') if owner=='route' else file.name)
         if original.exists() or owner in ('base','route'):
             assert file.read_bytes()==original.read_bytes(),file

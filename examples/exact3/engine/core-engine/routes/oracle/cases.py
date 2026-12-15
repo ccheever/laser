@@ -20,6 +20,20 @@ def expressions(words):
         elif op=='coverage':
             t,a,b,rows,result=data
             yield f'ce_routes_check_coverage(tabs: {flag(t)}, start: {a}, end: {b}, data: {words(rows)}, expected: {words(result)})'
+        elif op=='empty':
+            enabled,result=data
+            yield f'(ce_routes_projection({flag(enabled)}, false, false)=={result})'
+        elif op=='nav':
+            a,b,c,d,result=map(flag,data)
+            yield f'(ce_routes_navigates({a}, {b}, {c}, {d})=={result})'
+        elif op=='links':
+            names='selected properties bit tabs bar key chrome scroll'.split()
+            assert len(data)==len(names)+1
+            args=', '.join(f'{k}: {v}' for k,v in zip(names,data))
+            yield f'(ce_routes_probe_links({args})=={data[-1]})'
+        elif op=='dialogs':
+            opened,before,result=data
+            yield f'ce_routes_check_batch(open: {words(opened)}, before: {words(before,"Q")}, expected: {words(result,"Q")})'
         elif op=='admit':
             x,y=data
             yield f'(ce_session_routes({x})=={flag(y)})'
