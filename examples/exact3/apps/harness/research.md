@@ -80,6 +80,26 @@ assertion rejects the fault. The check records the individual outcomes.
 This checks the listed entry points. Other adapter branches may still
 escape. The generated inputs sample the named operations only.
 
+## Archived replay
+
+I ran the check on Linux x86-64 from a git archive with Rust 1.100.1
+and Laser 2f0700f0. The standalone build passed with RUST_TREE unset.
+I did not test a macOS host. The benchmark reports peak child RSS in
+KiB, including any larger footprint before exec. It uses Python resource
+usage and normalizes the macOS byte count.
+
+The native comparison matched 1,000,000 key files and 1,000,000
+redactions. The whitespace check matched all 1,112,064 Unicode scalars.
+The guard tests exercise the maximum u32 count and its successor.
+The check caught all 17 attempted early returns after the control
+reproduced the reference. A separate generated C test unit recorded
+entry into all 71 application functions. Entry counts cannot establish
+that every branch ran.
+
+The key-file generator mixes export prefixes, quoted values, empty
+fields, controls and Unicode whitespace. The redaction comparison uses
+the original Rust scrub function on the same strings.
+
 ## Results at the pin
 
 The three native arms and Wasm each passed 91 tests. All 13 seeded
@@ -88,16 +108,16 @@ The main K unit has 660 sites approved by Lean and 355 residual sites.
 Including Markdown, the integrated library has 2112 approved sites and
 4559 residual sites. This total includes the application.
 
-In pairs 1 through 9 the Rust median was 13,150 ns per batch
-and the K median was 404,657 ns. The median paired K/Rust
-ratio was 31.33, with observed range 27.69 to 375.54. The joint peak
-was 2,344 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 14,562 ns per batch
+and the K median was 467,652 ns. The median paired K/Rust
+ratio was 32.07, with observed range 31.64 to 202.63. The joint peak
+was 10,752 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
 
 ## Sampled mutations
 
-The private boundary suite passed 8 more tests on all three native arms
+The private boundary suite passed 9 more tests on all three native arms
 and on Wasm. Its results are separate in evidence.json.
 
 The original kmutate logs in oracle/kmutate cover 7 K files. Of 144

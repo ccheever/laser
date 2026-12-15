@@ -32,6 +32,13 @@
         "counts": []
       },
       {
+        "command": "./limits",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
         "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern harness_terminal=$CARGO_TARGET_DIR/debug/build/harness-terminal/364d8b2520fd3380/out/libharness_terminal-364d8b2520fd3380.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern png=$CARGO_TARGET_DIR/debug/build/png/fbec89f0e66bd3ec/out/libpng-fbec89f0e66bd3ec.rlib",
         "exit": 0,
         "counts": []
@@ -50,7 +57,7 @@
         "command": "./generated",
         "exit": 0,
         "counts": [
-          "matched 1000000 generated key files and redactions"
+          "matched 1000000 generated key files and redactions and 1112064 Unicode scalars"
         ]
       },
       {
@@ -202,6 +209,11 @@
     ],
     "3": [
       {
+        "command": "rustc --edition=2021 -O ./oracle/limits.rs -L dependency=$WORK/deps -o limits --test",
+        "exit": 0,
+        "counts": []
+      },
+      {
         "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libharness_terminal.rlib --crate-name harness_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
         "exit": 0,
         "counts": []
@@ -235,7 +247,8 @@
       }
     ]
   },
-  "compiler_command": "git -C $(dirname $(realpath \"$LASER\")) rev-parse HEAD",
+  "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
+  "compiler_checkout": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "declarations": 96,
   "lean": {
@@ -248,59 +261,94 @@
     "approved": 2112,
     "residual": 4559
   },
-  "generated": "matched 1000000 generated key files and redactions",
+  "generated": "matched 1000000 generated key files and redactions and 1112064 Unicode scalars",
   "vectors": 88,
   "parity_tests": 91,
   "mutations": 13,
   "adapter_vectors": 88,
   "early_returns": [
     {
-      "method": "var_for",
+      "method": "keys.rs::var_for",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "default_dir",
+      "method": "keys.rs::default_dir",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "load",
+      "method": "keys.rs::load",
       "exit": 101,
       "matched": false
     },
     {
-      "method": "set",
+      "method": "keys.rs::set",
       "exit": 101,
       "matched": false
     },
     {
-      "method": "write_line",
+      "method": "keys.rs::write_line",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "scrub",
+      "method": "keys.rs::scrub",
       "exit": 101,
       "matched": false
     },
     {
-      "method": "entry_count",
+      "method": "lib.rs::entry_count",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "poll_changed",
+      "method": "lib.rs::poll_changed",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "markdown_to_blocks",
+      "method": "lib.rs::markdown_to_blocks",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "call",
+      "method": "lib.rs::call",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "keys.rs::has",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "keys.rs::secrets",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::push_background_notice",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::retired_count",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::active_model",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::entry_models",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::new",
       "exit": 101,
       "matched": false
     }
@@ -311,6 +359,88 @@
       "laser build edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576",
       "node ./oracle/wasm.js edges.wasm"
     ],
-    "native_and_wasm": 8
+    "native_and_wasm": 9
+  },
+  "runtime_reach": {
+    "commands": [
+      "laser build trace.lsrk --dev --lean --emit-abi trace",
+      "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
+      "./hits"
+    ],
+    "tests": 100,
+    "executed": [
+      "ha_access",
+      "ha_approve",
+      "ha_available",
+      "ha_banner",
+      "ha_be",
+      "ha_begin",
+      "ha_block",
+      "ha_blocks",
+      "ha_boolean",
+      "ha_change",
+      "ha_chars",
+      "ha_complete",
+      "ha_contains",
+      "ha_crc",
+      "ha_dec",
+      "ha_dir",
+      "ha_end",
+      "ha_entry",
+      "ha_eq",
+      "ha_finish",
+      "ha_has",
+      "ha_image_path",
+      "ha_init",
+      "ha_key_error",
+      "ha_key_io",
+      "ha_keys",
+      "ha_kind",
+      "ha_label",
+      "ha_left",
+      "ha_list",
+      "ha_mask",
+      "ha_match",
+      "ha_model",
+      "ha_model_field",
+      "ha_models",
+      "ha_name",
+      "ha_notice",
+      "ha_num",
+      "ha_para",
+      "ha_plain",
+      "ha_png",
+      "ha_poll",
+      "ha_provider",
+      "ha_publish",
+      "ha_push",
+      "ha_raw",
+      "ha_redact_prompt",
+      "ha_redactions",
+      "ha_retire",
+      "ha_right",
+      "ha_row",
+      "ha_scrub",
+      "ha_secret",
+      "ha_select",
+      "ha_session",
+      "ha_source",
+      "ha_start",
+      "ha_starts",
+      "ha_str",
+      "ha_stress",
+      "ha_submit",
+      "ha_table",
+      "ha_tag",
+      "ha_text",
+      "ha_toast",
+      "ha_trim",
+      "ha_trimmed",
+      "ha_until",
+      "ha_update",
+      "ha_view",
+      "ha_write"
+    ],
+    "unreached": []
   }
 }
