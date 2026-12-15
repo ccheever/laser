@@ -36,7 +36,7 @@ def joined_benchmark(run,root,rust,abi,work):
     from integration import overlay
     dst=overlay(rust,abi,work)
     log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
-            '-p','exact-layout-grid','--message-format=json',cwd=dst)
+            '-p','exact-layout-grid','-p','exact-layout-block','--message-format=json',cwd=dst)
     libs={}
     for line in log.splitlines():
         if line.startswith('{'):
@@ -76,4 +76,10 @@ def joined_benchmark(run,root,rust,abi,work):
     run('rustc',root/'lane_updates/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     os.chdir(root/'lane_updates')
     for mode in ('joined-append','joined-resize'):
+        measure(run,exe,mode)
+
+    os.chdir(root/'patch')
+    exe=work/'patch_timing'
+    run('rustc',root/'patch/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
+    for mode in ('joined-sparse','joined-dense'):
         measure(run,exe,mode)

@@ -422,3 +422,36 @@ Record both observation lengths before a trial and restore both if K
 declines it. The replacement passed the 65 grid and 192 enabled block
 tests. The separately ignored incremental block case still fails at
 uncached seed 1 in both arms.
+
+### tracks
+
+The native wide group and input-sized plan in f871cbfb9 are accepted.
+Keep the frozen low word in the exchange record. The full group belongs
+to the native session. No shared type change is needed.
+
+For F5 the inventory and audit now consume the union of group rows and
+lead rows. Each assigned path contributes once. The group's tracks.rs
+row is authoritative. I retained its exact text in the crate summary
+because PORTING.md requires a row there for each pinned file. The check
+rejects any disagreement on ownership, count, status, rung or notes.
+The old parent sample for tracks is retired. The audit checks the
+group's 288 samples and all ten equivalence explanations directly,
+including the two separate comparisons at math.lsrk line 108.
+
+### patch
+
+The root now assembles patch after support, sizing and lane_updates.
+The only external entry is the same simple grid trial. GdCell stays
+unchanged. Placement lends packed cells to one 192-word continuation.
+The typed adapter has no body from either original patch module. Its
+separate comparison matched 89 decisions and 84 snapshots, including
+the 41 trials where Rust published a patch. The group stays with the
+lead pending combined results and mutation checks.
+
+### patch and position
+
+Both patch modules are bypassed in the joined native tests and the
+separate transaction comparison. The compiler pin is 2f0700f0. K
+checks the previous fragment before borrowing its space. The lead
+reserved position in 7b638aec9 after the 05:49 fetch confirmed no
+directory upstream. It and simple each supply the frame.
