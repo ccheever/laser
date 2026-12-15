@@ -81,7 +81,7 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 | Rust observer, oracle and benchmark | 996 |
 | Rust adapter and constant exporter | 570 |
 | K replay decoder and tests | 344 |
-| Python capture, replay, integration, measurement and runner | 707 |
+| Python capture, replay, integration, measurement and runner | 721 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 

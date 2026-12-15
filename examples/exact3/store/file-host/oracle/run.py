@@ -61,6 +61,15 @@ def run(stage, *args, cwd=work, reject=False, inputs=None):
     p = subprocess.run(args, cwd=cwd, input=inputs, capture_output=True, text=True)
     if (p.returncode != 0) != reject:
         (work/"failure.log").write_text(p.stderr+p.stdout)
+        if stage == "joined" and "--json" in args:
+            try:
+                diagnostics=json.loads(p.stdout).get("entry_diagnostics",[])
+            except (ValueError, AttributeError):
+                diagnostics=[]
+            if diagnostics:
+                messages = [f"{d.get('file')}: {d.get('loc')} [{d.get('code')}] {d.get('message')}"
+                            for d in diagnostics]
+                raise RuntimeError(cmd + "\n" + "\n".join(messages))
         raise RuntimeError(cmd + "\n" + p.stderr[-4000:] + p.stdout[-2000:])
     return p.stdout
 

@@ -56,7 +56,11 @@ Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
 the aggregate results. Maintain join.txt with one group-relative production
 K path per line in dependency order. List no oracle, test, vendor or
 stand-in files. For an external production prerequisite list the unchanged
-root-relative vendor path beginning with vendor/. Components share a single
+root-relative vendor path beginning with vendor/. The combined join puts
+all vendor sources ahead of the group bodies, retaining first-use order
+within the providers and the planned order within the groups. This lets
+a later group activate a full provider of constants used by core.
+Components share a single
 types.lsrk. Declare imports of the shared records on one line, or leave
 them to the joined root. Names of private helpers must be unique per group.
 Use the directory names as prefixes. Use the frozen field loans to start

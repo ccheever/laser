@@ -327,3 +327,17 @@ admission run had medians of 1,846,375 ns for Rust and 2,832,250 ns
 for K. Peak process sizes were 2,277,376 and 2,260,992 bytes. These are
 eleven paired samples on the shared machine. The observed spread precludes
 a stable speed comparison.
+
+## Provider order and error mapping
+
+A scratch join appended the full API and files protocols after core to
+simulate the first downstream consumer. Checking that order returned
+`[LSR0114] invalid constant FH_SAVED. expression does not match the declared constant type`
+and the same diagnostic for FH_MAX_RECORD. The earlier constant-only
+prefix was omitted because the complete module had been selected, but
+its declarations came too late. The root now places all chosen provider
+files first, in their original relative order. The same twelve files
+then verified and built without a Rust tree. A deliberately absent
+header constant in scratch produced the expected LSR0114 at joined
+line 517, which the runner attributed to core/request.lsrk line 11.
+The current eight-file release uses the constant subset only.
