@@ -755,3 +755,8 @@ rendered bytes against serde_json gave 198 new answers and 49 passing
 focused three-arm tests. Extra probes cover malformed fields and short
 output. The first compiler attempt required a separate edit annotation
 on each mutable slice.
+
+At compiler 9d7587d8 the complete 23,011-answer suite passed 1,498
+tests on three native arms and on Wasm. All nine additional rendering
+mutations failed named tests. These witnesses apply to the rendering
+checkpoint and supplement the preceding 405, which ran in stages.

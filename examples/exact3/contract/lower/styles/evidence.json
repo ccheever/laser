@@ -3560,7 +3560,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1498"
     ],
     "source_sha256": "3f45752819faa44daeef089fb82c7e57bcd2f08671f8fe55d9b9232b65d626de",
     "vectors_sha256": "716147f5d4f6f5a976ddfb34613deca54ed61eb2d0b9845e0c859ba729f6f1ea",
@@ -3569,6 +3572,54 @@
     "tests": 49,
     "vectors": {
       "decor_json": 198
+    },
+    "full_tests": 1498,
+    "full_vectors": 23011,
+    "wasm_tests": 1498,
+    "wasm_approved": 27245,
+    "wasm_residual": 2480,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[405:414], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 9,
+      "first_seed": 405,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_decor_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_decor_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_decor_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_decor_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_decor_json_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_decor_json_invalid",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_decor_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_decor_json_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_decor_json_0",
+          "first_input": 0
+        }
+      ]
     }
   }
 }
