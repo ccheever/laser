@@ -35,7 +35,7 @@ It keeps the original functions and includes the three original
 values/tests.rs cases. They issue five arm queries. Three more
 cover a successful match binding, typed arms and lexical shadowing.
 Comparisons include the offending span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 2,888 rows cover 24
+overflow case sequence for order checks. The 2,910 rows cover 24
 families. A dash denotes an empty byte string in a hex column.
 The 22 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
@@ -105,9 +105,9 @@ memory was 2,572,288 bytes. It cannot be assigned to either side.
 These are initial shared-machine measurements of one predicate.
 
 A [repeat from the clean archive](oracle/bench-portable.log) used
-the portable RSS collector. It measured median Rust 2.299 ms and K
-12.962 ms for the same work, a 5.6× ratio, with 2,621,440 bytes of
-combined peak RSS. Both runs took place on a shared host.
+the portable RSS collector and compiler 335a4d45. It measured median
+Rust 2.779 ms and K 18.175 ms for the same work, a 6.5× ratio, with
+2,621,440 bytes of combined peak RSS. Both runs took place on a shared host.
 
 ## Integration checks beyond the replay
 
@@ -117,9 +117,12 @@ All passed. The three ignored tests in the wider crate are full-width
 operand checks. I ran the same operand_limits binary from the adapted
 stock suite separately with `--ignored --test-threads=1`. All three
 passed. [Their log](oracle/operand-limits.log) is separate from the
-default suite counts. The joined parent module with 283 production
-sources verified with Lean after merging integration commit 513a16a27.
-It certified 15,377 of 24,668 sites.
+default suite counts. The joined parent module with 288 sources verified
+with Lean at integration commit b6a8643bd. It certified 15,681 of
+25,113 sites. The parent inventory projection returns 186 distinct
+paths and one row for each assigned file. Its separate status check
+stops on termination.rs, which the term group marks partial while the
+parent marks that group done.
 
 ## Audit results
 
@@ -135,22 +138,37 @@ lengths before calling K. The two nonliteral eq_at needles are the
 two- and four-byte style row sets. Each comparison checks the shape
 before indexing. The only f32 conversion is a finite-range check.
 
-The [wider sample](mutation-audit.json) is the result of running
-`./check.sh audit` from an archive of 5e9903ef5. It rejected 671 of
-680 seeded faults, with nine equivalent changes and no timeout.
-The initial run of the full check in that archive found a Rust lifetime
-error in the additional generator. The generator now borrows the
-selected string independently of the temporary list. The subsequent
-archive of 357c05bf4 contains byte-identical joined production and
-test programs. Its K-only run with RUST_TREE and EXACT3_BASE unset
-passed all 283 tests on native optimized, ASan/UBSan, Pilot and Wasm.
-Both archive paths include spaces. The host was macOS arm64. Linux
-execution remains unverified.
+The [independent audit response](AUDIT-RESPONSE.md) records the
+retained-body negative control and paired fixed vectors. The update
+preserves all 2,888 earlier observations and adds 22. The [wider
+sample](mutation-audit.json) ran on all 17 implementation files with
+compiler 335a4d45. It rejected 671 of 680 seeded faults, with nine
+equivalent changes and no timeout. The new projection also passed the
+native comparison across 4,296,015,881 repeated literal bytes. This
+does not establish support for a single physical slice over u32::MAX.
+
+The Rust-free run with RUST_TREE and EXACT3_BASE unset passed all 285
+tests on optimized native, ASan/UBSan, Pilot and Wasm. Its production,
+parity and Wasm source files match the ones in the full run from an
+archive of e4faa5b04 under a path with spaces. Both ran on macOS arm64.
+The earlier Linux audit reproduced the previous counts but the shared
+compiler changed before it could publish evidence. Linux has not been
+rerun here on the new pin.
 
 The standalone join certified 2,708 of 4,059 sites with Lean and kept
-1,351 runtime checks. The default Rust suites passed 205 active
-contract-lower tests and 25 exact-core-eval tests. The adapter reproduced
-both captures and detected all 64 binding bypasses. All 24 million
-generated comparisons agreed. The three-arm runs rejected 20 directed
-faults and 50 of the 51 seed-41 samples. The remaining change is the
-equivalent pixel-suffix comparison.
+1,351 runtime checks. The three-arm runs rejected all 24 directed
+faults, including the percentage, perspective, signed-number and metric
+kind edits. Each fails its intended test.
+
+The adapted crate passed 205 active tests and exact-core-eval passed 25.
+Both suites reached K prop validation. The two captures matched byte for
+byte, and every one of 64 binding bypasses spoiled the result. The
+seed-41 sample rejected 50 of 51 changes. Its only survivor is the
+equivalent empty numeric prefix before the px suffix. There were no
+timeouts in either mutation sweep.
+
+All 24 million generated comparisons matched. The clean archive retained
+the same contents and modes across 51,341 files and symlinks. The
+[recorded evidence](evidence.json) includes the live compiler digest,
+the count of logical bytes in the large iterator and the measured
+results for each generated parser.

@@ -77,14 +77,21 @@ run leaves the checkout intact, including the committed vectors.
   exercises three faults per module using three-arm parity and seed 41.
 * `./check.sh bench` runs the target-name baseline.
 
+The [audit response](AUDIT-RESPONSE.md) describes the per-file binding
+manifest, the retained-body test and the paired guards. The generated
+comparison also passes more than 4 GiB of logical string data through
+a borrowing iterator. The adapter interns large or repeated text by
+content while preserving every row. As in the parent, each physical
+slice and each individual byte range still uses u32 indices.
+
 The oracle compares NaN results by class. Numeric replay preserves
 all other bits, including the sign of zero. The Rust toolchain is
 selected by RUSTUP_TOOLCHAIN. The driver records `rustc --version`,
 K_PIN, EXACT3_PIN and the SHA-256 of the executable used for the run.
 
 The 17 production K files contain 2,214 physical lines. The adapter has
-1,805 lines in the Rust files under oracle/adapter except generated.rs,
-plus install.py, included in that count. The other 3,573 lines of
+1,817 lines in the Rust files under oracle/adapter except generated.rs,
+plus install.py, included in that count. The other 3,668 lines of
 scaffolding include check.sh, the capture and replay code, the generated
 input test, bypass driver and suite runners. Neither count includes data,
 documentation, scratch output or compiler-generated bindings. The ten
