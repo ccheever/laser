@@ -81,6 +81,7 @@ def install(d):
 ''')
     patch("scalar_region.rs","    let mut js = String::new();","    let mut urls", "")
     patch("scalar_region.rs","    if literal_build {\n        js.push_str", "    let finite =", (adapter/"scalar.rs").read_text())
+    patch("region_drafts.rs","        let kept = ||", "        let source = press.then", (adapter/"preflight.rs").read_text())
     patch("region_drafts.rs","        if cold.is_none()","            let shell = format!",(adapter/"drafts.rs").read_text())
     patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
             let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
