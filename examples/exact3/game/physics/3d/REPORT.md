@@ -478,3 +478,13 @@ marks the first working consumer, while the respective file statuses
 continue to reflect the remaining storage and transaction boundaries.
 The refreshed body projection again passed 35 authoring and motion
 tests, 30 unit tests and four dependent tests with one ignored.
+
+## Verified inventory with proxies
+
+Inventory matched the production and vector digests of all 14 groups
+on 335a4d45 with 9,260 three-arm cases. Rung 0 holds 48 untouched files
+and 14,195 lines. Rung 1 holds 18 partial source files with 9,344 lines
+and 31 replayed files with 7,903 lines. Rung 2 holds 11 complete source
+files with 3,489 lines and three replayed files with 555 lines. Nothing
+is claimed at rungs 3 or 4. Inventory is a check of separate results.
+The combined Cargo run retains its independent failure verdict.
