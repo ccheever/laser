@@ -106,6 +106,19 @@ test('pointers',body,[
     ('_prefix','if cmp==-2 or','if cmp==2 or'),
     ('_tie','if pointers.at(first+y).len==0: return x','if pointers.at(first+y).len==0: return y')])
 evidence['files']['plan/src/collection.rs']=2
+shutil.copyfile(oracle/'frame.rs',work/'frame.rs')
+trace=probe('frame')
+body=source('const PLAN_FRAME_TRACE: Slice[u8]='+trace+'\n'+(oracle/'frame.lsrk').read_text())
+verify('frame',body)
+test('frame',body,[
+    ('_magic','b: b"EXCL"','b: b"excl"'),
+    ('_selection','not projected and digest==PLAN_COLLECTION_PROJECTED_DIGEST','projected and digest==PLAN_COLLECTION_PROJECTED_DIGEST'),
+    ('_priority','if count==0: return plan_collection_format','if count==2: return plan_collection_format'),
+    ('_pitch','d.pitch>=9218868437227405312','d.pitch>9218868437227405312'),
+    ('_projection','key==field and not descending','key==field and descending'),
+    ('_trailing','if rest!=0: return plan_collection_format','if rest>1: return plan_collection_format'),
+    ('_purpose','if admission==2:', 'if admission==1:'),
+    ('_rollback','while texts.len>count:', 'while texts.len>count+1:')])
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

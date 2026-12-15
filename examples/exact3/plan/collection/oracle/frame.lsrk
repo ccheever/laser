@@ -1,0 +1,69 @@
+fn plan_frame_case(edit r: PlanReader, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let reader=plan_reader_u8(edit r:, data:)
+	let admission=plan_reader_u8(edit r:, data:)
+	let len=plan_reader_u32(edit r:, data:)
+	let span=plan_reader_bytes(edit r:, data:, n: as_u64(len))
+	let wire=data.tail(span.offset).take(span.len)
+	let tag=plan_reader_u8(edit r:, data:)
+	let reason=plan_reader_u8(edit r:, data:)
+	let kind=plan_reader_u8(edit r:, data:)
+	let x=plan_reader_u64(edit r:, data:)
+	let y=plan_reader_u64(edit r:, data:)
+	let name=plan_reader_str(edit r:, data:)
+	var d=plan_collection_empty()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var body=PlanBytes(offset: 0, len: 0)
+	let e=plan_collection_frame(data: wire, admission: as_u32(admission), extended: reader>=2, projected: (reader&1)==1, edit d:, edit body:, edit sites:, edit texts:, edit parts:)
+	if e.tag!=as_u32(tag): return 1
+	if e.refusal.reason!=as_u32(reason): return 2
+	let error=e.refusal.error
+	if error.tag!=as_u32(kind): return 3
+	if error.x!=x or error.y!=y: return 4
+	if error.tag==PLAN_UNKNOWN_ENUM and (error.table!=PLAN_ENV_SITES_TABLE or error.field!=2): return 5
+	if e.name.len!=name.len or base_compare(a: wire.tail(e.name.offset).take(e.name.len), b: data.tail(name.offset).take(name.len))!=0: return 6
+	if tag!=0:
+		if sites.len!=0 or texts.len!=0 or parts.len!=0 or body.len!=0 or d.name.len!=0: return 7
+	else:
+		if body.len!=8 or body.offset+8!=wire.len: return 8
+		if plan_collection_digest(d:, parts:, data: wire)!=wire.read_u64_le(4): return 9
+		var copy: Arena[u8]=arena_new(0)
+		if not copy.push(1) or not plan_env_write_text(edit dst: copy, data: wire, text: d.name): return 10
+		if not plan_env_write_declaration(edit dst: copy, data: wire, sites:, texts:, item: d): return 11
+		if d.served!=PLAN_NONE:
+			let extended=plan_collection_extended(d:, parts:, data: wire)
+			if not plan_env_write_served(edit dst: copy, data: wire, texts:, item: parts.at(d.served), extended:): return 12
+		if copy.len!=body.offset-20: return 13
+		for i in 0..<copy.len:
+			if copy.at(i)!=wire[16+i]: return 14
+	return 0
+
+pub fn plan_frame_replay() -> u32:
+	facets no_gc, fuel
+	let data=PLAN_FRAME_TRACE
+	var r=plan_sticky_new(plan_reader_new())
+	let count=plan_reader_u32(edit r:, data:)
+	if count!=451: return 1
+	for i in 0..<count:
+		let code=plan_frame_case(edit r:, data:)
+		if code!=0: return (i+1)*100+code
+	var dst: Arena[u8]=arena_new(0)
+	for i in 0..<4:
+		let key=plan_reader_u32(edit r:, data:)
+		let field=plan_reader_u32(edit r:, data:)
+		let desc=plan_reader_u8(edit r:, data:)
+		let len=plan_reader_u32(edit r:, data:)
+		let order=plan_reader_bytes(edit r:, data:, n: as_u64(len))
+		let start=dst.len
+		if not plan_collection_encode_origin_order(key:, field:, descending: desc!=0, edit dst:): return 2
+		if dst.len-start!=order.len: return 3
+		for j in 0..<order.len:
+			if dst.at(start+j)!=data[order.offset+j]: return 4
+	if plan_sticky_failed(r) or not plan_reader_is_empty(r:, data:): return 5
+	return 0
+
+pub fn test_plan_collection_frame() -> bool:
+	facets no_gc, fuel
+	return plan_frame_replay()==0

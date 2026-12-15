@@ -36,8 +36,8 @@ pub fn test_plan_builder_pools() -> bool:
 """
 else:
     assert folder.name=='collection'
-    name={'write_sites':'sites','pointers':'pointers'}[path.stem]
-    sym={'sites':'PLAN_SITE_TRACE','pointers':'PLAN_POINTER_TRACE'}[name]
+    name={'write_sites':'sites','pointers':'pointers','frame':'frame','declaration':'frame'}[path.stem]
+    sym={'sites':'PLAN_SITE_TRACE','pointers':'PLAN_POINTER_TRACE','frame':'PLAN_FRAME_TRACE'}[name]
     entry='const '+sym+': Slice[u8]='+literal(name,proof[name]['sha256'])+'\n'
     entry+=(oracle/(name+'.lsrk')).read_text()
 
