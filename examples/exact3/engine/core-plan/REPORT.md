@@ -71,8 +71,14 @@ installed the original timer tests passed 3/3, expressions passed
 one row and 81,682,036 for 10,000 rows. The preceding overlay used
 Rust gate evaluation and held 153,860 bytes for one row. The second manual build initially linked the two
 owners with the same base symbols. Using the full runner's cps_
-prefix corrected this. A new full check at f871cbfb9 is running in
-a separate scratch tree with isolated group targets.
+prefix corrected this. The full check at f871cbfb9 is running in
+a separate scratch tree with isolated group targets. Its stock and
+adapted plan tests each passed 457 and failed the census with the
+same candidate hash. Both cost runs passed 25 and ignored six. The
+older 1,774-call harvest in this snapshot matched. The later static
+site overlay held 153,864 bytes for one row and 81,681,948 for
+10,000 rows. It passed timers 3/3, expressions 4/4, regions 34/34,
+events 3/3 and phases four with one ignored.
 
 ## Completed combined run at the earlier snapshot
 

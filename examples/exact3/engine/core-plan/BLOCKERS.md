@@ -366,3 +366,10 @@ at declarations and argument sites. The K above should compile as
 written. An independent native library without an owner and
 `rustc --edition=2021` on its generated binding succeeded with the
 unmodified K declarations. The regions adapter uses this route.
+
+Stripping @export_abi alone from the joined region declarations
+still generated the public cr_node parameter gen for both native
+owners. The helper build succeeded but both bindings reported 12
+errors. Keep cr_handler in the session graph and compile the complete
+region provider as a separate prefixed archive. This also lets the
+joined check force all objects into one link.

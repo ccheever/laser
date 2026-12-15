@@ -4,11 +4,15 @@ from pathlib import Path
 PROVIDER = Path("vendor/engine/core-regions/oracle/adapter").resolve()
 
 
-def build(work, run, laser):
+def source():
     from session.oracle.source import mounted_regions
     base = Path("vendor/base/004/text.lsrk").read_text()
     utf8 = base[base.index("pub fn base_scalar("):base.index("// Case data")]
-    (work / "regions.lsrk").write_text(utf8 + base.split("@export_abi")[1] + "\n" + mounted_regions())
+    return utf8 + base.split("@export_abi")[1] + "\n" + mounted_regions()
+
+
+def build(work, run, laser):
+    (work / "regions.lsrk").write_text(source())
     run(1, laser, "build", "regions.lsrk", "--release", "--lean", "--symbol-prefix", "cpr_",
         "--emit-abi", "regions_abi", "--static-lib", "regions_abi/libregions.a")
     # Upstream uses gen as a parameter. It is reserved in Rust 2024.

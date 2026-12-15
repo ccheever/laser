@@ -102,7 +102,8 @@ the static site map with the upstream K trie and its adapter. The binding
 is a separate Rust 2021 library because the owner binding compiler
 reserves gen. Only the overlay uses the rustc workspace wrapper.
 The plan still lends names, event and argument spans, and expressions.
-The shared build uses the same K functions without extra ABI exports.
+The joined check compiles the table in a prefixed archive, then forces
+it into the final link alongside both owner archives and the helpers.
 
 ## Running index interface
 
