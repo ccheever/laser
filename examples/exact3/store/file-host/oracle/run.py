@@ -119,7 +119,7 @@ def build(raw):
 def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
     providers = ["vendor/web/types.lsrk", "vendor/api/api.lsrk"]
-    files = ["A/pool.lsrk", "A/request.lsrk", "A/service.lsrk"]
+    files = ["core/pool.lsrk", "core/request.lsrk", "core/service.lsrk"]
     raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds\n'
     for f in providers:
         raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"

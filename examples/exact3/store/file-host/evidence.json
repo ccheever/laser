@@ -190,9 +190,9 @@
     "types.lsrk",
     "vendor/web/types.lsrk",
     "vendor/api/api.lsrk",
-    "A/pool.lsrk",
-    "A/request.lsrk",
-    "A/service.lsrk"
+    "core/pool.lsrk",
+    "core/request.lsrk",
+    "core/service.lsrk"
   ],
   "sha256": "18ab52e71a6c94cbf95ae838c4ab75635214c0e2a2028600567e71ff7628a6d0"
 }
