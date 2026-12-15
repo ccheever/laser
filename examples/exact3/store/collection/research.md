@@ -599,3 +599,18 @@ All 18 explicit buffer mutations and the two sampled faults were
 refused. These buffers have rung 2 evidence. The Rust adapter uses
 the native owners at rung 3. The extra code requires maintaining two
 storage representations until freestanding arenas are available.
+
+## Additional release coverage
+
+The rerun of the unmodified ignored crate tests completed with 16
+passes and the two original failures, including all four container
+cost checks and both reading workloads. The release comparison used
+one collections pass on each of files, native and SQLite. All emitted
+page-1000, window-open, window-200, hole and reclaim records. The native
+mark case also passed. The file-host launch initially placed all sync
+series on one worker. I split long reading series into separate filtered
+invocations of the same release test binary. The original binary was
+stopped with SIGTERM after its first ten successes, as it started the
+already running parts_first_sync_readings. Its Cargo invocation therefore
+reported `error: test failed, to rerun pass -p exact-store-file-host
+--test collection`. Only individually completed cases count.

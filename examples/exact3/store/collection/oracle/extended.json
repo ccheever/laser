@@ -1,0 +1,148 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "suites": {
+    "more-core": {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test acceptance --test container_cost -- --ignored --test-threads=1",
+      "workspace": "adapter",
+      "passed": [
+        "maintenance::sqlite::sqlite_hole_mark_after_page",
+        "mark_work::large_marks_and_reclaim",
+        "page_work::large_light_pricing",
+        "page_work::large_page_work",
+        "point_work::large_point_work",
+        "window_candidate::schedules::generated_window_64",
+        "window_candidate::schedules::generated_window_hole_cut_regression",
+        "window_candidate::schedules::window_notice_overflow_gathers_only_uncached_changed_bodies",
+        "window_candidate::window_in_run_edit_work",
+        "window_candidate::window_work_large",
+        "allocation_bounds",
+        "allocation_bounds_refuse_an_extra_allocation_per_edit",
+        "readings_map",
+        "readings_sqlite"
+      ],
+      "failed": [
+        "window_candidate::schedules::generated_window_hourly",
+        "window_candidate::schedules::generated_window_moved_anchor_regression"
+      ],
+      "assertions": [
+        [
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"new-27\")] }, position: Position { order: [Text(\"room\\0\"), Number(348.75)], key: [Text(\"new-27\")] } })",
+          "None"
+        ],
+        [
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"new-7\")] }, position: Position { order: [Text(\"room\\0\"), Number(0.25)], key: [Text(\"new-7\")] } })",
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"0256\")] }, position: Position { order: [Text(\"room\\0\"), Number(256.0)], key: [Text(\"0256\")] } })"
+        ]
+      ],
+      "schedules": [
+        "window schedule seed 106, step 59, Credit",
+        "window schedule seed 135, step 47, Credit"
+      ],
+      "panics": [
+        "store/collection/tests/model/window_schedules.rs:641:5:",
+        "store/collection/tests/model/window_schedules.rs:641:5:"
+      ]
+    },
+    "more-reading": {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test reading -- --ignored --test-threads=1",
+      "workspace": "adapter",
+      "passed": [
+        "controls",
+        "hourly"
+      ],
+      "failed": []
+    },
+    "compare": {
+      "command": "cargo test --offline --locked --release -p exact-store-file-host --features profile-reads --test comparison -- compare 1 collections",
+      "workspace": "adapter",
+      "passed": [
+        "compare"
+      ],
+      "failed": [],
+      "phases": {
+        "files": [
+          "open-cost",
+          "busy-retries",
+          "disk-rest",
+          "cold-50",
+          "page-1000",
+          "window-open",
+          "window-200",
+          "hole",
+          "reclaim",
+          "open-cost",
+          "open-cost",
+          "busy-retries"
+        ],
+        "native": [
+          "open-cost",
+          "busy-retries",
+          "disk-rest",
+          "cold-50",
+          "page-1000",
+          "window-open",
+          "window-200",
+          "hole",
+          "reclaim",
+          "open-cost",
+          "open-cost",
+          "busy-retries"
+        ],
+        "sqlite": [
+          "open-cost",
+          "busy-retries",
+          "disk-rest",
+          "cold-50",
+          "page-1000",
+          "window-open",
+          "window-200",
+          "hole",
+          "reclaim",
+          "open-cost",
+          "open-cost",
+          "busy-retries"
+        ]
+      }
+    },
+    "reference": {
+      "command": "cargo test --offline --locked --release -p exact-collection --test acceptance -- --ignored generated_window_hourly generated_window_moved_anchor_regression --test-threads=1",
+      "workspace": "stock",
+      "passed": [],
+      "failed": [
+        "window_candidate::schedules::generated_window_hourly",
+        "window_candidate::schedules::generated_window_moved_anchor_regression"
+      ],
+      "assertions": [
+        [
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"new-27\")] }, position: Position { order: [Text(\"room\\0\"), Number(348.75)], key: [Text(\"new-27\")] } })",
+          "None"
+        ],
+        [
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"new-7\")] }, position: Position { order: [Text(\"room\\0\"), Number(0.25)], key: [Text(\"new-7\")] } })",
+          "Some(Located { identity: Identity { collection: 7, key: [Text(\"0256\")] }, position: Position { order: [Text(\"room\\0\"), Number(256.0)], key: [Text(\"0256\")] } })"
+        ]
+      ],
+      "schedules": [
+        "window schedule seed 106, step 59, Credit",
+        "window schedule seed 135, step 47, Credit"
+      ],
+      "panics": [
+        "store/collection/tests/model/window_schedules.rs:641:5:",
+        "store/collection/tests/model/window_schedules.rs:641:5:"
+      ]
+    },
+    "native-marks": {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --features profile-reads --test native_collection --test collection -- mark_maintenance:: sync_parts:: sync_reading:: --ignored --test-threads=1",
+      "workspace": "adapter",
+      "passed": [
+        "mark_maintenance::hole_mark_after_page"
+      ],
+      "failed": [],
+      "split": "Native marks completed after a SIGTERM to the prior collection binary. Other release cases still running."
+    }
+  },
+  "matching_anchor_failures": true
+}
