@@ -139,6 +139,36 @@ from an unknown feature. No native or shared declaration change.
 
 ## snapshot
 
+For src/style_snapshot/builder.rs and src/style_snapshot/mod.rs import
+CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put,
+ce_frame_lookup and ce_frame_export from shared/frames.lsrk. The two
+rows hold 488 and 1,353 lines. This replaces the Rc<DevFrame> chain and
+the slots, args and values HashMaps. Use these changes in the assigned
+snapshot lane.
+
+1. Store one frame arena and one binding arena per snapshot. In
+   collect_children, emit_region, eval_row_key and emit_list_children
+   save the current leaf before each descent, pass it as prev in
+   ce_frame_push, and restore it on return. Store the saved leaf in
+   DevSlotLink instead of cloning caller_frames. Preserve both the
+   rendered key string handle and the typed key_value handle on a Row.
+2. In init_arm_slots call ce_frame_put with kind 4 and sid.0. In the
+   component argument loop store the code at kind 5 before evaluation.
+   A successful evaluation additionally stores kind 6. Use prop_id.0
+   for both. Check a false return before publishing the site.
+3. In DevScope use ce_frame_lookup for slot and component reads. For
+   depth, item, row index and bound reads, ce_frame_export feeds
+   ce_snapshot_scope_read directly. In frames_to_steps follow prev via
+   ce_frame_get and skip ComponentUse. Keep the resulting steps in
+   root-to-leaf order. The shared consumer test calls the group's
+   existing ce_snapshot_scope_read on exported K storage.
+4. Keep both rows partial until the exact-core-eval, exact-plan and
+   style-tree interfaces in NEEDS.md are in use. For the builder row,
+   route binding conversion and operations through their owning K
+   modules before releasing the tree to the snapshot. Reject an omitted
+   conversion, a substituted binding and a skipped tree operation in
+   the whole check before claiming the 488 lines.
+
 Keep the group's line counts. As for fields, the aggregate uses one row
 per Rust path with the lead inventory counts. No shared declaration change.
 

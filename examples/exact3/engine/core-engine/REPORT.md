@@ -1440,3 +1440,19 @@ turn loan. Three additional tests passed on all arms and Wasm, with
 135-input check. The initial mutation pass caught 34 of 40. Probes for
 a full ring, head 15, short storage and malformed cursors now reject
 all 40. The actual engine API and publisher remain external.
+
+### Snapshot lexical frames
+
+Published one K arena for frame chains and another for slot, code and
+argument-value bindings. These four interfaces overlap on builder.rs
+and mod.rs (1,841 group-ledger lines). The registered snapshot lane
+has exact import and migration instructions in LEAD-NOTES.md. No
+snapshot group source or coverage has been changed. The evaluator,
+theme conversion and tree operations still need their owners.
+
+The isolated 136-input check with identical joined K and shared tests
+passed with 11,043 approved and 6,680 residual sites on each target.
+Four frame tests passed on all native arms and Wasm. They include
+the existing snapshot scope reader over exported K tables. The first
+sweep caught 39 of 40. A misplaced argument on a noncomponent frame
+now tests the named predicate. The final sweep caught all 40.

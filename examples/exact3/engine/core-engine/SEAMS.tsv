@@ -10,10 +10,10 @@ exact_engine_api::ArmedDeadline	payload	engine/core-engine/src/lib.rs,engine/cor
 exact_engine_api::Turn	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
 exact_engine_api::reply_authority::ReplyStamp	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
 exact_engine_api::Engine	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
-DevFrame	storage	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
-DevFrame.slots	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
-DevFrame::ComponentUse.args	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
-DevFrame::ComponentUse.values	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
+DevFrame	storage	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
+DevFrame.slots	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
+DevFrame::ComponentUse.args	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
+DevFrame::ComponentUse.values	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
 Builder.sites	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 Builder.tokens	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 Builder.tuples	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open

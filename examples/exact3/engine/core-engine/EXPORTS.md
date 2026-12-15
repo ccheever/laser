@@ -100,3 +100,24 @@ the owner, which can itself be zero. Start ce_hook_resize with prior
 zero. Action one applies the posted viewport. Feed back its acceptance.
 Action two requests committed_inputs on the drawing. Zero returns the
 original verdict.
+
+## Snapshot lexical frames
+
+Import CeDevFrame and CeFrameBinding from shared/frames.lsrk along
+with ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup and
+ce_frame_export. Start one empty arena of each record per snapshot.
+A zero leaf means no frames. Push with a valid previous leaf and zero
+bindings, then retain the returned one-based leaf. A zero result refuses
+the push. Get and put require a live nonzero leaf. Only the two owning
+arenas may supply a frame chain. Drop both after the last snapshot read.
+
+The tags match the existing builder. When is 0, Row is 1, Bound is 2,
+and ComponentUse is 3. Position is an arm or list index. Value, key_text
+and key_value refer to snapshot-owned pools. Slot bindings use kind 4.
+Only a component accepts code and value bindings (5 and 6). Key zero
+is valid. Payload zero means missing. Successful put writes the displaced
+handle to old, with zero for a fresh binding. On failure it changes
+neither table. Lookup searches from the leaf to the outermost frame.
+For the existing scope reader, export into seven words per frame, one
+payload word per frame and four words per binding. Short loans are
+untouched.
