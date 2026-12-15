@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style/backdrop.rs,215,src,untouched,0,,Group effects
+kernel/style/src/style/border.rs,344,src,untouched,0,,Group effects
+kernel/style/src/style/effects.rs,48,src,untouched,0,,Group effects
+kernel/style/src/style/shadow.rs,396,src,untouched,0,,Group effects
+kernel/style/src/style/space.rs,333,src,untouched,0,,Group effects
+kernel/style/src/style/stroke.rs,102,src,untouched,0,,Group effects
+kernel/style/src/style/symbols.rs,108,src,untouched,0,,Group effects
