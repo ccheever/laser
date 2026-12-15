@@ -46,6 +46,13 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    (work/'quote.rs').write_text('pub(super) fn quote('+(src/'json/encode.rs').read_text().split('pub(super) fn quote(')[1])
+    lines=[]
+    for f in [src/'session_tests.rs',*sorted((src.parent/'tests').glob('*.rs'))]:
+        for x in re.findall(r'r#"(\{[^\n]*?\})"#',f.read_text()):
+            if '"op"' in x and '{{' not in x:
+                lines.append(x)
+    (work/'lines.txt').write_text('\n'.join(lines))
     (work/"game.rs").write_text((src/"session_tests.rs").read_text().split("struct StubLookProvider")[0])
     (work/"flick.rs").write_text("pub(crate) fn resolve_flick_params"+(src/"gestures.rs").read_text().split("pub(crate) fn resolve_flick_params")[1].split("impl<G:")[0])
     snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
@@ -112,6 +119,27 @@ def integrated():
         assert counts[crate]>0
     report['integration']=counts
 
+def focus(src, family):
+    # Keep private callees in source order. The unmutated test above always
+    # runs on the complete library, including the vendored modules.
+    pieces=re.split(r'(?m)(?=^(?:@export_abi\n)?(?:pub )?fn \w+\(|^(?:record|const|sum) )',src.replace('@export_abi\n',''))
+    ids={}
+    roots=[]
+    for i,part in enumerate(pieces):
+        m=re.match(r'(?:pub )?fn (\w+)\(',part)
+        if m:
+            ids[m[1]]=i
+            if m[1].startswith('test_pt_'+family+'_'):roots.append(i)
+        elif not part.startswith('const BASE_PAIRS:') and not part.startswith('const BASE_CONTEXT:'):
+            roots.append(i)
+    active=set()
+    while roots:
+        i=roots.pop()
+        if i in active:continue
+        active.add(i)
+        for name in re.findall(r'\b(\w+)\(',pieces[i]):
+            if name in ids:roots.append(ids[name])
+    return ''.join(pieces[i] for i in sorted(active))
 def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     src=work/'pt.lsrk'
@@ -147,7 +175,7 @@ def main():
         family,old,new=line.split('\t')
         assert body.count(old)==1,old
         mutant=work/'mutant.lsrk'
-        mutant.write_text(body.replace(old,new)+replay+groups[family])
+        mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))
         failure=run(laser,'test',mutant,negative=True)
         assert 'test_pt_'+family in failure,failure[-1200:]
         killed.append(line)

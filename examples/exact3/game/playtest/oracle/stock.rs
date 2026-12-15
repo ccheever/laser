@@ -30,6 +30,7 @@ fn codec(src:&[u8], decode:bool) {
 }
 
 fn main() {
+    json::run();
     looks();
     game::gestures();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
@@ -159,3 +160,4 @@ mod game {
         }
     }
 }
+mod json;

@@ -45,3 +45,17 @@ tests supply the game and adapter for 80 drive comparisons. Another
 transaction around Sim are still Rust at this checkpoint. The first
 integration attempt had a nonunique mutation selector after adding
 the flags argument. Qualifying it to the point check fixed the harness.
+
+## Text boundary
+
+A 33-frame stack permits an empty container at depth 32 but no child.
+The K parser follows the crate's permissive number scanner before
+calling snapshot 002 integer and float conversion. The full tape loan
+costs 16 bytes per source byte plus an eight-byte header and a text
+buffer the size of the input. This is wasteful for long strings. The
+adapter materializes OrderedMap and Vec results, including duplicate
+replacement. Raw request vectors check parsing status. Additional
+examples compare the complete preorder tape, decoded text and selected
+error offsets. Rust still handles command-specific conversion and the
+outer serialization. Mutant runs use just the affected replay and its
+callee closure to keep compile time down.

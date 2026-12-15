@@ -26,3 +26,21 @@ def overlay(src):
     Ok(ptr)
 }
 ''')
+    f=src/'json/parse.rs'
+    code=f.read_text()
+    f.write_text(code[:code.index("pub(super) struct Parser")]+(here/'parse.rs').read_text()
+                 +code[code.index("pub(super) fn parse_point"):])
+    f=src/'json/encode.rs'
+    f.write_text(f.read_text().split('pub(super) fn quote(')[0]+'''
+pub(super) fn quote(s:&str)->String{
+    let mut dst=vec![0;6*s.len()+2];
+    let n=pt::pt_quote(s.as_bytes(),&mut dst).unwrap();
+    dst.truncate(usize::try_from(n).unwrap());
+    String::from_utf8(dst).unwrap()
+}
+pub(super) fn hex_encode(s:&[u8])->String{
+    let mut dst=vec![0;2*s.len()];
+    assert_eq!(pt::base_hex(s,&mut dst).unwrap() as usize,dst.len());
+    String::from_utf8(dst).unwrap()
+}
+''')

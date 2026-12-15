@@ -2,8 +2,8 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/playtest/src/actionability.rs,127,src,complete,3,actionability.lsrk types.lsrk,All resolver and grouping bodies bypassed
 game/playtest/src/gestures.rs,350,src,partial,3,gestures.lsrk,Flick resolution and timed input plan. Rust commits leases
 game/playtest/src/json.rs,552,src,untouched,0,,Interface only
-game/playtest/src/json/encode.rs,296,src,untouched,0,,Interface only
-game/playtest/src/json/parse.rs,513,src,untouched,0,,Interface only
+game/playtest/src/json/encode.rs,296,src,partial,3,encode.lsrk vendor/base/codec.lsrk,Quote and hex. Rust structures response
+game/playtest/src/json/parse.rs,513,src,partial,3,parse.lsrk types.lsrk,JSON grammar and UTF-8 tape. Typed command readers in Rust
 game/playtest/src/lib.rs,33,src,untouched,0,,Interface only
 game/playtest/src/session.rs,469,src,untouched,0,,Interface only
 game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk,Pointer conversion and drag. Rust owns lease tracking
