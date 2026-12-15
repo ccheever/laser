@@ -370,3 +370,15 @@ protocol error returns 255 without modifying the row. Operations
 1 through 8 read, verify, compare, sign, locate the parent, stage,
 persist and sync. Results 9, 10 and 11 mean success, invalid ledger
 and commit failure. Run `./shared/trustledger/check.sh`.
+
+## shared/complete/xtc_complete.lsrk
+
+`xtc_complete_new()` returns an empty XtcComplete.
+`xtc_complete_bind(edit row, meta, buf, stamps, order)` takes the
+eight metadata words, unquoted bytes, ten-word stamp rows and sorted
+index from xtc_marker_decode. It checks all referenced spans and strict
+key ordering before replacing the old binding. Keep all three buffers
+alive and immutable. `xtc_complete_find(row, buf, stamps, order, name)`
+returns a one-based stamp slot or zero. The index must contain at
+least row.count entries and buf must contain row.used bytes. Run
+`./shared/complete/check.sh` including the unchanged base text module.

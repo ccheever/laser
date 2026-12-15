@@ -742,3 +742,30 @@ when a replacement was visible before sync failed. The signer in
 src/publish.rs should borrow the current pair for backup and never
 advance it on a failed commit. The signing operation and verification
 of the signed document still use the Rust implementation.
+
+## Complete cache marker
+
+Import XtcComplete, xtc_complete_new, xtc_complete_bind and
+xtc_complete_find from shared/complete/xtc_complete.lsrk.
+
+### storage
+
+In src/cache.rs, bind the four loans returned by xtc_marker_decode
+before marker_decode creates its Rust BTreeMap. Keep the order loan
+and resolve a name to stamp words at 10 times the returned slot minus
+10. Zero means absent. Use the same binding in src/cache_windows.rs
+once the Windows file reader can supply the loans. The manifest may
+be absent or an empty string. Preserve the distinction.
+
+### archive
+
+In src/lib.rs, check_entry and settle must return the live marker
+together with its backing buffers. Retain those through admission
+and release them on refusal. The manifest still needs the API owner.
+
+### client
+
+In src/cache_update.rs retain all three loans alongside each restamp
+path until xtc_client_step requests operation 4 or releases the row.
+The current Rust drain takes a cache::Complete. Do not detach the
+K row from its buffers while changing that signature.

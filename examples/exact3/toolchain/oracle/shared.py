@@ -19,6 +19,8 @@ folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
 if suite in ('checkpoint','prepared','commit','origin','archive','floor','pages','places','signer','verified'):
     sources.append(root/'types.lsrk')
+if suite=='complete':
+    sources.append(root/'vendor/base/text.lsrk')
 if suite=='app':
     sources.extend(root/'vendor/base'/(name+'.lsrk') for name in ('json','fields','number','pull','radix','text'))
 if suite=='paths':
@@ -42,6 +44,7 @@ def run(*args):
 
 
 invalid = {
+    'complete': [[0,7],[0,9],[1,2],[2,1]],
     'trustledger': [[0,0],[0,12],[1,0],[1,12]],
     'verified': [[0,0],[0,1025],[1,1],[2,0],[3,0]],
     'authenticated': [[0,4],[0,6],[1,3],[2,3],[2,5],[3,31],[3,33],[4,31],[4,33]],

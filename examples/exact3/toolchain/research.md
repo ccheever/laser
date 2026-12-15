@@ -2111,3 +2111,16 @@ including four rejected contract violations. Linked Lean on 3214567e
 reported 6,470 approved and 3,106 residual. Seven rotation tests
 passed stock and overlaid, with 433 fixed and 433 fresh traces and
 seven refused mutations. No private key was used for the mock.
+
+### Complete cache marker
+
+Rank 24, four files and 1,419 overlapping lines. The published view
+keeps the exact eight-word marker layout and the last-wins sorted
+stamp index. It checks spans, order and optional fields before
+binding. Binary lookup returns the original stamp slot. All three
+native arms, Wasm, four bad contracts and six sampled changes passed
+their checks on 3214567e. Linked build and Wasm replay still pass
+(6,470 approved and 3,106 residual). The group adapters still keep
+the Rust Complete through restamp. This interface is published only.
+The full harness and saved report review now also require separate
+two-target evidence for every published but unadopted module.
