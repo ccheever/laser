@@ -11,6 +11,7 @@ without another probe.
 The log, service cells and web handle remain in Rust. The adapter
 performs each callback, stores the updated cells and propagates error
 payloads. The browser debt path is external to this crate.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust
@@ -19,7 +20,7 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 1 sites and retained 0 checks.
+* Lean approved 1 site and retained 0 checks.
 * All three arms replayed 752 fixed and seeded vectors and 202 distinct observations.
 * The check rejected 31 targeted changes and 9 skipped calls.
 * The independent kmutate sweep rejected 39 of 40 changes.

@@ -1,8 +1,18 @@
 # File-host integration
 
-Results recorded for core, identity, disk, handles, log, segments, recovery, fill, volume, native, store, probes. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
-The table counts whole Rust files including the full length of partial files.
-Rust cases that have no evidence for every input remain uncredited.
+All twelve groups have standalone checks and ledgers. K owns all
+behavior in src/debt.rs and src/pool.rs. The 18 partial
+ports still rely on Rust for the operations named below. This is an
+experimental port. The Rust store remains the production implementation.
+
+## Coverage
+
+The 44 rung 3 rows comprise 2 complete files, 18 partial files and
+24 replayed test files. The 66 untouched files have no full-file
+claim. Each row counts the entire pinned Rust file, including any
+remaining Rust in partial rows. See the coverage.csv in each group.
+The four nested R4 files keep their original inventory kind. The
+test-only module path determines their replay eligibility.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -12,6 +22,109 @@ Rust cases that have no evidence for every input remain uncredited.
 | 3 | 44 | 18,605 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
+
+## Combined check
+
+The combined adapter in checks/overlay.py linked 34 sources in
+one library. All 83 additional entries executed alongside core.
+The joined Lean run approved 319 sites and kept 223 runtime checks.
+All 36 shared records and 273 fields passed 72 import calls.
+
+* File-host passed 1,013 cases with 118 ignored. This includes six
+  passing tests from the original power-cut modules and their one
+  deliberately ignored seed.
+* The SQLite dependent passed 56 cases with 7 ignored.
+* The separate files and descriptors targets with observe enabled
+  passed 63 with 52 ignored. These overlap the default suite.
+* The core integration also passed two hourly cases. The fault
+  explorer injected 5,459 failed operations with zero findings.
+
+See overlay.json for the combined run. The independent checks below
+are repeated experiments on the same suite. Their pass counts do not
+add to the number of unique tests.
+
+## Independent checks
+
+Laser 9d7587d8, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
+The pin change invalidated the earlier local checks. Every group
+was rerun. The final root check reused these runs after checking
+their program, test, compiler, reference and evidence hashes. The
+default ./check.sh performs a fresh run.
+
+The groups replayed 46,065 committed vectors on native, sanitizer
+and Pilot builds. Rust and K also compared 14,000,000 generated inputs.
+The checks rejected 510 targeted changes and detected 111 omitted
+entries. Each group records further observations from its integrated
+tests. The separate kmutate sweeps over the eleven groups beyond core
+rejected 559 of 572 changes. Their 13 equivalent survivors have
+entries in the group mutation-survivors.tsv files. The earlier
+core sweeps and their follow-up tests are in research.md.
+
+| Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |
+|---|---:|---:|---:|---:|---:|---:|
+| core | 39,178 | 1,000,000 | 241 | 28 | 1,007 | 56 |
+| identity | 615 | 5,000,000 | 21 | 9 | 1,007 | 56 |
+| disk | 541 | 1,000,000 | 20 | 7 | 1,007 | 56 |
+| handles | 438 | 0 | 18 | 7 | 1,007 | 56 |
+| log | 217 | 2,000,000 | 11 | 6 | 1,007 | 56 |
+| segments | 490 | 0 | 28 | 11 | 1,007 | 56 |
+| recovery | 960 | 0 | 30 | 8 | 1,007 | 56 |
+| fill | 759 | 0 | 27 | 8 | 1,007 | 56 |
+| volume | 742 | 1,000,000 | 27 | 9 | 1,007 | 56 |
+| native | 525 | 3,000,000 | 29 | 6 | 1,007 | 56 |
+| store | 752 | 0 | 31 | 9 | 1,007 | 56 |
+| probes | 848 | 1,000,000 | 27 | 3 | 1,013 | 56 |
+
+The core omission checks changed 26 outcomes. The independent
+call marker detected both remaining omissions. The real-file
+probes compared 45 metadata and read observations and 74 control
+operations, including observer failures. See core/evidence.json.
+
+## Timing and memory
+
+The 11 paired samples of 592,896 native admission calls had medians
+of 2,597,750 ns for Rust, 6,666,625 ns for K and 3,287,084 ns for
+the Rust repeat. Both processes peaked at 2,260,992 bytes. This shared-host measurement covers admission
+only. See benchmark.json and ./check.sh bench.
+
+## Portability and remaining work
+
+The crate targets Unix. The supplementary wasm32 build at -O0
+passed 652 tests over 39,178 core observations, including 107
+arena-backed disk histories. Run python3 -B checks/wasm.py. The
+earlier arena-free ./check.sh wasm still passes 543 tests over
+39,071 observations. All eleven other groups also passed their
+committed wasm32 vectors through checks/sample.py. The optimized
+build still fails with `undefined symbol: __multi3` on the guarded
+product. See the minimal scale.lsrk case in the lane BLOCKERS.md.
+
+Mutable record arguments, arenas and shared private helpers still
+need a common root. The web snapshot has groups A through J and
+policy in K. The external web-host debt implementation remains
+unavailable. No Linux or Android allocation trace or real device
+power cut was run. Every remaining boundary has a reproducer in
+the lane BLOCKERS.md.
+
+## Core integration
+
+K owns pacing and admission in src/debt.rs and the tear unit in
+src/pool.rs. It also selects numbered file failures, computes tears,
+replays the disk model, classifies names, accounts for work and
+orders publication, reads, positioned writes, creation, metadata,
+resizing and sync. The reader holds a u64 cursor and a single
+previous effect. It crossed 4 GiB in a synthetic boundary test.
+The largest real file tested directly was 1,048,583 bytes.
+
+Two core source files remain partial.
+
+* In src/fault.rs, Rust keeps the callback, trace, test schedules and
+  reference model. Reconstructing the K image from its history has
+  quadratic cumulative cost. The current provider limits writes
+  and truncation to 16 MiB.
+* In src/native/names.rs, Rust still retains OS handles, paths,
+  error text, event payloads, the simulated medium, lease and
+  platform operations including allocation and read advice. Tests
+  exercised macOS on arm64. Linux-specific effects remain unverified.
 
 ## Identity
 
@@ -51,6 +164,7 @@ leaves or the original empty fallback. Short reads and invalid path
 handling outside those contracts remain Rust. The state machine is
 bounded by the original operation graph, with no fixed storage limit
 in K. These are partial source files.
+
 ## Disk
 
 K reads raw directory leaves. A u32 result is a canonical file number,
@@ -71,6 +185,7 @@ Rust owns directory enumeration, descriptor and lease lifetimes,
 inventory storage, speculative creation, file requests, retry loops,
 callbacks, filesystem effects, error payloads and native dispatch.
 The complete disk surface depends on the volume implementation.
+
 ## Handles
 
 K checks device and inode identity before a reopen, includes both
@@ -94,6 +209,7 @@ and metadata checks, syscall and observer results, list of outstanding
 paths, lengths sum, error strings and effects. Actual failures stop the
 original caller before any later effect. The test harness exercises the
 integrated replacements against the original volume and web engine.
+
 ## Log
 
 K decodes the epoch and first record from the fixed prefix borrowed by
@@ -115,6 +231,7 @@ Rust retains web Group encoding and replay, image allocation and copy,
 repair vectors, file and stream identity, floor payloads and the
 remaining methods. The combined build checks K declarations. The
 integrated group uses the Rust web stream.
+
 ## Segments
 
 K rejects invalid physical extents and end bounds before the file read.
@@ -134,6 +251,7 @@ decoder, staged allocations and buffers, layout and root publication,
 barrier execution and original error payloads. K consumes scalar
 observations of these objects. The generated Rust code leaves the
 original errors at each rejected branch.
+
 ## Recovery
 
 The slot scan protects the first, durable and retained heads. It picks
@@ -153,6 +271,7 @@ Rust owns slot storage and encoding, lease and log maps, the durable
 publication sequence, observed failures, directory sweep and physical
 repair. The adapter projects Option tags and scalar values from the
 current Rust owners. A single K result selects the next branch.
+
 ## Fill
 
 K selects room, aligns the fill start, checks the half-room threshold
@@ -165,6 +284,7 @@ Linux and Android room size and both seeded and ordinary minima.
 Rust still owns the mutable log, the window storage, the stream and
 barriers, selection of candidate maintenance writes, fill scheduling
 and the writes and allocation themselves.
+
 ## Volume
 
 K checks the log and run filename grammar, including canonical decimal
@@ -181,6 +301,7 @@ stop roll back newly made paths.
 
 Rust still computes the web reservation and owns the volume, maps,
 leases, manifest decoding, file I/O, error payloads and unwind loop.
+
 ## Native
 
 The partition accumulator uses two u64 limbs. The next high limb
@@ -203,6 +324,7 @@ The inventory labels four nested r4_tests files as src. They compile
 only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
 The reference history generator and oracle remain in Rust.
+
 ## Store
 
 K decides whether a debt-only probe waits and whether a bulk offer
@@ -216,6 +338,7 @@ without another probe.
 The log, service cells and web handle remain in Rust. The adapter
 performs each callback, stores the updated cells and propagates error
 payloads. The browser debt path is external to this crate.
+
 ## Probes
 
 K reads the decimal edit grammar as a byte stream. Each field accepts
@@ -236,85 +359,6 @@ ignored. There is no claim of hardware power-loss testing.
 
 The remaining rows cover host measurements, profiling, SQLite sync
 and benchmark drivers without an all-case replay.
-## Core integration
-
-K owns pacing and admission in src/debt.rs and the tear unit in
-src/pool.rs. It also selects numbered file failures, computes tears,
-replays the disk model, classifies names, accounts for work and
-orders publication, reads, positioned writes, creation, metadata,
-resizing and sync. The reader holds a u64 cursor and a single
-previous effect. It crossed 4 GiB in a synthetic boundary test.
-The largest real file tested directly was 1,048,583 bytes.
-
-Two core source files remain partial.
-
-* In src/fault.rs, Rust keeps the callback, trace, test schedules and
-  reference model. Reconstructing the K image from its history has
-  quadratic cumulative cost. The current provider limits writes
-  and truncation to 16 MiB.
-* In src/native/names.rs, Rust still retains OS handles, paths,
-  error text, event payloads, the simulated medium, lease and
-  platform operations including allocation and read advice. Tests
-  exercised macOS on arm64. Linux-specific effects remain unverified.
-
-## Native evidence
-
-The 18-source native join used Laser 2f0700f0, Exact3 fa6a2bcc and
-rustc 1.100.1. Run ./check.sh from examples/exact3/store/file-host.
-The results below are in evidence.json and core/evidence.json.
-The full rerun at 61e3b747f reproduced both files byte for byte.
-Rustfmt and the repository checks passed, including 22 budget tests
-and 1,673 references.
-
-* Lean approved 284 sites and left 194 runtime checks with zero
-  counterexamples. All 36 records and 273 fields passed the import
-  probe, including 72 argument and return calls across modules.
-* The 652 tests replayed 39,178 observations on optimized native,
-  ASan/UBSan with forced checks and Pilot. All 241 targeted changes
-  failed at least one test. The separate independent sample on the
-  revised reader rejected all 40 changes.
-* The Rust file-host suite passed 1,007 tests with 117 ignored.
-  The SQLite dependent passed 56 with seven ignored. All 1,187
-  default names and outcomes matched stock. Running two hourly
-  cases separately brought the total to 1,065 passes and 122 still
-  ignored. The error explorer reported 5,459 failed operations and
-  zero findings.
-* The integrated probe matched 45 metadata and read observations and
-  74 creation, resize, directory and sync observations. It compared
-  37 real reads, one live identity, 87,381 exhaustive path spellings
-  and one million generated path pairs.
-* The omission check covered 28 K binding entries. Early returns
-  changed 26 outcomes. The guard detected the absent calls to
-  fh_draw_valid and fh_service_default even when the return values
-  matched. Only the four named production files changed in the Rust
-  overlay. The 514 remaining files and all 51 projected registry
-  entries matched the pin.
-* Eleven admission pairs ran 592,896 calls each. Median time was
-  1,831,000 ns in Rust and 3,015,875 ns in K. The Rust repeat median
-  was 1,833,458 ns. Peak process sizes were 2,260,992 and 2,244,608
-  bytes respectively. This is a pacing benchmark on a shared host.
-  See benchmark.json and ./check.sh bench.
-
-## Portability and next integration
-
-The native build works without a Rust checkout via ./check.sh build.
-Read-only shared records can cross sibling function boundaries.
-Mutable record arguments, arena parameters and shared private helpers
-still need a common root. Pricing uses local K arithmetic because
-u128 is unavailable. See the lane BLOCKERS.md for minimal cases.
-
-The crate targets Unix. The extra ./check.sh wasm replay passed 543
-tests on 39,071 observations at -O0. All 36 record probes also ran in
-wasm32. The full build failed with `unknown type name 'LaserArena'`.
-The 107 disk-model observations excluded from wasm.json stay in the
-native tests. The optimized subset also failed with
-`undefined symbol: __multi3` on a guarded product.
-
-The web snapshot through f871cbfb9 covers groups A through J and a
-native policy file in K. The web-host debt include is still absent.
-PLAN.md gives the dependency order. The combined join checks
-declarations and calls. Each integration test run replaces one
-group in isolation.
 
 ## Earlier failed checks and recovery
 
@@ -354,3 +398,14 @@ input changes and limitations.
   failures from operating-system lookup results. Using separate Cargo
   targets also removed a synthetic observer test from the stock
   test binary. research.md records the failures and corrected counts.
+
+* The old wasm32 error `unknown type name 'LaserArena'` was resolved
+  by compiler update 4. The separate optimized link failure remains.
+* The volume helper initially failed with `[div_zero]`. It now guards
+  the divisor. A hash mask mutation initially passed 60 tests.
+  Boundary vectors at the first fifteen carries now reject it.
+* Native integration first failed with `E0425: cannot find function
+  name_hash in this scope`. The unframed publication hash now uses
+  the same K accumulator. The compiler transition triggered
+  `AssertionError: inputs changed during check` for fill, volume and
+  native. Fresh runs replaced those mixed results.

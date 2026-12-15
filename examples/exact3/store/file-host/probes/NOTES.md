@@ -18,6 +18,7 @@ ignored. There is no claim of hardware power-loss testing.
 
 The remaining rows cover host measurements, profiling, SQLite sync
 and benchmark drivers without an all-case replay.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust

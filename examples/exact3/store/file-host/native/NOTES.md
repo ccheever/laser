@@ -20,6 +20,7 @@ The inventory labels four nested r4_tests files as src. They compile
 only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
 The reference history generator and oracle remain in Rust.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust
