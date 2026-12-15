@@ -117,6 +117,7 @@ pub fn test_gr_text_helpers() -> u32:
 	if base_split(s: b"a::",sep: 58,edit ends: ends.as_mut_slice())!=3: return 5
 	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3: return 6
 	if base_split(s: b":::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 7
+	if base_split(s: b"::::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 14
 	if base_case(s: b"a\xc3\x9f\xf0\x9f\x98\x80",upper: true,edit dst: dst.as_mut_slice())!=7: return 8
 	if not gr_eq(a: dst.as_slice().take(7),b: b"ASS\xf0\x9f\x98\x80"): return 9
 	if base_case(s: b"A\xce\xa3B\xce\xa3",upper: false,edit dst: dst.as_mut_slice())!=6: return 10
