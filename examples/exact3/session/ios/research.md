@@ -409,3 +409,24 @@ references in 54,196 files with 328 LLP documents, zero unchecked and
 zero errors. The vendor whitespace warning above applied to an earlier
 copy. The upstream refresh fixed the blank line. The full delta passes
 git diff --check.
+
+## Lease writer refresh at e8e8008207
+
+The device group now includes at_lease_output. The host no longer
+allocates a parse tape. The shared K writer consumes the raw lease,
+sorts decoded object keys and supplies the element, separator or closing
+bytes. iOS K separates diagnostics from publication and handles a short
+destination when only the diagnostic would fit. A scratch comparison
+matched all 15 relevant Wasm cases and the two million native stress
+cases before the switch. The first trial reported
+`[LSR0102] unknown K function \`at_devices_cmp\`` and
+`[LSR0102] unknown K function \`at_devices_quote\`` because the device
+candidate module was missing from the join. Including the unchanged
+module resolved both. The earlier command check was interrupted after
+stock comparison (exit 143) to replace the writer and refresh the pin.
+
+The update 7 runner requires a complete entry for the selected path
+with every named status passed in addition to exit 0, the counts and
+the three named arms. Each invocation still names one file. Set the
+native executable budget to one hour under contention. Earlier counts
+in this study describe their respective checkpoints.
