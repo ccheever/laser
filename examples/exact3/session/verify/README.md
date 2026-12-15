@@ -58,6 +58,14 @@ builder because Cargo can otherwise reuse a stale embedded workspace
 path and resolve the same package from two trees. All vendored
 base code comes from snapshot 006.
 
+The 25 JSONL files contain 618 records. The replay generator expands
+each of 53 inventory rows into the original lookup, a lookup with an
+unknown name and one with an unknown path. This gives 724 input cases
+in the group counts. The check separately reports the number of K test
+functions and the generated differential corpora. It compares all
+current mutation source lines against the archived sample results.
+It reruns the digest mutation and the per-export bypass tests directly.
+
 ## Canonical state
 
 K owns the provider tag, little-endian length, byte copy, digest, exact
