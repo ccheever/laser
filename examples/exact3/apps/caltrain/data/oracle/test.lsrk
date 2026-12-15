@@ -127,3 +127,14 @@ pub fn test_metadata_capacity() -> bool:
 	var short: FixedArray[u8,41]=fixed_new()
 	if ct_metadata(edit b: short.as_mut_slice())!=0: return false
 	return ct_metadata(edit b: exact.as_mut_slice())==42 and exact[41]==0 and exact[0]==3
+
+// Malformed wire input is refused before the board is walked, and a
+// map that does not fit the loan publishes nothing.
+pub fn test_progress_and_draw_refusals() -> bool:
+	if ct_progress_of(a: b"",now: 0.0)!= -1.0: return false
+	if ct_progress_of(a: b"\x03",now: 0.0)!= -1.0: return false
+	if ct_progress_of(a: b"\x02\x03\x07",now: 0.0)!= -1.0: return false
+	// An unterminated list: its first entry is well formed on its own.
+	if ct_progress_of(a: b"\x04\x07",now: 0.0)!= -1.0: return false
+	var tiny: FixedArray[u8,4]=fixed_new()
+	return ct_draw(surface: b"map",a: b"",width: 300.0,height: 160.0,edit b: tiny.as_mut_slice())==0

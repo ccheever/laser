@@ -270,10 +270,26 @@ fn drawing() {
             train.clone(),
         ]),
         Value::list(vec![train.clone()]),
+        // Entries that are not five-field departures are skipped by Rust,
+        // whatever bytes follow them.
+        Value::list(vec![Value::Number(1300000.), train.clone()]),
+        Value::list(vec![Value::str("x"), train.clone()]),
+        Value::list(vec![
+            Value::record(vec![Value::Unit, Value::Unit, Value::Number(1300000.)]),
+            train.clone(),
+        ]),
+        Value::list(vec![
+            Value::record(vec![Value::Unit, Value::Unit, Value::Unit, Value::Unit, Value::Unit]),
+            train.clone(),
+        ]),
+        Value::list(vec![
+            Value::list(vec![Value::Unit, Value::Unit, Value::Unit, Value::Unit, Value::Number(1250000.)]),
+            train.clone(),
+        ]),
     ] {
         let mut b = vec![];
         encode(&board, &mut b);
-        for t in [0., 1200000., 1200001.] {
+        for t in [0., 1200000., 1200001., 1250000.] {
             let v = caltrain_data::map::train_progress(&board, t).unwrap_or(-1.);
             println!("ct_progress_of(a: b\"{}\",now: {t:?})=={v:?}", bytes(&b));
         }
@@ -302,10 +318,13 @@ fn drawing() {
             Value::Number(600000.),
             Value::Number(16.),
         ];
-        for bad in [None, Some(0), Some(1), Some(3), Some(4), Some(5)] {
+        // Some(6) moves the clock 20 minutes before the train: progress is exactly 0.
+        for bad in [None, Some(0), Some(1), Some(3), Some(4), Some(5), Some(6)] {
             let mut args = args.clone();
             if let Some(i) = bad {
-                if i == 5 {
+                if i == 6 {
+                    args[3] = Value::Number(0.);
+                } else if i == 5 {
                     args.pop();
                 } else {
                     args[i] = Value::Unit;

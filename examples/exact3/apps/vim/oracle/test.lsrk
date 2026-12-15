@@ -244,3 +244,138 @@ pub fn test_line_index() -> bool:
 	if vim_line_index(row: 1,lines: 2)!=1: return false
 	if vim_line_index(row: 2,lines: 2)!=0xffffffff: return false
 	return vim_line_index(row: 0,lines: 0)==0xffffffff
+
+fn vim_words(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=s.len/4
+	if n>dst.len: return 0xffffffff
+	for i in 0..<n:
+		dst[i]=s.read_u32_le(i*4)
+	return n
+
+// One state of a seeded Rust key walk: the document as line bytes and
+// ends, the ten camera words, the search hits and the modal strings.
+fn vim_state(s,ends,cam,hits,mode,file,count,pending,cmd,message: Slice[u8], cursor: u64, expected: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u32,128]=fixed_new()
+	var v: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,768]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	var b: FixedArray[u8,16384]=fixed_new()
+	let lines=vim_words(s: ends,edit dst: e.as_mut_slice())
+	if lines==0xffffffff or vim_words(s: cam,edit dst: v.as_mut_slice())!=10: return false
+	let hn=vim_words(s: hits,edit dst: h.as_mut_slice())
+	if hn==0xffffffff: return false
+	let dn=vim_import(data: s,ends: e.as_slice().take(lines),edit d: d.as_mut_slice())
+	if dn==0xffffffff: return false
+	if vim_cursor(v: v.as_slice(),mode:,cmd:)!=cursor: return false
+	let n=vim_frame(v: v.as_slice(),hits: h.as_slice().take(hn),d: d.as_slice().take(dn),mode:,file:,count:,pending:,cmd:,message:,edit b: b.as_mut_slice())
+	var hash: u32=0
+	for i in 0..<n:
+		hash=hash*%31+%as_u32(b[i])
+	return n>0 and hash==expected
+
+fn vim_cursorcase(cam,mode,cmd: Slice[u8], expected: u64) -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u32,10]=fixed_new()
+	if vim_words(s: cam,edit dst: v.as_mut_slice())!=10: return false
+	return vim_cursor(v: v.as_slice(),mode:,cmd:)==expected
+
+fn vim_exop(s: Slice[u8], lines: u32, dirty: bool, op,arg: u32) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	let code=vim_ex(s:,lines:,dirty:,edit result: a.as_mut_slice())
+	if code!=op: return false
+	return op==0 or a[0]==arg
+
+// The adapter's op codes for reducer intents, in the order of
+// apply_intent_with_prev's match (rust/apps/vim/src/lib.rs:261). The native
+// replay and the unchanged suites check each op's effect against Rust.
+pub fn test_intent_codes() -> bool:
+	if vim_step(kind: b"insert_char")!=1 or vim_step(kind: b"insert_newline")!=2 or vim_step(kind: b"backspace")!=3: return false
+	if vim_step(kind: b"delete_char")!=4 or vim_step(kind: b"replace_char")!=5 or vim_step(kind: b"open_line_below")!=6: return false
+	if vim_step(kind: b"open_line_above")!=7 or vim_step(kind: b"yank_range")!=8 or vim_step(kind: b"delete_range")!=9: return false
+	if vim_step(kind: b"paste")!=10 or vim_step(kind: b"undo")!=11 or vim_step(kind: b"redo")!=12: return false
+	if vim_step(kind: b"search")!=13 or vim_step(kind: b"search_next")!=14 or vim_step(kind: b"ex_command")!=15: return false
+	if vim_step(kind: b"insert_cha")!=0 or vim_step(kind: b"")!=0: return false
+	if vim_intent(kind: b"undo",fields: 9)!=0: return false
+	return vim_intent(kind: b"undo",fields: 10)==11
+
+// Request, reply and its three outcomes, a later step and a cancel.
+pub fn test_reducer_steps() -> bool:
+	if vim_reducer(step: 0,fields: 0,ok: true,cancel: false)!=1: return false
+	if vim_reducer(step: 1,fields: 3,ok: true,cancel: false)!=2: return false
+	if vim_reducer(step: 1,fields: 2,ok: true,cancel: false)!=3: return false
+	if vim_reducer(step: 1,fields: 3,ok: false,cancel: false)!=4: return false
+	if vim_reducer(step: 2,fields: 3,ok: true,cancel: false)!=5: return false
+	return vim_reducer(step: 1,fields: 3,ok: true,cancel: true)==6
+
+// Cursor after an edit intent (rust/apps/vim/src/lib.rs:262-300): a new
+// line moves to the next row, open above stays on the row, backspace takes
+// the buffer's answer and the rest keep the cursor.
+pub fn test_intent_positions() -> bool:
+	if vim_position(op: 2,r: 4,c: 7,mr: 1,mc: 1)!=0x500000000: return false
+	if vim_position(op: 6,r: 4,c: 7,mr: 1,mc: 1)!=0x500000000: return false
+	if vim_position(op: 7,r: 4,c: 7,mr: 1,mc: 1)!=0x400000000: return false
+	if vim_position(op: 3,r: 4,c: 7,mr: 1,mc: 2)!=0x100000002: return false
+	if vim_position(op: 1,r: 4,c: 7,mr: 1,mc: 2)!=0x400000007: return false
+	return vim_position(op: 5,r: 0,c: 3,mr: 1,mc: 2)==3
+
+// Fault text as Rust formats it (rust/apps/vim/src/lib.rs:248, 660, 707),
+// and a loan too short for it publishes nothing.
+pub fn test_fault_text() -> bool:
+	var b: FixedArray[u8,96]=fixed_new()
+	var n=vim_fault(status: 3,prefix: b"js",reason: b"r",edit b: b.as_mut_slice())
+	if n!=36 or not vim_equal(s: b.as_slice().take(n),t: b"[js:runtime] malformed reducer reply"): return false
+	n=vim_fault(status: 4,prefix: b"[js:runtime]",reason: b"boom",edit b: b.as_mut_slice())
+	if not vim_equal(s: b.as_slice().take(n),t: b"[js:runtime] reducer fault: boom (buffer preserved)"): return false
+	n=vim_fault(status: 5,prefix: b"",reason: b"x",edit b: b.as_mut_slice())
+	if not vim_equal(s: b.as_slice().take(n),t: b"unknown vim source `x`"): return false
+	var short: FixedArray[u8,35]=fixed_new()
+	return vim_fault(status: 3,prefix: b"",reason: b"",edit b: short.as_mut_slice())==0
+
+// vim_frame refuses a camera the host can never hold, publishes nothing
+// into a short loan, and keeps one text column when the gutter is as wide
+// as the view, as Rust's saturating_sub(gw).max(1) does.
+pub fn test_frame_bounds() -> bool:
+	var v: FixedArray[u32,10]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
+	if not vim_load(s: b"abc",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	let doc=d.as_slice().take(m[0])
+	v[0]=9
+	v[6]=10
+	v[7]=4
+	v[8]=1
+	if vim_frame(v: v.as_slice().take(9),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	v[6]=9
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	v[6]=10
+	v[7]=3
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	v[7]=4
+	var small: FixedArray[u8,16]=fixed_new()
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: small.as_mut_slice())!=0: return false
+	for lines in 0..<2:
+		v[8]=100000000
+		if lines==1: v[8]=1000000000
+		let n=vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())
+		if n==0 or base_find(s: b.as_slice().take(n),needle: b"\x01\x01\x00\x00\x00a",start: 0)<0: return false
+		if base_find(s: b.as_slice().take(n),needle: b"\x01\x02\x00\x00\x00ab",start: 0)>=0: return false
+	return true
+
+// This frame is 141 bytes. A loan one byte short fails only after the last
+// row, so the final failure check alone refuses it.
+pub fn test_frame_exact_loan() -> bool:
+	var v: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
+	var exact: FixedArray[u8,141]=fixed_new()
+	var short: FixedArray[u8,140]=fixed_new()
+	if not vim_load(s: b"abc",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	v[6]=10
+	v[7]=4
+	v[8]=1
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: short.as_mut_slice())!=0: return false
+	return vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: exact.as_mut_slice())==141

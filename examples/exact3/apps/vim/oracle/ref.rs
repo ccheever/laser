@@ -24,6 +24,10 @@ fn main() {
     }
     public_boundaries();
     file_edges();
+    walks();
+    scripted();
+    cursors();
+    ex_ops();
     examples();
     commands();
     history();
@@ -323,4 +327,211 @@ fn public_boundaries() {
         );
     }
     std::panic::set_hook(hook);
+}
+
+// Drive the public host with seeded key walks and record, from Rust, each
+// frame with its full camera, the cursor and every scroll decision. The K
+// replay rebuilds the same document and calls vim_frame, vim_cursor and vim_top.
+fn walks() {
+    use exact_terminal::CallHandler;
+    use exact_vim::{buffer::Buffer, VimHost};
+    let le = |xs: &[usize]| -> String {
+        xs.iter()
+            .flat_map(|x| (*x as u32).to_le_bytes())
+            .map(|b| format!("\\x{b:02x}"))
+            .collect()
+    };
+    let numbered = |n: usize| (1..=n).map(|i| format!("l{i} ab")).collect::<Vec<_>>().join("\n");
+    let texts = [
+        "alpha beta gamma\nsecond line here\nthird line\nfourth line\n".to_string(),
+        "日本語 needle αβγ\nneedle 😀needle\n\nend".to_string(),
+        "x".to_string(),
+        numbered(12),
+        numbered(105),
+    ];
+    // Chord names as app.ts reads them.
+    let keys = [
+        "h", "j", "k", "l", "w", "b", "e", "0", "$", "^", "Shift+G", "g", "x", "i", "a", "Shift+A",
+        "Shift+I", "o", "Shift+O", "Escape", "Escape", "v", "Shift+V", "d", "c", "y", "p", "Shift+P",
+        "u", "Control+r", "r", "Z", "2", "/", "Enter", "n", "Shift+N", "Backspace", "Delete", "Tab",
+        "Space", "?", ":", "3", "j", "l", "Control+d", "Control+u", "PageDown", "PageUp",
+    ];
+    let mut seed = 7u32;
+    let mut tops = std::collections::BTreeSet::new();
+    for (t, text) in texts.iter().enumerate() {
+        for (cols, rows) in [(80, 20), (24, 7), (10, 4)] {
+            let mut v = VimHost::new(Buffer::from_text(text, None), cols, rows).unwrap();
+            // A fixed scroll down and back up, then a seeded walk.
+            let fixed = ["Shift+G", "g", "g", "Shift+G", "k", "PageUp", "k", "g", "g", "Control+d", "j", "v", "j", "Escape", "Shift+V", "k", "Escape"];
+            for step in 0..48 + fixed.len() {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let key = if step < fixed.len() { fixed[step] } else { keys[(seed >> 16) as usize % keys.len()] };
+                let before = v.top_row;
+                v.process_key(key);
+                tops.insert((before, v.modal.row, v.view_rows, v.top_row));
+                let every = if t >= 3 { 16 } else { 8 };
+                if step % every != every - 1 {
+                    continue;
+                }
+                state(&v);
+            }
+        }
+    }
+    for (before, row, rows, after) in tops {
+        println!("vim_top(top: {before},row: {row},rows: {rows})=={after}");
+    }
+}
+
+fn state(v: &exact_vim::VimHost) {
+    use exact_terminal::CallHandler;
+    let le = |xs: &[usize]| -> String {
+        xs.iter()
+            .flat_map(|x| (*x as u32).to_le_bytes())
+            .map(|b| format!("\\x{b:02x}"))
+            .collect()
+    };
+        let b = &v.buffer;
+        let m = &v.modal;
+        let mut bytes = String::new();
+        let mut ends = vec![];
+        let mut n = 0;
+        for line in &b.lines {
+            bytes.push_str(&esc(line));
+            n += line.len();
+            ends.push(n);
+        }
+        let camera = [
+            m.row, m.col, m.anchor_row, m.anchor_col, m.help as usize, v.top_row,
+            v.view_cols, v.view_rows, b.lines.len(), b.dirty as usize,
+        ];
+        let hits: Vec<usize> = b.search_hits.iter().flat_map(|h| [h.row, h.start, h.end]).collect();
+        let name = b.path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| "[No Name]".into());
+        let cursor = v
+            .cursor_override()
+            .map_or(u64::MAX, |(x, y)| ((x as u64) << 32) | y as u64);
+        let mut frame = vec![];
+        encode(&v.build_frame(), &mut frame);
+        let hash = frame.iter().fold(0u32, |h, x| h.wrapping_mul(31).wrapping_add(*x as u32));
+        println!(
+            "vim_state(s: b\"{bytes}\",ends: b\"{}\",cam: b\"{}\",hits: b\"{}\",mode: b\"{}\",file: b\"{}\",count: b\"{}\",pending: b\"{}\",cmd: b\"{}\",message: b\"{}\",cursor: 0x{cursor:x},expected: {hash})",
+            le(&ends), le(&camera), le(&hits), esc(&m.mode), esc(&name), esc(&m.count),
+            esc(&m.pending), esc(&m.cmd), esc(&v.message)
+        );
+}
+
+// Scripted states the seeded walks rarely reach: search hits, character
+// and line selections over an empty line, insert at line end.
+fn scripted() {
+    use exact_vim::{buffer::Buffer, VimHost};
+    let texts = [
+        "alpha beta gamma\nsecond line here\nthird line\nfourth line\n",
+        "日本語 needle αβγ\nneedle 😀needle\n\nend",
+    ];
+    let scripts: [(usize, &[&str]); 8] = [
+        (0, &["/", "a", "Enter", "|", "n", "|", "j", "|"]),
+        (0, &["/", "l", "i", "Enter", "|", "Shift+N", "|"]),
+        (1, &["/", "n", "e", "Enter", "|", "j", "|"]),
+        (1, &["j", "v", "j", "j", "|", "k", "|", "Escape"]),
+        (1, &["l", "l", "v", "j", "h", "|", "o", "|"]),
+        (0, &["w", "v", "j", "l", "|", "Escape", "j", "l", "l", "v", "k", "|"]),
+        (1, &["Shift+V", "j", "|", "j", "|", "Escape", "Shift+A", "|"]),
+        (0, &["$", "a", "|", "Escape", "?", "|"]),
+    ];
+    for (t, keys) in scripts {
+        for (cols, rows) in [(80, 20), (12, 5)] {
+            let mut v = VimHost::new(Buffer::from_text(texts[t], None), cols, rows).unwrap();
+            for key in keys {
+                if *key == "|" {
+                    state(&v)
+                } else {
+                    v.process_key(key)
+                }
+            }
+        }
+    }
+}
+
+// Cursor placement read from Rust's public host: large gutters, a scroll
+// row placed below the cursor through the public fields, and long commands.
+fn cursors() {
+    use exact_terminal::CallHandler;
+    use exact_vim::{buffer::Buffer, VimHost};
+    let doc = |n: usize| (1..=n).map(|i| i.to_string()).collect::<Vec<_>>().join("\n");
+    let le = |xs: [usize; 10]| -> String {
+        xs.iter()
+            .flat_map(|x| (*x as u32).to_le_bytes())
+            .map(|b| format!("\\x{b:02x}"))
+            .collect()
+    };
+    for (lines, cols, rows, keys) in [
+        (1000, 80, 20, vec!["Shift+G"]),
+        (1000, 10, 4, vec!["Shift+G", "$"]),
+        (10000, 12, 6, vec!["l", "l"]),
+        (99, 80, 20, vec!["Shift+G"]),
+        (100, 80, 20, vec!["Shift+G"]),
+        (9, 10, 4, vec![":", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]),
+        (9, 80, 20, vec!["/", "x", "y"]),
+        (9, 80, 20, vec!["?"]),
+    ] {
+        let mut v = VimHost::new(Buffer::from_text(&doc(lines), None), cols, rows).unwrap();
+        for key in keys {
+            v.process_key(key)
+        }
+        for shift in [false, true] {
+            if shift {
+                // Public fields allow a first visible row past the cursor.
+                v.top_row = v.modal.row + 3;
+            }
+            let m = &v.modal;
+            let camera = [
+                m.row, m.col, m.anchor_row, m.anchor_col, m.help as usize, v.top_row,
+                v.view_cols, v.view_rows, v.buffer.lines.len(), v.buffer.dirty as usize,
+            ];
+            let cursor = v
+                .cursor_override()
+                .map_or(u64::MAX, |(x, y)| ((x as u64) << 32) | y as u64);
+            println!(
+                "vim_cursorcase(cam: b\"{}\",mode: b\"{}\",cmd: b\"{}\",expected: 0x{cursor:x})",
+                le(camera), esc(&m.mode), esc(&m.cmd)
+            );
+        }
+    }
+}
+
+// vim_ex against execute_ex_command's own parse, verb and argument split:
+// the same oracle as generated.rs, on boundary commands, in the K replay.
+fn ex_ops() {
+    for cmd in [
+        "", "1", "3", "4", "5", "0", "+", "+2", "-1", "18446744073709551615", "18446744073709551616",
+        "w", "write", "w a", "q", "quit", "q!", "quit!", "wq", "x", "wq a", "e", "edit", "e a",
+        "edit  b ", "noh", "nohlsearch", "bogus", "w\u{3000}a", "e\u{a0}a", "q\tz",
+    ] {
+        for (lines, dirty) in [(3u32, false), (3, true), (0, false), (1, true)] {
+            let expected = if cmd.is_empty() {
+                (0, 0)
+            } else if let Ok(n) = cmd.parse::<usize>() {
+                (1, n.saturating_sub(1).min((lines as usize).saturating_sub(1)))
+            } else {
+                let mut parts = cmd.splitn(2, char::is_whitespace);
+                let verb = parts.next().unwrap();
+                let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+                let op = match verb {
+                    "w" | "write" => 2,
+                    "q" | "quit" if dirty => 3,
+                    "q" | "quit" | "q!" | "quit!" => 4,
+                    "wq" | "x" => 5,
+                    "e" | "edit" if arg.is_none() => 6,
+                    "e" | "edit" if dirty => 7,
+                    "e" | "edit" => 8,
+                    "noh" | "nohlsearch" => 9,
+                    _ => 10,
+                };
+                (op, verb.len())
+            };
+            println!(
+                "vim_exop(s: b\"{}\",lines: {lines},dirty: {dirty},op: {},arg: {})",
+                esc(cmd), expected.0, expected.1
+            );
+        }
+    }
 }

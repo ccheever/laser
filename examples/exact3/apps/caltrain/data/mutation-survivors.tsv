@@ -12,3 +12,4 @@ lib.lsrk	114	q>0	true	Same reason as the line above: filtering with the empty ne
 schedule.lsrk	52	100	99	Train numbers are 100 to 171, 200 to 215 and 300 to 307. Dividing by 99 gives the same tiers 1, 2 and 3 for every one of them.
 schedule.lsrk	89	true	false	ct_train has two callers and both discard its result with let _=.
 schedule.lsrk	113	1000	1001	Codes are 100 to 307 for today and 1100 to 1307 for tomorrow. Dividing by 1001 gives 0 and 1 for exactly the same codes as dividing by 1000. This holds for both operands on the line.
+map.lsrk	17	a[k]==0	false	Past a short entry's end tag ct_skip returns 0, and from 0 it returns a.len, so k ends at 0 or a.len. ct_read at a.len is NaN. At 0 it reads the tag of argument 0, which ct_progress_of and ct_draw both require to be a list or record, so it is NaN too, and NaN>=now skips the entry as the break does.
