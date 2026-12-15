@@ -163,7 +163,7 @@ pub fn parse_envelope<'a>(
 ) -> Result<Envelope<'a>, TrustError> {
     Ok(parse(s, 0, role, limit)?.0)
 }
-fn label(m: &Meta, s: &[u8], i: usize) -> String {
+fn text_field(m: &Meta, s: &[u8], i: usize) -> String {
     String::from_utf8(s[m[i] as usize..(m[i] + m[i + 1]) as usize].to_vec()).unwrap()
 }
 pub fn parse_root(s: &[u8]) -> Result<(Envelope<'_>, RootMetadata), TrustError> {
@@ -188,8 +188,8 @@ pub fn parse_root(s: &[u8]) -> Result<(Envelope<'_>, RootMetadata), TrustError> 
     Ok((
         e,
         RootMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             version: m[7],
             issued_at: m[8],
             expires_at: m[9],
@@ -206,13 +206,13 @@ pub fn parse_targets(s: &[u8]) -> Result<(Envelope<'_>, TargetsMetadata), TrustE
     Ok((
         e,
         TargetsMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             sequence: m[7],
             issued_at: m[8],
             expires_at: m[9],
-            target: label(&m, s, 19),
-            commit: label(&m, s, 21),
+            target: text_field(&m, s, 19),
+            commit: text_field(&m, s, 21),
             manifest_sha256: b[..32].try_into().unwrap(),
             manifest_bytes: m[23],
             core_sha256: (m[24] != 0).then(|| b[32..64].try_into().unwrap()),
@@ -225,8 +225,8 @@ pub fn parse_timestamp(s: &[u8]) -> Result<(Envelope<'_>, TimestampMetadata), Tr
     Ok((
         e,
         TimestampMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             timestamp_seq: m[7],
             issued_at: m[8],
             expires_at: m[9],
