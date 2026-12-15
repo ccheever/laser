@@ -9,10 +9,10 @@ import sys
 import replay
 
 cases = {
-    "interim": ([198], ["cancel", "capacity", "interim_loans", "order"]),
+    "interim": ([198], ["cancel", "capacity", "interim_loans", "order", "plan_end"]),
     "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "walk_bounds", "compact"]),
-    "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes"]),
-    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes"]),
+    "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes", "empty_break"]),
+    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes", "short_fields"]),
     "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again"]),
 }
 stem = sys.argv[1]
