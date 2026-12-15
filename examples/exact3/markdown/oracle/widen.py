@@ -34,6 +34,10 @@ def wide(n):
     src=re.sub(r'\b(s|pat|arg|data)\[([^]]+)\]',r'\1[as_u32(\2)]',src)
     # Counted loops use u32 in K. Snapshot both endpoints and increment
     # before the body to preserve continue as well as break.
+    # After applying edits a UTF-16 endpoint can exceed the input length.
+    # Rust publishes each endpoint as u32 even in a 64-bit process.
+    assert src.count('\treturn u\n')==1
+    src=src.replace('\treturn u\n','\treturn as_u64(as_u32(u))\n')
     lines=[]
     for k,l in enumerate(src.splitlines()):
         if m:=re.match(r'^(\t+)for (\w+) in (.*)\.\.<(.*):$',l):
@@ -56,7 +60,7 @@ def wide(n):
             p=f'z{i}[j]'
             buf+='\t\t'+(p+'=x\n\t\treturn i' if write else 'return '+p)+'\n'
         buf+='\treturn 0\n'
-    return (buf+'\n'+body).replace('md_', 'mw_').replace('mw_valid','md_valid')+'\n'
+    return (buf+'\n'+body).replace('md_', 'mw_').replace('mw_valid','md_valid').rstrip()+'\n'
 def joined_wide(name):
     base=Path('vendor/base/text.lsrk').read_text().replace('@export_abi\npub fn','fn')
     return '\n'.join([base,Path('offsets.lsrk').read_text(),Path('unicode.lsrk').read_text(),

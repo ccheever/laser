@@ -3428,7 +3428,7 @@ fn mw_units(a: u64, b: u64, z0: Slice[u64], z1: Slice[u64], z2: Slice[u64], z3: 
 		if j>b: break
 		u+=1+mw_bit(x: mw_get(i: i, z0:, z1:, z2:, z3:, z4:, z5:, z6:, z7:)>=240)
 		i=j
-	return u
+	return as_u64(as_u32(u))
 
 fn mw_apply(edit z0: Slice[u64], edit z1: Slice[u64], edit z2: Slice[u64], edit z3: Slice[u64], edit z4: Slice[u64], edit z5: Slice[u64], edit z6: Slice[u64], edit z7: Slice[u64]) -> u64:
 	facets no_gc, fuel
@@ -3970,4 +3970,3 @@ pub fn mw_request(op: u64, a: u64, b: u64, s: Slice[u8], arg: Slice[u8], kinds: 
 		return mw_facts(raw: op==15, edit z0:, edit z1:, edit z2:, edit z3:, edit z4:, edit z5:, edit z6:, edit z7:)
 	if op==9 or op>=21: return mw_edit(a: x, b: mw_max(a: x, b: y), edit z0:, edit z1:, edit z2:, edit z3:, edit z4:, edit z5:, edit z6:, edit z7:)
 	return 3
-
