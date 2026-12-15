@@ -136,6 +136,12 @@ def build(inputs, schema):
         assert result[4] in (0, 1)
         add(f'shape_{i}', f'plan_format_shape(data: {literal(wire)}, raw: {literal(result[5:])}, ty: {ty}, expected: {str(result[4] == 1).lower()})')
         counts['shape'] += 1
+    for i, (wire, result) in enumerate(pairs(inputs/'format'/'arity')):
+        ty, = struct.unpack('<I', result[:4])
+        assert result[4] == (i == 2)
+        add(f'arity_{i}', f'plan_format_shape(data: {literal(wire)}, raw: {literal(result[5:])}, ty: {ty}, expected: {str(result[4] == 1).lower()})')
+        counts['arity'] += 1
+    ledger['format::values_round_trip_and_conform_to_shapes']['format'] += counts['arity']
     for i, (data, digest) in enumerate(pairs(lm/'digest')):
         add(f'sha_{i}', f'plan_format_sha(data: {literal(data)}, expected: {literal(digest)})')
         counts['sha'] += 1

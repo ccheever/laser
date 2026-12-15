@@ -52,11 +52,15 @@ def install(run,root,game,work):
 def integrated(run,root,game,work,section):
     local=install(run,root,game,work)
     generated_text(run,root,game,work,section)
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        baseline=pool.submit(rust_cases,run,game,work,True)
+    if os.getenv('FX_SERIAL'):
+        reference=rust_cases(run,game,work,True)
         replayed=rust_cases(run,game,work,False)
-        reference=baseline.result()
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            baseline=pool.submit(rust_cases,run,game,work,True)
+            replayed=rust_cases(run,game,work,False)
+            reference=baseline.result()
     assert reference==replayed,set(reference)^set(replayed)
     section['reference']=len(reference)
     section['fx']=dict(passed=len(replayed),ignored=0)
@@ -87,6 +91,7 @@ def integrated(run,root,game,work,section):
         announced=sum(map(int,re.findall(r'^running (\d+) tests?$',log,re.M)))
         assert announced and section[name]==dict(passed=announced,ignored=0)
         print(name,section[name],flush=True)
+    attribution(run,root,game,local,work,section)
     bypass(run,local,work,section)
 
 def rust_cases(run, game, work, reference):
@@ -112,7 +117,7 @@ def generated_text(run,root,game,work,section):
         '-C','link-arg=abi.o','-o','generated_text')
     count,short,bad,invalid=map(int,run('./generated_text').split())
     assert count>=1_000_000 and 0<short<count and 0<bad<count and 0<invalid<count
-    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,
+    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,const_adapter_per_entry=count,
                                    short_buffers=short,invalid_prefixes=bad,invalid_compact=invalid)
     print('generated text',section['generated_text'],flush=True)
 
@@ -153,3 +158,43 @@ def bypass(run,local,work,section):
         print('neutral runtime bindings rejected by',len(failed),'of',len(cases),'tests',flush=True)
     finally:
         for path,src in originals.items(): path.write_text(src)
+
+def attribution(run,root,game,local,work,section):
+    # Link the same K object with a counter on its public motion entry.
+    # No source from this experiment remains in the normal test build.
+    src=(work/'native/fx.c').read_text()
+    tracked,n=re.subn(r'(?m)^uint32_t laser_fx_motion\([^\n;]*\) \{',
+                      r'uint32_t fx_motion_entries;\n\g<0> ++fx_motion_entries;',src)
+    assert n==1
+    (work/'tracked.c').write_text(tracked)
+    run('clang','-O3','-ffp-contract=off','-std=c11','-Inative','-c','tracked.c','-o','tracked.o')
+    run('ar','rcs','libfxtrack.a','tracked.o','store.o')
+    crate=local/'fx'
+    build=crate/'build.rs'
+    wrapper=crate/'src/definition.rs'
+    original=wrapper.read_text()
+    script=build.read_text()
+    oracle=crate/'src/motion_reference.rs'
+    example=crate/'examples/fx_attribution.rs'
+    args=['cargo','run','--offline','--locked','-p','exact-game-fx','--target-dir',work/'cargo',
+          '--example','fx_attribution','--',root/'oracle/vectors/motion.bin']
+    try:
+        shutil.copy(root/'oracle/attribution.rs',example)
+        build.write_text(script.replace('fxk','fxtrack'))
+        control=run(*args,cwd=local).split()
+        assert control==['180','180'],control
+        shutil.copy(game/'fx/src/definition.rs',oracle)
+        changed,n=re.subn(r'crate::abi::fx_motion\(([^)]*)\)\.unwrap\(\)',
+                          r'motion_reference::fx_motion(\1)',original)
+        assert n==1
+        wrapper.write_text('#[path="motion_reference.rs"] mod motion_reference;\n'+changed)
+        fault=run(*args,cwd=local,reject=True).split()
+        assert fault==['180','0'],fault
+        section['motion_attribution']=dict(matched=int(control[0]),native_entries=int(control[1]),
+                                            rust_matches=int(fault[0]),rust_entries=int(fault[1]))
+        print('Rust fallback rejected',section['motion_attribution'],flush=True)
+    finally:
+        wrapper.write_text(original)
+        build.write_text(script)
+        oracle.unlink(missing_ok=True)
+        example.unlink(missing_ok=True)

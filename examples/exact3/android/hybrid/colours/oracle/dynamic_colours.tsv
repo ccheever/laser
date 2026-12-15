@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+colours/dynamic_colours.lsrk	4	1	or	and	refused	3	if words.len!=24 or dst.len<24: return false
+colours/dynamic_colours.lsrk	14	1	not ah_dynamic_colours_from_words(words:,edit dst:)	true	refused	5	if not ah_dynamic_colours_from_words(words:,edit dst:): return -1
+colours/dynamic_colours.lsrk	16	1	not changed	false	refused	5	if not changed:
+colours/dynamic_colours.lsrk	26	1	dark	false	refused	4	if dark: return words[12+role]
+colours/dynamic_colours.lsrk	34	1	==	!=	refused	5	if role==14 or role==17: return 25605
+colours/dynamic_colours.lsrk	37	1	==	!=	refused	5	if role==18 or role==19: return 25610
+colours/dynamic_colours.lsrk	38	1	or	and	refused	4	if role==7 or role==3 or role==20 or role==12 or role==38 or role==44: return 25600
+colours/dynamic_colours.lsrk	38	1	==	!=	refused	4	if role==7 or role==3 or role==20 or role==12 or role==38 or role==44: return 25600
+colours/dynamic_colours.lsrk	40	1	>=	>	refused	5	if role==9 or (role>=27 and role<=30): return 25609
+colours/dynamic_colours.lsrk	40	1	role==9 or (role>=27 and role<=30)	true	refused	4	if role==9 or (role>=27 and role<=30): return 25609
+colours/dynamic_colours.lsrk	42	1	role==22 or role==24	true	refused	6	if role==22 or role==24: return 25606
+colours/dynamic_colours.lsrk	42	1	or	and	refused	3	if role==22 or role==24: return 25606
+colours/dynamic_colours.lsrk	42	1	role==22 or role==24	false	refused	5	if role==22 or role==24: return 25606
+colours/dynamic_colours.lsrk	45	1	role==5	false	refused	4	if role==5: return 40*256
+colours/dynamic_colours.lsrk	51	1	or	and	refused	4	return role==7 or role==8 or role==3 or role==20 or role==12 or role==5 or role==44
+colours/dynamic_colours.lsrk	51	1	==	!=	refused	4	return role==7 or role==8 or role==3 or role==20 or role==12 or role==5 or role==44
+colours/dynamic_colours.lsrk	59	1	rgba==0	false	refused	5	if rgba==0: return 0
+colours/dynamic_colours.lsrk	70	1	<	<=	refused	0	for i in 0..<3:
+colours/dynamic_colours.lsrk	82	1	<=	<	SURVIVED	3	if c<=cut: return c/scale
+colours/dynamic_colours.lsrk	101	1	==	!=	refused	3	if pal.len==24: return ah_dynamic_colours_role(words: pal,role: 3,dark:)
+colours/dynamic_colours.lsrk	109	1	role==8	true	refused	4	if role==8:
+colours/dynamic_colours.lsrk	109	1	role==8	false	refused	3	if role==8:
+colours/dynamic_colours.lsrk	114	1	accent!=0 and ah_role_follows_accent(role:)	false	refused	3	if accent!=0 and ah_role_follows_accent(role:):
+colours/dynamic_colours.lsrk	121	1	pal.len==24 and mapping!=0	false	refused	5	if pal.len==24 and mapping!=0:
+colours/dynamic_colours.lsrk	130	1	accent==0	false	refused	4	if accent==0: return 0
+colours/dynamic_colours.lsrk	151	1	role==8	false	refused	3	if role==8: ink=ah_colour_surface_ink(saw:,authored:,overlay:,last:,dark: scheme,rgb:,accent: local)
+colours/dynamic_colours.lsrk	160	1	(bg>>24)==0 and rows[p+11]!=0	true	refused	6	if (bg>>24)==0 and rows[p+11]!=0:
+colours/dynamic_colours.lsrk	165	1	!=	==	refused	3	if (bg>>24)!=0: rgb=ah_colour_over(fg: bg,bg: rgb)
+colours/dynamic_colours.lsrk	173	1	true	false	refused	5	if role==8: saw=true
+colours/dynamic_colours.lsrk	173	1	role==8	true	refused	6	if role==8: saw=true
+colours/dynamic_colours.lsrk	180	1	and	or	refused	3	if image>0 and image<=44: return image
+colours/dynamic_colours.lsrk	180	1	<=	<	refused	4	if image>0 and image<=44: return image
+colours/dynamic_colours.lsrk	189	1	channel<4 and ((inset>>channel)&1)!=0	false	refused	3	if channel<4 and ((inset>>channel)&1)!=0: return ce_inset_rgba(rgba:,shadowed: channel==0 or channel==3)
+colours/dynamic_colours.lsrk	197	1	kind==0	true	refused	6	if kind==0: return 1
+colours/dynamic_colours.lsrk	205	1	kind==5	false	refused	6	if kind==5:
+colours/dynamic_colours.lsrk	208	1	==	!=	refused	3	if kind==6:

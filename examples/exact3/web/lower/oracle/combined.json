@@ -1,0 +1,63 @@
+{
+  "groups": [
+    "embed",
+    "facts",
+    "lower"
+  ],
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "sources": [
+    "embed/route_embed.lsrk",
+    "embed/windows.lsrk",
+    "facts/vendor/base/006/text.lsrk",
+    "facts/vendor/plan/types.lsrk",
+    "facts/vendor/plan/entry.lsrk",
+    "facts/vendor/plan/reader.lsrk",
+    "facts/vendor/plan/writer.lsrk",
+    "facts/vendor/plan/code/layout.lsrk",
+    "facts/vendor/plan/code/decode.lsrk",
+    "facts/vendor/plan/values/slots.lsrk",
+    "facts/vendor/plan/values/scalar.lsrk",
+    "facts/vendor/plan/values/shared.lsrk",
+    "facts/vendor/plan/values/text.lsrk",
+    "facts/vendor/plan/values/value.lsrk",
+    "facts/baked_arms.lsrk",
+    "lower/vendor/base/006/pull.lsrk",
+    "lower/vendor/base/006/json.lsrk",
+    "lower/joined/digest.lsrk",
+    "lower/vendor/plan/code/bytecode.lsrk",
+    "lower/expr_calls.lsrk",
+    "lower/expr_analysis.lsrk",
+    "lower/witness.lsrk",
+    "lower/expr_alternatives.lsrk",
+    "lower/expr_helpers.lsrk",
+    "lower/expr_finite.lsrk",
+    "lower/lowering.lsrk",
+    "lower/lower_print.lsrk",
+    "lower/witness_build.lsrk",
+    "lower/lower_stage.lsrk",
+    "lower/finite_visit.lsrk",
+    "lower/web_decode.lsrk",
+    "lower/alternative_values.lsrk",
+    "lower/witness_plan.lsrk"
+  ],
+  "sha256": {
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+    "webjoined.lsrk": "9e313dd382a0299de9667f4fbaee1e5180e0cea68e835a39f9e2569a66ef2b19"
+  },
+  "native64": {
+    "approved": 1903,
+    "residual": 1025
+  },
+  "wasm32": {
+    "approved": 1903,
+    "residual": 1025
+  },
+  "embed": {
+    "calls": 189,
+    "bytes": 272593
+  },
+  "lower_roster": 63
+}

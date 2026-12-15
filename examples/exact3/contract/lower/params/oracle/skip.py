@@ -37,6 +37,16 @@ def instrument(work, adapter):
         abi, n = re.subn(pattern,lambda m: m[1]+f'\n    crate::observed({i});',abi)
         if n!=1:
             raise RuntimeError(f'Missing generated call for {name}')
+        if name=='cl_params_token_name':
+            # F-B keeps the call but discards its bytes. Change only the
+            # returned bytes after the real receipt, never the Rust oracle.
+            mark=f'crate::observed({i});'
+            assert abi.count(mark)==1
+            abi=abi.replace(mark,mark+"""
+    if crate::skipping("corrupt-token") && out_ret > 0 && out_ret as usize <= dst.len() {
+        eprintln!("altered token");
+        dst[0] ^= 1;
+    }""")
         signature=re.search(r'(?m)^pub fn '+name+r'\(.*? \{$',abi)[0]
         # Return a successful default without writing the output slices.
         # Never alter the reference, the library or the integration build.
@@ -56,10 +66,14 @@ def check(work, calls):
         return result
     control=run("control")
     if control.returncode: raise RuntimeError(control.stderr[-1500:])
+    corrupt=run("corrupt-token")
+    if not corrupt.returncode or 'altered token' not in corrupt.stderr or 'assertion' not in corrupt.stderr:
+        raise RuntimeError('Adapter ignored the altered token name')
+    print('Altered token result rejected',flush=True)
     survived=[]
     for name in calls:
         result=run(name)
-        if not result.returncode or 'bypassed '+name not in result.stderr or 'panicked at' not in result.stderr:
+        if not result.returncode or 'bypassed '+name not in result.stderr or 'panicked at' not in result.stderr or 'missing K receipt' in result.stderr:
             survived.append(name)
     if survived: raise RuntimeError(f'Uncaught adapter bypasses {survived}')
     print('Adapter bypasses rejected',len(calls),flush=True)

@@ -76,7 +76,7 @@ fn unicode() {
         count += 1;
     }
     context[0] = 21;
-    context[1] = u32::MAX;
+    context[1] = u64::from(u32::MAX);
     let n = k::ce_chain(&context, b"d", b"", true, &mut dst).unwrap();
     assert!(std::str::from_utf8(&dst[..n as usize])
         .unwrap()
@@ -372,6 +372,8 @@ fn props() {
             4 => r"\udfff".into(),
             5 => "".into(),
             6 => "α".into(),
+            7 => "\u{1f}".into(),
+            8 => " ".into(),
             _ => format!("k{r}"),
         };
         let mut json = match i % 13 {

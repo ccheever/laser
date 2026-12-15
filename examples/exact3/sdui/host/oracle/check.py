@@ -1,5 +1,6 @@
-import json, os, platform, re, shlex, subprocess, sys, shutil
+import csv, hashlib, json, os, platform, re, shlex, subprocess, sys, shutil
 from pathlib import Path
+from artifacts import executable
 
 root=Path.cwd()
 work=Path(os.environ['TMPDIR'])
@@ -7,7 +8,7 @@ laser=os.environ['LASER']
 mode=sys.argv[1:] or ['check']
 bench=mode==['bench']
 full=mode==['check']
-report=Path('bench.json' if bench else 'evidence.json') if full or bench else work/'trial.json'
+report=work/('bench.json' if bench else 'evidence.json' if full else 'trial.json')
 ev=dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'], exact3=os.environ['EXACT3_PIN'],
         rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
         rungs={},passed=False)
@@ -47,6 +48,21 @@ if mode==['record'] or full or bench:
     record()
     if mode==['record']: sys.exit()
 if full:
+    tree=Path(os.environ['RUST_TREE'])
+    rows=list(csv.DictReader(Path('coverage.csv').read_text().splitlines()))
+    files={p.relative_to(tree).as_posix() for folder in ('src','tests','examples')
+           for p in (tree/'sdui/host'/folder).rglob('*.rs')}
+    assert sorted(r['rust_path'] for r in rows)==sorted(files)
+    for row in rows:
+        path=tree/row['rust_path']
+        assert int(row['rust_lines'])==path.read_bytes().count(b'\n'),path
+        if 'tests' in path.parts[-2:]:
+            assert row['kind']=='test' and row['status']=='replayed',row
+    for path in Path('../..').rglob('coverage.csv'):
+        if path.resolve()==root/'coverage.csv': continue
+        for row in csv.DictReader(path.read_text().splitlines()):
+            assert row.get('rust_path') not in files,(path,row)
+    ev['coverage']={'files':len(files),'lines':sum(int(r['rust_lines']) for r in rows)}
     row,log=run(1,'python3','../../base/refresh.py','vendor/base',cwd=root)
     row['snapshots']=log.replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').splitlines()
     for path in sorted(Path('vendor').rglob('*.lsrk')):
@@ -57,6 +73,8 @@ code=joined(True)
 tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
 if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 (work/'suite.lsrk').write_text(code+'\n'+tests)
+ev['sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in (work/'host.lsrk',work/'suite.lsrk',root/'oracle/edges.lsrk')}
 if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
     run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
@@ -100,8 +118,8 @@ if bench:
     os.environ['SH_ABI']=str(work/'abi')
     ref=work/'stock'
     shutil.copyfile('oracle/bench.rs',ref/'sdui/host/examples/sh_bench.rs')
-    run('bench','cargo','rustc',*cargo,'-p','exact-sdui-host','--example','sh_bench','--','-Lnative='+str(work/'abi'),cwd=ref)
-    row,log=run('bench',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/sh_bench')
+    _,log=run('bench','cargo','rustc',*cargo,'--message-format=json','-p','exact-sdui-host','--example','sh_bench','--','-Lnative='+str(work/'abi'),cwd=ref)
+    row,log=run('bench',executable(log,'sh_bench'))
     row.update(columns='calls rust_ns k_ns checksum',samples=[x for x in log.splitlines() if x.startswith('pair ')],workload='role lookup',heap_bytes_per_lookup=0)
     assert len(row['samples'])==7
     print(log)

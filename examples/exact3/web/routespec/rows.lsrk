@@ -1,0 +1,127 @@
+from "json.lsrk" import base_quote
+
+// A transport row carries a tag, three numeric columns and three spans.
+// Decode once per call. No K owner retains a pointer into the caller.
+record WebRoutespecRow:
+	tag: u32
+	x: u32
+	y: u32
+	z: u32
+	a: u32
+	b: u32
+	c: u32
+	end: u32
+
+record WebRoutespecWriter:
+	n: u32
+	err: i64
+
+fn web_routespec_writer() -> WebRoutespecWriter:
+	return WebRoutespecWriter(n: 0, err: 0)
+
+fn web_routespec_done(w: WebRoutespecWriter) -> i64:
+	if w.err!=0: return w.err
+	return as_i64(w.n)
+
+fn web_routespec_put(edit w: WebRoutespecWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.err!=0: return false
+	let n=w.n
+	if s.len>dst.len-n:
+		w.err=-1
+		return false
+	for i in 0..<s.len: dst[n+i]=s[i]
+	w.n=n+s.len
+	return true
+
+fn web_routespec_word(edit w: WebRoutespecWriter, edit dst: Slice[u8], v: u32) -> bool:
+	facets no_gc, fuel
+	if w.err!=0: return false
+	if dst.len-w.n<4:
+		w.err=-1
+		return false
+	for j in 0..<4:
+		dst[w.n]=as_u8(v>>(8*j))
+		w.n+=1
+	return true
+
+fn web_routespec_send(edit w: WebRoutespecWriter, edit dst: Slice[u8], tag, x, y, z: u32, a, b, c: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=web_routespec_word(edit w:, edit dst:, v: tag)
+	let _=web_routespec_word(edit w:, edit dst:, v: x)
+	let _=web_routespec_word(edit w:, edit dst:, v: y)
+	let _=web_routespec_word(edit w:, edit dst:, v: z)
+	let _=web_routespec_word(edit w:, edit dst:, v: a.len)
+	let _=web_routespec_word(edit w:, edit dst:, v: b.len)
+	let _=web_routespec_word(edit w:, edit dst:, v: c.len)
+	let _=web_routespec_put(edit w:, edit dst:, s: a)
+	let _=web_routespec_put(edit w:, edit dst:, s: b)
+	return web_routespec_put(edit w:, edit dst:, s: c)
+
+fn web_routespec_decode(d: Slice[u8], edit rows: Arena[WebRoutespecRow]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<d.len:
+		if d.len-i<28: return -3
+		let tag=d.read_u32_le(i)
+		let x=d.read_u32_le(i+4)
+		let y=d.read_u32_le(i+8)
+		let z=d.read_u32_le(i+12)
+		let na=d.read_u32_le(i+16)
+		let nb=d.read_u32_le(i+20)
+		let nc=d.read_u32_le(i+24)
+		let a=i+28
+		if na>d.len-a: return -3
+		let b=a+na
+		if nb>d.len-b: return -3
+		let c=b+nb
+		if nc>d.len-c: return -3
+		let end=c+nc
+		if base_validate(d.tail(a).take(na))!=as_u64(na): return -2
+		if base_validate(d.tail(b).take(nb))!=as_u64(nb): return -2
+		if tag!=7 and tag<32 and base_validate(d.tail(c).take(nc))!=as_u64(nc): return -2
+		if tag>63: return -3
+		if tag==7 and nc%4!=0: return -3
+		if tag==1 and z>31: return -3
+		if (tag==2 or tag==3) and (y>4 or z>3): return -3
+		if not rows.push(WebRoutespecRow(tag:, x:, y:, z:, a:, b:, c:, end:)): return -1
+		i=end
+	return 0
+
+fn web_routespec_find(rows: Arena[WebRoutespecRow], tag, x: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.tag==tag and r.x==x: return i
+	return rows.len
+
+fn web_routespec_same(d: Slice[u8], r: WebRoutespecRow, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return r.b-r.a==name.len and d.eq_at(r.a,name)
+
+fn web_routespec_number(edit w: WebRoutespecWriter, edit dst: Slice[u8], v: u32) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var p: u32=10
+	var x=v
+	while true:
+		p-=1
+		digits[p]=as_u8(48+x%10)
+		x=x/10
+		if x==0: break
+	return web_routespec_put(edit w:, edit dst:, s: digits.as_slice().tail(p))
+
+fn web_routespec_quote(edit w: WebRoutespecWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.err!=0: return false
+	let n=base_quote(s:, edit dst: dst.tail_mut(w.n))
+	if n<0:
+		w.err=n
+		return false
+	w.n+=as_u32(n)
+	return true
+
+fn web_routespec_copy(edit w: WebRoutespecWriter, edit dst: Slice[u8], d: Slice[u8], r: WebRoutespecRow) -> bool:
+	facets no_gc, fuel
+	let p=r.a-28
+	return web_routespec_put(edit w:, edit dst:, s: d.tail(p).take(r.end-p))

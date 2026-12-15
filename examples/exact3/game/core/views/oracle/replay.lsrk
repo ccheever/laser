@@ -195,3 +195,23 @@ fn gc_views_replay_extent(data: Slice[u8]) -> bool:
 		let last=f32_from_bits(data.read_u32_le(at+8))
 		if f32_to_bits(gc_views_extent(size:, first:, last:))!=data.read_u32_le(at+12): return false
 	return true
+
+fn gc_views_replay_overflow(data: Slice[u8]) -> bool:
+	facets fuel
+	var columns: FixedArray[u64, 8]=fixed_new()
+	var findings: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<data.len/24:
+		let at=i*24
+		columns[0]=data.read_u64_le(at)
+		columns[1]=as_u64(data.read_u32_le(at+8))
+		columns[2]=data.read_u64_le(at+12)
+		columns[3]=16
+		columns[4]=0
+		columns[5]=0
+		columns[6]=0
+		columns[7]=0
+		let result=gc_views_findings(columns: columns.as_slice(), edit findings: findings.as_mut_slice())
+		if data.read_u32_le(at+20)==1:
+			if result!=4294967294: return false
+		else if result>2: return false
+	return true

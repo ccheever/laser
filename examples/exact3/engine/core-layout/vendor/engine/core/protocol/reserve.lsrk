@@ -1,0 +1,76 @@
+record CorePreAdmissionReserve:
+	reserved_end: u64
+	revision: u64
+	stamp: u64
+	completed: u32
+
+fn core_reserve_new() -> CorePreAdmissionReserve:
+	return CorePreAdmissionReserve(reserved_end: 0, revision: 0, stamp: 0, completed: 0)
+
+// The initial three phases are always reserved. Extra writes are charged
+// against the ceiling now and consumed one at a time between queries.
+@export_abi
+pub fn core_protocol_reserve(revision, stamp, count, ceiling, max_outcomes: u64, query_writes: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc
+	let span=as_u64(query_writes)+3
+	if revision>ceiling or ceiling-revision<span or stamp>=ceiling or count>=max_outcomes: return CORE_RESOURCE_EXHAUSTED
+	if dst.len<3: return CORE_OUT_OF_BOUNDS
+	dst[0]=revision+span
+	dst[1]=revision+3
+	dst[2]=stamp+1
+	return CORE_OK
+
+@export_abi
+pub fn core_protocol_next(previous, reserved_end: u64) -> bool:
+	return previous<reserved_end
+
+@export_abi
+pub fn core_protocol_forget(completed, requested, keep: u64) -> u64:
+	var n=completed
+	if requested<n: n=requested
+	if keep<n: return n-1
+	return n
+
+fn core_empty_capability() -> CoreCapabilityRecord:
+	let scope=CoreScopeId(kind: CoreScopeKind.UiGeneration, generation: 0, session_lineage: 0, op_id: 0)
+	return CoreCapabilityRecord(session_id: 0, ticket_slot: 0, ticket_gen: 0, owner_kind: CoreOwnerKind.Ui, scope_id: scope, class: CoreCapabilityClass.Timer, expected_seq: CoreOptionalSequence(present: false, value: 0))
+
+fn core_turn_reserve(edit r: CorePreAdmissionReserve, edit records: Arena[CoreTurnRecord], limits: CoreLimits) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 3]=fixed_new()
+	let error=core_protocol_reserve(revision: r.revision, stamp: r.stamp, count: as_u64(records.len), ceiling: limits.clock_ceiling, max_outcomes: as_u64(limits.outcome_records), query_writes: limits.query_writes, edit dst: dst.as_mut_slice())
+	if error!=0: return error
+	let blank=CoreTurnRecord(revision: CoreRevision(value: dst[1]), has_completion: false, completion: core_empty_capability(), refused: false, refusal: CoreRefusalCause(fault: core_allocation_refused()))
+	if not records.push(blank): return CORE_RESOURCE_EXHAUSTED
+	r.reserved_end=dst[0]
+	r.revision=dst[1]
+	r.stamp=dst[2]
+	return CORE_OK
+
+fn core_turn_query(edit r: CorePreAdmissionReserve) -> u32:
+	if not core_protocol_next(previous: r.revision, reserved_end: r.reserved_end): return CORE_RESOURCE_EXHAUSTED
+	r.revision+=1
+	return CORE_OK
+
+// A failed ticket finalization leaves the pending entry invisible.
+fn core_turn_finish(edit r: CorePreAdmissionReserve, edit records: Arena[CoreTurnRecord], outcome: CoreTurnRecord, finalized: u32) -> u32:
+	if r.completed>=records.len: return CORE_RESOURCE_EXHAUSTED
+	if finalized!=0: return finalized
+	var row=outcome
+	row.revision=CoreRevision(value: r.revision)
+	records[r.completed]=row
+	r.completed+=1
+	return CORE_OK
+
+fn core_turn_forget(edit r: CorePreAdmissionReserve, edit records: Arena[CoreTurnRecord], requested, keep: u32) -> u32:
+	facets no_gc, fuel
+	let forgotten=as_u32(core_protocol_forget(completed: as_u64(r.completed), requested: as_u64(requested), keep: as_u64(keep)))
+	if forgotten==0: return 0
+	if keep<forgotten: records[forgotten]=records.at(keep)
+	let remaining=records.len-forgotten
+	for i in 0..<remaining:
+		records[i]=records.at(i+forgotten)
+	for i in 0..<forgotten:
+		records.pop()
+	r.completed-=forgotten
+	return forgotten

@@ -50,14 +50,26 @@ No external handles survive a call. Shipping Rust stays in place.
   pages and manifest assembly. The adapter and generated scratch replacements
   are too substantial for an integrated replacement claim.
 
+## Linked providers
+
+The full comparison uses Rust for sibling calls. A second [joined
+probe](providers.json) replaces the scroll session with the landed
+history writer and the stateless page wrapper with the expressions
+writer. It borrows their exact sources, including the history input
+projection. Both run inside the original publication fixtures. The
+scope is those two operations. Kept history, helper definitions, plan
+lookup, canonical location, mutation and page selection still need
+providers. The full and joined runs share the same K routing sources.
+
 ## Reproduction
 
 Source the lane environment. RUST_TREE may point to another clean copy at
 the same pin. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
 `./check.sh` here to build, harvest and compare both Rust oracles, replay
 the vectors, seed faults, link the scratch tree, run the two package suites
-and compare publication with the stock crate. The command records
-`evidence.json` and exits nonzero on integration failure. The debug Cargo
+and compare publication with the stock crate. Then run the joined
+history and expression probe. The command records
+`evidence.json` and `providers.json` and exits nonzero on integration failure. The debug Cargo
 profile, explicit ignored publication walk and fresh workspace copy are
 expensive. Do not share the same scratch target across concurrent runs.
 
@@ -66,6 +78,8 @@ expensive. Do not share the same scratch target across concurrent runs.
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
 | `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
+| `./check.sh siblings` | Join the history scroll and expression script exports and run the eight publication cases |
+| `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
 | `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice in route-session.js |
 
 Only the disposable copy links K. The test sources stay unchanged. The
@@ -76,5 +90,5 @@ The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
 until paired primary and integrated results establish parity.
 
 The implementation has 1,866 K lines. Scaffolding is separate. There are
-575 Rust adapter lines and 956 lines of oracle, private tests and drivers
+575 Rust adapter lines and 1,124 lines of oracle, private tests and drivers
 under oracle, excluding input vectors and diagnostics.

@@ -5,12 +5,12 @@ in the [crate README](../README.md). The default run rebuilds a release
 library, checks the saved transcript against pinned Rust, replays it
 under laser test and Wasm and requires every seeded change to fail
 an assertion. `./signing/check.sh harvest` regenerates the transcript.
-The crate's full gate also replaces the two corresponding Rust function
+The crate's full gate also replaces the four corresponding Rust function
 bodies in its scratch Unix overlay. The original tests stay unchanged.
 
 ## Checkpoint loans
 
-The three entry points in checkpoint.lsrk have the prefix
+The entry points below have the prefix
 `xtc_trust_publish_`. All positions and lengths count bytes.
 
 * `parse_checkpoint` borrows bytes and the expected header. Supply
@@ -40,6 +40,37 @@ compares one million formatted payloads and one million parses of
 their envelopes and corruptions. The Wasm test stack is 128 KiB
 for the byte cap fixtures. The production parser borrows its input.
 
-This slice has no authority to trust or publish a checkpoint.
-Signature thresholds, freshness, signing and durable transitions
-remain with Rust. See [coverage](coverage.csv).
+## Root and signature checks
+
+`verify_origin` takes the envelope, root domain and channel, exact
+root digest, packed targets keys, version, automated-policy flag and
+threshold. Keep the same private outputs as for parsing. K parses the
+active header, checks domain, channel, root version and digest, and
+requires a timestamp digest exactly for automated roots. Only then
+does it check the targets signatures on the original payload. Publish
+the checkpoint only on zero. The remaining codes use the same error
+writer as the parser.
+
+`threshold` takes a packed role, ordered signature rows, payload
+and threshold. A role entry is a little-endian u32 byte length, the
+label and 32 public key bytes. A signature row contains a 64-byte
+canonical hex label and a 64-byte signature. Only parsed envelopes
+feed this function. There are at most sixteen rows. The trust port
+deduplicates pairs, queues candidates under the first matching key
+and checks one per key each round. Its empty verifier transcript
+selects K Ed25519. This is the trust port's experimental, variable-time
+verifier for public inputs.
+
+The isolated reference copies the pinned private functions into a
+scratch module and uses the public Rust parser. The fixed comparisons
+include the signed Unix fixture, both freshness policies, earlier
+parse errors, duplicate and unknown IDs, repeated keys and a full
+sixteen-signature list. A million more role comparisons vary the
+input IDs, with one thousand each for a valid signature, a changed
+signature and an unmet threshold. The rest exercise absent IDs.
+The three-arm test grants Pilot 50 million steps per case for the
+multi-signature cases. The private test also exercises the UTF-8
+and SHA-256 interfaces used by the assembled trust module.
+
+Rust still issues signatures, checks metadata freshness and rollback,
+and manages confined directories and publication. See [coverage](coverage.csv).
