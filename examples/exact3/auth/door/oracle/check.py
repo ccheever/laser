@@ -136,7 +136,7 @@ def integrate():
             required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
             assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
         invoked={f for _,f in calls}
-        required={'ad_opener','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        required={'ad_opener','ad_pump','ad_fill','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
@@ -224,9 +224,9 @@ faults=Path('oracle/faults.tsv').read_text().splitlines()
 for i,line in enumerate(faults):
     path,old,new=line.split('\t')
     unit=Path(path).read_text()
-    assert unit.count(old)==1 and source.count(unit)==1,(path,old)
+    assert unit.count(old)==1 and suite.count(unit)==1,(path,old)
     mutant=f'fault_{i}.lsrk'
-    (work/mutant).write_text(source.replace(unit,unit.replace(old,new,1),1)+suite[len(source):])
+    (work/mutant).write_text(suite.replace(unit,unit.replace(old,new,1),1))
     m=json.loads(run(laser,'test',mutant,'--json',reject=True))
     assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
 evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
