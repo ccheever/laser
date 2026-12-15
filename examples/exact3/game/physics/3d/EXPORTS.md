@@ -99,3 +99,19 @@ live while using the handle.
 | `p3_part_find(rows, key, ordinal)` | Find a frame and ordinal together. A miss returns the length. |
 | `p3_part_store(edit rows, part, clusters)` | Reject an absent part, otherwise update or append. |
 | `p3_part_select(edit part, ordinal, clusters)` | Change the ordinal only if it selects a live part in this frame. |
+
+## Contact patches
+
+Import `P3PatchPoint` and `P3PatchRow` from `shared/patch.lsrk`.
+The row owns the normal, up to four ordered pairs of positions and
+feature numbers, a degradation flag and an optional lower bound. Both
+flags use 0 or 1. The normal points from collider A to collider B.
+
+| Name | Contract |
+|---|---|
+| `p3_patch_create(a, b, ai, bi, nx, ny, nz)` | Create a cleared patch with the ordered collider keys, local ordinals and normal. |
+| `p3_patch_point(row, slot)` | Read a live witness. The slot must be below the count. |
+| `p3_patch_append(edit row, point)` | Append in order or return false at four points. |
+| `p3_patch_find(rows, a, b, ai, bi)` | Match all four fields or return the length. |
+| `p3_patch_store(edit rows, row)` | Replace the matching snapshot or append. Return false on allocation refusal. |
+| `p3_patch_pick(row, keys)` | Choose the first minimum among the live ordered depth keys. Empty input returns the count. |

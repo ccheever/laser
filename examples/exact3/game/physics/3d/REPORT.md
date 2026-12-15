@@ -500,3 +500,15 @@ and deliberately incorrect request clusters were exercised. The direct
 module passed three cases and four precondition checks. The joined build
 approved 4,265 sites per target and retained 1,713. No extra file became
 complete solely through this change.
+
+## Patch adoption
+
+The Patch seam also spans seven source files with 4,918 lines. K owns
+the ordered witness snapshot and nearest-point selection. The previous
+private calculation remains in the differential check. All 1,695 cases
+passed on the native adapter, all three test arms and Wasm. Replacing
+the nearest result changed 358 cases. The seven Patch mutations and
+all 33 native bypasses were detected. The direct module passed three
+tests and eight precondition checks. The joined release on 3214567e
+approved 4,277 sites and retained 1,720 on each target. The limit check
+also passed 48 calls. No additional file moved to complete.

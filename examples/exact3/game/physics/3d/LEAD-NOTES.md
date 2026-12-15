@@ -340,3 +340,48 @@ during rediscovery. Preserve the previous handle if selection fails.
 In `src/step.rs` (1,063), take both ordinals from the K walk cursor.
 The caller can reuse an existing handle with `p3_part_select` within
 the same frame. A frame replacement requires a new lookup.
+
+## Patch on the shared record compiler
+
+Import `P3PatchPoint`, `P3PatchRow`, `p3_patch_create`, `p3_patch_point`,
+`p3_patch_append`, `p3_patch_find`, `p3_patch_store` and `p3_patch_pick`
+from `shared/patch.lsrk`. A patch owns up to four live witness pairs.
+Use both collider generations and both ordinals in the original order.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), `geometry/patch.lsrk` replaces the
+`Patch::nearest` scan. Use `p3_patch_capture` on a checked contact and
+`p3_patch_nearest` on its snapshot. The native bridge uses local keys for
+this single lookup. Supply actual collider keys for retained snapshots.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), append emitted witnesses in reduction
+order. Store the result only after the cluster visit succeeds. Preserve
+the degraded flag and optional lower bound even for an empty result.
+
+### terrain
+
+In `src/source_geometry.rs` (131), capture the completed facet contact
+with its source ordinal. Auxiliary support points remain on the input
+side of the query.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), replace
+the borrowed nearest point with the witness from `p3_patch_nearest`.
+When using `p3_patch_pick` directly, supply one ordered depth key per
+live witness. A tie keeps the earliest slot.
+
+### drift
+
+In `src/ccd.rs` (740), find a saved patch by its ordered pair and part
+ordinals. Reversing the pair requires reorienting the contact and both
+features before capture.
+
+### step
+
+In `src/step.rs` (1,063), consume witnesses with `p3_patch_point` up to
+the live count. A missing nearest point can still carry a lower bound.
+Keep that bound for the next trial.

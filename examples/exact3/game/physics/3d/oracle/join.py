@@ -27,6 +27,7 @@ def paths(group):
     if group=="geometry":
         result.append(Path("shared/scratch.lsrk"))
         result.append(Path("shared/part.lsrk"))
+        result.append(Path("shared/patch.lsrk"))
     if group=="terrain":
         result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
