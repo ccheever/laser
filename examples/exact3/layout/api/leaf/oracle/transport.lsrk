@@ -87,6 +87,7 @@ fn la_leaf_wire_axis(w: Slice[u64], gutter: i32) -> LaLeafAxis:
 
 fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	facets fuel
+	if w[94]>3: return 0
 	let insets=LaAxes(x: w[14]!=0 and w[12]!=0, y: w[11]!=0 and w[13]!=0)
 	let overflow=LaIndexPair(first: as_u32(w[15]), second: as_u32(w[16]))
 	let ratio=LaAspectRatio(width: as_u32(w[20]), height: as_u32(w[21]))
@@ -100,6 +101,7 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	var answer=la_leaf_empty_output()
 	if r.memoize: answer=la_leaf_answer_inline(f:, edit r:)
 	else: answer=la_leaf_frame_step(f:, edit r:)
+	r.status=la_leaf_install_status(status: r.status, missing_key: w[51]!=0)
 	d[0]=as_u64(r.status)
 	d[1]=as_u64(r.detail)
 	if r.status==LA_LEAF_ASK:
@@ -148,4 +150,6 @@ fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[6]=la_leaf_bit(s.ignore_own_size.x)
 	d[7]=la_leaf_bit(s.ignore_own_bounds.x)
 	d[8]=la_leaf_bit(s.fixed_block.definite)
-	return 9
+	d[9]=la_leaf_bit(s.ignore_own_size.y)
+	d[10]=la_leaf_bit(s.ignore_own_bounds.y)
+	return 11

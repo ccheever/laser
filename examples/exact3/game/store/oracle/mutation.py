@@ -25,8 +25,8 @@ CASES = {
     'marks/words': ('marks visible', 'marks/words store/allocator save/staged'),
     'paged/cursor': ('cursor', 'paged/cursor paged/directory'),
     'paged/directory': ('cursor paged', 'paged/cursor paged/directory'),
-    'query/dense': ('dense', 'query/dense query/mask'),
-    'query/mask': ('query permute', 'query/dense query/mask'),
+    'query/dense': ('dense query', 'query/dense query/mask'),
+    'query/mask': ('query dense permute', 'query/dense query/mask'),
     'save/staged': ('alloc', 'store/allocator save/staged'),
     'save/column_codec': ('columns roots', 'save/column_codec'),
 }

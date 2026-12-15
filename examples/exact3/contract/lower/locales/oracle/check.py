@@ -40,9 +40,10 @@ def driver(name):
 vectors=oracle/'vectors.tsv'
 if mode!=['replay']:
     run(*cargo,cwd=tree,log='reference')
-    for f in ['error','intersect','live_time']:
+    for f in ['error','intersect','live_time','frames','media']:
         shutil.copy(reference/(f+'.rs'),work)
     if mode!=['bench']:
+        shutil.copy(oracle/'media_cases.rs',work)
         shutil.copy(reference.parent/'tests/attr_cuts.rs',work)
         numeric=(reference/'values.rs').read_text().split('pub(crate) fn numeric_literal',1)[1].split('\n}',1)[0]
         (work/'values.rs').write_text('use contract_syntax::{Expr,UnOp};\npub(crate) fn numeric_literal'+numeric+'\n}')
@@ -99,12 +100,17 @@ assert len(names)==n
 run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='wasm_run'),flush=True)
-mutations=[('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
+mutations=[('literal','n<=4.0','n<4.0'),('audio','if kind!=3: rows[p]', 'if kind==3: rows[p]'),('session','if action==0 or claims:', 'if action==0 and claims:'),('metadata','244+i','245+i'),('frame','if sandbox!=0:', 'if sandbox==0:'),('cmd','if state!=2:', 'if state==2:'),('web','src.len>7 and','src.len>=7 and'),('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
            ('margin','if count==4: return 1','if count==5: return 1'),
-           ('margin','!=0x7ff0000000000000','==0x7ff0000000000000')]
+           ('margin','(bits[0]&0x7ff0000000000000)!=','(bits[0]&0x7ff0000000000000)==')]
 for i,(group,old,new) in enumerate(mutations):
     assert source.count(old)==1,old
-    parity(source.replace(old,new)+tests([group]),'fault'+str(i),True)
+    from subset import subset
+    code=source.replace(old,new)+tests([group])
+    code=re.sub(r'pub fn test_cl_locales_(?!'+group+r'_\d)', 'fn cl_omit_',code)
+    small=subset(code).replace('@export_abi\n','')
+    assert 'pub fn test_cl_' in small
+    parity(small,'fault'+str(i),True)
 pins={}
 for key,f in [('exact3','exact3-pin'),('laser','compiler-pin')]:
     pin=Path(env.get('KPORT',''))/f

@@ -205,9 +205,7 @@ plain integer declarations. Passing rc_validate_tile_rect across files
 uses scalar arguments. An imported function with an RcTile argument
 still gives LSR0203. Joins for the ABI, tests and Wasm use one schema
 and the ordered bodies with the local imports resolved. The trial uses
-no external helper implementation. RC_SCREEN_DEPTH is the one temporary
-in-crate copy of a scalar from view.rs. Replace it when the values
-group publishes. All 57 vendor files were compared byte for byte with
+no external helper implementation. RC_SCREEN_DEPTH now supplies both the schedule and the values group. All 57 vendor files were compared byte for byte with
 the four providers after merging 4c2a6677. No provider K code enters
 the measured section.
 
@@ -445,3 +443,12 @@ rebuild and replay generated identical Wasm bytes. See
 [the probe](oracle/record-loans.js). This validates the exported
 record rows on this layout. It does not unblock imported K functions
 with SlabView arguments or a callback that expects owned Rust keys.
+
+
+## Camera and value integration
+
+The [values study](values/research.md) records the camera baseline,
+footprint and adapter limits. The shared provider now supplies gm_tan,
+gm_q_rotate and the scalar helpers directly. The UTF-8 decoder comes
+from base 005. Reuse gd_refusal and gd_argument for receipts. The
+generated binding overhead continues to matter for one point per call.

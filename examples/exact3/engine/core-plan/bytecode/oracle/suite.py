@@ -6,12 +6,14 @@ def literal(b):
 
 def suite():
     tests=Path('oracle/replay.lsrk').read_text()+Path('oracle/private.lsrk').read_text()
+    tests+="".join(path.read_text()+"\n" for path in sorted(Path("oracle/audit").glob("*.lsrk")))
     checks=[]
     plans=[]
     n=0
     for row in Path('oracle/vectors.tsv').read_text().splitlines():
         tag,body,*values=row.split(' ')
         if tag=='plan':
+            if values[-1]=='-': values[-1]=''
             plans.append([body,*values,bytearray()])
             continue
         n+=1

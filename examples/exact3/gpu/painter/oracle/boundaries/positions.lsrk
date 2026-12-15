@@ -1,0 +1,11 @@
+pub fn test_gp_bitmap_results() -> bool:
+	facets no_gc, fuel
+	var states: FixedArray[u32,3]=fixed_new()
+	if gp_raster_action(states: states.as_slice(),slot: 0)!=0: return false
+	if not gp_raster_complete(edit states: states.as_mut_slice(),slot: 0,present: false,w: 2,h: 1): return false
+	if gp_raster_complete(edit states: states.as_mut_slice(),slot: 0,present: true,w: 2,h: 1): return false
+	if not gp_raster_complete(edit states: states.as_mut_slice(),slot: 1,present: true,w: 2,h: 0): return false
+	if not gp_raster_complete(edit states: states.as_mut_slice(),slot: 2,present: true,w: 2,h: 1): return false
+	if gp_raster_action(states: states.as_slice(),slot: 0)!=1 or gp_raster_action(states: states.as_slice(),slot: 1)!=1: return false
+	if gp_raster_action(states: states.as_slice(),slot: 2)!=2 or gp_raster_action(states: states.as_slice(),slot: 3)!=3: return false
+	return gp_visible_run(gp_one) and not gp_visible_run(gp_zero)
