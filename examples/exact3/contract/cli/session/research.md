@@ -223,3 +223,13 @@ The shared CliFileLoad now carries the tick and spill binding through path
 interning, probing and data publication. Rust executes the resulting Arc
 transfers. Preserving the parser's real File and summary with their shared
 identity still needs contract_syntax. A byte copy cannot remap the tree.
+
+### Context keys
+
+The K continuation now distinguishes NotFound from other errors and
+from a dangling symlink. It constructs parent requests and joined names
+using cli_parent and cli_end from the paths group's root.lsrk. A bare
+design name requests the empty parent. A missing contract name uses dot.
+The adapter forwards OS operations and converts Unix bytes. Resolve,
+sources and edits still borrow or edit the actual BTreeMap. There are
+no floating parameters at these entry points.

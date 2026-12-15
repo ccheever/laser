@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/session-mutations-${1:?}"
 staged="$TMPDIR/input"
 mkdir -p "$staged/oracle"
-cp ./*.lsrk order ../shared.lsrk vendor/base/*.lsrk "$staged/"
+cp ./*.lsrk order ../paths/root.lsrk ../shared.lsrk vendor/base/*.lsrk "$staged/"
 cp oracle/*.lsrk oracle/replay.sh oracle/wasm.js oracle/wasm.py "$staged/oracle/"
 cd "$staged"
 for name in "$@"; do

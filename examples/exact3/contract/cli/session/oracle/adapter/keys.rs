@@ -1,69 +1,64 @@
 use session_bindings::ffi as k;
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
 
-pub(crate) fn contract_key(path: &Path) -> PathBuf {
-    let canonical = path.canonicalize();
-    let error = match &canonical {
+fn os_result<T>(r: &io::Result<T>) -> u32 {
+    match r {
         Ok(_) => 0,
         Err(e) if e.kind() == io::ErrorKind::NotFound => 1,
         Err(_) => 2,
-    };
-    let joined = if error == 1 {
-        missing_file_key(path)
-    } else {
-        None
-    };
-    let key = if joined.is_some() { 2 } else { u32::MAX };
-    let id = k::cli_contract_key(0, 1, error, key, joined.is_some(), joined.is_some()).unwrap();
-    match id {
-        0 => path.to_owned(),
-        1 => canonical.unwrap(),
-        2 => joined.unwrap(),
-        _ => unreachable!(),
     }
 }
 
-pub(crate) fn missing_file_key(path: &Path) -> Option<PathBuf> {
-    let absent = fs::symlink_metadata(path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
-    let mut directory = false;
-    let mut joined = None;
-    if absent {
-        let parent = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        if let Some((dir, name)) = parent.canonicalize().ok().zip(path.file_name()) {
-            directory = dir.is_dir();
-            joined = Some(dir.join(name));
+fn resolve_key(kind: u32, path: &Path) -> Option<PathBuf> {
+    let raw = path.as_os_str().as_bytes();
+    let mut reply = PathBuf::new();
+    let mut dst = vec![0; raw.len()];
+    let (mut phase, mut answer) = (0, 0);
+    loop {
+        let step = k::cli_cx_key_step(
+            kind,
+            phase,
+            answer,
+            raw,
+            reply.as_os_str().as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        let p = Path::new(OsStr::from_bytes(&dst[..step.progress as usize]));
+        match step.status {
+            0 => return Some(p.to_owned()),
+            1 => return None,
+            2 => {
+                dst.resize(step.remaining as usize, 0);
+                continue;
+            }
+            4 => phase = step.value,
+            _ => panic!("key request {step:?}"),
+        }
+        answer = match phase {
+            1 | 3 => {
+                let result = p.canonicalize();
+                let code = os_result(&result);
+                reply = result.unwrap_or_default();
+                code
+            }
+            2 => os_result(&fs::symlink_metadata(p)),
+            4 => u32::from(!p.is_dir()),
+            _ => unreachable!(),
         }
     }
-    let id = k::cli_missing_file_key(
-        absent,
-        directory,
-        if joined.is_some() { 0 } else { u32::MAX },
-    )
-    .unwrap();
-    if id == 0 { joined } else { None }
+}
+pub(crate) fn contract_key(path: &Path) -> PathBuf {
+    resolve_key(0, path).unwrap()
+}
+pub(crate) fn missing_file_key(path: &Path) -> Option<PathBuf> {
+    resolve_key(1, path)
+}
+pub(crate) fn design_key(path: &Path) -> PathBuf {
+    resolve_key(2, path).unwrap()
 }
 
-pub(crate) fn design_key(path: &Path) -> PathBuf {
-    let canonical = path.canonicalize().ok();
-    let joined = if canonical.is_none() {
-        path.parent()
-            .zip(path.file_name())
-            .and_then(|(p, n)| p.canonicalize().ok().map(|p| p.join(n)))
-    } else {
-        None
-    };
-    let id = k::cli_design_key(
-        0,
-        if canonical.is_some() { 1 } else { u32::MAX },
-        if joined.is_some() { 2 } else { u32::MAX },
-    )
-    .unwrap();
-    match id {
-        0 => path.to_owned(),
-        1 => canonical.unwrap(),
-        2 => joined.unwrap(),
-        _ => unreachable!(),
-    }
+fn equal(a: &Path, b: &Path) -> bool {
+    k::cli_session_path_order(a.as_os_str().as_bytes(), b.as_os_str().as_bytes()).unwrap() == 0
 }

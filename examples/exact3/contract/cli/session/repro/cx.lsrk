@@ -1,0 +1,3 @@
+// resolve::ResolveInputs requires this exact Rust collection by reference.
+pub record CliResolverLoan:
+	overlays: BTreeMap[PathBuf, Arc[str]]

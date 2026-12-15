@@ -61,9 +61,11 @@ def adapt(name,s):
         s=s[:s.index("pub(crate) fn contract_key(")]+(here/"keys.rs").read_text()
         s=replace(s,"self.verification_entry.as_deref() == Some(app)",'''let mut view=k::cli_cx_empty().unwrap();
         view.verification_entry=if self.verification_entry.is_some(){0}else{u32::MAX};
-        k::cli_cx_is_verification_edit(&view,u32::from(self.verification_entry.as_deref()!=Some(app))).unwrap()''')
+        k::cli_cx_is_verification_edit(&view,u32::from(!self.verification_entry.as_deref().is_some_and(|p|equal(p,app)))).unwrap()''')
         s=replace(s,'''self.held_contract_text(&key)
             .or_else(|| self.held_contract_text(path))''','''crate::session::lookup(&self.contract_overlays,path,&key).map(str::to_owned)''')
+        assert s.count("*p == key")==2
+        s=s.replace("*p == key","equal(p,&key)").replace("*held == key","equal(held,&key)")
         return s
     if name=="retained.rs":
         s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+

@@ -63,6 +63,16 @@ mod keys {
         assert_eq!(design_key(absent), dir.join(absent));
         // A regular file cannot be treated as an absent leaf.
         assert!(missing_file_key(relative).is_none());
+        assert!(equal(relative, Path::new("session.lsrk/.")));
+        assert!(!equal(relative, absent));
+        assert_eq!(
+            missing_file_key(Path::new("no-fixture.contract")),
+            Some(dir.join("no-fixture.contract"))
+        );
+        assert_eq!(
+            design_key(Path::new("no-fixture.contract")),
+            Path::new("no-fixture.contract")
+        );
         assert_eq!(k::cli_missing_file_key(false, true, 0).unwrap(), u32::MAX);
     }
 }

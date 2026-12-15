@@ -82,7 +82,7 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
 
 
 def prepare():
-    for path in [root/'../shared.lsrk',root/'overlay_rows.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
+    for path in [root/'../shared.lsrk',root/'overlay_rows.lsrk',root/'../paths/root.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
     published=sorted((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
     for f in (root/'vendor/base').glob('*.lsrk'):
@@ -187,7 +187,7 @@ def check():
         summary=run(2,'generated',['./generated'])
         good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
         assert good+bad==1000000
-        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,overlay_pairs=good+bad,observation_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
+        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,overlay_pairs=good+bad,key_steps=good+bad,observation_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
     if not modes:
         run(3,'integrated',integration,root,pending=pending)
 

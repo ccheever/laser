@@ -71,6 +71,39 @@ fn main() {
         let r = ffi::cli_overlay_put(&mut state_map, &mut rows, &mut text, a, b, src).unwrap();
         let pa = Path::new(OsStr::from_bytes(a));
         let pb = Path::new(OsStr::from_bytes(b));
+        // Drive canonicalization and symlink_metadata failures without
+        // making a million host calls. Rust computes the parent and leaf.
+        let mut out = [0u8; 260];
+        let mode = (i % 3) as u32;
+        let phase = if mode == 2 { 1 } else { 2 };
+        let request = ffi::cli_cx_key_step(mode, phase, 1, a, &[], &mut out).unwrap();
+        if let Some(name) = pa.file_name() {
+            let parent = pa.parent().unwrap();
+            let parent = if mode != 2 && parent.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                parent
+            };
+            assert_eq!((request.status, request.value), (4, 3));
+            assert_eq!(
+                &out[..request.progress as usize],
+                parent.as_os_str().as_bytes(),
+                "parent {i} {a:?}"
+            );
+            let step = ffi::cli_cx_key_step(mode, if mode == 2 { 3 } else { 4 }, 0, a, b, &mut out)
+                .unwrap();
+            assert_eq!(step.status, 0);
+            assert_eq!(
+                &out[..step.progress as usize],
+                pb.join(name).as_os_str().as_bytes(),
+                "join {i}"
+            );
+        } else {
+            assert_eq!(request.status, u32::from(mode == 1));
+            if mode != 1 {
+                assert_eq!(&out[..request.progress as usize], a);
+            }
+        }
         if valid {
             assert_eq!(r.status, 0, "overlay {i}");
             if pa != pb {
