@@ -6,6 +6,7 @@ WRITERS = {
     "catalog":"bake_catalog",
     "fragments":"layout_fragments",
     "members":"tree_members",
+    "memo":"bake_memo",
     "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',

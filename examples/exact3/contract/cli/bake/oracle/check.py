@@ -96,6 +96,7 @@ def harness(bench=False):
     with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_walk.rs').read_text())
     pre+=f'#[path="{oracle}/adapter/catalog_loan.rs"] mod catalog_loan;\n'
     with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_catalog.rs').read_text())
+    with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_memo.rs').read_text())
     body=(src/'bake/tree.rs').read_text()
     slot=body[body.index('                    let found = frames'):body.index('                    if let Some((use_idx, Some(fill_arm)))')]
     pre+=f'#[path="{oracle}/adapter/slot_loan.rs"] mod slot_loan;\n'
@@ -218,7 +219,7 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

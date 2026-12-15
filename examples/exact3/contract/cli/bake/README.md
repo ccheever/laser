@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 24 synchronous writers. Each signature uses
+library exports 25 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -68,6 +68,7 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_layout_dimension | [Dimension tag and two scalars](oracle/adapter/dimension_loan.rs) to a length tag with up to two payloads, including authored percentages and calc terms |
 | cli_bake_scope | [Innermost-first frames](oracle/adapter/scope_loan.rs) to a binding position, row index, checked depth or absence |
 | cli_bake_catalog | Four transient flag columns and names to one retained table. Queries return the first matching resource and flags, pending indices in declaration order or the clock placeholder column. |
+| cli_bake_memo | A derive count and reset, read, publish or local operations to retained K slot handles. The host lends the evaluator payloads by handle. |
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
 
 The forest loan starts with the row count and a root edge span.

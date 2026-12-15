@@ -131,6 +131,10 @@ fn main() {
     tree_cases();
     bake::probe_measure();
     settle_cases();
+    let mut memo=memo_session();
+    for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {
+        for turns in 0..9 {bake::memo_case(&mut memo,x,turns);}
+    }
     for bits in 0..8 {
         for (x,y) in [(0,1),(u32::MAX,0x80000000),(0x7fffffff,65),(1024,32768),(17,0xfffffff0)]{
             bake::layout::fragment_case(x,y,bits);
@@ -763,4 +767,9 @@ fn branch_cases() {
             ]);
         }
     }
+}
+
+fn memo_session()->bake::BakedSession{
+    let p=compile("component A\n  state count = 0\n  derive first = count\n  derive second = count\n  view\n    text \"m\"\n");
+    bake::BakedSession::boot(p,NoData,Default::default()).unwrap()
 }

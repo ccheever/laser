@@ -267,3 +267,25 @@ tree_rs.write_text(s[:a]+'''        let owner=self.members(2,Some(node_id),None)
         if owner.is_empty(){return self.collect_children(Some(node_id),arm,frames,tuple);}
         let region_id=RegionsId(u32::from_le_bytes(owner.try_into().unwrap()));
 '''+s[b:])
+
+s=session.read_text().replace('cached_derives: RefCell<Vec<Option<Value>>>','cached_derives: RefCell<DeriveLoan>')
+s=s.replace('cached_derives: RefCell::new(vec![None; plan.derives.len()])','cached_derives: RefCell::new(DeriveLoan::new(plan.derives.len()))')
+s=s.replace('cached_derives.borrow_mut().fill(None);','cached_derives.borrow_mut().reset();')
+a=s.index('        if let Some(Some(v)) = self.cached_derives')
+b=s.index('        let steps =',a)
+s=s[:a]+'''        let d = &plan.derives[index];
+        if let Some(v)=self.cached_derives.borrow_mut().get(index,d.owner.is_some()){return Ok(v);}
+'''+s[b:]
+a=s.index('        if d.owner.is_none()',a)
+b=s.index('        Ok(v)',a)
+s=s[:a]+'''        self.cached_derives.borrow_mut().publish(index,d.owner.is_some(),&v);
+'''+s[b:]
+a=s.index('        if row.owner.is_none()',s.index('    fn derive(&mut self'))
+b=s.index('        let steps =',a)
+s=s[:a]+'''        if let Some(v)=self.state.cached_derives.borrow_mut().get(i,row.owner.is_some()){return Ok(v);}
+'''+s[b:]
+a=s.index('        if row.owner.is_none()',a)
+b=s.index('        Ok(val)',a)
+s=s[:a]+'''        self.state.cached_derives.borrow_mut().publish(i,row.owner.is_some(),&val);
+'''+s[b:]
+session.write_text(s+'\n'+(here/'memo.rs').read_text())

@@ -33,3 +33,4 @@ catalog	if (mask&8)!=0: p=pa_word	if (mask&4)!=0: p=pa_word
 fragments	stack.push(end-1-j)	stack.push(end-length+j)
 calc_infinite	(a&0x7fffffff)==0x7f800000: bits=0x7ff8000000000000	false: bits=0x7ff8000000000000
 members	if s.read_u32_le(row)==arm:	if s.read_u32_le(row)!=arm:
+memo	if op==2 and slot==PA_FULL:	if op==1 and slot==PA_FULL:
