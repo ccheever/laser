@@ -819,3 +819,18 @@ all its sentinels. Four private cases and 27 traces passed on all
 three arms, with 1,947 operations and 572 approvals in 1,168 sites.
 The five error mutations altered exact-fit behavior, short capacity,
 UTF-8 rejection, a suffix byte and the key variant. All were caught.
+
+## Mounted page and mutation views
+
+The manual overlay first failed on the tuple insertion marker described
+in session/research.md. The next scratch build used the same default
+symbol prefix for both K libraries and rust-lld rejected duplicate
+laser_base_scalar and laser_base_validate. Rebuilding the session
+with the standard combined runner's cps_ prefix fixed that link.
+All 1,774 operations matched, including all 48 five-bit failure inputs
+and their answers. The original visible page failure test passed
+1/1, expressions 4/4 and phases four with one ignored. The live byte
+totals were 153,860 and 81,682,036 at one and ten thousand rows.
+The joined-only command then passed 9/9 with 4,747 approvals in
+9,418 sites. The repeated repository gate passed 22/22 budget
+tests, issue checks and 1,707 references across 271 LLP documents.
