@@ -24,6 +24,23 @@ impl<'a> Doc<'a> {
         self.rows.extend([ty, tag, start, end]);
         id
     }
+    // Deep projection reserves a row for a child before its fields are
+    // known, so the converter never recurses into the child.
+    fn reserve(&mut self) -> u32 {
+        let id = wire_append(self.rows.len(), 4).0 / 4;
+        self.rows.extend([0; 4]);
+        id
+    }
+    fn put(&mut self, at: u32, ty: u32, tag: u32, cells: &[u32]) -> u32 {
+        if at == NIL {
+            return self.row(ty, tag, cells);
+        }
+        let (start, end) = wire_append(self.cells.len(), cells.len());
+        self.cells.extend(cells.iter().copied().map(u64::from));
+        let i = at as usize * 4;
+        self.rows[i..i + 4].copy_from_slice(&[ty, tag, start, end]);
+        at
+    }
     fn list(&mut self, items: Vec<u32>) -> u32 {
         let id = wire_append(self.ranges.len(), 2).0 / 2;
         let (start, end) = wire_append(self.edges.len(), items.len());

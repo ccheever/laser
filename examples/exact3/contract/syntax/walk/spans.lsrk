@@ -87,13 +87,59 @@ fn cs_walk_compare(a, b: u32, rows: Slice[u32], cells: Slice[u64]) -> i32:
     if cells[u+i]>cells[v+i]: return 1
   return 0
 
-// Insert in place, retaining the last entry on a key collision. The
-// usual source-only edit leaves sorted keys and takes one comparison.
-fn cs_walk_rekey(list: u32, rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32]) -> bool:
+// at+add capped at n, without overflow. Requires at<=n.
+fn cs_walk_cap(at, add, n: u32) -> u32:
+  if add>=n-at: return n
+  return at+add
+
+// One bottom-up merge pass over n entries: runs of width from src[from..]
+// into dst[to..]. Equal keys keep their order (left run first).
+fn cs_walk_merge_pass(src: Slice[u32], from: u32, edit dst: Slice[u32], to, n, width: u32, rows: Slice[u32], cells: Slice[u64]) -> unit:
+  facets fuel
+  var start: u32=0
+  while start<n:
+    let mid=cs_walk_cap(at: start, add: width, n:)
+    let end=cs_walk_cap(at: mid, add: width, n:)
+    var i=start
+    var j=mid
+    for k in start..<end:
+      var right=i>=mid
+      if not right and j<end:
+        right=cs_walk_compare(a: src[from+i], b: src[from+j], rows:, cells:)>0
+      if right:
+        dst[to+k]=src[from+j]
+        j+=1
+      else:
+        dst[to+k]=src[from+i]
+        i+=1
+    start=end
+
+// Merge passes of doubling width over edges[lo..lo+n), n>1, alternating
+// with scratch. Stops after the pass whose runs cover all n entries;
+// returns true when the sorted entries are left in scratch.
+fn cs_walk_sort(lo, n: u32, rows: Slice[u32], cells: Slice[u64], edit edges: Slice[u32], edit scratch: Slice[u32]) -> bool:
+  facets fuel
+  var width: u32=1
+  var in_scratch=false
+  while true:
+    if in_scratch:
+      cs_walk_merge_pass(src: scratch, from: 0, edit dst: edges, to: lo, n:, width:, rows:, cells:)
+    else:
+      cs_walk_merge_pass(src: edges, from: lo, edit dst: scratch, to: 0, n:, width:, rows:, cells:)
+    in_scratch=not in_scratch
+    if width>=n-width: break
+    width=width*2
+  return in_scratch
+
+// Rebuild one map after its keys changed, as Rust's BTreeMap collect
+// does: a stable sort by key, then keep the last of each run of equal
+// keys. scratch holds at least the list length (checked by the caller).
+// Merge sort keeps this O(n log n) for any edit, reversed keys included.
+fn cs_walk_rekey(list: u32, rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32], edit scratch: Slice[u32]) -> unit:
   facets fuel
   let lo=ranges[list*2]
   let hi=ranges[list*2+1]
-  var end=lo
+  let n=hi-lo
   for i in lo..<hi:
     let entry=edges[i]
     if rows[entry*4]==175:
@@ -103,30 +149,31 @@ fn cs_walk_rekey(list: u32, rows: Slice[u32], edit cells: Slice[u64], edit range
         let first=edges[ranges[pairs*2]]
         let key=as_u32(cells[cs_walk_start(id: first, rows:)])
         cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
-    var pos=end
-    var same=false
-    while pos>lo:
-      let cmp=cs_walk_compare(a: entry, b: edges[pos-1], rows:, cells:)
-      if cmp>0: break
-      pos=pos-1
-      if cmp==0:
-        same=true
-        break
-    if not same:
-      var j=end
-      while j>pos:
-        edges[j]=edges[j-1]
-        j=j-1
-      end+=1
-    edges[pos]=entry
-  ranges[list*2+1]=end
-  return true
+  var in_scratch=false
+  if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
+  if in_scratch:
+    for i in 0..<n:
+      edges[lo+i]=scratch[i]
+  var live: u32=0
+  for i in 0..<n:
+    let entry=edges[lo+i]
+    if i+1<n:
+      if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
+    edges[lo+live]=entry
+    live+=1
+  ranges[list*2+1]=lo+live
 
+// scratch lends one word per entry of the longest logged map. A short
+// scratch is refused before any cell, range or edge changes.
 @export_abi
-pub fn cs_spans_commit(rows, requests, replies, maps: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32]) -> bool:
+pub fn cs_spans_commit(rows, requests, replies, maps: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32], edit scratch: Slice[u32]) -> bool:
   facets no_gc, fuel
   if maps.len==0 or maps[0]>=maps.len: return false
   if replies.len%5!=0 or replies.len/5!=requests.len: return false
+  let n=maps[0]
+  for i in 0..<n:
+    let list=maps[i+1]
+    if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
   for i in 0..<requests.len:
     let id=requests[i]
     let start=cs_walk_start(id:, rows:)
@@ -135,9 +182,8 @@ pub fn cs_spans_commit(rows, requests, replies, maps: Slice[u32], edit cells: Sl
     else:
       for j in 0..<5:
         cells[start+j]=as_u64(replies[i*5+j])
-  let n=maps[0]
   for i in 0..<n:
-    let _=cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:)
+    cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:, edit scratch:)
   return true
 
 // An open VisitSpans implementation is an opaque host effect. Request
@@ -147,32 +193,101 @@ pub fn cs_walk_dispatch(count, at: u32) -> u32:
   if at>=count: return CS_NONE
   return at
 
-// For a caller-defined key the host supplies Ord. K selects the pair to
-// compare, shifts the sorted prefix and keeps the last equal entry.
-// Start with a zeroed cursor and reply 0. For a comparison reply -1,
-// 0 or 1. On completion status is CS_NONE and value is the live count.
+// For a caller-defined key the host supplies Ord. K runs a resumable
+// bottom-up merge sort over pair indices (stable, O(n log n)
+// comparisons), then keeps the last of each run of equal keys, as
+// Rust's BTreeMap collect does. Start with a zeroed cursor and reply 0.
+// A result with status a and value b asks for cmp(key a, key b) as -1,
+// 0 or 1 in the next reply. On completion status is CS_NONE and value is
+// the live count; order holds the surviving indices in key order.
+// scratch lends one word per pair. A short scratch, or a pair count of
+// CS_NONE, is refused with status and value both CS_NONE.
+// phase: 0 start, 1 merging, 2 removing equal keys, 3 done.
+// flip: 0 merges order into scratch, 1 scratch into order.
 record CsWalkMap:
-  next: u32
-  end: u32
-  pos: u32
+  phase: u32
+  width: u32
+  start: u32
+  i: u32
+  j: u32
+  k: u32
+  flip: u32
+  live: u32
+
+fn cs_walk_map_take(edit cursor: CsWalkMap, edit order: Slice[u32], edit scratch: Slice[u32], right: bool) -> unit:
+  var from=cursor.i
+  if right: from=cursor.j
+  if cursor.flip==0:
+    scratch[cursor.k]=order[from]
+  else:
+    order[cursor.k]=scratch[from]
+  if right:
+    cursor.j+=1
+  else:
+    cursor.i+=1
+  cursor.k+=1
+
+fn cs_walk_map_run(edit cursor: CsWalkMap, start, n: u32) -> unit:
+  cursor.start=start
+  cursor.i=start
+  cursor.j=cs_walk_cap(at: start, add: cursor.width, n:)
+  cursor.k=start
+
+// End of a merge pass. After the pass that covers all n entries the
+// sorted indices move to order and equal keys are removed next.
+fn cs_walk_map_pass(edit cursor: CsWalkMap, edit order: Slice[u32], edit scratch: Slice[u32], n: u32) -> unit:
+  cursor.flip=1-cursor.flip
+  if cursor.width>=n-cursor.width:
+    if cursor.flip==1:
+      for x in 0..<n:
+        order[x]=scratch[x]
+    cursor.phase=2
+    cursor.i=0
+  else:
+    cursor.width=cursor.width*2
+    cs_walk_map_run(edit cursor:, start: 0, n:)
 
 @export_abi
-pub fn cs_walk_map_step(edit cursor: CsWalkMap, edit order: Slice[u32], reply: i32) -> CsResult:
+pub fn cs_walk_map_step(edit cursor: CsWalkMap, edit order: Slice[u32], edit scratch: Slice[u32], reply: i32) -> CsResult:
   facets fuel
-  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
-  if cursor.pos!=0 and reply<0:
-    cursor.pos=cursor.pos-1
-    if cursor.pos!=0: return CsResult(status: cursor.next, value: order[cursor.pos-1])
-  if cursor.pos!=0 and reply==0:
-    order[cursor.pos-1]=cursor.next
+  let n=order.len
+  if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
+  if cursor.phase==0:
+    if n==0:
+      cursor.phase=3
+      return CsResult(status: CS_NONE, value: 0)
+    for x in 0..<n:
+      order[x]=x
+    cursor.phase=1
+    cursor.width=1
+    cursor.flip=0
+    cursor.live=0
+    cs_walk_map_run(edit cursor:, start: 0, n:)
   else:
-    var j=cursor.end
-    while j>cursor.pos:
-      order[j]=order[j-1]
-      j=j-1
-    order[cursor.pos]=cursor.next
-    cursor.end+=1
-  cursor.next+=1
-  cursor.pos=cursor.end
-  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
-  return CsResult(status: cursor.next, value: order[cursor.pos-1])
+    if cursor.phase==1:
+      cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: reply>0)
+    else:
+      if cursor.phase==2:
+        if reply!=0:
+          order[cursor.live]=order[cursor.i]
+          cursor.live+=1
+        cursor.i+=1
+  while cursor.phase==1:
+    let mid=cs_walk_cap(at: cursor.start, add: cursor.width, n:)
+    let end=cs_walk_cap(at: mid, add: cursor.width, n:)
+    if cursor.i<mid and cursor.j<end:
+      if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
+      return CsResult(status: scratch[cursor.i], value: scratch[cursor.j])
+    if cursor.k<end:
+      cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: cursor.i>=mid)
+    else:
+      if end<n:
+        cs_walk_map_run(edit cursor:, start: end, n:)
+      else:
+        cs_walk_map_pass(edit cursor:, edit order:, edit scratch:, n:)
+  if cursor.phase==2:
+    if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+    order[cursor.live]=order[cursor.i]
+    cursor.live+=1
+    cursor.phase=3
+  return CsResult(status: CS_NONE, value: cursor.live)

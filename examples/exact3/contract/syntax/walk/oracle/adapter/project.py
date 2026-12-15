@@ -60,10 +60,12 @@ struct {struct}<'a>{{
     exprs:std::collections::BTreeMap<u32,&'a {mut} Expr>,
     nodes:std::collections::BTreeMap<u32,&'a {mut} Node>,
     deep:bool,
+    pending_nodes:Vec<(u32,&'a {mut} Node)>,
+    pending_exprs:Vec<(u32,&'a {mut} Expr)>,
 }}
 impl<'a> {struct}<'a>{{
     fn nodes(&mut self, ns:&'a {mut} [Node])->u32{{""")
-        if not mut:output.append('if self.deep {let ids=ns.iter().map(|n|self.node(n)).collect();let id=self.d.list(ids);self.lists.insert(id,ns);return id;}')
+        if not mut:output.append('if self.deep {let ids=ns.iter().map(|n|{let id=self.d.reserve();self.pending_nodes.push((id,n));id}).collect();let id=self.d.list(ids);self.lists.insert(id,ns);return id;}')
         output.append(f"""let ids=ns.{it}().map(|n|{{let id=self.d.row(54,0,&[]);self.nodes.insert(id,n);id}}).collect(); self.d.list(ids)""" if mut=='' else 'let id=self.d.list(vec![]); self.lists.insert(id,ns);id')
         if not mut:
             output[-1]=output[-1].replace('self.d.list(ids)','{let id=self.d.list(ids); self.lists.insert(id,ns);id}')
@@ -72,16 +74,31 @@ impl<'a> {struct}<'a>{{
             if k not in (54,55,58,59,79,81,82):continue
             if ty=='Expr':
                 output.append(f"fn expr(&mut self, e:&'a {mut} Expr)->u32{{")
-                if not mut:output.append('if self.deep{return self.rootexpr(e)}')
+                if not mut:output.append('if self.deep{let id=self.d.reserve();self.pending_exprs.push((id,e));return id}')
                 output.append('let id=self.d.row(58,0,&[]); self.exprs.insert(id,e);id}')
             method='rootexpr' if ty=='Expr' else ty.lower()
-            output.append(f"fn {method}(&mut self, x:&'a {mut} {ty})->u32{{let id=match x{{")
+            if not mut:
+                # A reserved row is filled in place; NIL appends a new row.
+                output.append(f"fn {method}(&mut self, x:&'a {ty})->u32{{self.{method}_at(x,NIL)}}")
+                output.append(f"fn {method}_at(&mut self, x:&'a {ty}, at:u32)->u32{{let id=match x{{")
+            else:
+                output.append(f"fn {method}(&mut self, x:&'a {mut} {ty})->u32{{let id=match x{{")
             for tag,(name,fs) in enumerate(cases):
                 items=','.join(loan(f,t,mut) for f,t in fs)
-                output.append(pattern(name,fs)+'=>{let a=['+items+'];self.d.row('+str(k)+','+str(tag)+',&a)},')
+                put=('self.d.put(at,' if not mut else 'self.d.row(')+str(k)+','+str(tag)+',&a)'
+                output.append(pattern(name,fs)+'=>{let a=['+items+'];'+put+'},')
             output.append('};')
             if not mut and ty in ('Node','Expr'):output.append('self.'+ty.lower()+'s.insert(id,x);')
             output.append('id}')
+        if not mut:
+            # Fill reserved rows from an explicit work list: a chain of any
+            # depth projects in constant Rust stack, as Rust's walk iterates.
+            output.append("""fn drain(&mut self){loop{
+ if let Some((id,n))=self.pending_nodes.pop(){self.node_at(n,id);continue}
+ if let Some((id,e))=self.pending_exprs.pop(){self.rootexpr_at(e,id);continue}
+ break}}
+fn deep_nodes(&mut self, ns:&'a [Node])->u32{self.deep=true;let id=self.nodes(ns);self.drain();id}
+fn deep_expr(&mut self, e:&'a Expr)->u32{self.deep=true;let id=self.rootexpr(e);self.drain();id}""")
         output.append('}')
     return '\n'.join(output)
 if __name__=='__main__': Path('loans.rs').write_text(project())

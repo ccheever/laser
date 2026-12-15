@@ -22,7 +22,7 @@ or a trap. Retry with fresh cursors. A trap has unknown charge.
 | Node::children, exprs | cs_children and cs_node_exprs create forward cursors. |
 | Expr::operands, scoped_operands, operands_mut, scoped_operands_mut, next_operand, OperandsMut | cs_scoped_operands and cs_walk_next. The editor can replace a returned cell or edge slot. |
 | Node::walk, Walk, Walk::next, Expr::walk | cs_node_walk and cs_expr_walk start explicit preorder stacks. cs_walk_advance owns push and pop. |
-| VisitSpans::visit_spans, all leaf, record, variant, vector, option, box, tuple and map implementations | cs_visit_spans produces ordered location requests. cs_span_request exposes each value. cs_spans_commit rebuilds keys in the staged document after visitor replies. cs_walk_dispatch and cs_walk_map_step drive opaque implementations and their Ord callbacks. |
+| VisitSpans::visit_spans, all leaf, record, variant, vector, option, box, tuple and map implementations | cs_visit_spans produces ordered location requests. cs_span_request exposes each value. cs_spans_commit rebuilds keys in the staged document after visitor replies, sorting each logged map by stable merge sort and keeping the last equal key (ExpressionRanges included, also callable directly inside the crate). cs_walk_dispatch and cs_walk_map_step drive opaque implementations; for a generic map K runs the merge sort and asks the host only for single Ord comparisons. |
 | Step::span | cs_step_span borrows the final span ID of the step. |
 
 ## Calling and testing
@@ -58,6 +58,9 @@ EXACT3_PIN. The lane environment supplies the tools and pins.
   `bash oracle/mutate.sh walk.lsrk binds.lsrk` and
   `bash oracle/span_mutate.sh`. Each command prints its scratch path.
 - `./check.sh bench` runs the baseline below.
+- `RUST_TREE=... bash oracle/scale.sh RUN` times reversed-key map
+  rebuilds (1,000, 5,000 and 15,000 keys) for stock Rust and the K
+  adapter, both release builds, in the scratch directory of a full check.
 
 The harness uses the same smaller join for three-arm replay, Wasm and
 the Rust adapter. In scratch it replaces the two reference implementations
@@ -67,14 +70,19 @@ the public enum variants, reference lifetimes and disjoint mutable loans.
 It allocates temporary buffers and maps row IDs back to loans. Rust
 executes the caller's closure and generic trait calls, including Ord,
 and materializes the resulting collections. K decides which field, edge,
-binding or comparison to request and what to publish. The adapter can
+binding or comparison to request and what to publish. When Rust rebuilds
+a map from K's answer it does not sort: it appends K's entries in K's
+order and panics if a key is not greater than the one before, so a K
+that skipped a rekey fails the check instead of being repaired by
+BTreeMap. Deep projection (Node::walk, Expr::walk) reserves rows and
+drains a work list, so it uses constant Rust stack at any depth. The adapter can
 allocate and eagerly materialize an iterator even where Rust streams it.
 Only the two group files are replaced in these runs.
 
-There are 534 production K lines in this directory (`wc -l` of
-binds.lsrk, spans.lsrk and walk.lsrk). Excluded scaffolding: 74 lines of check.sh, 1,976 lines of test and oracle code
+There are 649 production K lines in this directory (`wc -l` of
+binds.lsrk, spans.lsrk and walk.lsrk). Excluded scaffolding: 74 lines of check.sh, 2,401 lines of test and oracle code
 (tests.lsrk and every file directly under oracle except the .txt and
-.tsv data), and 942 lines under oracle/adapter.
+.tsv data), and 1,062 lines under oracle/adapter.
 
 ## Bounds and failures
 
