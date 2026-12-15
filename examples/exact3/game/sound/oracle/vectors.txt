@@ -1,0 +1,253 @@
+@export_abi
+pub fn test_bank() -> bool:
+	var buf: FixedArray[u8, 19]=fixed_new()
+	if snd_copy(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x65\x66\x66\x65\x63\x74\x73\x00\x00\x00\x00", edit dst: buf.as_mut_slice())!=19: return false
+	if buf[0]!=1: return false
+	if buf[1]!=0: return false
+	if buf[2]!=0: return false
+	if buf[3]!=0: return false
+	if buf[4]!=7: return false
+	if buf[5]!=0: return false
+	if buf[6]!=0: return false
+	if buf[7]!=0: return false
+	if buf[8]!=101: return false
+	if buf[9]!=102: return false
+	if buf[10]!=102: return false
+	if buf[11]!=101: return false
+	if buf[12]!=99: return false
+	if buf[13]!=116: return false
+	if buf[14]!=115: return false
+	if buf[15]!=0: return false
+	if buf[16]!=0: return false
+	if buf[17]!=0: return false
+	if buf[18]!=0: return false
+	return true
+@export_abi
+pub fn test_history() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	let _=snd_init(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), token: 17)
+	if snd_reader(s.as_slice())!=17: return false
+	// batch 0 [] ledger []
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 0, lost: 0, tick: 3, hz: 60)!=0: return false
+	var live0: u64=0
+	var stale0: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: true): live0+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: false): stale0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: true): live0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: false): stale0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: true): live0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: false): stale0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: true): live0+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: false): stale0+=1
+	if live0!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale0, live: live0, paused: false)!=false: return false
+	if c[0]!=0: return false
+	if c[1]!=0: return false
+	if c[2]!=3: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=0: return false
+	let _=snd_open(edit s: s.as_mut_slice(), rate: 48000)
+	// batch 1 [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 128, 187, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [3, 8257578394448226652, 0, 0, 0, 4, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 0, lost: 0, tick: 5, hz: 60)!=2: return false
+	if s[8]!=4 or s[1]!=48000 or s[9]!=60 or s[6]!=0 or s[7]!=0: return false
+	var live1: u64=0
+	var stale1: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: true): live1+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: false): stale1+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: true): live1+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: false): stale1+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: true): live1+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: false): stale1+=1
+	if live1!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale1, live: live1, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 4, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=2: return false
+	if c[1]!=1: return false
+	if c[2]!=3: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=0: return false
+	// batch 2 [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 128, 187, 0, 0, 60, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [3, 8257578394448226652, 0, 0, 0, 4, 8257578394448226652, 0, 0, 0, 5, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 0, lost: 0, tick: 6, hz: 60)!=1: return false
+	var live2: u64=0
+	var stale2: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: true): live2+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 0, now: false): stale2+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: true): live2+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 0, now: false): stale2+=1
+	if live2!=1: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale2, live: live2, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 5, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=3: return false
+	if c[1]!=1: return false
+	if c[2]!=3: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=0: return false
+	// batch 3 [1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 128, 187, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [6, 8257578394448226652, 0, 0, 0, 7, 8257578394448226652, 0, 0, 0, 9, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 2, lost: 0, tick: 10, hz: 60)!=2: return false
+	if s[8]!=9 or s[1]!=48000 or s[9]!=60 or s[6]!=0 or s[7]!=0: return false
+	var live3: u64=0
+	var stale3: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: true): live3+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: false): stale3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: true): live3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: false): stale3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live3+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale3+=1
+	if live3!=3: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale3, live: live3, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 7, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=3: return false
+	if c[1]!=2: return false
+	if c[2]!=4: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=0: return false
+	// batch 4 [1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 128, 187, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [10, 8257578394448226652, 0, 0, 0, 11, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 2, lost: 5, tick: 13, hz: 60)!=2: return false
+	if s[8]!=12 or s[1]!=48000 or s[9]!=60 or s[6]!=0 or s[7]!=0: return false
+	var live4: u64=0
+	var stale4: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: true): live4+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: false): stale4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: true): live4+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: false): stale4+=1
+	if live4!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale4, live: live4, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 9, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=2: return false
+	if c[1]!=3: return false
+	if c[2]!=5: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=5: return false
+	if not snd_close(edit s: s.as_mut_slice()): return false
+	// batch 5 [] ledger [10, 8257578394448226652, 0, 0, 0, 11, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 2, lost: 0, tick: 15, hz: 60)!=0: return false
+	var live5: u64=0
+	var stale5: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: true): live5+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 2, now: false): stale5+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live5+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale5+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: true): live5+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 2, now: false): stale5+=1
+	if live5!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale5, live: live5, paused: false)!=false: return false
+	if c[0]!=2: return false
+	if c[1]!=3: return false
+	if c[2]!=7: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=5: return false
+	// batch 6 [] ledger [10, 8257578394448226652, 0, 0, 0, 11, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 3, lost: 7, tick: 16, hz: 60)!=0: return false
+	var live6: u64=0
+	var stale6: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: true): live6+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: false): stale6+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live6+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale6+=1
+	if live6!=1: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale6, live: live6, paused: false)!=false: return false
+	if c[0]!=2: return false
+	if c[1]!=3: return false
+	if c[2]!=8: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=12: return false
+	let _=snd_open(edit s: s.as_mut_slice(), rate: 44100)
+	// batch 7 [1, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 68, 172, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [16, 8257578394448226652, 0, 0, 0, 17, 8257578394448226652, 0, 0, 0, 19, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 3, lost: 0, tick: 20, hz: 60)!=2: return false
+	if s[8]!=19 or s[1]!=44100 or s[9]!=60 or s[6]!=0 or s[7]!=0: return false
+	var live7: u64=0
+	var stale7: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: true): live7+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: false): stale7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: true): live7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: false): stale7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live7+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale7+=1
+	if live7!=3: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale7, live: live7, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 14, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=3: return false
+	if c[1]!=4: return false
+	if c[2]!=9: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=12: return false
+	let _=snd_open(edit s: s.as_mut_slice(), rate: 0)
+	// batch 8 [1, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 68, 172, 0, 0, 60, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [16, 8257578394448226652, 0, 0, 0, 17, 8257578394448226652, 0, 0, 0, 19, 8257578394448226652, 0, 0, 0, 20, 8257578394448226652, 0, 0, 0, 21, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 3, lost: 0, tick: 23, hz: 60)!=1: return false
+	var live8: u64=0
+	var stale8: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: true): live8+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: false): stale8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: true): live8+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 99, now: false): stale8+=1
+	if live8!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale8, live: live8, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 16, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=5: return false
+	if c[1]!=4: return false
+	if c[2]!=10: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=12: return false
+	let _=snd_open(edit s: s.as_mut_slice(), rate: 24000)
+	// batch 9 [1, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 192, 93, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 92, 233, 6, 154, 204, 207, 152, 114, 0, 0, 0, 0, 0, 120, 12, 47, 149, 155, 52, 12, 118, 243, 230, 91, 69, 32, 160, 134, 239, 0, 0, 1, 0, 0, 0, 1, 0, 0] ledger [23, 8257578394448226652, 0, 0, 0, 24, 8257578394448226652, 0, 0, 0]
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 3, lost: 0, tick: 25, hz: 60)!=2: return false
+	if s[8]!=24 or s[1]!=24000 or s[9]!=60 or s[6]!=0 or s[7]!=0: return false
+	var live9: u64=0
+	var stale9: u64=0
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: true): live9+=1
+	if snd_entry(s: s.as_slice(), delivery: false, history: 3, now: false): stale9+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live9+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale9+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: true): live9+=1
+	if snd_entry(s: s.as_slice(), delivery: true, history: 3, now: false): stale9+=1
+	if live9!=2: return false
+	if snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: stale9, live: live9, paused: false)!=true: return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if not snd_record(edit counts: c.as_mut_slice(), play: true): return false
+	if snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 18, revision: 7, beyond: 0)!=131328: return false
+	if c[0]!=2: return false
+	if c[1]!=5: return false
+	if c[2]!=10: return false
+	if c[3]!=0: return false
+	if c[4]!=0: return false
+	if c[5]!=12: return false
+	return true

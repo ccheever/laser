@@ -1,0 +1,123 @@
+{
+  "declaration_blocks": {
+    "counts": {
+      "DIGEST": 235,
+      "ORIGIN_ORDER_DIGEST": 3,
+      "SERVED_DIGEST": 9,
+      "SERVED_EXTENDED_DIGEST": 4
+    },
+    "distinct": 32,
+    "sha256": "b09a95a34f2e0f0da0c830a2fe677baa38e9921a85d4832b80cca7106753c5cf",
+    "total": 251
+  },
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "fixtures": {
+    "collection": {
+      "counts": {
+        "accepted": 328,
+        "encode": 347,
+        "extended": 1,
+        "flat": 1,
+        "lent": 1,
+        "owned": 97,
+        "refused": 574,
+        "selected": 451,
+        "snapshot": 2,
+        "terminal": 2,
+        "tests_with_calls": 58
+      },
+      "sha256": "8c396d68aae5671de47331e3d5d3526bac24128cdeeaaa4fa11f296e22b2eb9a",
+      "tests": 58
+    },
+    "collection_add_id": {
+      "counts": {
+        "accepted": 6,
+        "encode": 9,
+        "refused": 9,
+        "selected": 6,
+        "tests_with_calls": 2
+      },
+      "sha256": "b6e6fdadf7f037caf340725bd0af0e93b929fb6a9d2f55ae8bc8c37b63ded86a",
+      "tests": 2
+    },
+    "collection_allocation": {
+      "counts": {
+        "accepted": 1,
+        "check_code": 1,
+        "refused": 3,
+        "selected": 3,
+        "tests_with_calls": 2
+      },
+      "sha256": "1c65bd73e343e17e7a14c7bc3be562eec62ddbc16ab3610d3289d04ea8c550b9",
+      "tests": 2
+    },
+    "format": {
+      "counts": {
+        "accepted": 32,
+        "admitted": 10,
+        "conforms": 5,
+        "count": 3,
+        "digest": 1,
+        "extra_errors": 3127,
+        "finish": 92,
+        "jump": 1,
+        "lent": 924,
+        "owned": 995,
+        "read_value": 3073,
+        "refused": 1900,
+        "structure": 16,
+        "terminal": 3,
+        "tests_with_calls": 32,
+        "validate": 40,
+        "value": 199
+      },
+      "sha256": "ff227860a8ee620b6701b4cad20bfa69eafb18de9c0de95285a71e7161055e00",
+      "tests": 32
+    },
+    "launch_set": {
+      "counts": {
+        "launch": 116,
+        "readonly": 8,
+        "tests_with_calls": 20
+      },
+      "sha256": "8c9c15ba54158b372ca9aefd3a1d2242f93622ab181368407215365e41018715",
+      "tests": 20
+    },
+    "list_maxima": {
+      "counts": {
+        "accepted": 5,
+        "admitted": 2,
+        "owned": 6,
+        "refused": 3,
+        "tests_with_calls": 2
+      },
+      "sha256": "5bfd18440ccb57b2a7080ac87d9740474967b71098027d5ad3a2ba0b2e38d1a5",
+      "tests": 2
+    },
+    "query": {
+      "counts": {
+        "accepted": 3,
+        "check_code": 3,
+        "lent": 1,
+        "owned": 8,
+        "refused": 9,
+        "tests_with_calls": 5
+      },
+      "sha256": "73d41a6e1e73871108bce5262f5c3a0ebb60911c7398fbd09b7463275edf9220",
+      "tests": 5
+    },
+    "served_extended": {
+      "counts": {
+        "accepted": 10,
+        "encode": 9,
+        "extended": 6,
+        "flat": 1,
+        "refused": 9,
+        "selected": 3,
+        "tests_with_calls": 2
+      },
+      "sha256": "c1b0000d14dff4edf796821c38b5f11bf9ee0da0fda4030010cd6e1885703b5c",
+      "tests": 2
+    }
+  }
+}

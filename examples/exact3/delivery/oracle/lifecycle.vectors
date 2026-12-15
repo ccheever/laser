@@ -1,0 +1,16 @@
+del_expect_resume(mode: 0)==8
+del_expect_resume(mode: 1)==8
+del_expect_resume(mode: 2)==8
+del_expect_resume(mode: 3)==9
+del_expect_resume(mode: 4)==11
+del_expect_resume(mode: 5)==10
+del_expect_report(post: false,now: 99)==8
+del_expect_report(post: false,now: 100)==8
+del_expect_report(post: false,now: 30099)==8
+del_expect_report(post: false,now: 30100)==8
+del_expect_report(post: false,now: 18446744073709551615)==8
+del_expect_report(post: true,now: 99)==9
+del_expect_report(post: true,now: 100)==7
+del_expect_report(post: true,now: 30099)==7
+del_expect_report(post: true,now: 30100)==9
+del_expect_report(post: true,now: 18446744073709551615)==9

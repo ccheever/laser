@@ -23,13 +23,18 @@ unpublished result. The Rust oracle is test scaffolding.
 
 ## Running
 
-From this directory run `./check.sh`. It sources the lane environment, rebuilds
-isolated Rust workspaces under scratch from the lane reference, generates
-vectors, and writes evidence.json. `./check.sh --compact` skips only the large
-numbered Pilot sweep. Both run the full native occurrence comparison and
-the original active reader and web suites. The two longer reader tests run
-separately with a simultaneous native comparison. `./check.sh bench` runs the
-single reservation workload. Use the same lane checkout and compiler pin.
+Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR to the
+tool and output paths. Set RUST_TREE to the Exact3 source root for checks
+and measurements. Supply K_PIN or LASER_PIN for a standalone compiler
+outside its repository. The harness also recognizes the coordinator's
+compiler pin file. Use absolute paths for tool and output locations.
+
+Run `./check.sh build` for a standalone native build without the Rust
+sources. Run `./check.sh` for the differential, Lean, Wasm and integration
+checks and evidence.json. `./check.sh bench` runs one optimized workload.
+Generated bindings and vectors live under CARGO_TARGET_DIR.
+The reader option `./check.sh --compact` skips the bulk numbered Pilot
+sweep. It keeps all native replays, both adapters and both longer searches.
 
 ## Transport and ownership
 
@@ -62,5 +67,5 @@ the generated ABI. They do no K recovery work. The adapter replaces public
 bodies in a scratch copy. The seeded build also substitutes read_seeded,
 unpack_log and both private range predicates. The reference test files stay
 unchanged for integration. K negative controls are generated only for tests.
-The oracle outside adapter has 785 lines and the adapter has 329 lines,
+The oracle outside adapter has 780 lines and the adapter has 331 lines,
 excluding generated bindings and vectors. None counts toward the port.

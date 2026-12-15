@@ -1,8 +1,6 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
-export S="$LANE_ROOT/scratch"
 export TMPDIR="$S"
-export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 cat masks{,_tests}.lsrk >"$S/masks.lsrk"
 "$LASER" test "$S/masks.lsrk"
 "$LASER" build masks.lsrk --target=native64 --release --lean --emit-abi "$S/masks" --static-lib "$S/libmasks.a"

@@ -93,6 +93,8 @@ fn viewport(v:&[u64]) {
 }
 
 include!("collection.rs");
+include!("images.rs");
+include!("draw.rs");
 
 fn main() {
     for line in io::stdin().lock().lines() {
@@ -100,7 +102,7 @@ fn main() {
         let (_,call)=line.split_once('|').unwrap();
         let mut words=call.split_whitespace();
         let op=words.next().unwrap();
-        if op=="batch" {println!("{call}");continue}
+        if op=="batch" || op=="request" {println!("{call}");continue}
         if op=="text" {
             text(words.next().unwrap().parse().unwrap(),words.next().unwrap().parse().unwrap(),
                  &unhex(words.next().unwrap_or("")));
@@ -132,6 +134,8 @@ fn main() {
     }
 
     collection();
+    image_reads();
+    draw_wires();
     wire();
     protocol::vectors();
     for n in [1,2,4294967294,4294967295,u64::MAX] {
@@ -179,6 +183,15 @@ fn shown(input: ShownInput) {
 }
 
 fn wire() {
+    for text in ["", "true", "null", " -0.0 ", "01", "-0.1", "1e309", " [1,2] ",
+        r#" { "observed_ms": 4, "ignored":[{}], "ingress_ms":1.5 } "#,
+        r#"{"ingress_ms":0,"observed_ms":-1}"#,r#"{"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":2,"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":null}"#] {
+        let a=serde_json::from_str::<Arrival>(text).ok();
+        println!("time_read {} {} x{}",a.map_or(0,|t|!t.ms().to_bits()),
+            a.and_then(|t|t.observed_ms()).map_or(0,|v|!v.to_bits()),hex(text.as_bytes()));
+    }
     for ms in [0., -0., f64::MAX, 3., 4., 0.01] {
         let a=Arrival::try_from(ms).unwrap();
         for value in [a,a.with_observation(ms).unwrap()] {

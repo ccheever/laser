@@ -2,11 +2,14 @@
 from pathlib import Path
 import os, shutil, struct, sys
 
-base = Path(os.environ["LANE_ROOT"])
+base = Path(os.environ["RUST_TREE"])
 here = Path.cwd()
 copy = here / "work"
 if sys.argv[1] == "setup":
-    shutil.copytree(base / "rust", copy, symlinks=True)
+    target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    def build_outputs(parent, names):
+        return {name for name in names if name in (".git", "target") or (Path(parent)/name).resolve()==target}
+    shutil.copytree(base, copy, symlinks=True, ignore=build_outputs)
     crate = copy / "contract/syntax/src"
     with (crate / "lib.rs").open("a") as f:
         f.write(r'''

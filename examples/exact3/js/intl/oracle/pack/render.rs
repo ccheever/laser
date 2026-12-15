@@ -1,191 +1,873 @@
 use exact_js_intl_catalogue::*;
 use exact_js_intl_pack::{pack_base, PackFilter};
-use icu_provider::prelude::*;
-use icu_plurals::provider::*;
-use icu_list::provider::*;
 use icu_decimal::provider::*;
 use icu_experimental::dimension::provider::percent::DecimalPercentV1;
+use icu_list::provider::*;
+use icu_plurals::provider::*;
+use icu_provider::prelude::*;
 use std::fmt::Write;
 
 fn lit(bytes: &[u8]) -> String {
     let mut s = String::from("b\"");
-    for b in bytes { write!(s, "\\x{b:02x}").unwrap(); }
+    for b in bytes {
+        write!(s, "\\x{b:02x}").unwrap();
+    }
     s.push('"');
     s
 }
 
-fn raw(cat:&IntlCatalogue,info:DataMarkerInfo,locale:&str,attr:&str)->String {
-    let data_locale=locale.parse().unwrap();
-    let mut req=DataRequest::default();
-    req.id=DataIdentifierBorrowed::for_marker_attributes_and_locale(
-        DataMarkerAttributes::try_from_str(attr).unwrap(),&data_locale);
-    let result=DynamicDataProvider::<BufferMarker>::load_data(cat.provider(),info,req).unwrap();
+fn raw(cat: &IntlCatalogue, info: DataMarkerInfo, locale: &str, attr: &str) -> String {
+    let data_locale = locale.parse().unwrap();
+    let mut req = DataRequest::default();
+    req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+        DataMarkerAttributes::try_from_str(attr).unwrap(),
+        &data_locale,
+    );
+    let result = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), info, req).unwrap();
     lit(result.payload.get())
 }
 
-fn start(name:&str) {
+fn start(name: &str) {
     println!("\n@export_abi\npub fn test_intl_{name}() -> bool:\n\tfacets no_gc, fuel");
 }
-fn writer() {println!("\tvar dst: FixedArray[u8, 512]=fixed_new()");}
-fn answer(call:String,expected:&str) {
-    println!("\tif {call}!={}: return false",expected.len());
-    println!("\treturn dst.as_slice().eq_at(0, {})",lit(expected.as_bytes()));
+fn writer() {
+    println!("\tvar dst: FixedArray[u8, 512]=fixed_new()");
+}
+fn answer(call: String, expected: &str) {
+    println!("\tif {call}!={}: return false", expected.len());
+    println!(
+        "\treturn dst.as_slice().eq_at(0, {})",
+        lit(expected.as_bytes())
+    );
 }
 
-fn main(){
-    let blob=pack_base(&PackFilter{locales:Some(&["en-US","fr","de","es","zh","zh-Hant","tr","ja","ar","hi","ru","pl","pt-PT"]),calendars:Some(&["gregory"])}).unwrap();
-    std::fs::write("pruned.bin",&blob).unwrap();
-    let mut cat=IntlCatalogue::from_postcard(&blob).unwrap();
-    for (i,(l,k)) in [("en",0),("ar",0),("ru",0),("pl",0),("fr",0),("en",1),("ja",1)].into_iter().enumerate(){
-        start(&format!("plural_{i}"));
-        let marker=[PluralsCardinalV1::INFO,PluralsOrdinalV1::INFO][k];
-        println!("\tlet data: Slice[u8]={}",raw(&cat,marker,l,""));
-        for v in [0.,-1.,2.,3.,5.,11.,22.,103.,0.5,1.2,1e6,1e25,f64::NAN]{
-            let want=cat.select_plural(l,[PluralKind::Cardinal,PluralKind::Ordinal][k],v).unwrap();
-            let cat_id=["zero","one","two","few","many","other"].iter().position(|s|*s==want).unwrap();
-            println!("\tif intl_plural(data:, bits: {})!={cat_id}: return false",v.to_bits());
+fn locales() {
+    use icu_locale_core::Locale;
+    start("locales");
+    println!("\tvar key: FixedArray[u8, 1024]=fixed_new()");
+    let mut long = String::from("en");
+    for n in (0..70).rev() {
+        long.push_str(&format!("-aaaa{n:03}"));
+    }
+    for tag in [
+        long.as_str(),
+        "en-US",
+        "en-abcde-abcde",
+        "en-u",
+        "en-u-x",
+        "en-t-abcde",
+        "en-a-zz-a-yy",
+        "en-u-ca-ca",
+        "en-u-nu",
+        "en-u-nu-true",
+        "en-Latn-us",
+        "en-u-12",
+        "en-1901-abcde",
+        "en-001-1901",
+        "en-US-abcde-1901",
+        "en_US",
+        "zh-cmn",
+        "en-x",
+        "en-u-a0",
+        "root",
+        "en-t-de",
+        "en-t-de-u-hc-h23",
+        "en-x-0",
+        "fr-u-nu-arab-hc-h23-ca-gregory",
+        "en-u-foo-bar-nu-arab",
+        "en-u-nu-arab-nu-latn",
+        "en-US-t-en-h0-hybrid",
+        "en-x-1",
+    ] {
+        let input = lit(tag.as_bytes());
+        match tag.parse::<Locale>() {
+            Ok(mut loc)=>{
+                loc.extensions.private.clear();
+                loc.extensions.transform.clear();
+                loc.extensions.other.clear();
+                let printed=loc.to_string();
+                let packed=(loc.id.to_string().len() as u64)|((printed.len()as u64)<<32);
+                println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!={packed}: return false");
+                println!("\tif true:\n\t\tif not key.as_slice().eq_at(0, {}): return false",lit(printed.as_bytes()));
+            }
+            Err(_)=>println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!=0: return false")
+        }
+    }
+    println!("\treturn true");
+}
+
+fn calendars() {
+    use icu_calendar::provider::CalendarJapaneseModernV1;
+    use icu_datetime::provider::{names::*, semantic_skeletons::*};
+    let blob = pack_base(&PackFilter {
+        locales: Some(&["en", "zh", "fr", "ja", "he", "th", "fa", "hi", "ko", "ar"]),
+        calendars: None,
+    })
+    .unwrap();
+    std::fs::write("calendars.bin", &blob).unwrap();
+    let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
+    let utc = std::fs::read("utc.bin").unwrap();
+    for (i, (tag, d, m, y)) in [
+        (
+            "en-u-ca-buddhist",
+            DatetimePatternsDateBuddhistV1::INFO,
+            DatetimeNamesMonthBuddhistV1::INFO,
+            DatetimeNamesYearBuddhistV1::INFO,
+        ),
+        (
+            "zh-u-ca-chinese",
+            DatetimePatternsDateChineseV1::INFO,
+            DatetimeNamesMonthChineseV1::INFO,
+            DatetimeNamesYearChineseV1::INFO,
+        ),
+        (
+            "en-u-ca-coptic",
+            DatetimePatternsDateCopticV1::INFO,
+            DatetimeNamesMonthCopticV1::INFO,
+            DatetimeNamesYearCopticV1::INFO,
+        ),
+        (
+            "ja-u-ca-dangi",
+            DatetimePatternsDateDangiV1::INFO,
+            DatetimeNamesMonthDangiV1::INFO,
+            DatetimeNamesYearDangiV1::INFO,
+        ),
+        (
+            "en-u-ca-ethioaa",
+            DatetimePatternsDateEthiopianV1::INFO,
+            DatetimeNamesMonthEthiopianV1::INFO,
+            DatetimeNamesYearEthiopianV1::INFO,
+        ),
+        (
+            "en-u-ca-ethiopic",
+            DatetimePatternsDateEthiopianV1::INFO,
+            DatetimeNamesMonthEthiopianV1::INFO,
+            DatetimeNamesYearEthiopianV1::INFO,
+        ),
+        (
+            "he-u-ca-hebrew",
+            DatetimePatternsDateHebrewV1::INFO,
+            DatetimeNamesMonthHebrewV1::INFO,
+            DatetimeNamesYearHebrewV1::INFO,
+        ),
+        (
+            "en-u-ca-indian",
+            DatetimePatternsDateIndianV1::INFO,
+            DatetimeNamesMonthIndianV1::INFO,
+            DatetimeNamesYearIndianV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-civil",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-tbla",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-umalqura",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "ja-u-ca-japanese",
+            DatetimePatternsDateJapaneseV1::INFO,
+            DatetimeNamesMonthJapaneseV1::INFO,
+            DatetimeNamesYearJapaneseV1::INFO,
+        ),
+        (
+            "en-u-ca-persian",
+            DatetimePatternsDatePersianV1::INFO,
+            DatetimeNamesMonthPersianV1::INFO,
+            DatetimeNamesYearPersianV1::INFO,
+        ),
+        (
+            "en-u-ca-roc",
+            DatetimePatternsDateRocV1::INFO,
+            DatetimeNamesMonthRocV1::INFO,
+            DatetimeNamesYearRocV1::INFO,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let language = tag.split('-').next().unwrap();
+        let mut packed = BlobBuilder::new();
+        for (info, attr) in [
+            (DecimalSymbolsV1::INFO, ""),
+            (DecimalDigitsV1::INFO, "latn"),
+            (d, "ym0d"),
+            (m, "3"),
+            (m, "5"),
+            (y, "3"),
+            (y, "4"),
+            (y, "5"),
+            (CalendarJapaneseModernV1::INFO, ""),
+        ] {
+            let lang = if info.is_singleton || info == DecimalDigitsV1::INFO {
+                "und"
+            } else {
+                language
+            };
+            let loc = lang.parse().unwrap();
+            let mut req = DataRequest::default();
+            req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+                DataMarkerAttributes::try_from_str(attr).unwrap(),
+                &loc,
+            );
+            if let Ok(r) = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), info, req)
+            {
+                packed.insert_entry(
+                    info,
+                    r.metadata.checksum,
+                    lang,
+                    attr,
+                    r.payload.get().to_vec(),
+                );
+            }
+        }
+        let input = packed.finish().unwrap();
+        start(&format!("calendar_{i}"));
+        println!("\tlet wire: Slice[u8]={}", lit(&input));
+        println!("\tlet db: Slice[u8]={}", lit(&utc));
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        let opts = DateTimeOptions {
+            date_style: Some(StyleLength::Long),
+            ..Default::default()
+        };
+        for epoch in [
+            0,
+            1556668800000,
+            1707523200000,
+            7258118400000,
+            -1751760000000,
+            -2524521600000,
+            -62167219200000,
+        ] {
+            let want = cat.format_datetime(tag, &opts, epoch).unwrap();
+            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
+            println!(
+                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                lit(want.as_bytes())
+            );
         }
         println!("\treturn true");
     }
-    for (i,(l,k,w,items)) in [
-        ("en",0,0,vec![]),("en",0,0,vec!["one"]),("en",0,0,vec!["a","b"]),
-        ("en",0,0,vec!["","b","雪","d"]),("fr",1,1,vec!["a","b","c"]),
-        ("zh",2,2,vec!["a","b"]),("es",0,0,vec!["uno","isla"]),
-        ("es",0,0,vec!["a","hielo"]),("es",1,0,vec!["p","oso"]),
-        ("ja",1,0,vec!["一","二","三"])].into_iter().enumerate(){
-        let want=cat.format_list(l,[ListKind::Conjunction,ListKind::Disjunction,ListKind::Unit][k],
-            [ListWidth::Long,ListWidth::Short,ListWidth::Narrow][w],&items).unwrap();
+}
+
+fn main() {
+    let blob = pack_base(&PackFilter {
+        locales: Some(&[
+            "en-US", "fr", "de", "es", "zh", "zh-Hant", "tr", "ja", "ar", "hi", "ru", "pl", "pt-PT",
+        ]),
+        calendars: Some(&["gregory"]),
+    })
+    .unwrap();
+    std::fs::write("pruned.bin", &blob).unwrap();
+    let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
+    for (i, (l, k)) in [
+        ("en", 0),
+        ("ar", 0),
+        ("ru", 0),
+        ("pl", 0),
+        ("fr", 0),
+        ("en", 1),
+        ("ja", 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        start(&format!("plural_{i}"));
+        let marker = [PluralsCardinalV1::INFO, PluralsOrdinalV1::INFO][k];
+        println!("\tlet data: Slice[u8]={}", raw(&cat, marker, l, ""));
+        for v in [
+            0.,
+            -1.,
+            2.,
+            3.,
+            5.,
+            11.,
+            22.,
+            103.,
+            0.5,
+            1.2,
+            1e6,
+            1e25,
+            f64::NAN,
+        ] {
+            let want = cat
+                .select_plural(l, [PluralKind::Cardinal, PluralKind::Ordinal][k], v)
+                .unwrap();
+            let cat_id = ["zero", "one", "two", "few", "many", "other"]
+                .iter()
+                .position(|s| *s == want)
+                .unwrap();
+            println!(
+                "\tif intl_plural(data:, bits: {})!={cat_id}: return false",
+                v.to_bits()
+            );
+        }
+        println!("\treturn true");
+    }
+    for (i, (l, k, w, items)) in [
+        ("en", 0, 0, vec![]),
+        ("en", 0, 0, vec!["one"]),
+        ("en", 0, 0, vec!["a", "b"]),
+        ("en", 0, 0, vec!["", "b", "雪", "d"]),
+        ("fr", 1, 1, vec!["a", "b", "c"]),
+        ("zh", 2, 2, vec!["a", "b"]),
+        ("es", 0, 0, vec!["uno", "isla"]),
+        ("es", 0, 0, vec!["a", "hielo"]),
+        ("es", 1, 0, vec!["p", "oso"]),
+        ("ja", 1, 0, vec!["一", "二", "三"]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let want = cat
+            .format_list(
+                l,
+                [ListKind::Conjunction, ListKind::Disjunction, ListKind::Unit][k],
+                [ListWidth::Long, ListWidth::Short, ListWidth::Narrow][w],
+                &items,
+            )
+            .unwrap();
         start(&format!("list_{i}"));
         writer();
-        let data=raw(&cat,[ListAndV1::INFO,ListOrV1::INFO,ListUnitV1::INFO][k],l,["W","S","N"][w]);
+        let data = raw(
+            &cat,
+            [ListAndV1::INFO, ListOrV1::INFO, ListUnitV1::INFO][k],
+            l,
+            ["W", "S", "N"][w],
+        );
         println!("\tvar ends: FixedArray[u32, 8]=fixed_new()");
-        let mut n=0;
-        for (j,item) in items.iter().enumerate(){n+=item.len();println!("\tends[{j}]={n}");}
+        let mut n = 0;
+        for (j, item) in items.iter().enumerate() {
+            n += item.len();
+            println!("\tends[{j}]={n}");
+        }
         answer(format!("intl_list(data: {data}, text: {}, ends: ends.as_slice().take({}), edit dst: dst.as_mut_slice())",
             lit(items.concat().as_bytes()),items.len()),&want);
     }
-    for (i,(l,s,nu,v,style,group)) in [
-        ("en","","latn",1234.5,0,true),("de","","latn",-1234567.5,0,true),
-        ("fr","","latn",12345.6789,0,true),("es","","latn",1234.,0,true),
-        ("hi","deva","deva",12345678.9,0,true),("ar","arab","arab",-12345.5,0,true),
-        ("de","","latn",-0.1234,1,true),("tr","","latn",-0.005,1,true),
-        ("en","","latn",1234.5,1,false),("en","","latn",-0.,0,true),
-        ("ar","","latn",f64::INFINITY,1,true),("tr","","latn",f64::NEG_INFINITY,1,true),
-        ("de","","latn",f64::NAN,0,true),("en","","latn",f64::NEG_INFINITY,0,true),
-    ].into_iter().enumerate() {
-        let locale=if s.is_empty(){ l.into() }else{ format!("{l}-u-nu-{nu}") };
-        let options=NumberOptions{style:if style==0{NumberStyle::Decimal}else{NumberStyle::Percent},use_grouping:group,..Default::default()};
-        let want=cat.format_number(&locale,&options,v).unwrap();
+    for (i, (l, s, nu, v, style, group)) in [
+        ("en", "", "latn", 1234.5, 0, true),
+        ("de", "", "latn", -1234567.5, 0, true),
+        ("fr", "", "latn", 12345.6789, 0, true),
+        ("es", "", "latn", 1234., 0, true),
+        ("hi", "deva", "deva", 12345678.9, 0, true),
+        ("ar", "arab", "arab", -12345.5, 0, true),
+        ("de", "", "latn", -0.1234, 1, true),
+        ("tr", "", "latn", -0.005, 1, true),
+        ("en", "", "latn", 1234.5, 1, false),
+        ("en", "", "latn", -0., 0, true),
+        ("ar", "", "latn", f64::INFINITY, 1, true),
+        ("tr", "", "latn", f64::NEG_INFINITY, 1, true),
+        ("de", "", "latn", f64::NAN, 0, true),
+        ("en", "", "latn", f64::NEG_INFINITY, 0, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let locale = if s.is_empty() {
+            l.into()
+        } else {
+            format!("{l}-u-nu-{nu}")
+        };
+        let options = NumberOptions {
+            style: if style == 0 {
+                NumberStyle::Decimal
+            } else {
+                NumberStyle::Percent
+            },
+            use_grouping: group,
+            ..Default::default()
+        };
+        let want = cat.format_number(&locale, &options, v).unwrap();
         start(&format!("number_{i}"));
         writer();
-        let symbols=raw(&cat,DecimalSymbolsV1::INFO,l,s);
-        let digits=raw(&cat,DecimalDigitsV1::INFO,"und",nu);
-        let percent=raw(&cat,DecimalPercentV1::INFO,l,"");
+        let symbols = raw(&cat, DecimalSymbolsV1::INFO, l, s);
+        let digits = raw(&cat, DecimalDigitsV1::INFO, "und", nu);
+        let percent = raw(&cat, DecimalPercentV1::INFO, l, "");
         answer(format!("intl_number(symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: {style}, grouping: {group}, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
     }
+    use icu_experimental::dimension::provider::currency::{
+        essentials::CurrencyEssentialsV1, fractions::CurrencyFractionsV1,
+        symbols::CurrencySymbolsV1,
+    };
     use icu_experimental::relativetime::provider::DatetimeRelativeDayLongV1;
-    use icu_experimental::dimension::provider::currency::{essentials::CurrencyEssentialsV1,
-        symbols::CurrencySymbolsV1, fractions::CurrencyFractionsV1};
-    for (i,(l,v,auto)) in [("en",2.,false),("en",-1.,false),("en",1.,true),
-          ("ar",2.,false),("de",-2.,true),("fr",-0.,true),("ru",5.5,false)].into_iter().enumerate(){
-        let numeric=if auto{RelativeNumeric::Auto}else{RelativeNumeric::Always};
-        let want=cat.format_relative_time(l,RelativeUnit::Day,RelativeWidth::Long,numeric,v).unwrap();
-        let rules=raw(&cat,PluralsCardinalV1::INFO,l,"");
-        let data=raw(&cat,DatetimeRelativeDayLongV1::INFO,l,"");
-        let symbols=raw(&cat,DecimalSymbolsV1::INFO,l,"");
-        let digits=raw(&cat,DecimalDigitsV1::INFO,"und","latn");
+    for (i, (l, v, auto)) in [
+        ("en", 2., false),
+        ("en", -1., false),
+        ("en", 1., true),
+        ("ar", 2., false),
+        ("de", -2., true),
+        ("fr", -0., true),
+        ("ru", 5.5, false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let numeric = if auto {
+            RelativeNumeric::Auto
+        } else {
+            RelativeNumeric::Always
+        };
+        let want = cat
+            .format_relative_time(l, RelativeUnit::Day, RelativeWidth::Long, numeric, v)
+            .unwrap();
+        let rules = raw(&cat, PluralsCardinalV1::INFO, l, "");
+        let data = raw(&cat, DatetimeRelativeDayLongV1::INFO, l, "");
+        let symbols = raw(&cat, DecimalSymbolsV1::INFO, l, "");
+        let digits = raw(&cat, DecimalDigitsV1::INFO, "und", "latn");
         start(&format!("relative_{i}"));
         writer();
         answer(format!("intl_relative(data: {data}, rules: {rules}, symbols: {symbols}, digits: {digits}, bits: {}, auto: {auto}, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
     }
-    let symbols=raw(&cat,DecimalSymbolsV1::INFO,"en","");
-    let digits=raw(&cat,DecimalDigitsV1::INFO,"und","latn");
-    let percent=raw(&cat,DecimalPercentV1::INFO,"en","");
-    let rules=raw(&cat,PluralsCardinalV1::INFO,"en","");
-    let short=raw(&cat,DecimalCompactShortV1::INFO,"en","");
-    let long=raw(&cat,DecimalCompactLongV1::INFO,"en","");
-    for (i,(v,s,is_long)) in [(12300.,0,false),(9274743.,0,true),(12.,1,true),
-        (-12.,1,false),(0.5,1,false),(999.5,0,false),(0.0125,0,false),(0.,0,false),
-        (1250.,0,false),(-1350.,0,false),(1e12,0,true)].into_iter().enumerate(){
-        let opts=NumberOptions{style:if s==0{NumberStyle::Decimal}else{NumberStyle::Percent},
-            notation:if is_long{NumberNotation::CompactLong}else{NumberNotation::CompactShort},..Default::default()};
-        let want=cat.format_number("en",&opts,v).unwrap();
-        let patterns=if is_long{&long}else{&short};
+    let symbols = raw(&cat, DecimalSymbolsV1::INFO, "en", "");
+    let digits = raw(&cat, DecimalDigitsV1::INFO, "und", "latn");
+    let percent = raw(&cat, DecimalPercentV1::INFO, "en", "");
+    let rules = raw(&cat, PluralsCardinalV1::INFO, "en", "");
+    let short = raw(&cat, DecimalCompactShortV1::INFO, "en", "");
+    let long = raw(&cat, DecimalCompactLongV1::INFO, "en", "");
+    for (i, (v, s, is_long)) in [
+        (12300., 0, false),
+        (9274743., 0, true),
+        (12., 1, true),
+        (-12., 1, false),
+        (0.5, 1, false),
+        (999.5, 0, false),
+        (0.0125, 0, false),
+        (0., 0, false),
+        (1250., 0, false),
+        (-1350., 0, false),
+        (1e12, 0, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let opts = NumberOptions {
+            style: if s == 0 {
+                NumberStyle::Decimal
+            } else {
+                NumberStyle::Percent
+            },
+            notation: if is_long {
+                NumberNotation::CompactLong
+            } else {
+                NumberNotation::CompactShort
+            },
+            ..Default::default()
+        };
+        let want = cat.format_number("en", &opts, v).unwrap();
+        let patterns = if is_long { &long } else { &short };
         start(&format!("compact_{i}"));
         writer();
         answer(format!("intl_compact(patterns: {patterns}, rules: {rules}, symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: {s}, grouping: true, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
     }
-    for (i,v) in [1000.,1200.,2100.,1200000.].into_iter().enumerate() {
-        let want=cat.format_number("fr",&NumberOptions{notation:NumberNotation::CompactLong,..Default::default()},v).unwrap();
-        let symbols=raw(&cat,DecimalSymbolsV1::INFO,"fr","");
-        let patterns=raw(&cat,DecimalCompactLongV1::INFO,"fr","");
-        let rules=raw(&cat,PluralsCardinalV1::INFO,"fr","");
+    for (i, v) in [1000., 1200., 2100., 1200000.].into_iter().enumerate() {
+        let want = cat
+            .format_number(
+                "fr",
+                &NumberOptions {
+                    notation: NumberNotation::CompactLong,
+                    ..Default::default()
+                },
+                v,
+            )
+            .unwrap();
+        let symbols = raw(&cat, DecimalSymbolsV1::INFO, "fr", "");
+        let patterns = raw(&cat, DecimalCompactLongV1::INFO, "fr", "");
+        let rules = raw(&cat, PluralsCardinalV1::INFO, "fr", "");
         start(&format!("french_{i}"));
         writer();
         answer(format!("intl_compact(patterns: {patterns}, rules: {rules}, symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: 0, grouping: true, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
     }
-    let fractions=raw(&cat,CurrencyFractionsV1::INFO,"und","");
-    for (i,(l,code,as_code,v,compact)) in [("en","USD",false,0.825,false),("en","USD",false,-1200.,true),
-        ("en","USD",true,1200.,true),("en","USD",false,f64::NAN,false),
-        ("en","USD",false,f64::NEG_INFINITY,false),("en","JPY",true,1234.5,false),
-        ("de","EUR",false,1234.56,false),("de","EUR",false,-1234.5,false)].into_iter().enumerate(){
-        let display=if as_code{CurrencyDisplay::Code}else{CurrencyDisplay::Symbol};
-        let opts=NumberOptions{style:NumberStyle::Currency{code:code.into(),display},
-            notation:if compact{NumberNotation::CompactShort}else{NumberNotation::Standard},..Default::default()};
-        let want=cat.format_number(l,&opts,v).unwrap();
-        let essentials=raw(&cat,CurrencyEssentialsV1::INFO,l,"");
-        let symbol=if as_code{lit(&[])}else{raw(&cat,CurrencySymbolsV1::INFO,l,code)};
-        let symbols=raw(&cat,DecimalSymbolsV1::INFO,l,"");
-        let patterns=if compact{short.clone()}else{lit(&[])};
+    let fractions = raw(&cat, CurrencyFractionsV1::INFO, "und", "");
+    for (i, (l, code, as_code, v, compact)) in [
+        ("en", "USD", false, 0.825, false),
+        ("en", "USD", false, -1200., true),
+        ("en", "USD", true, 1200., true),
+        ("en", "USD", false, f64::NAN, false),
+        ("en", "USD", false, f64::NEG_INFINITY, false),
+        ("en", "JPY", true, 1234.5, false),
+        ("de", "EUR", false, 1234.56, false),
+        ("de", "EUR", false, -1234.5, false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let display = if as_code {
+            CurrencyDisplay::Code
+        } else {
+            CurrencyDisplay::Symbol
+        };
+        let opts = NumberOptions {
+            style: NumberStyle::Currency {
+                code: code.into(),
+                display,
+            },
+            notation: if compact {
+                NumberNotation::CompactShort
+            } else {
+                NumberNotation::Standard
+            },
+            ..Default::default()
+        };
+        let want = cat.format_number(l, &opts, v).unwrap();
+        let essentials = raw(&cat, CurrencyEssentialsV1::INFO, l, "");
+        let symbol = if as_code {
+            lit(&[])
+        } else {
+            raw(&cat, CurrencySymbolsV1::INFO, l, code)
+        };
+        let symbols = raw(&cat, DecimalSymbolsV1::INFO, l, "");
+        let patterns = if compact { short.clone() } else { lit(&[]) };
         start(&format!("money_{i}"));
         writer();
         answer(format!("intl_currency(essentials: {essentials}, fractions: {fractions}, symbol: {symbol}, code: {}, symbols: {symbols}, digits: {digits}, compact: {patterns}, rules: {rules}, bits: {}, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",lit(code.as_bytes()),v.to_bits()),&want);
     }
-    for (i,(l,t,upper)) in [("tr","istanbul",true),("tr","Iİ",false),("az","i",true),
-        ("en-US","Straße",true),("el","ΟΣ",false),("en","İ",false)].into_iter().enumerate(){
-        let want=if upper{cat.to_locale_upper_case(l,t)}else{cat.to_locale_lower_case(l,t)}.unwrap();
-        start(&format!("case_{i}"));
-        writer();
-        answer(format!("intl_case(locale: {}, text: {}, upper: {upper}, edit dst: dst.as_mut_slice())",lit(l.as_bytes()),lit(t.as_bytes())),&want);
+    use icu_casemap::provider::CaseMapV1;
+    use icu_time::provider::iana::TimezoneIdentifiersIanaCoreV1;
+    // Supply a valid Roman year override on the English medium pattern.
+    // This field encoding is absent from the default ten-locale sample.
+    let mut roman = blob.clone();
+    let field = b"\x80\x20\x03\0\0 \x80\x40\x01\0\0,\0\0 \x80\x10\x01";
+    let pos = roman.windows(field.len()).position(|v| v == field).unwrap();
+    roman[pos + field.len() - 1] = 20;
+    let mut styled = IntlCatalogue::from_postcard(&roman).unwrap();
+    start("calendar_roman");
+    writer();
+    for (year, epoch) in [
+        (1970, 0),
+        (2024, 1704067200000),
+        (4000, 64060588800000),
+        (5000, 95617584000000),
+    ] {
+        let output = styled
+            .format_datetime("en", &DateTimeOptions::default(), epoch)
+            .unwrap();
+        let text = output.strip_prefix("Jan 1, ").unwrap();
+        if year == 1970 {
+            assert_eq!(text, "mcmlxx");
+        }
+        println!("\tif true:\n\t\tvar w=IntlCursor(at: 0, err: 0)");
+        println!("\t\tif not intl_numeric_override(value: {year}, code: 20, edit dst: dst.as_mut_slice(), edit w:): return false");
+        println!(
+            "\t\tif w.at!={} or not dst.as_slice().eq_at(0, {}): return false",
+            text.len(),
+            lit(text.as_bytes())
+        );
     }
+    println!("\treturn true");
+    let mut opening = BlobBuilder::new();
+    let mut broken = BlobBuilder::new();
+    for m in [CaseMapV1::INFO, TimezoneIdentifiersIanaCoreV1::INFO] {
+        let r = DynamicDataProvider::<BufferMarker>::load_data(
+            cat.provider(),
+            m,
+            DataRequest::default(),
+        )
+        .unwrap();
+        broken.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
+        opening.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
+    }
+    // Rust needs the singleton data to open the catalogue. The K replay
+    // exercises the plan builder directly with just the damaged markers.
+    let mut damaged = BlobBuilder::new();
+    for (m, attr) in [(PluralsCardinalV1::INFO, ""), (ListAndV1::INFO, "W")] {
+        for b in [&mut broken, &mut damaged] {
+            b.insert_entry(m, None, "en", attr, vec![255]);
+        }
+    }
+    let mut bad = IntlCatalogue::from_postcard(&broken.finish().unwrap()).unwrap();
+    let empty = BlobBuilder::new().finish().unwrap();
+    let missing = IntlCatalogue::from_postcard(&empty).err().unwrap();
+    assert!(missing.contains("IanaParser") && missing.contains("Missing data for marker"));
+    start("cache_corrupt");
+    println!("\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 16]=fixed_new()\n\tvar scratch: FixedArray[u8, 16]=fixed_new()\n\tvar index: FixedArray[u32, 16]=fixed_new()");
+    println!("\tlet empty: Slice[u8]={}", lit(&empty));
+    println!("\tif intl_decode(src: empty, edit index: index.as_mut_slice())<0: return false");
+    println!("\tif intl_open(src: empty, index: index.as_slice(), edit state: state.as_mut_slice())!=4: return false");
+    println!("\tlet wire: Slice[u8]={}", lit(&damaged.finish().unwrap()));
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    for (category, marker) in [(2, PluralsCardinalV1::INFO), (3, ListAndV1::INFO)] {
+        let err = if category == 2 {
+            bad.validate_plural_options("en", PluralKind::Cardinal)
+        } else {
+            bad.validate_list_options("en", ListKind::Conjunction, ListWidth::Long)
+        }
+        .unwrap_err();
+        assert!(err.contains("Deserialize"));
+        let result = -4294967296_i64 - i64::from(u32::from_be_bytes(marker.id.hashed().to_bytes()));
+        println!("\tif intl_ensure(src: wire, index: index.as_slice(), tag: b\"en\", category: {category}, options: 0, code: b\"\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!={result}: return false");
+        println!(
+            "\tif state[0]!={} or state[3]!={} or state[4]!={}: return false",
+            bad.formatter_builds(),
+            bad.cache_len().2,
+            bad.cache_len().3
+        );
+    }
+    println!("\treturn true");
+    let raw_case = opening.finish().unwrap();
+    let mapped = IntlCatalogue::from_postcard(&raw_case).unwrap();
+    start("case");
+    println!("\tlet wire: Slice[u8]={}", lit(&raw_case));
+    println!("\tvar index: FixedArray[u32, 8]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    println!("\tif intl_open(src: wire, index: index.as_slice(), edit state: state.as_mut_slice())!=0: return false");
+    println!("\tlet data=wire.tail(as_u32(state[5127])).take(as_u32(state[5127]>>32))");
+    writer();
+    for (l, t, upper) in [
+        ("tr", "istanbul", true),
+        ("tr", "Iİ", false),
+        ("az", "i", true),
+        ("en-US", "Straße", true),
+        ("el", "ΟΣ", false),
+        ("en", "İ", false),
+        ("lt", "I\u{301} J\u{300} Į\u{308} ÌÍĨ", false),
+        ("lt", "i\u{307}", true),
+        ("hy", "և", true),
+        ("en", "ﬃ 𐐀𐐷", true),
+        ("tr", "I\u{328}\u{307}", false),
+        ("el", "Μάιος ή Ή και άυλος ῳ", true),
+    ] {
+        let want = if upper {
+            mapped.to_locale_upper_case(l, t)
+        } else {
+            mapped.to_locale_lower_case(l, t)
+        }
+        .unwrap();
+        println!("\tif intl_case(data:, locale: {}, text: {}, upper: {upper}, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(l.as_bytes()),lit(t.as_bytes()),want.len());
+        println!(
+            "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+            lit(want.as_bytes())
+        );
+    }
+    println!("\treturn true");
+    // Exercise the public date entry on real patterns, names, UTC offsets
+    // and a projection of the same transition data as the Rust oracle.
+    use icu_datetime::provider::{names::*, semantic_skeletons::*, time_zones::*};
+    use icu_time::provider::TimezonePeriodsV1;
+    let mut packed = BlobBuilder::new();
+    for (m, attr) in [
+        (DecimalSymbolsV1::INFO, ""),
+        (DecimalDigitsV1::INFO, "latn"),
+        (DatetimePatternsDateGregorianV1::INFO, "ym0d"),
+        (DatetimePatternsDateGregorianV1::INFO, "ym0de"),
+        (DatetimeNamesWeekdayV1::INFO, "5"),
+        (DatetimeNamesMonthGregorianV1::INFO, "5"),
+        (DatetimeNamesMonthGregorianV1::INFO, "3"),
+        (DatetimeNamesYearGregorianV1::INFO, "3"),
+        (DatetimeNamesDayperiodV1::INFO, "3"),
+        (DatetimePatternsTimeV1::INFO, "j"),
+        (DatetimePatternsGlueV1::INFO, "mdtz"),
+        (DatetimePatternsGlueV1::INFO, "mtz"),
+        (DatetimePatternsGlueV1::INFO, "ldt"),
+        (TimezoneNamesEssentialsV1::INFO, ""),
+        (TimezoneNamesSpecificShortV1::INFO, ""),
+        (TimezoneIdentifiersIanaCoreV1::INFO, ""),
+        (TimezonePeriodsV1::INFO, ""),
+    ] {
+        let loc = if m.is_singleton {
+            DataLocale::default()
+        } else {
+            "en".parse().unwrap()
+        };
+        let mut req = DataRequest::default();
+        req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+            DataMarkerAttributes::try_from_str(attr).unwrap(),
+            &loc,
+        );
+        let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
+        let tag = if m == DecimalDigitsV1::INFO {
+            "und"
+        } else {
+            "en"
+        };
+        packed.insert_entry(m, r.metadata.checksum, tag, attr, r.payload.get().to_vec());
+    }
+    let wire = packed.finish().unwrap();
+    start("dates");
+    println!("\tlet wire: Slice[u8]={}", lit(&wire));
+    println!(
+        "\tlet db: Slice[u8]={}",
+        lit(&std::fs::read("tiny.bin").unwrap())
+    );
+    println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    use StyleLength::*;
+    let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
+    for (d, t, z, ms) in [
+        (Some(Full), None, None, -1),
+        (Some(Short), None, None, 0),
+        (Some(Short), None, None, 4102444800000),
+        (None, None, None, 1583020799123),
+        (None, Some(Short), None, -1),
+        (Some(Long), Some(Full), None, 0),
+        (None, Some(Medium), Some("UTC"), 0),
+        (
+            Some(Medium),
+            Some(Short),
+            Some("America/Los_Angeles"),
+            1710064799999,
+        ),
+        (
+            Some(Medium),
+            Some(Short),
+            Some("America/Los_Angeles"),
+            1710064800000,
+        ),
+        (
+            Some(Medium),
+            Some(Short),
+            Some("America/Los_Angeles"),
+            1730624400000,
+        ),
+        (Some(Medium), Some(Short), Some("Asia/Kolkata"), -1),
+        (Some(Long), None, Some("Missing"), 1),
+        (Some(Long), None, None, i64::MAX),
+    ] {
+        let opts = DateTimeOptions {
+            date_style: d,
+            time_style: t,
+            time_zone: z.map(String::from),
+        };
+        let expected = fresh.format_datetime("en", &opts, ms);
+        let status = match &expected {
+            Ok(s) => s.len() as i64,
+            Err(s) if s.starts_with("unknown IANA") => -6,
+            Err(s) if s.starts_with("timestamp out of range") => -7,
+            Err(s) => panic!("{s}"),
+        };
+        println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"en\", date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={status}: return false",d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()));
+        if let Ok(want) = expected {
+            println!(
+                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                lit(want.as_bytes())
+            );
+        }
+        println!(
+            "\tif state[0]!={} or state[2]!={}: return false",
+            fresh.formatter_builds(),
+            fresh.cache_len().1
+        );
+    }
+    println!("\treturn true");
+    calendars();
+    locales();
     // Give Pilot a small independent blob of real root payloads. Query
     // Rust's full provider for the formatter results and eviction trace.
-    let mut small=BlobBuilder::new();
-    for (m,attr) in [(DecimalSymbolsV1::INFO,""),(DecimalDigitsV1::INFO,"latn"),
-                     (PluralsCardinalV1::INFO,""),(ListAndV1::INFO,"W"),
-                     (DatetimeRelativeDayLongV1::INFO,"")] {
-        let loc=DataLocale::default();
-        let mut req=DataRequest::default();
-        req.id=DataIdentifierBorrowed::for_marker_attributes_and_locale(DataMarkerAttributes::try_from_str(attr).unwrap(),&loc);
-        let r=DynamicDataProvider::<BufferMarker>::load_data(cat.provider(),m,req).unwrap();
-        small.insert_entry(m,r.metadata.checksum,"und",attr,r.payload.get().to_vec());
+    let mut small = BlobBuilder::new();
+    for (m, attr) in [
+        (DecimalSymbolsV1::INFO, ""),
+        (DecimalDigitsV1::INFO, "latn"),
+        (PluralsCardinalV1::INFO, ""),
+        (ListAndV1::INFO, "W"),
+        (DatetimeRelativeDayLongV1::INFO, ""),
+    ] {
+        let loc = DataLocale::default();
+        let mut req = DataRequest::default();
+        req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+            DataMarkerAttributes::try_from_str(attr).unwrap(),
+            &loc,
+        );
+        let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
+        small.insert_entry(
+            m,
+            r.metadata.checksum,
+            "und",
+            attr,
+            r.payload.get().to_vec(),
+        );
     }
-    let wire=small.finish().unwrap();
+    let wire = small.finish().unwrap();
     start("cache");
-    println!("\tlet wire: Slice[u8]={}",lit(&wire));
-    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar state: FixedArray[u64, 3527]=fixed_new()\n\tvar keys: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 50]=fixed_new()\n\tvar ends: FixedArray[u32, 2]=fixed_new()\n\tends[0]=1\n\tends[1]=2");
+    println!("\tlet wire: Slice[u8]={}", lit(&wire));
+    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 50]=fixed_new()\n\tvar ends: FixedArray[u32, 2]=fixed_new()\n\tends[0]=1\n\tends[1]=2");
     println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
-    let mut fresh=IntlCatalogue::from_postcard(&blob).unwrap();
-    for (kind,opt) in [(0,64),(2,0),(3,0),(4,9)] {
-        let v=2.;
-        let want=match kind {
-            0=>fresh.format_number("und",&NumberOptions::default(),v).unwrap(),
-            2=>fresh.select_plural("und",PluralKind::Cardinal,v).unwrap().to_string(),
-            3=>fresh.format_list("und",ListKind::Conjunction,ListWidth::Long,&["a","b"]).unwrap(),
-            _=>fresh.format_relative_time("und",RelativeUnit::Day,RelativeWidth::Long,RelativeNumeric::Always,v).unwrap(),
+    let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
+    for (kind, opt) in [(0, 64), (2, 0), (3, 0), (4, 9)] {
+        let v = 2.;
+        let want = match kind {
+            0 => fresh
+                .format_number("und", &NumberOptions::default(), v)
+                .unwrap(),
+            2 => fresh
+                .select_plural("und", PluralKind::Cardinal, v)
+                .unwrap()
+                .to_string(),
+            3 => fresh
+                .format_list("und", ListKind::Conjunction, ListWidth::Long, &["a", "b"])
+                .unwrap(),
+            _ => fresh
+                .format_relative_time(
+                    "und",
+                    RelativeUnit::Day,
+                    RelativeWidth::Long,
+                    RelativeNumeric::Always,
+                    v,
+                )
+                .unwrap(),
         };
-        let result=if kind==2{["zero","one","two","few","many","other"].iter().position(|s|*s==want).unwrap()}else{want.len()};
-        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: b\"und\", category: {kind}, options: {opt}, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"ab\", ends: ends.as_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={result}: return false",v.to_bits());
-        if kind!=2 { println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",lit(want.as_bytes())); }
-        println!("\tif state[0]!={} or state[{}]!=1: return false",fresh.formatter_builds(),kind+1);
+        let result = if kind == 2 {
+            ["zero", "one", "two", "few", "many", "other"]
+                .iter()
+                .position(|s| *s == want)
+                .unwrap()
+        } else {
+            want.len()
+        };
+        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: b\"und\", category: {kind}, options: {opt}, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"ab\", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={result}: return false",v.to_bits());
+        if kind != 2 {
+            println!(
+                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                lit(want.as_bytes())
+            );
+        }
+        println!(
+            "\tif state[0]!={} or state[{}]!=1: return false",
+            fresh.formatter_builds(),
+            kind + 1
+        );
     }
-    let mut tags=vec!["uNd-x-test".to_string(),"bad locale!".into(),"en-us".into(),"en-US-t-es".into(),"en-US-u-nu-latn".into()];
-    for i in 0..66 {tags.push(format!("en-{:03}",i));}
-    tags.extend(["en-003".into(),"en-066".into(),"en-002".into(),"en-003".into()]);
+    let mut tags = vec![
+        "uNd-x-test".to_string(),
+        "bad locale!".into(),
+        "en-us".into(),
+        "en-US-t-es".into(),
+        "en-US-u-nu-latn".into(),
+    ];
+    for i in 0..66 {
+        tags.push(format!("en-{:03}", i));
+    }
+    tags.extend([
+        "en-003".into(),
+        "en-066".into(),
+        "en-002".into(),
+        "en-003".into(),
+    ]);
     for tag in tags {
-        let ok=fresh.validate_number_options(&tag,&NumberOptions::default()).is_ok();
-        println!("\tif (intl_ensure(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())>0)!={ok}: return false",lit(tag.as_bytes()));
-        println!("\tif state[0]!={} or state[1]!={}: return false",fresh.formatter_builds(),fresh.cache_len().0);
+        let ok = fresh
+            .validate_number_options(&tag, &NumberOptions::default())
+            .is_ok();
+        println!("\tif (intl_ensure(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())>0)!={ok}: return false",lit(tag.as_bytes()));
+        println!(
+            "\tif state[0]!={} or state[1]!={}: return false",
+            fresh.formatter_builds(),
+            fresh.cache_len().0
+        );
     }
     println!("\treturn true");
 }

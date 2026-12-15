@@ -1,0 +1,94 @@
+// Flags encode auto (bit 0) and a ratio (bit 1). A parser result with
+// neither flag rejects the input. The public Rust fields also permit a
+// manually constructed empty value, whose CSS is the empty string.
+@export_abi
+fn ks_aspect_ratio_default() -> KsAspectRatio:
+	return KsAspectRatio(flags: 1, widthBits: 0, heightBits: 0)
+
+fn ks_ratio_skip(text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	while p<text.len and ks_space(text[p]):
+		p+=1
+	return p
+
+fn ks_ratio_end(text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	while p<text.len and text[p]!=47 and not ks_space(text[p]):
+		p+=1
+	return p
+
+fn ks_ratio_number(text: Slice[u8], first, end: u32) -> u32:
+	if end<=first: return 0xffffffff
+	let tail=text.tail(first)
+	let token=tail.take(end-first)
+	let num=num_css_f32(token)
+	if num.status!=0: return 0xffffffff
+	let bits=as_u32(num.bits)
+	// An authored negative zero passes the nonnegative domain check.
+	if bits>0x80000000: return 0xffffffff
+	return bits
+
+@export_abi
+fn ks_aspect_ratio_parse(text: Slice[u8]) -> KsAspectRatio:
+	facets no_gc, fuel
+	let bad=KsAspectRatio(flags: 0, widthBits: 0, heightBits: 0)
+	var flags: u32=0
+	var w: u32=0
+	var h: u32=0
+	var p=ks_ratio_skip(text:, at: 0)
+	while p<text.len:
+		let end=ks_ratio_end(text:, at: p)
+		if ks_word(text:, first: p, end:, pattern: b"auto"):
+			if (flags&1)!=0: return bad
+			flags=flags|1
+			p=ks_ratio_skip(text:, at: end)
+		else:
+			if (flags&2)!=0: return bad
+			flags=flags|2
+			w=ks_ratio_number(text:, first: p, end:)
+			if w==0xffffffff: return bad
+			h=0x3f800000
+			p=ks_ratio_skip(text:, at: end)
+			if p<text.len and text[p]==47:
+				let q=ks_ratio_skip(text:, at: p+1)
+				let stop=ks_ratio_end(text:, at: q)
+				h=ks_ratio_number(text:, first: q, end: stop)
+				if h==0xffffffff: return bad
+				p=ks_ratio_skip(text:, at: stop)
+	return KsAspectRatio(flags:, widthBits: w, heightBits: h)
+
+@export_abi
+fn ks_aspect_ratio_css(value: KsAspectRatio, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if value.flags>3: return -1
+	var p: u64=0
+	if (value.flags&1)!=0:
+		p=num_bytes(edit dst:, pos: p, s: b"auto")
+	if (value.flags&2)!=0:
+		if p!=0: p=num_byte(edit dst:, pos: p, c: 32)
+		p=num_float(edit dst:, pos: p, bits: as_u64(value.widthBits), mode: 1, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b" / ")
+		p=num_float(edit dst:, pos: p, bits: as_u64(value.heightBits), mode: 1, frac: 0)
+	if p>as_u64(dst.len): return -2-as_i64(p)
+	return as_i64(p)
+
+// No positive finite preferred ratio has a zero encoding.
+@export_abi
+fn ks_aspect_ratio_preferred(value: KsAspectRatio) -> u32:
+	if (value.flags&2)==0: return 0
+	let w=value.widthBits
+	let h=value.heightBits
+	if w==0 or h==0 or w>=0x7f800000 or h>=0x7f800000: return 0
+	let bits=f32_to_bits(f32_from_bits(w)/f32_from_bits(h))
+	if bits>=0x7f800000: return 0
+	return bits
+
+@export_abi
+fn ks_aspect_ratio_defers_to_natural(value: KsAspectRatio) -> bool:
+	return (value.flags&1)!=0 or ks_aspect_ratio_preferred(value)==0
+
+@export_abi
+fn ks_aspect_ratio_content_box(value: KsAspectRatio) -> bool:
+	return (value.flags&1)!=0 and ks_aspect_ratio_preferred(value)!=0

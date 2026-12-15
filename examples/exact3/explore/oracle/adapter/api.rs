@@ -83,11 +83,10 @@ fn drive<S: DoorSubject>(
             .chunks_exact(6)
             .map(|row| unpack(row, &images))
             .collect();
-        let text = if m[8] / 100 == 12 && detail >= 52 {
-            MODEL_ERRORS.split('|').nth(detail - 50).unwrap()
-        } else {
-            DETAILS[detail]
-        };
+        let mut bytes = [0; 256];
+        let n = k::explore_detail(&mut bytes, m[8] as u32).unwrap() as usize;
+        assert!(n > 0 && n <= bytes.len(), "missing K diagnostic {}", m[8]);
+        let text = std::str::from_utf8(&bytes[..n]).unwrap();
         Some(Failure {
             law: LAWS[m[8] as usize / 100 - 1],
             detail: text.into(),

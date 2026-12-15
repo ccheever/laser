@@ -1,9 +1,7 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/model/lane-env.sh
+#!/usr/bin/env bash
 set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/model"
-source oracle/env.sh
-export MODEL_PIN="$(cat "$KPORT/compiler-pin")"
+source "$(dirname "$0")/oracle/env.sh"
+python3 oracle/identity.py > "$S/start.json"
 bash oracle/join.sh
 if [[ "${1:-}" == bench ]]; then
     bash oracle/reference.sh
@@ -16,7 +14,9 @@ python3 oracle/harvest.py | tee "$S/harvest.log"
 bash oracle/json.sh
 bash oracle/slice.sh > "$S/slice.log"
 "$LASER" verify "$S/model.lsrk" --lean --target=native64 --json > "$S/verify.json"
-bash oracle/native.sh vectors codec loans search
+bash oracle/native.sh vectors codec loans search cap
+"$S/cap" > "$S/reference-cap.log"
+bash oracle/echo.sh | tee "$S/echo.log"
 "$S/vectors"
 "$S/codec" | tee "$S/codec.log"
 "$S/loans" | tee "$S/loans.log"
@@ -40,5 +40,6 @@ done
 cat "$S"/v[012].log
 [[ $failed == 0 ]]
 bash oracle/adapter/run.sh
-[[ "$MODEL_PIN" == "$(cat "$KPORT/compiler-pin")" ]]
+python3 oracle/identity.py > "$S/end.json"
+cmp "$S/start.json" "$S/end.json"
 python3 oracle/evidence.py

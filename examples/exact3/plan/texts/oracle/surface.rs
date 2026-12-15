@@ -47,7 +47,36 @@ fn emit<const N: usize>(s: &str, args: &[(&str, ())]) -> [u8; N] {
     product(&data);
     data
 }
+fn borrow(issue: Undeclared) {
+    let (tag, slots) = match &issue {
+        Undeclared::Name { argument, surface } => (1, [argument.as_str(), surface.as_str()]),
+        Undeclared::Arity { surface, .. } => (0, [surface.as_str(), ""]),
+    };
+    let index = slots
+        .iter()
+        .position(|s| std::ptr::eq(*s, issue.surface()))
+        .unwrap();
+    vector(22, &[tag], &[index as u8]);
+}
 pub fn harvest() {
+    borrow(Undeclared::Name {
+        surface: "dice".into(),
+        argument: "extra".into(),
+    });
+    borrow(Undeclared::Name {
+        surface: "é".into(),
+        argument: "é".into(),
+    });
+    borrow(Undeclared::Arity {
+        surface: "के".into(),
+        passed: usize::MAX,
+    });
+    vector(23, &[], MARKER);
+    emit::<{ record_len("", &[("", ())]) }>("", &[("", ())]);
+    emit::<{ record_len("a\0b", &[("a", ()), ("b", ()), ("c", ()), ("d", ())]) }>(
+        "a\0b",
+        &[("a", ()), ("b", ()), ("c", ()), ("d", ())],
+    );
     const F: &[(&str, ())] = &[("count", ()), ("session_carry", ())];
     const A: &[(&str, ())] = &[("count", ()), ("extra", ())];
     const U: &[(&str, ())] = &[("énergie", ()), ("नमस्ते", ()), ("_x1", ())];

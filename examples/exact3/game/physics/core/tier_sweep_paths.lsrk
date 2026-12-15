@@ -1,0 +1,177 @@
+// 0 open, 1 responded, 2 impact, 3 persistent manifold.
+pub fn pc_at_gap(gap, slop: f32) -> u32:
+	if gap<=slop: return 3
+	return 0
+
+pub fn pc_respond(support: u32, struck: bool) -> u32:
+	if support<2 and struck: return 2
+	if support==0: return 1
+	return support
+
+pub fn pc_responded(support: u32) -> bool:
+	return support==1 or support==2
+
+pub fn pc_unstruck(support: u32) -> bool:
+	return support<2
+
+pub fn pc_strikes(support: u32, normal_speed, sleep, threshold: f32) -> bool:
+	if pc_unstruck(support): return -normal_speed>sleep
+	return -normal_speed>threshold
+
+pub fn pc_owes_impact(speed: f32, moving: bool, restitution, threshold: f32) -> bool:
+	let minimum: f32=-0.000001
+	let zero: f32=0.0
+	return speed<minimum and (moving or (restitution>zero and speed<(-threshold)))
+
+pub fn pc_can_recheck(start, clock, next: f32) -> bool:
+	let delta=f32_to_f64(next)-f32_to_f64(clock)
+	return delta>0.0 and delta>=(f32_to_f64(clock)-f32_to_f64(start))/8.0
+
+pub fn pc_grant(clock, elapsed, endpoint: f32) -> f32:
+	let dt=endpoint-(clock+elapsed)
+	let zero: f32=0.0
+	if clock+(elapsed+dt)<=endpoint:
+		if dt>=zero: return dt
+		return zero
+	let end=pc_lower(f32_to_f64(endpoint)-f32_to_f64(clock))
+	let left=pc_lower(f32_to_f64(end)-f32_to_f64(elapsed))
+	if left>=zero: return left
+	return zero
+
+pub fn pc_sweep_domain(coordinate, support, speed, h, radius: f32, edit value: Slice[u64]) -> u32:
+	let one: f32=1.0
+	let rate=f32_to_f64(speed)*f32_to_f64(pc_det_max(a: h, b: one))
+	if coordinate>PC_SWEEP_MAX_COORDINATE:
+		value[0]=f64_to_bits(f32_to_f64(coordinate))
+		return 1
+	if support>PC_SWEEP_MAX_SUPPORT_COORDINATE:
+		value[0]=f64_to_bits(f32_to_f64(support))
+		return 2
+	if rate>f32_to_f64(PC_SWEEP_MAX_RATE):
+		value[0]=f64_to_bits(rate)
+		return 3
+	if radius<PC_SWEEP_MIN_RADIUS:
+		value[0]=f64_to_bits(f32_to_f64(radius))
+		return 4
+	return 0
+
+pub fn pc_angular_span(centre: GMV3, rate, reach, h: f32) -> f32:
+	let scale: f32=32.0
+	let one: f32=1.0
+	let two: f32=2.0
+	return scale*(one+rate*h)*(reach+two*(gm_abs(centre.x)+gm_abs(centre.y)+gm_abs(centre.z)))
+
+fn pc_component(p: GMV3, i: u32) -> f32:
+	if i==0: return p.x
+	if i==1: return p.y
+	return p.z
+
+pub fn pc_drift_error(origin, centre, offset, linear, normal: GMV3, swept: bool, rate, reach, h: f32) -> f32:
+	var span: f32=0.0
+	let zero: f32=0.0
+	let two: f32=2.0
+	let four: f32=4.0
+	let eight: f32=8.0
+	let epsilon: f32=0.00000011920928955078125
+	for i in 0..<3:
+		let l=pc_component(p: linear, i:)
+		if l!=zero: span+=gm_abs(pc_component(p: normal, i:))*(two*gm_abs(pc_component(p: origin, i:))+eight*gm_abs(l)*h)
+	if not swept:
+		for i in 0..<3:
+			let o=pc_component(p: offset, i:)
+			if o!=zero: span+=four*gm_abs(pc_component(p: normal, i:))*(gm_abs(pc_component(p: origin, i:))+gm_abs(o))
+	if rate!=zero: span+=pc_angular_span(centre:, rate:, reach:, h:)
+	return two*epsilon+span*epsilon
+
+pub fn pc_closing_new() -> PcClosingFace:
+	let z=gm_v3_zero()
+	let inf=f32_from_bits(0x7f800000)
+	let empty=PcClosing(found: false, speed: 0.0, a: z, b: z)
+	return PcClosingFace(fastest: empty, low: inf, high: -inf, a: z, b: z, sum: 0.0, count: 0)
+
+pub fn pc_closing_add(edit face: PcClosingFace, speed: f32, a, b: GMV3, touching, share: bool) -> bool:
+	if touching and (not face.fastest.found or speed<face.fastest.speed):
+		face.fastest=PcClosing(found: true, speed:, a:, b:)
+	if share:
+		if speed<face.low: face.low=speed
+		if speed>face.high: face.high=speed
+		face.sum+=speed
+		face.a=gm_v3_add(a: face.a, b: a)
+		face.b=gm_v3_add(a: face.b, b:)
+		face.count+=1
+	return face.fastest.found
+
+pub fn pc_closing_witness(face: PcClosingFace, tolerance: f32) -> PcClosing:
+	let zero: f32=0.0
+	if face.fastest.found and face.count>1 and face.high-face.low<=tolerance and face.high<zero:
+		let count=f64_to_f32(u32_to_f64(face.count))
+		return PcClosing(found: true, speed: face.sum/count, a: gm_v3_div(a: face.a, k: count), b: gm_v3_div(a: face.b, k: count))
+	return face.fastest
+
+fn pc_carry_component(x: f64, dir: f32) -> f32:
+	let zero: f32=0.0
+	if dir>=zero: return pc_norm_zero(pc_lower(x))
+	return pc_norm_zero(-pc_lower(-x))
+
+fn pc_place(r: PcStraight, normal: GMV3, time: f32) -> GMV3:
+	let h=pc_det_max(a: time-r.at, b: 0.0)
+	let travel=gm_v3_scale(a: r.velocity, k: h)
+	var source=gm_v3_add(a: r.origin, b: travel)
+	if not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero()):
+		var centre=gm_v3_add(a: r.p, b: travel)
+		if r.target:
+			let base=gm_v3_sub(a: r.p, b: r.offset)
+			centre=gm_v3_add(a: gm_v3_add(a: base, b: travel), b: r.offset)
+		source=gm_v3_sub(a: centre, b: r.offset)
+	if not r.carried: return source
+	let ideal=pc_point_add(a: pc_point_from(source), b: r.carry)
+	return GMV3(x: pc_carry_component(x: ideal.x, dir: normal.x), y: pc_carry_component(x: ideal.y, dir: normal.y), z: pc_carry_component(x: ideal.z, dir: normal.z))
+
+fn pc_interval(a, b: PcStraight, n: GMV3, sigma, start, lo, hi: f32) -> f64:
+	var room=f32_to_f64(sigma)
+	for j in 0..<2:
+		var r=a
+		var normal=gm_v3_neg(n)
+		if j==1:
+			r=b
+			normal=n
+		var left=r.start
+		if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)
+		let right=pc_place(r:, normal:, time: hi)
+		for i in 0..<3:
+			let origin=f32_to_f64(pc_component(p: r.start, i:))
+			let dir=f32_to_f64(pc_component(p: normal, i:))
+			let x=(f32_to_f64(pc_component(p: left, i:))-origin)*dir
+			let y=(f32_to_f64(pc_component(p: right, i:))-origin)*dir
+			var movement=pc_min64(a: x, b: y)
+			if lo==start: movement=pc_min64(a: movement, b: 0.0)
+			room+=movement
+	return room
+
+pub fn pc_straight_advance(a, b: PcStraight, n: GMV3, sigma, terminal, clock, elapsed, end: f32) -> f32:
+	facets fuel, no_gc
+	let start=clock+elapsed
+	var lo=start
+	var pending: FixedArray[f32, 33]=fixed_new()
+	pending[0]=end
+	var count: u32=1
+	for step in 0..<512:
+		if count==0: return f32_from_bits(0x7f800000)
+		count=count-%1
+		let hi=pending[count]
+		var charge: f64=0.0
+		if hi==end: charge=f32_to_f64(terminal)
+		let adjacent=f32_from_bits(f32_to_bits(pc_norm_zero(lo))+%1)>=hi
+		var safe=pc_interval(a:, b:, n:, sigma:, start:, lo:, hi:)>=charge
+		if not safe and adjacent:
+			safe=pc_interval(a:, b:, n:, sigma:, start:, lo:, hi: lo)>=0.0 and pc_interval(a:, b:, n:, sigma:, start:, lo: hi, hi:)>=charge
+		if safe:
+			lo=hi
+		else:
+			if adjacent: return pc_grant(clock:, elapsed:, endpoint: lo)
+			let left=f32_to_bits(lo)
+			let mid=left+%((f32_to_bits(hi)-%left)>>1)
+			pending[count]=hi
+			pending[count+%1]=f32_from_bits(mid)
+			count=count+%2
+	return pc_grant(clock:, elapsed:, endpoint: lo)

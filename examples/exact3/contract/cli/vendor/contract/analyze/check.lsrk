@@ -1,0 +1,45 @@
+fn ca_check_all(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let first=ca_first(x:, root: 1, tag: CA_COMPONENT)
+	let root=ca_first(x:, root: 1, tag: CA_ROOT)
+	var p: u32=0
+	if first==0:
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i: first), id: b"analyze-no-component")
+		p=ca_text(edit d:, p:, s: b"a file needs a component")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	p=ca_check_routes_root(x:, root: true, edit d:)
+	p=ca_capabilities(x:, edit w:, edit d:, pos: p)
+	if ca_first(x:, root: first, tag: CA_PROP)!=0:
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i: first), id: b"analyze-root-props")
+		p=ca_text(edit d:, p:, s: b"the root component (the first in the file) takes no props")
+		if ca_count(x:, root: 1, tag: CA_COMPONENT)>1:
+			p=ca_text(edit d:, p:, s: b"; if `")
+			p=ca_name(edit d:, p:, x:, i: first)
+			p=ca_text(edit d:, p:, s: b"` is a helper, move it below the component the app starts from")
+		p=ca_byte(edit d:, p:, v: 0)
+	var c=first
+	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:
+		var scoped=c
+		if c==first: scoped=root
+		p=ca_tasks(x:, c:, mutation: false, edit d:, pos: p)
+		p=ca_tasks(x:, c: scoped, mutation: true, edit d:, pos: p)
+		p=ca_sends(x:, c: scoped, both: false, edit w:, edit d:, start: p)
+		if c==first: p=ca_gates(x:, c: root, edit w:, edit d:, pos: p)
+		p=ca_view(x:, c:, scoped:, edit d:, pos: p)
+		c=ca_next(x:, i: c)
+	p=ca_controls(x:, c: root, edit d:, pos: p)
+	p=ca_arity(x:, edit w:, edit d:, pos: p)
+	return ca_read_after_assign(x:, edit w:, edit d:, start: p)
+
+fn ca_check(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=ca_check_all(x:, edit w:, edit d:)
+	if n>d.len or n==0: return n
+	var i: u32=0
+	while i<n:
+		let message=ca_skip_string(d:, pos: i, limit: n)+4
+		i=ca_skip_string(d:, pos: message, limit: n)
+		if i<n and d[i]!=0: break
+	return i
+

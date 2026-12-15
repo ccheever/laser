@@ -77,6 +77,7 @@ fn main() {
     }
     origins();
     primitives();
+    security_edges();
     parse_cases();
     direct();
 }
@@ -143,4 +144,34 @@ fn primitives() {
         }
     }
     println!("{count} Ed25519 comparisons, 72 hash comparisons passed");
+}
+
+fn security_edges() {
+    let mut counts = [0; 2];
+    for (i, line) in std::fs::read_to_string("edges.txt")
+        .unwrap()
+        .lines()
+        .enumerate()
+    {
+        let mut fields = line.split(' ');
+        let name = fields.next().unwrap();
+        let key = unhex(fields.next().unwrap());
+        let sig = unhex(fields.next().unwrap());
+        let msg = unhex(fields.next().unwrap());
+        let ok = ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &key)
+            .verify(&msg, &sig)
+            .is_ok();
+        assert_eq!(
+            k::trust_ed25519(&key, &msg, &sig).unwrap(),
+            ok,
+            "{name} vector {i}"
+        );
+        counts[ok as usize] += 1;
+    }
+    println!(
+        "{} ring edge comparisons ({} accepted, {} rejected)",
+        counts[0] + counts[1],
+        counts[1],
+        counts[0]
+    );
 }

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/media/src/lib.rs,618,src,partial,3,lib.lsrk pcm.lsrk schema.lsrk reducer.lsrk wire.lsrk,Reachable reducer checkpoints and capture ring. Extra checkpoint keys pending
+modules/packages/media/src/native.rs,399,src,partial,3,native.lsrk,Host random words and edge calls plus Rust error formatting
+modules/packages/media/src/tests.rs,805,test,replayed,3,,All eight original tests through adapter

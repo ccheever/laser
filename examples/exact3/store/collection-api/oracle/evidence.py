@@ -1,6 +1,6 @@
 from index import rows,s
 from suites import digest,suites,verify
-import os,json,re,platform
+import os,json,re,platform,csv,subprocess
 from pathlib import Path
 from collections import Counter
 
@@ -9,6 +9,21 @@ def get(p):
 
 def one(key,p):
     return int(re.search(key,get(p))[1])
+
+root=Path(os.environ['LANE_ROOT'])/'rust'
+# The supplied inventory counts the final empty segment after a newline.
+pinned={str(p.relative_to(root)):len(p.read_bytes().split(b'\n'))
+        for p in (root/'store/collection-api').rglob('*.rs')}
+with open('coverage.csv') as table:
+    coverage=list(csv.DictReader(table))
+assert len(coverage)==len(pinned)==22
+assert {r['rust_path']:int(r['rust_lines']) for r in coverage}==pinned
+assert all(Path(p).is_file() for r in coverage for p in r['k_paths'].split())
+assert all(len(p.read_bytes().splitlines())<=1500 for p in Path('.').rglob('*.lsrk'))
+owner_faults=['keeps_first_error','does_not_publish_primary']
+for i,case in enumerate(owner_faults):
+    assert f'FAIL test_ca_lease_failure_{case}:' in get(f'owner_fault{i}.log')
+work_faults={"linear":[64,512,4096],"unsplit":[512,4096]}
 
 checks={}
 for target in ["native64","wasm32","wide_native64","wide_wasm32"]:
@@ -55,19 +70,21 @@ assert stock==api
 other={key:one(r'(\d+) '+key,'build.log') for key in
        ['rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
-commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py',
+commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
           *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 evidence=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler_pin=(Path(os.environ["KPORT"])/'compiler-pin').read_text().strip(),
+    rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
     host=platform.platform(),rungs={
     1:dict(commands=["source oracle/check.sh","laser verify --lean","laser build --release --lean","node oracle/wasm.js"],
            lean=checks,wasm_tests=one(r'(\d+) Wasm tests','build.log'),module_sha256=digest(s/'collection.lsrk'),wide_module_sha256=digest(s/'wide.lsrk')),
     2:dict(commands=commands,native_vectors=native,wasm_vectors=wasm,stock=stock,extra_native=other,
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
-           three_arm_tests=sum(r['tests'] for r in runs.values()),
-           mutations=one(r'(\d+) mutants killed','mutations.log')+2,
-           work_seed_sizes={"linear":[64,512,4096],"unsplit":[512,4096]},
+           three_arm_tests=sum(r['tests'] for r in runs.values())+verify('owner'),
+           owner_tests=verify('owner'),owner_sha256=digest(s/'owner.lsrk'),
+           mutations=one(r'(\d+) mutants killed','mutations.log')+len(owner_faults)+len(work_faults),
+           work_seed_sizes=work_faults,lease_seeds=owner_faults,
            replay_notes=["Stateless identical input and answer pairs share one run.",
              "Public origin traces restart at complete Rust windows. The 4 MiB test uses the wide K module.",
              "Private scale fixtures run in fragments in Pilot. Native and Wasm keep all rows for both modules.",

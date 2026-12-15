@@ -1,0 +1,1362 @@
+pub fn test_wv_0() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 5345]=fixed_new()
+  let n=wv_schema(edit dst: dst.as_mut_slice())
+  return n==5345 and dst.as_slice().eq_at(0,b"{\x22package_id\x22:\x22@exact/webview\x22,\x22kind\x22:\x22first-party\x22,\x22version\x22:\x220.1.0\x22,\x22doc\x22:\x22Partitioned embedded WebView with stable (appId, partitionId) persistence and isolated messaging.\x22,\x22allowed_profiles\x22:[],\x22coordinators\x22:[],\x22shapes\x22:[{\x22name\x22:\x22PartitionSummary\x22,\x22fields\x22:[{\x22name\x22:\x22partitionId\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:128},\x22optional\x22:false,\x22doc\x22:\x22Stable partition identifier scoped to calling appId.\x22}],\x22doc\x22:\x22Persistent WebView partition summary.\x22}],\x22enums\x22:[],\x22slices\x22:[{\x22name\x22:\x22embed\x22,\x22link_unit\x22:\x22exact_pkg_webview_embed\x22,\x22shared_rust_core\x22:\x22exact-pkg-webview\x22,\x22host_services\x22:[],\x22grants\x22:[],\x22contributions\x22:[{\x22kind\x22:\x22android-permission\x22,\x22name\x22:\x22android.permission.INTERNET\x22},{\x22kind\x22:\x22adapter-sources\x22,\x22target\x22:\x22android\x22,\x22paths\x22:[\x22android/ExactWebView.kt\x22,\x22android/ExactWebViewProfileHelpers.kt\x22]},{\x22kind\x22:\x22adapter-sources\x22,\x22target\x22:\x22ios\x22,\x22paths\x22:[\x22swift/ExactWebView.swift\x22,\x22swift/ExactWebViewProfileHelpers.swift\x22]}],\x22required_config_keys\x22:[],\x22doc\x22:\x22Basic embedded WebView surface.\x22},{\x22name\x22:\x22partitioned\x22,\x22link_unit\x22:\x22exact_pkg_webview_partitioned\x22,\x22shared_rust_core\x22:\x22exact-pkg-webview\x22,\x22host_services\x22:[],\x22grants\x22:[{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22webview.partition.attach\x22},{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22webview.partition.admin\x22}],\x22contributions\x22:[{\x22kind\x22:\x22adapter-sources\x22,\x22target\x22:\x22android\x22,\x22paths\x22:[\x22android/ExactWebViewPartitioned.kt\x22,\x22android/ExactWebViewProfileHelpers.kt\x22]},{\x22kind\x22:\x22adapter-sources\x22,\x22target\x22:\x22ios\x22,\x22paths\x22:[\x22swift/ExactWebViewPartitioned.swift\x22,\x22swift/ExactWebViewProfileHelpers.swift\x22]}],\x22required_config_keys\x22:[],\x22doc\x22:\x22Persistent (appId, partitionId) storage and cross-session partition admin.\x22}],\x22providers\x22:[{\x22name\x22:\x22default\x22,\x22default_for_targets\x22:[\x22ios\x22,\x22macos\x22,\x22android\x22,\x22web\x22],\x22targets\x22:[{\x22target\x22:\x22ios\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22WKWebView\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22macos\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22WKWebView\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22android\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22AndroidXWebViewProfileStore\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22web\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:\x22Web sandboxed iframes expose no persistent storage partitions or partition administration (LLP 1209.003 D1).\x22,\x22binding\x22:\x22SandboxedIframe\x22,\x22predicates\x22:[{\x22field\x22:\x22slice\x22,\x22allowed_values\x22:[\x22embed\x22]}],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22windows\x22,\x22supported\x22:false,\x22min_os\x22:null,\x22refusal_reason\x22:\x22Embedded WebView2 cell is gated on LLP 1185.003 E1 DirectComposition settlement.\x22,\x22binding\x22:null,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22linux\x22,\x22supported\x22:false,\x22min_os\x22:null,\x22refusal_reason\x22:\x22Embedded WebKitGTK cell is gated on LLP 1185.003 E1 GTK 4 Ink composition settlement.\x22,\x22binding\x22:null,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22tvos\x22,\x22supported\x22:false,\x22min_os\x22:null,\x22refusal_reason\x22:\x22WKWebView is unavailable on tvOS.\x22,\x22binding\x22:null,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22}],\x22contributions\x22:[],\x22required_config_keys\x22:[]}],\x22operations\x22:[{\x22name\x22:\x22listPartitions\x22,\x22slice\x22:\x22partitioned\x22,\x22affinity\x22:\x22pool\x22,\x22sync_from_owner\x22:false,\x22args\x22:[],\x22result\x22:{\x22kind\x22:\x22list\x22,\x22item\x22:{\x22kind\x22:\x22named\x22,\x22name\x22:\x22PartitionSummary\x22},\x22max_len\x22:1024},\x22errors\x22:[\x22GrantDenied\x22],\x22resources\x22:[],\x22coordinators\x22:[],\x22contention\x22:\x22queue\x22,\x22retain_lease_across_callbacks\x22:false,\x22callbacks\x22:[],\x22durable\x22:null,\x22grants\x22:[{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22webview.partition.admin\x22}],\x22requires_user_activation\x22:false,\x22requires_foreground\x22:false,\x22doc\x22:\x22List persistent partitions owned by calling appId on disk.\x22},{\x22name\x22:\x22deletePartition\x22,\x22slice\x22:\x22partitioned\x22,\x22affinity\x22:\x22pool\x22,\x22sync_from_owner\x22:false,\x22args\x22:[{\x22name\x22:\x22partitionId\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:128},\x22optional\x22:false,\x22doc\x22:\x22Persistent partition ID to remove.\x22}],\x22result\x22:{\x22kind\x22:\x22unit\x22},\x22errors\x22:[\x22GrantDenied\x22,\x22EphemeralAdminRefused\x22,\x22PartitionDeleteRefused\x22],\x22resources\x22:[{\x22package_id\x22:\x22@exact/webview\x22,\x22resource_name\x22:\x22partition-store\x22}],\x22coordinators\x22:[],\x22contention\x22:\x22queue\x22,\x22retain_lease_across_callbacks\x22:false,\x22callbacks\x22:[],\x22durable\x22:null,\x22grants\x22:[{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22webview.partition.admin\x22}],\x22requires_user_activation\x22:false,\x22requires_foreground\x22:false,\x22doc\x22:\x22Delete a persistent partition owned by calling appId.\x22}],\x22published_values\x22:[],\x22streams\x22:[],\x22views\x22:[{\x22name\x22:\x22WebView\x22,\x22slice\x22:\x22embed\x22,\x22props\x22:[{\x22name\x22:\x22src\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:4096},\x22optional\x22:false,\x22doc\x22:\x22Initial URL to navigate to.\x22},{\x22name\x22:\x22partition\x22,\x22type\x22:{\x22kind\x22:\x22option\x22,\x22inner\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:128}},\x22optional\x22:true,\x22doc\x22:\x22Optional persistent partition ID (ephemeral when omitted).\x22}],\x22commands\x22:[{\x22name\x22:\x22navigate\x22,\x22args\x22:[{\x22name\x22:\x22url\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:4096},\x22optional\x22:false,\x22doc\x22:\x22Destination URL.\x22}],\x22replay\x22:\x22coalesce-latest\x22,\x22doc\x22:\x22Navigate WebView to a URL.\x22},{\x22name\x22:\x22postMessage\x22,\x22args\x22:[{\x22name\x22:\x22channel\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:128},\x22optional\x22:false,\x22doc\x22:\x22Isolated-world message channel.\x22}],\x22replay\x22:\x22once\x22,\x22doc\x22:\x22Send an isolated-world message to the guest frame.\x22}],\x22events\x22:[{\x22name\x22:\x22load\x22,\x22payload\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:4096},\x22doc\x22:\x22Fired when navigation commits or finishes loading.\x22}],\x22grants\x22:[],\x22doc\x22:\x22Embedded native WebView element.\x22}],\x22activation_roots\x22:[]}")
+pub fn test_wv_1() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 17]=fixed_new()
+  let n=wv_initial(durable: true, edit dst: dst.as_mut_slice())
+  return n==17 and dst.as_slice().eq_at(0,b"{\x22partitions\x22:[]}")
+pub fn test_wv_2() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 16]=fixed_new()
+  let n=wv_initial(durable: false, edit dst: dst.as_mut_slice())
+  return n==16 and dst.as_slice().eq_at(0,b"{\x22ephemeral\x22:[]}")
+pub fn test_wv_3() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: true, operation: b"listPartitions", args: b"{}", durable: b"{\x22partitions\x22:[]}", edit dst: b.as_mut_slice())
+  return n==12884901996 and b.as_slice().eq_at(0,b"Web sandboxed iframes expose no persistent storage partitions or partition administration (LLP 1209.003 D1).")
+pub fn test_wv_4() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"listPartitions", args: b"{}", durable: b"{\x22partitions\x22:[]}", edit dst: b.as_mut_slice())
+  return n==4294967298 and b.as_slice().eq_at(0,b"[]")
+pub fn test_wv_5() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"listPartitions", args: b"{}", durable: b"{\x22partitions\x22:[1,{\x22a\x22:[\x22,\x22,2]},\x22b\x22]}", edit dst: b.as_mut_slice())
+  return n==4294967365 and b.as_slice().eq_at(0,b"[{\x22partitionId\x22:1},{\x22partitionId\x22:{\x22a\x22:[\x22,\x22,2]}},{\x22partitionId\x22:\x22b\x22}]")
+pub fn test_wv_6() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"listPartitions", args: b"{}", durable: b"{\x22partitions\x22:\x22z\x22}", edit dst: b.as_mut_slice())
+  return n==4294967298 and b.as_slice().eq_at(0,b"[]")
+pub fn test_wv_7() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{\x22partitionId\x22:\x22checkout-auth\x22}", durable: b"{\x22partitions\x22:[]}", edit dst: b.as_mut_slice())
+  return n==8589934609 and b.as_slice().eq_at(0,b"{\x22partitions\x22:[]}")
+pub fn test_wv_8() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{\x22partitionId\x22:\x22x\x22}", durable: b"{\x22a\x22:[],\x22partitions\x22:[\x22x\x22,\x22y\x22,1,\x22x\x22,null],\x22z\x22:1}", edit dst: b.as_mut_slice())
+  return n==8589934632 and b.as_slice().eq_at(0,b"{\x22a\x22:[],\x22partitions\x22:[\x22y\x22,1,null],\x22z\x22:1}")
+pub fn test_wv_9() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{\x22partitionId\x22:\x22a\x5c\x22b\x22}", durable: b"{\x22partitions\x22:[\x22a\x5c\x22b\x22,\x22\x22]}", edit dst: b.as_mut_slice())
+  return n==8589934611 and b.as_slice().eq_at(0,b"{\x22partitions\x22:[\x22\x22]}")
+pub fn test_wv_10() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{\x22partitionId\x22:2}", durable: b"{\x22partitions\x22:[\x22\x22,1]}", edit dst: b.as_mut_slice())
+  return n==8589934610 and b.as_slice().eq_at(0,b"{\x22partitions\x22:[1]}")
+pub fn test_wv_11() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{}", durable: b"{\x22partitions\x22:[\x22\x22,1]}", edit dst: b.as_mut_slice())
+  return n==8589934610 and b.as_slice().eq_at(0,b"{\x22partitions\x22:[1]}")
+pub fn test_wv_12() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{}", durable: b"{}", edit dst: b.as_mut_slice())
+  return n==8589934611 and b.as_slice().eq_at(0,b"{\x22partitions\x22:null}")
+pub fn test_wv_13() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"deletePartition", args: b"{}", durable: b"{\x22partitions\x22:1}", edit dst: b.as_mut_slice())
+  return n==8589934608 and b.as_slice().eq_at(0,b"{\x22partitions\x22:1}")
+pub fn test_wv_14() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: true, web: false, operation: b"no", args: b"{}", durable: b"{}", edit dst: b.as_mut_slice())
+  return n==0 and b.as_slice().eq_at(0,b"")
+pub fn test_wv_15() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_reduce(call: false, web: true, operation: b"", args: b"{}", durable: b"{}", edit dst: b.as_mut_slice())
+  return n==0 and b.as_slice().eq_at(0,b"")
+pub fn test_wv_16() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"profile-main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"app.alpha/profile-main")
+pub fn test_wv_17() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"profile-main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.alpha")
+pub fn test_wv_18() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"profile-main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.alpha/profile-main")
+pub fn test_wv_19() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"profile-main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.alpha/profile-main")
+pub fn test_wv_20() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.beta", app: b"app.alpha", key: b"vault", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==2
+pub fn test_wv_21() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.beta", app: b"app.alpha", key: b"vault", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==2
+pub fn test_wv_22() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.beta", app: b"app.alpha", key: b"vault", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==2
+pub fn test_wv_23() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.beta", app: b"app.alpha", key: b"vault", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==2
+pub fn test_wv_24() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"app.alpha/vault")
+pub fn test_wv_25() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_26() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_27() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_28() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"", edit path: dst.as_mut_slice())
+  return r==3
+pub fn test_wv_29() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_30() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_31() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.alpha", app: b"app.alpha", key: b"vault", grants: b"", edit path: dst.as_mut_slice())
+  return r==4
+pub fn test_wv_32() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"checkout-auth", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"app.shop/checkout-auth")
+pub fn test_wv_33() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"checkout-auth", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop")
+pub fn test_wv_34() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"checkout-auth", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop/checkout-auth")
+pub fn test_wv_35() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"checkout-auth", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop/checkout-auth")
+pub fn test_wv_36() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"keep-me", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"app.shop/keep-me")
+pub fn test_wv_37() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"keep-me", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop")
+pub fn test_wv_38() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"keep-me", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop/keep-me")
+pub fn test_wv_39() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"app.shop", app: b"app.shop", key: b"keep-me", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"app.shop/keep-me")
+pub fn test_wv_40() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"com.example.app/main")
+pub fn test_wv_41() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app")
+pub fn test_wv_42() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app/main")
+pub fn test_wv_43() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"main", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app/main")
+pub fn test_wv_44() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b".", app: b".", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_45() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b".", app: b".", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_46() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b".", app: b".", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_47() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b".", app: b".", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_48() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"", app: b"", key: b"a", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_49() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"", app: b"", key: b"a", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_50() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"", app: b"", key: b"a", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_51() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"", app: b"", key: b"a", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==5
+pub fn test_wv_52() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_53() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_54() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_55() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_56() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"a/0", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_57() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"a/0", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_58() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"a/0", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_59() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"a/0", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_60() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"a..b", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_61() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"a..b", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_62() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"a..b", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_63() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"a..b", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_64() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"a-\xc3\xa9", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_65() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"a-\xc3\xa9", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_66() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"a-\xc3\xa9", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_67() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"a-\xc3\xa9", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_68() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==11 and dst.as_slice().eq_at(0,b"a/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+pub fn test_wv_69() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_70() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+pub fn test_wv_71() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+pub fn test_wv_72() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_73() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"a")
+pub fn test_wv_74() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_75() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"a", app: b"a", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_76() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: true, caller: b"app.alpha", app: b"app.alpha", key: b"<ephemeral>", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==1
+pub fn test_wv_77() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: true, caller: b"app.alpha", app: b"app.alpha", key: b"<ephemeral>", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==1
+pub fn test_wv_78() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_79() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app")
+pub fn test_wv_80() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_81() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_82() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"..", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_83() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"..", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app")
+pub fn test_wv_84() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"..", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_85() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"..", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_86() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".hidden", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_87() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".hidden", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app")
+pub fn test_wv_88() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".hidden", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_89() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b".hidden", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_90() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 0, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"trail.", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_91() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 1, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"trail.", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==12 and dst.as_slice().eq_at(0,b"com.example.app")
+pub fn test_wv_92() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 2, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"trail.", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_93() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 260]=fixed_new()
+  let r=wv_store(op: 3, ephemeral: false, caller: b"com.example.app", app: b"com.example.app", key: b"trail.", grants: b"\x17\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x64\x6d\x69\x6e\x18\x00\x00\x00\x77\x65\x62\x76\x69\x65\x77\x2e\x70\x61\x72\x74\x69\x74\x69\x6f\x6e\x2e\x61\x74\x74\x61\x63\x68", edit path: dst.as_mut_slice())
+  return r==6
+pub fn test_wv_94() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=wv_names(rows: b"", name: b"z", unique: false, lower: false, edit dst: b.as_mut_slice())
+  return n==5 and b.as_slice().eq_at(0,b"\x01\x00\x00\x00\x7a")
+pub fn test_wv_95() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=wv_names(rows: b"\x01\x00\x00\x00\x7a", name: b"a", unique: false, lower: false, edit dst: b.as_mut_slice())
+  return n==10 and b.as_slice().eq_at(0,b"\x01\x00\x00\x00\x61\x01\x00\x00\x00\x7a")
+pub fn test_wv_96() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=wv_names(rows: b"\x01\x00\x00\x00\x61\x01\x00\x00\x00\x7a", name: b"aa", unique: false, lower: false, edit dst: b.as_mut_slice())
+  return n==16 and b.as_slice().eq_at(0,b"\x01\x00\x00\x00\x61\x02\x00\x00\x00\x61\x61\x01\x00\x00\x00\x7a")
+pub fn test_wv_97() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=wv_names(rows: b"\x01\x00\x00\x00\x61\x02\x00\x00\x00\x61\x61\x01\x00\x00\x00\x7a", name: b"a-b", unique: false, lower: false, edit dst: b.as_mut_slice())
+  return n==23 and b.as_slice().eq_at(0,b"\x01\x00\x00\x00\x61\x03\x00\x00\x00\x61\x2d\x62\x02\x00\x00\x00\x61\x61\x01\x00\x00\x00\x7a")
+pub fn test_wv_98() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=wv_names(rows: b"\x01\x00\x00\x00\x61\x03\x00\x00\x00\x61\x2d\x62\x02\x00\x00\x00\x61\x61\x01\x00\x00\x00\x7a", name: b"a_b", unique: false, lower: false, edit dst: b.as_mut_slice())
+  return n==30 and b.as_slice().eq_at(0,b"\x01\x00\x00\x00\x61\x03\x00\x00\x00\x61\x2d\x62\x03\x00\x00\x00\x61\x5f\x62\x02\x00\x00\x00\x61\x61\x01\x00\x00\x00\x7a")
+pub fn test_wv_99() -> bool:
+  facets fuel
+  var a: FixedArray[u8, 320]=fixed_new()
+  var b: FixedArray[u8, 320]=fixed_new()
+  let n=wv_init(sid: 1, generation: 1, web: false, app: b"app.alpha", edit dst: a.as_mut_slice())
+  let k=wv_mount(state: a.as_slice().take(n), ephemeral: false, key: b"profile-main", origin: b"https://app.example", policy: b"", url: b"", edit dst: b.as_mut_slice())
+  if k<=0 or wv_info(state: b.as_slice(), field: 3)!=1: return false
+  let p=wv_session(state: b.as_slice(), sid: 1, generation: 1, id: 1)
+  if p!=n or b.read_u32_le(p+12)!=100: return false
+  let size=wv_update(state: b.as_slice().take(as_u32(k)), sid: 1, generation: 1, id: 1, op: 2, value: 0, origin: b"https://app.example", data: b"sync", payload: b"{\x22ok\x22:true}", edit dst: a.as_mut_slice())
+  if size<=k or not a.as_slice().eq_at(as_u32(k),b"\x13\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\x70\x70\x2e\x65\x78\x61\x6d\x70\x6c\x65\x04\x00\x00\x00\x73\x79\x6e\x63\x0b\x00\x00\x00\x7b\x22\x6f\x6b\x22\x3a\x74\x72\x75\x65\x7d"): return false
+  let next=wv_mount(state: a.as_slice().take(as_u32(size)), ephemeral: true, key: b"", origin: b"x", policy: b"", url: b"", edit dst: b.as_mut_slice())
+  if next<=size or wv_info(state: b.as_slice(), field: 4)!=1 or wv_session(state: b.as_slice(), sid: 1, generation: 1, id: 2)!=as_u32(size): return false
+  if wv_session(state: b.as_slice(), sid: 1, generation: 2, id: 1)!=0: return false
+  if wv_session(state: b.as_slice(), sid: 2, generation: 1, id: 1)!=0: return false
+  if wv_session(state: b.as_slice(), sid: 1, generation: 1, id: 0)!=0: return false
+  if wv_session(state: b.as_slice(), sid: 1, generation: 1, id: 3)!=0: return false
+  let end=wv_destroy(edit state: b.as_mut_slice())
+  return end==n and wv_info(state: b.as_slice(), field: 3)==0 and wv_mount(state: b.as_slice().take(end), ephemeral: true, key: b"", origin: b"x", policy: b"", url: b"", edit dst: a.as_mut_slice())==-2
+pub fn test_wv_100() -> bool:
+  facets fuel
+  var a: FixedArray[u8, 256]=fixed_new()
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_init(sid: 7, generation: 2, web: false, app: b"app.alpha", edit dst: a.as_mut_slice())
+  let k=wv_mount(state: a.as_slice().take(n), ephemeral: true, key: b"", origin: b"https://trusted.example", policy: b"", url: b"", edit dst: b.as_mut_slice())
+  let m=wv_update(state: b.as_slice().take(as_u32(k)), sid: 7, generation: 2, id: 1, op: 0, value: 0, origin: b"https://trusted.example", data: b"", payload: b"", edit dst: a.as_mut_slice())
+  let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: 7, generation: 2, id: 1, op: 2, value: 0, origin: b"https://attacker.example", data: b"ch", payload: b"{}", edit dst: b.as_mut_slice())
+  return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,b"https://trusted.example")
+pub fn test_wv_101() -> bool:
+  facets fuel
+  var a: FixedArray[u8, 256]=fixed_new()
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_init(sid: 8, generation: 1, web: false, app: b"app.alpha", edit dst: a.as_mut_slice())
+  let k=wv_mount(state: a.as_slice().take(n), ephemeral: true, key: b"", origin: b"https://trusted.example", policy: b"", url: b"", edit dst: b.as_mut_slice())
+  let m=wv_update(state: b.as_slice().take(as_u32(k)), sid: 8, generation: 1, id: 1, op: 0, value: 0, origin: b"https://trusted.example", data: b"", payload: b"", edit dst: a.as_mut_slice())
+  let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: 8, generation: 1, id: 1, op: 2, value: 0, origin: b"https://attacker.example", data: b"ch", payload: b"{}", edit dst: b.as_mut_slice())
+  return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,b"https://trusted.example")
+pub fn test_wv_102() -> bool:
+  facets fuel
+  var a: FixedArray[u8, 256]=fixed_new()
+  var b: FixedArray[u8, 256]=fixed_new()
+  let n=wv_init(sid: 1, generation: 1, web: false, app: b"com.example.app", edit dst: a.as_mut_slice())
+  let k=wv_mount(state: a.as_slice().take(n), ephemeral: true, key: b"", origin: b"https://a.example", policy: b"", url: b"", edit dst: b.as_mut_slice())
+  let m=wv_update(state: b.as_slice().take(as_u32(k)), sid: 1, generation: 1, id: 1, op: 0, value: 0, origin: b"https://b.example", data: b"", payload: b"", edit dst: a.as_mut_slice())
+  let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: 1, generation: 1, id: 1, op: 2, value: 0, origin: b"https://a.example", data: b"ch", payload: b"{}", edit dst: b.as_mut_slice())
+  return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,b"https://b.example")
+pub fn test_wv_103() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 254]=fixed_new()
+  let n=wv_defaults(which: 0, edit dst: dst.as_mut_slice())
+  return n==254 and dst.as_slice().eq_at(0,b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+pub fn test_wv_104() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 59]=fixed_new()
+  let n=wv_defaults(which: 1, edit dst: dst.as_mut_slice())
+  return n==59 and dst.as_slice().eq_at(0,b"[{\x22trigger\x22:{\x22url-filter\x22:\x22.*\x22},\x22action\x22:{\x22type\x22:\x22block\x22}}]")
+pub fn test_wv_105() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 13]=fixed_new()
+  let n=wv_defaults(which: 2, edit dst: dst.as_mut_slice())
+  return n==13 and dst.as_slice().eq_at(0,b"allow-scripts")
+pub fn test_wv_106() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 11]=fixed_new()
+  let n=wv_defaults(which: 3, edit dst: dst.as_mut_slice())
+  return n==11 and dst.as_slice().eq_at(0,b"no-referrer")
+pub fn test_wv_107() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 18]=fixed_new()
+  let n=wv_defaults(which: 4, edit dst: dst.as_mut_slice())
+  return n==18 and dst.as_slice().eq_at(0,b"Generated artifact")
+pub fn test_wv_108() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_109() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://app.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==2
+pub fn test_wv_110() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"blob:https://sandbox.app.example/1", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_111() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.app.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_112() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://app.example:443", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==2
+pub fn test_wv_113() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://APP.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==2
+pub fn test_wv_114() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://u@sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_115() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example/path", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_116() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"http://sandbox", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_117() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host:65535", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_118() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host:65536", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_119() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host:+1", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_120() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host:", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_121() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host:3:1", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_122() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://host//", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_123() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://[]", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_124() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://[::1]", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_125() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://[::1]:4", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_126() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://[a]x", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_127() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://[a", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_128() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://x\x5cx", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_129() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://x?", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_130() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://x#", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_131() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_132() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://:7", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_133() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://a b", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_134() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"\xe2\x80\x89HTTPS://APP.example:00443/\xc2\xa0", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==2
+pub fn test_wv_135() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example/", sandbox: b"https://APP.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==2
+pub fn test_wv_136() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"http://app.example:443", sandbox: b"https://APP.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_137() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"broken", sandbox: b"https://APP.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==1
+pub fn test_wv_138() -> bool:
+  facets fuel
+  return wv_source(true)==0
+pub fn test_wv_139() -> bool:
+  facets fuel
+  return wv_source(false)==7
+pub fn test_wv_140() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts allow-same-origin", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==3
+pub fn test_wv_141() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b" \x09allow-scripts\xe2\x80\x80", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==0
+pub fn test_wv_142() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==3
+pub fn test_wv_143() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"x", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==17
+pub fn test_wv_144() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==17
+pub fn test_wv_145() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src data:image/SVG+XML")==5
+pub fn test_wv_146() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src *; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_147() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; default-src *")==0
+pub fn test_wv_148() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"frame-src *;default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_149() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"DEFAULT-SRC\xe2\x80\x83'NONE';\xe2\x80\x83SCRIPT-SRC\xe2\x80\x83'UNSAFE-INLINE';\xe2\x80\x83STYLE-SRC\xe2\x80\x83'UNSAFE-INLINE';\xe2\x80\x83IMG-SRC\xe2\x80\x83DATA:IMAGE/PNG\xe2\x80\x83DATA:IMAGE/JPEG\xe2\x80\x83DATA:IMAGE/WEBP\xe2\x80\x83DATA:IMAGE/GIF;\xe2\x80\x83FONT-SRC\xe2\x80\x83DATA:;\xe2\x80\x83CONNECT-SRC\xe2\x80\x83'NONE';\xe2\x80\x83FRAME-SRC\xe2\x80\x83'NONE';\xe2\x80\x83OBJECT-SRC\xe2\x80\x83'NONE';\xe2\x80\x83BASE-URI\xe2\x80\x83'NONE';\xe2\x80\x83FORM-ACTION\xe2\x80\x83'NONE'")==0
+pub fn test_wv_150() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"")==5
+pub fn test_wv_151() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"other 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_152() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; other 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_153() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; other 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_154() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; other 'none'; base-uri 'none'; form-action 'none'")==5
+pub fn test_wv_155() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; other 'none'; form-action 'none'")==5
+pub fn test_wv_156() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://app.example", sandbox: b"https://sandbox.example", attr: b"allow-scripts", referrer: b"no-referrer", allow: b"", csp: b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; other 'none'")==5
+pub fn test_wv_157() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"", edit dst: dst.as_mut_slice())
+  return r==-1
+pub fn test_wv_158() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"nonce-9a8b", edit dst: dst.as_mut_slice())
+  return r==146028888109 and dst.as_slice().eq_at(0,b"https://w-nonce-9a8b.exact.invalid/index.html")
+pub fn test_wv_159() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"a_b", edit dst: dst.as_mut_slice())
+  return r==-1
+pub fn test_wv_160() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"x.", edit dst: dst.as_mut_slice())
+  return r==-1
+pub fn test_wv_161() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"A-Z", edit dst: dst.as_mut_slice())
+  return r==115964117030 and dst.as_slice().eq_at(0,b"https://w-A-Z.exact.invalid/index.html")
+pub fn test_wv_162() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=wv_android(nonce: b"\xc3\xa9", edit dst: dst.as_mut_slice())
+  return r==-1
+pub fn test_wv_163() -> bool:
+  facets fuel
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return wv_defaults(which: 5, edit dst: dst.as_mut_slice())==3 and wv_defaults(which: 6, edit dst: dst.as_mut_slice())==1
+pub fn test_wv_164() -> bool:
+  facets fuel
+  return wv_settings(flags: 0, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==20
+pub fn test_wv_165() -> bool:
+  facets fuel
+  return wv_settings(flags: 3, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==21
+pub fn test_wv_166() -> bool:
+  facets fuel
+  return wv_settings(flags: 5, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==22
+pub fn test_wv_167() -> bool:
+  facets fuel
+  return wv_settings(flags: 9, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==23
+pub fn test_wv_168() -> bool:
+  facets fuel
+  return wv_settings(flags: 17, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==24
+pub fn test_wv_169() -> bool:
+  facets fuel
+  return wv_settings(flags: 33, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==25
+pub fn test_wv_170() -> bool:
+  facets fuel
+  return wv_settings(flags: 65, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==26
+pub fn test_wv_171() -> bool:
+  facets fuel
+  return wv_settings(flags: 1, count: 1, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==27
+pub fn test_wv_172() -> bool:
+  facets fuel
+  return wv_settings(flags: 1, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"")==1
+pub fn test_wv_173() -> bool:
+  facets fuel
+  return wv_settings(flags: 1, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64\x01\x00\x00\x00\x78")==1
+pub fn test_wv_174() -> bool:
+  facets fuel
+  return wv_settings(flags: 1, count: 0, origin: b"https://w-nonce-9a8b.exact.invalid", allowed: b"\x22\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x77\x2d\x6e\x6f\x6e\x63\x65\x2d\x39\x61\x38\x62\x2e\x65\x78\x61\x63\x74\x2e\x69\x6e\x76\x61\x6c\x69\x64")==0
+pub fn test_wv_175() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==200
+pub fn test_wv_176() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==1
+pub fn test_wv_177() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==7
+pub fn test_wv_178() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid")==403
+pub fn test_wv_179() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid")==1
+pub fn test_wv_180() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://w-nonce-9a8b.exact.invalid")==0
+pub fn test_wv_181() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"file:///etc/passwd")==403
+pub fn test_wv_182() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"file:///etc/passwd")==1
+pub fn test_wv_183() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"file:///etc/passwd")==7
+pub fn test_wv_184() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"content://contacts/1")==403
+pub fn test_wv_185() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"content://contacts/1")==1
+pub fn test_wv_186() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"content://contacts/1")==7
+pub fn test_wv_187() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"about:blank")==403
+pub fn test_wv_188() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"about:blank")==1
+pub fn test_wv_189() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"about:blank")==7
+pub fn test_wv_190() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example")==403
+pub fn test_wv_191() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example")==1
+pub fn test_wv_192() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://evil.example")==7
+pub fn test_wv_193() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example/x")==403
+pub fn test_wv_194() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example/x")==1
+pub fn test_wv_195() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: false, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://evil.example/x")==7
+pub fn test_wv_196() -> bool:
+  facets fuel
+  return wv_intercept(op: 3, crash: false, expected: b"", url: b"")==1
+pub fn test_wv_197() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==403
+pub fn test_wv_198() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==1
+pub fn test_wv_199() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://w-nonce-9a8b.exact.invalid/index.html")==14
+pub fn test_wv_200() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid")==403
+pub fn test_wv_201() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://w-nonce-9a8b.exact.invalid")==1
+pub fn test_wv_202() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://w-nonce-9a8b.exact.invalid")==14
+pub fn test_wv_203() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"file:///etc/passwd")==403
+pub fn test_wv_204() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"file:///etc/passwd")==1
+pub fn test_wv_205() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"file:///etc/passwd")==14
+pub fn test_wv_206() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"content://contacts/1")==403
+pub fn test_wv_207() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"content://contacts/1")==1
+pub fn test_wv_208() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"content://contacts/1")==14
+pub fn test_wv_209() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"about:blank")==403
+pub fn test_wv_210() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"about:blank")==1
+pub fn test_wv_211() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"about:blank")==14
+pub fn test_wv_212() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example")==403
+pub fn test_wv_213() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example")==1
+pub fn test_wv_214() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://evil.example")==14
+pub fn test_wv_215() -> bool:
+  facets fuel
+  return wv_intercept(op: 0, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example/x")==403
+pub fn test_wv_216() -> bool:
+  facets fuel
+  return wv_intercept(op: 1, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid/index.html", url: b"https://evil.example/x")==1
+pub fn test_wv_217() -> bool:
+  facets fuel
+  return wv_intercept(op: 2, crash: true, expected: b"https://w-nonce-9a8b.exact.invalid", url: b"https://evil.example/x")==14
+pub fn test_wv_218() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-accent", value: b"#2563eb")==0
+pub fn test_wv_219() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-bg", value: b"url(https://evil.example/x)")==12
+pub fn test_wv_220() -> bool:
+  facets fuel
+  return wv_css(name: b"--other-var", value: b"#fff")==12
+pub fn test_wv_221() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-!", value: b"x")==12
+pub fn test_wv_222() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", value: b"v")==0
+pub fn test_wv_223() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", value: b"v")==12
+pub fn test_wv_224() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-_", value: b"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv")==0
+pub fn test_wv_225() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-_", value: b"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv")==12
+pub fn test_wv_226() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"u\x5c72 l(https://evil.example/x)")==12
+pub fn test_wv_227() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"image-set(url(x) 1x)")==12
+pub fn test_wv_228() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"1px</style><script>alert(1)</script>")==12
+pub fn test_wv_229() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"red /* comment */")==12
+pub fn test_wv_230() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"x*/")==12
+pub fn test_wv_231() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"x/*")==12
+pub fn test_wv_232() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"x;")==12
+pub fn test_wv_233() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"x{")==12
+pub fn test_wv_234() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"x}")==12
+pub fn test_wv_235() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"@IMPORT")==12
+pub fn test_wv_236() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"IMAGE-set(")==12
+pub fn test_wv_237() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"cross-FADE(")==12
+pub fn test_wv_238() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"expression(")==12
+pub fn test_wv_239() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"UrL(")==12
+pub fn test_wv_240() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"\x7f")==12
+pub fn test_wv_241() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"")==12
+pub fn test_wv_242() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b">")==12
+pub fn test_wv_243() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"\x09")==12
+pub fn test_wv_244() -> bool:
+  facets fuel
+  return wv_css(name: b"--forma-x", value: b"var(--ink)")==0
+pub fn test_wv_245() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  if wv_sheet(op: 0, detent: 0, height: 10.0, edit state: s.as_mut_slice())!=0 or s[0]!=1120403456 or s[1]!=1082130432 or s[2]!=0: return false
+  if wv_sheet(op: 0, detent: 0, height: 1000.0, edit state: s.as_mut_slice())!=0 or s[0]!=1148846080 or s[1]!=1137180672 or s[2]!=0: return false
+  if wv_sheet(op: 1, detent: 1, height: 0.0, edit state: s.as_mut_slice())!=0 or s[0]!=1148846080 or s[1]!=1137180672 or s[2]!=1: return false
+  if wv_sheet(op: 3, detent: 0, height: 0.0, edit state: s.as_mut_slice())!=0 or s[0]!=1148846080 or s[1]!=1137180672 or s[2]!=1: return false
+  if wv_sheet(op: 4, detent: 0, height: 0.0, edit state: s.as_mut_slice())!=15 or s[0]!=1148846080 or s[1]!=1137180672 or s[2]!=1: return false
+  if wv_resize(height: f32_from_bits(1167867904), now: 1000, edit state: s.as_mut_slice())!=0 or s[1]!=1142292480 or s[4]!=1000: return false
+  if wv_resize(height: f32_from_bits(1133903872), now: 1020, edit state: s.as_mut_slice())!=13 or s[1]!=1142292480 or s[4]!=1000: return false
+  if wv_resize(height: f32_from_bits(1133903872), now: 1150, edit state: s.as_mut_slice())!=0 or s[1]!=1133903872 or s[4]!=1150: return false
+  if wv_resize(height: f32_from_bits(1084227584), now: 1100, edit state: s.as_mut_slice())!=13 or s[1]!=1133903872 or s[4]!=1150: return false
+  if wv_resize(height: f32_from_bits(1065353216), now: 1249, edit state: s.as_mut_slice())!=13 or s[1]!=1133903872 or s[4]!=1150: return false
+  if wv_resize(height: f32_from_bits(1065353216), now: 1250, edit state: s.as_mut_slice())!=0 or s[1]!=1111490560 or s[4]!=1250: return false
+  if wv_resize(height: f32_from_bits(0), now: 1350, edit state: s.as_mut_slice())!=13 or s[1]!=1111490560 or s[4]!=1250: return false
+  if wv_resize(height: f32_from_bits(3212836864), now: 1450, edit state: s.as_mut_slice())!=13 or s[1]!=1111490560 or s[4]!=1250: return false
+  if wv_resize(height: f32_from_bits(2139095040), now: 1550, edit state: s.as_mut_slice())!=13 or s[1]!=1111490560 or s[4]!=1250: return false
+  if wv_resize(height: f32_from_bits(2143289344), now: 1650, edit state: s.as_mut_slice())!=13 or s[1]!=1111490560 or s[4]!=1250: return false
+  if wv_sheet(op: 2, detent: 0, height: 0.0, edit state: s.as_mut_slice())!=0 or s[2]!=0: return false
+  s[5]=10
+  return wv_sheet(op: 1, detent: 2, height: 0.0, edit state: s.as_mut_slice())==0 and s[2]==2 and s[5]==0 and s[3]==0
+pub fn test_wv_246() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: false, count: 0)==8
+pub fn test_wv_247() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 4097, gesture: true, count: 0)==9
+pub fn test_wv_248() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 8, gesture: true, count: 0)==4294967296
+pub fn test_wv_249() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 4096, gesture: true, count: 1)==8589934592
+pub fn test_wv_250() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"other", bytes: 1, gesture: true, count: 2)==11
+pub fn test_wv_251() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 2)==12884901888
+pub fn test_wv_252() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 3)==17179869184
+pub fn test_wv_253() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 4)==21474836480
+pub fn test_wv_254() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 5)==25769803776
+pub fn test_wv_255() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 6)==30064771072
+pub fn test_wv_256() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 7)==34359738368
+pub fn test_wv_257() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 8)==38654705664
+pub fn test_wv_258() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 9)==42949672960
+pub fn test_wv_259() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 10)==10
+pub fn test_wv_260() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x0d\x00\x00\x00\x65\x78\x70\x6f\x72\x74\x5f\x72\x65\x73\x75\x6c\x74", action: b"export_result", bytes: 2, gesture: true, count: 10)==10
+pub fn test_wv_261() -> bool:
+  facets fuel
+  return wv_ios(op: 3, quarantined: false, main_frame: false, url: b"")==1
+pub fn test_wv_262() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"about:blank")==0
+pub fn test_wv_263() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"about:blank")==5
+pub fn test_wv_264() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"https://evil.example/steal")==4
+pub fn test_wv_265() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"https://evil.example/steal")==5
+pub fn test_wv_266() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"myapp://internal")==4
+pub fn test_wv_267() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"myapp://internal")==5
+pub fn test_wv_268() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"https://evil.example/pixel.png")==4
+pub fn test_wv_269() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"https://evil.example/pixel.png")==5
+pub fn test_wv_270() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==4
+pub fn test_wv_271() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==5
+pub fn test_wv_272() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==4
+pub fn test_wv_273() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==0
+pub fn test_wv_274() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==4
+pub fn test_wv_275() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==0
+pub fn test_wv_276() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/webp;base64,")==4
+pub fn test_wv_277() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/webp;base64,")==0
+pub fn test_wv_278() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/gif;base64,")==4
+pub fn test_wv_279() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/gif;base64,")==0
+pub fn test_wv_280() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/gif;base64")==4
+pub fn test_wv_281() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/gif;base64")==5
+pub fn test_wv_282() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"about:blank?")==4
+pub fn test_wv_283() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"about:blank?")==5
+pub fn test_wv_284() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"")==4
+pub fn test_wv_285() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"")==5
+pub fn test_wv_286() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"Data:image/png;base64,")==4
+pub fn test_wv_287() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"Data:image/png;base64,")==0
+pub fn test_wv_288() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_289() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_290() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:iMage/png;base64,")==4
+pub fn test_wv_291() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:iMage/png;base64,")==0
+pub fn test_wv_292() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==4
+pub fn test_wv_293() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==0
+pub fn test_wv_294() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data\x1aimage/png;base64,")==4
+pub fn test_wv_295() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data\x1aimage/png;base64,")==5
+pub fn test_wv_296() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==4
+pub fn test_wv_297() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==0
+pub fn test_wv_298() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image\x0fpng;base64,")==4
+pub fn test_wv_299() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image\x0fpng;base64,")==5
+pub fn test_wv_300() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_301() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_302() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/png;bAse64,")==4
+pub fn test_wv_303() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/png;bAse64,")==0
+pub fn test_wv_304() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_305() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_306() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:imaGe/png;base64,")==4
+pub fn test_wv_307() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:imaGe/png;base64,")==0
+pub fn test_wv_308() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:imAge/png;base64,")==4
+pub fn test_wv_309() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:imAge/png;base64,")==0
+pub fn test_wv_310() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: false, main_frame: false, url: b"")==6
+pub fn test_wv_311() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: false, main_frame: true, url: b"")==0
+pub fn test_wv_312() -> bool:
+  facets fuel
+  return wv_ios(op: 3, quarantined: true, main_frame: false, url: b"")==1
+pub fn test_wv_313() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"about:blank")==14
+pub fn test_wv_314() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"about:blank")==14
+pub fn test_wv_315() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"https://evil.example/steal")==14
+pub fn test_wv_316() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"https://evil.example/steal")==14
+pub fn test_wv_317() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"myapp://internal")==14
+pub fn test_wv_318() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"myapp://internal")==14
+pub fn test_wv_319() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"https://evil.example/pixel.png")==14
+pub fn test_wv_320() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"https://evil.example/pixel.png")==14
+pub fn test_wv_321() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==14
+pub fn test_wv_322() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==14
+pub fn test_wv_323() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==14
+pub fn test_wv_324() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==14
+pub fn test_wv_325() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==14
+pub fn test_wv_326() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==14
+pub fn test_wv_327() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/webp;base64,")==14
+pub fn test_wv_328() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/webp;base64,")==14
+pub fn test_wv_329() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/gif;base64,")==14
+pub fn test_wv_330() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/gif;base64,")==14
+pub fn test_wv_331() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/gif;base64")==14
+pub fn test_wv_332() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/gif;base64")==14
+pub fn test_wv_333() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"about:blank?")==14
+pub fn test_wv_334() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"about:blank?")==14
+pub fn test_wv_335() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_336() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_337() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"Data:image/png;base64,")==14
+pub fn test_wv_338() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"Data:image/png;base64,")==14
+pub fn test_wv_339() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_340() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_341() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:iMage/png;base64,")==14
+pub fn test_wv_342() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:iMage/png;base64,")==14
+pub fn test_wv_343() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_344() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_345() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data\x1aimage/png;base64,")==14
+pub fn test_wv_346() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data\x1aimage/png;base64,")==14
+pub fn test_wv_347() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_348() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_349() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image\x0fpng;base64,")==14
+pub fn test_wv_350() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image\x0fpng;base64,")==14
+pub fn test_wv_351() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_352() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_353() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/png;bAse64,")==14
+pub fn test_wv_354() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/png;bAse64,")==14
+pub fn test_wv_355() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_356() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_357() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:imaGe/png;base64,")==14
+pub fn test_wv_358() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:imaGe/png;base64,")==14
+pub fn test_wv_359() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:imAge/png;base64,")==14
+pub fn test_wv_360() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:imAge/png;base64,")==14
+pub fn test_wv_361() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_362() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: true, main_frame: true, url: b"")==14

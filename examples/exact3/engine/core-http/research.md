@@ -40,3 +40,113 @@ and includes the original module once. The Rust side still transports
 requests, allocates backing Vecs, maps typed values, assembles receipts
 and drives core's index and order APIs. Keep Rust. No panel was convened.
 Astra, Fable and Neon remain open. No language change proposed.
+
+[observed] The second pass added the session-seeded hash and byte index
+from core/src/codec.rs as index.lsrk. It uses queue ranks, owned key
+bytes and insertion-order collision links. This replaces the first
+bridge's KeyedIndex. Core still supplies collection membership and row
+reads through its public interface. The first-pass prefetch is gone.
+Fetch ranks lazily on K request, retain their packed IDs and pass the
+borrow back. The upper bound on allocated words is still linear in old
+row count. The adapter grows byte capacity when K returns the sentinel
+and retries the same insertion without double charging.
+
+[observed] The 127 additional vectors use streaming.rs's ROWS mount.
+Rust records the prior slots, new keys, input consumed, fault and
+ordered tentative edits. Replay supplies normalized field completions
+for these uniform records and compares every move, anchor, deletion and
+insert in order. It does not replay the entire tokenizer in that trial.
+The fixtures include 120 successive seeded transitions and three
+budget refusals. The unmodified tests supply the complete byte stream.
+All 223 three-arm checks and wasm checks pass, six mutations fail.
+Debug retains the same failing move assertion. Fetch passes all 32.
+Release passes seven and runs the decoder-size example.
+
+[observed] The third pass reuses the dead move buffer and the base 002
+sort64 permutation for outstanding deletions. This removes the repeated
+minimum scan. After the move phase the same runs and work loans hold
+rank and packed ID. Sorted deletions precede unread cursor deletions.
+K also decides whether skipping or reading a string can acquire a byte.
+Seventy-two skip cases compare success or fault and the following byte,
+including calls starting at depths 63 and 64. The new example requests
+boot, revision, root, collection and decode in order. A private test
+injects refusal after each request. Run both the unchanged executable
+and the K-directed one. For the latter a static OnceLock projects the
+descriptor because exact-core accepts only a static slice.
+
+The host owns iterator lookahead, typed Scalar and receipt allocations,
+sink dispatch, CoreSession and order-tree operations. Core does not
+yet publish their portable APIs. The K request codes keep this boundary
+explicit. Function types and a borrowed record field are unavailable
+on this pin. Replacing the typed output projection needs those APIs
+or a shared byte representation. The merged lead tree at 4c2a6677 has
+no compatible collection or codec index. The current table loans total
+68 bytes per old row before the lazy packed IDs, stored keys and headers.
+
+[observed] Final gate has 295 differential vectors and one private
+probe test, 296 on wasm32 too, and eight killed seeds. Lean approved
+569 sites with 657 residual on each target. The two release examples,
+seven release tests and 32 dependent tests passed. The debug suite
+still reaches the stock failure. No parity claim or adoption.
+
+[observed] After the coordinator merge the compiler audit resolved all
+flattened calls and found no dynamic eq_at or f32 literal arithmetic.
+Both sources and generated tests avoid signed wide slices and oversized
+wasm frames. The arithmetic with decimal literals belongs to f64 helpers.
+Integer-only native imports cannot replace the joins across functions
+or the wasm build. The merged core tree still lacks a usable K order
+cursor, collection and session API. Use host requests for those services.
+The hash stand-in remains local. No proposed compiler change.
+
+[observed] The example now latches success and refusal. Its success
+vector runs the stock executable and replays the five successful service
+completions. The failure test injects a refused completion at each step,
+tries a late reply and tests a short text loan. Both executable paths
+run in release. There is no external process output beyond exit status.
+
+[observed] The matcher suspends its pending operation, asks for one
+cursor step and stores the completed slot and generation at the requested
+rank. The same protocol drives the 127 ordered traces. An absent
+completion cancels the operation. A full ID loan now adds 8 bytes per
+old row to the previous 68, even for an early refusal. Cursor reads
+remain lazy. K controls the position array, validity of the receipt and
+delivery steps. Rust projects opaque Scalar and KeyedEdit payloads into
+the core ABI, lends capacities and invokes the externally supplied sink.
+
+[observed] The JSON iterator now supplies a byte only on an explicit
+request. K holds lookahead, charges consumption, advances literal and
+array state and writes into a bounded loan. An empty or truncated word,
+a mismatch, extra comma, negative or oversized byte, fractional token
+and exhausted array capacity all have stock comparisons including the
+next byte. A separate private test checks short-buffer retry and the
+distinct long-name and long-string outcomes. K also directs the injected
+reservation and records high water from the host's actual capacity.
+
+[observed] The cost companion runs the original private App and body
+builders in separate targets, in addition to the unmodified suite.
+It covers Notes and Rows at 10, 100, 1,000 and 10,000 rows, equal and
+first, middle and last changes, restoration after both moves, and the
+10,000-row extra walks. All 58 counter rows matched between Rust and
+K. This supplies the HTTP inputs that follow the failed layout assertion.
+It gives no evidence that the failing assertion itself passed.
+
+[observed] The revised timing runs the adapter's actual Tokens::string
+and the stock public method over the same byte iterator. This includes
+the K lookahead calls omitted from the earlier hand-driven timing.
+For 15 pairs of 20,000 calls, the median ns per token was 27.62 Rust
+and 179.26 K. Paired median change +522.93%, inclusive quartiles
++475.09% and +570.43%. Rust repeat quartiles −0.70% and +2.43%.
+Both collect into a 16-byte String. K now has 16 bytes of cursor
+state in addition to 116 bytes of token loans. Clang reports a 96
+byte frame for laser_http_string and zero for laser_http_cursor.
+This is a regression. Batch iterator completions in a separate profile
+only if consumption, chunk ordering and callback refusal remain exact.
+Keep the shipping Rust implementation.
+
+[observed] The final gate logged 338 differential vectors, seven
+private checks, 345 passes in each of the three arms and on wasm32,
+16 killed mutations and 596 approved sites with 726 residual checks
+on each target. Seven release tests, both example runs, 32 dependent
+tests and the 58 supplemental comparisons passed. Six debug tests
+passed. The seventh failed at the same layout count as stock Rust.
+The gate wrote evidence.json and exited nonzero.

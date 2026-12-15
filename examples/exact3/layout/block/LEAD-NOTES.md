@@ -1,0 +1,38 @@
+# Block integration
+
+## All groups
+
+The lead now owns geometry, including bands and margin_trim. The completed
+bands code remains in bands/. All 34 original Lb records imported in a
+native sibling. Stage the original shared.lsrk next to each consumer. See
+PLAN.md for the fixed join where calls use records, for Wasm and for tests.
+
+The root check runs each landed check.sh in its group directory. An optional
+SOURCES lists local production paths in order, one per line. Include no
+vendored or shared files in that list. Send requests under `## For the lead`
+in your group's NOTES.md. No requests were present at a4758abd.
+
+## Geometry
+
+After linking the La API and Lu unit, include geometry/logical.lsrk and
+geometry/geometry.lsrk. The writing-mode helpers use a u32 mode unless
+they need the full LaWriting. lb_axis_side_indices and lb_physical_axis_sides
+return LbLogicalMargins. lb_orthogonal_child_space takes LaWriting, LaBasis,
+LaOffer, LaWriting and u64 env in that order. lb_solver takes display,
+lb_positioned takes position. lb_separate and lb_is_inline take the raw
+API style fields listed in their signatures. lb_join, lb_margin and lb_sum
+use LaMarginStrut. The side, direction, clear and solver tags are the API
+constants. Cite shared-type requests under For the lead in NOTES.md.
+
+## Sizing
+
+The lead supplies lb_metrics_new(style: LaBoxStyle, space: LaConstraintSpace,
+calc: Slice[u8]). Use the returned metrics only when diagnostic is zero.
+The temporary read-only calc loan starts with a little-endian u64 indicating
+whether a comparison is installed. Each expression then has four u64 words
+for pixel bits, fraction bits, signed coefficient bits and exponent (low 32).
+An empty loan suffices for styles without CalcId. lb_sides accepts
+LaLengthSides, LaOptionalUnit and the same loan. lb_block_margins adds a
+u8 trim bitset after the length sides. Helpers with public records are
+in geometry/metrics.lsrk. The local resolver will follow the API service
+once the lengths writer publishes it.

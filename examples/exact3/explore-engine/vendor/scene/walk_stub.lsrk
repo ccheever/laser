@@ -1,0 +1,115 @@
+fn scene_count_input(edit facts: SceneFacts) -> bool:
+	if facts.tracked: facts.input+=1
+	return true
+
+// Full image catalogue order in scene/tables/scene.json. Core omits image.
+const SCENE_ROLES: Slice[u8]=b"none text heading button textbox list image alert alertdialog application article banner blockquote caption cell checkbox code columnheader combobox comment complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic graphics-document graphics-object graphics-symbol grid gridcell group insertion link listbox listitem log main mark marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation note option paragraph progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox sectionfooter sectionheader separator slider spinbutton status strong subscript suggestion superscript switch tab table tablist tabpanel term time timer toolbar tooltip tree treegrid treeitem"
+
+fn scene_ascii_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// str::trim uses Unicode White_Space, split_ascii_whitespace excludes VT.
+fn scene_blank(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<value.len:
+		let c=value[i]
+		i+=1
+		if scene_ascii_space(c) or c==11: continue
+		if c==194 and i<value.len and (value[i]==133 or value[i]==160):
+			i+=1
+			continue
+		if value.len-i<2: return false
+		let b=value[i]
+		let d=value[i+1]
+		i+=2
+		if c==225 and b==154 and d==128: continue
+		if c==226 and b==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175): continue
+		if c==226 and b==129 and d==159: continue
+		if c==227 and b==128 and d==128: continue
+		return false
+	return true
+
+fn scene_equal_word(value: Slice[u8], start, stop: u32, words: Slice[u8], left, right: u32) -> bool:
+	facets no_gc, fuel
+	if stop-start!=right-left: return false
+	let n=stop-start
+	for j in 0..<n:
+		var c=value[start+j]
+		if c>=65 and c<=90: c+=32
+		if c!=words[left+j]: return false
+	return true
+
+fn scene_named_role(value: Slice[u8], start, stop: u32, images: bool) -> u32:
+	facets no_gc, fuel
+	if scene_equal_word(value:, start:, stop:, words: b"presentation", left: 0, right: 12): return 0
+	if images and scene_equal_word(value:, start:, stop:, words: b"img", left: 0, right: 3): return 6
+	let all=SCENE_ROLES
+	var j: u32=0
+	var role: u32=0
+	while j<all.len:
+		let left=j
+		while j<all.len and all[j]!=32:
+			j+=1
+		if scene_equal_word(value:, start:, stop:, words: all, left:, right: j):
+			if images or role<6: return role
+			if role==6: return 4294967295
+			return role-1
+		j+=1
+		role+=1
+	return 4294967295
+
+// 0..N are roles, including the authored role "none". MAX-1 means
+// absent. MAX rejects the entire original list. MAX-2 rejects bad UTF-8.
+@export_abi
+fn scene_authored(value: Slice[u8], images: bool) -> u32:
+	facets no_gc, fuel
+	if not scene_utf8(value): return 4294967293
+	if scene_blank(value): return 4294967294
+	var i: u32=0
+	while i<value.len:
+		if scene_ascii_space(value[i]):
+			i+=1
+			continue
+		let start=i
+		while i<value.len and not scene_ascii_space(value[i]):
+			i+=1
+		let role=scene_named_role(value:, start:, stop: i, images:)
+		if role!=4294967295: return role
+	return 4294967295
+
+@export_abi
+fn test_scene_roles_and_input() -> bool:
+	facets no_gc, fuel
+	var facts=SceneFacts(tracked: false, first: 3, second: 2, input: 0)
+	let skipped=scene_count_input(edit facts:)
+	if facts.input!=0: return false
+	facts.tracked=true
+	let counted=scene_count_input(edit facts:)
+	if facts.input!=1 or facts.first!=3 or facts.second!=2: return false
+	if scene_authored(value: b"Presentation", images: false)!=0: return false
+	if scene_authored(value: b"nonsense tab link", images: false)!=scene_authored(value: b"tab", images: false): return false
+	if scene_authored(value: b"doc-noteref", images: false)!=4294967295: return false
+	if scene_authored(value: b" ", images: false)!=4294967294: return false
+	if scene_authored(value: b"nonsense", images: false)!=4294967295: return false
+	if scene_authored(value: b"listitem", images: false)!=40: return false
+	if scene_authored(value: b"IMG", images: true)!=6: return false
+	return scene_authored(value: b"IMG", images: false)==4294967295
+
+// The caller requests the diagnostic only after an unknown-role result.
+// No bytes become visible on short storage or invalid UTF-8.
+@export_abi
+fn scene_role_error(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not scene_utf8(value): return -2
+	let prefix=b"role `"
+	let suffix=b"` is not in scene/tables/scene.json; add it there"
+	let n=as_u64(prefix.len)+as_u64(value.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return -1
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<value.len:
+		dst[prefix.len+i]=value[i]
+	for i in 0..<suffix.len:
+		dst[prefix.len+value.len+i]=suffix[i]
+	return as_i64(n)

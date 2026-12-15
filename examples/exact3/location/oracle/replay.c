@@ -22,7 +22,9 @@ int main(int argc,char **argv) {
     FILE *f=fopen(argv[1],"rb");
     if(!f) return 2;
     FILE *usage=argc==3 && !strcmp(argv[2],"all") ? fopen("usage.bin","wb") : NULL;
-    uint32_t *a=calloc(8000000,4);
+    uint32_t capacity=8000000, retries=0;
+    uint32_t *a=calloc(capacity,sizeof *a);
+    if (!a) return 2;
     uint32_t counts[128]={0}, failures[128]={0},total=0,bad=0,op;
     while (fread(&op,4,1,f)==1) {
         uint32_t status=read32(f),code=read32(f),answer=0;
@@ -30,7 +32,17 @@ int main(int argc,char **argv) {
         for(int i=0;i<5;i++) fields[i]=bytes(f);
         if(op>=128) abort();
         if(argc==2 || strstr(argv[2],"all") || atoi(argv[2])==(int)op) {
-            uint32_t st=laser_loc_compare((LaserMutSliceU32){a,8000000},op,status,code,fields[0],fields[1],fields[2],fields[3],fields[4],&answer);
+            uint32_t st;
+            for (;;) {
+                st=laser_loc_compare((LaserMutSliceU32){a,capacity},op,status,code,fields[0],fields[1],fields[2],fields[3],fields[4],&answer);
+                // Only a reported short loan can retry. Never mask a trap or mismatch.
+                if (st || answer!=1 || !a[1] || capacity>UINT32_MAX/2) break;
+                capacity*=2;
+                free(a);
+                a=calloc(capacity,sizeof *a);
+                if (!a) return 2;
+                retries++;
+            }
             if(usage) fwrite(a,4,1,usage);
             counts[op]++;
             if(st || answer) {
@@ -51,6 +63,7 @@ int main(int argc,char **argv) {
         replayed+=counts[i];
     }
     printf("vectors %u matched %u failed\n",replayed-bad,bad);
+    printf("capacity retries %u\n",retries);
     if(usage) fclose(usage);
     fclose(f);free(a);
     return bad || replayed==0;

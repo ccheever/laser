@@ -90,3 +90,59 @@ pub fn efs_admit_operation(rows: Slice[u32],text: Slice[u8],family,scheme,port,m
 		if n==gr_NONE: return false
 		return gr_permits(rows:,count:,t: text,f: family,scheme:,port:,method:,name: tmp.take(n),op:)
 	return gr_permits(rows:,count:,t: text,f: family,scheme:,port:,method:,name:,op:)
+
+// No stored loan. Message spans refer to the caller's UTF-8 argument.
+sum efs_ErrorBody:
+	Capability
+	Detail
+	Quota
+
+record efs_Failure:
+	body: efs_ErrorBody
+	status: u32
+	family: u32
+	length: u32
+
+fn efs_failure(status,family,length: u32) -> efs_Failure:
+	facets no_gc
+	if family!=0 or status==1 or status==10 or status==11:
+		var id=family
+		if id==0:
+			id=3
+			if status==10: id=4
+			if status==11: id=6
+		return efs_Failure(body: efs_ErrorBody.Capability,status: 1,family: id,length: gr_NONE)
+	if status==12:
+		return efs_Failure(body: efs_ErrorBody.Quota,status: 9,family: 0,length: efs_RESULT_LIMIT.len)
+	var tag=status
+	if status<2 or status>9: tag=9
+	return efs_Failure(body: efs_ErrorBody.Detail,status: tag,family: 0,length: length)
+
+// High word is a Rust error tag. Low word is the capability index,
+// borrowed detail length, or the quota constant marker.
+pub fn efs_failure_view(status,family,length: u32) -> u64:
+	facets no_gc
+	let e=efs_failure(status:,family:,length:)
+	let tag=as_u64(e.status)<<32
+	match e.body:
+		efs_ErrorBody.Capability: return tag|as_u64(e.family)
+		efs_ErrorBody.Detail: return tag|as_u64(e.length)
+		efs_ErrorBody.Quota: return tag|as_u64(gr_NONE)
+
+pub fn efs_detail(denied: bool,length: u32) -> u32:
+	facets no_gc
+	if denied: return gr_NONE
+	return length
+
+pub fn efs_permission_result(family: u32,allowed: bool) -> u32:
+	facets no_gc
+	if allowed: return 0
+	return as_u32(efs_failure_view(status: 1,family:,length: 0))
+
+// Returns the requested byte count before the host fill. On completion
+// zero publishes and the error marker propagates the host diagnostic.
+pub fn efs_entropy(complete,failed: bool,length: u32) -> u32:
+	facets no_gc
+	if not complete: return length
+	if failed: return gr_NONE
+	return 0

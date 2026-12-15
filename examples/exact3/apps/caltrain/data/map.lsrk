@@ -1,6 +1,7 @@
 @export_abi
 pub fn ct_progress(at, now: f64) -> f64:
 	if not (at>=now): return -1.0
+	if at==now: return 1.0
 	let delta=(at-now)/60000.0/20.0
 	if delta>=1.0: return 0.0
 	return 1.0-delta

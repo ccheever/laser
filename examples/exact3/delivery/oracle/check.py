@@ -9,6 +9,9 @@ work.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 entry = sys.argv[1:]
+if entry==["bench"]:
+    work=work/"timings"
+    work.mkdir(exist_ok=True)
 evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler_pin=pin.read_text().strip(), host=platform.platform(),
                 modules={}, setup=[], rung3={})
@@ -38,6 +41,18 @@ def native(src, name):
         "--static-lib", work / ("lib" + name + ".a"))
 
 
+def materialize(name,stem,text):
+    if name=="faults": text=text.expandtabs(2)
+    src = work / (stem+".lsrk")
+    src.write_text(text)
+    if name in ("transfer","trust"):
+        beam = run(laser,"lower-k",src)
+        src=src.with_suffix(".lsr")
+        std=root.parents[2]/"std"
+        src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
+    return src
+
+
 def check(name, sources):
     global commands
     report = {"rung1": {"commands": []}, "rung2": {"commands": [], "rejected": []}}
@@ -45,15 +60,7 @@ def check(name, sources):
     print(name, flush=True)
     commands = report["rung1"]["commands"]
     raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
-    def source(stem,text):
-        src = work / (stem+".lsrk")
-        src.write_text(text)
-        if name in ("transfer","trust"):
-            beam = run(laser,"lower-k",src)
-            src=src.with_suffix(".lsr")
-            std=root.parents[2]/"std"
-            src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
-        return src
+    def source(stem,text): return materialize(name,stem,text)
     src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
@@ -95,8 +102,8 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
-    "files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
+modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
@@ -109,12 +116,15 @@ for msg in map(json.loads, artifacts.splitlines()):
         if path.endswith((".rlib", ".so")):
             (deps / Path(path).name).symlink_to(path)
 if entry == ["bench"]:
-    bench=work/"bench_key.lsrk"
-    bench.write_text(Path("wire.lsrk").read_text()+"\n"+Path("faults.lsrk").read_text())
-    native(bench,"faults")
+    sys.path.insert(0,str(root / "oracle/adapter"))
+    from paired import pairs
+    for name,parts in modules.items():
+        raw="\n".join(Path(x+".lsrk").read_text() for x in parts)
+        native(materialize(name,name,raw),name)
     compile_rs("bench", "-Lnative="+str(work), "-lstatic=faults",
                env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
-    print(run(work / "bench"),end="")
+    print(run(work / "bench"),end="",flush=True)
+    pairs(run,work,rust,modules)
 else:
     from max_boot import extract_boot
     extract_boot(rust,work)
@@ -130,7 +140,7 @@ else:
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
     libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde","serde_json") for arg in
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
-    compile_rs("vectors",*libs,env=dict(os.environ,MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(rust/"delivery/src/directory.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])

@@ -70,13 +70,14 @@ for key,defs,body,extra in [
     result['probes'][key]=dict(provider=defs,consumer=body,args=list(extra),exit=status,diagnostic=re.sub(r'\d+\.\d+ ms','<time>',log.strip())[:500])
 result['page'] = None
 if (src/'values/page.lsrk').exists():
-    actual=load+(src/'values/page.lsrk').read_text()
+    constants=''.join(re.findall(r'(?m)^const PLAN_(?:NONE|INLINE_CAP):[^\n]*\n',types))
+    actual=load.rstrip()+', PlanValue\n'+constants+(src/'values/scalar.lsrk').read_text()+'\n'+(src/'values/page.lsrk').read_text()+'\n'+(src/'values/fields.lsrk').read_text()
     status,log=trial(provider,actual,'build',('--release','--lean','--static-lib','libpage.a'))
     result['page']=status
     print('page',status,log[:160])
 print('accepted',len(names),'refused',len(result['rejected']))
 (work/'report.json').write_text(json.dumps(result,indent=2)+'\n')
-assert result['check']==result['build']==0
+assert result['check']==result['build']==0 and result['page'] in (None,0)
 if len(os.sys.argv)>1:
     source=Path(os.sys.argv[1])
     s=source.read_text()

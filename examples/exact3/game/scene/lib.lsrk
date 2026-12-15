@@ -45,3 +45,28 @@ pub fn gs_assemble(literal, fill: Slice[u8], offsets, ends: Slice[u32], edit dst
 		used=gd_copy(edit dst:, at: used, src: fill.tail(right).take(ends[i]-right))
 		right=ends[i]
 	return gd_copy(edit dst:, at: used, src: literal.tail(left))
+
+// Resumable assembly preserves Writer identity across the host's fill
+// callback. At each step emit one literal range and request at most one
+// source. next==GS_NONE starts the search. hole==GS_NONE finishes it.
+@export_abi
+pub fn gs_fill(holes: Slice[u32], row, length, next, last: u32) -> GsFill:
+	facets fuel
+	let bad=GsFill(begin: 0, end: 0, hole: GS_NONE, next: GS_NONE, status: 1)
+	if holes.len%3!=0 or last>length: return bad
+	let n=holes.len/3
+	var lo=next
+	if next==GS_NONE:
+		lo=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if holes[mid*3]<row:
+				lo=mid+1
+			else:
+				hi=mid
+	if lo>n: return bad
+	if lo==n or holes[lo*3]!=row: return GsFill(begin: last, end: length, hole: GS_NONE, next: lo, status: 0)
+	let end=holes[lo*3+1]
+	if end<last or end>length: return bad
+	return GsFill(begin: last, end:, hole: holes[lo*3+2], next: lo+1, status: 0)

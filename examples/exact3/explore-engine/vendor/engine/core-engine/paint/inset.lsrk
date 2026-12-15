@@ -1,0 +1,49 @@
+fn ce_linear(channel: u32) -> f32:
+	return f32_from_bits(CE_LINEAR.read_u32_le(channel*4))
+
+fn ce_unit(channel: u32) -> f32:
+	return f64_to_f32(i32_to_f64(as_i32(channel)))/255.0
+
+fn ce_scale(channel: u32, factor: f32) -> u32:
+	let value=ce_unit(channel)*factor*255.99998
+	if value>=255.0: return 255
+	return as_u32(f64_to_i32_sat(f32_to_f64(value)))
+
+fn ce_shade(rgba: u32, light: bool) -> u32:
+	let r=rgba>>24
+	let g=(rgba>>16)&255
+	let b=(rgba>>8)&255
+	let alpha=rgba&255
+	var peak=r
+	if g>peak: peak=g
+	if b>peak: peak=b
+	if peak==0:
+		if light: return 0x54545400|alpha
+		return alpha
+	let v=ce_unit(peak)
+	var factor: f32=0.0
+	if light:
+		var high=v+0.33
+		if high>1.0: high=1.0
+		factor=high/v
+	else:
+		if v>0.33: factor=(v-0.33)/v
+	let red=ce_scale(channel:r, factor:)
+	let green=ce_scale(channel:g, factor:)
+	let blue=ce_scale(channel:b, factor:)
+	return (red<<24)|(green<<16)|(blue<<8)|alpha
+
+@export_abi
+fn ce_inset_rgba(rgba: u32, shadowed: bool) -> u32:
+	certify no_alloc
+	let r=ce_linear(rgba>>24)
+	let g=ce_linear((rgba>>16)&255)
+	let b=ce_linear((rgba>>8)&255)
+	let lum=r*0.2126+g*0.7152+b*0.0722
+	if lum<=0.014443844:
+		let once=ce_shade(rgba:,light:true)
+		if shadowed: return once
+		return ce_shade(rgba:once,light:true)
+	if shadowed: return ce_shade(rgba:,light:false)
+	if lum>0.83077: return rgba
+	return ce_shade(rgba:,light:true)

@@ -11,9 +11,11 @@ dxil
 vulkan
 digest
 interfaces
+identities
 verify
 quote
 library
 metal
 file
+values
 api

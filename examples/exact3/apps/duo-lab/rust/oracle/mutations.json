@@ -1,0 +1,11 @@
+[
+ ["w.seed=1076","w.seed=1077"],["w.seed=951","w.seed=950"],["w.seed=669","w.seed=668"],
+ ["w.draws+=1","w.draws+=2"],["1013904223","1013904224"],["dst[start]-32","dst[start]-31"],
+ ["count=1+count*11","count=1+count*10"],["i%10","i%9"],["count: 5","count: 4"],
+ ["fields: 1, id: i","fields: 1, id: i+1"],["or w.full: return -1","or w.full: return -4"],
+ ["argc!=0","argc==2"],["kind==0: return -2","kind==0: return -3"],
+ ["count>24","count>25"],["count>14","count>15"],["count>200","count>201"],["count>40","count>41"],
+ ["dst.len-p<9","dst.len-p<10"],["s: DUO_ORDER_3","s: DUO_ORDER_6"],
+ ["s: DUO_ORDER_1","s: DUO_ORDER_2"],["s: DUO_ORDER_4","s: DUO_ORDER_2"],
+ ["if base_validate(s)!=as_u64(s.len): return -5","if base_validate(s)!=as_u64(s.len): return -4"]
+]

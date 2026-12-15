@@ -27,13 +27,47 @@ pub fn packing(v: u64) -> Packing {
 
 pub fn justify(k: usize) -> JustifyContent {
     use JustifyContent::*;
-    [Normal, FlexStart, FlexEnd, Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly, Stretch][k]
+    [
+        Normal,
+        FlexStart,
+        FlexEnd,
+        Start,
+        End,
+        Center,
+        SpaceBetween,
+        SpaceAround,
+        SpaceEvenly,
+        Stretch,
+    ][k]
 }
 pub fn lines(k: usize) -> AlignContent {
     use AlignContent::*;
-    [Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, SpaceBetween, SpaceAround, SpaceEvenly, Baseline, LastBaseline][k]
+    [
+        Normal,
+        Stretch,
+        Start,
+        End,
+        FlexStart,
+        FlexEnd,
+        Center,
+        SpaceBetween,
+        SpaceAround,
+        SpaceEvenly,
+        Baseline,
+        LastBaseline,
+    ][k]
 }
 pub fn cross(k: usize) -> AlignItems {
     use AlignItems::*;
-    [Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline][k]
+    [
+        Normal,
+        Stretch,
+        Start,
+        End,
+        FlexStart,
+        FlexEnd,
+        Center,
+        Baseline,
+        LastBaseline,
+    ][k]
 }

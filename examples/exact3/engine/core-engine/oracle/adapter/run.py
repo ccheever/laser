@@ -9,8 +9,16 @@ import subprocess
 def overlay(c):
     root = c.scratch / 'integrated'
     if root.exists():
+        lake = root / "semantics/.lake"
+        if lake.is_dir():
+            saved = c.scratch / "lake-cache"
+            if saved.exists():
+                shutil.rmtree(saved)
+            lake.rename(saved)
         shutil.rmtree(root)
-    shutil.copytree(c.rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
+    shutil.copytree(c.rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target', '.lake'))
+    if (c.scratch / "lake-cache").exists():
+        (c.scratch / "lake-cache").rename(root / "semantics/.lake")
     package = root / 'engine/core-engine'
     bindings = package / 'ce-bindings'
     bindings.mkdir()
@@ -50,9 +58,12 @@ fn main() {{
     border = package / 'src/border.rs'
     code = border.read_text()
     a = code.index('#[derive(Clone, Copy)]')
-    b = code.index('#[inline(never)]')
+    b = code.index("#[cfg(test)]\nmod tests")
+    shutil.copy("oracle/adapter/row.rs", package / "src/ce_row.rs")
     code = code[:a] + Path('oracle/adapter/border.rs').read_text() + code[b:]
     border.write_text(code)
+    for name, dst in [("stacking", "stacking"), ("facts","ce_facts"), ("absent","stacking_absent")]:
+        shutil.copy(f"oracle/adapter/{name}.rs", package / f"src/{dst}.rs")
     return root
 
 
@@ -60,13 +71,15 @@ def integrated(c):
     root = overlay(c)
     results = dict(commands=[], packages={}, passed=False)
     c.report['rungs'][3] = results
+    env = dict(os.environ, CARGO_TARGET_DIR=str(c.scratch / "adapter-target"), LEAN_NUM_THREADS="2",
+               RUST_TEST_THREADS="3")
     for package in ('exact-engine-worker', 'exact-core-engine'):
         args = ['cargo', 'test', '--offline', '--locked', '-p', package]
         results['commands'].append(' '.join(args))
         log = c.scratch / f'{package}.log'
         print(' '.join(args), flush=True)
         with log.open('w') as stream:
-            run = subprocess.run(args, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+            run = subprocess.run(args, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT)
         output = log.read_text()
         if run.returncode and package == 'exact-core-engine':
             marker = 'error[E0063]: missing field `clipboard` in initializer of `Links`'
@@ -75,8 +88,21 @@ def integrated(c):
             stock = subprocess.run(stock_args, cwd=c.rust, capture_output=True, text=True)
             assert stock.returncode and marker in stock.stderr
             results['commands'].append('stock ' + ' '.join(stock_args))
+            assert re.findall(r'error\[E[0-9]+\]', output) == ['error[E0063]']
+            assert 'core-link/tests/fixtures/body.expr:1:1' in stock.stderr
+            results['stock_exit'] = stock.returncode
+            results['engine_exit'] = run.returncode
             results['blocked'] = output[output.index(marker):].split('For more information')[0].strip()
             print(results['blocked'], flush=True)
+            lib = args + ['--lib']
+            results['commands'].append(' '.join(lib))
+            unit = subprocess.run(lib, cwd=root, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True)
+            (c.scratch / 'unit.log').write_text(unit.stdout)
+            assert unit.returncode == 0, unit.stdout[-2000:]
+            tested, skipped = re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored', unit.stdout).groups()
+            results['packages'][package + ' --lib'] = dict(passed=int(tested), ignored=int(skipped))
+            print('unmodified --lib', tested, 'passed,', skipped, 'ignored', flush=True)
             # Exercise all test bodies with the repository generator's output
             # as a separate diagnostic. This does not qualify as rung three.
             examples = root / 'engine/core-engine/examples'
@@ -84,7 +110,7 @@ def integrated(c):
             shutil.copy('oracle/regen.rs', examples / 'ce_regen.rs')
             regen = ['cargo', 'run', '--offline', '--locked', '-p', package, '--example', 'ce_regen']
             results['commands'].append(' '.join(regen))
-            regen_run = subprocess.run(regen, cwd=root, capture_output=True, text=True)
+            regen_run = subprocess.run(regen, cwd=root, env=env, capture_output=True, text=True)
             assert regen_run.returncode == 0, regen_run.stderr[-2000:]
             fixture = root / 'engine/core-link/tests/fixtures/body.expr'
             assert 'clipboard:' in regen_run.stdout
@@ -94,7 +120,7 @@ def integrated(c):
             package += ' (regenerated external fixture)'
             log = c.scratch / 'diagnostic.log'
             with log.open('w') as stream:
-                run = subprocess.run(args, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+                run = subprocess.run(args, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT)
             output = log.read_text()
         counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored', output)
         results['packages'][package] = dict(passed=sum(int(a) for a,b in counts),

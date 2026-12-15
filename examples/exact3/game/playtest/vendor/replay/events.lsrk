@@ -1,0 +1,55 @@
+@export_abi
+pub fn gr_category(kind: u32, player: u8) -> u32:
+	if kind==4: return 21
+	if kind==5: return 22
+	return 256+as_u32(player)
+
+// Walk a canonical InputEvent without materializing its owned payload.
+// The cursor stays local until the complete event has been consumed.
+fn gr_event(edit r: GDReader, data: Slice[u8], contacts: bool) -> u32:
+	let at=gd_read(edit r:, src: data, kind: 4)
+	if r.code!=0: return 901
+	let who=gd_read(edit r:, src: data, kind: 1)
+	if r.code!=0: return 901
+	let kind=as_u32(gd_read(edit r:, src: data, kind: 3))
+	if r.code!=0: return 901
+	if kind<=2 or kind==5:
+		let action=gd_blob(edit r:, src: data, text: true)
+		if r.code!=0: return 901
+	if kind==2:
+		if not gd_take(edit r:, limit: data.len, size: 8): return 901
+	if kind==3 or (kind==7 and contacts):
+		if kind==7:
+			let slot=gd_read(edit r:, src: data, kind: 3)
+			if r.code!=0 or slot>1: return 901
+		if not gd_take(edit r:, limit: data.len, size: 20): return 901
+		let phase=gd_read(edit r:, src: data, kind: 3)
+		if r.code!=0 or phase>3: return 901
+		let ray=gd_read(edit r:, src: data, kind: 0)
+		if r.code!=0: return 901
+		if ray==1:
+			if not gd_take(edit r:, limit: data.len, size: 24): return 901
+	if kind==4 or kind==5:
+		let bytes=gd_blob(edit r:, src: data, text: false)
+		if r.code!=0: return 901
+	if kind==6:
+		if not gd_take(edit r:, limit: data.len, size: 16): return 901
+	if kind>7 or (kind==7 and not contacts): return 901
+	r.ty=at
+	r.tag=gr_category(kind:, player: as_u8(who))
+	return 0
+
+// Parse the sequence count before attempting to consume even one value.
+// Keep n on E0956 since the caller includes it in the typed refusal.
+@export_abi
+pub fn gr_sequence(word: Slice[u8], left: u32, empty: bool) -> GrToken:
+	var n: FixedArray[u64, 1]=fixed_new()
+	var p=GrToken(code: 936, written: 0, at: 0)
+	if base_integer(s: word, is_signed: false, edit dst: n.as_mut_slice())!=0: return p
+	if n[0]>4294967295: return p
+	p.written=as_u32(n[0])
+	if empty and p.written!=0:
+		p.code=956
+	else if p.written<=left:
+		p.code=0
+	return p

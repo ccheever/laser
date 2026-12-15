@@ -1,0 +1,354 @@
+// serde's struct, unit-variant and newtype-variant shapes for this crate.
+// Only strings, arrays of strings, unsigned numbers and these six types
+// cross this interface. A string is decoded before hashing or comparing.
+const MODEL_FIELDS: Slice[u8]=b"parent_instance|use_or_slot_site|keyed_row_path|mount_incarnation|"
+const MODEL_INFO: Slice[u8]=b"ticket|session|generation|owner|kind|"
+const MODEL_SOURCE: Slice[u8]=b"file|start|end|"
+const MODEL_RECOVERY: Slice[u8]=b"Idempotent|Unknown|"
+const MODEL_UI: Slice[u8]=b"OneShot|Subscription|"
+
+fn model_peek(edit m: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	while m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c!=32 and c!=9 and c!=13 and c!=10: return c
+		m[2]+=1
+	return 0
+
+fn model_expect(edit m: Slice[u64], c: u64) -> u32:
+	facets no_gc, fuel
+	let b=model_peek(edit m:)
+	if b!=c: return model_error(edit m:, code: 48)
+	m[2]+=1
+	return 1
+
+fn model_unit16(edit m: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if m[3]-m[2]<4: return as_u64(model_error(edit m:, code: 48))
+	var v: u64=0
+	for i in 0..<4:
+		let n=model_digit(c: m[as_u32(m[2])])
+		if n>15: return as_u64(model_error(edit m:, code: 48))
+		v=v*16+n
+		m[2]+=1
+	return v
+
+fn model_escape(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var v=model_unit16(edit m:)
+	if v>=55296 and v<=56319:
+		if m[3]-m[2]<6: return model_error(edit m:, code: 48)
+		let p=as_u32(m[2])
+		if m[p]!=92 or m[p+1]!=117: return model_error(edit m:, code: 48)
+		m[2]+=2
+		let lo=model_unit16(edit m:)
+		if lo<56320 or lo>57343: return model_error(edit m:, code: 48)
+		v=65536+(v-55296)*1024+(lo-56320)
+	if v>=56320 and v<=57343: return model_error(edit m:, code: 48)
+	if v<128: return model_put(edit m:, c: v)
+	if v<2048:
+		let wrote41=model_put(edit m:, c: 192+v/64)
+	else:
+		if v<65536:
+			let wrote44=model_put(edit m:, c: 224+v/4096)
+		else:
+			let wrote46=model_put(edit m:, c: 240+v/262144)
+			let wrote47=model_put(edit m:, c: 128+(v/4096)%64)
+		let wrote48=model_put(edit m:, c: 128+(v/64)%64)
+	return model_put(edit m:, c: 128+v%64)
+
+fn model_string(edit m: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if model_expect(edit m:, c: 34)==0: return 0
+	let start=as_u32(m[0])
+	while m[2]<m[3] and m[1]==0:
+		let c=m[as_u32(m[2])]
+		m[2]+=1
+		if c==34: return model_since(m:, start:)
+		if c<32: return as_u64(model_error(edit m:, code: 48))
+		if c==92:
+			if m[2]==m[3]: return as_u64(model_error(edit m:, code: 48))
+			var e=m[as_u32(m[2])]
+			m[2]+=1
+			if e==117:
+				let wrote63=model_escape(edit m:)
+			else:
+				if e!=34 and e!=92 and e!=47 and e!=98 and e!=102 and e!=110 and e!=114 and e!=116: return as_u64(model_error(edit m:, code: 48))
+				if e==98: e=8
+				if e==102: e=12
+				if e==110: e=10
+				if e==114: e=13
+				if e==116: e=9
+				let wrote71=model_put(edit m:, c: e)
+		else:
+			let wrote73=model_put(edit m:, c:)
+	return as_u64(model_error(edit m:, code: 48))
+
+fn model_quote(edit m: Slice[u64], s: u64) -> u32:
+	facets no_gc, fuel
+	let wrote76=model_put(edit m:, c: 34)
+	let end=model_stop(s:)
+	for i in as_u32(s)..<end:
+		var c=m[i]
+		if c==34 or c==92 or c<32:
+			let wrote81=model_put(edit m:, c: 92)
+			if c==8: c=98
+			if c==9: c=116
+			if c==10: c=110
+			if c==12: c=102
+			if c==13: c=114
+			if c<32:
+				let wrote88=model_write(edit m:, s: b"u00")
+				let wrote89=model_put(edit m:, c: model_hex_digit(n: c/16))
+				c=model_hex_digit(n: c%16)
+		let wrote91=model_put(edit m:, c:)
+	return model_put(edit m:, c: 34)
+
+fn model_strings(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	if model_expect(edit m:, c: 91)==0: return 0
+	if model_peek(edit m:)!=93:
+		while m[1]==0:
+			let segment=model_string(edit m:)
+			let wrote98=model_append(edit m:, head:, value: segment)
+			if model_peek(edit m:)!=44: break
+			m[2]+=1
+	return model_expect(edit m:, c: 93)
+
+fn model_strings_text(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	let wrote103=model_put(edit m:, c: 91)
+	var p=as_u32(m[head])
+	while p!=0:
+		let wrote106=model_quote(edit m:, s: m[p+1])
+		p=as_u32(m[p])
+		if p!=0:
+			let wrote109=model_put(edit m:, c: 44)
+	return model_put(edit m:, c: 93)
+
+fn model_variant(edit m: Slice[u64], table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let s=model_string(edit m:)
+	return model_named(edit m:, s:, table:, bad: 48)
+
+fn model_variant_text(edit m: Slice[u64], v: u32, table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let wrote115=model_put(edit m:, c: 34)
+	let wrote116=model_name(edit m:, k: v, table:)
+	return model_put(edit m:, c: 34)
+
+fn model_literal(edit m: Slice[u64], t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if m[3]-m[2]<as_u64(t.len): return model_error(edit m:, code: 48)
+	let start=as_u32(m[2])
+	for i in 0..<t.len:
+		if m[start+i]!=as_u64(t[i]): return model_error(edit m:, code: 48)
+	m[2]+=as_u64(t.len)
+	return 1
+
+// Skip unknown fields using an explicit stack. A number in an extension
+// is syntax only. It need not fit into an integer or floating point type.
+fn model_digits(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let start=m[2]
+	while m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c<48 or c>57: break
+		m[2]+=1
+	if start==m[2]: return model_error(edit m:, code: 48)
+	return 1
+
+fn model_skip_number(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if m[2]<m[3] and m[as_u32(m[2])]==45: m[2]+=1
+	if m[2]<m[3] and m[as_u32(m[2])]==48:
+		m[2]+=1
+	else:
+		if model_digits(edit m:)==0: return 0
+	if m[2]<m[3] and m[as_u32(m[2])]==46:
+		m[2]+=1
+		if model_digits(edit m:)==0: return 0
+	if m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c==69 or c==101:
+			m[2]+=1
+			if m[2]<m[3]:
+				let sign=m[as_u32(m[2])]
+				if sign==43 or sign==45: m[2]+=1
+			return model_digits(edit m:)
+	return 1
+
+fn model_skip_value(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var top: u32=0
+	var value=true
+	while m[1]==0:
+		var c=model_peek(edit m:)
+		if not value:
+			if top==0: return 1
+			if c==m[top+1]:
+				m[2]+=1
+				top=as_u32(m[top])
+				continue
+			if model_expect(edit m:, c: 44)==0: return 0
+			value=true
+		if top!=0 and m[top+1]==125:
+			let field=model_string(edit m:)
+			if model_expect(edit m:, c: 58)==0: return 0
+		c=model_peek(edit m:)
+		value=false
+		if c==91 or c==123:
+			m[2]+=1
+			if model_peek(edit m:)==c+2:
+				m[2]+=1
+				continue
+			let p=model_alloc(edit m:, n: 2)
+			if p==0: return 0
+			m[p]=as_u64(top)
+			m[p+1]=c+2
+			top=p
+			value=true
+			continue
+		if c==34:
+			let quoted=model_string(edit m:)
+			continue
+		if c==110:
+			let nullvalue=model_literal(edit m:, t: b"null")
+			continue
+		if c==116:
+			let yes=model_literal(edit m:, t: b"true")
+			continue
+		if c==102:
+			let no=model_literal(edit m:, t: b"false")
+			continue
+		let number=model_skip_number(edit m:)
+	return 0
+
+fn model_unit_variant(edit m: Slice[u64], table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if model_peek(edit m:)!=123: return model_variant(edit m:, table:)
+	m[2]+=1
+	let tag=model_variant(edit m:, table:)
+	if model_expect(edit m:, c: 58)==0: return 0
+	let next=model_peek(edit m:)
+	if model_literal(edit m:, t: b"null")==0: return 0
+	let end=model_expect(edit m:, c: 125)
+	return tag
+
+fn model_kind(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if model_peek(edit m:)!=123: return model_variant(edit m:, table: MODEL_UI)
+	m[2]+=1
+	let tag=model_variant(edit m:, table: b"OneShot|Subscription|Durable|")
+	if model_expect(edit m:, c: 58)==0: return 0
+	var k=tag
+	if tag==2:
+		k=2+model_unit_variant(edit m:, table: MODEL_RECOVERY)
+	else:
+		let next=model_peek(edit m:)
+		if model_literal(edit m:, t: b"null")==0: return 0
+	let end=model_expect(edit m:, c: 125)
+	return k
+
+fn model_kind_text(edit m: Slice[u64], k: u32) -> u32:
+	facets no_gc, fuel
+	if k<2: return model_variant_text(edit m:, v: k, table: MODEL_UI)
+	let wrote128=model_put(edit m:, c: 123)
+	let wrote129=model_variant_text(edit m:, v: 0, table: b"Durable|")
+	let wrote130=model_put(edit m:, c: 58)
+	let wrote131=model_variant_text(edit m:, v: k-2, table: MODEL_RECOVERY)
+	return model_put(edit m:, c: 125)
+
+fn model_unsigned(edit m: Slice[u64], width: u32) -> u64:
+	facets no_gc, fuel
+	let first=model_peek(edit m:)
+	let start=as_u32(m[2])
+	while m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c<48 or c>57: break
+		m[2]+=1
+	if first==48 and as_u32(m[2])-start>1: return as_u64(model_error(edit m:, code: 48))
+	return model_number(edit m:, s: model_span(a: start, b: as_u32(m[2])), width:, bad: 48)
+
+fn model_object(edit m: Slice[u64], schema: u32, fields: Slice[u8], n: u32) -> u32:
+	facets no_gc, fuel
+	let p=model_alloc(edit m:, n:)
+	if p==0: return 0
+	let sequence=model_peek(edit m:)==91
+	var close: u64=125
+	if sequence: close=93
+	if model_expect(edit m:, c: close-2)==0: return 0
+	var seen: u32=0
+	var first=true
+	var i: u32=0
+	while m[1]==0 and model_peek(edit m:)!=close:
+		if not first and model_expect(edit m:, c: 44)==0: return 0
+		first=false
+		var k=i
+		if not sequence:
+			let name=model_string(edit m:)
+			if m[1]!=0 or model_expect(edit m:, c: 58)==0: return 0
+			k=model_tag(m:, s: name, table: fields)
+			if k==4294967295:
+				if model_skip_value(edit m:)==0: return 0
+				continue
+		if k>=n or (seen&(as_u32(1)<<k))!=0: return model_error(edit m:, code: 48)
+		seen=seen|(as_u32(1)<<k)
+		i+=1
+		if schema==16 and k==2:
+			let path=model_strings(edit m:, head: p+k)
+			continue
+		if schema==17 and k==4:
+			m[p+k]=as_u64(model_kind(edit m:))
+			continue
+		var width: u32=64
+		if schema==18 or (schema==16 and k==1): width=32
+		m[p+k]=model_unsigned(edit m:, width:)
+	if i!=n or model_expect(edit m:, c: close)==0: return model_error(edit m:, code: 48)
+	return p
+
+fn model_object_text(edit m: Slice[u64], p: u32, schema: u32, fields: Slice[u8], n: u32) -> u32:
+	facets no_gc, fuel
+	let wrote166=model_put(edit m:, c: 123)
+	for i in 0..<n:
+		if i!=0:
+			let wrote169=model_put(edit m:, c: 44)
+		let wrote170=model_variant_text(edit m:, v: i, table: fields)
+		let wrote171=model_put(edit m:, c: 58)
+		if schema==16 and i==2:
+			let wrote173=model_strings_text(edit m:, head: p+i)
+			continue
+		if schema==17 and i==4:
+			let wrote176=model_kind_text(edit m:, k: as_u32(m[p+i]))
+			continue
+		let wrote178=model_num(edit m:, v: m[p+i])
+	return model_put(edit m:, c: 125)
+
+fn model_instance(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return model_object(edit m:, schema: 16, fields: MODEL_FIELDS, n: 4)
+
+fn model_serde(edit m: Slice[u64], mode: u32) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if mode==16: p=model_instance(edit m:)
+	if mode==17: p=model_object(edit m:, schema: 17, fields: MODEL_INFO, n: 5)
+	if mode==18: p=model_object(edit m:, schema: 18, fields: MODEL_SOURCE, n: 3)
+	if mode==19: p=model_kind(edit m:)
+	if mode==20: p=model_unit_variant(edit m:, table: MODEL_RECOVERY)
+	if mode==21: p=model_unit_variant(edit m:, table: MODEL_VERDICTS)
+	if model_peek(edit m:)!=0 or m[2]!=m[3] or m[1]!=0: return model_error(edit m:, code: 48)
+	let start=as_u32(m[0])
+	if mode==16:
+		let wrote193=model_object_text(edit m:, p:, schema: 16, fields: MODEL_FIELDS, n: 4)
+	if mode==17:
+		let wrote195=model_object_text(edit m:, p:, schema: 17, fields: MODEL_INFO, n: 5)
+	if mode==18:
+		let wrote197=model_object_text(edit m:, p:, schema: 18, fields: MODEL_SOURCE, n: 3)
+	if mode==19:
+		let wrote199=model_kind_text(edit m:, k: p)
+	if mode==20:
+		let wrote201=model_variant_text(edit m:, v: p, table: MODEL_RECOVERY)
+	if mode==21:
+		let wrote203=model_variant_text(edit m:, v: p, table: MODEL_VERDICTS)
+	return start

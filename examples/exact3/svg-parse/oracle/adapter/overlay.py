@@ -5,17 +5,20 @@ import os, re, shutil
 d=Path(os.environ["D"])
 r=Path(os.environ["R"])
 overlay=d/"integration"
-if not overlay.exists():
-    shutil.copytree(r,overlay,ignore=shutil.ignore_patterns("target",".git"))
+def skip_outputs(directory, names):
+    return [name for name in names if name in {".git", "target"} or
+            Path(directory) / name == Path(os.environ["CARGO_TARGET_DIR"])]
+
+shutil.copytree(r, overlay, ignore=skip_outputs, dirs_exist_ok=True)
 root=overlay/"svg-parse"
 here=Path(__file__).parent
 for f in here.glob("*.rs"):
     shutil.copyfile(f,root/f.name if f.name=="build.rs" else root/"src"/f.name)
 source=(r/"svg-parse/src/lib.rs").read_text()
-(root/"src/lib.rs").write_text(source+'\n#[allow(dead_code,unused_imports)] mod k { include!(concat!(env!("D"),"/abi/svg.rs")); }\n')
+(root/"src/lib.rs").write_text(source+'\nmod constants { include!(concat!(env!("D"),"/constants.rs")); }\n#[allow(dead_code,unused_imports)] mod k { include!(concat!(env!("D"),"/abi/svg.rs")); }\n')
 assert (root/"tests/path_bounds_and_paint.rs").read_bytes()==(r/"svg-parse/tests/path_bounds_and_paint.rs").read_bytes()
 
-schema=(d/"generated.lsrk").read_text()
+schema=Path("generated.lsrk").read_text()
 with (root/"src/ids.rs").open("w") as out:
     print("use crate::k;",file=out)
     for name,prefix,repr,ty,method in [("NodeType","NODE","u8","u8","from_wire"),("PropId","PROP","u16","u16","from_wire"),("StyleId","STYLE","u8","u32","from_bit")]:

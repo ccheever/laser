@@ -1,0 +1,230 @@
+// The first x.len words are available to expression frames. The second
+// region holds a cursor, current history and branch stack. A history is
+// (guard, first, last). A write is (node, guard, next). A guard consists
+// of links to the equality or disjunction that established each fact.
+fn ca_reserve(x: Slice[u8], edit w: Slice[u32], n: u32) -> u32:
+	let pos=w[x.len]
+	if n>w.len-pos: return 0
+	w[x.len]=pos+n
+	return pos
+
+fn ca_begin(x: Slice[u8], edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if w.len-x.len<8: return false
+	for k in 0..<8:
+		w[x.len+k]=0
+	w[x.len]=x.len+8
+	w[x.len+1]=x.len+3
+	return true
+
+fn ca_extend(x: Slice[u8], edit w: Slice[u32], h,cond: u32) -> bool:
+	facets no_gc, fuel
+	var i=cond
+	while i<ca_end(x:, i: cond):
+		if ca_tag(x:, i:)==CA_AND:
+			i=ca_start(x:, i:)
+			continue
+		if ca_fact(x:, cond: i)!=0:
+			let j=ca_reserve(x:, edit w:, n: 2)
+			if j==0: return false
+			w[j]=i
+			w[j+1]=w[h]
+			w[h]=j
+		i=ca_end(x:, i:)
+	return true
+
+fn ca_binding(x: Slice[u8], path,mode: u32) -> u32:
+	facets no_gc, fuel
+	if mode!=1: return ca_bound(x:, i: ca_path(x:, node: path), stop: 0, mode: 2)
+	let b=ca_bound(x:, i: ca_path(x:, node: path), stop: 0, mode: 0)
+	if ca_tag(x:, i: b)==CA_PARAM: return 0
+	return b
+
+fn ca_conflict(x: Slice[u8], a,b,mode: u32) -> bool:
+	facets no_gc, fuel
+	let pa=ca_fact(x:, cond: a)
+	let pb=ca_fact(x:, cond: b)
+	if pa==0 or pb==0 or not ca_path_eq(x:, left: pa, right: pb): return false
+	let u=ca_binding(x:, path: pa, mode:)
+	let v=ca_binding(x:, path: pb, mode:)
+	return (u==0)==(v==0) and ca_span(x:, i: u)==ca_span(x:, i: v) and ca_disjoint(x:, a:, b:)
+
+fn ca_excludes(x: Slice[u8], w: Slice[u32], left,right,mode: u32) -> bool:
+	facets no_gc, fuel
+	var i=left
+	while i!=0:
+		var j=right
+		while j!=0:
+			if ca_conflict(x:, a: w[i], b: w[j], mode:): return true
+			j=w[j+1]
+		i=w[i+1]
+	return false
+
+fn ca_conditional(x: Slice[u8], w: Slice[u32], guard,node: u32) -> bool:
+	facets no_gc, fuel
+	var i=node
+	while i!=0:
+		let parent=ca_parent(x:, i:)
+		let tag=ca_tag(x:, i: parent)
+		if (tag==CA_AND or tag==CA_TERNARY) and ca_next(x:, i: ca_child(x:, i: parent))==i:
+			let cond=ca_child(x:, i: parent)
+			var a=cond
+			while a<ca_end(x:, i: cond):
+				if ca_tag(x:, i: a)==CA_AND:
+					a=ca_start(x:, i: a)
+					continue
+				var j=guard
+				while j!=0:
+					if ca_conflict(x:, a: w[j], b: a, mode: 1): return true
+					j=w[j+1]
+				a=ca_end(x:, i: a)
+		i=parent
+	return false
+
+fn ca_forget(x: Slice[u8], edit w: Slice[u32], c,target,mode: u32) -> bool:
+	facets no_gc, fuel
+	let h=w[x.len+1]
+	var item=h
+	while item!=0:
+		var link=item
+		if item!=h: link=item+1
+		while w[link]!=0:
+			let g=w[link]
+			let path=ca_fact(x:, cond: w[g])
+			let name=ca_path(x:, node: path)
+			if ca_binding(x:, path:, mode:)==0 and (ca_same(x:, a: name, b: target) or (mode==1 and ca_find(x:, root: c, tag: CA_DERIVE, key: name)!=0)):
+				w[link]=w[g+1]
+			else:
+				link=g+1
+		if item==h:
+			item=w[h+1]
+		else:
+			item=w[item+2]
+	return true
+
+fn ca_clone_guard(x: Slice[u8], edit w: Slice[u32], dest,src: u32) -> bool:
+	facets no_gc, fuel
+	var i=src
+	var prev=dest
+	while i!=0:
+		let j=ca_reserve(x:, edit w:, n: 2)
+		if j==0: return false
+		w[prev]=j
+		w[j]=w[i]
+		prev=j+1
+		i=w[i+1]
+	w[prev]=0
+	return true
+
+fn ca_append_history(x: Slice[u8], edit w: Slice[u32], h,node,guard: u32) -> bool:
+	facets no_gc, fuel
+	let j=ca_reserve(x:, edit w:, n: 3)
+	if j==0: return false
+	let last=w[h+2]
+	if last!=0:
+		w[last+2]=j
+	else:
+		w[h+1]=j
+	w[h+2]=j
+	w[j]=node
+	w[j+2]=0
+	return ca_clone_guard(x:, edit w:, dest: j+1, src: guard)
+
+fn ca_clone_history(x: Slice[u8], edit w: Slice[u32], original: u32) -> u32:
+	facets no_gc, fuel
+	let h=ca_reserve(x:, edit w:, n: 3)
+	if h==0: return 0
+	if not ca_clone_guard(x:, edit w:, dest: h, src: w[original]): return 0
+	w[h+1]=0
+	w[h+2]=0
+	var i=w[original+1]
+	while i!=0:
+		if not ca_append_history(x:, edit w:, h:, node: w[i], guard: w[i+1]): return 0
+		i=w[i+2]
+	return h
+
+fn ca_intersect(edit w: Slice[u32], link,other: u32) -> bool:
+	facets no_gc, fuel
+	var prev=link
+	while w[prev]!=0:
+		let g=w[prev]
+		var j=other
+		while j!=0 and w[g]!=w[j]:
+			j=w[j+1]
+		if j==0:
+			w[prev]=w[g+1]
+		else:
+			prev=g+1
+	return true
+
+fn ca_match_guard(w: Slice[u32], a,b: u32) -> bool:
+	facets no_gc, fuel
+	var i=a
+	var j=b
+	while i!=0 and j!=0:
+		if w[i]!=w[j]: return false
+		i=w[i+1]
+		j=w[j+1]
+	return i==j
+
+fn ca_merge_history(x: Slice[u8], edit w: Slice[u32], h,other,mode: u32) -> bool:
+	facets no_gc, fuel
+	let common=ca_intersect(edit w:, link: h, other: w[other])
+	var i=w[other+1]
+	while i!=0:
+		let next=w[i+2]
+		var j=w[h+1]
+		while j!=0:
+			if w[i]==w[j]:
+				if mode==2:
+					let shared=ca_intersect(edit w:, link: j+1, other: w[i+1])
+					break
+				if ca_match_guard(w:, a: w[i+1], b: w[j+1]): break
+			j=w[j+2]
+		if j==0:
+			let last=w[h+2]
+			if last!=0:
+				w[last+2]=i
+			else:
+				w[h+1]=i
+			w[h+2]=i
+			w[i+2]=0
+		i=next
+	return true
+
+// Arm frames retain (parent frame, first input, merged result, arm).
+fn ca_branch(x: Slice[u8], edit w: Slice[u32], node,mode: u32) -> bool:
+	facets no_gc, fuel
+	let slot=x.len+1
+	var frame=w[slot+1]
+	while frame!=0 and node>=ca_end(x:, i: w[frame+3]):
+		let arm=w[frame+3]
+		if w[frame+2]==0:
+			w[frame+2]=w[slot]
+		else:
+			let merged=ca_merge_history(x:, edit w:, h: w[frame+2], other: w[slot], mode:)
+		if ca_next(x:, i: arm)!=0:
+			w[slot]=w[frame+1]
+			break
+		w[slot]=w[frame+2]
+		frame=w[frame]
+		w[slot+1]=frame
+	if ca_tag(x:, i: node)==CA_ARM:
+		let parent=ca_parent(x:, i: node)
+		let initial=ca_first(x:, root: parent, tag: CA_ARM)==node
+		if initial:
+			let entry=ca_reserve(x:, edit w:, n: 4)
+			if entry==0: return false
+			w[entry]=frame
+			w[entry+1]=w[slot]
+			w[entry+2]=0
+			frame=entry
+			w[slot+1]=entry
+		w[frame+3]=node
+		if ca_next(x:, i: node)!=0:
+			let branch=ca_clone_history(x:, edit w:, original: w[slot])
+			if branch==0: return false
+			w[slot]=branch
+		if initial and ca_tag(x:, i: parent)==CA_IF:
+			if not ca_extend(x:, edit w:, h: w[slot], cond: ca_child(x:, i: parent)): return false
+	return true

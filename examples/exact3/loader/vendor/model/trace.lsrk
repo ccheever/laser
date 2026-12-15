@@ -59,7 +59,7 @@ fn model_parse_trace(edit m: Slice[u64], s: u64, head: u32) -> u32:
 		if m[2]==m[3]:
 			if parent==0: break
 			next=m[parent+11]
-			parent=model_ptr(m:, i: parent+10)
+			parent=as_u32(m[parent+10])
 			target=head
 			if parent!=0: target=parent+7
 		else:
@@ -77,36 +77,36 @@ fn model_parse_trace(edit m: Slice[u64], s: u64, head: u32) -> u32:
 fn model_trace_text(edit m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
 	let wrote70=model_write(edit m:, s: b"exact-trace 2\n")
-	var r=model_ptr(m:, i: head)
+	var r=as_u32(m[head])
 	var close=false
 	while r!=0 and m[1]==0:
 		if not close:
 			let wrote75=model_num(edit m:, v: m[r+12])
 			let wrote76=model_put(edit m:, c: 9)
-			let wrote77=model_command_text(edit m:, c: model_ptr(m:, i: r+1))
+			let wrote77=model_command_text(edit m:, c: as_u32(m[r+1]))
 			let wrote78=model_put(edit m:, c: 9)
 			let wrote79=model_pairs_text(edit m:, head: r+2)
 			let wrote80=model_put(edit m:, c: 9)
 			let wrote81=model_proposal_text(edit m:, writes: r+3, effects: r+4)
 			let wrote82=model_put(edit m:, c: 9)
-			let wrote83=model_name(edit m:, k: model_ptr(m:, i: r+5), table: MODEL_VERDICTS)
+			let wrote83=model_name(edit m:, k: as_u32(m[r+5]), table: MODEL_VERDICTS)
 			let wrote84=model_put(edit m:, c: 9)
 			let wrote85=model_list_text(edit m:, head: r+6)
 			let wrote86=model_put(edit m:, c: 9)
 			if m[r+7]!=0:
 				m[r+11]=m[0]
 				let wrote89=model_write(edit m:, s: b"exact-trace 2\n")
-				r=model_ptr(m:, i: r+7)
+				r=as_u32(m[r+7])
 				continue
 			let wrote92=model_put(edit m:, c: 45)
 		else:
-			let wrote94=model_hex(edit m:, start: model_ptr(m:, i: r+11))
+			let wrote94=model_hex(edit m:, start: as_u32(m[r+11]))
 		let wrote95=model_put(edit m:, c: 9)
 		let wrote96=model_list_text(edit m:, head: r+8)
 		let wrote97=model_put(edit m:, c: 10)
 		close=m[r]==0
 		if close:
-			r=model_ptr(m:, i: r+10)
+			r=as_u32(m[r+10])
 		else:
-			r=model_ptr(m:, i: r)
+			r=as_u32(m[r])
 	return 0
