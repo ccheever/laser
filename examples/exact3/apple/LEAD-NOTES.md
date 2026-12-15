@@ -29,3 +29,16 @@ Snapshot is the lead's second group. Consumers may use the preorder,
 parent, place, extent and reorder operations described in the snapshot
 directory. Use a separate parent-presence bit. Node zero and u32 maximum
 are valid identifiers. Reorder callbacks receive a synchronous row loan.
+
+## Integration at 3b5476346
+
+The checkout's compiler crates match update 4, 9d7587d8. All 33 shared
+records passed the four-backend probe again. Plain float fields now
+compile too. Keep all shared names and layouts unchanged. Native owners
+still require a standalone source and edited record arguments still
+cannot cross modules. Internal arenas now work in the lead's Wasm replay.
+
+The four lead and snapshot archives link together. No other published
+group directory or pending type request was present on the integration
+branch. Apple auth, inputs, stamp, tool and world are separate Rust
+packages outside the published 47 paths.
