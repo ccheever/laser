@@ -1254,3 +1254,18 @@ This digest belongs to the installed 91ed8193 compiler. For runs
 using the shared binary, reject a stale environment at startup
 and before publishing the receipt. Rerun on a single compiler
 and checker pair. The combined collector now checks laser_sha256.
+
+### Frames
+
+On 13:18 the final check again caught a 9d7587d8 to 91ed8193
+pin change. Core passed including its 559-test integration
+binary, Drift passed 16 and the discovery probe passed three.
+
+```text
+frames/oracle/run.py:266
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+Keep this guard. Rerun on the same pair throughout. No shared
+type change is needed.
