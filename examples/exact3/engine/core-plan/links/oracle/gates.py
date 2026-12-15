@@ -20,8 +20,11 @@ mutations=[
     ("catalogue","return as_u32(CP_LINKS_KINDS[prop])","return 255"),
     ("catalogue","if tabbed and key.len","if not tabbed and key.len"),
     ("catalogue",'b"invalid "', 'b"Invalid "'),
+    ("columns","if step==3 and reply==2","if step==3 and reply==1"),
+    ("columns","if step!=5:","if step==5:"),
     ("columns","kind<4","kind<3"),
     ("columns","if supported: return 0","if supported: return 2"),
+    ("columns","if tabbed: return 5","if not tabbed: return 5"),
     ("columns","if authored: n=","if not authored: n="),
     ("columns","windowed or authored","windowed and authored"),
     ("columns","if inner>=5","if inner>5"),
@@ -29,11 +32,12 @@ mutations=[
     ("columns","if value>=1.0","if value>1.0"),
     ("columns","if command==4 and integer>=0","if command==4 and integer>0"),
     ("columns","if command==3 and integer>0","if command==3 and integer>=0"),
+    ("columns","if kind==2: tag=4","if true: tag=4"),
     ("columns","if focus==2","if focus==1"),
     ("columns","if prop==26: return 64","if prop==26: return 32"),
     ("columns","bits=bits|32","bits=bits|16"),
     ("columns","1000000.0","100000.0"),
-    ("columns","if not cp_links_whitespace","if cp_links_whitespace"),
+    ("columns","if not base_whitespace","if base_whitespace"),
     ("columns","if i!=0 and prop<=prior","if i!=0 and prop<prior"),
     ("regions","first<=order","first<order"),
     ("regions","if nodes[i]==4","if nodes[i]==3"),
@@ -53,6 +57,7 @@ def check(args,source,c):
     shutil.copy(c.types,work/"types.lsrk")
     for f in Path('vendor/base/004').glob('*.lsrk'):
         shutil.copy(f,work)
+    shutil.copy("vendor/base/005/libm/integral.lsrk",work)
     for name in ["links","columns"]:
         shutil.copy(name+".lsrk",work)
         run(1,laser,"build",name+".lsrk","--release","--lean","--emit-abi",name+"_abi",
@@ -70,6 +75,12 @@ def check(args,source,c):
         import difflib
         raise ValueError("oracle drift\n"+"\n".join(list(difflib.unified_diff(data.splitlines(),actual.splitlines()))[:18]))
     c.evidence["oracle_matches"]=True
+    math=[list(map(int,row.split("\t")[1:])) for row in data.splitlines() if row.startswith("integral\t")]
+    c.evidence["libm_vs_platform"]={}
+    for i,fn in enumerate(["trunc","round"],1):
+        distances=[abs(r[i]-r[i+2]) for r in math]
+        c.evidence["libm_vs_platform"][fn]=dict(cases=len(math),differences=sum(x!=0 for x in distances),
+                                                   maximum_ulps=max(distances))
     test=c.suite()
     run(1,laser,"verify","suite.lsrk","--lean")
     run(1,laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")

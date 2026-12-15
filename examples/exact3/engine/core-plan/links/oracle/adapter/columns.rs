@@ -132,57 +132,74 @@ pub(crate) fn rule_of(b: &BindingsRow, columns: Option<&'static ColumnLink>) -> 
     }
 }
 
-fn authored_columns(p: &Plan) -> bool {
-    p.bindings.iter().any(|b| {
-        let rule = rule_of(&b, Some(&COLUMNS));
-        let carried = rule.is_some_and(|r| r.column());
-        if k::cp_links_authored(rule.is_some(), carried, false).unwrap() {
-            return true;
-        }
-        if !k::cp_links_authored(rule.is_some(), carried, true).unwrap() {
-            return false;
-        }
-        k::cp_links_authored(true, carried, crate::theme::dynamic_text_input_type(p, &b)).unwrap()
-    })
+fn scan(p: &Plan, authored_only: bool) -> bool {
+    let mut cursor = [0; 2];
+    let mut answer = 0;
+    loop {
+        let request = k::cp_links_scan(
+            authored_only,
+            p.bindings.len().try_into().unwrap(),
+            p.nodes.len().try_into().unwrap(),
+            answer,
+            &mut cursor,
+        )
+        .unwrap();
+        let i = cursor[1];
+        answer = match request {
+            0 => return false,
+            1 => return true,
+            2 => crate::lists::uses_window(p) as u32,
+            3 => match rule_of(&p.binding(exact_plan::BindingsId(i)), Some(&COLUMNS)) {
+                None => 0,
+                Some(Lower::Column(..)) => 1,
+                Some(_) => 2,
+            },
+            4 => crate::theme::dynamic_text_input_type(p, &p.binding(exact_plan::BindingsId(i)))
+                as u32,
+            5 => {
+                (crate::sites::form_control(p, &p.node(exact_plan::NodesId(i)))
+                    == Some(exact_core::layout_seam::LayoutKind::Range)) as u32
+            }
+            _ => unreachable!(),
+        };
+    }
 }
 
+fn authored_columns(p: &Plan) -> bool {
+    scan(p, true)
+}
 pub fn needs_columns(p: &Plan) -> bool {
-    if k::cp_links_needs_columns(crate::lists::uses_window(p), false, false).unwrap() {
-        return true;
+    scan(p, false)
+}
+
+fn admission(p: &Plan, a: &mut Admission, tabbed: bool) {
+    let mut last = 0;
+    let mut reply = 0;
+    loop {
+        let request = k::cp_links_admission(tabbed, last, reply).unwrap();
+        last = request as u32;
+        let count = (request >> 32) as usize;
+        reply = 0;
+        match last {
+            0 => return,
+            1 => a.missing.retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
+            2 => reply = authored_columns(p) as u32,
+            3 => reply = panels::deferred(p).try_into().unwrap(),
+            4 => a.count("navigation.tab-panel".into(), count, false),
+            5 => {
+                a.missing.remove("navigation.tab-panel");
+            }
+            6 => reply = crate::tabs::unwrapped_panels(p).try_into().unwrap(),
+            7 => a.count("navigation.tab-panel-role".into(), count, false),
+            _ => unreachable!(),
+        }
     }
-    if k::cp_links_needs_columns(false, authored_columns(p), false).unwrap() {
-        return true;
-    }
-    k::cp_links_needs_columns(
-        false,
-        false,
-        p.nodes.iter().any(|n| {
-            crate::sites::form_control(p, &n) == Some(exact_core::layout_seam::LayoutKind::Range)
-        }),
-    )
-    .unwrap()
 }
 
 fn admit(p: &Plan, a: &mut Admission) {
-    a.missing
-        .retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap());
-    let authored = authored_columns(p);
-    let count = if authored { panels::deferred(p) } else { 0 };
-    let counts = k::cp_links_admit(false, authored, count.try_into().unwrap(), 0).unwrap();
-    a.count("navigation.tab-panel".into(), counts as u32 as usize, false);
+    admission(p, a, false)
 }
 
 fn admit_tabbed(p: &Plan, a: &mut Admission) {
-    admit(p, a);
-    let key = "navigation.tab-panel";
-    if k::cp_links_remove(key.as_bytes(), true).unwrap() {
-        a.missing.remove(key);
-    }
-    let n = crate::tabs::unwrapped_panels(p);
-    let counts = k::cp_links_admit(true, false, 0, n.try_into().unwrap()).unwrap();
-    a.count(
-        "navigation.tab-panel-role".into(),
-        (counts >> 32) as usize,
-        false,
-    );
+    admission(p, a, true)
 }

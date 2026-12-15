@@ -28,6 +28,7 @@ def overlay(tree,rust,abi):
           text[text.index("impl crate::RegionLinks"):text.index("impl crate::Links")] + adapter("selection"))
     (src/"regions.rs").write_text(text)
     text=(original/"links.rs").read_text()
+    text=text[:text.index("impl IntoPlan for PlanRef")] + adapter("plan") + text[text.index("/// The source book"):]
     for start,end in [("pub fn needs_layout(","pub type LaunchRoute"),("impl RouteLinks {","/// Scroll ports"),
                       ("pub(crate) fn forest(","pub type RegionRender"),("/// A row's field as","pub(crate) const REGION_ROWS")]:
         i=text.index(start)
@@ -53,6 +54,10 @@ def integrate(c,tree):
     for mode,cwd in [("stock",c.rust),("adapted",tree)]:
         census=c.work/(mode+".tsv")
         env=dict(os.environ,CP_ABI=str(abi),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
+        # The stock and adapted packages have identical Cargo identities.
+        # Their build scripts must never share cached linker directives.
+        if mode=="adapted":
+            env["CARGO_TARGET_DIR"]=str(c.work/"adapted-target")
         for package in ["exact-core-plan","exact-core-cost"]:
             cmd=["cargo","test",*c.cargo,"--no-fail-fast","-p",package,"--","--test-threads=2"]
             log=c.work/(mode+"-"+package+".log")
@@ -65,8 +70,10 @@ def integrate(c,tree):
             passed,bad,ignored=(sum(int(row[i]) for row in counts) for i in range(3))
             row=dict(mode=mode,package=package,command=cmd,exit=proc.returncode,passed=passed,failed=bad,ignored=ignored,
                      failures=[n for n,result in tests if result=="FAILED"])
+            if mode=="adapted":
+                row["CARGO_TARGET_DIR"]="$BUILD/adapted-target"
             if package=="exact-core-plan":
-                row["column_cases"]=[n for n,result in tests if "columns::tests::" in n and result=="ok"]
+                row["column_cases"]=[n for n,result in tests if n.startswith("columns::tests::") and result=="ok"]
                 if census.exists():
                     row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
                     row["census"]=census.read_text().splitlines()[:3]

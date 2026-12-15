@@ -31,10 +31,17 @@ def run(n, *args, cwd=work, refusal=False, **meta):
         # The system SDK includes arm64e.x1, unknown to lld 21.
         env["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
     result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=env)
-    label = shlex.join(cmd)
+    # Dependency paths are Cargo artifacts. Keep enough detail to rerun
+    # without filling the evidence with machine-specific build hashes.
+    if cmd[0]=="rustc" and "--extern" in cmd:
+        label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES $GROUP/oracle/public.rs -o public"
+    else:
+        label = shlex.join(cmd)
     for path, name in [(laser,"LASER"),(work,"BUILD"),(target,"CARGO_TARGET_DIR"),(root,"GROUP"),(rust,"RUST_TREE")]:
         label = label.replace(str(path), "$"+name)
     entry = dict(command=label, exit=result.returncode, **meta)
+    if cwd!=work:
+        entry["cwd"]="$RUST_TREE" if cwd==rust else "$BUILD/overlay"
     if n:
         rungs[str(n)].append(entry)
     log = result.stdout + result.stderr
@@ -51,6 +58,7 @@ def run(n, *args, cwd=work, refusal=False, **meta):
             return
         raise RuntimeError(label+" mutation escaped or failed to compile\n"+log[-800:])
     if result.returncode:
+        entry["diagnostic"]=log[-2000:].replace(str(work),"$BUILD").replace(str(rust),"$RUST_TREE")
         raise RuntimeError(label+"\n"+log[-2400:])
     if lean or summary:
         print(entry,flush=True)
@@ -62,7 +70,7 @@ def public():
     libs = [Path(f) for line in build.splitlines() for f in json.loads(line).get("filenames",[])
             if f.endswith((".rlib",".so",".dylib"))]
     extern=[]
-    for name in ("exact_core_plan","exact_core","exact_plan"):
+    for name in ("exact_core_plan","exact_core","exact_plan","libm"):
         lib, = [p for p in libs if p.name.startswith(f"lib{name}-") or p.name==f"lib{name}.rlib"]
         extern.extend(["--extern",f"{name}={lib}"])
     run(2,"rustc","--edition=2024",*extern,
@@ -72,7 +80,6 @@ def public():
 
 from replay import replay
 from source import implementation
-from harvest import copy_tree, install
 
 def identify():
     return dict(compiler=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
@@ -93,7 +100,8 @@ def suite(group="all",seed=None):
         src=src.replace(old,new)
     test=replay(data,group)
     (work/"suite.lsrk").write_text(src+test)
-    run(2,laser,"test","suite.lsrk",refusal=bool(seed),group=group,mutation=seed)
+    details={"mutation":seed} if seed else {"vectors":len(data.splitlines())} if group=="all" else {}
+    run(2,laser,"test","suite.lsrk",refusal=bool(seed),group=group,**details)
     return test
 
 def main():
@@ -109,15 +117,21 @@ def main():
         from bench import measure
         return measure(run,rust,work,pins)
     evidence.update(pins)
-    evidence["darwin_native_linker"]="CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
+    if platform.system()=="Darwin":
+        evidence["darwin_native_linker"]="CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
+    evidence["schema_sha256"]=hashlib.sha256(types.read_bytes()).hexdigest()
     from gates import check
     check(args,source,sys.modules[__name__])
 
 if __name__=="__main__":
     try:
         main()
+    except (Exception,SystemExit) as exc:
+        evidence["failure"]=str(exc).replace(str(work),"$BUILD").replace(str(rust),"$RUST_TREE")[-2000:]
+        print("Check logs retained in",work,flush=True)
+        raise
     finally:
-        if sys.argv[1:]==["replay"] or sys.argv[1:2]==["replay"]:
+        if sys.argv[1:2]==["replay"]:
             shutil.rmtree(work)
         elif sys.argv[1:] in ([],["differential"]):
             Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

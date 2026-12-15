@@ -52,5 +52,64 @@ pub fn test_cp_links_write_refusals() -> bool:
 pub fn test_cp_links_capacity_exact() -> bool:
 	var dst: FixedArray[u32, 4]=fixed_new()
 	if cp_publish(column: 65535, operand: 4, accepted: true, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cp_links_trim(b" \t")!=0xffffffff: return false
 	if cp_links_trim(b"\xff")!=0xffffffff: return false
 	return cp_links_flags(flags: 0, focusable: 8, disabled: 1, focus: 1, off: 0, index_tag: 0)==8
+
+fn cp_links_scan_test(only: bool, bindings, nodes: u32, replies, expected: Slice[u8]) -> bool:
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<replies.len:
+		let cmd=cp_links_scan(authored_only: only, bindings:, nodes:, reply: as_u32(replies[i]), edit cursor: cursor.as_mut_slice())
+		if cmd!=as_u32(expected[i]): return false
+	return true
+
+pub fn test_cp_links_scan_order() -> bool:
+	if not cp_links_scan_test(only: false, bindings: 3, nodes: 2, replies: b"\x00\x00\x00\x02\x00\x00\x00\x01", expected: b"\x02\x03\x03\x04\x03\x05\x05\x01"): return false
+	if not cp_links_scan_test(only: false, bindings: 1, nodes: 1, replies: b"\x00\x01", expected: b"\x02\x01"): return false
+	if not cp_links_scan_test(only: true, bindings: 0, nodes: 1, replies: b"\x00", expected: b"\x00"): return false
+	if not cp_links_scan_test(only: true, bindings: 2, nodes: 0, replies: b"\x00\x00\x01", expected: b"\x03\x03\x01"): return false
+	if not cp_links_scan_test(only: true, bindings: 1, nodes: 1, replies: b"\x00\x02\x01", expected: b"\x03\x04\x01"): return false
+	if not cp_links_scan_test(only: false, bindings: 0, nodes: 1, replies: b"\x00\x00\x00", expected: b"\x02\x05\x00"): return false
+	return cp_links_scan_test(only: false, bindings: 0, nodes: 0, replies: b"\x00\x00", expected: b"\x02\x00")
+
+pub fn test_cp_links_scan_invalid() -> bool:
+	var c: FixedArray[u32, 2]=fixed_new()
+	if cp_links_scan(authored_only: false, bindings: 0, nodes: 0, reply: 0, edit cursor: c.as_mut_slice().take_mut(1))!=6: return false
+	for i in 0..<7:
+		c[0]=i
+		c[1]=1
+		if cp_links_scan(authored_only: false, bindings: 1, nodes: 1, reply: 0, edit cursor: c.as_mut_slice())!=6: return false
+		c[1]=0
+		if cp_links_scan(authored_only: true, bindings: 1, nodes: 1, reply: 3, edit cursor: c.as_mut_slice())!=6: return false
+		if i==2 or i==5:
+			if cp_links_scan(authored_only: true, bindings: 1, nodes: 1, reply: 0, edit cursor: c.as_mut_slice())!=6: return false
+	return true
+
+// A forged carried set can pair TabIndex with Float. Only Int confers
+// implicit focus. This misuse is outside the schema-led public loader.
+pub fn test_cp_links_float_tabindex() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	let raw=b"\x01\x00\x0d\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+	if cp_links_state(data: raw, flags: 0, focusable: 8, disabled: 4, edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
+
+pub fn test_cp_links_panel_requests() -> bool:
+	if cp_links_admission(tabbed: false, last: 0, reply: 0)!=1: return false
+	if cp_links_admission(tabbed: true, last: 1, reply: 0)!=2: return false
+	if cp_links_admission(tabbed: false, last: 2, reply: 0)!=4: return false
+	if cp_links_admission(tabbed: true, last: 2, reply: 1)!=3: return false
+	if cp_links_admission(tabbed: false, last: 3, reply: 7)!=30064771076: return false
+	if cp_links_admission(tabbed: true, last: 3, reply: 0xffffffff)!=0xffffffff00000004: return false
+	if cp_links_admission(tabbed: false, last: 4, reply: 0)!=0: return false
+	if cp_links_admission(tabbed: true, last: 4, reply: 0)!=5: return false
+	if cp_links_admission(tabbed: true, last: 5, reply: 0)!=6: return false
+	if cp_links_admission(tabbed: true, last: 6, reply: 11)!=47244640263: return false
+	return cp_links_admission(tabbed: true, last: 7, reply: 0)==0
+
+pub fn test_cp_links_bad_panel_reply() -> bool:
+	for i in 0..<9:
+		if i!=3 and i!=6:
+			if cp_links_admission(tabbed: true, last: i, reply: 2)!=8: return false
+		if i>=5:
+			if cp_links_admission(tabbed: false, last: i, reply: 0)!=8: return false
+	return cp_links_admission(tabbed: true, last: 8, reply: 0)==8

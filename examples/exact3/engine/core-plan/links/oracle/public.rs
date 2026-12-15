@@ -2,6 +2,7 @@ use exact_core_plan::*;
 
 fn main() {
     columns();
+    integral();
     // The full engine and paged source chains from src/tests.rs, followed
     // by single operations, order reversals and seeded compositions.
     for (i, start) in [READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS]
@@ -116,6 +117,13 @@ fn columns() {
         (10, Int, V::Number(0.0)),
         (13, Int, V::Number(-1.0)),
     ]);
+    for c in [
+        '\t', '\n', '\r', '\u{b}', '\u{c}', '\u{85}', '\u{a0}', '\u{1680}', '\u{2000}', '\u{200a}',
+        '\u{2028}', '\u{2029}', '\u{202f}', '\u{205f}', '\u{3000}', '\u{200b}', '\u{feff}',
+        '\u{8}',
+    ] {
+        cases.push(vec![(256, Str, V::from(format!("{c}25{c}")))]);
+    }
     for (i, rows) in cases.into_iter().enumerate() {
         let mut session = exact_core::CoreSession::new(i as u64 + 1);
         session
@@ -147,4 +155,41 @@ fn state(p: &exact_core::scene_delta::Properties, flags: u32, masks: [u32; 2]) {
         masks[0],
         masks[1]
     );
+}
+
+fn integral() {
+    let mut seed = 0xab67b32d013a5001u64;
+    let fixed = [
+        -f64::MAX,
+        -1.5,
+        -0.5,
+        -0.0,
+        0.0,
+        f64::from_bits(1),
+        0.49999999999999994,
+        0.5,
+        1.0,
+        1.5,
+        2.5,
+        1023.5,
+        1024.0,
+        65534.5,
+        1e6,
+        4503599627370496.0,
+        f64::MAX,
+        f64::INFINITY,
+    ];
+    for x in fixed.into_iter().chain((0..48).map(|_| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        f64::from_bits(seed & 0xffef_ffff_ffff_ffff)
+    })) {
+        println!(
+            "integral\t{}\t{}\t{}\t{}\t{}",
+            x.to_bits(),
+            libm::trunc(x).to_bits(),
+            libm::round(x).to_bits(),
+            x.trunc().to_bits(),
+            x.round().to_bits()
+        );
+    }
 }
