@@ -133,17 +133,70 @@ impl Tree {
         }
         self.close();
     }
-    pub(super) fn drag(view: &[Node], styles: &[StyleDecl]) -> Self {
+    pub(super) fn drag_input(class: &[Attr], attrs: &[Attr]) -> Self {
+        let mut t = Self::new();
+        // Keep the two sources separate. Return ordinals into [direct, class].
+        for (kind, list, base) in [(16, attrs, 0), (70, class, attrs.len())] {
+            t.open(kind, "", Span::default(), 0, 0);
+            for (j, a) in list.iter().enumerate() {
+                t.leaf(20, &a.name, a.span, 0, word(base.checked_add(j).unwrap()));
+            }
+            t.close();
+        }
+        t
+    }
+    // Project the unselected service answers for each candidate stream.
+    fn drag_services(&mut self, kind: u32, rows: &[Attr]) {
+        self.open(kind, "", Span::default(), 0, 0);
+        for a in rows {
+            let state = contract_syntax::state::state_of(&a.name);
+            let values = crate::shorthands::style_values(&a.name, &a.value);
+            self.open(
+                77,
+                &a.name,
+                a.span,
+                u32::from(state.is_some()),
+                u32::from(values.is_err()),
+            );
+            for (id, v) in values.into_iter().flatten() {
+                self.prop(72, id, Some(&v));
+            }
+            for id in crate::tags::rows(a) {
+                self.prop(73, id, None);
+            }
+            if let Some((_, name)) = state {
+                let row = Attr {
+                    name: name.into(),
+                    ..a.clone()
+                };
+                for id in crate::tags::rows(&row) {
+                    self.prop(74, id, None);
+                }
+            }
+            self.close();
+        }
+        self.close();
+    }
+    pub(super) fn drag(
+        view: &[Node],
+        styles: &[StyleDecl],
+        order: fn(&[Attr], &[Attr]) -> Vec<Attr>,
+    ) -> Self {
         let mut t = Self::new();
         let initial = StyleProps::default();
         for &id in PROPS {
             let (ty, x, y) = kernel_row(id, &initial);
             t.leaf(81 + ty, "", Span::default(), x, y);
         }
-        t.drag_nodes(view, styles);
+        t.drag_nodes(view, styles, order);
         t
     }
-    fn drag_nodes(&mut self, view: &[Node], styles: &[StyleDecl]) {
+    fn drag_nodes(
+        &mut self,
+        view: &[Node],
+        styles: &[StyleDecl],
+        order: fn(&[Attr], &[Attr]) -> Vec<Attr>,
+    ) {
         for n in view {
             match n {
                 Node::Element {
@@ -170,12 +223,12 @@ impl Tree {
                             },
                             &defaults,
                         ) {
-                            let mut rows = class.map(|x| x.1).unwrap_or_default();
+                            let class = class.map(|x| x.1).unwrap_or_default();
                             self.open(70, "", *span, u32::from(t.node_type == NodeType::View), 0);
-                            self.attrs(&rows);
+                            self.attrs(&class);
                             self.close();
                             self.attrs(attrs);
-                            rows.extend(attrs.iter().filter(|a| a.name != "class").cloned());
+                            let rows = order(&class, attrs);
                             self.rows[self.parent][11] = match crate::grouped::style(tag, &rows) {
                                 Ok(None) => 0,
                                 Ok(Some(_)) => 1,
@@ -184,46 +237,24 @@ impl Tree {
                             for (id, e) in defaults {
                                 self.prop(71, id, Some(&e))
                             }
-                            let boxed = crate::box_transform::lower(tag, false, &rows)
-                                .ok()
-                                .flatten();
-                            for a in boxed.as_deref().unwrap_or(&rows) {
-                                if let Some((_, name)) = contract_syntax::state::state_of(&a.name) {
-                                    let row = Attr {
-                                        name: name.into(),
-                                        ..a.clone()
-                                    };
-                                    for id in crate::tags::rows(&row) {
-                                        self.prop(74, id, None)
-                                    }
-                                } else {
-                                    match crate::shorthands::style_values(&a.name, &a.value) {
-                                        Ok(values) => {
-                                            for (id, v) in values {
-                                                self.prop(72, id, Some(&v))
-                                            }
-                                        }
-                                        Err(_) => {
-                                            for id in crate::tags::rows(a) {
-                                                self.prop(73, id, None)
-                                            }
-                                        }
-                                    }
-                                }
+                            self.drag_services(75, &rows);
+                            if let Ok(Some(boxed)) = crate::box_transform::lower(tag, false, &rows)
+                            {
+                                self.drag_services(76, &boxed);
                             }
                         }
                     }
-                    self.drag_nodes(children, styles);
+                    self.drag_nodes(children, styles, order);
                     self.close();
                 }
                 Node::Use { children, span, .. } => {
                     self.open(2, "", *span, 0, 0);
-                    self.drag_nodes(children, styles);
+                    self.drag_nodes(children, styles, order);
                     self.close();
                 }
                 _ => {
                     for list in n.child_lists() {
-                        self.drag_nodes(list, styles)
+                        self.drag_nodes(list, styles, order)
                     }
                 }
             }
