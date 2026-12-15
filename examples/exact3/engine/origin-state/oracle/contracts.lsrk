@@ -715,6 +715,12 @@ fn os_contract_reclaim(edit h:Arena[u32]) -> u32:
 	let text=os_text(edit h:,s:b"kept")
 	let row=os_vec(edit h:,tag:4)
 	let _=os_add(edit h:,v:row,x:text)
+	let list=os_vec(edit h:,tag:5)
+	let some=os_vec(edit h:,tag:7)
+	let one=os_number(edit h:,bits:f64_to_bits(1.0))
+	let _=os_add(edit h:,v:some,x:one)
+	let _=os_add(edit h:,v:list,x:some)
+	let _=os_add(edit h:,v:row,x:list)
 	let base=h[OS_BASE]
 	let _=os_add(edit h:,v:base,x:row)
 	h[base+3]=row
@@ -728,6 +734,10 @@ fn os_contract_reclaim(edit h:Arena[u32]) -> u32:
 	if h[h[OS_BASE]+3]!=weak[0] or os_at(h:,v:h[OS_BASE],i:0)!=weak[0]: return 5
 	if os_at(h:,v:weak[0],i:0)!=weak[2] or not os_eq(h:,a:weak[2],s:b"kept"): return 6
 	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=count: return 7
+	let moved_list=os_at(h:,v:weak[0],i:1)
+	let moved_some=os_at(h:,v:moved_list,i:0)
+	let moved_one=os_at(h:,v:moved_some,i:0)
+	if os_load(h:,p:moved_one)!=f64_to_bits(1.0): return 10
 	let item=os_at(h:,v:h[OS_WORK],i:0)
 	if h[item]!=1: return 8
 	let next=os_text(edit h:,s:b"append")
