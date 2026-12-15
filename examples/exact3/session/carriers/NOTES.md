@@ -25,3 +25,11 @@ replay(vectors) for the lead's current suite. The zero-argument
 oracle/render.py renderer emits the whole group. The launch state
 belongs to one synchronous invocation. Only that invocation may return
 completions. The process inbox belongs to its own longer-lived channel.
+
+## Integration counts
+
+The unfiltered package runner uses copies of checks/oracle/counts.py
+and checks/oracle/adapter/browser.py at 7ed7c602a. Filtered child
+summaries are separate from package totals. The ignored Caltrain and
+hourly invocations have their own counts. The linked library uses the
+test-only hook. The portable suite retains all 21 skipped-call probes.
