@@ -13,7 +13,7 @@ location/src/trial/cases.rs,445,src,partial,1,cases.lsrk,K tables. Oracle suppli
 location/src/trial/grouped.rs,80,src,complete,1,grouped.lsrk,K read and write with candidate vectors from stock trials.
 location/src/trial/mod.rs,274,src,partial,1,tree.lsrk cases.lsrk,"Canonical, cold and restore replays. Rust still owns report rendering."
 location/src/trial/nested.rs,152,src,complete,1,nested.lsrk,K read and write with candidate vectors from stock trials.
-location/src/trial/owners.rs,113,src,untouched,0,,Rust owns all behavior
+location/src/trial/owners.rs,113,src,complete,1,owners.lsrk,"Activation and request handles, stale and duplicate delivery and independent outlet lifetimes."
 location/src/trial/prefix.rs,45,src,complete,1,prefix.lsrk,K read and write with candidate vectors from stock trials.
 location/src/trial/properties.rs,274,src,partial,1,tree.lsrk oracle/fixtures.rs,Exhaustive and original seeded generators. Remaining tree limit cases pending.
 location/src/trial/regressions.rs,243,src,partial,1,projection.lsrk,Cold projections including pairs. Inherited and modal variants remain.

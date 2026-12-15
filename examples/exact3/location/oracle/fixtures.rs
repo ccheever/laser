@@ -101,6 +101,9 @@ fn browsers(v:&mut Vectors){
 
 fn fixtures(v:&mut Vectors){
     let d=design();
+    let child=leaf(&d,"document",&[("document",text("a"))]);
+    let pair=loc(&d,child.destination.clone(),None,&[("secondary",child.clone())]);
+    v.text(44,&d.url(&pair).unwrap(),&d.url(&child).unwrap(),&config(&d),0,Ok(owners::measure(&d,&pair).to_string()));
     for url in ["/documents/a","/documents/a?_outlet.secondary=%2Fdocuments%2Fb#hi","/documents/a?preview=true&selection=18446744073709551615#x"]{
         let value=d.open_with_fragment(url).unwrap();
         v.round(&d,&value);
