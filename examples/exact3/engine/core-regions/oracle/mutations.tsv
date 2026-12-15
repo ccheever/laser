@@ -62,3 +62,5 @@ fill_tree	if kind==1: return count==2	if kind==1: return count==1
 leaf_plan	edges[e+1]==target	edges[e+1]!=target
 leaf_plan	if text: return 2	if text: return 1
 end_edits	if size<old: len=size	if size<old: len=0
+registration	if explicit: return occurrence	if not explicit: return occurrence
+registration	phase!=1 or not shown	phase!=1 or shown

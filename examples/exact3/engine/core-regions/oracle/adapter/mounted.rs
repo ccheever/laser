@@ -12,9 +12,13 @@
         row: NodesId,
         control: Option<StrId>,
     ) -> Result<(), exact_core::CoreFault> {
-        self.names.show(id, false)?;
         let n = u32::try_from(self.nodes.len()).unwrap();
-        self.nodes.resize(self.nodes.len() + 2, 0);
+        let request = regions_k::ffi::cr_register(0, false, n).unwrap();
+        assert_eq!(request, 1);
+        let shown = self.names.show(id, false);
+        let reply = regions_k::ffi::cr_register(request as u32, shown.is_ok(), n).unwrap();
+        if reply == 0 { return Err(shown.unwrap_err()) }
+        self.nodes.resize((reply >> 32) as usize, 0);
         let len = regions_k::ffi::cr_sites_mount(
             &mut self.nodes,
             n,
@@ -46,7 +50,8 @@
         occurrence: Option<NodesId>,
         kind: EventKind,
     ) -> Result<exact_plan::HandlersRow, EventError> {
-        let row = occurrence.map_or_else(|| self.site(target) as u32, |r| r.0);
+        let row = regions_k::ffi::cr_target(&self.nodes, target.slot, target.generation,
+            occurrence.is_some(), occurrence.map_or(0, |r| r.0)).unwrap();
         let range = p
             .nodes
             .get(row as usize)

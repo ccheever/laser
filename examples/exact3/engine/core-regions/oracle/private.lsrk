@@ -383,3 +383,12 @@ fn cr_end_case(items: Slice[u8], old, new, len: u32) -> bool:
 		reply=2
 		if as_u32(items[state[3]+state[1]])==97+state[2]+state[1]: reply=1
 	return false
+
+pub fn test_cr_registration() -> bool:
+	var table: FixedArray[u64, 2]=fixed_new()
+	if cr_register(phase: 0, shown: false, words: 0)!=1: return false
+	if cr_register(phase: 1, shown: false, words: 0)!=0: return false
+	if cr_register(phase: 1, shown: true, words: 2)!=17179869186: return false
+	table[1]=5
+	if cr_target(rows: table.as_slice(), slot: 0, gen: 0, explicit: true, occurrence: 19)!=19: return false
+	return cr_target(rows: table.as_slice(), slot: 0, gen: 0, explicit: false, occurrence: 19)==5
