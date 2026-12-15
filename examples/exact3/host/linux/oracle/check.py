@@ -76,10 +76,14 @@ def replay(data):
             expr=f"lx_progress(w: {a[0]},value: {a[1]})=={a[2]}"
         elif kind=="atlas":
             expr=f"lx_test_atlas(src: {literal(a[0])},expected: {literal(a[1])})"
+        elif kind=="font":
+            ok="true" if a[1]=="1" else "false"
+            expr=f"lx_test_font(src: {literal(a[0])},ok: {ok},expected: {literal(a[2])})"
         elif kind=="painted":
             # Whole frames need the Rust host; the integration stage
-            # compares these rows with the K-backed tree.
-            continue
+            # compares these rows with the K-backed tree. The placeholder
+            # keeps each later row's test number equal to its line number.
+            expr="true"
         elif kind=="session":
             body=["  var state: FixedArray[u64,13]=fixed_new()",
                   "  var receipt: FixedArray[u64,1]=fixed_new()"]
@@ -389,8 +393,9 @@ def main():
                 limits[kind]-=1
         check(code, "\n".join(keep))
         return
+    fonts = Path("oracle/fonts.txt").read_text()
     if "replay" in sys.argv:
-        check(code, Path("oracle/vectors.txt").read_text())
+        check(code, Path("oracle/vectors.txt").read_text()+fonts)
         return
     evidence["mode"]="bench" if "bench" in sys.argv else "check"
     evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -419,10 +424,12 @@ def main():
     if "integrate" in sys.argv:
         integrate(root,examples)
         return
-    evidence["rung2"] = check(code,data)
+    # Font vectors come from the verbatim stock build.rs body (checked
+    # against the committed file below, once the font driver is built).
+    evidence["rung2"] = check(code,data+fonts)
     evidence["vectors"] = len(data.splitlines())
     bad = d/"negative.lsrk"
-    bad.write_text(negative_cases(code,replay,data))
+    bad.write_text(negative_cases(code,replay,data+fonts))
     result = json.loads(run(laser,"test",bad,"--json",reject=True))
     assert result["failed"]==len(seeds) and not result["passed"],result
     evidence["mutations"] = dict(refused=result["failed"],seeds=seeds)
@@ -442,6 +449,8 @@ def main():
         extra=["--extern","libm="+libm] if name=="math" else []
         run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
     evidence["fonts"]=json.loads(whole_fonts(d,tree/"host/linux",run))
+    assert run(d/"fonts","vectors")==fonts,"oracle/fonts.txt differs from the stock build.rs"
+    evidence["font_vectors"]=len(fonts.splitlines())
     evidence["atlas"]=json.loads(run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf"))
     evidence["math"]=json.loads(run(d/"math"))
     shutil.copy(d/"linux.rs",examples)
