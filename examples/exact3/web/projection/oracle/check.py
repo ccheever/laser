@@ -105,6 +105,17 @@ def check():
     run(laser,"build",src,"--release","--lean","--emit-abi",work,"--static-lib",work/"libprojection.a")
     run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"projection.wasm")
     stage = report["rung2"] = {"commands":[]}
+    env["BINDINGS"]=str(work/"projection.rs")
+    if mode!="k":
+        run("rustc","-O","--edition=2021","oracle/compare.rs","-L",work,"-lstatic=projection","-o",work/"compare")
+        if mode=="bench":
+            result=json.loads(run(work/"compare","bench"))
+            print(result)
+            Path("baseline.json").write_text(json.dumps(result,indent=2)+"\n")
+            return
+        stage["generated_per_writer"]=int(run(work/"compare"))
+        assert stage["generated_per_writer"]>=1_000_000
+    stage["wasm_calls"]=int(run("node","oracle/wasm.mjs",work/"projection.wasm"))
     test(combined)
 
 try:
