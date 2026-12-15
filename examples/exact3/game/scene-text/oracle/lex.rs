@@ -135,6 +135,7 @@ pub fn record() {
     for s in fixtures() {
         compare(&s, 0, true)
     }
+    compare("1+2 1-2 1e+2 1E-2 0xe-2 3.0-7", 0, true);
     compare("\0a\0 \"\0\"", 1, true);
     compare(&"A".repeat(257), 2, true);
 }

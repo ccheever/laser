@@ -126,6 +126,9 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 pub fn test_st_short_lex() -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,200]=fixed_new()
+	var n: u32=0
+	let escape=StLexFault(line: 1, col: 2, reason: 5, x: 0)
+	if st_lex_fault(edit dst: b.as_mut_slice().take_mut(16), edit n:, f: escape): return false
 	for i in 0..<121:
 		if st_lex(s: b"\x22", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(i)) != -1: return false
 	if st_lex(s: b"\x22x", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(21)) != -1: return false
