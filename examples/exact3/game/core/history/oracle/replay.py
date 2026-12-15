@@ -17,6 +17,16 @@ def case(op, *v):
         labels = traces[op]
         args = ', '.join(f'{name}: {value}' for name, value in zip(labels.split(), v, strict=True))
         return [f'return gc_history_{op}_trace({args})']
+    if op == 'identity':
+        raw, code, at, a, b = v
+        data = literal(raw[1:])
+        body = [f'let r=gc_history_identity_read({data})',
+                f'if r.code!={code} or r.at!={at} or r.logic!={a} or r.content!={b}: return false']
+        if code == '0':
+            body += ['var dst: FixedArray[u8, 16]=fixed_new()',
+                     'if gc_history_identity_write(edit dst: dst.as_mut_slice(), logic: r.logic, content: r.content)!=16: return false',
+                     f'return dst.as_slice().eq_at(0, {data})']
+        return body if code == '0' else body + ['return true']
     if op == 'physics':
         return [f'return gc_physics_baseline({v[0]})=={v[1]}']
     if op == 'text':

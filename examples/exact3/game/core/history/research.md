@@ -135,3 +135,27 @@ production K join, native archive, Wasm, bindings, pins and all earlier
 observations with the integrated build. Only the eight interruption
 and retirement records were added to the reference data. The adapter
 was unchanged. A fresh default check runs both phases in sequence.
+
+## Typed values on Update 3
+
+The signed-slice, dynamic needle, duplicate declaration and missing-call
+scans found no affected History code. Its only f32 fields are storage.
+The compiler accepts both Wasm frames without a larger stack. Private
+records include sums and nested state so the PLAN join remains in use.
+The active pin is recorded from the run.
+
+Identity now reads and writes its exact canonical pair of u64 values.
+The data derive still owns schema evolution. The adapter lends the
+thread-local serial cell for non-Send lifetime issuance. K computes the
+successor and compares stamps. Refused::Arguments carries one of seven
+typed cases. Common data diagnostics use the unchanged vendored
+game/data/wire.lsrk and the lead's data prelude. Offsets and capacities
+wider than u32 use history's decimal path. The content provider owns
+its private fragment string.
+
+One million seeded inputs per Identity read, write and diagnostic entry
+exercise EOF, surplus bytes, both sizes of render buffer, all tag bytes,
+lone controls, UTF-8 fragments and invalid sequences. The first run
+failed on display case 89, tag 17, with 5427337570942515215 in the
+unused second word. The u32 guard belongs only to field and variant
+tags. Retained the input and fixed that guard. The repeat passed.

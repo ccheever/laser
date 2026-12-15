@@ -120,6 +120,16 @@ for test in (root / 'game').rglob('*.rs'):
         assert test.read_bytes() == (reference / test.relative_to(root)).read_bytes()
 p = src / 'sim/types.rs'
 s = p.read_text()
+replace('pub struct Lifetime(Rc<()>);', 'pub struct Lifetime(u64, std::marker::PhantomData<Rc<()>>);')
+replace('Lifetime(Rc::new(()))', '''thread_local! {
+            static SERIAL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+        }
+        let stamp = crate::history::gc_history_successor(SERIAL.get()).unwrap();
+        assert_ne!(stamp, 0, "lifetime space exhausted");
+        SERIAL.set(stamp);
+        Lifetime(stamp, std::marker::PhantomData)''')
+replace('Rc::ptr_eq(&self.0, &other.0)', 'crate::history::gc_history_equal(self.0, other.0).unwrap()')
+replace('Self::Content(e) => crate::content::display(e, f)', 'Self::Content(e) => render(f, 0, 0, 0, &e.to_string())')
 replace('f.write_str("Lifetime")', 'render(f, 10, 0, 0, "")')
 section('write!(\n            f,\n            "a fork would copy', '\n    }', 'render(f, 9, self.bytes, self.budget, self.capability)')
 section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self::PressLimit { player, action } => render(f, 1, player.0 as u64, 0, action),
@@ -129,10 +139,18 @@ section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self:
             Self::RestoreOtherRecording => render(f, 5, 0, 0, ""),
             Self::ConfirmAhead { through, now } => render(f, 6, through.0, now.0, ""),
             Self::DeliveryOtherHistory => render(f, 7, 0, 0, ""),
-            Self::Arguments(error) => render(f, 8, 0, 0, &error.to_string()),''')
+            Self::Arguments(error) => match *error {
+                DecodeError::End { at } => render(f, 11, at as u64, 0, ""),
+                DecodeError::Invalid { at, what } => render(f, 12, at as u64, 0, what),
+                DecodeError::UnknownField { ty, tag } => render(f, 13, ty, tag.into(), ""),
+                DecodeError::MissingField { ty, tag } => render(f, 14, ty, tag.into(), ""),
+                DecodeError::UnknownVariant { ty, tag } => render(f, 15, ty, tag.into(), ""),
+                DecodeError::TooLong { capacity, len } => render(f, 16, capacity as u64, len as u64, ""),
+                DecodeError::Reshaped { ty } => render(f, 17, ty, 0, ""),
+            },''')
 p.write_text(s + '''
 fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> fmt::Result {
-    let mut dst = vec![0; text.len() + 256];
+    let mut dst = vec![0; text.len() + 384];
     let len = crate::history::gc_history_display(&mut dst, tag, a, b, text.as_bytes()).unwrap();
     let bytes = dst.get(..len as usize).ok_or(fmt::Error)?;
     f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)

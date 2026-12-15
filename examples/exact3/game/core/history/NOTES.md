@@ -34,3 +34,10 @@ The assigned six files contain 3,004 newline-terminated lines,
 matching BRIEF and wc -l. PLAN and the aggregate ledger count the
 terminal empty line in each file too, giving 3,010. Preserve the
 aggregate convention when importing the group statuses.
+
+History now uses game/data/wire.lsrk unchanged for typed diagnostic
+details. Its reader, codec and shape inputs come from base/data.join.
+If another writer needs wire, move its manifest entry into the shared
+prelude once. R6 assigns the six history rows only to this group.
+The lead aggregate still contains six planning rows at the current
+merge. Please handle aggregate deduplication at the lead level.
