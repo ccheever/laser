@@ -152,3 +152,32 @@ pub fn dt_receipt_semantics_set(edit rows: Arena[DtReceiptSemantics], id: u32, v
 	if value.trace_disagreed>1: return false
 	rows[id]=value
 	return true
+
+// verify::Found. Attach observations and predicate to the located script, preserving store-only findings.
+pub record DtFound:
+	located: u32
+	observation: u32
+	predicate: u32
+	store_only: u8
+
+pub fn dt_found_row_find(rows: Arena[DtFound], located: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.located==located: return i
+	return 0xffffffff
+
+pub fn dt_found_row_add(edit rows: Arena[DtFound], value: DtFound, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.store_only>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_found_row_set(edit rows: Arena[DtFound], id: u32, value: DtFound) -> bool:
+	requires id<rows.len
+	if value.store_only>1: return false
+	rows[id]=value
+	return true

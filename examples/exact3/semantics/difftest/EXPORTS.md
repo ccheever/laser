@@ -101,3 +101,4 @@ beside each source shows exact call labels and imports.
 | `compare::Batch` | [outcomes](shared/outcomes.lsrk) | `DtCompareBatch` | `dt_compare_batch_` | add, find, set | Retain parallel verdict slots and the compact prepared sequence. |
 | `compare::Prepared` | [outcomes](shared/outcomes.lsrk) | `DtPrepared` | `dt_prepared_row_` | add, find, set | Keep runner lines beside component metadata and the associated Lean job. |
 | `shrink::runner.predicate` | [visitors](shared/visitors.lsrk) | `DtPredicate (v1)` | `dt_holds_` | test | Match a property and line exactly, or match the refusal class with an optional action. |
+| `verify::Found` | [receipts](shared/receipts.lsrk) | `DtFound` | `dt_found_row_` | add, find, set | Attach observations and predicate to the located script, preserving store-only findings. |
