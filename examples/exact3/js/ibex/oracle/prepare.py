@@ -42,6 +42,8 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    replace_bodies('typed')
+    replace_bodies('response')
     engine()
     hosts()
     dispatch()
@@ -49,7 +51,7 @@ def adapt(abi):
 
 def replace_bodies(stem):
     import re
-    path = src / (stem + '.rs')
+    path = src / {'typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
     code = path.read_text()
     patch = Path('oracle/adapter',stem+'.rs').read_text()
     for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
@@ -65,6 +67,21 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name == 'response':
+            cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
+            extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
+            with (src/'capsec_carriers.rs').open("a") as f:
+                print('#[cfg(test)] mod responses { use super::*; mod harvest {',extra,'}}',file=f)
+            continue
+        if name == 'typed':
+            fixtures=(src.parent/'tests/carrier_direct_bytes.rs').read_text()
+            extra += fixtures[fixtures.index('struct Fixture {'):fixtures.index('/// Reference oracle')]
+            extra += 'fn refusals()->Vec<Vec<u8>> {\n'
+            extra += fixtures[fixtures.index('    // 1. Contract'):fixtures.index('    for (label, payload) in &cases')]
+            extra += 'cases.into_iter().map(|(_,bytes)| bytes).collect() }\n'
+            with (src/'wire/harvest.rs').open("a") as f:
+                print('mod typed {',extra,'}',file=f)
+            continue
         if name == 'lib':
             inputs = (src.parent/'tests/ibc_fuzz.rs').read_text()
             extra += 'use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};\n'

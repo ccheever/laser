@@ -150,7 +150,7 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 combined += ''.join(components.values())
@@ -170,9 +170,10 @@ else:
         ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
     for name in extra:
         vs=Path("oracle/"+name+"_cases.txt").read_text()
+        if name in ("typed","response"): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
         prefix = core if name in ("host","capsec","actor") else ""
-        if name in ("carrier","local","runtime","intl","lib"):
+        if name in ("carrier","local","runtime","intl","lib","typed"):
             prefix=Path("vendor/base/text.lsrk").read_text()
         edits=[(a,b,vs) for key,a,b in changes if key==name]
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name

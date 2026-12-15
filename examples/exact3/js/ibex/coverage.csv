@@ -26,7 +26,7 @@ js/ibex/tests/pair_c_and_containment.rs,1266,test,untouched,0,,Rust reference
 js/ibex/tests/sdk_matrix/burst.rs,259,test,untouched,0,,Rust reference
 js/ibex/tests/sdk_matrix/ledger.rs,217,test,untouched,0,,Rust reference
 js/ibex/tests/sdk_matrix/replay.rs,358,test,untouched,0,,Rust reference
-js/ibex/tests/sdk_matrix/turn_host.rs,193,test,partial,3,turn_host.lsrk,K pump protocol and count. Rust VM and call binding
+js/ibex/tests/sdk_matrix/turn_host.rs,193,test,untouched,0,,VM callback and binding cases run only in integration
 js/ibex/tests/sdk_matrix_15.rs,728,test,untouched,0,,Rust reference
 js/ibex/tests/slab_wire.rs,116,test,untouched,0,,Rust reference
 js/ibex/tests/web_events_and_bounds.rs,1240,test,untouched,0,,Rust reference
