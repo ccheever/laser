@@ -1,0 +1,20 @@
+// A non-finite word denotes a refused coordinate. Collapse both zeroes.
+fn rg_nearest(v: f64, faults: u64) -> u64:
+	var r=rg_bits(v)
+	if rg_fault(bits: faults,n: 6) and rg_abs(rg_f(r))>rg_abs(v): r=r-1
+	if (r&0x7fffffff)==0: return 0
+	return r
+
+fn rg_next(r: u64) -> u64:
+	if (r&0x7fffffff)==0: return 1
+	if r<0x80000000: return r+1
+	return r-1
+
+fn rg_above(v: f64) -> u64:
+	var r=rg_bits(v)
+	if not rg_finite(r): return r
+	if rg_f(r)<v: r=rg_next(r)
+	return rg_next(r)
+
+fn rg_below(v: f64) -> u64:
+	return rg_above(-v)^0x80000000

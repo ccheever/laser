@@ -6,6 +6,7 @@ cd "$out"
 export GC_SCRATCH_LOG="$out/loans" CARGO_TARGET_DIR="$out/scratch-target" CARGO_PROFILE_DEV_DEBUG=0
 mkdir "$GC_SCRATCH_LOG"
 python3 "$here/harvest.py"
+python3 "$here/../proof/observe.py" "$out/scratch-source"
 python3 "$here/../hash/observe.py" "$out/scratch-source"
 python3 "$here/../restore/observe.py" "$out/scratch-source"
 python3 "$here/../columns/observe.py" "$out/scratch-source"

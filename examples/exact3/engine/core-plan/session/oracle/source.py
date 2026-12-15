@@ -36,6 +36,7 @@ def implementation():
     fragments = (root / "join.txt").read_text().splitlines()
     base = (root / "../vendor/base/004/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
+    chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
     for path in fragments:
         if path != "owner.lsrk":

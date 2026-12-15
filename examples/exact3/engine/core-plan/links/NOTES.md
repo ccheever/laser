@@ -2,27 +2,31 @@
 
 ## For the lead
 
-No changes to types.lsrk. The group join uses the base 004 UTF-8
-declarations that index supplies, base_whitespace from native, and base
-005 libm/integral from clocks. Include these even if native or clocks
-is skipped. links/join.txt supplies the base 004 number reader and
-fields once. Deduplicate these if another group uses them. Catalogue
-at d45a2a5d3 has the host and viewport functions only. Keep the
-links catalogue snapshot until it publishes names and carried kinds.
+The group needs no schema changes. The public Rust probe resolves
+exact_core_plan, exact_core, exact_plan and libm from cargo artifact
+JSON. The 877-row replay includes both column fixtures, dispatch and
+region cases.
 
-At d45a2a5d3 the combined scratch library build fails with LSR0102
-for plan_read_code, PLAN_NONE, base_padded and PLAN_CODE_LAYOUT and
-LSR0107 for the resulting invalid calls. No shared source was changed.
-The full ten-group native library built after adding the following
-declarations once in scratch via bytecode/oracle/join.py's project
-helper, in this order before the groups.
+At 57ddbe47c the joint graph supplies base_read_decimal, its records,
+UTF-8, whitespace and the clocks integral helpers. links/join.txt
+adds only the unchanged base_float declaration from base snapshot
+004 ahead of the four group files. Please keep that split. The
+group's portable name and kind table stays local until catalogue
+supplies both APIs.
 
-| Source | Declarations |
-|---|---|
-| bytecode/vendor/plan/types.lsrk | PLAN_NONE PlanCode |
-| bytecode/vendor/plan/unsettled.lsrk | plan_unsettled_body plan_code_derive plan_code_alias plan_code_next_alias plan_read_code |
-| display/vendor/base/radix.lsrk | base_hex_digit base_padded |
-| display/vendor/plan/layout.lsrk | PLAN_CODE_LAYOUT |
+The current root coverage ledger repeats our group's four rows.
+Keep these paths in links/coverage.csv alone per R6. The groups()
+size calculation in oracle/combined.py will need to consult the
+individual group CSVs or an independent size manifest before
+removing the root duplicates.
 
-The stock census still reports 83 apps and 103 plans. Retain the
-pinned fixtures until an upstream change is authorized.
+The shared join duplicates the plan reader, source and layout
+providers and base_compare, base_hex_digit and base_padded outside
+links. Use each once. The sole source of shared records remains
+types.lsrk. See research.md for checks of the combined graph.
+
+The four links entry points named by PLAN.md are cp_regions_with,
+cp_carried_kind, cp_column and cp_publish. cp_links_scan borrows a
+two-word cursor initialized to zero. cp_links_admission requests the
+authored-only scan and ordered panel changes. Its return packs
+the request in the low word and the count in the high word.

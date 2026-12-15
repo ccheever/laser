@@ -7,6 +7,8 @@ fn cp_clock_live_vectors() {
         s.bytes().map(|b| format!("{b:02x}")).collect()
     }
     let mut cases = vec![
+        (0., -9223372036854775808000., 0., "timer"),
+        (-62135596800000., 0., -600000., "date-long"),
         (0., 0., -1e-15, "time-short"),
         (0., 0., -1e-15, "time-medium"),
         (0., 0., 0., "invalid"),

@@ -1,0 +1,46 @@
+// Each kind has a row count, except Each keys and multi-expression rows.
+fn cl_term_expected(edit m: Slice[u64], p: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<14:
+    var table=i
+    if i==4:
+      let n=cl_term_count(p:, table: 3)
+      for j in 0..<n:
+        if p[cl_term_row(p:, table: 3, i: j)+2]==2: m[84]+=1
+      continue
+    if i>4: table=i-1
+    var width: u64=1
+    if i==7 or i==12: width=2
+    if i==8: width=8
+    m[80+i]=width*%as_u64(cl_term_count(p:, table:))
+  return true
+
+pub fn cl_termination_check_iteration_sites(m: Slice[u64]) -> u32:
+  return as_u32(m[38])
+
+pub fn cl_termination_check_coverage(m: Slice[u64]) -> ClCoverage:
+  return ClCoverage(expected: 80, visited: 64)
+
+fn cl_term_label(edit dst: Slice[u8], label: Slice[u8]) -> u32:
+  facets fuel
+  if dst.len<label.len: return CL_TERM_NONE
+  for i in 0..<label.len: dst[i]=label[i]
+  return label.len
+
+@export_abi
+pub fn cl_termination_coverage_rows(kind: u32, edit dst: Slice[u8]) -> u32:
+  if kind==0: return cl_term_label(edit dst:, label: b"actions|actions body")
+  if kind==1: return cl_term_label(edit dst:, label: b"derives|derives body")
+  if kind==2: return cl_term_label(edit dst:, label: b"render bindings|bindings expr")
+  if kind==3: return cl_term_label(edit dst:, label: b"render regions|regions subject")
+  if kind==4: return cl_term_label(edit dst:, label: b"render keys|regions key")
+  if kind==5: return cl_term_label(edit dst:, label: b"handlers|handlers")
+  if kind==6: return cl_term_label(edit dst:, label: b"arguments|args expr")
+  if kind==7: return cl_term_label(edit dst:, label: b"timer expressions|timers gate key")
+  if kind==8: return cl_term_label(edit dst:, label: b"sequence expressions|sequences gate key tracks bpm from count_in clock clock_out")
+  if kind==9: return cl_term_label(edit dst:, label: b"surface arguments|surface_args expr")
+  if kind==10: return cl_term_label(edit dst:, label: b"route guards|route_guards predicate")
+  if kind==11: return cl_term_label(edit dst:, label: b"state initializers|slots init")
+  if kind==12: return cl_term_label(edit dst:, label: b"page expressions|resource_pages query_key_expr next_expr")
+  if kind==13: return cl_term_label(edit dst:, label: b"resources|resources")
+  return CL_TERM_NONE

@@ -35,13 +35,14 @@ impl<T> JobQueue<T> {
             if let Some(slot) = next.checked_sub(1) {
                 break slot as usize;
             }
-            let mut moved =
-                vec![0; k::la_jobs_grow(self.fifo.len().try_into().unwrap()).unwrap() as usize];
+            let capacity = k::la_jobs_grow(crate::job::job_count(self.fifo.len())).unwrap();
+            assert_ne!(capacity, 0, "write queue exhausted");
+            let mut moved = vec![0; capacity as usize];
             assert!(k::la_jobs_queue_grow(&mut self.header, &self.fifo, &mut moved).unwrap());
             let mut values = Vec::with_capacity(moved.len());
             for (i, p) in moved.iter_mut().take(self.len()).enumerate() {
                 values.push(self.payload[*p as usize].take());
-                *p = i.try_into().unwrap();
+                *p = crate::job::job_count(i);
             }
             values.resize_with(moved.len(), || None);
             self.fifo = moved;
@@ -81,4 +82,11 @@ impl<T> Iterator for JobQueue<T> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         (self.len(), Some(self.len()))
     }
+}
+
+pub(crate) fn job_count(n: usize) -> u32 {
+    let size = u64::try_from(n).expect("host count exceeds u64");
+    let value = jobs_k::ffi::la_jobs_count(size).unwrap();
+    let count = value.checked_sub(1).expect("layout count exceeds u32");
+    u32::try_from(count).unwrap()
 }

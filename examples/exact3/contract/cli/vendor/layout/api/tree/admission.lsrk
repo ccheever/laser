@@ -18,23 +18,14 @@ fn la_tree_renders(class, rule: u32) -> bool:
 	if rule==4: return class!=1
 	return true
 
-fn la_tree_nonnegative(x: f32) -> bool:
-	let bits=f32_to_bits(x)
-	return bits==0x80000000 or bits<0x7f800000
-
 // Stable local reason codes. 1 = unsupported writing, 2 = NaN,
 // 3..6 identify the text property, 7..11 identify the size keyword.
 fn la_tree_property_refusal(s: LaBoxStyle, t: LaTextStyle, h: Slice[u64]) -> u32:
 	if not t.properties.present: return 0
 	let p=la_tree_read_text_properties(m: h, at: t.properties.id)
-	if p.transform.text_case!=0 or p.transform.full_width or p.transform.full_size_kana: return 3
-	let v=p.indent.amount
-	if p.indent.each_line or p.indent.hanging or v.tag==0 or v.tag==5: return 4
-	if s.display>=2 and s.display<=4 and s.writing.direction==1 and not la_length_value_is_zero_px(v): return 4
-	if p.has_tab_size:
-		if p.tab_size.tag==0 and not la_tree_nonnegative(p.tab_size.spaces): return 5
-		if p.tab_size.tag==1 and p.tab_size.length<0: return 5
-	if p.has_line_height_number and (t.line_height.present or not la_tree_nonnegative(p.line_height_number)): return 6
+	let shared=la_shared_text_properties_from_text_properties(p)
+	let reason=la_shared_text_properties_unsupported(shared:, has_height: t.line_height.present, paragraph: s.display>=2 and s.display<=4, writing: s.writing)
+	if reason!=0: return reason+2
 	return 0
 
 fn la_tree_keyword_refusal(v: LaLengthValue, all: bool) -> u32:
@@ -77,8 +68,7 @@ fn la_tree_uses(m: Slice[u64], r: u32) -> LaIndexPair:
 	return LaIndexPair(first: authored, second: unread)
 
 fn la_tree_visible(m: Slice[u64], r: u32) -> u32:
-	if m[r+27]==1: return 0
-	return as_u32(m[r+16])
+	return la_tree_project_visible(display: as_u32(m[r+27]), count: as_u32(m[r+16]))
 
 fn la_tree_subtree_refusal(m, h: Slice[u64], key: LaNodeKey) -> u32:
 	facets fuel
@@ -128,14 +118,14 @@ fn la_tree_advance_refusal(edit m: Slice[u64], edit h: Slice[u64], edit w: LaTre
 		if left==0: return false
 		left=left-1
 		m[10]=m[10]+1
-		let before=m[r+16]
-		let after=before-as_u64(w.old)+as_u64(w.fresh)
-		m[r+16]=after
-		if (before==0)!=(after==0):
+		var reply: FixedArray[u32, 1]=fixed_new()
+		let op=la_tree_refusal_visit(count: as_u32(m[r+16]), display: as_u32(m[r+27]), old: w.old, fresh: w.fresh, parent: m[r+2]!=0, edit reply: reply.as_mut_slice())
+		m[r+16]=as_u64(reply[0])
+		if op>=2:
 			w.child=w.parent
-			w.mark=after!=0
+			w.mark=op==3
 		w.parent=as_u32(m[r+2])
-		if m[r+27]==1: w.parent=0
+		if op==0: w.parent=0
 	return true
 
 // Write the name into the session pool at start. The caller adds the
@@ -190,3 +180,27 @@ pub fn la_tree_classify_stored(text: Slice[u8]) -> u64:
 		if class==3: break
 		offset=offset+n
 	return (parts<<32)|as_u64(class)
+
+// One borrowed ancestor at a time. Stop before asking the Rust tree
+// for the next immutable projection. 0 done, 1 write flag, 2 visit, 3 yield.
+@export_abi
+pub fn la_tree_refusal_request(next, flag: bool, credit: u64) -> u32:
+	if not next: return 0
+	if credit==0: return 3
+	if flag: return 1
+	return 2
+
+@export_abi
+pub fn la_tree_refusal_visit(count, display, old, fresh: u32, parent: bool, edit reply: Slice[u32]) -> u32:
+	let after=count-old+fresh
+	reply[0]=after
+	if display==1 or not parent: return 0
+	if (count==0)==(after==0): return 1
+	if after!=0: return 3
+	return 2
+
+@export_abi
+pub fn la_tree_project_visible(display, count: u32) -> u32:
+	if display==1: return 0
+	return count
+

@@ -1,13 +1,5 @@
-vendor/plan/types.lsrk
 vendor/plan/sources.lsrk
-vendor/plan/paths.lsrk
 vendor/kernel/style/words.lsrk
-vendor/num/records.lsrk
-vendor/num/decimal.lsrk
-vendor/num/writer.lsrk
-vendor/num/lib.lsrk
-vendor/num/digits.lsrk
-vendor/num/text.lsrk
 vendor/num/utf8.lsrk
 vendor/svg/types.lsrk
 vendor/svg/lib.lsrk
@@ -34,4 +26,6 @@ icon_svg.lsrk
 fonts.lsrk
 families.lsrk
 targets.lsrk
+roles.lsrk
 icons.lsrk
+publication.lsrk

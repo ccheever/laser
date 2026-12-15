@@ -554,3 +554,43 @@ Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
 are accepted. All 35 targeted changes were refused in the intended
 test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
 rung 2. The root gate separately tests publication by the Cargo build.
+
+## Table ID generation and lookup
+
+The schema compiler supplies validated names, widths, typed rows and
+digests. The codec's K generator packs the 60 directory entries and
+259 fields in 1,796 bytes. It runs in Wasm without a Rust tree. A
+short buffer refuses publication. Retrying with exactly 1,796 bytes
+reproduced the output and left a following sentinel intact. The test
+compared the widths' codec tags, targets and enum sizes with format.json.
+The generator's Wasm build had 755 Lean approvals of 1,311 sites.
+The lookup builds each had 32 of 54. On all three test arms the 256
+Rust ID cases and constants case passed. The three planted mistakes
+in name start, unknown label and digest position failed 60, 196 and
+60 cases respectively. This tests schema dispatch at the pin. It
+does not by itself exercise Plan loading, generation for other schema
+versions or integrated calls from an adapter.
+
+## Format-7 admission
+
+The codec checks extensions before surface selection, then reads pools,
+the whole directory, the row payloads and references in order. A paired
+field must use two primitive reads to preserve the Truncated payload.
+The passed-in scratch carries code and page projections. The K reader
+publishes the borrowed view only after semantics succeeds. Header and
+pool loans still limit its lifetime. Both row modes together match 1,949
+real decoder calls on native and 1,948 on three arms, including the
+paired owned and static calls at all 913 cut positions. The remaining
+1,620,256-byte graph was run through the optimized ABI. All 40 accepted
+images re-encoded byte for byte. Five runtime faults and three ID faults
+failed their replays. The native codec probe approved 1,151 of 1,623
+sites. These are differential checks, without a Rust adapter for codec.
+
+## Structure images
+
+K marks design-only values, cancels marks on table and instruction
+references, checks body starts, sorts retained IDs and patches the
+new code copy. Sixteen captured structure comparisons passed all three
+arms. Equal text uses original ID as tie-breaker. Rust's unstable
+sort can disagree for long runs of equal strings. The source does
+not promise a stable order. More duplicate-heavy probes are needed.

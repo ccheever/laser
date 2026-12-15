@@ -71,7 +71,7 @@ pub fn ga_mips(b: Slice[u8], edit info: Slice[u32]) -> u32:
 
 @export_abi
 pub fn ga_level(enc, size, mip: u32, edit span: Slice[u32]) -> bool:
-	if mip>=32 or (size>>mip)==0: return false
+	if mip>=32 or ga_class(size)==GA_NONE or (size>>mip)==0: return false
 	var p: u64=16
 	for i in 0..<mip:
 		p+=ga_level_bytes(enc:, side: size>>i)
@@ -83,10 +83,9 @@ pub fn ga_level(enc, size, mip: u32, edit span: Slice[u32]) -> bool:
 
 @export_abi
 pub fn ga_write_mips(enc, size, srgb: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let code=ga_mip_plan(enc:, size:, srgb:, length: src.len, capacity: dst.len)
+	if code!=0: return code
 	let cls=ga_class(size)
-	if cls==GA_NONE or enc>3 or srgb>1: return 824
-	if as_u64(src.len)!=ga_chain_bytes(enc:, side: size): return 827
-	if dst.len<src.len+16: return 838
 	let _=ga_mip_header(enc:, cls:, srgb:, edit dst:)
 	let _=ga_copy(edit dst:, p: 16, src:)
 	return 0
@@ -112,3 +111,10 @@ pub fn ga_levels(size: u32) -> u32:
 @export_abi
 pub fn ga_bits(mask: u32) -> u32:
 	return mask&15
+
+fn ga_mip_plan(enc, size, srgb, length, capacity: u32) -> u32:
+	let cls=ga_class(size)
+	if cls==GA_NONE or enc>3 or srgb>1: return 824
+	if as_u64(length)!=ga_chain_bytes(enc:, side: size): return 827
+	if capacity<length+16: return 838
+	return 0
