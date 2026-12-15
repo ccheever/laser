@@ -12,3 +12,4 @@ count	counts[0]+1	counts[0]+2
 close	s[5]=0	s[5]=1
 begin	origin: s[8]	origin: s[7]
 room	count:, edit request:	count: 0, edit request:
+last-counter	for i in 0..<6: counts[i]=0	for i in 0..<5: counts[i]=0

@@ -6,4 +6,4 @@ edits.lsrk	16	>= to >	The second search starts at a positive end for every nonem
 edits.lsrk	45	< to <=	The helper is nonempty here. A successful copy cannot return zero.
 encoding.lsrk	8	> to >=	Every u32 has at most ten decimal digits. Division by ten reaches zero and breaks before another guard.
 shortcuts.lsrk	10	3 to 4	At index 3 editors is no greater than the cursor after list 2. The loop cannot append any byte.
-scheme.lsrk	19	guard to false	After a matched terminal segment incrementing past the first length exits the loop. If only the second ends then the next inner guard returns the same shared length.
+scheme.lsrk	19	i==first.len or i==next.len to false	After a matched terminal segment incrementing past the first length exits the loop. If only the second ends then the next inner guard returns the same shared length.

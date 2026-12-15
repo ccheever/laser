@@ -35,17 +35,25 @@ The adapter keeps Rust data declarations and derived Serde traits for
 transport. K validates JSON separately. The four fixture source files
 contain only doc comments and are replayed as archive bytes. Shared
 snapshot 006 supplies SHA-256, UTF-8, radix and number operations.
-The TOML reader is copied unchanged from base/toml at e1c90be60.
+The TOML reader is copied unchanged from base/snapshot/006/toml.
 Local helpers implement lossy decoding, JSON, trim, storage and formatting.
 No Exact3 workspace dependency was reimplemented.
 
 ## Independent audit
 
+The earlier runtime parsed the entire embedded table for each lookup.
+Its local event and text arrays exceeded the default Wasm stack by 160
+bytes. The runtime now links K-generated row frames in caller memory.
+The check regenerates them from the Rust checkout's TOML file with K.
+The K build ABI continues to parse its input, including malformed tables.
+The one-million-table comparison therefore still exercises the reader.
+
 The latest results are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and
 [evidence.json](evidence.json). Each crate now verifies its vendored base
 snapshot. Named regressions, generated comparisons and observed FFI
-calls cover different failure modes. A successful adapter return alone
-did not detect a Rust-only substitute in the reviewed version.
+calls cover different failure modes. A second probe now changes
+the reply after a successful K call and checks the public result. This
+also catches an adapter that calls K and discards its reply.
 
 ## Earlier evidence before the independent audit
 

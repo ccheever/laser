@@ -44,6 +44,8 @@ def link(source, binary, *extra):
     paths = set()
     for a in map(json.loads, raw.splitlines()):
         if a['reason'] == 'compiler-artifact':
+            if a['target']['kind']==['custom-build'] and Path(a['target']['src_path'])==tree/'cli/build.rs':
+                (work/'rust-builder').write_text(a['filenames'][0])
             for name in a['filenames']:
                 if name.endswith(('.rlib', '.so', '.dylib')):
                     paths.add(Path(name).parent)

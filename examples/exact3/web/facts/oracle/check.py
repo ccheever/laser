@@ -49,7 +49,7 @@ def build():
         if path.read_bytes() != upstream.read_bytes():
             raise ValueError(f'{path} differs from {upstream}')
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    for name in ('digest','fields','number','radix'):
+    for name in ('ascii','digest','fields','number','radix'):
         shutil.copyfile('vendor/base/006/'+name+'.lsrk',work/(name+'.lsrk'))
     src = work/'webfacts.lsrk'
     src.write_text(module(Path('.')))
@@ -131,7 +131,7 @@ def tests(src):
         ('nested check','forEach(item=>','forEach(it=>'),
         ('path separator','path.push(46)','path.push(44)'),
         ('visit exclusion','excluded[j]==i','excluded[j]!=i'),
-        ('script escape','tmp.at(i+2)-112','tmp.at(i+2)-111'),
+        ('script escape','b: escaped.as_slice().take(as_u32(n))','b: quoted.as_slice().take(stop)'),
         ('optional write','(v=>v==null?v:', '(v=>v!=null?v:'),
         ('finite helper','dst[i]=finite[i]','dst[i]=0')]
     path = work/'seeded.lsrk'

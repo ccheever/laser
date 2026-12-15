@@ -1,3 +1,26 @@
+// The panic text K renders for a refusal equals Rust's recorded bytes.
+// Returns the position after the recorded text, or GD_NONE on a mismatch.
+fn cam_text_matches(data: Slice[u8], at: u32, fields: Slice[u32]) -> u32:
+	facets fuel
+	var text: FixedArray[u8, 512]=fixed_new()
+	let size=data.read_u32_le(at)
+	let n=cam_message(fields:, part: 0, edit dst: text.as_mut_slice())
+	if n!=size: return GD_NONE
+	for k in 0..<size:
+		if text[k]!=data[at+4+k]: return GD_NONE
+	return at+4+((size+3)/4)*4
+
+// Seven refusal fields followed by Rust's text for them.
+fn cam_text_vectors(data: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u32, 7]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		for k in 0..<7: fields[k]=data.read_u32_le(i+4*k)
+		i=cam_text_matches(data:, at: i+28, fields: fields.as_slice())
+		if i==GD_NONE: return false
+	return true
+
 // Each row describes a call or completion and an observed response window.
 fn cam_replay(data: Slice[u8]) -> u32:
 	facets fuel
@@ -38,4 +61,7 @@ fn cam_replay(data: Slice[u8]) -> u32:
 				if not (numeric or arg): return n
 				if (got&0x7fffffff)<=0x7f800000 or (want&0x7fffffff)<=0x7f800000: return n
 			i=i+4
+		if status>=100:
+			i=cam_text_matches(data:, at: i, fields: dst.as_slice().take(7))
+			if i==GD_NONE: return n
 	return 0

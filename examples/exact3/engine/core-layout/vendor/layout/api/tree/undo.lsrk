@@ -120,7 +120,7 @@ fn la_tree_no_removed(key: LaNodeKey) -> LaRemovedNode:
 fn la_simple_tree_remove_one_capturing(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, edit crossed: Slice[u64], edit removed: Slice[u64], save_leaf: bool) -> LaRemovedNode:
 	facets fuel
 	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local: true): return la_tree_no_removed(key)
-	if key.generation==0x7fffffff or (m[6]!=0 and m[7]>=as_u64(removed.len)): return la_tree_no_removed(key)
+	if not la_tree_can_recycle(as_u64(key.generation)) or (m[6]!=0 and m[7]>=as_u64(removed.len)): return la_tree_no_removed(key)
 	let r=la_tree_row(key.index)
 	let n=as_u32(m[r+18])
 	if n>(0xffffffff-LA_TREE_ROW)/4: return la_tree_no_removed(key)
@@ -216,7 +216,7 @@ fn la_tree_discard_removed(edit h: Slice[u64], edit saved: LaRemovedNode) -> boo
 fn la_simple_tree_remove_one_local(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, edit crossed: Slice[u64], edit removed: Slice[u64], edit children: Slice[u64]) -> u32:
 	facets fuel
 	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local: true): return LA_TREE_NONE
-	if key.generation==0x7fffffff or (m[6]!=0 and m[7]>=as_u64(removed.len)): return LA_TREE_NONE
+	if not la_tree_can_recycle(as_u64(key.generation)) or (m[6]!=0 and m[7]>=as_u64(removed.len)): return LA_TREE_NONE
 	let r=la_tree_row(key.index)
 	let n=as_u32(m[r+18])
 	if n>children.len: return LA_TREE_NONE

@@ -1,0 +1,95 @@
+// Tag 0 pauses. Tag 1 executes the next hot phase. Tag 2 transfers
+// control to the cold loop. Resumed columns have their own finish walk.
+fn fx_hot_phase(phase: u32) -> bool:
+	return phase==FX_COLLECT or phase==FX_BASE or phase==FX_BASE_ANSWER or phase==FX_LINE or phase==FX_RESOLVE or phase==FX_CROSS or phase==FX_CROSS_ANSWER or phase==FX_PACK or phase==FX_PLACE or phase==FX_PLACE_ANSWER or phase==FX_FINISH
+
+fn fx_credit(d: Slice[u32], edit q: Slice[u32]) -> void:
+	q[1]=d[0]
+	q[2]=d[2]
+	q[3]=d[3]
+	if d[0]>=d[1] or d[2]==0: return
+	q[0]=1
+	q[1]=d[0]+1
+	q[2]=d[2]-1
+	if d[3]!=0xffffffff: q[3]=d[3]+1
+
+fn fx_collect_item(d: Slice[u32], edit q: Slice[u32]) -> void:
+	q[0]=FX_COLLECT
+	q[1]=as_u32(d[0]!=0 and d[1]!=0 and fx_resume_item(d.tail(16)))
+	q[2]=d[2]
+	q[3]=d[3]
+	q[4]=d[4]
+	q[5]=d[5]
+	if not fx_in_flow(d[17]):
+		q[6]=3
+		return
+	if f32_from_bits(d[19])>0.0 or f32_from_bits(d[6])>0.0:
+		if d[2]<255: q[2]=d[2]+1
+		q[3]=as_u32(q[2]==1)
+		q[4]=0
+		q[5]=0
+		if q[3]!=0:
+			q[4]=d[7]
+			q[5]=d[8]
+	q[6]=1
+	q[7]=d[11]
+	if d[18]!=0:
+		q[6]=2
+		q[7]=d[12]
+		q[8]=d[18]
+	q[9]=as_u32(d[9]!=0 and d[10]==0)
+
+fn fx_reserve_items(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let n=d[1]+d[2]
+	if d[0]==0:
+		if d[3]<n: q[0]=n
+		if d[4]<n: q[1]=n
+	if d[2]!=0 and as_i32(d[5])<0: q[2]=2
+	else if d[1]!=0: q[2]=1
+	else if d[2]!=0: q[2]=2
+
+fn fx_sole_item(d: Slice[u32]) -> bool:
+	let a=d[0]
+	if d[1]!=1 or d[2]==0 or (d[3]&3)!=2: return false
+	if not fx_has(mask: d[4]&d[5], axis: a) or d[6]==(1<<a): return false
+	if d[7]!=LA_FLEX_WRAP_NOWRAP or d[8]!=0: return false
+	if not (f32_from_bits(d[9])>=1.0 and f32_from_bits(d[10])>=1.0): return false
+	return d[11]==0 and d[12]==0 and d[13]==0 and d[14]==a
+
+fn fx_base_response(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let a=d[0]
+	let natural=d[1]!=0
+	q[0]=FX_BASE
+	q[1]=d[1]
+	q[2]=as_u32(d[2]!=0 and (a==0 or d[3]==0))
+	q[3]=d[4]
+	if natural and d[5]!=0 and not fx_has(mask: d[6], axis: 1-a): q[3]=1
+	if a==0 and natural:
+		let size=as_i32(d[7+fx_physical(axis: d[10], mode: d[9])])
+		q[4]=as_u32(fx_item_inner(n: size, edge: as_i32(d[11])))
+		q[5]=as_u32(d[12]!=0 or d[13]==0)
+	else: q[6]=1
+
+@export_abi
+fn fx_layout_dispatch(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=48 and q.len>=10
+	for j in 0..<10: q[j]=0
+	if op==33:
+		let _=fx_credit(d:, edit q:)
+	else if op==34:
+		let _=fx_collect_item(d:, edit q:)
+	else if op==35:
+		q[0]=FX_BASE
+		q[1]=as_u32(d[0]!=0 and d[1]==0)
+	else if op==36:
+		let _=fx_reserve_items(d:, edit q:)
+	else if op==37:
+		q[0]=as_u32(d[0]==0 and d[1]==0 and d[2]==0 and d[3]==0 and (d[4]==LA_DISPLAY_BLOCK or d[4]==LA_DISPLAY_FLEX))
+	else if op==38: q[0]=as_u32(fx_sole_item(d))
+	else if op==39:
+		q[0]=as_u32(d[0]==0 and (d[1]==0 or (d[2]==0 and d[3]==0)) and d[4]==0)
+	else if op==40:
+		let _=fx_base_response(d:, edit q:)
+	else if op==41:
+		q[0]=as_u32(fx_hot_phase(d[0]))

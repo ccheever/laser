@@ -173,4 +173,3 @@ fn color_named(s: Slice[u8]) -> u32:
 	if h==0x21063284 and color_spells(s:,lo: 0,hi: n,word: b"yellow"): return 0x01ffff00
 	if h==0x914b261f and color_spells(s:,lo: 0,hi: n,word: b"yellowgreen"): return 0x019acd32
 	return 0
-

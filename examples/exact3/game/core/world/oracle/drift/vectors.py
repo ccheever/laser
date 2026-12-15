@@ -9,7 +9,7 @@ deps = [core/name for name in ('types.lsrk', 'vendor/game/data/text.lsrk',
 # Only the scalar folds precede the dense-specific game in this provider.
 common = (core/'world/dense/digest.lsrk').read_text().split('fn gc_twin_hash(')[0]
 body = '\n'.join(p.read_text() for p in deps) + common
-body += '\n'.join((here/f).read_text() for f in ['move.lsrk', 'digest.lsrk', 'replay.lsrk'])
+body += '\n'.join((here/f).read_text() for f in ['move.lsrk', 'digest.lsrk', 'reach.lsrk', 'replay.lsrk'])
 Path('drift_driver.lsrk').write_text(body)
 trace = Path('drift.bin').read_bytes()
 assert len(trace) == 4816*12
@@ -17,6 +17,9 @@ pairs = [tuple(map(int, row.split())) for row in Path('hashes.txt').read_text().
 assert [tag for tag, _, _ in pairs] == list(range(12))
 assert all(a==b for _, a, b in pairs)
 trace += b''.join(pack('<QQ', a, b) for _, a, b in pairs)
+cache = Path('reach.bin').read_bytes()
+assert len(cache) == 7200
+trace += cache
 Path('expected.bin').write_bytes(trace)
 raw = ''.join('\\x%02x' % byte for byte in trace)
 Path('drift_test.lsrk').write_text(body + (here/'controls.lsrk').read_text() + f'''

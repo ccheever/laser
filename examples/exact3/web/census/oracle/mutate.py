@@ -14,7 +14,7 @@ def definitions(src, names):
 
 def closure(program):
     files = [('types',['WebSpan']), ('text',['base_scalar','base_validate','base_compare','base_find']),
-             ('number',['base_digits'])]
+             ('number',['base_digits','base_integer'])]
     parts = []
     for stem,names in files:
         src = Path('../types.lsrk') if stem == 'types' else next(Path('vendor/base').glob('*/'+stem+'.lsrk'))

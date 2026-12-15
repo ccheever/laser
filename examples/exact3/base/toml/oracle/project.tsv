@@ -16,3 +16,4 @@ ownership	if schema==11 and row==0 and not bp_owned	if false and row==0 and not 
 value-key	if schema==11 and n!=0:	if false:
 span-end	rows[1]=end	rows[1]=a
 debug-range	return lo%2==1	return lo%2==0
+n13-schema-bound	schema>=13	schema>13
