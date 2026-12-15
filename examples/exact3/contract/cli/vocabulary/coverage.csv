@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/functions.rs,198,src,complete,2,functions.lsrk roster.lsrk,All 71 entries and 63 signatures from indexed roster and grammar cells
-contract/cli/src/vocab.rs,1491,src,untouched,0,,vocabulary
+contract/cli/src/vocab.rs,1491,src,partial,1,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,Native differential passed. Three build replay in progress
 contract/cli/src/vocab/card.rs,617,src,partial,2,card.lsrk carddata.lsrk,Card assembled from static sections and roster. Private test projections pending
 contract/cli/src/vocab/concepts.rs,81,src,complete,2,concepts.lsrk writer.lsrk guides.lsrk,Immutable guide table and checked writers
 contract/cli/src/vocab/frames.rs,41,src,complete,2,bytes.lsrk frames.lsrk,All note and command keys plus UTF-8 and short loans

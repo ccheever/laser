@@ -44,3 +44,15 @@ def functions(root,work,rust,run,lit,capture):
         assert src.count(a)==1
         (work/'fm.lsrk').write_text(src.replace(a,b)+'\n'+replay(small,lit))
         run(2,os.environ['LASER'],'test','fm.lsrk','--pilot-fuel','200000000',mutant=True)
+
+def full(root,work,modules):
+    src=join(root,work,modules)
+    src+='\n'+re.sub('^( +)',lambda m:'\t'*(len(m[1])//2),(root/'vendor/syntax/tree/state.lsrk').read_text(),flags=re.M)
+    lower=['foundation/bytes','foundation/style_table','foundation/style_names','tags/tables','tags/lookup','tags/spelling']
+    for name in lower:
+        path=root/'vendor/lower'/(name+'.lsrk')
+        assert path.read_bytes()==(root/'../../lower'/(name+'.lsrk')).read_bytes()
+        data=re.sub('^from .*\n','',path.read_text(),flags=re.M)
+        src+='\n'+re.sub('^( +)',lambda m:'\t'*(len(m[1])//2),data,flags=re.M)
+    src=re.sub('^from "text.lsrk".*\n','',src,flags=re.M)+'\n'+(root/'vendor/base/text.lsrk').read_text()
+    return 'from "cursor.lsrk" import base_append\n'+src.replace('import base_nibble','import base_nibble, base_padded').replace('import base_validate,','import base_validate, base_find,')

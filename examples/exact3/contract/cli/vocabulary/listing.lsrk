@@ -1,0 +1,247 @@
+fn cli_v_docs(edit dst: Slice[u8], edit w: CliVWriter, t, field: Slice[u8], html: bool) -> unit:
+	let count=(cli_v_start(t:, id: 0)/4-1)/2
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<count:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		let value_id=i*2+1
+		let value=t.tail(cli_v_start(t: t, id: value_id)).take(cli_v_size(t: t, id: value_id))
+		if html:
+			cli_v_str(edit dst:, edit w:, k: b"hint", s: value)
+		cli_v_member(edit dst:, edit w:, k: b"name", t: t, id: i*2)
+		if not html:
+			cli_v_str(edit dst:, edit w:, k: field, s: value)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	cli_v_stop(edit dst:, edit w:, c: 93)
+
+const CLI_V_HEADINGS: Slice[u8]=b"h1h2h3h4h5h6"
+
+fn cli_v_everything(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_start_json(edit dst:, edit w:, c: 123)
+	cli_v_key(edit dst:, edit w:, k: b"attributes")
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<CLI_V_ATTRS_COUNT:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_attr(edit dst:, edit w:, id: i*13, json: true, listing: false)
+	for i in 0..<CLI_V_COMPILE_COUNT:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_compile_attr(edit dst:, edit w:, id: i*4, json: true)
+	cli_v_stop(edit dst:, edit w:, c: 93)
+	cli_v_key(edit dst:, edit w:, k: b"commands")
+	cli_v_words(edit dst:, edit w:, t: CLI_V_COMMANDS, sep: b"", json: true)
+	cli_v_key(edit dst:, edit w:, k: b"concepts")
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<CLI_V_CONCEPTS_COUNT:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_concept_json(edit dst:, edit w:, id: i*4)
+	cli_v_stop(edit dst:, edit w:, c: 93)
+	cli_v_key(edit dst:, edit w:, k: b"contextual")
+	cli_v_docs(edit dst:, edit w:, t: CLI_V_CONTEXT, field: b"only", html: false)
+	cli_v_key(edit dst:, edit w:, k: b"functions")
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<CLI_V_STDLIB_COUNT:
+		let key_id=i*4
+		let key=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: key_id)).take(cli_v_size(t: CLI_V_STDLIB, id: key_id))
+		cli_v_next(edit dst:, edit w:)
+		cli_v_function_doc(edit dst:, edit w:, name: key, id: i*4, json: true)
+	for i in 0..<CLI_V_INTRINSICS_COUNT:
+		let key_id=i
+		let key=CLI_V_INTRINSICS.tail(cli_v_start(t: CLI_V_INTRINSICS, id: key_id)).take(cli_v_size(t: CLI_V_INTRINSICS, id: key_id))
+		cli_v_next(edit dst:, edit w:)
+		cli_v_function_doc(edit dst:, edit w:, name: key, id: CLI_V_NONE, json: true)
+	cli_v_stop(edit dst:, edit w:, c: 93)
+	cli_v_key(edit dst:, edit w:, k: b"head")
+	cli_v_words(edit dst:, edit w:, t: CLI_V_HEAD, sep: b"", json: true)
+	cli_v_key(edit dst:, edit w:, k: b"html")
+	cli_v_docs(edit dst:, edit w:, t: CLI_V_HTML, field: b"hint", html: true)
+	cli_v_key(edit dst:, edit w:, k: b"notes")
+	cli_v_start_json(edit dst:, edit w:, c: 123)
+	cli_v_str(edit dst:, edit w:, k: b"data", s: CLI_V_DATA)
+	cli_v_str(edit dst:, edit w:, k: b"modules", s: CLI_V_MODULE)
+	cli_v_stop(edit dst:, edit w:, c: 125)
+	cli_v_key(edit dst:, edit w:, k: b"renamed")
+	cli_v_docs(edit dst:, edit w:, t: CLI_V_RENAMED, field: b"use", html: false)
+	cli_v_key(edit dst:, edit w:, k: b"tags")
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<CLI_V_TAGS_COUNT:
+		let key_id=i*6
+		let key=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: key_id)).take(cli_v_size(t: CLI_V_TAGS, id: key_id))
+		cli_v_next(edit dst:, edit w:)
+		cli_v_tag(edit dst:, edit w:, name: key, id: i*6, heading: false, json: true, listing: false)
+	let text_id=cli_v_lookup(t: CLI_V_TAGS, stride: 6, name: b"text")
+	let heads=CLI_V_HEADINGS
+	for i in 0..<6:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_tag(edit dst:, edit w:, name: heads.tail(i*2).take(2), id: text_id, heading: true, json: true, listing: false)
+	cli_v_stop(edit dst:, edit w:, c: 93)
+	cli_v_stop(edit dst:, edit w:, c: 125)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_decimal(edit dst: Slice[u8], edit w: CliVWriter, n: u32) -> unit:
+	var temp: FixedArray[u8, 24]=fixed_new()
+	let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: temp.as_mut_slice())
+	cli_v_put(edit dst:, edit w:, s: temp.as_slice().take(as_u32(size)))
+
+fn cli_v_pad(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], width: u32) -> unit:
+	cli_v_put(edit dst:, edit w:, s: b"  ")
+	cli_v_put(edit dst:, edit w:, s: name)
+	if name.len<width:
+		for i in name.len..<width:
+			cli_v_put(edit dst:, edit w:, s: b" ")
+	cli_v_put(edit dst:, edit w:, s: b" ")
+
+fn cli_v_wrap(edit dst: Slice[u8], edit w: CliVWriter, t: Slice[u8], stride: u32) -> unit:
+	let count=(cli_v_start(t:, id: 0)/4-1)/stride
+	var len: u32=1
+	cli_v_put(edit dst:, edit w:, s: b" ")
+	for i in 0..<count:
+		let id=i*stride
+		if stride==13:
+			let kind_id=id+1
+			let kind=t.tail(cli_v_start(t: t, id: kind_id)).take(cli_v_size(t: t, id: kind_id))
+			if not cli_v_eq(a: kind, b: b"handler"): continue
+		let word_id=id
+		let word=t.tail(cli_v_start(t: t, id: word_id)).take(cli_v_size(t: t, id: word_id))
+		var n=word.len
+		if stride==2: n+=4+cli_v_size(t:, id: id+1)
+		if len+n>92:
+			cli_v_put(edit dst:, edit w:, s: b"\n ")
+			len=1
+		else if len>1:
+			cli_v_put(edit dst:, edit w:, s: b",")
+		cli_v_put(edit dst:, edit w:, s: b" ")
+		cli_v_put(edit dst:, edit w:, s: word)
+		if stride==2:
+			cli_v_put(edit dst:, edit w:, s: b" -> ")
+			cli_v_field(edit dst:, edit w:, t:, id: id+1)
+		len+=n+2
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_sections(edit dst: Slice[u8], edit w: CliVWriter, kinds: Slice[u8]) -> unit:
+	facets fuel
+	var pos: u32=0
+	while pos<kinds.len:
+		let end=cli_v_end(s: kinds, at: pos, c: 9)
+		let group=kinds.tail(pos).take(end-pos)
+		for i in 0..<CLI_V_ATTRS_COUNT:
+			let kind_id=i*13+1
+			let kind=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: kind_id)).take(cli_v_size(t: CLI_V_ATTRS, id: kind_id))
+			if not cli_v_eq(a: kind, b: group): continue
+			let name_id=i*13
+			let name=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: name_id)).take(cli_v_size(t: CLI_V_ATTRS, id: name_id))
+			cli_v_pad(edit dst:, edit w:, name:, width: 28)
+			cli_v_attr(edit dst:, edit w:, id: i*13, json: false, listing: true)
+		pos=end+1
+
+fn cli_v_listing(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_listing_tags(edit dst:, edit w:)
+	cli_v_listing_attributes(edit dst:, edit w:)
+	cli_v_listing_renamed(edit dst:, edit w:)
+	cli_v_listing_functions(edit dst:, edit w:)
+
+fn cli_v_listing_tags(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_put(edit dst:, edit w:, s: b"tags (")
+	cli_v_decimal(edit dst:, edit w:, n: CLI_V_TAGS_COUNT+6)
+	cli_v_put(edit dst:, edit w:, s: b"): name  node (family); fixed rows and props\n")
+	for i in 0..<CLI_V_TAGS_COUNT:
+		let name_id=i*6
+		let name=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: name_id)).take(cli_v_size(t: CLI_V_TAGS, id: name_id))
+		cli_v_pad(edit dst:, edit w:, name:, width: 20)
+		cli_v_tag(edit dst:, edit w:, name:, id: i*6, heading: false, json: false, listing: true)
+	let heads=CLI_V_HEADINGS
+	for i in 0..<6:
+		let name=heads.tail(i*2).take(2)
+		cli_v_pad(edit dst:, edit w:, name:, width: 20)
+		cli_v_heading(edit dst:, edit w:, name:)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_listing_attributes(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	let style=b"style\tflex\tshorthand"
+	var styles: u32=0
+	var handlers: u32=0
+	for i in 0..<CLI_V_ATTRS_COUNT:
+		let k_id=i*13+1
+		let k=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: k_id)).take(cli_v_size(t: CLI_V_ATTRS, id: k_id))
+		if cli_v_has(list: style, name: k): styles+=1
+		if cli_v_eq(a: k, b: b"handler"): handlers+=1
+	cli_v_put(edit dst:, edit w:, s: b"\nstyle attributes (")
+	cli_v_decimal(edit dst:, edit w:, n: styles)
+	cli_v_put(edit dst:, edit w:, s: b"): name  codec [values], default (rows, when not one of the same name)\n")
+	cli_v_sections(edit dst:, edit w:, kinds: style)
+	cli_v_put(edit dst:, edit w:, s: b"\nprop attributes (")
+	cli_v_decimal(edit dst:, edit w:, n: CLI_V_ATTRS_COUNT-styles-handlers)
+	cli_v_put(edit dst:, edit w:, s: b"): name  type\n")
+	cli_v_sections(edit dst:, edit w:, kinds: b"prop\tinverted-prop\tsurface\trecord")
+	cli_v_put(edit dst:, edit w:, s: b"\nhandlers (")
+	cli_v_decimal(edit dst:, edit w:, n: handlers)
+	cli_v_put(edit dst:, edit w:, s: b"):\n")
+	cli_v_wrap(edit dst:, edit w:, t: CLI_V_ATTRS, stride: 13)
+	cli_v_put(edit dst:, edit w:, s: b"\ncompile-time attributes: name  accepted value; rule\n")
+	for i in 0..<CLI_V_COMPILE_COUNT:
+		let key_id=i*4
+		let key=CLI_V_COMPILE.tail(cli_v_start(t: CLI_V_COMPILE, id: key_id)).take(cli_v_size(t: CLI_V_COMPILE, id: key_id))
+		cli_v_pad(edit dst:, edit w:, name: key, width: 28)
+		cli_v_field(edit dst:, edit w:, t: CLI_V_COMPILE, id: i*4+1)
+		cli_v_put(edit dst:, edit w:, s: b"; ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_COMPILE, id: i*4+3)
+		cli_v_put(edit dst:, edit w:, s: b"; only on ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_COMPILE, id: i*4+2)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_listing_renamed(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_put(edit dst:, edit w:, s: b"\nrenamed (refused, with the name to write):\n")
+	cli_v_wrap(edit dst:, edit w:, t: CLI_V_RENAMED, stride: 2)
+	cli_v_put(edit dst:, edit w:, s: b"\nHTML elements Contract spells differently:\n")
+	for i in 0..<CLI_V_HTML_COUNT:
+		let key_id=i*2
+		let key=CLI_V_HTML.tail(cli_v_start(t: CLI_V_HTML, id: key_id)).take(cli_v_size(t: CLI_V_HTML, id: key_id))
+		cli_v_pad(edit dst:, edit w:, name: key, width: 8)
+		cli_v_field(edit dst:, edit w:, t: CLI_V_HTML, id: i*2+1)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+	cli_v_put(edit dst:, edit w:, s: b"\nonly on `head`: ")
+	cli_v_words(edit dst:, edit w:, t: CLI_V_HEAD, sep: b", ", json: false)
+	cli_v_put(edit dst:, edit w:, s: b"\nonly on some tags:\n")
+	for i in 0..<CLI_V_CONTEXT_COUNT:
+		let key_id=i*2
+		let key=CLI_V_CONTEXT.tail(cli_v_start(t: CLI_V_CONTEXT, id: key_id)).take(cli_v_size(t: CLI_V_CONTEXT, id: key_id))
+		cli_v_pad(edit dst:, edit w:, name: key, width: 16)
+		cli_v_field(edit dst:, edit w:, t: CLI_V_CONTEXT, id: i*2+1)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+	cli_v_put(edit dst:, edit w:, s: b"\nhost commands (")
+	cli_v_decimal(edit dst:, edit w:, n: CLI_V_COMMANDS_COUNT)
+	cli_v_put(edit dst:, edit w:, s: b"), action statements:\n")
+	cli_v_wrap(edit dst:, edit w:, t: CLI_V_COMMANDS, stride: 1)
+
+fn cli_v_listing_functions(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_put(edit dst:, edit w:, s: b"\nstandard functions (")
+	cli_v_decimal(edit dst:, edit w:, n: CLI_V_STDLIB_COUNT)
+	cli_v_put(edit dst:, edit w:, s: b"): the roster's signature; `contract vocab <name>` gives its rules and an example\n")
+	let order=CLI_V_SORTED
+	for i in 0..<order.len:
+		cli_v_put(edit dst:, edit w:, s: b"  ")
+		cli_v_signature(edit dst:, edit w:, id: as_u32(order[i]))
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+	cli_v_put(edit dst:, edit w:, s: b"\ncompiler intrinsics:\n")
+	cli_v_wrap(edit dst:, edit w:, t: CLI_V_INTRINSICS, stride: 1)
+	cli_v_put(edit dst:, edit w:, s: b"\nopen sets:\n  ")
+	cli_v_put(edit dst:, edit w:, s: CLI_V_MODULE)
+	cli_v_put(edit dst:, edit w:, s: b"\n  ")
+	cli_v_put(edit dst:, edit w:, s: CLI_V_DATA)
+	cli_v_put(edit dst:, edit w:, s: b"\n\nconcepts (")
+	cli_v_decimal(edit dst:, edit w:, n: CLI_V_CONCEPTS_COUNT)
+	cli_v_put(edit dst:, edit w:, s: b"): `contract vocab <name>` answers with the whole idiom, its code and its recipe\n")
+	for i in 0..<CLI_V_CONCEPTS_COUNT:
+		let key_id=i*4
+		let key=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: key_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: key_id))
+		cli_v_pad(edit dst:, edit w:, name: key, width: 10)
+		cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: i*4+1)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+@export_abi
+pub fn cli_vocab_list(json: bool, edit dst: Slice[u8]) -> i64:
+	var w=cli_v_writer()
+	if json:
+		cli_v_everything(edit dst:, edit w:)
+	else:
+		cli_v_listing(edit dst:, edit w:)
+	return cli_v_done(w:, cap: dst.len)
