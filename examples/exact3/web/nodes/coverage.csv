@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/idref.rs,619,src,partial,1,idref.lsrk,IdText edge matching. Plan resolution pending
-web/src/nodes.rs,646,src,partial,1,registry.lsrk elements.lsrk,Element selection and node and control tables. No runtime yet
+web/src/idref.rs,619,src,partial,1,idref.lsrk,ID edge matching and target resolution on borrowed declaration facts
+web/src/nodes.rs,646,src,partial,1,registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Element selection and node and control tables. Control flags and activation patches from caller facts
 web/src/nodes_tests.rs,780,test,untouched,0,,Pending
-web/src/props.rs,1488,src,partial,1,bytes.lsrk registry.lsrk props.lsrk idref.lsrk,Table and static scalar attributes incl URL refusal. No scoped plan integration
+web/src/props.rs,1488,src,partial,1,bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk,Static attributes and dataset plus metadata and live writers on borrowed facts
 web/src/regressions_tests.rs,527,test,untouched,0,,Pending
 web/tests/nodes.rs,44,test,untouched,0,,Pending
 web/tests/support/wprops-test.rs,3,test,untouched,0,,Pending

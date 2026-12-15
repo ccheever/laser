@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "landed": [
     "index",
     "catalogue",
@@ -18,24 +18,20 @@
     "session"
   ],
   "group_base": {
-    "catalogue/vendor/base/005/json.lsrk": [
-      "004",
-      "005"
+    "catalogue/vendor/base/006/json.lsrk": [
+      "006"
     ],
-    "catalogue/vendor/base/005/libm/integral.lsrk": [
+    "catalogue/vendor/base/006/libm/integral.lsrk": [
       "005",
       "006"
     ],
-    "catalogue/vendor/base/005/pull.lsrk": [
-      "004",
-      "005"
+    "catalogue/vendor/base/006/pull.lsrk": [
+      "006"
     ],
-    "catalogue/vendor/base/005/radix.lsrk": [
-      "003",
-      "004",
-      "005"
+    "catalogue/vendor/base/006/radix.lsrk": [
+      "006"
     ],
-    "catalogue/vendor/base/005/text.lsrk": [
+    "catalogue/vendor/base/006/text.lsrk": [
       "005",
       "006"
     ],
@@ -85,9 +81,9 @@
       "005",
       "006"
     ],
-    "sites/vendor/base/004/text.lsrk": [
-      "003",
-      "004"
+    "sites/vendor/base/006/text.lsrk": [
+      "005",
+      "006"
     ],
     "native/vendor/base/ascii.lsrk": [
       "005",
@@ -179,23 +175,23 @@
         "lists",
         "session"
       ],
-      "sha256": "1e537d2c51402eb2be9359fd4c43fe96cd60f081141d6dde44f7383421ce81a7",
-      "lean_approved": 5826,
-      "lean_residual": 5702
+      "sha256": "ac931982da35dea31fb72b165c2d0b6c52bc1499896ab7d06daab63042c60328",
+      "lean_approved": 5990,
+      "lean_residual": 5748
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 5826,
-      "lean_residual": 5702
+      "lean_approved": 5990,
+      "lean_residual": 5748
     },
     {
       "step": "regions",
       "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
       "exit": 0,
-      "lean_approved": 70,
-      "lean_residual": 26
+      "lean_approved": 71,
+      "lean_residual": 25
     },
     {
       "step": "CpSizeIndex",

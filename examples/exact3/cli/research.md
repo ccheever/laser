@@ -104,7 +104,7 @@ the difference in ratios to that change.
 ## Comparison and disposition
 
 [observed] Each sample renders 4,207,700 bytes across 100 passes over
-52 verbs. The revised run is [bench.json](oracle/bench.json). Changes
+52 verbs. The revised run is [pin4.json](oracle/pin4.json). Changes
 use within-round ratios. Interval endpoints are percentiles of 10,000
 median resamples, seed 20261215. RSS is the maximum child process high
 water mark over 15 runs. It includes startup, the 92,102-byte grammar
@@ -303,3 +303,113 @@ operations reduced measured peak RSS by 5,128,192 bytes but took
 5.0% longer on the paired median. The reference control also moved
 substantially. Retain shipping Rust. Isolate the work within each
 handler and repeat the process comparison after the integration changes.
+
+## Cargo reuse between comparison runs
+
+[observed] The first repeat of the release run at 91ed8193 failed
+before producing a sample. The copied CLI build.rs was the original
+stock source from December 14. Its timestamp preceded the December
+15 build script executable left by the previous adapter run. Cargo
+ran that executable for the stock tree and it requested the adapter's
+table compiler.
+
+    thread 'main' panicked at cli/build.rs:6:80
+    called Result::unwrap() on an Err value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+The private workspace now refreshes the mtimes of the build script
+and library and binary roots after checking their bytes against the
+originals and ruling out links to them. Only the adapter receives
+XCLI_BUILD. A previously compiled adapter cannot use this variable
+to link an archive during the stock run. No test or source bytes in
+the stock copy change. The original Rust checkout remains read-only.
+
+## Library comparisons on 91ed8193
+
+[observed] All four benchmarks finished. Each workload has 15
+paired trials. The table gives independent medians in milliseconds,
+paired percentage changes with a bootstrap 95% interval and the
+largest process RSS in bytes. The control repeats the Rust run.
+The samples include scheduling delays on a shared machine.
+Read the [manual](oracle/bench.json), [parser](parse/oracle/bench.json),
+[catalog](catalog/oracle/bench.json) and [fix](fix/oracle/bench.json)
+data for every timing. The manual includes projection and a separate
+prepared-table variant. The row comparison includes projection into
+the K loan. Its envelope comparison covers five typed functions over
+decided edits and excludes disk I/O.
+
+| Work | Rust / K ms | K change in % | Control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| Help, prepared | 10.809 / 2.835 | -74.4 [-77.9, -59.1] | -4.4 [-39.5, +6.8] | 9,404,416 / 8,994,816 / 9,388,032 |
+| Help, project | 10.809 / 6.036 | -54.7 [-65.2, -39.5] | -4.4 [-39.5, +6.8] | 9,404,416 / 9,109,504 / 9,388,032 |
+| Parser, prepared | 1.204 / 1.076 | -8.6 [-15.2, +4.4] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,732,096 / 9,650,176 |
+| Parser, project | 1.204 / 1.382 | -11.4 [-14.3, +50.9] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,928,704 / 9,650,176 |
+| Catalog, version | 0.605 / 0.991 | +62.3 [+35.6, +68.7] | +1.1 [-20.2, +5.2] | 30,277,632 / 30,179,328 / 30,277,632 |
+| Catalog, help | 2.036 / 6.237 | +167.0 [+63.1, +465.1] | -2.5 [-3.9, +46.7] | 30,179,328 / 30,343,168 / 30,113,792 |
+| Catalog, input | 1.465 / 3.669 | +152.5 [+94.1, +214.3] | +11.6 [-16.1, +27.5] | 30,162,944 / 30,179,328 / 30,294,016 |
+| Catalog, output | 13.252 / 83.381 | +444.6 [+181.6, +626.5] | +90.8 [-29.3, +201.3] | 30,097,408 / 30,441,472 / 30,261,248 |
+| Catalog, ops | 19.943 / 28.645 | +41.0 [+5.0, +89.6] | -5.2 [-28.2, +4.0] | 30,392,320 / 30,736,384 / 30,474,240 |
+| Catalog, explain | 1.619 / 3.998 | +152.0 [+139.8, +173.7] | +0.2 [-19.5, +25.2] | 30,375,936 / 30,310,400 / 30,179,328 |
+| Fix, rows | 1.833 / 6.637 | +118.2 [+57.6, +512.2] | +39.0 [-34.5, +249.1] | 3,096,576 / 3,686,400 / 3,080,192 |
+| Fix, envelope | 85.366 / 106.945 | -9.7 [-33.4, +95.1] | -15.2 [-22.0, +23.2] | 4,063,232 / 4,210,688 / 4,079,616 |
+
+[observed] The optimized two-pass Rust help control took 1.047 ms
+and used 9,011,200 bytes at peak. The K variants were 153.16%
+[128.36, 175.65] and 253.77% [144.31, 785.31] slower than that
+implementation on the paired samples.
+
+[inferred] Retain shipping Rust. The source formatter alone
+overstates the benefit of the K writer. Both parser variants and the
+fix envelope have wide intervals that include a slowdown. The median
+paired change for the latter shifts sign across runs. Every catalog
+handler still shows a regression. Profile the integrated path before
+choosing a rewrite.
+
+## Release processes on 91ed8193
+
+[observed] The [new run](oracle/process.json) used workspace ThinLTO
+for Rust and linked the K manual, parser, catalog including precomputed
+diagnostic frames and build driver, and fix model. It predates the new
+file controllers. Rust occupied 58,092,624 bytes on disk and the adapter
+58,438,928. Each request used --json. All 376 invocations agreed in
+status, stderr and stdout after replacing the receipt clock. As before,
+15 alternating triples per request include an independent Rust control
+and the change intervals use 10,000 paired bootstrap resamples.
+
+| Request | Rust ms | K ms | Paired change, % [95% interval] | Control, % [95% interval] | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|---:|
+| help | 12.63 | 9.84 | -0.8 [-15.1, +24.2] | -16.3 [-40.7, +18.2] | 8,912,896 / 9,158,656 / 8,912,896 |
+| help build | 9.05 | 9.50 | -0.9 [-12.4, +10.6] | -2.8 [-53.7, +10.0] | 8,749,056 / 9,142,272 / 8,781,824 |
+| --version | 10.76 | 9.10 | -8.3 [-21.6, +2.3] | +6.5 [-6.7, +31.1] | 8,667,136 / 8,978,432 / 8,667,136 |
+| hepl | 10.06 | 11.85 | -0.0 [-37.5, +79.1] | -10.9 [-50.2, +3.9] | 8,781,824 / 8,962,048 / 8,732,672 |
+| ops help | 14.90 | 17.63 | +17.3 [-1.6, +83.9] | +3.3 [-23.8, +27.7] | 9,306,112 / 9,469,952 / 9,256,960 |
+| ops | 24.26 | 25.84 | +13.9 [-17.2, +21.9] | -12.2 [-29.3, +19.7] | 22,446,080 / 17,203,200 / 22,429,696 |
+| explain | 12.78 | 15.99 | +24.3 [-9.7, +54.5] | -11.8 [-25.1, +11.2] | 9,142,272 / 9,306,112 / 9,158,656 |
+| explain cli.unknown-verb | 8.86 | 12.88 | +45.6 [+31.8, +69.7] | +1.9 [-6.4, +4.7] | 8,962,048 / 9,322,496 / 8,994,816 |
+
+[inferred] The single-id explanation is slower even at the low end
+of the interval. Seven other intervals include regressions, including
+the operation listing despite lower peak RSS. Keep Rust. The explanation
+still reconstructs the diagnostic graph in each fresh process. Profile
+that work alongside process startup and projection before changing the
+format of the frozen frames.
+
+## Edit scheduling and host effects
+
+[observed] The [fix comparisons](fix/research.md) now cover the
+replacement primitive, the file controller and ordered file decisions.
+Thirty replacement traces, 48 file traces and 50 order and path cases
+passed on all three arms. The operation traversal uses the three
+unchanged modules in fix/vendor/op. The local base_emit forwards the
+private name to the same snapshot's exported base_encode_scalar.
+The adapter still reads and validates records and serializes the typed
+forest. The combined file benchmarks establish no parity.
+
+## Input comparison and integration
+
+[observed] The combined comparison on 91ed8193 matched all 200 named
+outcomes and returned failure on the same three tests. See
+[evidence.json](evidence.json) for the Cargo comparison through the
+file controllers. The newer schedule and input reader have separate
+[handler evidence](fix/input-comparison.json). The latter agreed on
+84 examples and on a million generated selections. The diagnostic
+record decoder still crosses the Rust boundary. Keep shipping Rust.

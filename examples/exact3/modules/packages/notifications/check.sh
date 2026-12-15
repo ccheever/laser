@@ -3,9 +3,12 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
 export CARGO_PROFILE_RELEASE_LTO=false
-if [ -z "${RUST_TREE:-}" ]; then
-  if [ -n "${LANE_ROOT:-}" ]; then RUST_TREE="$LANE_ROOT/rust"; else RUST_TREE="${EXACT3_BASE:?}"; fi
-fi
-export RUST_TREE
+case "${1:-}" in
+  k) ;;
+  ""|bench|swift)
+    RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE to the Exact3 checkout}}"
+    export RUST_TREE ;;
+  *) echo "usage: ./check.sh [k|bench|swift]" >&2; exit 2 ;;
+esac
 python3 ../../../base/refresh.py vendor/base
 exec python3 oracle/run.py "$@"

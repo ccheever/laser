@@ -6,10 +6,13 @@ pub(crate) fn grouped(name: &str) -> String {
     let n = cl_ffi::cl_values_grouped(name.as_bytes(), &mut bytes).unwrap();
     bytes.truncate(n as usize);
     let result = String::from_utf8(bytes).unwrap();
-    debug_assert!(
-        names(&Expr::Str(result.clone(), Span::default())),
-        "{result} is no metric of the schema"
-    );
+    if cfg!(debug_assertions) {
+        let mut dst = vec![0; result.len() + 64];
+        let n = cl_ffi::cl_values_metric_assert(result.as_bytes(), &mut dst).unwrap();
+        if n != 0 {
+            panic!("{}", std::str::from_utf8(&dst[..n as usize]).unwrap());
+        }
+    }
     result
 }
 
@@ -18,7 +21,7 @@ pub(crate) fn names(e: &Expr) -> bool {
     let mut nodes = Vec::new();
     let mut stack = vec![e];
     while let Some(item) = stack.pop() {
-        let start = text.len() as u32;
+        let start = u32::try_from(text.len()).expect("projection exceeds the K u32 limit");
         let tag = match item {
             Expr::Str(s, _) => {
                 text.extend_from_slice(s.as_bytes());
@@ -30,7 +33,11 @@ pub(crate) fn names(e: &Expr) -> bool {
             }
             _ => 6,
         };
-        nodes.extend([tag, start, text.len() as u32]);
+        nodes.extend([
+            tag,
+            start,
+            u32::try_from(text.len()).expect("projection exceeds the K u32 limit"),
+        ]);
     }
     cl_ffi::cl_values_names(&text, &nodes).unwrap()
 }

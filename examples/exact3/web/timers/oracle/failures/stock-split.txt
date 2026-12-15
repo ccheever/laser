@@ -1,0 +1,23 @@
+     Running check.rs ($TMPDIR/stock-target/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
+
+running 1 test
+test declared_split::declared_split_byte_record ... FAILED
+
+failures:
+
+---- declared_split::declared_split_byte_record stdout ----
+
+thread 'declared_split::declared_split_byte_record' (2699174) panicked at web/tests/routes/declared_split.rs:114:5:
+error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/stock/web/tests/routes/declared-split-bytes.mjs'
+
+Bun v1.3.12 (Linux x64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    declared_split::declared_split_byte_record
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 1.82s
+
+error: test failed, to rerun pass `-p exact-web-routes-check --test routes`

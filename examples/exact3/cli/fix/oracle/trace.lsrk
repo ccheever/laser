@@ -1,0 +1,79 @@
+// The Rust closure supplies the actual sibling, endpoint and metadata.
+// Replay the writes and failures without touching the filesystem.
+fn xcli_f_trace(name: Slice[u8], mode, taken, finish: u32, before, now, bytes: Slice[u8], status: u64, detail, sibling, after, steps: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var tmp: FixedArray[u8, 160]=fixed_new()
+	var reply: u32=0
+	var count: u64=0
+	var used: u32=0
+	var renamed=false
+	var closed=false
+	var reached=false
+	let length=as_u64(bytes.len)
+	for i in 0..<1024:
+		let op=xcli_fix_replace(name:, before:, now:, pid: 17, mode:, unix: true, length:, reply:, count:, edit state: state.as_mut_slice(), edit dst: tmp.as_mut_slice())
+		if op<0: return false
+		reply=0
+		count=0
+		let operand=state[4]
+		if op==1 and i<taken:
+			reply=1
+			continue
+		if used>=steps.len or as_i64(steps[used])!=op: return false
+		used+=1
+		if op==0:
+			if state[1]!=as_u64(taken) or state[0]!=13 or state[3]!=status or used!=steps.len: return false
+			if reached!=(sibling.len!=0): return false
+			if status==2 or status==3:
+				if not tmp.as_slice().eq_at(0,detail): return false
+			if status==3 and operand!=as_u64(detail.len): return false
+			if renamed: return after.len==bytes.len and after.eq_at(0,bytes)
+			return after.len==now.len and after.eq_at(0,now)
+		if op==1:
+			if state[1]!=as_u64(taken): return false
+			if sibling.len!=0 and (operand!=as_u64(sibling.len) or not tmp.as_slice().eq_at(0,sibling)): return false
+		if op==4 and operand!=(as_u64(mode)|128): return false
+		if op==6:
+			if operand!=length or state[2]!=0: return false
+			count=operand
+		if op==7 and (operand!=as_u64(mode) or state[2]!=length): return false
+		if op==9: closed=true
+		if op==10 and not closed: return false
+		if op==11:
+			reached=true
+			if finish==2: reply=3
+			if finish==0: renamed=true
+		if op==12 and status==1 and state[5]!=11: return false
+	return false
+
+fn xcli_f_inject(point: i64, steps: Slice[u8], status: u64) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	let before=b"sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+	var reply: u32=0
+	var count: u64=0
+	var writes: u32=0
+	for i in 0..<steps.len:
+		let op=xcli_fix_replace(name: b"p", before:, now: b"abc", pid: 12, mode: 256, unix: true, length: 5, reply:, count:, edit state: state.as_mut_slice(), edit dst: tmp.as_mut_slice())
+		if op!=as_i64(steps[i]): return false
+		reply=0
+		count=0
+		if op==0:
+			if i+1!=steps.len or state[0]!=13 or state[3]!=status: return false
+			if status==1: return state[5]==as_u64(point)
+			return true
+		if op==point or op==12: reply=3
+		else if op==6:
+			if point==13: continue
+			if point==14 and writes==0: reply=2
+			else if point==14 and writes==1:
+				if state[2]!=0 or state[4]!=5: return false
+				count=2
+			else if point==14:
+				if state[2]!=2 or state[4]!=3: return false
+				count=3
+			else: count=5
+			writes+=1
+	return false

@@ -1,0 +1,160 @@
+from "types.lsrk" import WebSpan, WebStreamingHeadConfig, WebStreamingHeadOutput
+from "text.lsrk" import base_validate, base_compare
+from "json.lsrk" import base_quote
+
+@export_abi
+pub fn web_sha256_b64(bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<44: return -1
+	return web_inline_digest(bytes:, edit dst:)
+
+fn web_surfaces_row(rows: Slice[u32], index: u32) -> WebSpan:
+	return WebSpan(start: rows[index*2], count: rows[index*2+1])
+
+fn web_surfaces_rows(store: Slice[u8], rows: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%2!=0: return -3
+	for i in 0..<rows.len/2:
+		let span=web_surfaces_row(rows:, index: i)
+		if span.start>store.len or span.count>store.len-span.start: return -3
+		if base_validate(store.tail(span.start).take(span.count))!=as_u64(span.count): return -2
+	return 0
+
+fn web_surfaces_compare(store: Slice[u8], a, b: WebSpan) -> i32:
+	return base_compare(a: store.tail(a.start).take(a.count), b: store.tail(b.start).take(b.count))
+
+fn web_surfaces_quote(s: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	let size=base_quote(s:, edit dst: dst.tail_mut(at))
+	if size<0: return false
+	at+=as_u32(size)
+	return true
+
+// The input comes from a BTreeMap in ascending specifier order.
+// The second map is keyed by URL. On ties the last specifier wins.
+fn web_surfaces_map(store: Slice[u8], rows: Slice[u32], count: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	if not web_surfaces_put(edit dst:, edit at:, text: b"{\"imports\":{"): return -1
+	for i in 0..<count:
+		let key=web_surfaces_row(rows:, index: 2+3*i)
+		let url=web_surfaces_row(rows:, index: 3+3*i)
+		if i>0:
+			let prior=web_surfaces_row(rows:, index: 2+3*(i-1))
+			if web_surfaces_compare(store:, a: prior, b: key)>=0: return -3
+			if not web_surfaces_put(edit dst:, edit at:, text: b","): return -1
+		if not web_surfaces_quote(s: store.tail(key.start).take(key.count), edit dst:, edit at:): return -1
+		if not web_surfaces_put(edit dst:, edit at:, text: b":"): return -1
+		if not web_surfaces_quote(s: store.tail(url.start).take(url.count), edit dst:, edit at:): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: b"},\"integrity\":{"): return -1
+	var previous=WebSpan(start: 0, count: 0)
+	for rank in 0..<count:
+		var best=count
+		var url=previous
+		for j in 0..<count:
+			let candidate=web_surfaces_row(rows:, index: 3+3*j)
+			if rank>0 and web_surfaces_compare(store:, a: candidate, b: previous)<=0: continue
+			if best==count or web_surfaces_compare(store:, a: candidate, b: url)<=0:
+				best=j
+				url=candidate
+		if best==count: break
+		previous=url
+		let digest=web_surfaces_row(rows:, index: 4+3*best)
+		if rank>0:
+			if not web_surfaces_put(edit dst:, edit at:, text: b","): return -1
+		if not web_surfaces_quote(s: store.tail(url.start).take(url.count), edit dst:, edit at:): return -1
+		if not web_surfaces_put(edit dst:, edit at:, text: b":\"sha256-"): return -1
+		at-=1
+		let dash=at
+		if not web_surfaces_quote(s: store.tail(digest.start).take(digest.count), edit dst:, edit at:): return -1
+		// Replace the opening quote of the digest with the prefix's last byte.
+		dst[dash]=45
+	if not web_surfaces_put(edit dst:, edit at:, text: b"}}"): return -1
+	return as_i64(at)
+
+fn web_surfaces_attr(s: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if s[i]==38:
+			if not web_surfaces_put(edit dst:, edit at:, text: b"&amp;"): return false
+		else if s[i]==34:
+			if not web_surfaces_put(edit dst:, edit at:, text: b"&quot;"): return false
+		else:
+			if at==dst.len: return false
+			dst[at]=s[i]
+			at+=1
+	return true
+
+fn web_surfaces_frames(store: Slice[u8], rows: Slice[u32], first, frames, css: u32, edit scratch: Slice[u8], edit spans: Slice[u32], edit used: u32) -> i64:
+	facets fuel
+	for i in 0..<frames:
+		let frame=web_surfaces_row(rows:, index: first+i)
+		let offset=(1+css+i)*2
+		spans[offset]=used
+		spans[offset+1]=frame.count
+		if not web_surfaces_put(edit dst: scratch, edit at: used, text: store.tail(frame.start).take(frame.count)): return -1
+	return 0
+
+// Span order is src, CSS, sorted (specifier, URL, hash) triples, origins.
+// On success the four cumulative ends partition dst in output field order.
+@export_abi
+pub fn web_emit_streaming_document_head(store: Slice[u8], rows: Slice[u32], count, css: u32, edit scratch: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<4: return -1
+	if rows.len<4 or count>(rows.len-4)/6 or css>1: return -3
+	let valid=web_surfaces_rows(store:, rows:)
+	if valid<0: return valid
+	let cfg=WebStreamingHeadConfig(import_map: 2, stream_script_src: 0, inline_css: css, frame_origins: 2+count*3)
+	let frames=rows.len/2-cfg.frame_origins
+	if spans.len/2<frames+1+css: return -1
+	var at: u32=0
+	var style: FixedArray[u8,44]=fixed_new()
+	if cfg.inline_css!=0:
+		let sheet=web_surfaces_row(rows:, index: cfg.inline_css)
+		if not web_surfaces_put(edit dst:, edit at:, text: b"<style>"): return -1
+		let n=web_escape_inline_style(raw: store.tail(sheet.start).take(sheet.count), edit dst: dst.tail_mut(at))
+		if n<0: return n
+		if web_sha256_b64(bytes: dst.tail(at).take(as_u32(n)), edit dst: style.as_mut_slice())!=44: return -1
+		at+=as_u32(n)
+		if not web_surfaces_put(edit dst:, edit at:, text: b"</style>"): return -1
+	let json=web_surfaces_map(store:, rows:, count:, edit dst: scratch)
+	if json<0: return json
+	if not web_surfaces_put(edit dst:, edit at:, text: b"<script type=\"importmap\">"): return -1
+	let length=web_escape_inline_script(raw: scratch.take(as_u32(json)), edit dst: dst.tail_mut(at))
+	if length<0: return length
+	var hash: FixedArray[u8,44]=fixed_new()
+	if web_sha256_b64(bytes: dst.tail(at).take(as_u32(length)), edit dst: hash.as_mut_slice())!=44: return -1
+	at+=as_u32(length)
+	var script: FixedArray[u8,1441]=fixed_new()
+	let size=web_emit_module_js(source: WEB_SURFACES_JS7, edit dst: script.as_mut_slice())
+	if size<0: return size
+	var sri: FixedArray[u8,44]=fixed_new()
+	if web_sha256_b64(bytes: script.as_slice().take(as_u32(size)), edit dst: sri.as_mut_slice())!=44: return -1
+	let src=web_surfaces_row(rows:, index: cfg.stream_script_src)
+	if not web_surfaces_put(edit dst:, edit at:, text: b"</script><script type=\"module\" async src=\""): return -1
+	if not web_surfaces_attr(s: store.tail(src.start).take(src.count), edit dst:, edit at:): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: b"\" integrity=\"sha256-"): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: sri.as_slice()): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: b"\"></script>"): return -1
+	let head=at
+	var used: u32=0
+	if not web_surfaces_put(edit dst: scratch, edit at: used, text: hash.as_slice()): return -1
+	spans[0]=0
+	spans[1]=44
+	if css!=0:
+		if not web_surfaces_put(edit dst: scratch, edit at: used, text: style.as_slice()): return -1
+		spans[2]=44
+		spans[3]=44
+	if web_surfaces_frames(store:, rows:, first: cfg.frame_origins, frames:, css:, edit scratch:, edit spans:, edit used:)<0: return -1
+	let csp=web_build_document_csp_v2(store: scratch.take(used), rows: spans.take((1+css+frames)*2), scripts: 1, styles: css, allow_self: 1, wasm: 0, workers: 0, edit dst: dst.tail_mut(at))
+	if csp<0: return csp
+	at+=as_u32(csp)
+	let policy=at
+	if not web_surfaces_put(edit dst:, edit at:, text: hash.as_slice()): return -1
+	let map_end=at
+	if not web_surfaces_put(edit dst:, edit at:, text: b"sha256-"): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: sri.as_slice()): return -1
+	let result=WebStreamingHeadOutput(head_html: head, csp_header: policy, import_map_sha256: map_end, stream_script_sri: at)
+	ends[0]=result.head_html
+	ends[1]=result.csp_header
+	ends[2]=result.import_map_sha256
+	ends[3]=result.stream_script_sri
+	return as_i64(at)

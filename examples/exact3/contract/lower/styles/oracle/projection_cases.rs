@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use tags::AttrTarget;
 
 mod data {
+    use crate::values::four_sided;
     include!("projection_input.rs");
 }
 include!("class_longhands.rs");

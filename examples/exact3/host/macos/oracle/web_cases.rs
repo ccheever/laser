@@ -1,5 +1,13 @@
 mod adapter {
     pub(crate) use crate::k;
+    use crate::pack;
+    include!("recipe.rs");
+    pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
+        let mut buf=vec![0;f(&mut []).unwrap() as usize];
+        assert_eq!(f(&mut buf).unwrap(),buf.len() as u64);
+        String::from_utf8(buf).unwrap()
+    }
+    pub(crate) fn sha(data:&[u8])->String {render(|dst|k::mac_sha256(data,dst))}
 }
 mod kreader {
     use exact_plan::{BindingKind,Plan};

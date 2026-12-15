@@ -104,7 +104,11 @@ fn plan_rows_equal(a, b: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) 
 pub fn plan_schema_rows_unpack(data, layout: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var t=plan_rows_new(layout)
-	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: data.len), layout:): return PLAN_NONE
+	// The public Rows iterator consumes complete rows only. Keep the
+	// decoder's stricter section check in plan_rows_lent.
+	if t.wire_size==0: return PLAN_NONE
+	let whole=data.len-data.len%t.wire_size
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:): return PLAN_NONE
 	var cells: Arena[u64]=arena_new(0)
 	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
 	for i in 0..<cells.len:
