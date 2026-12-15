@@ -201,7 +201,7 @@ def cargo_tests(root,pkg,trace=False):
     return result
 
 def integrated():
-    info["platform_skips"]=([] if sys.platform=="darwin" else ["CoreText and CoreGraphics Apple-only tests"])
+    info["platform_skips"]=([] if sys.platform=="darwin" else ["Real CoreText and CoreGraphics","Metal painter submission and readback"])
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     instrument(work,cfg["entries"])

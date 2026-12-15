@@ -49,3 +49,7 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 ## Generated comparisons
 
 The seeded run compared 10,000,000 results across 10 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped calls.
+
+## Scripted Apple inputs
+
+The test input replay includes the first CoreText test body verbatim. It also takes the second test’s texture handles, banner, paint list and call to Replay::new_with_rasterizer. That constructor consumes the rasterizer synchronously. Both stock and port build the replay and make the same calls, including draws. The probe requires completed K shaping and rasterization in each case and reruns each with both operations individually disabled. It omits shader compilation, device submission and readback. The platform-gated tests in the ordinary Cargo run are unchanged. Replaying all os-text inputs here establishes rung 2 only.

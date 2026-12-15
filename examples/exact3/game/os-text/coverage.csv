@@ -5,4 +5,4 @@ game/os-text/src/fallback.rs,399,src,complete,2,fallback.lsrk engine.lsrk,Shapin
 game/os-text/src/lib.rs,326,src,complete,2,engine.lsrk session.lsrk,K chooses and replaces backend slots and schedules shaping and document layout. Host holds opaque handles
 game/os-text/src/wasm_ffi/tests.rs,25,test,replayed,2,oracle/replay.lsrk,Retry lengths in vectors and overlapping buffers through adapter
 game/os-text/src/wasm_ffi.rs,119,src,complete,2,packet.lsrk,K requests lock and separate scratch plus shape or raster imports and controls publication
-game/os-text/tests/os_glyphs.rs,550,test,partial,2,oracle/replay.lsrk,Apple-only cases unavailable
+game/os-text/tests/os_glyphs.rs,550,test,replayed,2,oracle/replay.lsrk apple.lsrk,All os-text inputs including both Apple cases through painter callbacks on scripted framework replies. No native Apple or Metal readback on Linux.

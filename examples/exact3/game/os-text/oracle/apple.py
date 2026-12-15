@@ -24,14 +24,17 @@ def probe(run,here,work,game,args,info):
     scripted(src/'adapter/apple_ffi.rs',em/'apple_ffi.rs')
     for f in ('apple_probe.rs','apple_host.rs'):
         shutil.copyfile(src/f,work/f)
+    import apple_cases
+    cases=apple_cases.prepare(game,work)
     required=re.findall(r'^pub fn (got_apple_\w+)\(',(here/'apple.lsrk').read_text(),re.M)
     assert required
     old=os.environ['PORT_ABI']
-    instrument(work,required)
+    instrument(work,required+apple_cases.ENGINE)
     binary=work/'apple-test'
     run(*args,work/'apple_probe.rs','-O','-C','overflow-checks=yes','-C','link-arg='+str(work/'port.o'),'-o',binary,cwd=game)
     os.environ['PORT_ABI']=old
     (work/"apple.txt").write_text(run(binary,"--vectors").stdout)
+    apple_cases.verify(run,binary,cases,required,info)
     result=run(binary).stdout
     assert set(required)==hits(result),result[-600:]
     counts=json.loads(result.splitlines()[-1])
