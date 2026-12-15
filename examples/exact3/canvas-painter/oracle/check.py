@@ -1,14 +1,20 @@
 import sys,os,json,re,platform,subprocess,hashlib,gzip
 from pathlib import Path
-s,r,k=[Path(os.environ[x]) for x in ("S","R","KPORT")]
+s=Path(os.environ["S"]).resolve()
+r=Path(os.environ.get("R",s/"unused"))
 laser=os.environ["LASER"]
-e=dict(host=platform.platform(),rust=(k/"exact3-pin").read_text().strip(),
-       compiler=(k/"compiler-pin").read_text().strip(),runs=[])
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+e=dict(host=platform.platform(),rust=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+       compiler=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),runs=[])
+def norm(text):
+    for key,value in [(laser,"$LASER"),(s,"$S"),(target,"$CARGO_TARGET_DIR"),(r,"$RUST_TREE"),(Path.cwd(),"$CRATE")]:
+        text=text.replace(str(key),value)
+    return text
 def run(*args,reject=False,cwd=None):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,text=True,capture_output=True,cwd=cwd)
-    name=" ".join(cmd).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
-    e["runs"].append(dict(command=name,exit=p.returncode,cwd=str(cwd or Path.cwd()).replace(os.environ["LANE_ROOT"],"$LANE_ROOT")))
+    name=norm(" ".join(cmd))
+    e["runs"].append(dict(command=name,exit=p.returncode,cwd=norm(str(cwd or Path.cwd()))))
     if (p.returncode!=0)!=reject or (reject and 'FAIL' not in p.stdout+p.stderr):
         sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
     return p.stdout+p.stderr if cmd[0]==laser else p.stdout
@@ -33,6 +39,12 @@ def test(name,src,reject=False):
     print(log[-250:],flush=True)
 solid=join('vendor/gpu/painter/destination solid')
 build('solid',solid)
+files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/gpu/painter/stroke vendor/gpu/painter/raster vendor/gpu/painter/blur vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect dash_double errors'
+engine=join(files)
+build('engine',engine)
+if sys.argv[1:]==['build']:
+    print(e["rung1"])
+    sys.exit(0)
 artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=r)
 libs={}
 for row in map(json.loads,artifacts.splitlines()):
@@ -68,9 +80,6 @@ for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
-files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect dash_double errors'
-engine=join(files)
-build('engine',engine)
 import harvest, replay, integrate
 run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
 os.environ['CP_TRACE']=str(s/'scenes.bin')
@@ -93,7 +102,8 @@ harvest.harvest(s,r,run,e)
 assert vectors==e["trace"]["sha256"], "Rust vectors changed. Inspect the differences and re-run."
 link=s/'link'
 link.mkdir(exist_ok=True)
-tool=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld'
+host=re.search(r"host: (.*)",run("rustc","-vV")).group(1)
+tool=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib'/host/'bin/rust-lld'
 ld=link/'wasm-ld-21'
 ld.unlink(missing_ok=True)
 ld.symlink_to(tool)
@@ -101,7 +111,7 @@ os.environ['PATH']=str(link)+':'+os.environ['PATH']
 for name in ['solid','engine']:
     cmd=[laser,'build',str(s/(name+'.lsrk')),'--lean','--release','--target=wasm32','-o',str(s/(name+'.wasm'))]
     p=subprocess.run(cmd,capture_output=True,text=True)
-    result=dict(command=' '.join(cmd).replace(laser,'$LASER').replace(os.environ['LANE_ROOT'],'$LANE_ROOT'),exit=p.returncode)
+    result=dict(command=norm(' '.join(cmd)),exit=p.returncode)
     e['wasm_'+name]=result
     if p.returncode:
         result['output']=p.stderr[:600]

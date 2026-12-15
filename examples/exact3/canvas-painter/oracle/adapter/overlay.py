@@ -44,9 +44,3 @@ for f in Path('oracle/adapter').glob('*.rs'):
     shutil.copyfile(f,dst/f.name)
 for f in [*src.glob('*tests.rs'),*(src.parent/'tests').rglob('*.rs'),*(src.parent/'dash').rglob('*.rs')]:
     assert f.read_bytes()==(out/f.relative_to(r)).read_bytes()
-import re
-reasons=['""']*91
-for code,reason in re.findall(r'if code==(\d+): return cp_append\(edit dst:,at:,s: b("[^"]+")',Path('errors.lsrk').read_text()):
-    if int(code)>=40: reasons[int(code)]=reason
-with (dst/'declarations.rs').open('a') as f:
-    f.write('const REASONS:&[&str]=&['+','.join(reasons)+'];')

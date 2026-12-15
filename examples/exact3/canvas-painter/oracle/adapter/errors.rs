@@ -17,7 +17,13 @@ fn error(code: u32, h: &[u64], source: &str) -> CanvasError {
     use CanvasError::*;
     if code >= 40 {
         // Const strings are required by the Rust interface.
-        let reason = REASONS[code as usize];
+        static REASONS: [std::sync::OnceLock<String>; 91] =
+            [const { std::sync::OnceLock::new() }; 91];
+        let reason = REASONS[code as usize].get_or_init(|| {
+            let mut bytes = [0; 256];
+            let n = cp_error(h, code, &[], &mut bytes).unwrap();
+            String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
+        });
         return match code {
             40..=49 => Unsupported(reason),
             61 => Over(reason, IMAGE_BYTES),
