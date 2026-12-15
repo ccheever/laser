@@ -33,7 +33,7 @@ cli/src/ops/operations.rs,77,src,complete,2,catalog/operations.lsrk,52 row proje
 cli/src/ops/release.rs,1156,src,untouched,0,,release
 cli/src/ops/release/tests.rs,30,test,untouched,0,,release
 cli/src/ops/update.rs,130,src,untouched,0,,release
-cli/src/ops/verify.rs,91,src,untouched,0,,release
+cli/src/ops/verify.rs,91,src,partial,2,release/verify.lsrk,K validates hostless commands and assembles atomic replay groups for verify and wait. Rust supplies the session and typed result.
 cli/src/ops/version.rs,19,src,complete,2,catalog/version.lsrk,Typed version result and text in K. Caller lends version and foreign metadata.
 cli/src/parse.rs,749,src,complete,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. K reads current fields after edits and retains original starts. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.

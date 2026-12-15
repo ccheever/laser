@@ -62,7 +62,9 @@ owns formatter decisions, diagnostic ranges, atomic file effects,
 check input selection, bounded reads, the editor buffer decoder,
 admission guidance, host finding order, module creation and inspection.
 It also projects compiler diagnostic messages, ranges and typed holes
-and constructs the final check result.
+and constructs the final check result. [Release](release/README.md)
+validates replay commands and constructs the next commands for
+verification and wait results.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -101,18 +103,20 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   makes the command fail even if stock and adapter agree. See
   [joined.json](joined.json), [manual and integration evidence](evidence.json),
   [parser evidence](parse/evidence.json), [catalog evidence](catalog/evidence.json)
-  [fix evidence](fix/evidence.json) and [admission evidence](admission/evidence.json).
+  [fix evidence](fix/evidence.json), [admission evidence](admission/evidence.json)
+  and the [verification comparison](release/verify-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,486 lines
+The root harness, benchmarks and integration drivers have 1,495 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 3,591 harness lines and 1,128 adapter lines.
+lines. Admission adds 3,613 harness lines and 1,128 adapter lines.
+Release adds 543 harness lines and 66 adapter lines.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

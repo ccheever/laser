@@ -17,3 +17,18 @@ repeat an external effect.
 
 This table describes the planned interfaces. The root coverage ledger
 records which decisions have passed differential testing.
+
+## Replay interface
+
+The provider retains the session result. The adapter serializes the
+typed value once. K reads the compact JSON, visits claims before
+properties and accepts a counterexample only if every command can be
+issued. A packet is a sequence of length-prefixed explanations, each
+followed by a count and a list of argument vectors. Counts and byte
+lengths are little-endian u32. A negative length of −1 requests space.
+Zero means no commands. The caller drops all bytes on a short result.
+
+Run ./release/check.sh for both oracles and the K checks, with k to
+use committed inputs only and bench for paired samples. The full
+Cargo overlay preserves the original embedded tests and both session
+providers. See the [study](research.md) for the limits of this adapter.

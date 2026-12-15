@@ -538,3 +538,12 @@ Rust plan still supplies node and binding sources. See the
 [path study](admission/research.md) for prefix edge cases, generated
 coverage and the 51.03% path and 640.82% lookup regressions. The
 separate command profiling pass should measure schema traversal.
+
+## Replay commands
+
+[observed] K reads both claim groups and rolls back an entire group
+on an unreplayable command. The [replay study](release/research.md)
+matched Rust and found a 23.48% slowdown on individual commands and
+323.29% on result conversion. Peak RSS for the latter rose 245,760
+bytes. Keep the Rust implementation and profile the conversion when
+the session path is integrated.

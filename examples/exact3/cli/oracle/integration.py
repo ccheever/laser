@@ -115,6 +115,13 @@ def install(oracle, work, dest):
         install_module(admission,src/'ops/module.rs')
     finally:
         sys.path.pop(0)
+    release=oracle.parent/'release/oracle'
+    sys.path.insert(0,str(release))
+    try:
+        from verify import install as install_verify
+        install_verify(release,src/'ops/verify.rs')
+    finally:
+        sys.path.pop(0)
     fmt=src/'ops/fmt.rs'
     original=fmt.read_text()
     fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
@@ -205,6 +212,8 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
     check=(tree/'cli/src/ops/check.rs').read_text()
     assert (dest/'cli/src/ops/check.rs').read_text().endswith(check[check.index('#[cfg(test)]'):])
+    verify=(tree/'cli/src/ops/verify.rs').read_text()
+    assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
@@ -213,7 +222,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
-                               'cli/src/ops/operations.rs', 'cli/src/ops/version.rs',
+                               'cli/src/ops/operations.rs', 'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:

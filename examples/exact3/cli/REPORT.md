@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check and module in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module and verification in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 39 | 14,053 | 20 source files and 19 Rust test files |
+| 0 | 38 | 13,962 | 19 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 24 | 4,663 | Eleven complete sources, eight partial sources and five replayed test files |
+| 2 | 25 | 4,754 | Eleven complete sources, nine partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -312,5 +312,11 @@ The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
 work includes source lookup, diagnostics, compilation and provider inspection. The lead took release after
 the 12:12 Pacific fetch of b6a8643bd. Dev, feedback, launch and process
 were absent. No shared-type request was pending.
+The verification study on 335a4d45 matched all 196 replay cases on
+three arms, 1,342 Wasm calls, 1,000,000 generated commands and 32,259
+mixed result documents. It rejected all 32 directed faults. Paired
+median times rose 23.48% per argument batch and 323.29% per result
+batch. Peak RSS was unchanged and up 245,760 bytes respectively.
+See release/research.md for uncertainty and the typed session boundary.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
