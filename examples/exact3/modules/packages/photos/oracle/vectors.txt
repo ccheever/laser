@@ -621,3 +621,28 @@ pub fn test_attachment_policy() -> bool:
 	if base_compare(a: dst.as_slice().take(want.len), b: want)!=0: return false
 	if ph_asset_json(id: b"a", kind: 2, edit dst: dst.as_mut_slice())!=want.len: return false
 	return dst.as_slice().eq_at(0,b"{\"id\":\"a\",\"kind\":\"video\"}")
+
+pub fn test_host_results() -> bool:
+	if not ph_asset(b"0.9-AZaz_"): return false
+	if ph_asset(b"a..b") or ph_asset(b"") or ph_asset(b"@"): return false
+	var buf: FixedArray[u8,256]=fixed_new()
+	for i in 0..<256: buf[i]=97
+	if not ph_asset(buf.as_slice()): return false
+	let mismatch=b"Android MediaStore URI kind does not match MIME type"
+	if ph_message(tag: 0, arg: b"", edit dst: buf.as_mut_slice())!=mismatch.len: return false
+	if base_compare(a: buf.as_slice().take(mismatch.len), b: mismatch)!=0: return false
+	let unknown=b"unsupported photos operation \x60bad\x60"
+	if ph_message(tag: 4, arg: b"bad", edit dst: buf.as_mut_slice())!=unknown.len: return false
+	if base_compare(a: buf.as_slice().take(unknown.len), b: unknown)!=0: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	for i in 0..<2:
+		f[0]=0
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 0, slot: 0, result: 0)!=1: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=3: return false
+		if q[0]!=0 or f[1]!=17: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=4: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: i)!=5+4*i: return false
+	f[0]=1
+	if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 2)!=9: return false
+	return ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)==0
