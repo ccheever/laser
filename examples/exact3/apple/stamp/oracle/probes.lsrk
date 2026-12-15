@@ -630,3 +630,14 @@ fn ast_draw_matches(words,errors: Slice[u8],status: u32,expected: Slice[u8]) -> 
 	for i in 0..<n: tape[i]=words.read_u32_le(4*i)
 	let r=ast_drawings(records: tape.as_slice().take(n),refusals: errors,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return as_u32(r)==status and ast_eq(a: dst.as_slice().take(as_u32(r>>32)),b: expected)
+
+@export_abi
+pub fn test_ast_stamp_assets() -> bool:
+	facets fuel
+	if ast_bundle(engine: b"core",vectors: false,assets: false,fonts: false)!=0: return false
+	if ast_bundle(engine: b"core",vectors: true,assets: true,fonts: false)!=5: return false
+	if ast_bundle(engine: b"interim",vectors: false,assets: false,fonts: true)!=11: return false
+	var d: FixedArray[u8,10]=fixed_new()
+	if ast_resource(path: b"x",executable: b"x",edit dst: d.as_mut_slice())!=0: return false
+	if ast_resource(path: b"y",executable: b"x",edit dst: d.as_mut_slice())!=10: return false
+	return d.as_slice().eq_at(0,b"resource:y")

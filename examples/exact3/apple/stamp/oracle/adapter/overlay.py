@@ -160,26 +160,6 @@ adapt('fs_confined',lambda s:'')
 adapt('vectors',lambda s:'')
 
 adapt('publication',lambda s:'impl Staged {\n'+s[s.index('    #[cfg(not(any(target_os = "linux"'):])
-def stamp_flow(s):
-    s=s.replace('    if let Some(sign) = signer {',"""    let mut next=crate::ast::ast_step(4,true,signer.is_some()).unwrap();
-    if next==5 {
-        let sign=signer.unwrap();""")
-    s=s.replace('        sign(&bundle_path, &entitlements_path)?;',"""        let result=sign(&bundle_path,&entitlements_path);
-        next=crate::ast::ast_step(next,result.is_ok(),true).unwrap();
-        if next==10 {
-            drop(output);
-            return Err(result.unwrap_err());
-        }""")
-    s=s.replace('    let executable_path = bundle_path.join(&verified.template.executable_name);\n    let executable_bytes', '    assert_eq!(next,6);\n    let executable_path = bundle_path.join(&verified.template.executable_name);\n    let executable_bytes')
-    s=s.replace('    output.publish(req.out_dir)?;',"""    if crate::ast::ast_step(next,true,signer.is_some()).unwrap()!=7 {
-        return Err(StampError::new("stamp.publication","invalid request"));
-    }
-    output.publish(req.out_dir)?;""")
-
-    s=s.replace('let vector_data = if has_svg {','let mode=crate::ast::ast_vector_mode(has_svg,verified.template.engine.as_bytes()).unwrap();\n    let vector_data = if mode==2 {')
-    s=s.replace('} else if verified.template.engine == "interim" {','} else if mode==1 {')
-    s=s.replace('if !src.to_ascii_lowercase().ends_with(".png") {','if !crate::ast::ast_png(src.as_bytes()).unwrap() {')
-    s=s.replace('if signer.is_some() && executable_bytes > verified.template.host_bytes {','let charge=crate::ast::ast_charge(signer.is_some(),executable_bytes,verified.template.host_bytes).unwrap();\n    if charge!=0 {')
-    s=s.replace('executable_bytes - verified.template.host_bytes,','charge,')
-    return s
+sys.path.insert(0,str(here))
+from flow import stamp_flow
 adapt('stamp',stamp_flow)
