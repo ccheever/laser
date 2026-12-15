@@ -1,0 +1,16 @@
+file	line	was	became	source
+header.lsrk	25	data.len>LABI_MAX-9	false	if data.len>LABI_MAX-9: return 0
+header.lsrk	25	>	>=	if data.len>LABI_MAX-9: return 0
+owner.lsrk	11	33554432	33554431	return labi_publish(edit output:,limit: 33554432,data:)
+session.lsrk	5	data.len>LABI_MAX	false	if data.len>LABI_MAX: return false
+session.lsrk	5	>	>=	if data.len>LABI_MAX: return false
+session.lsrk	5	false	true	if data.len>LABI_MAX: return false
+session.lsrk	23	dst.len>=size	true	if dst.len>=size:
+session.lsrk	53	>=	>	return n>=1073741823
+snapshot.lsrk	7	labi_len(name)==15	true	if labi_len(name)==15: return true
+snapshot.lsrk	13	labi_equal(a: b,s: key,b:,t: grants[i])	true	if labi_equal(a: b,s: key,b:,t: grants[i]): return true
+snapshot.lsrk	14	false	true	return false
+snapshot.lsrk	19	false	true	if not labi_sequence(edit w:,edit dst:,f:,b:,kind: 0): return false
+snapshot.lsrk	24	w.error!=0	false	if w.error!=0: return false
+snapshot.lsrk	24	false	true	if w.error!=0: return false
+snapshot.lsrk	38	w.pos<=dst.len	true	if w.pos<=dst.len:
