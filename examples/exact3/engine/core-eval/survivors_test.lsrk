@@ -262,3 +262,36 @@ pub fn test_ce_callback_exact_frame() -> bool:
 	if f.sp!=1 or f.cp!=4: return false
 	if ce_callback(edit f:, edit mem: fit.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
 	return f.cp==19 and f.sp==0 and f.lp==4 and fit[4]==0 and fit[9]==0 and fit[13]==48
+
+// Value::same decides containers and heap strings by identity, which the
+// host passes as shared, and every other value by bits.
+pub fn test_ce_same_identity() -> bool:
+	let some=b"\x05\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	let rec=b"\x0d\x00\x00\x00\x00"
+	let list=b"\x0e\x00\x00\x00\x00"
+	let long=b"\x02\x0f\x00\x00\x00abcdefghijklmno"
+	let short=b"\x02\x0e\x00\x00\x00abcdefghijklmn"
+	let one=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	let two=b"\x00\x00\x00\x00\x00\x00\x00\x00\x40"
+	if ce_same(a: some, b: some, shared: false) or not ce_same(a: some, b: some, shared: true): return false
+	if ce_same(a: rec, b: rec, shared: false) or not ce_same(a: rec, b: rec, shared: true): return false
+	if ce_same(a: list, b: list, shared: false) or not ce_same(a: list, b: list, shared: true): return false
+	if ce_same(a: long, b: long, shared: false) or not ce_same(a: long, b: long, shared: true): return false
+	if not ce_same(a: short, b: short, shared: false) or not ce_same(a: one, b: one, shared: false): return false
+	return not ce_same(a: one, b: two, shared: true) and not ce_same(a: one, b: some, shared: true)
+
+// An empty copy succeeds at any position; a copy that exactly fills the
+// rest of the buffer succeeds and one byte more is CE_SPACE.
+pub fn test_ce_dup_bounds() -> bool:
+	var h: FixedArray[u8, 8]=fixed_new()
+	h[0]=7
+	h[1]=9
+	var w=ce_writer(8)
+	w.pos=8
+	if not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 1, z: 1) or w.pos!=8 or w.err!=0: return false
+	w.pos=6
+	if not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 0, z: 2) or w.pos!=8 or h[6]!=7 or h[7]!=9: return false
+	w.pos=7
+	if ce_dup(edit h: h.as_mut_slice(), edit w:, a: 0, z: 2) or w.err!=CE_SPACE or w.pos!=7: return false
+	w.err=0
+	return not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 2, z: 1) and w.err==CE_SPACE
