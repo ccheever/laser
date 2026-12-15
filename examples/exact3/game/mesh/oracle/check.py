@@ -14,9 +14,8 @@ tree=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust").r
 game=tree/"game"
 laser=os.environ["LASER"]
 bench=sys.argv[1:]==["bench"]
-pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
-info=dict(package=package,exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          compiler_pin=pin.read_text().strip() if pin.exists() else cfg["pin"],
+pin=Path(os.environ.get("LASER_PIN_FILE",Path(os.environ.get("KPORT","."))/"compiler-pin"))
+info=dict(package=package,
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           host=platform.platform(),rungs={},commands=[])
 if (here/"oracle/audio.py").exists() and sys.platform=="linux":
@@ -24,7 +23,7 @@ if (here/"oracle/audio.py").exists() and sys.platform=="linux":
     audio(target.parent/"alsa")
 
 def clean(s):
-    for a,b in [(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
+    for a,b in [(str(pin),"$LASER_PIN_FILE"),(str(Path(os.environ.get("KPORT","."))/"exact3-pin"),"$KPORT/exact3-pin"),(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
         s=s.replace(a,b)
     return s
 
@@ -39,8 +38,24 @@ def run(*args,cwd=work,allow=False):
         sys.exit(1)
     return r
 
+def revisions():
+    if os.getenv("K_PIN") or os.getenv("LASER_PIN"):
+        info["compiler_pin"]=os.getenv("K_PIN") or os.getenv("LASER_PIN")
+    elif pin.exists():
+        info["compiler_pin"]=run("cat",pin).stdout.strip()
+    else:
+        info["compiler_pin"]=run("git","rev-parse","HEAD",cwd=Path(laser).resolve().parents[2]).stdout.strip()
+    assert re.fullmatch("[0-9a-f]{40}",info["compiler_pin"])
+    info["rustc"]=run("rustc","--version",cwd=game).stdout.strip()
+    reference=Path(os.environ.get("KPORT","."))/"exact3-pin"
+    info["exact3_pin"]=(run("cat",reference).stdout.strip() if reference.exists()
+                        else os.environ.get("EXACT3_PIN") or run("git","rev-parse","HEAD",cwd=tree).stdout.strip())
+    assert re.fullmatch("[0-9a-f]{40}",info["exact3_pin"])
+
 def build():
     code="\n".join(Path(f).read_text() for f in Path("modules").read_text().split())+"\n"
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code,re.M)
+    assert len(set(names))==len(names), "duplicate declarations in joined K"
     info["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
     (work/"port.lsrk").write_text(code)
     lean={}
@@ -51,7 +66,7 @@ def build():
         lean[t]=dict(approved=n,residual=v["lean_total_sites"]-n)
     run(laser,"build","port.lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/port.c","-o","port.o")
-    run("llvm-ar","rcs","libport.a","port.o")
+    run(shutil.which("llvm-ar") or "ar","rcs","libport.a","port.o")
     run(laser,"build","port.lsrk","--release","--lean","--target=wasm32","-o","port.wasm")
     info["rungs"][1]=lean
     os.environ["PORT_ABI"]=str(work/"abi/port.rs")
@@ -82,7 +97,7 @@ def oracle():
 def replay(code):
     data=run("./record").stdout
     assert data.strip()
-    Path("oracle/vectors.txt").write_text(data)
+    assert Path("oracle/vectors.txt").read_text()==data, "stock answers differ from committed vectors"
     tests=code+Path("oracle/replay.lsrk").read_text()+"\n"
     groups={}
     for row in data.splitlines():
@@ -94,7 +109,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -141,6 +156,7 @@ def measure():
     print("\n".join(rows))
     Path("oracle/bench.csv").write_text("\n".join(rows)+"\n")
 
+revisions()
 source=build()
 oracle()
 if bench:
@@ -149,5 +165,8 @@ else:
     replay(source)
     integrated()
     print(info["rungs"],flush=True)
+    if pin.exists():
+        assert run("cat",pin).stdout.strip()==info["compiler_pin"], "compiler changed during build"
+    assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
-    sys.exit(int("error" in info["stock"] or any("error" in v for v in info["rungs"].get(3,{}).values())))
+    sys.exit(int("error" in info["stock"] or "error" in info["stock_dependent"] or any("error" in v for v in info["rungs"].get(3,{}).values())))
