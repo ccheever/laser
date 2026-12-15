@@ -1,0 +1,104 @@
+fn ks_len_uint(s: Slice[u8]) -> u32:
+	var first: u32=0
+	if s.len>0 and s[0]==43: first=1
+	if first==s.len: return SC_NONE
+	var v: u32=0
+	for i in first..<s.len:
+		if not sc_digit(s[i]): return SC_NONE
+		v=v*10+as_u32(s[i])-48
+		if v>65535: return SC_NONE
+	return v
+
+fn ks_len_size(s: Slice[u8]) -> bool:
+	if s.len>=7 and sc_ci(a: s.take(7),b: b"-exact-"): return true
+	if s.len>=14 and sc_ci(a: s.take(14),b: b"-apple-system-"): return true
+	if s.len<3: return false
+	let n=s.len-2
+	let units=s.tail(n)
+	if not sc_ci(a: units,b: b"px") and not sc_ci(a: units,b: b"em"): return false
+	if num_parse_f64(s.take(n)).status==0: return true
+	return sc_lower(units[0])==101 and sc_lower(s[n-1])==114 and num_parse_f64(s.take(n-1)).status==0
+
+// Five pairs of absolute byte positions. Missing slots have the
+// sentinel start. A slash followed by nothing gives an empty leading.
+@export_abi
+fn ks_len_parts(s: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<10 or not num_utf8(s): return false
+	for i in 0..<10: dst[i]=SC_NONE
+	let t=sc_trim(s)
+	var at=t.a
+	while at<t.b:
+		let start=at
+		while at<t.b and sc_ws_width(s:,i: at)==0: at+=1
+		let word=s.take(at).tail(start)
+		let slash=sc_delim(s: word,pos: 0,c: 47)
+		if ks_len_size(word.take(slash)):
+			dst[4]=start
+			dst[5]=start+slash
+			if slash<word.len:
+				dst[6]=start+slash+1
+				dst[7]=at
+			let family=ks_trim_start(text: s,at:)
+			if family<t.b:
+				dst[8]=family
+				dst[9]=t.b
+			return true
+		if dst[0]==SC_NONE and sc_eq(a: word,b: b"italic"):
+			dst[0]=start
+			dst[1]=at
+		else if dst[2]==SC_NONE and ks_len_uint(word)!=SC_NONE:
+			dst[2]=start
+			dst[3]=at
+		else: return false
+		at=ks_trim_start(text: s,at:)
+	return false
+
+@export_abi
+fn ks_len_family(s: Slice[u8]) -> u32:
+	let t=sc_trim(s)
+	if t.a==t.b or s[t.a]!=35: return SC_NONE
+	return ks_len_uint(s.take(t.b).tail(t.a+1))
+
+fn ks_len_generic(s: Slice[u8]) -> bool:
+	if sc_ci(a: s,b: b"system-ui") or sc_ci(a: s,b: b"ui-rounded"): return true
+	if sc_ci(a: s,b: b"sans-serif") or sc_ci(a: s,b: b"ui-sans-serif"): return true
+	if sc_ci(a: s,b: b"serif") or sc_ci(a: s,b: b"ui-serif"): return true
+	return sc_ci(a: s,b: b"monospace") or sc_ci(a: s,b: b"ui-monospace")
+
+// One member from the unconsumed suffix. Output is the comma
+// offset and the two bounds of its trimmed, unquoted name.
+@export_abi
+fn ks_len_member(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	if dst.len<3: return SC_NONE
+	var quote: u8=0
+	var end=s.len
+	for i in 0..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if c==quote: quote=0
+		else if c==34 or c==39: quote=c
+		else if c==44:
+			end=i
+			break
+	let t=sc_trim(s.take(end))
+	dst[0]=end
+	dst[1]=t.a
+	dst[2]=t.b
+	if t.b-t.a>=2 and (s[t.a]==34 or s[t.a]==39) and s[t.b-1]==s[t.a]:
+		dst[1]+=1
+		dst[2]-=1
+		return 0
+	let name=s.take(t.b).tail(t.a)
+	if sc_ci(a: name,b: b"-apple-system"): return 2
+	if ks_len_generic(name): return 1
+	return 0
+
+@export_abi
+fn ks_len_key(s: Slice[u8],family,comma: bool,edit dst: Slice[u8]) -> u64:
+	var n: u64=0
+	if comma: n=num_byte(edit dst:,pos: n,c: 44)
+	if family: n=num_byte(edit dst:,pos: n,c: 34)
+	for i in 0..<s.len: n=num_byte(edit dst:,pos: n,c: as_u32(sc_lower(s[i])))
+	if family: n=num_byte(edit dst:,pos: n,c: 34)
+	return n

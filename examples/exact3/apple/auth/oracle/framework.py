@@ -14,7 +14,7 @@ def framework(run,info):
     (work/'recording.rs').write_text(fake)
     (work/'native.inc').write_text(helpers+shim)
     types=Path('oracle/adapter/keychain.rs').read_text()
-    types=types[types.index('#[derive('):types.index('fn render(')]
+    types=types[types.index('#[derive('):types.index('fn room(')]
     lit=Path('oracle/inputs/sheet.rs').read_text()
     lit=lit[lit.index('pub fn lit('):lit.index('fn page(')]
     main=work/'trace.rs'

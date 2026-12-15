@@ -30,8 +30,8 @@ assert [line.split()[0] for line in guards] == read('expected-guards').split()
 assert all(re.search(r' (test_\w+|group \d+ row \d+)$', line) for line in guards)
 skip = read('skipped.log').splitlines()
 assert int(skip[0].split()[0]) > 0 and skip[1] == 'refused skip-K facade'
-sweeps = {k:int(v) for k,v in re.findall(r'^(angles|unicode|wire|parseNumber|native_props) (\d+) ', read('direct.log'), re.M)}
-assert set(sweeps)=={'angles','unicode','wire','parseNumber','native_props'}
+sweeps = {k:int(v) for k,v in re.findall(r'^(angles|unicode|wire|parseNumber|dates|native_props) (\d+) ', read('direct.log'), re.M)}
+assert set(sweeps)=={'angles','unicode','wire','parseNumber','dates','native_props'}
 assert min(sweeps.values())>=1000000 and sweeps['unicode']==0x110000-(0xe000-0xd800)
 vectors = json.loads(read('replayed.json'))
 faults = [line for line in read('fault.log').splitlines() if line.startswith('refused ')]

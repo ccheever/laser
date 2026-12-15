@@ -1,0 +1,5 @@
+file	line	change	reason
+beta_roster.lsrk	107	< to <=	At equality rc_is returns false before reading the key. The loop still stops at end of input.
+wire.lsrk	51	> to >=	At equality p + 4 is exactly RC_FULL. Both branches return the same u32 sentinel.
+wire.lsrk	44	> to >= on mark	At equality p - mark is zero. The next disjunct already rejects any difference less than four.
+lib.lsrk	28	pos>=s.len to false	rc_copy independently checks at>=s.len and returns RC_FULL. rc_skip stops at the end and rc_end propagates the sentinel. The unpublished buffer is discarded.

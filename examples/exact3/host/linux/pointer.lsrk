@@ -18,10 +18,17 @@ pub fn lx_hit(x,y: f32,controls: Slice[i32]) -> u64:
   let a=lx_floor(x)
   let b=lx_floor(y)
   var i=controls.len
+  // Rust's debug intersect and contains panic on an edge past i32; that
+  // is a refusal here (bit 33), checked for each control in visit order.
   while i>=9:
     i-=9
-    let r=lx_intersection(a: lx_read(s: controls,i: i+1),b: lx_read(s: controls,i: i+5))
-    if lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b): return 4294967296+as_u64(as_u32(controls[i]))
+    let c=lx_read(s: controls,i: i+1)
+    let k=lx_read(s: controls,i: i+5)
+    if not lx_intersects_safely(a: c,b: k): return 8589934592
+    let r=lx_intersection(a: c,b: k)
+    let seen=lx_contains_status(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b)
+    if seen==2: return 8589934592
+    if seen==1: return 4294967296+as_u64(as_u32(controls[i]))
   return 0
 
 // One row per presented scroller with its current room in this direction.
@@ -30,6 +37,11 @@ pub fn lx_scroller(x,y: f32,ports: Slice[i32],fallback: bool) -> u64:
   facets fuel
   let a=lx_floor(x)
   let b=lx_floor(y)
+  // Rust tests every port before choosing; any edge past i32 panics.
+  var j=ports.len
+  while j>=6:
+    j-=6
+    if lx_contains_status(l: ports[j+1],t: ports[j+2],w: ports[j+3],h: ports[j+4],x: a,y: b)==2: return 8589934592
   var i=ports.len
   var first: u64=0
   while i>=6:

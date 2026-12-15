@@ -1,0 +1,131 @@
+@export_abi
+pub fn lx_held_codes(codes: Slice[u32]) -> u32:
+  var bits: u32=0
+  for i in 0..<codes.len:
+    bits=bits|lx_bit(codes[i])
+  return bits
+
+// Low byte is the next physical state. A set bit 8 requests key dispatch.
+@export_abi
+pub fn lx_physical(bits, code: u32, down, repeated: bool) -> u32:
+  let modifier=lx_bit(code)
+  if not down: return bits&(~modifier)
+  let next=bits|modifier
+  if (repeated and modifier!=0) or lx_key(code:, column: 0)==0: return next
+  return next|256
+
+@export_abi
+pub fn lx_shortcut(name: Slice[u8],mask: u32,field: bool) -> bool:
+  return not field or lx_eq(s: name,word: b"Escape") or (mask&10)!=0
+
+// Resume after keydown with the new focus and modal state.
+// 0 consumed, 1 ring, 2 tab, 3 back, 4 edit, 5 press, 6..11 scroll.
+@export_abi
+pub fn lx_stroke(name: Slice[u8],mask: u32,repeated,heard,modal,field,focused: bool) -> u32:
+  if heard or lx_eq(s: name,word: b"Shift") or lx_eq(s: name,word: b"Control") or lx_eq(s: name,word: b"Alt") or lx_eq(s: name,word: b"Meta"): return 0
+  let types=lx_types(mask)
+  if types and lx_eq(s: name,word: b"Tab"): return 2
+  let back=lx_eq(s: name,word: b"BrowserBack") or (lx_eq(s: name,word: b"ArrowLeft") and (mask&6)==4)
+  if back or lx_eq(s: name,word: b"Escape"):
+    if not repeated and (back or modal): return 3
+    return 1
+  if not types: return 1
+  if field: return 4
+  if lx_eq(s: name,word: b"Enter") or lx_eq(s: name,word: b" "):
+    if focused and not repeated: return 5
+    return 1
+  if (mask&1)!=0: return 1
+  if lx_eq(s: name,word: b"ArrowDown"): return 6
+  if lx_eq(s: name,word: b"ArrowUp"): return 7
+  if lx_eq(s: name,word: b"PageDown"): return 8
+  if lx_eq(s: name,word: b"PageUp"): return 9
+  if lx_eq(s: name,word: b"End"): return 10
+  if lx_eq(s: name,word: b"Home"): return 11
+  return 1
+
+@export_abi
+pub fn lx_page(op: u32,port: f32) -> f32:
+  let line=f64_to_f32(u32_to_f64(LX_LINE))
+  var delta=line
+  if op>=8 and port-line>line: delta=port-line
+  if op>=10: delta=f32_from_bits(0x7f800000)
+  if (op&1)==1: return -delta
+  return delta
+
+// Search reading order directly. First and last are the wrap targets.
+@export_abi
+pub fn lx_tab(order,stops: Slice[u32],focus: u64,back: bool) -> u64:
+  facets fuel
+  var first: u64=0
+  var last: u64=0
+  var prev: u64=0
+  var passed=false
+  for i in 0..<order.len:
+    let id=order[i]
+    let hit=4294967296+as_u64(id)
+    if hit==focus:
+      passed=true
+      prev=last
+    if lx_keypad(codes: stops,code: id)==stops.len: continue
+    if first==0: first=hit
+    if passed and hit!=focus and not back: return hit
+    last=hit
+  if not back: return first
+  if prev!=0: return prev
+  return last
+
+// A zero length is a valid deletion. Max u32 means no event.
+@export_abi
+pub fn lx_edit(text,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return 0xffffffff
+  var n=text.len
+  var added: u32=0
+  if name.len!=0 and as_u32(base_scalar(s: name,at: 0)>>32)==name.len:
+    added=name.len
+  else if n!=0 and lx_eq(s: name,word: b"Backspace"):
+    n-=1
+    while n>0 and (text[n]&192)==128:
+      n-=1
+  else: return 0xffffffff
+  if n>dst.len or added>dst.len-n: return 0xffffffff
+  for i in 0..<n:
+    dst[i]=text[i]
+  for i in 0..<added:
+    dst[n+i]=name[i]
+  return n+added
+
+@export_abi
+pub fn lx_reset_keys(edit state: Slice[u64],codes: Slice[u32]) -> bool:
+  state[LX_MODIFIERS]=(state[LX_MODIFIERS]&256)|as_u64(lx_held_codes(codes))
+  return true
+
+@export_abi
+pub fn lx_key_event(edit state: Slice[u64],code: u32,down,repeated: bool) -> u32:
+  let bits=as_u32(state[LX_MODIFIERS])&255
+  let v=lx_physical(bits:,code:,down:,repeated:)
+  state[LX_MODIFIERS]=(state[LX_MODIFIERS]&256)|as_u64(v&255)
+  return v
+
+// Bit eight of the retained word selects the app's borrowed keypad.
+// Event replies use bit eight separately to request a named stroke.
+@export_abi
+pub fn lx_device(edit state: Slice[u64],pad: bool) -> bool:
+  state[LX_MODIFIERS]=state[LX_MODIFIERS]&255
+  if pad: state[LX_MODIFIERS]=state[LX_MODIFIERS]|256
+  return lx_changed(edit state:,posted: false)
+
+@export_abi
+pub fn lx_pad(state: Slice[u64]) -> bool:
+  return (state[LX_MODIFIERS]&256)!=0
+
+// 0 ignore, 1 consume, 2 press and consume.
+@export_abi
+pub fn lx_button_action(matched,enabled,repeated: bool) -> u32:
+  if not matched: return 0
+  if enabled and not repeated: return 2
+  return 1
+
+@export_abi
+pub fn lx_edit_room(n: u32) -> u64:
+  return as_u64(n)+4

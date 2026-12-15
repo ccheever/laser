@@ -919,3 +919,88 @@ fn gd_natural_calc_order() {
     s.grid.rows = vec![MinLength([Percent(0.), absent])];
     assert!(!check(&s));
 }
+
+#[test]
+fn gd_ratio_block_inline_clamp() {
+    // Stretch the block, transfer 2:1, and only then clamp the inline size.
+    let px = |n| lu(n * LayoutUnit::SCALE);
+    let parent = BoxStyle {
+        display: Display::Grid,
+        ..Default::default()
+    };
+    let space = ConstraintSpace {
+        available: [Available::Definite(px(100)); 2],
+        ..Default::default()
+    };
+    let calc = CalcTable::default();
+    let g = BoxGeometry::new(&parent, &QuestionKind::Layout(space), &calc).unwrap();
+    let mut child = BoxStyle {
+        aspect_ratio: Some(AspectRatio::new(2., 1.)),
+        margin: [LengthValue::Px(0.); 4],
+        ..Default::default()
+    };
+    child.grid_item.justify_self = GridAlignment::Standard(AlignSelf::Start);
+    let area = [(0, px(100)), (0, px(50))];
+    for axis in 0..2 {
+        for bound in [3., 100., 101., f32::MAX, f32::NAN] {
+            child.min_size[0] = LengthValue::Auto;
+            child.max_size[0] = LengthValue::Auto;
+            if axis == 0 {
+                child.min_size[0] = LengthValue::Px(bound);
+            } else {
+                child.max_size[0] = LengthValue::Px(bound);
+            }
+            let result = ItemGeometry::new((&g, &parent), (&child, false), area, false, &calc);
+            if bound.is_nan() {
+                assert!(matches!(result, Err(UnitDiagnostic::NanInput)));
+                // A measurement skips the block stretch and its transferred clamp.
+                assert!(
+                    ItemGeometry::new((&g, &parent), (&child, false), area, true, &calc).is_ok()
+                );
+            } else if bound != f32::MAX {
+                let item = result.unwrap();
+                assert!(item.space.fixed[1].is_none());
+                let expected = if axis == 0 {
+                    bound.max(100.)
+                } else {
+                    bound.min(100.)
+                };
+                assert_eq!(item.space.fixed[0].unwrap().0, px(expected as i32));
+            }
+        }
+    }
+}
+
+#[test]
+fn gd_checked_flips() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    use WritingMode::*;
+    let rtl = |mode| Writing {
+        mode,
+        direction: Direction::Rtl,
+    };
+    let lo = LayoutUnit::MIN;
+    let hi = LayoutUnit::MAX;
+    let z = LayoutUnit::ZERO;
+    must_panic(|| physical_offset(rtl(HorizontalTb), [hi, z], [lo, z], [i64::MIN, 0]));
+    must_panic(|| physical_offset(rtl(VerticalLr), [lo, z], [hi, z], [i64::MAX, i64::MIN]));
+    // For each flipped axis, cross each subtraction boundary separately.
+    for axis in 0..2 {
+        let w = rtl(VerticalRl);
+        for (origin, parent, child) in [(i64::MIN, -1, -1), (i64::MAX, -1, 1)] {
+            let mut offsets = [0; 2];
+            offsets[axis] = origin;
+            let mut p = [z; 2];
+            let mut c = [z; 2];
+            p[axis] = lu(parent);
+            physical_offset(w, p, c, offsets);
+            c[axis] = lu(child);
+            must_panic(|| physical_offset(w, p, c, offsets));
+            p[axis] = lu(parent - child);
+            c[axis] = z;
+            must_panic(|| physical_offset(w, p, c, offsets));
+        }
+    }
+}

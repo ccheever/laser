@@ -50,9 +50,17 @@ seeds.update({
 # Independent audit reproductions. The checked comparison in place of
 # wrapping addition must also fail on the fixed rectangle vectors.
 seeds.update({
+    "image_prune": ("if bytes<cost:", "if false:"),
+    "image_invalid_protocol": ("if protocol!=1 and protocol!=2:", "if false:"),
+    "image_missing_pixels": ("if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false","if false: return false"),
+    "paint_field_extent": ("while j<end:", "while j<=end:"),
+    "pointer_checked_run": ("let link=term_pointer_at(rects: runs,c:,r:,checked: false)", "let link=term_pointer_at(rects: runs,c:,r:,checked: true)"),
     "pointer_modal_axes": ("w: layer[2],h: layer[3]", "w: layer[3],h: layer[2]"),
     "grid_checked_difference": ("(a:,w:,b:,v:)-%start","(a:,w:,b:,v:)-start"),
     "grid_checked_edge": ("c<(x+%w)", "c<(x+w)"),
+    "keys_csi_first": ("if b>=64 and b<=126:\n\t\tst[4]=0", "if b>64 and b<=126:\n\t\tst[4]=0"),
+    "keys_four_byte": ("if st[13]==3:", "if false:"),
+    "keys_four_min": ("if st[14]==0 and b<144:", "if st[14]!=0 and b<144:"),
     "keys_parameter_cap": ("if v>65535: v=65535", "if v>65534: v=65534"),
     "keys_f3": ("q>=2 and q<=16", "q>=2 and q<=15"),
     "keys_paste_limit": ("st[16]<=1048576-width", "st[16]<1048576-width"),

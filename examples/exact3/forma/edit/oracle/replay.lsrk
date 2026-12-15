@@ -26,13 +26,13 @@ fn forma_edit_probe(src, p, roles, text, back, error: Slice[u8], mode: u32) -> b
 
 fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], width: u32) -> bool:
 	facets no_gc, fuel
-	var scan: FixedArray[u32,256]=fixed_new()
-	var words: FixedArray[u32,512]=fixed_new()
-	var tmp: FixedArray[u8,512]=fixed_new()
-	var tape: FixedArray[u8,2048]=fixed_new()
+	var scan: FixedArray[u32,1024]=fixed_new()
+	var words: FixedArray[u32,2048]=fixed_new()
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var tape: FixedArray[u8,8192]=fixed_new()
 	var heads: FixedArray[u32,7]=fixed_new()
-	var rows: FixedArray[u32,256]=fixed_new()
-	var err: FixedArray[u8,2048]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var err: FixedArray[u8,4096]=fixed_new()
 	let size=forma_parse(src:, edit lines: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: tape.as_mut_slice())
 	if (size>>32)!=0: return false
 	let t=tape.as_slice().take(as_u32(size))
@@ -100,13 +100,16 @@ fn forma_edit_batch_round(p, roles: Slice[u8], mode, kind: u32, text: Slice[u8],
 	if status==1 or status==6:
 		if kind==0 and mode>=4: next.verdict=1
 		return next
-	if status!=0 or res[5]!=0 or res[6]!=0: return next
+	// Mode 0 asks for the checker on its last segment and a rename asks
+	// for its typed comparison. Both are the host's; a row whose Rust
+	// answer is a text passed them, so the text is compared.
+	if status!=0 or (res[5]!=0 and kind!=1) or (res[6]!=0 and mode!=0): return next
 	let n=as_u32(res[2])
 	if not forma_edit_copy_into(edit dst: cur, src: dst.take(n)): return next
 	next.used=n
 	next.start=as_u32(res[0])
 	next.single=0
-	if res[1]!=0 and mode<4:
+	if res[1]!=0 and (mode<4):
 		next.verdict=0
 		return next
 	if kind!=1 or n!=text.len or not cur.eq_at(0,text): return next
@@ -150,6 +153,41 @@ fn forma_edit_batch_probe(row: Slice[u8]) -> bool:
 	var cur: FixedArray[u8,16384]=fixed_new()
 	if not forma_edit_copy_into(edit dst: cur.as_mut_slice(), src:): return false
 	return forma_edit_batch_drive(p:, roles:, mode:, kind:, text:, count:, error:, used: src.len, edit cur: cur.as_mut_slice(), edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inv: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit res: res.as_mut_slice())
+
+// A design's token names, roles and a name: its index or the refusal.
+fn forma_edit_lookup_probe(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let names=row.tail(5).take(row.read_u32_le(1))
+	let a=5+names.len
+	let roles=row.tail(a+4).take(row.read_u32_le(a))
+	let b=a+4+roles.len
+	let name=row.tail(b+4).take(row.read_u32_le(b))
+	let c=b+4+name.len
+	var diag: FixedArray[u8,1024]=fixed_new()
+	let got=forma_edit_lookup(names:, roles:, name:, edit err: diag.as_mut_slice())
+	if row.read_u32_le(c)==0: return got==as_u64(row.read_u32_le(c+4))
+	let e=row.tail(c+8).take(row.read_u32_le(c+4))
+	return got==(0x100000000|as_u64(e.len)) and diag.as_slice().eq_at(0,e)
+
+// A packet no Rust value makes is refused before any edit reads it.
+fn forma_edit_malformed(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok=row[1]==1
+	let p=row.tail(6).take(row.read_u32_le(2))
+	var words: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var err: FixedArray[u8,4096]=fixed_new()
+	let n=forma_edit_valid(p:, i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())
+	if (n!=FORMA_SHORT)!=ok: return false
+	if ok: return true
+	var res: FixedArray[u64,7]=fixed_new()
+	var a: FixedArray[u8,16]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var c: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	let status=forma_apply_all_with(src: b"forma t\n", p:, roles: b"", start: 0, mode: 0, single: false, edit scan: rows.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: a.as_mut_slice(), edit tape: tmp.as_mut_slice(), edit buf: err.as_mut_slice(), edit dst: b.as_mut_slice(), edit inverse: c.as_mut_slice(), edit err: d.as_mut_slice(), edit result: res.as_mut_slice())
+	return status==4
 
 fn forma_edit_replay(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -203,6 +241,10 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			if not forma_edit_guard(row): return false
 		else if tag==6:
 			if not forma_edit_batch_probe(row): return false
+		else if tag==7:
+			if not forma_edit_lookup_probe(row): return false
+		else if tag==8:
+			if not forma_edit_malformed(row): return false
 		else: return false
 	return true
 
@@ -385,3 +427,211 @@ pub fn test_forma_edit_size() -> bool:
 	if err.as_slice().read_u32_le(8)!=1 or err.as_slice().read_u32_le(12)!=1: return false
 	if not err.as_slice().eq_at(16,b"the edit exceeds the 32-bit storage limit"): return false
 	return forma_edit_size(size: 4294967296, edit err: err.as_mut_slice().take_mut(n-1))==FORMA_SHORT
+
+// Role tables only the adapter builds: a row longer than the table, a
+// header cut short, and a match that returns before a later bad row.
+@export_abi
+pub fn test_forma_edit_role_table_guards() -> bool:
+	if forma_edit_role(roles: b"\x00\x05\x00\x00\x00label", name: b"label")!=0: return false
+	if forma_edit_role(roles: b"\x00\x06\x00\x00\x00label", name: b"label")!=FORMA_SHORT: return false
+	if forma_edit_role(roles: b"\x00\x05\x00", name: b"label")!=FORMA_SHORT: return false
+	let tail=b"\x00\x05\x00\x00\x00label\x00\x09\x00\x00\x00x"
+	if forma_edit_role(roles: tail, name: b"-exact-label")!=0: return false
+	return forma_edit_role(roles: tail, name: b"label")==FORMA_SHORT
+
+// One target line is checked only with room for its words.
+@export_abi
+pub fn test_forma_edit_check_line_loans() -> bool:
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	let s=b"  zoom: number = 1"
+	if not forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice()): return false
+	// The parse itself succeeds with these loans; only the guard refuses.
+	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(16), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice()): return false
+	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(15), edit scratch: scratch.as_mut_slice()): return false
+	return not forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice().take_mut(15))
+
+// A job with too little output storage asks for more (status 2) and
+// publishes nothing.
+fn forma_edit_short(src, p: Slice[u8], buf_len, tmp_len, err_len: u32) -> u32:
+	facets no_gc, fuel
+	var scan: FixedArray[u32,512]=fixed_new()
+	var words: FixedArray[u32,2048]=fixed_new()
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var tape: FixedArray[u8,8192]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var inv: FixedArray[u8,4096]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	var res: FixedArray[u64,7]=fixed_new()
+	var mode: u32=0
+	if p.read_u32_le(4)==11: mode=1
+	return forma_apply_all_with(src:, p:, roles: b"", start: 0, mode:, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(tmp_len), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(buf_len), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice().take_mut(err_len), edit result: res.as_mut_slice())
+
+@export_abi
+pub fn test_forma_edit_short_loans() -> bool:
+	let src=b"forma t\n\naxes\n  tone = light | dark\n\ntheme\n  ink = #fff\n  bg = ink  pair=ink,ink,ink\n"
+	// Each packet holds one operation; the layout is the adapter's.
+	var add: FixedArray[u8,128]=fixed_new()
+	var restore: FixedArray[u8,128]=fixed_new()
+	var axis: FixedArray[u8,128]=fixed_new()
+	var rename: FixedArray[u8,256]=fixed_new()
+	let a=forma_edit_test_packet(edit p: add.as_mut_slice(), tag: 3, name: b"newtoken", value: b"#123456")
+	let r=forma_edit_test_packet(edit p: restore.as_mut_slice(), tag: 11, name: b"// restored line", value: b"")
+	let x=forma_edit_test_packet(edit p: axis.as_mut_slice(), tag: 9, name: b"tone", value: b"absent")
+	let n=forma_edit_test_packet(edit p: rename.as_mut_slice(), tag: 4, name: b"ink", value: b"a_much_longer_token_name_than_the_source_line_holds_in_its_pair_list_word")
+	if forma_edit_short(src:, p: add.as_slice().take(a), buf_len: 2048, tmp_len: 2048, err_len: 2048)!=0: return false
+	if forma_edit_short(src:, p: add.as_slice().take(a), buf_len: 8, tmp_len: 2048, err_len: 2048)!=2: return false
+	if forma_edit_short(src:, p: restore.as_slice().take(r), buf_len: 2048, tmp_len: 2048, err_len: 2048)!=0: return false
+	if forma_edit_short(src:, p: restore.as_slice().take(r), buf_len: 8, tmp_len: 2048, err_len: 2048)!=2: return false
+	if forma_edit_short(src:, p: axis.as_slice().take(x), buf_len: 2048, tmp_len: 2048, err_len: 2048)!=1: return false
+	if forma_edit_short(src:, p: axis.as_slice().take(x), buf_len: 2048, tmp_len: 2048, err_len: 2)!=2: return false
+	if forma_edit_short(src:, p: axis.as_slice().take(x), buf_len: 2048, tmp_len: 2048, err_len: 15)!=2: return false
+	// The renamed pair list (221 bytes) is built in tmp; the name's own
+	// checks fit in 160.
+	if forma_edit_short(src:, p: rename.as_slice().take(n), buf_len: 2048, tmp_len: 240, err_len: 2048)!=0: return false
+	return forma_edit_short(src:, p: rename.as_slice().take(n), buf_len: 2048, tmp_len: 160, err_len: 2048)==2
+
+// A one-operation packet: tag 3 adds `name` = `value`, 4 renames `name`
+// to `value`, 9 removes axis value `value` from `name`, 11 restores
+// line `name` at line 1. Lists and optional texts are empty.
+fn forma_edit_test_packet(edit p: Slice[u8], tag: u32, name, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<p.len: p[i]=0
+	var n=forma_write(edit dst: p, pos: 0, v: 1)
+	n=forma_write(edit dst: p, pos: 4, v: tag)
+	for j in 1..<17: n=forma_write(edit dst: p, pos: 4+4*j, v: FORMA_SHORT)
+	let one=72
+	n=forma_write(edit dst: p, pos: one, v: name.len)
+	n=forma_add(edit dst: p, pos: n, s: name)
+	let two=n
+	n=forma_write(edit dst: p, pos: two, v: value.len)
+	n=forma_add(edit dst: p, pos: n, s: value)
+	let list=n
+	n=forma_write(edit dst: p, pos: list, v: 0)
+	let lines=n
+	n=forma_write(edit dst: p, pos: lines, v: 1)
+	n=forma_write(edit dst: p, pos: n, v: one)
+	if tag==11:
+		let w=forma_write(edit dst: p, pos: 4+52, v: 1)
+		let x=forma_write(edit dst: p, pos: 4+56, v: 0)
+		let y=forma_write(edit dst: p, pos: 4+60, v: lines)
+		let z=forma_write(edit dst: p, pos: 4+64, v: 1)
+		return n
+	let w=forma_write(edit dst: p, pos: 4+4, v: one)
+	let v=forma_write(edit dst: p, pos: 4+12, v: two)
+	let k=forma_write(edit dst: p, pos: 4+8, v: list)
+	if tag==3:
+		let m=forma_write(edit dst: p, pos: 4+28, v: list)
+		let q=forma_write(edit dst: p, pos: 4+32, v: list)
+	return n
+
+// The job's arguments: a result of seven words, a packet with its count
+// and records, a known mode, and a start within the count.
+@export_abi
+pub fn test_forma_edit_job_arguments() -> bool:
+	var add: FixedArray[u8,128]=fixed_new()
+	let a=forma_edit_test_packet(edit p: add.as_mut_slice(), tag: 3, name: b"newtoken", value: b"#123456")
+	let p=add.as_slice().take(a)
+	let src=b"forma t\n\ntheme\n  ink = #fff\n"
+	var scan: FixedArray[u32,64]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var inv: FixedArray[u8,512]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var res: FixedArray[u64,8]=fixed_new()
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice().take_mut(6))!=4: return false
+	if forma_apply_all_with(src:, p: p.take(3), roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=4: return false
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 7, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=4: return false
+	if forma_apply_all_with(src:, p:, roles: b"", start: 2, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=4: return false
+	if forma_apply_all_with(src:, p: p.take(71), roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=4: return false
+	// The accepting side of each: seven result words, mode 6, start at
+	// the count (an empty remainder), and the whole packet.
+	if forma_apply_all_with(src:, p:, roles: b"", start: 1, mode: 6, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice().take_mut(7))!=6: return false
+	return forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice().take_mut(7))==0
+
+// A refusal with too little room for its words asks for more.
+@export_abi
+pub fn test_forma_edit_resolve_short() -> bool:
+	var heads: FixedArray[u32,1]=fixed_new()
+	heads[0]=FORMA_SHORT
+	var err: FixedArray[u8,64]=fixed_new()
+	let rows: FixedArray[u32,1]=fixed_new()
+	let big=forma_edit_resolve(t: b"", roles: b"", name: b"absent", heads: heads.as_slice(), rows: rows.as_slice().take(0), edit err: err.as_mut_slice())
+	if (big>>32)!=1: return false
+	return forma_edit_resolve(t: b"", roles: b"", name: b"absent", heads: heads.as_slice(), rows: rows.as_slice().take(0), edit err: err.as_mut_slice().take_mut(8))==0x200000000
+
+// A list that ends the packet, with a count one past its items, is
+// refused rather than read past the end.
+@export_abi
+pub fn test_forma_edit_list_at_end() -> bool:
+	var restore: FixedArray[u8,128]=fixed_new()
+	let n=forma_edit_test_packet(edit p: restore.as_mut_slice(), tag: 11, name: b"// x", value: b"")
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	if forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT: return false
+	let count=forma_write(edit dst: restore.as_mut_slice(), pos: n-8, v: 2)
+	return forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT
+
+// The same for the list of new `when` lines.
+@export_abi
+pub fn test_forma_edit_whens_at_end() -> bool:
+	var add: FixedArray[u8,160]=fixed_new()
+	let n=forma_edit_test_packet(edit p: add.as_mut_slice(), tag: 3, name: b"newtoken", value: b"#123")
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	// Point the whens field at a list of one item that ends the packet.
+	let count=forma_write(edit dst: add.as_mut_slice(), pos: n, v: 1)
+	let field=forma_write(edit dst: add.as_mut_slice(), pos: 4+32, v: n)
+	return forma_edit_valid(p: add.as_slice().take(n+4), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT
+
+// Two dial writes: `a` then `b`, both to `zoom`.
+fn forma_edit_test_dials(edit p: Slice[u8], a, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<p.len: p[i]=0
+	var n=forma_write(edit dst: p, pos: 0, v: 2)
+	for r in 0..<2:
+		n=forma_write(edit dst: p, pos: 4+68*r, v: 0)
+		for j in 1..<17: n=forma_write(edit dst: p, pos: 4+68*r+4*j, v: FORMA_SHORT)
+	let name=140
+	n=forma_write(edit dst: p, pos: name, v: 4)
+	n=forma_add(edit dst: p, pos: n, s: b"zoom")
+	let x=n
+	n=forma_write(edit dst: p, pos: x, v: a.len)
+	n=forma_add(edit dst: p, pos: n, s: a)
+	let y=n
+	n=forma_write(edit dst: p, pos: y, v: b.len)
+	n=forma_add(edit dst: p, pos: n, s: b)
+	let w=forma_write(edit dst: p, pos: 8, v: name)
+	let v=forma_write(edit dst: p, pos: 16, v: x)
+	let u=forma_write(edit dst: p, pos: 76, v: name)
+	let t=forma_write(edit dst: p, pos: 84, v: y)
+	return n
+
+// A run whose overwritten dial line no longer parses asks for one
+// ordinary step (status 7); retried with `single`, the job takes exactly
+// one operation and reports one remaining.
+@export_abi
+pub fn test_forma_edit_single_retry() -> bool:
+	var pk: FixedArray[u8,256]=fixed_new()
+	let n=forma_edit_test_dials(edit p: pk.as_mut_slice(), a: b"x=y z", b: b"2")
+	let p=pk.as_slice().take(n)
+	let src=b"forma t\n\ndials\n  zoom: number = 1 in 0..2\n"
+	var scan: FixedArray[u32,64]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var inv: FixedArray[u8,512]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var res: FixedArray[u64,7]=fixed_new()
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=7: return false
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: true, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=0: return false
+	return res[0]==1 and res[1]==1 and res[6]==0

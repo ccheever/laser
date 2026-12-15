@@ -28,12 +28,11 @@ impl View {
             let span = self.spans[word(&data[p + 4..])];
             let text = std::str::from_utf8(&data[p + 8..end]).unwrap();
             let (id, msg) = text.split_once('\0').unwrap();
-            let pass = if self.data.get(8) == Some(&38) {
-                "lower"
-            } else if id.starts_with("snapshot-") {
-                "snapshot"
-            } else {
-                pass
+            let pass = match cli_k::cli_watch_origin(&self.data, id.as_bytes()).unwrap() {
+                0 | 3 => pass,
+                1 => "lower",
+                2 => "snapshot",
+                _ => unreachable!(),
             };
             errors.push(CompileError {
                 pass,
