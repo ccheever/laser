@@ -134,3 +134,13 @@ pub fn idp_visibility(extent: u32, visible, translucent, blocked: bool) -> u32:
 	if visible: return 2
 	if translucent and not blocked: return 3
 	return 4
+
+@export_abi
+pub fn idp_viewport(w, h, rw, rh: u32) -> bool:
+	return w==rw and h==rh
+
+@export_abi
+pub fn idp_readback(present, rgba: bool) -> u32:
+	if not present: return 1
+	if not rgba: return 2
+	return 0

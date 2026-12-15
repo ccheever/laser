@@ -26,15 +26,12 @@ impl ProducerIdTable {
         let id=laser_k::idp_register(&mut self.ranges,&self.names,producer.as_bytes()).unwrap();
         if id==0 {return Err(IdError::RangeExhausted{producer:producer.to_owned()})}
         let start=self.keys.len();
-        let (kind,a,b,key)=match &owner {
-            Owner::Entity(e)=>(0,e.index,e.generation,&[][..]),
-            Owner::Instance{scope,key}=>(1,scope.0,scope.1,key.as_ref())
-        };
-        self.keys.push(kind);
-        self.keys.extend(a.to_be_bytes());
-        self.keys.extend(b.to_be_bytes());
-        self.keys.extend_from_slice(key);
-        self.rows.extend([id,opaque.into(),start.try_into().unwrap(),(self.keys.len()-start).try_into().unwrap()]);
+        let (kind,a,b,key)=owner_parts(&owner);
+        self.keys.resize(start+9+key.len(),0);
+        let off=self.rows.len();
+        self.rows.resize(off+4,0);
+        laser_k::idp_record(&mut self.rows[off..],&mut self.keys[start..],start.try_into().unwrap(),
+            id,kind,a,b,key,opaque).unwrap();
         self.records.push(IdRecord{id,producer:producer.to_owned(),owner,opaque});
         Ok(id)
     }
@@ -42,6 +39,19 @@ impl ProducerIdTable {
         self.records.get(laser_k::idp_get(&self.rows,id).unwrap() as usize)
     }
     pub fn has_translucent(&self,predicate:impl Fn(&Owner)->bool)->bool{
-        self.records.iter().any(|r|!r.opaque && predicate(&r.owner))
+        let mut cursor=0;
+        loop {
+            cursor=laser_k::idp_translucent(&self.rows,cursor).unwrap();
+            let Some(r)=self.records.get(cursor as usize) else {return false;};
+            if predicate(&r.owner) {return true;}
+            cursor+=1;
+        }
+    }
+}
+
+pub(crate) fn owner_parts(owner:&Owner)->(u32,u32,u32,&[u8]){
+    match owner {
+        Owner::Entity(e)=>(0,e.index,e.generation,&[]),
+        Owner::Instance{scope,key}=>(1,scope.0,scope.1,key.as_ref())
     }
 }

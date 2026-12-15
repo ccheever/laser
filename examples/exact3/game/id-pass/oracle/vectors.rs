@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();frame_vectors();
+    more();frame_vectors();owners();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -107,5 +107,19 @@ fn frame_vectors(){
             Err(IdError::ByteLengthMismatch{..})=>3,_=>unreachable!()
         };
         println!("idp_size_case(w: {w}, h: {h}, stride: {stride}, size: {size})=={code}");
+    }
+}
+
+fn owners(){
+    let target=OwnerRef::Instance{scope:(4,8),key:b"ab"};
+    for (scope,s) in [((4,8),"ab"),((4,8),"a"),((4,8),"ac"),((4,7),"ab"),((3,8),"ab")] {
+        let owner=Owner::Instance{scope,key:s.as_bytes().into()};
+        println!("idp_matches(kind: 1, a: 4, b: 8, key: b\"ab\", other: 1, x: {}, y: {}, bytes: b\"{s}\")=={}",scope.0,scope.1,target.matches(&owner));
+    }
+    let mut t=ProducerIdTable::new();
+    t.reserve_producer("a",33,2).unwrap();
+    for (j,(s,opaque)) in [("b",true),("a",true),("a",false),("a",false)].into_iter().enumerate(){
+        let id=t.register(s,Owner::Entity(entity(42)),opaque).unwrap_or(0);
+        println!("idp_credit(step: {j}, id: {id}, translucent: {})",t.has_translucent(|_|true));
     }
 }

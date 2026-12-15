@@ -85,24 +85,48 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "1c43f0ba014a1b5e08d4f99e79e251c60352957b9aa7f72a5980ff9eae3f5899",
+  "source_sha256": "e34530acd0a2fe95299f7b096f029758ecc3054e6bae2d3ec38f885f89387e65",
   "native64": {
-    "lean_approved_sites": 158,
-    "lean_total_sites": 339,
-    "residual": 181
+    "lean_approved_sites": 178,
+    "lean_total_sites": 362,
+    "residual": 184
   },
   "wasm32": {
-    "lean_approved_sites": 158,
-    "lean_total_sites": 339,
-    "residual": 181
+    "lean_approved_sites": 178,
+    "lean_total_sites": 362,
+    "residual": 184
   },
-  "vectors": 96,
-  "three_arm_passed": 96,
-  "wasm_passed": 96,
+  "vectors": 105,
+  "three_arm_passed": 105,
+  "wasm_passed": 105,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -148,6 +172,36 @@
       "if stride<row",
       "if stride<=row",
       2
+    ],
+    [
+      "key.len!=bytes.len",
+      "key.len==bytes.len",
+      2
+    ],
+    [
+      "next>=ranges.at",
+      "next>ranges.at",
+      1
+    ],
+    [
+      "if opaque: row[1]=1",
+      "if opaque: row[1]=0",
+      1
+    ],
+    [
+      "if id==0: return 0x100000000",
+      "if id==1: return 0x100000000",
+      5
+    ],
+    [
+      "if pixel!=0",
+      "if pixel==0",
+      3
+    ],
+    [
+      "raw>idp_max_object_id",
+      "raw>=idp_max_object_id",
+      1
     ]
   ],
   "integration": {

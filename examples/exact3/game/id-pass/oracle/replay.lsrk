@@ -80,3 +80,20 @@ fn idp_frame_vector(masked, baked: bool, commands, bytes, header: u32) -> bool:
 fn idp_size_case(w, h: u32, stride, size: u64) -> u32:
 	let s=idp_size(width: w, height: h, stride:, actual: size, limit: 18446744073709551615, padded: true)
 	return s.status
+
+fn idp_credit(step, id: u32, translucent: bool) -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	if idp_reserve(edit ranges: ranges.as_mut_slice(), base: 33, capacity: 2, start: 0, size: 1)!=0: return false
+	var last: u32=0
+	var n: u32=0
+	for i in 0..<step+1:
+		if i==0: last=idp_register(edit ranges: ranges.as_mut_slice(), names: b"a", producer: b"b")
+		else: last=idp_register(edit ranges: ranges.as_mut_slice(), names: b"a", producer: b"a")
+		if last!=0:
+			let a: MutSlice[u32]=rows.as_mut_slice()
+			if idp_record(edit row: a.tail_mut(n), edit dst: dst.as_mut_slice(), start: 0, id: last, kind: 0, a: 42, b: 0, key: b"", opaque: i==1)!=9: return false
+			n+=4
+	let all: Slice[u32]=rows.as_slice()
+	return last==id and (idp_translucent(rows: all.take(n), first: 0)<n/4)==translucent

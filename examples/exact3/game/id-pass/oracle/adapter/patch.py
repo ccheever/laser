@@ -18,6 +18,13 @@ for module,end in [('table','#[derive(Clone, Debug)]\nstruct Range'),('buffer','
     path=module+'.rs'
     prefix=(base/'src'/path).read_text().split(end)[0]
     prefix=prefix.replace('use exact_game_data::KeyMap;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, IdError','IdError').replace('IdError, MAX_OBJECT_ID','IdError')
+    if module=='buffer':
+        prefix=replace(prefix,'fn matches(','''        let (kind,a,b,key)=match *self {
+            Self::Entity(e)=>(0,e.index,e.generation,&[][..]),
+            Self::Instance{scope,key}=>(1,scope.0,scope.1,key)
+        };
+        let (other,x,y,bytes)=crate::table::owner_parts(owner);
+        k::idp_matches(kind,a,b,key,other,x,y,bytes).unwrap()''')
     (target/'src'/path).write_text(prefix+Path('oracle/adapter',path).read_text())
 geometry=(base/'src/geometry.rs').read_text()
 geometry=geometry[:geometry.index('    let mut target_pixels')]+'''    frontmost.masked(table,target,&target_mask)
