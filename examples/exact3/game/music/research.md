@@ -52,3 +52,12 @@ were Rust 2727041, K 2036083, K 2059750, Rust 2709833, Rust 2718917,
 K 2079416. Every sum was 367500000. The paired process reported 1966080
 bytes maximum RSS and 1278384 bytes peak footprint. These are process
 totals. The run predates compiler update 1 and covers the clock only.
+
+## Audit after the workaround list
+
+The original Arena budget could differ between Pilot and native. The
+encoder now checks a caller limit before fill. The one-block case asks
+for 556 bytes with an eight-byte loan and checks the old byte and length.
+The two-block case exercises 1071 and 1072. Both tests passed on all
+three arms. The 770048-sample local uses 3080192 bytes. The Wasm build
+reserves an 8 MiB stack and exercises the session on that instance.
