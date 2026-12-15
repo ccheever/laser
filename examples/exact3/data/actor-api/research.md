@@ -26,8 +26,9 @@ cases, leaving Rust in charge of the decisions. It records the output and progre
 of each operation, including callback order and refusal. It expands strict
 issuance to 312 state/event pairs with boundary and seeded IDs. Extra tests
 exercise predicates, diagnostic bytes and stream rejection paths. The snapshot
-has 40 groups. With five wire groups, all 45 passed optimized, sanitizer, Pilot
-and Node wasm32. Lean approved 357 sites with 297 residual. All 27 mutations
+has 41 groups. With five wire groups, all 46 passed optimized, sanitizer, Pilot
+and Node wasm32. Lean approved 440 sites with 344 residual over the join that
+now includes the published wire records and schema and base text. All 27 mutations
 were refused. An earlier duplicate mutation survived because an older sequence
 is still less than the last one. Repeating the most recent sequence distinguishes
 the boundary. W10 needed an explicit 4 MiB wasm stack for its fixed region.
@@ -36,15 +37,16 @@ The boundary vectors include the requested and remaining credits, epoch
 and generation values, unknown-grant identity, all 18 transition messages,
 missing map entries, unequal lengths, disabled predicates and cancelled
 grant history. The library has no fixed local arrays. The isolated copy
-without Rust sources passed all 45 groups on all three arms and Node wasm.
-The joined audit found 83 unique definitions and no unresolved helper.
+without Rust sources passed all 46 groups on all three arms and Node wasm.
+The joined audit found 157 unique definitions and no unresolved helper.
 
 The scratch adapter passed all five unmodified crate tests. It keeps the
 caller-facing data declarations and converts error tags to public variants.
 The original forbid-unsafe attribute is removed in the scratch crate so generated
 bindings can link. No shipping files change. The full dependent runs are red.
-The JS carrier passed 53 and failed 1 because the runner directory is missing.
-The retired-runtime wakeup failed on an earlier run and passed on this one.
+The JS carrier passed 52 and failed 2: the runner directory is missing, and
+the retired-runtime wakeup test reported a 202 µs wait with one wake. Stock
+Rust fails the same two. The wakeup test has passed and failed on both sides.
 Session verify passed 114, failed 6 and ignored 16.
 All four tests of its direct actor consumer s4_protocol_validate_scene passed.
 Reversing the byte comparison in the K predicate and relinking the same test
@@ -62,7 +64,8 @@ Both rows stop at rung 2.
 
 The comparison ran with rustc 1.100.1. The compiler at 91ed8193 rejected no name
 or type in the joined source. The previous proof approved one more site.
-The 297 remaining checks cover 169 bounds and 128 arithmetic operations.
+The 344 remaining checks cover 181 bounds, 159 arithmetic operations, two
+call preconditions, one division and one slice take.
 The heaviest concentrations are in admission, resume and frame storage.
 These checks execute at runtime. The review found no floating-point
 arithmetic, dynamic eq_at calls, signed slices or large library locals.
