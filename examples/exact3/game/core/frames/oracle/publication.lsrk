@@ -1,0 +1,128 @@
+// The terminal request is idempotent. Bad cursor completions cannot
+// subtract from an empty prefix or advance a cursor beyond the loan.
+pub fn test_gc_frames_delta_limits() -> bool:
+	facets fuel
+	let max: u32=4294967295
+	let end=gc_frames_delta(action: 7, first: 3, left: 3, right: 3, i: 3, j: 3, same: true, trim: true)
+	if end.action!=7 or end.i!=3 or end.j!=3: return false
+	if gc_frames_delta(action: 9, first: 0, left: 0, right: 0, i: 0, j: 0, same: false, trim: true).action!=8: return false
+	if gc_frames_delta(action: 0, first: 1, left: 0, right: 1, i: 0, j: 0, same: false, trim: true).action!=8: return false
+	if gc_frames_delta(action: 0, first: 1, left: 1, right: 0, i: 0, j: 0, same: false, trim: true).action!=8: return false
+	for a in 1..<7:
+		let left=gc_frames_delta(action: a, first: 0, left: 0, right: 1, i: 0, j: 0, same: true, trim: true)
+		let right=gc_frames_delta(action: a, first: 0, left: 1, right: 0, i: 0, j: 0, same: true, trim: true)
+		if a!=6 and left.action!=8: return false
+		if a!=5 and right.action!=8: return false
+		if a==6 and left.action!=7: return false
+		if a==5 and right.action!=7: return false
+		let past=gc_frames_delta(action: a, first: max, left: max, right: max, i: max, j: max, same: true, trim: true)
+		if past.action!=8 or past.i!=max or past.j!=max: return false
+	let last=gc_frames_delta(action: 1, first: max-1, left: max, right: max, i: max-1, j: max-1, same: true, trim: true)
+	return last.action==7 and last.first==max
+
+pub fn test_gc_frames_generation() -> bool:
+	var pool: FixedArray[u64, 6]=fixed_new()
+	pool[0]=1
+	pool[1]=1
+	if gc_frames_intern(edit pool: pool.as_mut_slice(), value: 1)!=0: return false
+	if gc_frames_release(edit pool: pool.as_mut_slice(), token: 0) or pool[1]!=1: return false
+	pool[2]=4294967296
+	if gc_frames_intern(edit pool: pool.as_mut_slice(), value: 1)!=0: return false
+	pool[2]=4294967295
+	pool[1]=18446744073709551614
+	let id=gc_frames_intern(edit pool: pool.as_mut_slice(), value: 1)
+	if id!=18446744069414584320 or pool[1]!=18446744073709551615: return false
+	if gc_frames_release(edit pool: pool.as_mut_slice(), token: id+2): return false
+	if not gc_frames_release(edit pool: pool.as_mut_slice(), token: id) or pool[1]!=18446744073709551614: return false
+	pool[1]=0
+	pool[5]=4294967294
+	let fresh=gc_frames_intern(edit pool: pool.as_mut_slice(), value: 11)
+	if fresh!=id+1 or pool[4]!=1 or pool[5]!=4294967295: return false
+	if not gc_frames_release(edit pool: pool.as_mut_slice(), token: fresh) or pool[3]!=0 or pool[4]!=0: return false
+	return gc_frames_intern(edit pool: pool.as_mut_slice(), value: 11)==0
+
+pub fn test_gc_frames_abort_errors() -> bool:
+	var pool: FixedArray[u64, 3]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	var looks=gc_looks_default()
+	var s=gc_frames_new()
+	var p=gc_frames_begin(edit s:, old: edits.as_slice(), marks: edits.as_slice().take(0), now: 0, revision: 1, reset: 0, settings: 0)
+	if gc_frames_abort(edit p:, code: 4, edit looks:, edits: edits.as_slice(), edit retired: retired.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if p.status!=3: return false
+	p.status=0
+	if not gc_looks_prepare(edit s: looks): return false
+	looks.staged=1
+	if gc_frames_abort(edit p:, code: 4, edit looks:, edits: edits.as_slice(), edit retired: retired.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if p.status!=3 or looks.cursor!=1 or looks.ready: return false
+	looks.cursor=0
+	if gc_frames_retire(edit looks:, retired: retired.as_slice().take(0), edit pool: pool.as_mut_slice()): return false
+	return looks.cursor==0
+
+fn gc_frames_refusal_case(mode, expected: u32) -> bool:
+	var s=gc_frames_new()
+	var looks=gc_looks_default()
+	var old: FixedArray[u64, 4]=fixed_new()
+	var next: FixedArray[u64, 4]=fixed_new()
+	var active: FixedArray[u64, 1]=fixed_new()
+	var runs: FixedArray[u64, 7]=fixed_new()
+	var pool: FixedArray[u64, 3]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var log: FixedArray[u64, 8]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	var p=gc_frames_begin(edit s:, old: old.as_slice(), marks: old.as_slice().take(0), now: 1, revision: 2, reset: 0, settings: 0)
+	p.used=1
+	p.active=1
+	p.turn=1
+	p.entries=1
+	runs[5]=8
+	var available: u32=10
+	var releases: u32=2
+	if mode==1:
+		let _=gc_frames_cancel(edit p:)
+		s.unfinished=false
+	if mode==2: s.unfinished=false
+	if mode==3: p.active=2
+	if mode==4: p.used=2
+	if mode==5: looks.slots=2
+	if mode==6: looks.live=2
+	if mode==7: looks.free_count=2
+	if mode==8:
+		p.fixed=true
+		available=0
+	if mode==9: available=9
+	if mode==10: releases=0
+	if mode==11: looks.ready=true
+	if mode==12: runs[6]=11
+	if mode==13: pool[2]=4294967295
+	if mode==14:
+		runs[0]=1
+		runs[2]=1
+	if mode==15:
+		p.fixed=true
+		s.turns=1
+		looks.slots=1
+		looks.live=1
+		rows[0]=1
+		rows[3]=3
+		rows[4]=1
+		rows[6]=5
+		runs[0]=1
+		runs[3]=4
+		runs[6]=11
+	let ok=gc_frames_publish(edit p:, edit s:, old: old.as_slice(), active: active.as_slice(), runs: runs.as_slice(), edit next: next.as_mut_slice(), keys: b"", edit looks:, edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), edit edits: edits.as_mut_slice().take_mut(available), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice().take_mut(releases), breaks: GcSpan(first: 0, count: 0))
+	if p.status!=expected: return false
+	if expected==0: return ok and s.bank and not s.unfinished and looks.live==1 and pool[1]==1
+	return not ok and not s.bank and not s.published and pool[1]==0 and looks.serial==0
+
+pub fn test_gc_frames_refusal_precedence() -> bool:
+	facets fuel
+	let statuses=b"\x00\x05\x03\x03\x03\x03\x03\x03\xff\x02\x02\x03\x02\x02\x03\x04"
+	for mode in 0..<statuses.len:
+		var expected=as_u32(statuses[mode])
+		if expected==255: expected=750
+		if not gc_frames_refusal_case(mode:, expected:): return false
+	return true
