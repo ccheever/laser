@@ -1,0 +1,4 @@
+file	line	was	became	reason
+publication.lsrk	254	false	true	base_sha256 with a 32-byte destination and fixed SHA-256 selector always returns 32. The short-loan check at line 251 precedes this call.
+reach.lsrk	91	params<sig.len and sig[params]==91	true	The plan's tool_signature always emits a parameters array. For an absent array the extra increment still fails the following i<sig.len test.
+reach.lsrk	109	j<sig.len	true	The plan's signature always emits a parameters array. For a missing field j starts at the end and the extra increment cannot admit a parameter.

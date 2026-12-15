@@ -50,12 +50,14 @@ fn cli_publish_trace(fault: u32, cancel: bool, expected: Slice[u8]) -> bool:
 		if b[3]==43 and b[4]!=as_u64(expected.len-1-j): return false
 		for k in 0..<3: a[k]=b[k]
 		a[3]=0
+		if b[3]==40: a[3]=1
 		if b[3]==as_u64(fault):
 			a[3]=1
 			if cancel: a[3]=5
 			if fault<40: status=as_u32(a[3])
 	let final_status=cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: rows.as_slice(),locks: 2,completion: a.as_slice(),edit request: b.as_mut_slice())
 	if c[6]!=0 or final_status!=status: return false
+	if status!=0 and c[8]!=fault: return false
 	return (c[10]==1)==(status==0)
 
 pub fn test_cli_publish_order() -> bool:
@@ -111,3 +113,90 @@ pub fn test_cli_publish_admission_order() -> bool:
 	if cli_from_manifest(declared: true,current: b"",id: b"b",root: false,shortcuts: true,quick: false,search: true)!=3: return false
 	if cli_from_manifest(declared: true,current: b"",id: b"b",root: false,shortcuts: false,quick: false,search: true)!=4: return false
 	return cli_from_manifest(declared: true,current: b"",id: b"b",root: true,shortcuts: true,quick: true,search: true)==1
+
+pub fn test_cli_publish_refusal_before_stage() -> bool:
+	return cli_publish_trace(fault: 27,cancel: false,expected: b"\x15\x16\x16\x16\x16\x17\x18\x18\x19\x1a\x1a\x1a\x1a\x1b\x2b\x2b")
+
+pub fn test_cli_publish_bad_storage() -> bool:
+	var c: FixedArray[u32, 12]=fixed_new()
+	var ids: FixedArray[u64, 9]=fixed_new()
+	var req: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if cli_publish_plan(edit cursor: c.as_mut_slice().take_mut(11),session: 0,generation: 0,extras: 0,has_plan: true,install_only: false)!=2: return false
+	if cli_publish_plan(edit cursor: c.as_mut_slice(),session: 0,generation: 0,extras: 0xffffffff,has_plan: true,install_only: false)!=7: return false
+	if cli_publish_restore(row: 0,ids: ids.as_slice().take(8))!=6: return false
+	if cli_publish_name(kind: 3,index: 1,name: b"",edit dst: dst.as_mut_slice().take_mut(6))!=-1: return false
+	if cli_pub_quote(edit dst: dst.as_mut_slice().take_mut(3),p: 0,text: b"abcd")!=0xffffffff: return false
+	if cli_publish_id(seed: b"abc",edit dst: dst.as_mut_slice().take_mut(31)): return false
+	if not cli_publish_id(seed: b"abc",edit dst: dst.as_mut_slice().take_mut(32)): return false
+	if not dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223"): return false
+	var rows: FixedArray[u32, 1]=fixed_new()
+	c[7]=5
+	return cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: rows.as_slice(),locks: 0,completion: ids.as_slice(),edit request: req.as_mut_slice())==5
+
+pub fn test_cli_publish_cleanup_order() -> bool:
+	var rows: FixedArray[u32, 3]=fixed_new()
+	rows[0]=8
+	rows[1]=0
+	rows[2]=4
+	var c: FixedArray[u32, 2]=fixed_new()
+	if cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	for i in 1..<6:
+		if cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice())!=as_u64(i): return false
+	if cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice())!=8589934598: return false
+	for j in 0..<3:
+		if cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice())!=((as_u64(j)<<32)|7): return false
+	for k in 8..<12:
+		if cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice())!=as_u64(k): return false
+	return cli_publish_cleanup(rows: rows.as_slice(),edit state: c.as_mut_slice())==0
+
+pub fn test_cli_publish_web_limits() -> bool:
+	var info: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var name: FixedArray[u8, 129]=fixed_new()
+	for i in 0..<name.len: name[i]=65
+	if cli_reach_face(name: name.as_slice(),description: b"\xe3\x80\x80",sig: b"{}",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-6: return false
+	if cli_reach_face(name: name.as_slice(),description: b"d",sig: b"{}",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-7: return false
+	if info[0]!=129: return false
+	if cli_reach_face(name: name.as_slice().take(128),description: b"d",sig: b"{}",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=25: return false
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{\"returns\":\"unit\"}",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-13: return false
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{\"parameters\":[[\"p\",\"number\"]]}",face: b"{\"parameters\":{\"p\":{\"entity\":\"A\"}}}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-10: return false
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{\"parameters\":[[\"p\",\"number\"]]}",face: b"{\"parameters\":{\"p\":{\"type\":\"integer\"}}}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=25: return false
+	return cli_reach_face(name: b"t",description: b"d",sig: b"{\"parameters\":[[\"p\",\"unit\"]]}",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-11
+
+pub fn test_cli_publish_module_selection() -> bool:
+	if cli_reach_navigation(component: 1,element: 1,attribute: b"navigate"): return false
+	if cli_reach_navigation(component: 0,element: 0,attribute: b"navigate"): return false
+	if cli_reach_navigation(component: 0,element: 1,attribute: b"navigateX"): return false
+	if not cli_reach_navigation(component: 0,element: 1,attribute: b"navigate"): return false
+	if cli_reach_extension(b"quick-actions")!=1 or cli_reach_extension(b"search-index")!=2: return false
+	if cli_reach_extension(b"purchases")!=3 or cli_reach_extension(b"other")!=0: return false
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var tape: FixedArray[u32, 128]=fixed_new()
+	if cli_reach_substitute(kind: 1,doc: b"{}",value: b"[]",edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if cli_reach_substitute(kind: 1,doc: b"{\"shortcuts\":null}",value: b"[]",edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let a=cli_reach_substitute(kind: 1,doc: b"{\"shortcuts\":[],\"manifest\":42}",value: b"[1]",edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if a!=31 or not dst.as_slice().eq_at(0,b"{\"manifest\":[1],\"shortcuts\":[]}"): return false
+	let b=cli_reach_substitute(kind: 3,doc: b"null",value: b"[]",edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return b==14 and dst.as_slice().eq_at(0,b"{\"catalog\":[]}")
+
+pub fn test_cli_publish_invalid_face_data() -> bool:
+	var info: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{",face: b"{}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{}",face: b"{",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_reach_face(name: b"t",description: b"d",sig: b"{}",face: b"{}",kinds: b"{",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_reach_face(name: b"t",description: b"d",sig: b"{\"parameters\":[]}",face: b"{\"parameters\":[\"x\"]}",kinds: b"{}",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==25
+
+pub fn test_cli_publish_json_bounds() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if cli_pub_end(s: b"\"\\",at: 0)!=2: return false
+	if cli_pub_end(s: b"[]x",at: 0)!=2: return false
+	if cli_pub_next(s: b"0",at: 0)!=1: return false
+	if cli_pub_get(s: b"[\"abc\":0]",obj: 0,key: b"abc")!=9: return false
+	if cli_pub_get(s: b"{\"abc\"",obj: 0,key: b"abc")!=6: return false
+	if cli_pub_is(s: b"",at: 0,token: b""): return false
+	if cli_pub_put(edit dst: dst.as_mut_slice(),pos: 4,text: b"")!=4: return false
+	if cli_pub_put(edit dst: dst.as_mut_slice(),pos: 1,text: b"abc")!=4: return false
+	return cli_publish_parse_error(s: b"x",code: 16,cursor: 1,edit dst: dst.as_mut_slice())==-1

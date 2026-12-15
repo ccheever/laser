@@ -48,7 +48,7 @@ def run(rung,name,args,cwd=work,negative=False):
     return s
 
 def harvest():
-    if '--reuse' not in sys.argv: run(2,'stock',['python3',root.parent/'oracle/adapter/integrate.py','stock'])
+    run(2,'stock',['python3',root.parent/'oracle/adapter/integrate.py','stock'])
     ex=tree/'contract/cli/examples'
     ex.mkdir(exist_ok=True)
     shutil.copyfile(root/'oracle/harvest.rs',ex/'harvest.rs')
@@ -69,12 +69,10 @@ def harvest():
     fixture=''.join(s+'\n' for s in vectors.splitlines() if json.loads(s)[0] in ('launch','plan','build'))
     vectors=''.join(s+'\n' for s in vectors.splitlines() if json.loads(s)[0] not in ('launch','plan','build'))
     f=root/'oracle/compiler_inputs.jsonl'
-    if '--capture' in sys.argv: f.write_text(fixture)
     assert f.read_text()==fixture and len(fixture.splitlines())==30
     results['compiler_inputs']=len(fixture.splitlines())
     path=root/'oracle/vectors.jsonl'
     (work/'observed.jsonl').write_text(vectors)
-    if '--capture' in sys.argv: path.write_text(vectors)
     assert path.read_text()==vectors, 'Rust answers changed'
     results['vectors']=len(vectors.splitlines())
 
@@ -153,6 +151,8 @@ def build():
     tests=code+'\n'+replay()
     (work/'tests.lsrk').write_text(tests)
     print(run(2,'replay',[laser,'test','tests.lsrk'])[-240:])
+    assert results['rungs']['2'][-1]['passed']==len(re.findall(r'^pub fn test_cli_publish_',tests,re.M))
+    assert results['rungs']['1'][-1]['approved']>0
     (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
     run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
 
@@ -165,6 +165,8 @@ def wasm():
     item=results['rungs']['1'][-1]
     item['command']=item['command'].split(' --wasm-export')[0]+' $EXPORTED_TESTS -o publisher.wasm'
     item['exported_tests']=len(names)
+    m=re.search(r'LEAN (\d+)/(\d+)',(work/'wasm_build.log').read_text())
+    if m: item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     s=run(2,'wasm_run',['node',root/'oracle/wasm.js','publisher.wasm'])
     assert int(s.split()[-1])==len(names)
     results['rungs']['2'][-1]['passed']=len(names)
@@ -204,10 +206,21 @@ if __name__=='__main__':
         bench()
         sys.exit()
     try:
+        from concurrent.futures import ThreadPoolExecutor
+        from adapter.suite import suites
+        from audit import audit
+        if len(sys.argv)!=1: raise SystemExit('usage: check.sh [bench]')
+        version=re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
+        assert results['rustc_version'].split()[1]==version
         harvest()
         build()
         sweep()
         wasm()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            mutations=pool.submit(audit,root,work,results,clean)
+            suites(root,work,tree,rust,run,results,clean)
+            mutations.result()
+        if results['failed_steps']: raise SystemExit(1)
     except Exception as e:
         results['failed_steps'].append(clean(str(e)))
         raise
