@@ -44,3 +44,41 @@ canvas_capture	if path.len>4096	if path.len>=4096
 canvas_capture	p: b"GIF8"	p: b"GIF9"
 canvas_capture	q<=1.0	q<1.0
 canvas_capture	dst[i]=gr_lower(s[i])	dst[i]=s[i]
+store/presence	if policy==1: return 3	if policy==1: return 2
+store/presence	occ==1 and policy==1	occ==1 and policy==2
+store	if not capable: return 196608	if not capable: return 0
+store	if policy==0: return 21	if policy==0: return 5
+store	state[3]=state[7]	state[3]=0+state[3]
+store	if durable: writes[entry+3]=1	if durable: writes[entry+3]=0
+store/socket	if size>123	if size>124
+store/socket	if call[0]==2: call[3]=as_u64(over)	if call[0]==1: call[3]=as_u64(over)
+source	b"Sent("	b"Sent["
+retirement	slots[p]=refs+1	slots[p]=refs
+request	if event==2: return 2	if event==2: return 1
+request	if mode==2 and event==0: return 513	if mode==2 and event==0: return 1
+request	if chars==200:	if chars==199:
+request	b"HTTP "	b"Http "
+auth	if b==43: b=32	if b==43: b=43
+auth	if count==1 and ok:	if count>=1 and ok:
+auth	n==80 or n>65535	n==81 or n>65535
+auth	and not gr_eq(a: k,b: b"request_uri")	and not gr_eq(a: k,b: b"id_token_hint")
+auth	if seam_encoding_duplicate(s:	if false and seam_encoding_duplicate(s:
+auth	if not auth: return	if auth: return
+auth	if back: return 0	if not back: return 0
+auth	if not http: return n	if http: return n
+auth	if u.colon>0 and u.host==u.path:	if u.colon>0 and u.host!=u.path:
+auth	if a.len!=b.len: return false	if a.len==b.len: return false
+auth	if s[i]==64: start=i+1	if s[i]==64: start=i
+fetch_template	dst[n]=37	dst[n]=43
+fetch_template	cursor[2]=i+open+1	cursor[2]=i+open
+fetch_template	if close==tail.len: return SEAM_NONE	if close==tail.len: return 0
+fetch_template	visited+=1	visited+=2
+fetch_template	if mode==0 or mode==3: fmt=5	if mode==3: fmt=5
+fetch_template	return gr_put(edit dst:,p: at,s: b"null")	return gr_put(edit dst:,p: at,s: b"nil")
+fetches	fmt: b"net.fetch $"	fmt: b"net.read $"
+fetches	fmt: b"$: HTTP "	fmt: b"$: http "
+request_preload	b"exactpreloadsecret"	b"invalid"
+fetches_native	p=seam_fetch_number(bits: number.bits,mode: 0	p=seam_fetch_number(bits: 0,mode: 0
+vendor/js/value/declared	if token[i+1]==49: b=47	if token[i+1]==49: b=48
+vendor/js/value/declared	key: b"message"	key: b"messageX"
+vendor/js/value/project	s: b"the reply is not JSON: "	s: b"not JSON: "
