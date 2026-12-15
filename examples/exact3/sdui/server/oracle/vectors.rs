@@ -81,6 +81,7 @@ include!("math.rs");
 include!("state.rs");
 include!("formula.rs");
 include!("lines.rs");
+include!("widgets.rs");
 include!("example.rs");
 include!("manifest.rs");
 include!("lower.rs");
@@ -95,6 +96,7 @@ fn main() {
     legacy_overrides();
     formula_cases();
     lines();
+    documents();
     manifests();
     lower::cases();
     plans();

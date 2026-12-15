@@ -37,8 +37,7 @@ raw=ref("diagram")
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
 replace("diagnostics","/// Return true if","/// Headless verification report")
 shutil.copyfile(base/"math.rs",src/"math.rs")
-from lines import lines
-(src/"jsonl.rs").write_text(lines(ref("jsonl"))+(base/"jsonl.rs").read_text())
+(src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
 from push import push
 (src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text())
 raw=ref("template")

@@ -15,6 +15,7 @@ record SsTex:
 	bytes: u32
 
 record SsExpr:
+	offset: u32
 	limit: u32
 	pos: u32
 	tag: u32

@@ -106,3 +106,28 @@ capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
 capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
 capabilities	58+(i%2)	58+(i%1)	caps_0
 capabilities	if order>0: break	if order<0: break	caps_0
+widget	d[11]+=1	d[11]+=2	doc_4
+widget	if cap==0 or cap>120	if cap==0 or cap>65537	doc_13
+widget	n+=size	n+=size+1	doc_0
+widget	ctx[n]=as_u64(5+id)	ctx[n]=as_u64(6+id)	doc_15
+stream	if op==8 and d[12]==0	if op==8 and d[12]==1	doc_16
+stream	tmp[0]=4	tmp[0]=3	doc_0
+stream	tmp[0]=5	tmp[0]=4	doc_15
+stream	dst[2]=d[9]	dst[2]=d[9]+1	doc_0
+stream	dir[13]+=1	dir[13]+=2	doc_0
+stream	if d[row]!=as_u64(j): continue	if d[row]==as_u64(j): continue	doc_15
+patch	if d[9]<4294967295: d[9]+=1	if d[9]<4294967295: d[9]+=2	doc_9
+patch	if a[n+1]!=a[old+1]: return 12	if a[n+1]!=a[old+1]: return 11	doc_9
+patch	if j>=2: sink=j+1	if j>=2: sink=j	doc_16
+patch	a[start+3]=as_u64(sr)	a[start+3]=0	doc_9
+node	if kind!=16: return 0	if kind==16: return 0	doc_8
+node	if kind==15:	if kind==14:	doc_8
+node	data[2]=as_u64(kind)	data[2]=0	doc_0
+node	if j==1: key=ss_get	if j==0: key=ss_get	doc_0
+node	data[2]=8	data[2]=7	doc_0
+node	data[n]=as_u64(id)	data[n]=as_u64(id)+1	doc_15
+node	if fmt==255: return 15	if fmt==255: return 11	doc_16
+node	if style>64: return 14	if style>64: return 15	doc_10
+node	if v>5: return false	if v>2: return false	doc_11
+hints	t: b"]."	t: b"]_"	doc_12
+hints	if field==0: return ss_hint	if field==3: return ss_hint	doc_10

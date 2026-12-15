@@ -229,3 +229,30 @@ SC_ROM, which is absent from the vendored build sources. No Rust tree is
 read to construct this table at build time. Six full generated SDK and
 digest comparisons passed on the three arms. The replay initially failed
 with LSR0010 over sizes>>32==0. Parenthesizing the shift fixed it.
+
+## Streaming widget compiler
+
+The K compiler keeps a directory of high-water marks and spans over two
+caller-provided growable heaps. Cell, calc, table, row, series and node
+allocation, styles, formulas and node attributes, actions, chart references,
+media leaves and patch edits run in K. Only the active directory publishes
+committed objects. K stages new records, checks the vendored graph and
+codec, then swaps the directory. A failed patch retains the line number
+and releases unpublished suffixes. Superseded successful versions consume
+space until compiler destruction. The adapter allocates excess capacity
+on every call and converts result prefixes. Public getters and Rust
+str::lines iteration remain there. Code-to-message translation, full
+paths and fixes are incomplete. For example the adapter repeats the code
+as the message. The K error span is valid only until the next line.
+
+A first build reported LSR0002 for out, a reserved name. Another reported
+LSR0102 for offset after a mistaken lexer change. Lean refused functions
+388 and 389 until relocation and backfill had separate scalar loop bounds.
+The first integration without the original compiler body passed 37 tests
+and failed three in agent_eval.rs. The reported mismatches were an empty
+field instead of onClick, UNKNOWN_REF instead of NON_TEXT_SINK on a patch,
+and a missing budget_tbl[i].amount suggestion. After correcting these in
+K, 40 passed. All 17 multi-line traces passed the three arms. They compare
+every emitted frame, progress, error code, selected hints, version and
+degraded count. All 25 new mutations were refused. The traces include
+widget, chart, media and agent fixtures and both demo documents.

@@ -1,0 +1,168 @@
+// A compiler owns a byte heap and a word heap. The private directory
+// contains counts 1..6, byte and word cursors 7..8, version, done,
+// degraded count, has id, line number, then pairs of name and word span.
+// Rows use a table number in place of a name. Nodes store attribute
+// ranges to make copy-on-write edits independent of expression size.
+fn ss_index(op: u32) -> u32:
+	if op==1: return 16
+	if op==2: return 80
+	if op==3: return 88
+	if op==4: return 600
+	if op==5: return 728
+	return 736
+
+fn ss_get(t: Slice[u64],pool: Slice[u8],i: u32,name: Slice[u8]) -> u64:
+	let p=ss_key(t:,pool:,at: i,name:)
+	if p==0 or t[p+1]!=2: return SS_NONE
+	return t[p+2]
+
+fn ss_jstr(t: Slice[u64],pool: Slice[u8],name: Slice[u8]) -> u64:
+	return ss_get(t:,pool:,i: 0,name:)
+
+fn ss_lookup(d: Slice[u64],pool: Slice[u8],op: u32,key: u64) -> u32:
+	if key==SS_NONE or (op==6 and sw_len(key)==0): return 65535
+	let n=as_u32(d[op])
+	let a=ss_index(op)
+	for i in 0..<n:
+		let id=n-i-1
+		let k=d[a+id*2]
+		if k!=SS_NONE and sw_same(b: pool,a: k,d: key): return id
+	return 65535
+
+fn ss_store(edit d: Slice[u64],op: u32,name: u64,n: u32) -> unit:
+	let a=ss_index(op)+as_u32(d[op])*2
+	d[a]=name
+	d[a+1]=sw_span(p: as_u32(d[8]),n:)
+	d[op]+=1
+	d[8]+=as_u64(n)
+
+fn ss_symbols(d,a: Slice[u64],edit ctx: Slice[u64],loop_name: u64) -> u32:
+	var n: u32=0
+	for i in 1..<5:
+		if i==3: continue
+		let count=as_u32(d[i])
+		let start=ss_index(i)
+		for j in 0..<count:
+			var id=count-1-j
+			if i==2: id=j
+			let pos=start+id*2
+			ctx[n]=1
+			if i==4: ctx[n]=2
+			if i==2: ctx[n]=4
+			ctx[n+1]=as_u64(id)
+			ctx[n+2]=d[pos]
+			n+=3
+			if i==2:
+				let at=as_u32(d[pos+1])
+				let cols=as_u32(a[at+1])
+				for k in 0..<cols:
+					ctx[n]=as_u64(5+id)
+					ctx[n+1]=as_u64(k)
+					ctx[n+2]=a[at+2+k]
+					n+=3
+	if loop_name!=SS_NONE:
+		ctx[n]=3
+		ctx[n+1]=0
+		ctx[n+2]=loop_name
+		n+=3
+	return n
+
+fn ss_number(tag,value: u64) -> u64:
+	if tag==5: return value
+	if tag==3 and (value>>63)!=0: return f64_to_bits(i64_to_f64(as_i64((value>>1)|(value&1)))*2.0)
+	return f64_to_bits(i64_to_f64(as_i64(value)))
+
+fn ss_scalar(t: Slice[u64],i: u32,edit dst: Slice[u64]) -> unit:
+	let tag=t[i+1]
+	dst[0]=2
+	dst[1]=0
+	if tag>=3 and tag<=5:
+		dst[0]=0
+		dst[1]=ss_number(tag:,value: t[i+2])
+	else if tag==1 or tag==2:
+		dst[0]=tag
+		dst[1]=t[i+2]
+
+fn ss_expr_value(t: Slice[u64],i: u32,pool: Slice[u8],ctx: Slice[u64],edit b: Slice[u8],edit data: Slice[u64]) -> u32:
+	if i==0 or t[i+1]<1 or t[i+1]>5: return 0
+	if t[i+1]==2:
+		return ss_expr_value_text(pool:,key: t[i+2],ctx:,interp: false,edit b:,edit data:)
+	data[0]=0
+	let _=ss_scalar(t:,i:,edit dst: data.tail_mut(1))
+	return 3
+
+fn ss_expr_value_text(pool: Slice[u8],key: u64,ctx: Slice[u64],interp: bool,edit b: Slice[u8],edit data: Slice[u64]) -> u32:
+	if key==SS_NONE or sw_len(key)>b.len: return 0
+	let n=sw_len(key)
+	let start=b.read_u32_le(0)
+	let p=4+as_u32(key)-start
+	let r=ss_parse_at(edit b: b.tail_mut(p),size: n,names: pool,ctx:,interp:,offset: as_u32(key),edit t: data)
+	return as_u32(r>>32)
+
+fn ss_data(op: u32,t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u64],edit b: Slice[u8],edit data: Slice[u64],dash: u64) -> u64:
+	facets no_gc, fuel
+	let name=ss_jstr(t:,pool:,name: b"id")
+	if op!=3 and name==SS_NONE: return 3
+	data[0]=name
+	var n: u32=1
+	if op==1:
+		let kind=ss_jstr(t:,pool:,name: b"kind")
+		let i=ss_key(t:,pool:,at: 0,name: b"value")
+		let e=ss_jsonl_cell(pool:,kind:,value_tag: t[i+1],value: t[i+2],edit scalar: data.tail_mut(1))
+		if e!=0: return as_u64(e)
+		n=3
+	else if op==2 or op==3:
+		var i=ss_key(t:,pool:,at: 0,name: b"cols")
+		if op==3:
+			let key=ss_jstr(t:,pool:,name: b"table")
+			if key==SS_NONE: return 3
+			let id=ss_lookup(d:,pool:,op: 2,key:)
+			if id==65535: return 11
+			data[0]=as_u64(id)
+			i=ss_key(t:,pool:,at: 0,name: b"vals")
+		if i==0 or t[i+1]!=6: return 3
+		let end=as_u32(t[i])
+		i+=3
+		data[1]=0
+		n=2
+		while i<end:
+			data[1]+=1
+			if op==2:
+				if t[i+1]!=2: return 12
+				data[n]=t[i+2]
+				n+=1
+			else:
+				let _=ss_scalar(t:,i:,edit dst: data.tail_mut(n))
+				n+=2
+			i=as_u32(t[i])
+		if op==2 and (data[1]==0 or data[1]>8): return 7
+	else if op==4:
+		let key=ss_jstr(t:,pool:,name: b"expr")
+		let size=ss_expr_value_text(pool:,key:,ctx:,interp: false,edit b:,edit data: data.tail_mut(1))
+		n+=size
+		if size==0:
+			d[11]+=1
+			data[1]=0
+			data[2]=2
+			data[3]=dash
+			n=4
+	else if op==5:
+		for field in 0..<4:
+			var i=ss_key(t:,pool:,at: 0,name: b"from")
+			if field==1: i=ss_key(t:,pool:,at: 0,name: b"to")
+			if field==2: i=ss_key(t:,pool:,at: 0,name: b"x")
+			if field==3: i=ss_key(t:,pool:,at: 0,name: b"y")
+			let size=ss_expr_value(t:,i:,pool:,ctx:,edit b:,edit data: data.tail_mut(n))
+			if size==0: return 11
+			n+=size
+			if field==1:
+				let at=ss_key(t:,pool:,at: 0,name: b"max")
+				var cap: u64=60
+				if at!=0:
+					if t[at+1]!=3: return 12
+					cap=t[at+2]
+				if cap==0 or cap>120: return 7
+				data[n]=cap
+				n+=1
+	let _=ss_store(edit d:,op:,name: data[0],n:)
+	return 0

@@ -317,3 +317,44 @@ fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
 	if (sizes>>32)==0: return false
 	let r=ss_envelope_manifest(s: pool.as_slice().take(as_u32(sizes)),m: m.as_slice().take(as_u32(sizes>>32)),emit_ts: true,edit used: used.as_mut_slice(),edit dst: buf.as_mut_slice())
 	return r==(as_u64(ts.len)<<32) and used[0]==hash and sw_eq(b: buf.as_slice(),p: 0,text: ts)
+
+fn ss_check_document(doc,trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,98304]=fixed_new()
+	var a: FixedArray[u64,12288]=fixed_new()
+	var links: FixedArray[u32,1024]=fixed_new()
+	var json: FixedArray[u8,8256]=fixed_new()
+	var t: FixedArray[u64,3075]=fixed_new()
+	var tmp: FixedArray[u64,12288]=fixed_new()
+	var dst: FixedArray[u8,98304]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var c=sw_io()
+	var start: u32=0
+	var lines: u64=0
+	for j in 0..<doc.len:
+		if doc[j]!=10 and j+1!=doc.len: continue
+		var end=j
+		if doc[j]!=10: end+=1
+		lines+=1
+		let r=ss_jsonl_feed_line_checked(line: doc.tail(start).take(end-start),edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+		start=j+1
+		if d[13]!=lines or as_u32(r)!=sw_get(b: trace,edit c:,n: 1): return false
+		let frames=sw_get(b: trace,edit c:,n: 1)
+		if d[11]!=sw_read(b: trace,edit c:,n: 1) or d[9]!=sw_read(b: trace,edit c:,n: 4): return false
+		let fix=sw_get(b: trace,edit c:,n: 4)
+		if fix>0:
+			let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+			if n!=fix or not sw_eq(b: trace,p: c.p,text: dst.as_slice().take(n)): return false
+			c.p+=n
+		var at: u32=0
+		for k in 0..<2:
+			if k>=frames:
+				if sizes[k]!=0: return false
+				continue
+			let count=sw_get(b: trace,edit c:,n: 4)
+			if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.as_slice().tail(at).take(count)): return false
+			c.p+=count
+			at+=count
+	return c.err==0 and c.p==trace.len

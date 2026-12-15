@@ -131,7 +131,7 @@ fn ss_primary(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u
 	if kind==1 or kind==2:
 		t[a]=0
 		t[a+1]=2
-		t[a+2]=span
+		t[a+2]=span+as_u64(p.offset)
 		if kind==1:
 			let num=base_read_decimal(s: b.tail(as_u32(span)).take(sw_len(span)),single: false)
 			if num.status!=0 or not sw_finite(f64_from_bits(num.bits)): return 4
@@ -293,13 +293,16 @@ fn ss_formula(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit p: SsExpr,
 // the status and optional unknown identifier span in t[0] are published.
 @export_abi
 pub fn ss_parse_formula(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[u64],interp: bool,edit t: Slice[u64]) -> u64:
+	return ss_parse_at(edit b:,size:,names:,ctx:,interp:,offset: 0,edit t:)
+
+fn ss_parse_at(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[u64],interp: bool,offset: u32,edit t: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	if size>b.len or base_validate(b.take(size))!=as_u64(size) or ctx.len%3!=0: return 13
 	let rows=ctx.len/3
 	for j in 0..<rows:
 		if not sw_utf8(b: names,s: ctx[j*3+2]) or ctx[j*3+1]>65535: return 13
 	if t.len<4: return 11
-	var p=SsExpr(limit: size,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
+	var p=SsExpr(offset:,limit: size,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
 	if not interp:
 		let e=ss_formula(edit b:,names:,ctx:,edit p:,edit t:)
 		if e!=0:
@@ -318,7 +321,7 @@ pub fn ss_parse_formula(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[
 		if t.len-p.n<3: return 11
 		if i>start:
 			t[p.n]=0
-			t[p.n+1]=sw_span(p: start,n: i-start)
+			t[p.n+1]=sw_span(p: offset+start,n: i-start)
 			p.n+=2
 			t[1]+=1
 		t[p.n]=1
@@ -339,11 +342,11 @@ pub fn ss_parse_formula(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[
 	if start==0:
 		t[0]=0
 		t[1]=2
-		t[2]=sw_span(p: 0,n: size)
+		t[2]=sw_span(p: offset,n: size)
 		return as_u64(3)<<32
 	if i>start:
 		t[p.n]=0
-		t[p.n+1]=sw_span(p: start,n: i-start)
+		t[p.n+1]=sw_span(p: offset+start,n: i-start)
 		p.n+=2
 		t[1]+=1
 	return as_u64(p.n)<<32

@@ -42,3 +42,8 @@ lower
 contract_screen
 demo_screen
 capabilities
+widget
+node
+stream
+patch
+hints
