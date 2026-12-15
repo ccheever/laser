@@ -231,7 +231,7 @@ lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Syntax supplies cs_is_method and
 cs_argument. A sizing pass renders the fixed method or the generic
 form without its arbitrary name, then adds the name byte count.
-A short output loan stays untouched. Base snapshot 005 provides
+A short output loan stays untouched. Base snapshot 006 provides
 fields, number and text.
 
 ### Shadow declarations
@@ -330,6 +330,11 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
+Every check verifies the SHA-256 of each base copy against snapshot
+006, including copies nested under route, num and engine/stdlib. In a
+repository checkout the runner also compares the files byte for byte
+against the published snapshot. Archives use the pinned digests.
+
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
 classification for all Unicode scalars. The numeric classifier tests
@@ -367,6 +372,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1407 |
+| Python runners | 1442 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runner | 23 + 11 |

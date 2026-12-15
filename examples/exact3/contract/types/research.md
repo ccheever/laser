@@ -823,3 +823,13 @@ Rust requested 166,300 bytes across 1,732. Both use the same 16 actions
 and 32 slots. See [events](events/research.md) for the isolated handler
 and group results. The regression includes adapter work. It cannot
 identify the marginal cost of adding events. Keep Rust.
+
+## Shared base refresh
+
+Six K files under vendor/base directories now use snapshot 006.
+The primary text and fields providers were already identical.
+The single number change exchanges the operands of an equality
+after the exponent sign. The older nested text copies in num,
+engine/stdlib and route are outside the current joined graph. A
+scratch copy with one additional newline failed digest verification.
+The next clean root replay regenerates checks with these inputs.

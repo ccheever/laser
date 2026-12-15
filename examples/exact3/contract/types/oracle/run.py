@@ -14,6 +14,7 @@ import sys
 import tempfile
 import assembly
 import schema
+import snapshots
 import diagnostic_check
 import literal_check
 import shadow_check
@@ -36,6 +37,7 @@ if pin_file.is_file(): assert pin_file.read_text().strip()==pin, "K pin disagree
 report = dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
               compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), entry="./check.sh", commands=[])
+report["base"] = snapshots.verify(root)
 stage = report
 
 def sha(p):
