@@ -56,3 +56,23 @@ pub fn dev_scenario(step: u32) -> u64:
 	if step==1: return 10
 	if step==2: return 26
 	return 18
+
+// An internal completion is published into a numbered reply slot.
+// The caller materializes DoorError and JSON only at the indicated slot.
+@export_abi
+pub fn dev_publish(edit slots: Slice[u64], id, next: u64, take: bool) -> u64:
+	facets no_gc, fuel
+	if take: return dev_queue(edit q: slots, op: 2, id:, action: 0)
+	let old=dev_queue(edit q: slots, op: 5, id:, action: 0)
+	if old!=0: return old
+	let added=dev_queue(edit q: slots, op: 1, id:, action: next)
+	if added==18446744073709551615: return added
+	return next
+
+@export_abi
+pub fn dev_event(edit published: Slice[u64], op: u32, incoming: u64) -> u64:
+	if op==0:
+		published[0]=dev_clock(now: published[0], incoming:)
+		return published[0]
+	if op==1: published[1]+=1
+	return published[1]

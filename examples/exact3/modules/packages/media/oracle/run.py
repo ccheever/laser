@@ -20,7 +20,7 @@ if not shutil.which("wasm-ld"):
     wrapper.chmod(0o755)
     env["PATH"]+=os.pathsep+str(work)+os.pathsep+str(bindir)
 evidence=dict(host=platform.platform(),rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+    compiler_pin='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 bench=sys.argv[1:]==['bench']
 if not bench: Path('evidence.json').unlink(missing_ok=True)
@@ -40,7 +40,9 @@ def cargo(action,*args):
 
 stage=evidence['rung1']=dict(commands=[])
 body='\n'.join(Path(f+'.lsrk').read_text() for f in Path('order').read_text().split())
-body=re.sub('^from .*','',body,flags=re.M)
+body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
+stage['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+stage['rustc']=run('rustc','--version').strip()
 (work/'corepkg.lsrk').write_text(body)
 run(laser,'build','corepkg.lsrk','--lean','--release','--emit-abi',work,'--static-lib','libcorepkg.a')
 proof=json.loads(run(laser,'verify','corepkg.lsrk','--lean','--json'))
@@ -80,12 +82,13 @@ if private.exists(): raw+='\n'+private.read_text()
 Path('oracle/vectors.txt').write_text(raw)
 tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)',raw,re.S)}
 assert len(tests)>0
-(work/'replay.lsrk').write_text(body+'\n'+raw)
+(work/'replay.lsrk').write_text(body+'\n'+raw.expandtabs(2))
 v=json.loads(run(laser,'test','replay.lsrk','--json'))
 assert v['ok'] and v['passed']==len(tests)
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
-(work/'wasmtest.lsrk').write_text(body+'\n'+raw.replace('pub fn test_','@export_abi\npub fn test_'))
+(work/'wasmtest.lsrk').write_text(body+'\n'+raw.expandtabs(2).replace('pub fn test_','@export_abi\npub fn test_'))
 run(laser,'build','wasmtest.lsrk','--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','test.wasm')
 shutil.copyfile(Path(__file__).with_name('wasm.js'),work/'wasm.js')
 stage['wasm_passed']=int(run('node','wasm.js'))
@@ -94,7 +97,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
     key,old,new=line.split('\t')
     assert old in body,old
     print('mutate',key,old,flush=True)
-    (work/'mutant.lsrk').write_text(body.replace(old,new,1)+'\n'+tests[key])
+    (work/'mutant.lsrk').write_text(body.replace(old,new,1)+'\n'+tests[key].expandtabs(2))
     stage['refused'][old]=run(laser,'test','mutant.lsrk','--json',refuse=True)
 print(name,len(tests),'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage=evidence['rung3']=dict(commands=[])
