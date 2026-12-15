@@ -38,7 +38,7 @@ fn capture(nodes: &[Node], owners: &BTreeSet<u32>, hoist: bool, fault: u32) {
                 .iter()
                 .position(|n| matches!(n,Node::When{tag:t,..} if t==tag))
                 .unwrap();
-            out.extend([1, i as u32]);
+            out.extend([1, u32::try_from(i).unwrap()]);
             encode(tree, then, out);
             encode(tree, otherwise, out);
         } else {
@@ -47,7 +47,7 @@ fn capture(nodes: &[Node], owners: &BTreeSet<u32>, hoist: bool, fault: u32) {
                 [] => &[],
                 _ => unreachable!(),
             };
-            out.extend([0, list.len() as u32]);
+            out.extend([0, u32::try_from(list.len()).unwrap()]);
             for n in list {
                 out.push(tree.refs.iter().position(|v| **v == *n).unwrap() as u32)
             }
@@ -68,7 +68,7 @@ fn capture(nodes: &[Node], owners: &BTreeSet<u32>, hoist: bool, fault: u32) {
                 .iter()
                 .position(|n| std::ptr::eq(*n, node))
                 .unwrap();
-            result.extend([i as u32, limit.map_or(0, |l| code(Err(l)) - 3)]);
+            result.extend([u32::try_from(i).unwrap(), limit.map_or(0, |l| code(Err(l)) - 3)]);
         }
         true
     };

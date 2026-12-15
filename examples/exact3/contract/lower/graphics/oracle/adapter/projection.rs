@@ -19,7 +19,10 @@ impl<'a> Projection<'a> {
     fn bytes(&mut self, s: &str) -> [u32; 2] {
         let pos = self.text.len();
         self.text.push_str(s);
-        [pos as u32, s.len() as u32]
+        [
+            u32::try_from(pos).expect("graphics offset exceeds u32"),
+            u32::try_from(s.len()).expect("graphics offset exceeds u32"),
+        ]
     }
     fn expr(&mut self, value: &'a Expr) -> u32 {
         let p = self.e.len();
@@ -40,7 +43,15 @@ impl<'a> Projection<'a> {
                     match part {
                         TemplatePart::Text(t) => {
                             let [off, n] = self.bytes(t);
-                            self.e.extend([3, self.e.len() as u32 + 6, off, n, 0, 0]);
+                            self.e.extend([
+                                3,
+                                u32::try_from(self.e.len() + 6)
+                                    .expect("graphics offset exceeds u32"),
+                                off,
+                                n,
+                                0,
+                                0,
+                            ]);
                             self.refs.push(None);
                         }
                         TemplatePart::Expr(v) => {
@@ -55,8 +66,8 @@ impl<'a> Projection<'a> {
             }
             _ => {}
         }
-        self.e[p + 1] = self.e.len() as u32;
-        p as u32
+        self.e[p + 1] = u32::try_from(self.e.len()).expect("graphics offset exceeds u32");
+        u32::try_from(p).expect("graphics offset exceeds u32")
     }
     fn attributes(&mut self, list: &'a [Attr]) -> [u32; 2] {
         let start = self.attrs.len();
@@ -67,11 +78,14 @@ impl<'a> Projection<'a> {
             self.rows.extend(span(a.span));
             self.attrs.push(a);
         }
-        [start as u32, list.len() as u32]
+        [
+            u32::try_from(start).expect("graphics offset exceeds u32"),
+            u32::try_from(list.len()).expect("graphics offset exceeds u32"),
+        ]
     }
     fn visit(&mut self, nodes: &'a [Node], parent: u32) {
         for node in nodes {
-            let id = (self.nodes.len() / 10) as u32;
+            let id = u32::try_from(self.nodes.len() / 10).expect("graphics offset exceeds u32");
             let (name, v, rows) = match node {
                 Node::Element {
                     tag,

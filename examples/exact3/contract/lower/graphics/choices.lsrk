@@ -13,7 +13,7 @@ fn cl_graphics_choices_valid(text: Slice[u8], a: Slice[u32]) -> bool:
     if op==4 or op==5 or op==6 or op>=10:
       if end-p<12: return false
       let second=a[p+5]
-      if second>=end or a[second+1]!=end: return false
+      if second%4!=0 or second>=end or a[second+1]!=end: return false
     else if op==7:
       if end-p<8 or a[p+5]!=end: return false
     else if op!=8 and end-p!=4: return false

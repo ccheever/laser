@@ -7,7 +7,10 @@ fn catalog(cx: &LowerCx) -> (String, Vec<u32>) {
         rows.push(kind);
         for i in 0..5 {
             let field = fields.get(i).copied().unwrap_or_default();
-            rows.extend([bytes.len() as u32, field.len() as u32]);
+            rows.extend([
+                u32::try_from(bytes.len()).expect("graphics offset exceeds u32"),
+                u32::try_from(field.len()).expect("graphics offset exceeds u32"),
+            ]);
             bytes.push_str(field);
         }
     };

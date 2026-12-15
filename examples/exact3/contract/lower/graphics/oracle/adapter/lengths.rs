@@ -24,7 +24,7 @@ fn check_svg_attrs_with(
             &mut buf,
         )
         .unwrap();
-        let msg = std::str::from_utf8(&buf[..answer as u32 as usize]).unwrap();
+        let msg = std::str::from_utf8(&buf[..(answer & 0xffff_ffff) as usize]).unwrap();
         match answer >> 32 {
             0 => {}
             1 => return err("lower-svg-attr", msg, a.span),
@@ -82,14 +82,21 @@ fn project(attrs: &[Attr]) -> (String, Vec<u32>, Vec<u64>) {
     let mut words = vec![];
     let mut numbers = vec![];
     for a in attrs {
-        words.extend([text.len() as u32, a.name.len() as u32]);
+        words.extend([
+            u32::try_from(text.len()).expect("graphics offset exceeds u32"),
+            u32::try_from(a.name.len()).expect("graphics offset exceeds u32"),
+        ]);
         text.push_str(&a.name);
         let (kind, raw, bits) = match &a.value {
             Expr::Str(s, _) => (1, s.as_str(), 0),
             Expr::Number(n, _) => (2, "", n.to_bits()),
             _ => (0, "", 0),
         };
-        words.extend([kind, text.len() as u32, raw.len() as u32]);
+        words.extend([
+            kind,
+            u32::try_from(text.len()).expect("graphics offset exceeds u32"),
+            u32::try_from(raw.len()).expect("graphics offset exceeds u32"),
+        ]);
         text.push_str(raw);
         numbers.push(bits);
     }
@@ -113,7 +120,7 @@ pub(crate) fn check_authored_names(
     if answer == 0 {
         return Ok(());
     }
-    let new = std::str::from_utf8(&name[..answer as u32 as usize]).unwrap();
+    let new = std::str::from_utf8(&name[..(answer & 0xffff_ffff) as usize]).unwrap();
     Err(crate::lint::attr_refusal(
         tag,
         &attrs[(answer >> 32) as usize - 1],

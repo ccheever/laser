@@ -8,6 +8,8 @@ work.mkdir(parents=True,exist_ok=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 cmds=[]
+if not __debug__:
+    sys.exit('graphics checks require Python assertions')
 def run(label,*args,cwd=work,fail=False):
     cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(root),'graphics').replace(str(env.get('RUST_TREE','@unset')),'$RUST_TREE')
     print(label,cmd[:120],flush=True)
@@ -30,7 +32,7 @@ for path in sorted(Path('vendor/base').rglob('*.lsrk')):
     rel=path.relative_to('vendor/base')
     matches=[v.name for v in sorted(snapshots.glob('[0-9][0-9][0-9]'))
              if (v/rel).is_file() and (v/rel).read_bytes()==path.read_bytes()]
-    assert matches,'unpublished '+str(path)
+    assert matches and matches[-1]==max(snapshots.glob('[0-9][0-9][0-9]')).name,'stale or unpublished '+str(path)
     base[str(path)]=matches[-1]
     print('base',matches[-1],path,flush=True)
 sys.path.insert(0,str(root.parent/'oracle'))
@@ -50,6 +52,13 @@ ev=dict(compiler=pin,base=base,compiler_sha256=sha(Path(shutil.which(laser))),
 if 'library' in sys.argv: sys.exit(0)
 cmds.clear()
 tree=Path(env['RUST_TREE']).resolve()
+with Path('coverage.csv').open() as f:
+    coverage=list(csv.DictReader(f))
+for row in coverage:
+    lines=(tree/row['rust_path']).read_bytes().count(b'\n')
+    assert int(row['rust_lines'])==lines,row
+    assert row['status']==('replayed' if row['kind']=='test' else 'complete'),row
+ev['coverage_sha256']=sha(Path('coverage.csv'))
 rust=tree/'contract/lower'
 ev.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','rustc','--version').strip())
 svg=(rust/'src/svg.rs').read_text()
@@ -65,12 +74,12 @@ if 'bench' in sys.argv:
     run('bench-link','rustc','--edition=2024','-O','--cfg','bench','driver.rs','-L','.','-l','static=graphics')
     samples=run('bench',shutil.which('time'),*(['-l'] if sys.platform=='darwin' else ['-f','peak_rss_kib=%M']),'./driver')
     print('SVG tags x100, Rust ns / K ns / hits',samples)
-    Path('baseline.txt').write_text(samples)
+    (work/'baseline.txt').write_text(samples)
     sys.exit(0)
 run('link','rustc','--edition=2024','driver.rs')
 raw=run('vectors','./driver')
 fixture=Path('oracle/tags.tsv')
-if sys.argv[1:]==['harvest']: fixture.write_text(raw)
+(work/'tags.tsv').write_text(raw)
 assert raw==fixture.read_text()
 cases=[]
 for row in raw.splitlines():
@@ -86,9 +95,7 @@ fixture=Path('oracle/vectors.jsonl')
 rows=fixture.read_text().splitlines()
 if not {'portable','quick'}.intersection(sys.argv):
     captured=overlay.harvest(tree,work,run)
-    if 'harvest' in sys.argv:
-        fixture.write_text('\n'.join(captured)+'\n')
-        rows=captured
+    (work/'vectors.jsonl').write_text('\n'.join(captured)+'\n')
     assert rows==captured, 'Rust vector drift'
     assert len(rows)>2500 and sum(json.loads(r)[0]=='tree' for r in rows)>=347
 tests=replay.suite(rows,cases)
@@ -115,6 +122,7 @@ for i,(group,before,after) in enumerate(edits):
     run('seed'+str(i),laser,'test','seed.lsrk','--pilot-fuel','200000000',fail=True)
 implementation=[p for p in parts if not p.startswith('vendor/')]
 cmds.append('python3 -B oracle/mutate.py '+' '.join(implementation))
+ev['trials_sha256']=sha(Path('oracle/trials.tsv'))
 results=mutate.exercise(root,work,implementation)
 with Path('mutation-survivors.tsv').open() as f:
     accepted={(r['file'],r['line'],r['mutation']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
@@ -127,4 +135,11 @@ ev['rung2']=dict(commands=cmds[:],vectors=len(cases)+len(rows),tests=len(names),
 cmds.clear()
 ev['rung3']=overlay.integrate(tree,work,run)
 ev['rung3']['commands']=cmds[:]
-Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+ev['rung3']['generator_sha256']=sha(Path('oracle/generated.rs'))
+ev['rung3']['abi_sha256']=sha(work/'abi/graphics.rs')
+ev['rung3']['bindings_sha256']=sha(work/'bindings.rs')
+report=json.dumps(ev,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+# The lead creates an input snapshot without evidence and collects it there.
+if not Path('evidence.json').exists():
+    Path('evidence.json').write_text(report)

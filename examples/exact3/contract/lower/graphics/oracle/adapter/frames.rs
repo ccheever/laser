@@ -3,7 +3,11 @@
         let mut decls = vec![];
         for (name, props) in &self.keyframes {
             let mask = props.iter().fold(0u32, |m, &p| m | (1 << (p as u32)));
-            decls.extend([names.len() as u32, name.len() as u32, mask]);
+            decls.extend([
+                u32::try_from(names.len()).expect("graphics length exceeds u32"),
+                u32::try_from(name.len()).expect("graphics length exceeds u32"),
+                mask,
+            ]);
             names.push_str(name);
         }
         (names, decls)
@@ -13,8 +17,12 @@
         let mut errors = vec![];
         let mut theme = vec![];
         let push = |out: &mut Vec<u8>, key: &str, value: &str| {
-            out.extend((key.len() as u32).to_le_bytes());
-            out.extend((value.len() as u32).to_le_bytes());
+            out.extend(
+                (u32::try_from(key.len()).expect("graphics length exceeds u32")).to_le_bytes(),
+            );
+            out.extend(
+                (u32::try_from(value.len()).expect("graphics length exceeds u32")).to_le_bytes(),
+            );
             out.extend(key.as_bytes());
             out.extend(value.as_bytes());
         };
@@ -54,13 +62,23 @@
                 for a in &f.attrs {
                     let value = crate::keyframes::constant(&a.value, &file.fns);
                     let raw = value.as_deref().unwrap_or("");
-                    attrs.extend([text.len() as u32, a.name.len() as u32]);
+                    attrs.extend([
+                        u32::try_from(text.len()).expect("graphics length exceeds u32"),
+                        u32::try_from(a.name.len()).expect("graphics length exceeds u32"),
+                    ]);
                     text.push_str(&a.name);
-                    attrs.extend([text.len() as u32, raw.len() as u32, value.is_some() as u32]);
+                    attrs.extend([
+                        u32::try_from(text.len()).expect("graphics length exceeds u32"),
+                        u32::try_from(raw.len()).expect("graphics length exceeds u32"),
+                        value.is_some() as u32,
+                    ]);
                     text.push_str(raw);
                     spans.push(a.span);
                 }
-                frames.extend([selectors.len() as u32, spans.len() as u32]);
+                frames.extend([
+                    u32::try_from(selectors.len()).expect("graphics length exceeds u32"),
+                    u32::try_from(spans.len()).expect("graphics length exceeds u32"),
+                ]);
             }
             let mut issues = vec![0; 3 * spans.len()];
             let mut css = vec![];
@@ -107,7 +125,7 @@
                 }
                 continue;
             }
-            css.truncate(result as u32 as usize);
+            css.truncate((result & 0xffff_ffff) as usize);
             let mut frames = vec![0.; 160];
             let mut values = vec![0.; 13056];
             let mut curves = vec![0.; 11 + 2 * css.len()];
@@ -126,7 +144,7 @@
                 }
                 dst.resize(dst.len().checked_mul(2).unwrap(), 0);
             };
-            dst.truncate(code as u32 as usize);
+            dst.truncate((code & 0xffff_ffff) as usize);
             let rendered = String::from_utf8(dst).unwrap();
             let mask = (code >> 32) as u32;
             if mask == 0x80000000 {

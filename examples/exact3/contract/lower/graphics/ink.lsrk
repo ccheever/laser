@@ -28,7 +28,7 @@ fn cl_graphics_exprs(text: Slice[u8], e: Slice[u32]) -> bool:
     if e[p]==4:
       if end-p<18: return false
       let right=e[p+7]
-      if right>=end or e[right+1]!=end: return false
+      if right%6!=0 or right>=end or e[right+1]!=end: return false
     else if e[p]!=2 and end-p!=6: return false
   return true
 

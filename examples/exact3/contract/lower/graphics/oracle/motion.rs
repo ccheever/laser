@@ -2,7 +2,7 @@ use contract_syntax::{KeyframeDecl, KeyframesDecl};
 use serde_json::json;
 
 fn input(i: usize, k: &str, v: &str) -> Attr {
-    let span = Span::at(i as u32 + 1, 2, 3, 0);
+    let span = Span::at(u32::try_from(i).unwrap() + 1, 2, 3, 0);
     let value = match v {
         "?" => Expr::Ident("dynamic".into(), span),
         "#" => Expr::Number(3.25, span),
@@ -32,7 +32,7 @@ pub(crate) fn live(l: &mut Lowerer) {
         let mut names=String::new();
         let mut decls=Vec::new();
         for (name,props) in &l.keyframes {
-            decls.extend([names.len() as u32,name.len() as u32,1u32<<(props[0] as u32)]);
+            decls.extend([u32::try_from(names.len()).unwrap(),u32::try_from(name.len()).unwrap(),1u32<<(props[0] as u32)]);
             names.push_str(name);
         }
         for s in ["none","spin","slide 1s","grow 1s","shade 3s","spin 0.2s, grow 1s","missing 1s","spin 1s infinite","grow 2s paused","spin 5s, slide 3s infinite","spin 4s 3s 1s","-1s spin","spin,,grow","spin 2s 3s 4s","spin 2s ease ease","spin 2s steps(3)"]{

@@ -41,7 +41,7 @@ fn graphics_literals(
         ][(status >> 32) as usize - 1];
         err(
             id,
-            std::str::from_utf8(&dst[..status as u32 as usize]).unwrap(),
+            std::str::from_utf8(&dst[..(status & 0xffff_ffff) as usize]).unwrap(),
             at,
         )
     })

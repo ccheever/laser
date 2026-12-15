@@ -196,7 +196,7 @@ fn coercion() {
                         .enumerate()
                         .map(|(i, n)| Attr {
                             name: n.into(),
-                            span: Span::at(i as u32 + 1, 1, 2, 0),
+                            span: Span::at(u32::try_from(i).unwrap() + 1, 1, 2, 0),
                             written: true,
                             value: v.clone(),
                         })

@@ -10,9 +10,9 @@ impl Choices {
         let p = self.rows.len();
         self.rows.extend([
             kind,
-            p as u32 + 4,
-            self.text.len() as u32,
-            value.len() as u32,
+            u32::try_from(p + 4).expect("graphics offset exceeds u32"),
+            u32::try_from(self.text.len()).expect("graphics offset exceeds u32"),
+            u32::try_from(value.len()).expect("graphics offset exceeds u32"),
         ]);
         self.text.push_str(value);
         self.numbers.push(n);
@@ -81,7 +81,7 @@ impl Choices {
                 self.add(0, "", 0, span);
             }
         }
-        self.rows[p + 1] = self.rows.len() as u32;
+        self.rows[p + 1] = u32::try_from(self.rows.len()).expect("graphics offset exceeds u32");
     }
 }
 
@@ -116,7 +116,7 @@ fn check_length(name: &str, value: &Expr) -> Result<(), LowerError> {
             dst.resize(next + 256, 0);
             continue;
         }
-        let msg = std::str::from_utf8(&dst[..result as u32 as usize]).unwrap();
+        let msg = std::str::from_utf8(&dst[..(result & 0xffff_ffff) as usize]).unwrap();
         return err(
             "lower-svg-length",
             msg,

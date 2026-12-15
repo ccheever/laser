@@ -222,9 +222,9 @@ fn warnings() {
             for w in found {
                 assert_eq!(w.id, "lower-symbol-tint");
                 answer.extend(span_words(w.span));
-                answer.push(msg.len() as u32);
+                answer.push(u32::try_from(msg.len()).unwrap());
                 msg.push_str(&w.message);
-                answer.push(msg.len() as u32);
+                answer.push(u32::try_from(msg.len()).unwrap());
             }
             println!(
                 "VECTOR {}",

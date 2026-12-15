@@ -16,8 +16,9 @@ impl<'a> Tree<'a> {
         match node {
             Node::Element { tag, children, .. } => {
                 self.rows[p] = 1;
-                self.rows[p + 3] = self.text.len() as u32;
-                self.rows[p + 4] = tag.len() as u32;
+                self.rows[p + 3] =
+                    u32::try_from(self.text.len()).expect("graphics offset exceeds u32");
+                self.rows[p + 4] = u32::try_from(tag.len()).expect("graphics offset exceeds u32");
                 self.text.push_str(tag);
                 for n in children {
                     self.add(n)
@@ -34,14 +35,15 @@ impl<'a> Tree<'a> {
                 for n in then {
                     self.add(n)
                 }
-                self.rows[p + 2] = self.refs.len() as u32;
+                self.rows[p + 2] =
+                    u32::try_from(self.refs.len()).expect("graphics offset exceeds u32");
                 for n in otherwise {
                     self.add(n)
                 }
             }
             _ => {}
         }
-        self.rows[p + 1] = self.refs.len() as u32;
+        self.rows[p + 1] = u32::try_from(self.refs.len()).expect("graphics offset exceeds u32");
     }
 }
 fn code(reply: Result<Option<bool>, Limit>) -> u32 {

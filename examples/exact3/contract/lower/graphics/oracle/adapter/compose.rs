@@ -5,7 +5,10 @@
         let mut text = String::new();
         let mut a = vec![];
         for attr in attrs {
-            a.extend([text.len() as u32, attr.name.len() as u32]);
+            a.extend([
+                u32::try_from(text.len()).expect("graphics offset exceeds u32"),
+                u32::try_from(attr.name.len()).expect("graphics offset exceeds u32"),
+            ]);
             text.push_str(&attr.name);
             let start = text.len();
             let kind = match &attr.value {
@@ -24,8 +27,8 @@
             };
             a.extend([
                 kind,
-                start as u32,
-                (text.len() - start) as u32,
+                u32::try_from(start).expect("graphics offset exceeds u32"),
+                u32::try_from(text.len() - start).expect("graphics offset exceeds u32"),
                 attr.written as u32,
             ]);
         }
@@ -54,7 +57,7 @@
             dst.resize(dst.len().checked_mul(2).unwrap(), 0);
         };
         let kind = (code >> 32) as usize;
-        let s = std::str::from_utf8(&dst[..code as u32 as usize]).unwrap();
+        let s = std::str::from_utf8(&dst[..(code & 0xffff_ffff) as usize]).unwrap();
         if kind == 0 {
             return Ok(None);
         }

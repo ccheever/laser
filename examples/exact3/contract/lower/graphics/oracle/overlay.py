@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, shutil, re
+import os, shutil, re, audit
 here=Path(__file__).resolve().parent
 
 def stage(tree,work):
@@ -7,7 +7,8 @@ def stage(tree,work):
     def link(src,dst,skip):
         dst.mkdir(exist_ok=True)
         for f in src.iterdir():
-            if f.name not in (skip,'.git','target') and not (dst/f.name).is_symlink():
+            if f.name not in (skip,'.git','target'):
+                if (dst/f.name).is_symlink(): (dst/f.name).unlink()
                 (dst/f.name).symlink_to(f)
     link(tree,stage,'contract')
     link(tree/'contract',stage/'contract','lower')
@@ -21,6 +22,7 @@ def harvest(tree,work,run,installed=None):
     reference.mkdir(exist_ok=True)
     workspace,lower=installed or stage(tree,reference)
     if installed:
+        audit.expected(tree,lower)
         with (lower/'svg/hoist.rs').open('a') as f:
             f.write("""
 #[cfg(test)]
@@ -51,20 +53,15 @@ def integrate(tree,work,run,explore=False):
     stage_dir,lower=stage(tree,work)
     install(lower)
     fold_service(lower)
-    path=lower/'svg.rs'
-    call='cl_ffi::cl_svg_in_svg(inside,parent_tag.unwrap_or("").as_bytes()).unwrap()'
-    assert path.read_text().count(call)==1
-    path.write_text(path.read_text().replace(call,'let answer='+call+''';
-    static SEEN:std::sync::Once=std::sync::Once::new();
-    SEEN.call_once(||{
-        if let Some(marker)=std::env::var_os("GRAPHICS_MARKER"){std::fs::write(marker,b"in_svg").unwrap();}
-    });
-    answer'''))
+    names=audit.bindings(work)
+    os.environ.pop('GRAPHICS_SKIP',None)
+    os.environ.pop('GRAPHICS_GENERATE',None)
     ffi=work/'libcl_ffi.rlib'
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
-        'abi/graphics.rs','-O','-L','.','-l','static=graphics','-o',ffi)
-    flags=f'-L dependency={work} --extern cl_ffi={ffi}'
-    os.environ.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
+        'bindings.rs','-O','-L','.','-l','static=graphics','-o',ffi)
+    args=['-L',f'dependency={work}','--extern',f'cl_ffi={ffi}']
+    os.environ.update(CARGO_ENCODED_RUSTFLAGS='\x1f'.join(args),
+                      CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(args),RUST_TEST_THREADS='2')
     results={}
     # The two complete suites include a real consumer of formats. Also
     # require a separate consumer that calls the graphics ABI at runtime.
@@ -74,9 +71,10 @@ def integrate(tree,work,run,explore=False):
     for package in packages:
         args=[] if explore or package!='exact-explore-engine' else ['--test','findings']
         label=package+('-findings' if args else '')
-        marker=work/(package+'.called')
-        marker.unlink(missing_ok=True)
-        os.environ['GRAPHICS_MARKER']=str(marker)
+        marker=work/(label+'.trace')
+        if marker.exists(): shutil.rmtree(marker)
+        marker.mkdir()
+        os.environ['GRAPHICS_TRACE']=str(marker)
         log=run(label,'cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args,cwd=stage_dir)
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,x)) for x in zip(*counts)]
@@ -84,15 +82,20 @@ def integrate(tree,work,run,explore=False):
         if package=='contract-lower':
             tests=re.findall(r'#\[test\]\s+fn (\w+)',(lower.parent/'tests/svg_conditions.rs').read_text())
             assert len(tests)==4 and all('test '+name+' ... ok' in log for name in tests)
-        results[label]=dict(passed=passed,failed=failed,ignored=ignored,in_svg=marker.exists())
-        if package!='exact-core-eval': assert marker.exists(),package+' did not call in_svg'
+        results[label]=dict(passed=passed,failed=failed,ignored=ignored,in_svg=(marker/'cl_svg_in_svg').exists(),calls=sorted(p.name for p in marker.iterdir()))
+        assert results[label]['in_svg'],package+' did not call in_svg'
         print(label,results[label],flush=True)
+    trace=work/'capture.trace'
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['GRAPHICS_TRACE']=str(trace)
     copied=harvest(tree,work,run,(stage_dir,lower))
     expected=(here/'vectors.jsonl').read_text().splitlines()
     for i,(r,k) in enumerate(zip(expected,copied)):
         assert r==k,(i,r[:320],k[:320])
     assert len(copied)==len(expected)
     results['adapter_vectors']=len(copied)
+    results.update(audit.inspect(work,lower,names,expected,run))
     return results
 
 def add_svg(lower,installed):
@@ -123,6 +126,7 @@ pub(crate) fn graphics_attribute(tag:&str,inside:bool,a:&Attr,f:&dyn Fn(&Attr)->
     choices=(here/'adapter/choices.rs').read_text().split('fn check_length(')[0]
     samples=(here/'motion.rs').read_text()
     if installed:
+        samples=samples.replace('l.keyframes=prior;', 'super::graphics_audit::compare(l); l.keyframes=prior;')
         a=samples.index('            let r=match Keyframes::parse')
         b=samples.index('            println!',a)
         samples=samples[:a]+'''
@@ -137,7 +141,8 @@ def fold_service(lower):
     # Use styles' projection for the constant and condition dependency.
     style=here.parents[1]/'styles/oracle/adapter'
     def read(name):
-        return re.sub(r'(?m)^.*crate::tags::record\(.*$', '',(style/name).read_text())
+        source=re.sub(r'(\w+\.len\(\)) as u32',r'u32::try_from(\1).expect("fold count exceeds u32")',(style/name).read_text())
+        return re.sub(r'(?m)^.*crate::tags::record\(.*$', '',source)
     (lower/'lower_fold_graph.rs').write_text(read('fold_graph.rs')+'\n'+read('fold_link.rs'))
     with (lower/'lib.rs').open('a') as f: f.write('\nmod lower_fold_graph;\n')
     path=lower/'keyframes.rs'
