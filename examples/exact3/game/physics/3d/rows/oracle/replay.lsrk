@@ -1,0 +1,108 @@
+fn p3_rt_u(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(4*i)
+
+fn p3_rt_f(d: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(p3_rt_u(d:, i:))
+
+fn p3_rt_v(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: p3_rt_f(d:, i:), y: p3_rt_f(d:, i: i+1), z: p3_rt_f(d:, i: i+2))
+
+fn p3_rt_pair(d: Slice[u8], i: u32) -> GMV2:
+	return GMV2(x: p3_rt_f(d:, i:), y: p3_rt_f(d:, i: i+1))
+
+fn p3_rt_body(d: Slice[u8], i: u32) -> P3RowEnd:
+	let q=GMQuat(x: p3_rt_f(d:, i: i+3), y: p3_rt_f(d:, i: i+4), z: p3_rt_f(d:, i: i+5), w: p3_rt_f(d:, i: i+6))
+	let inertia=P3Sym(xx: p3_rt_f(d:, i: i+8), yy: p3_rt_f(d:, i: i+9), zz: p3_rt_f(d:, i: i+10), xy: p3_rt_f(d:, i: i+11), xz: p3_rt_f(d:, i: i+12), yz: p3_rt_f(d:, i: i+13))
+	let vel=P3BodyVel(v: p3_rt_v(d:, i: i+14), spin: p3_rt_v(d:, i: i+17))
+	return P3RowEnd(p: p3_rt_v(d:, i:), q:, mass: p3_rt_f(d:, i: i+7), inertia:, vel:)
+
+fn p3_rt_slot(d: Slice[u8], i: u32) -> P3RowSlot:
+	let state=P3RowState(closing: p3_rt_u(d:, i: i+38)!=0, approach: p3_rt_f(d:, i: i+39), responded: p3_rt_u(d:, i: i+40)!=0, bounces: false)
+	return P3RowSlot(la: p3_rt_v(d:, i:), lb: p3_rt_v(d:, i: i+3), j: p3_rt_f(d:, i: i+6), t: p3_rt_pair(d:, i: i+7), a: p3_rt_v(d:, i: i+9), b: p3_rt_v(d:, i: i+12), na: p3_rt_v(d:, i: i+15), nb: p3_rt_v(d:, i: i+18), ta: p3_rt_v(d:, i: i+21), tb: p3_rt_v(d:, i: i+24), ua: p3_rt_v(d:, i: i+27), ub: p3_rt_v(d:, i: i+30), kn: p3_rt_f(d:, i: i+33), kt: p3_rt_v(d:, i: i+34), gap: p3_rt_f(d:, i: i+37), state:)
+
+fn p3_rt_work(d: Slice[u8], i: u32) -> P3RowWork:
+	let roll=P3Roll(arm: p3_rt_f(d:, i: i+47), spent: p3_rt_v(d:, i: i+48))
+	return P3RowWork(a: p3_rt_body(d:, i:), b: p3_rt_body(d:, i: i+20), p0: p3_rt_slot(d:, i: i+52), p1: p3_rt_slot(d:, i: i+93), p2: p3_rt_slot(d:, i: i+134), p3: p3_rt_slot(d:, i: i+175), n: p3_rt_v(d:, i: i+40), order: p3_rt_u(d:, i: i+43), coupling: p3_rt_pair(d:, i: i+44), slop: p3_rt_f(d:, i: i+46), roll:, visits: as_u64(p3_rt_u(d:, i: i+51)))
+
+fn p3_rt_row(d: Slice[u8], n: GMV3) -> P3Row:
+	let count=p3_rt_u(d:, i: 1)
+	let span=P3Span(start: 0, count:)
+	let key=PcKey(low: 0, high: 1, i: 0, j: 0)
+	let basis=P3Basis(first: p3_rt_v(d:, i: 13), second: p3_rt_v(d:, i: 16))
+	let coeff=PcSoftCoeffs(mass_scale: p3_rt_f(d:, i: 10), impulse_scale: p3_rt_f(d:, i: 11), bias_rate: p3_rt_f(d:, i: 12))
+	return P3Row(ends: P3PartPair(i: 0, j: 1), key:, bucket: 0, has_joint: p3_rt_u(d:, i: 2)!=0, joint: 0, locator: 0, anchors: span, n:, mu: p3_rt_f(d:, i: 5), depth: p3_rt_f(d:, i: 6), thin: p3_rt_u(d:, i: 4)!=0, restitution: p3_rt_f(d:, i: 8), rest: p3_rt_f(d:, i: 7), has_coeff: p3_rt_u(d:, i: 9)!=0, coeff:, impulses: span, swept: p3_rt_u(d:, i: 3)!=0, count:, basis:)
+
+fn p3_rt_eq(a, b: f32) -> bool:
+	return f32_to_bits(a)==f32_to_bits(b) or (a!=a and b!=b)
+
+fn p3_rt_xyz(a, b: GMV3) -> bool:
+	return p3_rt_eq(a: a.x, b: b.x) and p3_rt_eq(a: a.y, b: b.y) and p3_rt_eq(a: a.z, b: b.z)
+
+fn p3_rt_vel(a, b: P3BodyVel) -> bool:
+	return p3_rt_xyz(a: a.v, b: b.v) and p3_rt_xyz(a: a.spin, b: b.spin)
+
+fn p3_rt_check(p, q: P3RowSlot) -> u32:
+	if not p3_rt_xyz(a: p.la, b: q.la) or not p3_rt_xyz(a: p.lb, b: q.lb): return 1
+	if not p3_rt_eq(a: p.j, b: q.j): return 2
+	if not p3_rt_eq(a: p.t.x, b: q.t.x) or not p3_rt_eq(a: p.t.y, b: q.t.y): return 3
+	if not p3_rt_xyz(a: p.a, b: q.a) or not p3_rt_xyz(a: p.b, b: q.b): return 4
+	if not p3_rt_xyz(a: p.na, b: q.na) or not p3_rt_xyz(a: p.nb, b: q.nb): return 5
+	if not p3_rt_xyz(a: p.ta, b: q.ta) or not p3_rt_xyz(a: p.tb, b: q.tb): return 6
+	if not p3_rt_xyz(a: p.ua, b: q.ua) or not p3_rt_xyz(a: p.ub, b: q.ub): return 7
+	if not p3_rt_eq(a: p.kn, b: q.kn): return 8
+	if not p3_rt_xyz(a: p.kt, b: q.kt): return 9
+	if not p3_rt_eq(a: p.gap, b: q.gap): return 10
+	if p.state.closing!=q.state.closing or p.state.responded!=q.state.responded: return 11
+	if not p3_rt_eq(a: p.state.approach, b: q.state.approach): return 12
+	return 0
+
+@export_abi
+pub fn p3_probe_rows(d: Slice[u8]) -> u32:
+	facets fuel
+	let op=p3_rt_u(d:, i: 0)
+	if op==12:
+		let code=p3_row_access(op: p3_rt_u(d:, i: 1), joint: p3_rt_u(d:, i: 2)!=0, rate: p3_rt_f(d:, i: 3), a: as_u64(p3_rt_u(d:, i: 4)), b: as_u64(p3_rt_u(d:, i: 5)), len: 2)
+		let want=p3_rt_u(d:, i: 6)
+		if code==1 and want==0: return 0
+		if code!=want: return 44
+		return 0
+	if op==10:
+		let v=p3_row_disk(v: p3_rt_pair(d:, i: 1), limit: p3_rt_f(d:, i: 3))
+		if not p3_rt_eq(a: v.x, b: p3_rt_f(d:, i: 4)) or not p3_rt_eq(a: v.y, b: p3_rt_f(d:, i: 5)): return 41
+		return 0
+	if op==9:
+		let p=p3_row_capture_point(vn: p3_rt_f(d:, i: 1), raw: p3_rt_f(d:, i: 2), swept_rest: true, h: 0.125, threshold: 1.0, approach: p3_rt_f(d:, i: 3), responded: true)
+		if p.closing!=(p3_rt_u(d:, i: 4)!=0) or not p3_rt_eq(a: p.approach, b: p3_rt_f(d:, i: 5)): return 42
+		if p.responded!=(p3_rt_u(d:, i: 6)!=0) or p.bounces!=(p3_rt_u(d:, i: 7)!=0): return 43
+		return 0
+	let input=p3_rt_work(d:, i: 23)
+	let row=p3_rt_row(d:, n: input.n)
+	let c=P3RowLimit(h: p3_rt_f(d:, i: 19), threshold: p3_rt_f(d:, i: 20), cap: p3_rt_f(d:, i: 21), slop: p3_rt_f(d:, i: 22))
+	var w=input
+	if op==11:
+		let hit=p3_row_impacts(input:, rest: row.restitution)
+		if hit.applied: w.visits=1
+		w.a=p3_row_end(body: input.a, v: hit.a.v, spin: hit.a.spin)
+		w.b=p3_row_end(body: input.b, v: hit.b.v, spin: hit.b.spin)
+	else:
+		w=p3_row_apply(row:, input:, c:, op:)
+	let expected=p3_rt_work(d:, i: 239)
+	if not p3_rt_xyz(a: w.n, b: expected.n) or w.order!=expected.order: return 1
+	if not p3_rt_eq(a: w.coupling.x, b: expected.coupling.x) or not p3_rt_eq(a: w.coupling.y, b: expected.coupling.y): return 2
+	if not p3_rt_eq(a: w.slop, b: expected.slop) or w.visits!=expected.visits: return 3
+	if not p3_rt_xyz(a: w.roll.spent, b: expected.roll.spent): return 4
+	for i in 0..<4:
+		let p=p3_row_slot(w:, i:)
+		let code=p3_rt_check(p:, q: p3_row_slot(w: expected, i:))
+		if code!=0: return 100+i*20+code
+		let bounce=op==3 and i<row.count and p3_row_slot(w: expected, i:).state.approach< -c.threshold
+		if p.state.bounces!=bounce: return 13
+		if not p3_rt_eq(a: p3_row_gap(p:, slop: w.slop), b: p3_rt_f(d:, i: 457+i)): return 5
+	if not p3_rt_vel(a: w.a.vel, b: expected.a.vel): return 6
+	if not p3_rt_vel(a: w.b.vel, b: expected.b.vel): return 7
+	if p3_row_width(row)!=as_u64(p3_rt_u(d:, i: 455)) or p3_row_loaded(row:, w:)!=(p3_rt_u(d:, i: 456)!=0): return 8
+	let v=p3_row_relative(a: w.a.vel, b: w.b.vel, ra: w.p0.a, rb: w.p0.b)
+	if not p3_rt_xyz(a: v, b: p3_rt_v(d:, i: 461)): return 9
+	let eff=p3_row_effective(a: w.a, b: w.b, ra: w.p0.a, rb: w.p0.b, m: w.n, n: row.basis.first)
+	if not p3_rt_eq(a: eff, b: p3_rt_f(d:, i: 464)): return 10
+	return 0

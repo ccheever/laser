@@ -8,11 +8,7 @@
         match access.status {
             0 => (),
             1 if !required => return None,
-            1 => unset::<R>(),
-            2 => panic!(
-                "the resource `{}` is being written, so it cannot be read",
-                type_name::<R>()
-            ),
+            1 | 2 => resource_refused(access.status, false, type_name::<R>()),
             _ => panic!("too many active readers"),
         }
         let value = CellRef::map(value.unwrap(), |value| {
@@ -37,7 +33,9 @@
     pub fn get_mut<'w, R: Resource>(&'w self, store: &'w Store) -> ResMut<'w, R> {
         // Check the world restriction even for unregistered resources.
         let preflight = crate::gc::gc_resource_open(0, true, store.frozen(), false, true, true).unwrap();
-        assert!(preflight.status != 3, "the resource `{}` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`", type_name::<R>());
+        if preflight.status == 3 {
+            resource_refused(preflight.status, true, type_name::<R>());
+        }
         let slot = self.slot::<R>();
         let value = slot.value.try_borrow_mut();
         let access = crate::gc::gc_resource_open(
@@ -46,12 +44,8 @@
         ).unwrap();
         match access.status {
             0 => (),
-            1 => unset::<R>(),
-            2 => panic!(
-                "the resource `{}` is borrowed, so it cannot be written",
-                type_name::<R>()
-            ),
-            4 => panic!("the content resource `{}` is immutable; change the content the game is built with, not the running world", slot.name),
+            1 | 2 => resource_refused(access.status, true, type_name::<R>()),
+            4 => resource_refused(access.status, true, slot.name),
             _ => unreachable!(),
         }
         let value = value.unwrap();

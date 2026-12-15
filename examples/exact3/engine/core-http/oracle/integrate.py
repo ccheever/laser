@@ -48,7 +48,7 @@ def cost_inputs(d,rust,rel,pkg,run):
             log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_cost_inputs',
                     '--','--exact','replay_http_inputs','--nocapture',cwd=root)
             rows=re.findall(r'INPUT [^\n]+',log)
-            assert len(rows)==58,len(rows)
+            assert rows
             answers.append(rows)
             (d/(root.name+'-inputs.txt')).write_text('\n'.join(rows)+'\n')
         finally:
@@ -56,3 +56,16 @@ def cost_inputs(d,rust,rel,pkg,run):
     assert answers[0]==answers[1], 'cost input counter divergence'
     assert Path('oracle/cost_vectors.txt').read_text()=='\n'.join(answers[0])+'\n', 'counter vectors changed'
     return len(answers[0])
+
+def zero_credit(d,rust,rel,pkg,run):
+    answers={}
+    for root in (d/'stock',d/'workspace'):
+        probe=root/rel/'tests/k_zero.rs'
+        shutil.copyfile('oracle/zero.rs',probe)
+        try:
+            log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_zero','--','--nocapture',cwd=root)
+            answers[root.name]=re.findall(r'ZERO [^\n]+',log)
+        finally:
+            probe.unlink()
+    assert answers['stock'] and answers['stock']==answers['workspace'],answers
+    return answers['stock']

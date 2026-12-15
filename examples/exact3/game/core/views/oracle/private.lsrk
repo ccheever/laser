@@ -124,11 +124,38 @@ pub fn test_gc_views_hold() -> bool:
 	if gc_views_projection(same_tick: true, collapsed: true, same_key: true, cached: true)!=2: return false
 	return gc_views_projection(same_tick: false, collapsed: true, same_key: true, cached: true)==1
 
+pub fn test_gc_views_ordinal_wrap() -> bool:
+	var run=gc_views_tick()
+	run.ordered=4294967294
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<3:
+		if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"")!=8: return false
+		let before=bytes.as_slice().read_u32_le(4)
+		if i==0 and before!=4294967294: return false
+		if i==1 and before!=4294967295: return false
+		if i==2 and before!=0: return false
+	return run.ordered==1
+
 pub fn test_gc_views_key_fields() -> bool:
 	var v=gc_views_fixture_view()
 	let w=gc_views_fixture_world()
 	let settings=gc_views_settings()
 	let a=gc_views_key(view: v, world: w, settings:)
+	var change_reduced_motion=settings
+	change_reduced_motion.reduced_motion=true
+	if gc_views_same_key(a:, b: gc_views_key(view: v, world: w, settings: change_reduced_motion)): return false
+	var change_increased_contrast=settings
+	change_increased_contrast.increased_contrast=true
+	if gc_views_same_key(a:, b: gc_views_key(view: v, world: w, settings: change_increased_contrast)): return false
+	var change_dark=settings
+	change_dark.dark=true
+	if gc_views_same_key(a:, b: gc_views_key(view: v, world: w, settings: change_dark)): return false
+	var change_prove_present=settings
+	change_prove_present.prove_present=true
+	if gc_views_same_key(a:, b: gc_views_key(view: v, world: w, settings: change_prove_present)): return false
+	var change_prove_scratch=settings
+	change_prove_scratch.prove_scratch=true
+	if gc_views_same_key(a:, b: gc_views_key(view: v, world: w, settings: change_prove_scratch)): return false
 	let _=gc_view_resize(edit view: v, size: GcSize(width: 101.0, height: 100.0), scale: 1.0)
 	let b=gc_views_key(view: v, world: w, settings:)
 	if gc_views_same_key(a:, b:): return false

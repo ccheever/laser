@@ -64,6 +64,7 @@ cd "$TMPDIR"
 ./reference > vectors
 sed 's/$/|/' vectors | cmp - "$GROUP/oracle/vectors"
 node "$GROUP/oracle/wasm.mjs" | tee wasm.count
+python3 "$GROUP/oracle/adapter/bake_probe.py"
 python3 "$GROUP/oracle/replay.py"
 python3 "$GROUP/oracle/guards.py"
 . "$GROUP/oracle/adapter/check.sh"

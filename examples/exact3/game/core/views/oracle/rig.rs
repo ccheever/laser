@@ -15,8 +15,12 @@ struct Mode {
 components! {resources:[Mode],}
 #[derive(Clone, Default)]
 struct Counter(u32, u32);
+thread_local! {
+    static SAFE: std::cell::Cell<Option<[u32;2]>> = const { std::cell::Cell::new(None) };
+}
 impl Rig for Counter {
     fn step(&mut self, _: &Read, at: &RigTick) -> Shot {
+        SAFE.set(Some([at.safe.width.to_bits(), at.safe.height.to_bits()]));
         self.0 += 1;
         Shot::new(
             camera((self.0 + self.1) as f32),
@@ -154,6 +158,45 @@ fn trace(initial: u32, ops: &[(u32, u32)]) {
     println!();
 }
 pub fn record() {
+    let sim = Sim::new::<Scene>(mode(1), 1, Identity::default()).unwrap();
+    let tiny = f32::from_bits(1);
+    for (width, first, last) in [
+        (-0.0, 0.0, 0.0),
+        (0., 0., 0.),
+        (-tiny, 0., 0.),
+        (tiny, 0., 0.),
+        (3., 1., 2.),
+        (3., 1., 1.),
+        (3., 1., 3.),
+        (f32::NAN, 1., 2.),
+        (f32::INFINITY, 0., 1.),
+        (f32::INFINITY, f32::INFINITY, 0.),
+    ] {
+        SAFE.set(None);
+        let mut v = View::new(
+            ViewId(1),
+            Size {
+                width,
+                height: width,
+            },
+            1.,
+        )
+        .with_safe_area(Insets {
+            left: first,
+            right: last,
+            top: first,
+            bottom: last,
+        });
+        sim.view(&mut v, &Settings::default());
+        let [x, y] = SAFE.get().unwrap();
+        assert_eq!(x, y);
+        println!(
+            "extent {} {} {} {x}",
+            width.to_bits(),
+            first.to_bits(),
+            last.to_bits()
+        );
+    }
     for m in 0..8 {
         trace(
             m,
@@ -267,8 +310,20 @@ pub fn record() {
     }
     // Reject the wrong view before history and history before the future
     // tick. Neither failure may install any part of the sidecar.
-    trace(1, &[(7, 0), (2, 2), (0, 0), (9, 0), (8, 0), (11, 0),
-               (10, 1), (10, 0), (10, 4)]);
+    trace(
+        1,
+        &[
+            (7, 0),
+            (2, 2),
+            (0, 0),
+            (9, 0),
+            (8, 0),
+            (11, 0),
+            (10, 1),
+            (10, 0),
+            (10, 4),
+        ],
+    );
     // The generation and configuration check precedes unequal save bytes.
     trace(1, &[(0, 0), (9, 0), (2, 1), (10, 4)]);
     machine::record();

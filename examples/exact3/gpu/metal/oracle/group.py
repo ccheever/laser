@@ -46,6 +46,7 @@ def generate():
     chunk=getattr(spec,"batch",10)
     for i in range(0,len(expressions),chunk):
         rows += [f"pub fn test_gm_{group}_{i}() -> bool:", "\tfacets fuel"]
+        rows += getattr(spec,"prelude",[])
         rows += [f"\tif not ({e}): return false" for e in expressions[i:i+chunk]]
         rows.append("\treturn true")
     (work/"cases.lsrk").write_text("\n".join(rows)+"\n")
@@ -66,7 +67,7 @@ def mutations():
 
 
 module=work/("gm_"+group+".lsrk")
-for path in [Path("../shared.lsrk"),Path("../vendor/base/006/digest.lsrk"),
+for path in [Path("../shared.lsrk"),Path("../vendor/base/006/digest.lsrk"),Path("../reports/duration.lsrk"),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
 if mode=="replay":

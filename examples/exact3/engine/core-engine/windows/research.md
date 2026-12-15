@@ -285,3 +285,42 @@ Lean verification with 9,007 of 16,879 sites approved per target.
 The earlier shared-join errors and the invariant rewrite are obsolete.
 The Linux run uses the K driver for the app public API. AppKit and
 native back-guard decisions have portable K tests only.
+
+### Supplemental native probes
+
+[observed] Running `python3 -B oracle/probes/run.py` linked the same
+programs against the two actual Cargo artifact sets from check.sh.
+The churn seed 0x123456789abcdef drove 20,000 session changes,
+lookups and broadcasts across dense and distant IDs. Both 20,001-line
+outputs including the final closed flags hashed to
+d0ae8c6b1cec2c951c56a297984211b8841e9311eb047c891a2a9d7b44251c47.
+
+[observed] The Linux x86-64 length probe maps a sparse anonymous
+region, writes EXNV on the first page, and borrows three prefixes.
+The first 40 bytes form a valid empty snapshot. Both engines accepted
+it and returned "trailing bytes in nav snapshot" for lengths 4,294,967,296
+and 4,294,967,336. Narrowing the latter to u32 before decode would
+incorrectly accept the short prefix. This tests actual slice lengths
+without allocating physical storage for the entire region.
+
+### Full run and limitations
+
+[observed] The full audit rerun on 2f0700f0 wrote evidence.json and
+exited 1. Both native64 and wasm32 verified with 354 of 708 sites
+approved. The separate route build had 1,695 approved and 276
+residual. All 144 replay tests passed on each arm and on Wasm, including
+49 effect traces. The check refused all 38 directed faults. The sampled
+trace matched the committed 286 rows with 282 refusals and four
+equivalents. The generated corpus matched on both transfer formats.
+
+[observed] The negative control had eight passes, 372 matching records
+and zero K returns. The new check rejected it. The real adapter had
+36 distinct K returns in the assigned tests and 39 in the reference
+program. With 16-byte thresholds those counts were 40 and 45.
+Both variants passed all eight and matched all 372 records.
+The worker passed 41. The library plus 19 non-contract test targets
+had 244 passes including the eight, six ignored and four failures.
+The four failure names and diagnostics matched the stock oracle run.
+The doc target completed with zero tests. Both contract attempts
+reported E0063 for the missing clipboard field in the Links fixture.
+No rung 3 or shipping performance claim follows.

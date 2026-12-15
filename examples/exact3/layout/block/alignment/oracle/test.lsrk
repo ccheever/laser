@@ -1,0 +1,27 @@
+@export_abi
+pub fn lb_alignment_contract() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8,128]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	if lb_alignment_call(row: row.as_slice().take(127),edit dst: d.as_mut_slice()): return false
+	if lb_alignment_call(row: row.as_slice(),edit dst: short.as_mut_slice()): return false
+	row[0]=6
+	if lb_alignment_call(row: row.as_slice(),edit dst: d.as_mut_slice()): return false
+	row[0]=1
+	row[4]=3
+	if lb_alignment_call(row: row.as_slice(),edit dst: d.as_mut_slice()): return false
+	row[0]=2
+	row[44]=1
+	if not lb_alignment_call(row: row.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=3 or d[11]!=0: return false
+	row[36]=1
+	if not lb_alignment_call(row: row.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=0 or d[11]!=0: return false
+	row[36]=2
+	if not lb_alignment_call(row: row.as_slice(),edit dst: d.as_mut_slice()): return false
+	return d[0]==4 and d[11]==1
+
+pub fn test_lb_alignment_contract() -> bool:
+	facets no_gc, fuel
+	return lb_alignment_contract()

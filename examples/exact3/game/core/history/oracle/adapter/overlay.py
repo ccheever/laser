@@ -128,7 +128,13 @@ replace('Lifetime(Rc::new(()))', '''thread_local! {
         SERIAL.set(stamp);
         Lifetime(stamp, std::marker::PhantomData)''')
 replace('Rc::ptr_eq(&self.0, &other.0)', 'crate::history::gc_history_equal(self.0, other.0).unwrap()')
-replace('Self::Content(e) => crate::content::display(e, f)', 'Self::Content(e) => render(f, 0, 0, 0, &e.to_string())')
+replace('Self::Content(e) => crate::content::display(e, f)', '''Self::Content(e) => {
+                #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+                let detail = e.data.code;
+                #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+                let detail = &e.to_string();
+                render(f, 0, 0, 0, detail)
+            }''')
 replace('f.write_str("Lifetime")', 'render(f, 10, 0, 0, "")')
 section('write!(\n            f,\n            "a fork would copy', '\n    }', 'render(f, 9, self.bytes, self.budget, self.capability)')
 section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self::PressLimit { player, action } => render(f, 1, player.0 as u64, 0, action),

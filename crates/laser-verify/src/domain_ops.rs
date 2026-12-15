@@ -28,6 +28,8 @@ pub(crate) struct VarMap {
     names: Vec<String>,
 }
 
+pub(crate) const MAX_PACK: usize = 32;
+
 impl VarMap {
     pub(crate) fn build(f: &IrFunction) -> Self {
         Self::pack(f, |_| false)
@@ -37,14 +39,40 @@ impl VarMap {
         let mut local_var = BTreeMap::new();
         let mut len_var = BTreeMap::new();
         let mut names = Vec::new();
-        // Prioritize slices/containers first, then integer locals actually referenced in bounds
-        // indices/guards (`index_priority`), then remaining user-named integer locals (`k <= 32`).
-        // This guarantees variables like `ji`, `tgt`, `try_start`, `handler_pc`, `jmp_tgt`, `next_pc`
-        // ALWAYS enter the octagon pack even in 40-local verifier functions (`LLP 0015.001 §1`)!
-        const MAX_PACK: usize = 32;
+        let mut hot_ints = BTreeSet::new();
+        let mut returns = Vec::new();
+        let mut spare = SpareSlots::default();
+        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
+            if callee.0 < f.id.0 && has_result(callee) {
+                returns.push(dst);
+            }
+        });
+        // @ref LLP 0043.002#revision — never spend a length slot on
+        // an unread alias. Keep the descriptor and its lexical loan in IR.
+        if !spare.aliases.is_empty() {
+            let reads = f.proof_reads();
+            spare.aliases.retain(|id| {
+                let l = &f.locals[id.0 as usize];
+                !l.is_mut
+                    && !l.is_param
+                    && !l.is_temp
+                    && !reads.contains(id)
+                    && matches!(
+                        l.ty,
+                        Ty::Slice {
+                            writable: false,
+                            ..
+                        }
+                    )
+            });
+        }
+        // Lengths first, then operands of checks, then other named integers.
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
+            }
+            if spare.aliases.contains(&l.id) {
+                continue;
             }
             if matches!(
                 l.ty,
@@ -56,20 +84,13 @@ impl VarMap {
                     | Ty::ArenaHandle(_)
                     | Ty::Pool(_)
                     | Ty::FixedArray { .. }
+                    | Ty::FixedRows { .. }
             ) {
                 let idx = names.len();
                 len_var.insert(l.id, idx);
                 names.push(format!("{}.len", l.name));
             }
         }
-        let mut hot_ints = BTreeSet::new();
-        let mut returns = Vec::new();
-        let mut ends = Vec::new();
-        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut ends, &mut |dst, callee| {
-            if callee.0 < f.id.0 && has_result(callee) {
-                returns.push(dst);
-            }
-        });
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
@@ -104,13 +125,36 @@ impl VarMap {
         let fields = f.locals.iter().filter(|l| l.field_snapshot).map(|l| l.id);
         // @ref LLP 0041#counted-loop-expressions — an implicit end local,
         // including the result of an ordinary call, gets only spare slots.
-        for dst in returns.into_iter().chain(fields).chain(ends) {
+        // @ref LLP 0041#operand-order — a saved index must carry the
+        // proof of its checked calculation across the following load.
+        // Add compiler bindings last so user and result slots stay stable.
+        let saved = spare
+            .bindings
+            .into_iter()
+            .filter(|id| f.locals[id.0 as usize].is_temp);
+        for dst in returns
+            .into_iter()
+            .chain(fields)
+            .chain(spare.ends)
+            .chain(saved)
+        {
             if names.len() == MAX_PACK {
                 break;
             }
             if !local_var.contains_key(&dst) && f.locals[dst.0 as usize].ty.is_int() {
                 local_var.insert(dst, names.len());
                 names.push(f.locals[dst.0 as usize].name.clone());
+            }
+        }
+        // @ref LLP 0043.012#fresh-facts — a shadowed arm and an outer
+        // local can have different bounds at the same point in a loop.
+        for (&id, &slot) in &local_var {
+            let name = &f.locals[id.0 as usize].name;
+            if local_var
+                .keys()
+                .any(|&other| other != id && f.locals[other.0 as usize].name == *name)
+            {
+                names[slot] = format!("{name}#{}", id.0);
             }
         }
         Self {
@@ -120,6 +164,12 @@ impl VarMap {
             index_vars,
             names,
         }
+    }
+
+    pub(crate) fn display_name<'a>(&'a self, local: &'a LocalDecl) -> &'a str {
+        self.local_var
+            .get(&local.id)
+            .map_or(&local.name, |&v| self.names[v].as_str())
     }
 
     pub(crate) fn n(&self) -> usize {
@@ -197,14 +247,37 @@ fn collect_expr_locals(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
     }
 }
 
+#[derive(Default)]
+struct SpareSlots {
+    aliases: BTreeSet<LocalId>,
+    ends: Vec<LocalId>,
+    bindings: Vec<LocalId>,
+}
+
 fn collect_bounds_indexed_locals(
     stmts: &[IrStmt],
     out: &mut BTreeSet<LocalId>,
-    ends: &mut Vec<LocalId>,
+    spare: &mut SpareSlots,
     call: &mut impl FnMut(LocalId, FnId),
 ) {
     for s in stmts {
         match s {
+            IrStmt::Let { dst, value, .. } => {
+                spare.bindings.push(*dst);
+                if matches!(
+                    value,
+                    PureExpr::Local(
+                        _,
+                        Ty::Slice {
+                            writable: false,
+                            ..
+                        },
+                        _
+                    )
+                ) {
+                    spare.aliases.insert(*dst);
+                }
+            }
             IrStmt::Call { dst: Some(dst), callee, .. } => call(*dst, *callee),
             IrStmt::SliceLoad { index, .. }
             | IrStmt::SliceStore { index, .. }
@@ -224,8 +297,8 @@ fn collect_bounds_indexed_locals(
                 if expr_mentions_len(cond) {
                     collect_expr_locals(cond, out);
                 }
-                collect_bounds_indexed_locals(then_body, out, ends, call);
-                collect_bounds_indexed_locals(else_body, out, ends, call);
+                collect_bounds_indexed_locals(then_body, out, spare, call);
+                collect_bounds_indexed_locals(else_body, out, spare, call);
             }
             IrStmt::ForCounted {
                 iv,
@@ -238,27 +311,27 @@ fn collect_bounds_indexed_locals(
                 collect_expr_locals(start, out);
                 collect_expr_locals(end, out);
                 if let PureExpr::Local(id, _, _) = end {
-                    ends.push(*id);
+                    spare.ends.push(*id);
                 }
-                collect_bounds_indexed_locals(body, out, ends, call);
+                collect_bounds_indexed_locals(body, out, spare, call);
             }
             IrStmt::While { cond, body, .. } => {
                 if expr_mentions_len(cond) {
                     collect_expr_locals(cond, out);
                 }
-                collect_bounds_indexed_locals(body, out, ends, call);
+                collect_bounds_indexed_locals(body, out, spare, call);
             }
-            IrStmt::WithLock { body, .. } => collect_bounds_indexed_locals(body, out, ends, call),
+            IrStmt::WithLock { body, .. } => collect_bounds_indexed_locals(body, out, spare, call),
             IrStmt::Match { arms, .. } => {
                 for a in arms {
-                    collect_bounds_indexed_locals(&a.body, out, ends, call);
+                    collect_bounds_indexed_locals(&a.body, out, spare, call);
                 }
             }
             IrStmt::SwitchInt { arms, default, .. } => {
                 for a in arms {
-                    collect_bounds_indexed_locals(&a.body, out, ends, call);
+                    collect_bounds_indexed_locals(&a.body, out, spare, call);
                 }
-                collect_bounds_indexed_locals(default, out, ends, call);
+                collect_bounds_indexed_locals(default, out, spare, call);
             }
             _ => {}
         }
@@ -313,7 +386,9 @@ pub(crate) fn reseed_var_type_bounds(
         if idx == v {
             let ty = locals[lid.0 as usize].ty;
             match ty {
-                Ty::FixedArray { len, .. } => oct.add_range(v, len as i128, len as i128),
+                Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => {
+                    oct.add_range(v, len as i128, len as i128)
+                }
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                     oct.add_range(v, 0, i32::MAX as i128);
                 }

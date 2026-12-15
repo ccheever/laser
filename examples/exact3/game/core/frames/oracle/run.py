@@ -158,7 +158,7 @@ def fold_replay():
     return check_cases('\n'.join(parts+fold_tests())+'\n')
 
 
-def replay():
+def replay_body():
     tests = []
     for i,line in enumerate((oracle/'order.txt').read_text().splitlines()):
         src, dst = map(json.loads,line.split('|'))
@@ -190,8 +190,12 @@ def replay():
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
     if mode=='mutation' and env.get('FRAMES_SUBJECT') not in ('scopes','present','driver','targets'):
-        return check_cases(library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
-    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
+        return library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n'
+    return library(False)+'\n'+'\n'.join(tests)+'\n'
+
+
+def extra_body():
+    return library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n'
 
 
 def check_cases(body):
@@ -217,11 +221,29 @@ def check_cases(body):
     return n
 
 
+if mode=='inputs':
+    saved=json.loads((home/'evidence.json').read_text())
+    r=saved['rungs']
+    mismatches=[]
+    for name,src,digest in [
+        ('library',library(),saved['library_sha256']),
+        ('main',replay_body(),r['2']['replay_sha256']),
+        ('extra',extra_body(),r['2']['extra_sha256']),
+        ('adapter',bridge(),r['3']['source_sha256'])]:
+        actual=hashlib.sha256(src.encode()).hexdigest()
+        if actual!=digest:
+            mismatches.append(f'{name} changed: {digest} -> {actual}')
+    if saved['compiler_pin']!=pin():
+        mismatches.append('compiler pin changed')
+    if mismatches:
+        sys.exit('Stale evidence. Rerun ./check.sh and review the new receipt.\n'+'\n'.join(mismatches))
+    print('Recorded compiler, library, main, extra and adapter inputs match.')
+    sys.exit()
 if mode=='folds':
     fold_replay()
     sys.exit()
 if mode=='extra':
-    check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+    check_cases(extra_body())
     sys.exit()
 if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
     core=Path(env.get('FRAMES_CORE',home.parent))
@@ -230,17 +252,17 @@ if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
     check_cases('\n'.join(parts+[(home/'keys.lsrk').read_text(),body]))
     sys.exit()
 if mode in ('replay','mutation'):
-    replay()
+    check_cases(replay_body())
     sys.exit()
 compiler=pin()
 stats=build()
 if mode=='build':
     sys.exit()
 harvest()
-n=replay()
+n=check_cases(replay_body())
 (output/'extra').mkdir()
 os.chdir(output/'extra')
-more=check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+more=check_cases(extra_body())
 os.chdir(output)
 result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               (Path(env['KPORT'])/'exact3-pin').read_text().strip(), host=platform.platform(),

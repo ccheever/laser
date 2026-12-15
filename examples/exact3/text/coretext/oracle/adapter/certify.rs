@@ -37,20 +37,11 @@ impl FaceCert {
         };
         ct_proof(a, kind, p.into(), c.into()).unwrap()
     }
-    pub(crate) fn is_glyph_untouched(&self, gid: u16) -> bool {
-        self.proof(0, 0, gid) != 0
-    }
     pub(crate) fn is_space_pair_safe(&self, p: u16, c: u16, cur: bool) -> bool {
         self.proof(if cur { 1 } else { 2 }, p, c) != 0
     }
     pub(crate) fn opentype_safe_space_gid(&self) -> Option<u16> {
         u16::try_from(self.proof(5, 0, 0)).ok()
-    }
-    pub(crate) fn is_hyphen_right_safe(&self, p: u16, c: u16) -> bool {
-        self.proof(3, p, c) != 0
-    }
-    pub(crate) fn is_clean_base_barrier(&self, c: u16) -> bool {
-        self.proof(4, 0, c) != 0
     }
     pub(crate) fn cached_zero_left_overhang(&self, gid: u16) -> Option<bool> {
         match ct_bounds_query(&self.left_overhang, gid.into()).unwrap() {
@@ -162,13 +153,4 @@ pub(crate) fn cmap_gid(d: &[u8], cp: u32) -> Option<CGGlyph> {
 pub(crate) fn cmap_ascii_mask(d: &[u8]) -> Option<[u64; 2]> {
     let mut a = [0; 2];
     ct_ascii(d, &mut a).unwrap().then_some(a)
-}
-pub(crate) fn is_safe_cjk_or_kana_slice(c: char) -> bool {
-    ct_cjk(c as u32).unwrap()
-}
-pub(crate) fn is_safe_thai_base(c: char) -> bool {
-    ct_thai(c as u32).unwrap()
-}
-pub(crate) fn is_safe_space_neighbor(c: char) -> bool {
-    ct_neighbor(c as u32).unwrap()
 }

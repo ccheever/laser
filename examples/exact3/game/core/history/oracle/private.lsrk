@@ -53,3 +53,17 @@ pub fn test_gc_history_value_limits() -> bool:
 	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 14, a: 1, b: 4294967296, text: b"")!=GD_NONE: return false
 	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 11, a: 1, b: 0, text: b"")!=GD_NONE: return false
 	return gc_history_display(edit dst: dst.as_mut_slice().take_mut(4), tag: 12, a: 1, b: 0, text: b"x")==GD_NONE
+
+pub fn test_gc_history_domain_limits() -> bool:
+	var buf: FixedArray[u8, 320]=fixed_new()
+	let dst=buf.as_mut_slice()
+	if gc_history_number(edit dst: dst.take_mut(1), pos: 1, n: 0)!=GD_NONE: return false
+	if gc_history_number(edit dst: dst.take_mut(1), pos: 0, n: 0)!=1 or dst[0]!=48: return false
+	if gc_history_display(edit dst:, tag: 1, a: 255, b: 0, text: b"x")==GD_NONE: return false
+	if gc_history_display(edit dst:, tag: 1, a: 256, b: 0, text: b"x")!=GD_NONE: return false
+	for i in 13..<16:
+		if gc_history_display(edit dst:, tag: i, a: 3, b: 4294967295, text: b"")==GD_NONE: return false
+		if gc_history_display(edit dst:, tag: i, a: 3, b: 4294967296, text: b"")!=GD_NONE: return false
+	if gc_history_error(edit dst:, code: 0, a: 0, b: 0, text: b"")!=GD_NONE: return false
+	if gc_history_error(edit dst:, code: 8, a: 0, b: 0, text: b"")!=GD_NONE: return false
+	return gc_history_display(edit dst:, tag: 18, a: 0, b: 0, text: b"")==GD_NONE

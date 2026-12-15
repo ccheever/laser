@@ -261,3 +261,9 @@ projection under vendor/engine/core_plan are copied unchanged. The
 join selects complete declarations for command scans, source ownership,
 press domains and wake analysis. Public records come from the provider's
 own types file. The native and Wasm replays use the same instructions.
+
+The five UIKit refusal entries and the Canvas drawer flag are the
+local selection projection of scene/tables/scene.json. The static K
+strings include the exact description and guidance. Replace them once
+the K scene catalogue publishes those columns. The Rust adapter only
+decodes the returned frame.

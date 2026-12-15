@@ -15,3 +15,4 @@ receipt[1]=0@receipt[1]=1
 counts[4]=cost[5]+(keys-prior)@counts[4]=cost[5]+keys
 var limit=as_u64(width)*6+2@var limit=as_u64(width)*6+1
 s[11]=i+1@s[11]=i
+return limit==0 or consumed<limit@return consumed==0 or consumed<limit
