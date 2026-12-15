@@ -82,8 +82,8 @@ source.write_text(impl)
 build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','--static-lib',scratch/'libwg.a')
 wasm=run(laser,'build',source,'--release','--lean','--target=wasm32','-o',scratch/'wgpu.wasm')
 if mode=='build': sys.exit()
-if mode not in ('record','bench','check'):
-    raise SystemExit('usage: check.sh [build|replay|record|bench|mutations]')
+if mode not in ('record','bench','check','portable'):
+    raise SystemExit('usage: check.sh [build|replay|portable|record|bench|mutations]')
 tree=Path(env['RUST_TREE'])
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 src=gpu/'wgpu/src'
@@ -99,25 +99,35 @@ if mode=='bench':
     link(src,scratch)
     baseline(gpu,src,run,cargo)
     sys.exit()
-with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
-with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
-with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
-for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
-# The pure configuration and dimension guard compile without a DOM.
-browser=(src/'browser.rs').read_text()
-guard=browser.split('let limit = self.raw.limits().max_texture_dimension_2d;')[1].split('let scope')[0]
-with (src/'harvest.rs').open('a') as f:
-    f.write('\nfn dimensions(size: Size, limit:u32)->Result<(),String>{'+guard+'Ok(())}\n')
-    f.write(browser[browser.index('fn canvas_config('):])
-with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
+def prepare_harvest():
+    with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
+    with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
+    with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
+    for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
+    # The pure configuration and dimension guard compile without a DOM.
+    browser=(src/'browser.rs').read_text()
+    guard=browser.split('let limit = self.raw.limits().max_texture_dimension_2d;')[1].split('let scope')[0]
+    with (src/'harvest.rs').open('a') as f:
+        f.write('\nfn dimensions(size: Size, limit:u32)->Result<(),String>{'+guard+'Ok(())}\n')
+        f.write(browser[browser.index('fn canvas_config('):])
+    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
+prepare_harvest()
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 run('rustc','--edition','2024','-O','oracle/escape.rs','-o',scratch/'escape')
 assert run(scratch/'escape')==Path('escape_data.lsrk').read_text()
-raw=run(*cargo,'--lib','harvest::vectors','--','--nocapture',cwd=gpu)
-lines=re.findall(r'VECTOR (.+)',raw)
-assert lines and 'harvest::vectors' in raw
-if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
-assert lines==vectors.read_text().splitlines()
+def harvest(case):
+    out=run(*cargo,'--lib','harvest::'+case,'--','--exact','--nocapture',cwd=gpu)
+    rows=re.findall(r'VECTOR (.+)',out)
+    assert rows and '1 passed' in out
+    print(case, len(rows), 'Rust vectors',flush=True)
+    return out,rows
+
+_,portable=harvest('portable')
+if mode=='record':
+    _,device=harvest('device_vectors')
+    vectors.write_text('\n'.join(portable+device)+'\n')
+lines=vectors.read_text().splitlines()
+assert portable==lines[:len(portable)] and len(lines)>len(portable)
 from blend import blend
 from render import render
 fresh()
@@ -138,7 +148,7 @@ def counts(msg):
 def suite(name,cmd):
     out=run(*cmd,cwd=gpu,expect=None)
     assert 'DIRECT wg_' not in out and 'PRODUCT wg_' not in out
-    assert 'harvest::vectors' not in out and 'seeded_comparisons' not in out
+    assert 'harvest::' not in out and 'seeded_comparisons' not in out
     assert ('WGBATCH ' in out)==(name=='observed')
     result=counts(out)
     result['command']=len(log)
@@ -156,7 +166,7 @@ def lean(msg):
     return dict(approved=approved,total=total,residual=total-approved)
 
 def save():
-    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    (scratch/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 suites={}
 data=dict(base_snapshots=base_snapshots,exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
@@ -164,26 +174,22 @@ data=dict(base_snapshots=base_snapshots,exact3=env['EXACT3_PIN'],laser=env['K_PI
           commands=log,rung1=dict(native=lean(build),wasm=lean(wasm)),rung2={},rung3=suites)
 all_targets=['--all-targets','--no-fail-fast']
 full=cargo+all_targets+['--','--include-ignored','--test-threads=1']
-fresh()
-stock=suite('stock',cargo+all_targets)
-from gates import followthrough, bypasses, pool_spike
-followthrough(gpu,run,cargo,suite,'stock',scratch)
-instrument(src)
-observed=suite('observed',full+['--nocapture'])
-spans,n=batches(observed)
 kept=Path('oracle/batches.txt').read_text().splitlines()
 vectors_count=len(lines)
-lines+=sorted(set(kept)|set(spans))
-clean=replay(impl,lines)
-out=run(laser,'test',clean)
-passed,total=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
-assert passed==total
-web=scratch/'web.lsrk'
-web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn test_wg_'))
-run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
-run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
+lines+=kept
+def replay_all(lines):
+    clean=replay(impl,lines)
+    out=run(laser,'test',clean)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
+    assert passed==total
+    web=scratch/'web.lsrk'
+    web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn test_wg_'))
+    run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
+    run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
+    return passed
+passed=replay_all(lines)
 diff=data['rung2']
-diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
+diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,fresh_portable_vectors=len(portable),saved_device_vectors=vectors_count-len(products)-len(portable),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
@@ -231,6 +237,42 @@ fresh()
 from device import joint, install_device
 data['rung1']['joint_native']=lean(joint(impl,scratch,run,laser))
 data['rung1']['joint_wasm']=lean(run(laser,'build',scratch/'joint/wgpu.lsrk','--release','--lean','--target=wasm32','-o',scratch/'joint/device.wasm'))
+def portable_result(reason):
+    data['not_run']={label:reason for label in [
+        'device_vectors','stock','observed','adapter','live_decisions','bake',
+        'supplemental_timestamps','binding_early_returns','matched_example','pool_spike',
+        'capability_bypass']}
+    data['suites_passed']=None
+    save()
+    print('Portable checks passed. Live GPU checks not run:',reason,flush=True)
+    print('Evidence:',scratch/'evidence.json',flush=True)
+    sys.exit()
+
+save()
+if mode=='portable': portable_result('portable mode')
+prepare_harvest()
+probe=run(*cargo,'--lib','harvest::adapter_probe','--','--exact','--nocapture',cwd=gpu)
+unavailable=re.search(r'ADAPTER unavailable (no adapter;[^\n]+)',probe)
+if unavailable: portable_result(unavailable[1])
+assert 'ADAPTER ready' in probe
+raw,device=harvest('device_vectors')
+assert portable+device==vectors.read_text().splitlines()
+diff['fresh_device_vectors']=len(device)
+fresh()
+stock=suite('stock',cargo+all_targets)
+from gates import followthrough, bypasses, pool_spike
+followthrough(gpu,run,cargo,suite,'stock',scratch)
+instrument(src)
+observed=suite('observed',full+['--nocapture'])
+spans,n=batches(observed)
+diff.update(dispatch_traces=n,distinct_ranges=len(spans))
+additional=sorted(set(spans)-set(kept))
+if additional:
+    lines+=additional
+    passed=replay_all(lines)
+    diff.update(total_replayed=len(lines),three_arm_tests=passed,wasm_tests=passed)
+save()
+fresh()
 link(src,scratch/'joint')
 install(src)
 install_device(gpu,scratch)
@@ -261,7 +303,7 @@ def watched(name,cmd):
     for prefix in ('wg_', 'gd_'):
         suites[name][prefix+'threads']=sum(any(op.startswith(prefix) for op in calls[case]) for case in set(calls)&cases)
     suites[name]['no_observed_call']=sorted(cases-set(calls))
-    Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
+    (scratch/(name+'.tsv')).write_text('test\tcompleted_calls\n'+''.join(
         key+'\t'+' '.join(sorted(calls.get(key,('-',))))+'\n' for key in sorted(cases)))
     save()
     return calls,output
@@ -287,4 +329,5 @@ finally:
 suites['capability_bypass_refused']=True
 data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake','stock_supplement','adapter_supplement'])
 save()
+print('Evidence:',scratch/'evidence.json',flush=True)
 sys.exit(0 if data['suites_passed'] else 1)

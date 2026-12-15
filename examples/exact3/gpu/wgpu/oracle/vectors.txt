@@ -178,27 +178,6 @@ wg_canvas_size(width: 4294967295, height: 1, limit: 4294967295)==true
 wg_canvas_size(width: 4294967295, height: 4096, limit: 4294967295)==true
 wg_canvas_size(width: 4294967295, height: 4097, limit: 4294967295)==true
 wg_canvas_size(width: 4294967295, height: 4294967295, limit: 4294967295)==true
-wg_check_reason(code: 2, id: 0, name: b"", expected: b"surface 0 is not attached; fix: attach it first")
-wg_check_reason(code: 3, id: 0, name: b"", expected: b"surface 0 is already attached; fix: detach it first")
-wg_check_reason(code: 1, id: 0, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
-wg_check_reason(code: 2, id: 7, name: b"", expected: b"surface 7 is not attached; fix: attach it first")
-wg_check_reason(code: 3, id: 7, name: b"", expected: b"surface 7 is already attached; fix: detach it first")
-wg_check_reason(code: 1, id: 7, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
-wg_check_reason(code: 2, id: 10, name: b"", expected: b"surface 10 is not attached; fix: attach it first")
-wg_check_reason(code: 3, id: 10, name: b"", expected: b"surface 10 is already attached; fix: detach it first")
-wg_check_reason(code: 1, id: 10, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
-wg_check_reason(code: 2, id: 100, name: b"", expected: b"surface 100 is not attached; fix: attach it first")
-wg_check_reason(code: 3, id: 100, name: b"", expected: b"surface 100 is already attached; fix: detach it first")
-wg_check_reason(code: 1, id: 100, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
-wg_check_reason(code: 2, id: 4294967295, name: b"", expected: b"surface 4294967295 is not attached; fix: attach it first")
-wg_check_reason(code: 3, id: 4294967295, name: b"", expected: b"surface 4294967295 is already attached; fix: detach it first")
-wg_check_reason(code: 1, id: 4294967295, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
-wg_check_reason(code: 4, id: 0, name: b"Timeout", expected: b"canvas acquire: Timeout; fix: recover or resize the canvas")
-wg_check_reason(code: 4, id: 0, name: b"Validation", expected: b"canvas acquire: Validation; fix: recover or resize the canvas")
-wg_check_reason(code: 4, id: 0, name: b"Lost", expected: b"canvas acquire: Lost; fix: recover or resize the canvas")
-wg_check_reason(code: 4, id: 0, name: b"Occluded", expected: b"canvas acquire: Occluded; fix: recover or resize the canvas")
-wg_check_reason(code: 4, id: 0, name: b"Outdated", expected: b"canvas acquire: Outdated; fix: recover or resize the canvas")
-wg_check_reason(code: 4, id: 0, name: b"", expected: b"canvas acquire: ; fix: recover or resize the canvas")
 wg_check_setup(format: b"Bgra8Unorm", space: b"Auto", mode: b"Fifo", latency: 1, expected: b"Bgra8Unorm, Fifo, frame latency 1 asked (the least the surface allows)")
 wg_check_setup(format: b"Bgra8Unorm", space: b"Auto", mode: b"Fifo", latency: 2, expected: b"Bgra8Unorm, Fifo, frame latency 2 asked (the least the surface allows)")
 wg_check_setup(format: b"Bgra8Unorm", space: b"Auto", mode: b"Fifo", latency: 3, expected: b"Bgra8Unorm, Fifo, frame latency 3 asked (the least the surface allows)")
@@ -337,81 +316,6 @@ wg_arm(copy: false, completion: 0)==3
 wg_arm(copy: false, completion: 1)==4
 wg_arm(copy: true, completion: 0)==4
 wg_arm(copy: true, completion: 0)==4
-wg_chunk_size()==2097152
-wg_take(staged: 0, remaining: 1)==1
-wg_take(staged: 0, remaining: 4)==4
-wg_take(staged: 0, remaining: 5)==5
-wg_take(staged: 0, remaining: 16)==16
-wg_take(staged: 0, remaining: 65536)==65536
-wg_take(staged: 0, remaining: 2097152)==2097152
-wg_take(staged: 0, remaining: 2097153)==2097152
-wg_take(staged: 1, remaining: 1)==1
-wg_take(staged: 1, remaining: 4)==4
-wg_take(staged: 1, remaining: 5)==5
-wg_take(staged: 1, remaining: 16)==16
-wg_take(staged: 1, remaining: 65536)==65536
-wg_take(staged: 1, remaining: 2097152)==2097151
-wg_take(staged: 1, remaining: 2097153)==2097151
-wg_take(staged: 2097148, remaining: 1)==1
-wg_take(staged: 2097148, remaining: 4)==4
-wg_take(staged: 2097148, remaining: 5)==4
-wg_take(staged: 2097148, remaining: 16)==4
-wg_take(staged: 2097148, remaining: 65536)==4
-wg_take(staged: 2097148, remaining: 2097152)==4
-wg_take(staged: 2097148, remaining: 2097153)==4
-wg_take(staged: 2097151, remaining: 1)==1
-wg_take(staged: 2097151, remaining: 4)==1
-wg_take(staged: 2097151, remaining: 5)==1
-wg_take(staged: 2097151, remaining: 16)==1
-wg_take(staged: 2097151, remaining: 65536)==1
-wg_take(staged: 2097151, remaining: 2097152)==1
-wg_take(staged: 2097151, remaining: 2097153)==1
-wg_take(staged: 2097152, remaining: 1)==1
-wg_take(staged: 2097152, remaining: 4)==4
-wg_take(staged: 2097152, remaining: 5)==5
-wg_take(staged: 2097152, remaining: 16)==16
-wg_take(staged: 2097152, remaining: 65536)==65536
-wg_take(staged: 2097152, remaining: 2097152)==2097152
-wg_take(staged: 2097152, remaining: 2097153)==2097152
-wg_take(staged: 2097156, remaining: 1)==1
-wg_take(staged: 2097156, remaining: 4)==4
-wg_take(staged: 2097156, remaining: 5)==5
-wg_take(staged: 2097156, remaining: 16)==16
-wg_take(staged: 2097156, remaining: 65536)==65536
-wg_take(staged: 2097156, remaining: 2097152)==2097148
-wg_take(staged: 2097156, remaining: 2097153)==2097148
-wg_take(staged: 4194300, remaining: 1)==1
-wg_take(staged: 4194300, remaining: 4)==4
-wg_take(staged: 4194300, remaining: 5)==4
-wg_take(staged: 4194300, remaining: 16)==4
-wg_take(staged: 4194300, remaining: 65536)==4
-wg_take(staged: 4194300, remaining: 2097152)==4
-wg_take(staged: 4194300, remaining: 2097153)==4
-wg_retain(free: 0, flight: 0, keep: true)==true
-wg_retain(free: 0, flight: 1, keep: true)==true
-wg_retain(free: 0, flight: 2, keep: true)==true
-wg_retain(free: 0, flight: 3, keep: true)==true
-wg_retain(free: 0, flight: 4, keep: true)==true
-wg_retain(free: 0, flight: 5, keep: true)==true
-wg_trim(staged: 4194304, ops: 8192, free: 8, keep: true)==0
-wg_trim(staged: 4194305, ops: 8193, free: 9, keep: true)==0
-wg_retain(free: 0, flight: 0, keep: false)==true
-wg_retain(free: 0, flight: 1, keep: false)==true
-wg_retain(free: 0, flight: 2, keep: false)==true
-wg_retain(free: 0, flight: 3, keep: false)==true
-wg_retain(free: 0, flight: 4, keep: false)==false
-wg_retain(free: 0, flight: 5, keep: false)==false
-wg_trim(staged: 4194304, ops: 8192, free: 8, keep: false)==0
-wg_trim(staged: 4194305, ops: 8193, free: 9, keep: false)==7
-wg_surface_edit(staged: false, waiting: false, present: false, attached: false)==0
-wg_surface_edit(staged: false, waiting: false, present: false, attached: true)==2
-wg_surface_edit(staged: false, waiting: true, present: false, attached: false)==1
-wg_surface_edit(staged: false, waiting: true, present: false, attached: true)==1
-wg_surface_edit(staged: false, waiting: false, present: true, attached: false)==3
-wg_surface_edit(staged: false, waiting: false, present: true, attached: true)==0
-wg_surface_edit(staged: false, waiting: true, present: true, attached: false)==1
-wg_surface_edit(staged: false, waiting: true, present: true, attached: true)==1
-wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1
 wg_ticks(start: 0, end: 0, bits: 2139095040, presence: true)==0
 wg_ticks(start: 0, end: 0, bits: 2139095040, presence: false)==0
 wg_ticks(start: 100, end: 100, bits: 1065353216, presence: true)==1
@@ -1734,282 +1638,6 @@ wg_check_diagnostic(source: b"\x67\x65\x6e\x65\x72\x61\x74\x65\x64\x0d\x0a\xe6\x
 wg_check_diagnostic(source: b"\x67\x65\x6e\x65\x72\x61\x74\x65\x64\x0d\x0a\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x09\x2f\x2f\x20\x1b\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x0d\x0a\x6e\x65\x78\x74", message: b"\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20", name: b"\x72\x61\x69\x6e", named: true, prelude: 0, location: 8589934797, expected: b"\x77\x67\x70\x75\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x3a\x20\x57\x47\x53\x4c\x20\x72\x61\x69\x6e\x3a\x32\x3a\x32\x30\x35\x3a\x20\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x7c\x20\x22\xe2\x80\xa6\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x5c\x74\x2f\x2f\x20\x5c\x75\x7b\x31\x62\x7d\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\xe2\x80\xa6\x22\x3b\x20\x66\x69\x78\x3a\x20\x63\x6f\x72\x72\x65\x63\x74\x20\x74\x68\x65\x20\x57\x47\x53\x4c\x20\x73\x6f\x75\x72\x63\x65")
 wg_check_diagnostic(source: b"\x67\x65\x6e\x65\x72\x61\x74\x65\x64\x0d\x0a\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x09\x2f\x2f\x20\x1b\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x0d\x0a\x6e\x65\x78\x74", message: b"\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20", name: b"\xc3\xbc\x27\x0a", named: true, prelude: 1, location: 8589934797, expected: b"\x77\x67\x70\x75\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x3a\x20\x57\x47\x53\x4c\x20\xc3\xbc\x5c\x27\x5c\x6e\x3a\x31\x3a\x32\x30\x35\x3a\x20\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x7c\x20\x22\xe2\x80\xa6\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x5c\x74\x2f\x2f\x20\x5c\x75\x7b\x31\x62\x7d\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\xe2\x80\xa6\x22\x3b\x20\x66\x69\x78\x3a\x20\x63\x6f\x72\x72\x65\x63\x74\x20\x74\x68\x65\x20\x57\x47\x53\x4c\x20\x73\x6f\x75\x72\x63\x65")
 wg_check_diagnostic(source: b"\x67\x65\x6e\x65\x72\x61\x74\x65\x64\x0d\x0a\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x09\x2f\x2f\x20\x1b\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x0d\x0a\x6e\x65\x78\x74", message: b"\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20", name: b"\x72\x61\x69\x6e", named: true, prelude: 2, location: 8589934797, expected: b"\x77\x67\x70\x75\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x3a\x20\x57\x47\x53\x4c\x20\x6d\x6f\x64\x75\x6c\x65\x20\x34\x3a\x32\x3a\x32\x30\x35\x3a\x20\x53\x68\x61\x64\x65\x72\x20\x27\x27\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x7c\x20\x22\xe2\x80\xa6\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\xe6\xb0\xb4\x6c\x65\x74\x20\x63\x61\x73\x74\x20\x3d\x20\x74\x72\x75\x65\x3b\x5c\x74\x2f\x2f\x20\x5c\x75\x7b\x31\x62\x7d\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\x7a\xe2\x80\xa6\x22\x3b\x20\x66\x69\x78\x3a\x20\x63\x6f\x72\x72\x65\x63\x74\x20\x74\x68\x65\x20\x57\x47\x53\x4c\x20\x73\x6f\x75\x72\x63\x65")
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==false
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
-wg_generation(generation: 1, loss: 0, physical: false)==0
-wg_generation(generation: 1, loss: 1, physical: false)==2
-wg_generation(generation: 1, loss: 2, physical: false)==0
-wg_generation(generation: 2, loss: 0, physical: false)==0
-wg_generation(generation: 2, loss: 1, physical: false)==3
-wg_generation(generation: 2, loss: 2, physical: false)==0
-wg_generation(generation: 4294967294, loss: 0, physical: false)==0
-wg_generation(generation: 4294967294, loss: 1, physical: false)==4294967295
-wg_generation(generation: 4294967294, loss: 2, physical: false)==0
-wg_generation(generation: 4294967295, loss: 0, physical: false)==0
-wg_generation(generation: 4294967295, loss: 1, physical: false)==0
-wg_generation(generation: 4294967295, loss: 2, physical: false)==0
-wg_cancel_trace(first: 70, second: 20, third: 99, a: 70, b: 20, c: 99, last: 0)
-wg_dimensions(width: 0, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 0, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 1, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 4, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 5, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 16, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 0, height: 32, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 0, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 0, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 0, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 0, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 0, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 0, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 1, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 1, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 1, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 4, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 1, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 5, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 1, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 16, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 1, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 1, height: 32, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 1, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 1, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 1, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 1, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 1, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 0, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 16, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 1, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 16, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 4, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 16, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 5, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 16, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 16, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 16, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 16, height: 32, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 16, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 16, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 16, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 16, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 16, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 0, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 32, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 1, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 32, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 4, fmt: 6, limit: 1024)==true
-wg_dimensions(width: 32, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 5, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 32, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 16, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 32, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
-wg_read_limit(width: 32, height: 32, fmt: 6, limit: 1024)==false
-wg_dimensions(width: 32, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
-wg_dimensions(width: 32, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 32, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 32, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 32, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 0, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 0, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 1, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 1, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 4, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 4, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 5, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 5, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 16, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 16, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 32, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 32, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
-wg_dimensions(width: 33, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
-wg_dimensions(width: 33, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
-wg_limit(size: 0, limit: 1024)==true
-wg_limit(size: 1, limit: 1024)==true
-wg_limit(size: 1023, limit: 1024)==true
-wg_limit(size: 1024, limit: 1024)==true
-wg_limit(size: 1025, limit: 1024)==false
-wg_limit(size: 18446744073709551615, limit: 1024)==false
 wg_find(keys: b"", key: b"\x00\x00\x00\x00", count: 0)==0
 wg_find(keys: b"\x00\x00\x00\x00", key: b"\xff\xff\xff\xff", count: 1)==4294967296
 wg_find(keys: b"\x00\x00\x00\x00\xff\xff\xff\xff", key: b"\x00\x00\x00\x01", count: 2)==4294967296
@@ -2481,6 +2109,12 @@ wg_buffer_usage(bits: 128)==0
 wg_texture_usage(bits: 128)==0
 wg_buffer_usage(bits: 256)==0
 wg_texture_usage(bits: 256)==0
+wg_buffer_usage(bits: 4294967232)==256
+wg_texture_usage(bits: 4294967232)==0
+wg_buffer_usage(bits: 2147483648)==0
+wg_texture_usage(bits: 2147483648)==0
+wg_buffer_usage(bits: 4294967294)==504
+wg_texture_usage(bits: 4294967294)==62
 wg_buffer_usage(bits: 576758174)==120
 wg_texture_usage(bits: 576758174)==54
 wg_buffer_usage(bits: 1143610469)==404
@@ -2534,6 +2168,34 @@ wg_texture_usage(bits: 2909815510)==38
 wg_samples(ordinal: 0, web: false)==1
 wg_samples(ordinal: 1, web: false)==2
 wg_samples(ordinal: 2, web: false)==4
+wg_features(requested: 2048, available: 501, seed: false)==12884901888
+wg_features(requested: 2048, available: 501, seed: true)==0
+wg_features(requested: 2050, available: 0, seed: false)==4294967296
+wg_features(requested: 2050, available: 0, seed: true)==0
+wg_features(requested: 2560, available: 0, seed: false)==8589934592
+wg_features(requested: 2560, available: 0, seed: true)==0
+wg_features(requested: 1033, available: 1, seed: false)==1
+wg_features(requested: 1033, available: 1, seed: true)==0
+wg_features(requested: 256, available: 256, seed: false)==256
+wg_features(requested: 256, available: 256, seed: true)==0
+wg_features(requested: 260, available: 4, seed: false)==42949672960
+wg_features(requested: 260, available: 4, seed: true)==0
+wg_features(requested: 129, available: 128, seed: false)==17179869184
+wg_features(requested: 129, available: 128, seed: true)==0
+wg_features(requested: 501, available: 1525, seed: false)==501
+wg_features(requested: 501, available: 1525, seed: true)==0
+wg_features(requested: 4294966781, available: 0, seed: false)==12884901888
+wg_features(requested: 4294966781, available: 0, seed: true)==0
+wg_features(requested: 2147483648, available: 501, seed: false)==12884901888
+wg_features(requested: 2147483648, available: 501, seed: true)==0
+wg_features(requested: 112, available: 80, seed: false)==30064771072
+wg_features(requested: 112, available: 80, seed: true)==0
+wg_features(requested: 1032, available: 0, seed: false)==0
+wg_features(requested: 1032, available: 0, seed: true)==0
+wg_features(requested: 514, available: 501, seed: false)==4294967296
+wg_features(requested: 514, available: 501, seed: true)==0
+wg_features(requested: 384, available: 128, seed: false)==42949672960
+wg_features(requested: 384, available: 128, seed: true)==0
 wg_features(requested: 1, available: 0, seed: false)==17179869184
 wg_features(requested: 1, available: 0, seed: true)==0
 wg_features(requested: 1, available: 1, seed: false)==1
@@ -2846,3 +2508,375 @@ wg_canvas(got: 4)==2
 wg_canvas(got: 5)==2
 wg_canvas(got: 6)==2
 wg_canvas(got: 7)==2
+wg_check_reason(code: 2, id: 0, name: b"", expected: b"surface 0 is not attached; fix: attach it first")
+wg_check_reason(code: 3, id: 0, name: b"", expected: b"surface 0 is already attached; fix: detach it first")
+wg_check_reason(code: 1, id: 0, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
+wg_check_reason(code: 2, id: 7, name: b"", expected: b"surface 7 is not attached; fix: attach it first")
+wg_check_reason(code: 3, id: 7, name: b"", expected: b"surface 7 is already attached; fix: detach it first")
+wg_check_reason(code: 1, id: 7, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
+wg_check_reason(code: 2, id: 10, name: b"", expected: b"surface 10 is not attached; fix: attach it first")
+wg_check_reason(code: 3, id: 10, name: b"", expected: b"surface 10 is already attached; fix: detach it first")
+wg_check_reason(code: 1, id: 10, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
+wg_check_reason(code: 2, id: 100, name: b"", expected: b"surface 100 is not attached; fix: attach it first")
+wg_check_reason(code: 3, id: 100, name: b"", expected: b"surface 100 is already attached; fix: detach it first")
+wg_check_reason(code: 1, id: 100, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
+wg_check_reason(code: 2, id: 4294967295, name: b"", expected: b"surface 4294967295 is not attached; fix: attach it first")
+wg_check_reason(code: 3, id: 4294967295, name: b"", expected: b"surface 4294967295 is already attached; fix: detach it first")
+wg_check_reason(code: 1, id: 4294967295, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
+wg_check_reason(code: 4, id: 0, name: b"Timeout", expected: b"canvas acquire: Timeout; fix: recover or resize the canvas")
+wg_check_reason(code: 4, id: 0, name: b"Validation", expected: b"canvas acquire: Validation; fix: recover or resize the canvas")
+wg_check_reason(code: 4, id: 0, name: b"Lost", expected: b"canvas acquire: Lost; fix: recover or resize the canvas")
+wg_check_reason(code: 4, id: 0, name: b"Occluded", expected: b"canvas acquire: Occluded; fix: recover or resize the canvas")
+wg_check_reason(code: 4, id: 0, name: b"Outdated", expected: b"canvas acquire: Outdated; fix: recover or resize the canvas")
+wg_check_reason(code: 4, id: 0, name: b"", expected: b"canvas acquire: ; fix: recover or resize the canvas")
+wg_chunk_size()==2097152
+wg_take(staged: 0, remaining: 1)==1
+wg_take(staged: 0, remaining: 4)==4
+wg_take(staged: 0, remaining: 5)==5
+wg_take(staged: 0, remaining: 16)==16
+wg_take(staged: 0, remaining: 65536)==65536
+wg_take(staged: 0, remaining: 2097152)==2097152
+wg_take(staged: 0, remaining: 2097153)==2097152
+wg_take(staged: 1, remaining: 1)==1
+wg_take(staged: 1, remaining: 4)==4
+wg_take(staged: 1, remaining: 5)==5
+wg_take(staged: 1, remaining: 16)==16
+wg_take(staged: 1, remaining: 65536)==65536
+wg_take(staged: 1, remaining: 2097152)==2097151
+wg_take(staged: 1, remaining: 2097153)==2097151
+wg_take(staged: 2097148, remaining: 1)==1
+wg_take(staged: 2097148, remaining: 4)==4
+wg_take(staged: 2097148, remaining: 5)==4
+wg_take(staged: 2097148, remaining: 16)==4
+wg_take(staged: 2097148, remaining: 65536)==4
+wg_take(staged: 2097148, remaining: 2097152)==4
+wg_take(staged: 2097148, remaining: 2097153)==4
+wg_take(staged: 2097151, remaining: 1)==1
+wg_take(staged: 2097151, remaining: 4)==1
+wg_take(staged: 2097151, remaining: 5)==1
+wg_take(staged: 2097151, remaining: 16)==1
+wg_take(staged: 2097151, remaining: 65536)==1
+wg_take(staged: 2097151, remaining: 2097152)==1
+wg_take(staged: 2097151, remaining: 2097153)==1
+wg_take(staged: 2097152, remaining: 1)==1
+wg_take(staged: 2097152, remaining: 4)==4
+wg_take(staged: 2097152, remaining: 5)==5
+wg_take(staged: 2097152, remaining: 16)==16
+wg_take(staged: 2097152, remaining: 65536)==65536
+wg_take(staged: 2097152, remaining: 2097152)==2097152
+wg_take(staged: 2097152, remaining: 2097153)==2097152
+wg_take(staged: 2097156, remaining: 1)==1
+wg_take(staged: 2097156, remaining: 4)==4
+wg_take(staged: 2097156, remaining: 5)==5
+wg_take(staged: 2097156, remaining: 16)==16
+wg_take(staged: 2097156, remaining: 65536)==65536
+wg_take(staged: 2097156, remaining: 2097152)==2097148
+wg_take(staged: 2097156, remaining: 2097153)==2097148
+wg_take(staged: 4194300, remaining: 1)==1
+wg_take(staged: 4194300, remaining: 4)==4
+wg_take(staged: 4194300, remaining: 5)==4
+wg_take(staged: 4194300, remaining: 16)==4
+wg_take(staged: 4194300, remaining: 65536)==4
+wg_take(staged: 4194300, remaining: 2097152)==4
+wg_take(staged: 4194300, remaining: 2097153)==4
+wg_retain(free: 0, flight: 0, keep: true)==true
+wg_retain(free: 0, flight: 1, keep: true)==true
+wg_retain(free: 0, flight: 2, keep: true)==true
+wg_retain(free: 0, flight: 3, keep: true)==true
+wg_retain(free: 0, flight: 4, keep: true)==true
+wg_retain(free: 0, flight: 5, keep: true)==true
+wg_trim(staged: 4194304, ops: 8192, free: 8, keep: true)==0
+wg_trim(staged: 4194305, ops: 8193, free: 9, keep: true)==0
+wg_retain(free: 0, flight: 0, keep: false)==true
+wg_retain(free: 0, flight: 1, keep: false)==true
+wg_retain(free: 0, flight: 2, keep: false)==true
+wg_retain(free: 0, flight: 3, keep: false)==true
+wg_retain(free: 0, flight: 4, keep: false)==false
+wg_retain(free: 0, flight: 5, keep: false)==false
+wg_trim(staged: 4194304, ops: 8192, free: 8, keep: false)==0
+wg_trim(staged: 4194305, ops: 8193, free: 9, keep: false)==7
+wg_surface_edit(staged: false, waiting: false, present: false, attached: false)==0
+wg_surface_edit(staged: false, waiting: false, present: false, attached: true)==2
+wg_surface_edit(staged: false, waiting: true, present: false, attached: false)==1
+wg_surface_edit(staged: false, waiting: true, present: false, attached: true)==1
+wg_surface_edit(staged: false, waiting: false, present: true, attached: false)==3
+wg_surface_edit(staged: false, waiting: false, present: true, attached: true)==0
+wg_surface_edit(staged: false, waiting: true, present: true, attached: false)==1
+wg_surface_edit(staged: false, waiting: true, present: true, attached: true)==1
+wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==false
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_generation(generation: 1, loss: 0, physical: false)==0
+wg_generation(generation: 1, loss: 1, physical: false)==2
+wg_generation(generation: 1, loss: 2, physical: false)==0
+wg_generation(generation: 2, loss: 0, physical: false)==0
+wg_generation(generation: 2, loss: 1, physical: false)==3
+wg_generation(generation: 2, loss: 2, physical: false)==0
+wg_generation(generation: 4294967294, loss: 0, physical: false)==0
+wg_generation(generation: 4294967294, loss: 1, physical: false)==4294967295
+wg_generation(generation: 4294967294, loss: 2, physical: false)==0
+wg_generation(generation: 4294967295, loss: 0, physical: false)==0
+wg_generation(generation: 4294967295, loss: 1, physical: false)==0
+wg_generation(generation: 4294967295, loss: 2, physical: false)==0
+wg_cancel_trace(first: 70, second: 20, third: 99, a: 70, b: 20, c: 99, last: 0)
+wg_dimensions(width: 0, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 5, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 16, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 32, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 0, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 0, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 1, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 1, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 16, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 16, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 32, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 32, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 0, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 0, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 1, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 1, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 4, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 4, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 5, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 5, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 16, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 16, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 32, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 32, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_limit(size: 0, limit: 1024)==true
+wg_limit(size: 1, limit: 1024)==true
+wg_limit(size: 1023, limit: 1024)==true
+wg_limit(size: 1024, limit: 1024)==true
+wg_limit(size: 1025, limit: 1024)==false
+wg_limit(size: 18446744073709551615, limit: 1024)==false

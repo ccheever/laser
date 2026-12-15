@@ -10,9 +10,18 @@ def blend(gpu,run,cargo,record):
     assert old.count(anchor)==1
     p.write_text(old.replace(anchor,anchor+'''
         println!("PRODUCT wg_whole_step(bits: {})=={}",v.to_bits(),(v-v.round()).abs()<1e-3);'''))
+    test=gpu/'wgpu/tests/blend_constant.rs'
+    original=test.read_text()
     try:
-        result=run(*cargo,'--test','blend_constant','--','--test-threads=1','--nocapture',cwd=gpu)
+        # The two live draw tests each call this same fixture once. Exercise
+        # the arithmetic without creating a device, plus the original panic.
+        test.write_text(original+'\n#[test] fn fixture_only(){fixture::expected();fixture::expected();}\n')
+        result=run(*cargo,'--test','blend_constant','--','--exact','fixture_only',
+                   'seeded_a_product_between_steps_is_refused_by_the_fixture',
+                   '--test-threads=1','--nocapture',cwd=gpu)
+        assert '2 passed' in result
     finally:
+        test.write_text(original)
         p.write_text(old)
     products=re.findall(r'PRODUCT (.+)',result)
     rows=sorted(set(products))
