@@ -106,14 +106,22 @@
     {
       "cmd": "cargo test --offline --locked --no-fail-fast -p exact-governs",
       "exit": 101
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-cli --test render --test fixtures",
+      "exit": 101
+    },
+    {
+      "cmd": "laser build all.lsrk --release --lean --target=wasm32 -o all.wasm --json",
+      "exit": 0
     }
   ],
   "rung1": {
     "approved": 48,
     "residual": 25,
     "joined": {
-      "approved": 2135,
-      "residual": 1094
+      "approved": 2656,
+      "residual": 1228
     }
   },
   "rung2": {
@@ -203,10 +211,12 @@
     }
   },
   "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
-  "adapter_unit": 19,
+  "adapter_unit": 20,
   "integration": {
     "pieces_passed": 18,
     "record_passed": 1,
-    "record_failed": 3
+    "record_failed": 3,
+    "render_passed": 5,
+    "fixtures_failed": 1
   }
 }

@@ -1,0 +1,9 @@
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+Traceback (most recent call last):
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 287, in <module>
+    main()
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 243, in main
+    if not bench: replay(body)
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 184, in replay
+    assert original.count(before)==1 and before!=after, (entry,label)
+AssertionError: ('property', 'byte')

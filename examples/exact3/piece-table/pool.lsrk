@@ -8,7 +8,7 @@ fn pt_state() -> PtState:
 
 fn pt_writer() -> PtWriter:
 	facets no_gc, fuel
-	return PtWriter(pos: 0, full: false)
+	return PtWriter(pos: 0, full: false, framed: false)
 
 fn pt_span(lo, hi: u32) -> u64:
 	facets no_gc, fuel

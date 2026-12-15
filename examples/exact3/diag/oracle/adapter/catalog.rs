@@ -33,7 +33,14 @@ impl Entry {
         serde_json::from_slice(&run(5, self.record.as_bytes(), &[])?).ok()
     }
     pub fn explain(&self) -> String {
-        string(9, &pack(std::slice::from_ref(self)), &[])
+        let metadata = crate::encode(&(
+            self.id.class,
+            self.id.severity,
+            self.id.title,
+            self.layer,
+            self.rule,
+        ));
+        string(9, &pack(std::slice::from_ref(self)), &metadata)
     }
 }
 pub fn reference() -> String {

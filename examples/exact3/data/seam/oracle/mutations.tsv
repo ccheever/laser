@@ -1,0 +1,46 @@
+request_http	if i==0: return false	if i==0: return true
+request_http	b"no-store"): return 2	b"no-store"): return 3
+request_http	b"manual"): return 1	b"manual"): return 0
+request_http	(f&SEAM_PREFETCH)!=0	(f&SEAM_PREFETCH)==0
+request	return result|4	return result
+request	result=result|2	result=result|4
+request	return result|8	return result
+request	path.len>4096	path.len>5000
+request	limit>1073741824	limit>=1073741824
+request	ms>SEAM_MAX_TIMEOUT_MS	ms>=SEAM_MAX_TIMEOUT_MS
+request	idle>SEAM_MAX_TIMEOUT_MS	idle>4000000
+request	if (f&SEAM_INDEPENDENT)==0: return 1048576	if (f&SEAM_INDEPENDENT)==0: return 4096
+request_socket	return error|3	return error|2
+request_socket	count!=0 and	count==0 and
+upload	if redirect!=0: return 6	if redirect!=0: return 5
+upload	n: total)	n: loaded)
+upload	pair[1]=b	pair[1]=a
+failure	if kind==4: return 2	if kind==4: return 1
+failure	if reason.len==0: return 0	if reason.len==0: return 6
+failure	b"offline"): return 1	b"offline"): return 2
+failure	if reason.len!=0: return	if reason.len==0: return
+presence	id==3 or id==4	id==4
+presence	b"absent"): return 1	b"absent"): return 2
+launch_env	b"EXACT_"	b"OTHER_"
+launch_env	if n==0: return 0	if n==0: return 2
+local_network	origin==5	origin==2
+local_network	gr_is_cloud_metadata(host)	false
+listen	ms>600000	ms>=600000
+listen	if path.len>=sun_path	if path.len>sun_path+1
+listen	w.e!=line.len	w.e==line.len
+listen	if completed and seam_listen_under	if not completed and seam_listen_under
+grants	if removed: return 4294967296+as_u64(n)	if removed: return as_u64(n)
+grants	b"surface.read ") or gr_starts	b"surface.none ") or gr_starts
+grants	if accepted==1: found=id	if accepted==0: found=id
+grants	if scoped and not seam_subset(admitted:,scope:): return 3	if scoped and not seam_subset(admitted:,scope:): return 4
+encoding	if s.len%4==1	if s.len%4==2
+encoding	if c==10: escaped=110	if c==10: escaped=114
+encoding	if found!=SEAM_NONE: return SEAM_NONE	if found==SEAM_NONE: return SEAM_NONE
+encoding	if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE	if not gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE
+encoding	cp=65536+	cp=65537+
+encoding	p: b"true"	p: b"false"
+process	key: b"kind"	key: b"kinds"
+canvas_capture	if path.len>4096	if path.len>=4096
+canvas_capture	p: b"GIF8"	p: b"GIF9"
+canvas_capture	q<=1.0	q<1.0
+canvas_capture	dst[i]=gr_lower(s[i])	dst[i]=s[i]

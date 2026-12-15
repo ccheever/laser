@@ -1,0 +1,9 @@
+// laser build 10-std-import-target.lsr --release --lean --target=wasm32 -o $OUT/s.wasm --std-dir $STD -> --target requires a standalone K or Beam source file. laser test with the same --std-dir passes.
+use std.sha256.{sha256_digest}
+pub fn si_first(in msg: Slice[u8]) -> u8 {
+  let d: FixedArray[u8, 32] = sha256_digest(msg)
+  return d.at(0)
+}
+pub fn test_si_first() -> bool {
+  return si_first(b"abc") == 0xBA
+}

@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/chance.rs,52,src,complete,3,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
+game/core/src/outbox.rs,289,src,partial,1,delivery/kinds.lsrk delivery/state.lsrk delivery/counts.lsrk delivery/drain.lsrk,Pending rows and probe table in K. Load and typed values pending.
+game/core/src/save/lz.rs,217,src,complete,3,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
+game/core/tests/cues.rs,239,test,untouched,0,,delivery
+game/core/tests/hash.rs,211,test,untouched,0,,delivery
+game/core/tests/roll_at.rs,72,test,complete,3,base/roll_at.lsrk,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."

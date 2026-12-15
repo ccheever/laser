@@ -1,6 +1,6 @@
 # SDUI wire in Laser K
 
-Experimental port at the pins in ../../PORTING.md. The table specifies
+Experimental port at the pins recorded in evidence.json. The table specifies
 the joined K interface. See coverage.csv for implementation status.
 All names below have an sw_ prefix in K (SW_ for constants). Type names
 denote data representations. Tags and fields follow the Rust declarations
@@ -10,7 +10,7 @@ zero means success. Name lookup uses 255 for absence.
 | Rust public items | K counterpart and owner |
 |---|---|
 | lib modules and reexports | Fixed join order supplies one namespace to K consumers. |
-| Profile, magic, max_depth, MAGIC_X3RS, MAGIC_X3WD, WIRE_VERSION, MAX_DEPTH_FIRST_PARTY, MAX_DEPTH_SANDBOXED | sandbox bool, magic, max_depth and corresponding constants. K selects the header and limits. |
+| Profile, magic, max_depth, MAGIC_X3RS, MAGIC_X3WD, WIRE_VERSION, MAX_DEPTH_FIRST_PARTY, MAX_DEPTH_SANDBOXED | sandbox bool, magic, max_depth and literal version 1. K selects the header and limits. |
 | WireError, NodeKind, from_tag, is_first_party_only, is_reserved_unrendered | Numeric status and tags, kind_tag, first_only, reserved. No retained state. |
 | Frame, WireNode, NodeAttr, NodeAction | Preorder u64 fields, list counts and text/blob spans. K encoder borrows this representation. K decoder owns cursor, charges and publication. |
 | compute_skeleton_id, encode_frame, try_encode_frame, decode_x3rs, decode_x3wd, MAX_EVENT_PAYLOAD_BYTES, MAX_SLOT_DELTA_PATCHES | skeleton_id, encode (checked flag), decode (sandbox flag) and constants. Caller retains successful frame and budget across calls. |
@@ -18,9 +18,9 @@ zero means success. Name lookup uses 255 for absence.
 | canonical_f64, canonical_eq, format_number, format_canonical_json_number | canonical, equal, format, json_number. K owns scratch digits and output length. |
 | ScalarValue, kind, eq, as_number, as_bool, to_display | Tagged bits or text span, value_equal, number, truth, display. K owns generated strings. |
 | FormulaExpr, InterpPart, CellDef, StaticTable, CalcDef, SeriesDef, AssignOp, SeriesPoint | Indexed preorder fields, value and point arrays owned by K graph. |
-| validate_expr, WidgetCellGraph, build, eval, recompute, last_turn_ops | validate, build, eval, recompute and graph counter. K validates definitions and charges evaluation. |
+| validate_expr, WidgetCellGraph, build, eval, recompute, last_turn_ops | check_expr, build, eval, recompute and graph counter via turn. K validates definitions and charges evaluation. |
 | cell_values, cell_value, calc_value, series_points, series_name | Indexed graph ranges. Caller reads only committed values. |
-| WidgetGraphMutableState, cell_values, snapshot_mutable_state, restore_mutable_state, snapshot, migrate_from, set_cell, apply_assignments | K state copies and named snapshots, migrate, set_cell, assign. One K writer stages simultaneous changes and rolls back failed recomputation. |
+| WidgetGraphMutableState, cell_values, snapshot_mutable_state, restore_mutable_state, snapshot, migrate_from, set_cell, apply_assignments | snapshot, saved, migrate, turn operation 19, assign. One K writer stages simultaneous changes and rolls back failed recomputation. |
 | MAX_CELLS, MAX_CALCS, MAX_STRING_BYTES, MAX_EXPR_DEPTH, MAX_TABLES, MAX_TABLE_ROWS_TOTAL, MAX_SERIES, MAX_SERIES_POINTS_PER, MAX_SERIES_POINTS_TOTAL, MAX_COUNT_NODES, MAX_INTERP_BYTES, MAX_ASSIGNMENTS_PER_EVENT, MAX_EVAL_OPS_PER_TURN | Same constants or bounds enforced by K graph and codec. |
 | StylePreset, is_empty, validate, pack, unpack, with_surface, with_tone, with_emphasis, with_padding, with_gap, with_align | Six byte fields, empty, pack, unpack and indexed field update. K checks before packing. |
 | surface_from_name, tone_from_name, emphasis_from_name, spacing_from_name, align_from_name, SURFACE_NAMES, TONE_NAMES, EMPHASIS_NAMES, SPACING_NAMES, ALIGN_NAMES, STYLE_FIELD_NAMES | style_name by table, constant UTF-8 lists owned by K. |
@@ -31,16 +31,94 @@ zero means success. Name lookup uses 255 for absence.
 | encode_stream_frame, encode_stream, StreamDecoder, PushStreamDecoder, PushChunkOutput | stream_frame repeated into a destination, stream state and per-call output ranges. K owns buffered payload and counters. |
 | new, with_max_stream_bytes, with_max_frame_bytes, frames_decoded, saw_done, keepalives_received, push, finish, reset | stream_new, limit setters, counter fields, push, finish, reset. K latches errors and preserves persistent totals through reset. |
 | MAX_STREAM_FRAMES, MAX_FIRST_PARTY_FRAME_BYTES, MAX_SANDBOXED_FRAME_BYTES, MAX_FIRST_PARTY_STREAM_BYTES, MAX_SANDBOXED_STREAM_BYTES, KEEPALIVE_PING | Profile caps and zero header in K. |
-| MathBox, validate_math_ast, encode_math_ast, decode_math_ast, MAX_MATH_DEPTH, MAX_MATH_NODES, MAX_MATH_BYTES | Indexed tree, math_validate, math_encode, math_decode. K owns traversal, bounds and spans. |
-| GlyphMetrics, MathTextMeasurer, measure, ProportionalMathMeasurer, PositionedTextRun, MathRule, MathLayout, layout_math | K measure or supplied metrics, layout producing geometry, ordered run and point ranges. The host owns any custom glyph metrics. |
-| DiagramLabelRun, encode_diagram_labels, decode_diagram_labels, DGL1_MAGIC, MAX_DIAGRAM_LABEL_RUNS | Label fields, diagram_encode, diagram_decode. K validates dimensions and text. |
+| MathBox, validate_math_ast, encode_math_ast, decode_math_ast, MAX_MATH_DEPTH, MAX_MATH_NODES, MAX_MATH_BYTES | Indexed tree, math_codec modes 2, 1, 0. K owns traversal, bounds and spans. |
+| GlyphMetrics, MathTextMeasurer, measure, ProportionalMathMeasurer, PositionedTextRun, MathRule, MathLayout, layout_math | K measure or supplied metrics, layout and layout_in producing geometry, ordered run and point ranges. The host owns any custom glyph metrics. |
+| DiagramLabelRun, encode_diagram_labels, decode_diagram_labels, DGL1_MAGIC, MAX_DIAGRAM_LABEL_RUNS | Label fields, math_codec with diagram set. K validates dimensions and text. |
 
 The caller supplies input and storage and releases them after consumption.
 K assigns indices, checks capacity and determines which prefixes are live.
 Discard unpublished output on a trap. The charge on that path is unknown.
 Rust in oracle/ is test scaffolding only. The shipping crate remains unchanged.
 
-From this directory run `bash run.sh`, then in a sourced shell run
-`cd "$LANE_ROOT/scratch" && python3 "$LANE_ROOT/laser/examples/exact3/sdui/wire/oracle/mutate.py"`.
-Cargo.in isolates the unmodified crate and test paths. Cargo.lock comes
-from pruning a scratch copy of the workspace lock with offline metadata.
+## Run
+
+From this directory in the lane, run `./check.sh`. The script sources
+the lane environment, sets the scratch directory and links the release
+static library. It requires the pinned Rust checkout, the compiler,
+Lean checker, cached Cargo dependencies, Python 3 and Node. Cargo runs
+offline with both scratch workspaces locked.
+
+1. Rebuild the Rust recorder and byte-compare its observations to
+   decompressed `oracle/vectors.gz`. The scratch harvest redirects calls
+   in a copy of every original case to recording delegates.
+2. Generate K test inputs in scratch and run all three arms. Run
+   individual source mutations. A build failure does not count as a
+   refusal. Each mutation has to fail a test in its target group.
+3. Verify and build the production module with Lean. Run the original
+   Rust tests and additional native comparisons. Build the replay module
+   for Wasm32 and invoke the exported groups from Node.
+4. Build the separate integration workspace. Run the original wire tests
+   by source path and the unchanged host tests over the adapter.
+   `evidence.json` records commands, pins, counts, and the final outcome.
+   The full logs stay in lane scratch.
+
+`./check.sh bench` runs the separate skeleton ID workload and writes
+`bench.json`. Its three pairs share input, process and allocator. The
+reported memory high-water mark covers that process as a whole.
+
+## Storage and failure
+
+`order` is the production join list. The K files share the records
+in `types.lsrk`. The vendored base and engine files in that list use
+their own prefixes. A build excludes the replay driver and vectors.
+Caller-owned backing storage makes the same interface usable from
+native and Wasm. K owns cursor movement, live lengths and publication.
+The caller reuses or frees the buffers when the last reader is done.
+
+- A typed tape holds a tag, length, scalar, or span in each u64. A span
+  has a u32 byte offset in the low word and a u32 length in the high
+  word. Enum tags and fields are in the order written in
+  `oracle/adapter/tape.rs`. Lists start with counts. Expressions use
+  preorder. Pass the exact typed input prefix to the encoder. Input
+  tapes represent constructed values, so their structure and span
+  provenance are trusted. Untrusted network bytes go to the decoders.
+- `sw_decode` charges a mutable budget, also on a failed parse, and
+  returns a word count and status. Keep the source bytes with successful
+  tapes. `sw_encode` returns the byte count on success. A checked frame
+  needs 18 stack slots. Raw fixture encoding can use one per field plus
+  18. Stream mode 0 is finite first party, 1 finite sandboxed, 2 push.
+  Keep the partial payload storage with its stream. Each output frame
+  has a byte count and word count before its fields. Spans are relative
+  to that frame. `sw_needs_storage` allows ping-only input without buffers.
+- `sw_turn` operations 17 through 22 build, assign, set, migrate, evaluate
+  and recompute respectively. Keep the definition tape and two committed
+  prefixes. Word zero stores the operation count. Each cell and calculation
+  takes a tag and payload. Each series has a count followed by x/y pairs.
+  Allow 680 words and separate live string and work buffers. A new turn
+  stages changes privately. On failure retain the previous state. Use
+  a snapshot for standalone evaluation, which returns a single value.
+  Named snapshots borrow names from definitions and strings from live
+  storage. Mutable snapshots copy both prefixes for independent restore.
+- `sw_layout` handles bounded trees. `sw_layout_in` also handles larger
+  standalone trees using caller storage. Allow 12 slots per tape word
+  plus 12 in each of the link, geometry and output arrays. A request
+  pass yields text spans and font sizes in callback order. Supply triples
+  of width, ascent and descent bits in that order, or pass no metrics
+  for the built-in proportional measurer. The result starts with width,
+  height, baseline and the run and rule counts. Runs precede rules.
+
+## Scope of the Rust bridge
+
+The integration package links K without any original wire implementation.
+Its scratch build extracts type and constant declarations, and converts
+between typed tapes and Rust enums. It materializes owned vectors for
+Rust callers, including borrowed graph accessors. The adapter passes the
+private budget counters through accessors added to a scratch copy of
+engine-wire. The reference tree is unchanged. The adapter uses std and
+runtime calls even for the Rust preset methods declared const. It tests
+runtime consumers and does not provide a const-evaluation or no_std build.
+
+There are 1,528 harness lines including check.sh and Cargo.in, and 1,478
+adapter lines including setup.py and the shared tape writer counted once.
+These counts exclude locks, binary vectors and generated bindings. None
+of this scaffolding contributes to the source coverage totals.

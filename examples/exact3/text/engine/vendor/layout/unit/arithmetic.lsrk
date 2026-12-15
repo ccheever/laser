@@ -1,0 +1,198 @@
+fn test_lu_add_saturation() -> bool:
+	return lu_add(a: LU_MAX,b: 1)==LU_MAX and lu_add(a: LU_MIN,b: -1)==LU_MIN and lu_add(a: -7,b: 2)==-5
+fn test_lu_conversion_and_saturation_edges() -> bool:
+	facets no_gc
+	if lu_add(a: LU_MAX, b: 1)!=LU_MAX: return false
+	if lu_sub(a: LU_MIN, b: 1)!=LU_MIN: return false
+	let nan=f64_from_bits(0x7ff8000000000001)
+	let infinity=f64_from_bits(0x7ff0000000000000)
+	for i in 0..<4:
+		let single=lu_quantize32(px: f64_to_f32(nan), mode: i)
+		let calc=lu_eval_calc(px: nan,mode: i)
+		let sat=lu_saturating(px: nan,mode: i)
+		let hi=lu_saturating(px: infinity,mode: i)
+		let lo=lu_saturating(px: 0.0-infinity,mode: i)
+		if single.diagnostic!=1 or calc.diagnostic!=1 or sat.diagnostic!=1: return false
+		if hi.diagnostic!=0 or hi.raw!=LU_MAX or lo.diagnostic!=0 or lo.raw!=LU_MIN: return false
+		let invalid=lu_quantize(px: nan, mode: i)
+		let upper=lu_quantize(px: infinity, mode: i)
+		let lower=lu_quantize(px: 0.0-infinity, mode: i)
+		if invalid.diagnostic!=LU_NAN_INPUT: return false
+		if upper.raw!=LU_MAX or upper.diagnostic!=LU_SATURATED: return false
+		if lower.raw!=LU_MIN or lower.diagnostic!=LU_SATURATED: return false
+	let half=lu_resolve(basis: 16000, fraction: f64_to_f32(0.5), mode: 0)
+	let away=lu_quantize(px: -0.0234375, mode: LU_NEAREST)
+	return half.raw==8000 and half.diagnostic==0 and away.raw==-2 and away.diagnostic==0
+
+fn test_lu_wide_cancellation() -> bool:
+	facets no_gc
+	let narrow=lu_add(a: lu_add(a: LU_MAX, b: 1), b: -1)
+	let sum=lu_sum(a: as_i64(LU_MAX), b: 1, subtract: false)
+	let cancel=lu_sum(a: sum, b: -1, subtract: false)
+	let bc=lu_sum(a: 1,b: -1,subtract: false)
+	let other=lu_sum(a: bc,b: LU_MAX,subtract: false)
+	let grouped=lu_add(a: LU_MAX,b: lu_add(a: 1,b: -1))
+	if lu_narrow(value: cancel)!=lu_narrow(value: other) or narrow==grouped: return false
+	if lu_sum(a: LU_SUM_MIN, b: 1, subtract: true)!=LU_SUM_MIN: return false
+	return lu_sum(a: 0, b: LU_MIN, subtract: true)==2147483648
+
+fn test_lu_ratios() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let a=lu_mul_div(raw: 3, num: -1, den: -2, mode: i)
+		let b=lu_mul_div(raw: 3, num: 1, den: -2, mode: i)
+		let c=lu_mul_div(raw: 1, num: LU_SUM_MIN, den: 0, mode: i)
+		let d=lu_mul_div(raw: LU_MIN, num: LU_SUM_MIN, den: LU_SUM_MIN, mode: i)
+		let e=lu_mul_div(raw: LU_MIN, num: LU_SUM_MIN, den: 1, mode: i)
+		var pos: i32=1
+		var neg: i32=-1
+		if i==LU_CEIL or i==LU_NEAREST: pos=2
+		if i==LU_FLOOR or i==LU_NEAREST: neg=-2
+		if a.raw!=pos or b.raw!=neg or a.diagnostic!=0 or b.diagnostic!=0: return false
+		if c.raw!=0 or c.diagnostic!=LU_EMPTY_DENOMINATOR: return false
+		if d.raw!=LU_MIN or d.diagnostic!=0: return false
+		if e.raw!=LU_MAX or e.diagnostic!=LU_SATURATED: return false
+	return true
+
+fn test_lu_composed_edges() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2048:
+		let start=as_i64(i)-%1024
+		let a=lu_snap(raw: start, delta: 37, num: 3, den: 2)
+		let b=lu_snap(raw: start+%37, delta: 0, num: 3, den: 2)
+		let start_edge=lu_snap_edge(raw: start,num: 3,den: 2)
+		if start_edge.origin!=a.origin or a.valid!=1 or b.valid!=1: return false
+		if a.origin!=shr_arith(start*%3+%64,7): return false
+		if a.extent!=b.origin-%a.origin: return false
+	let edge=lu_snap(raw: LU_SUM_MAX, delta: 64, num: 1, den: 1)
+	let bad=lu_snap(raw: 1234, delta: 0, num: -1, den: 1)
+	return edge.extent==1 and bad.valid==0
+
+fn test_lu_checked_float_conversion_reports_rounded_overflow() -> bool:
+	facets no_gc
+	let max=f64_from_bits(0x7fefffffffffffff)
+	for m in 0..<4:
+		let hi=lu_quantize(px: lu_pixels(LU_MAX), mode: m)
+		let lo=lu_quantize(px: lu_pixels(LU_MIN), mode: m)
+		let above=lu_quantize(px: max, mode: m)
+		let below=lu_quantize(px: 0.0-max, mode: m)
+		if hi.raw!=LU_MAX or lo.raw!=LU_MIN or hi.diagnostic!=0 or lo.diagnostic!=0: return false
+		if above.diagnostic!=2 or below.diagnostic!=2: return false
+	let top=lu_pixels(raw: LU_MAX)+0.0078125
+	let bottom=lu_pixels(raw: LU_MIN)-0.0078125
+	let a=lu_quantize(px: top, mode: 0)
+	let b=lu_quantize(px: bottom, mode: LU_CEIL)
+	let c=lu_quantize(px: top, mode: LU_CEIL)
+	let d=lu_quantize(px: top, mode: LU_NEAREST)
+	let e=lu_quantize(px: bottom, mode: LU_NEAREST)
+	if a.raw!=LU_MAX or b.raw!=LU_MIN or a.diagnostic!=0 or b.diagnostic!=0: return false
+	let f=lu_quantize(px: bottom, mode: LU_FLOOR)
+	return f.diagnostic==2 and c.diagnostic==LU_SATURATED and d.diagnostic==LU_SATURATED and e.diagnostic==LU_SATURATED
+
+fn test_lu_invalid_rounding() -> bool:
+	facets no_gc, fuel
+	let x=lu_quantize(px: 0.3, mode: 99)
+	let y=lu_mul_div(raw: -3, num: 1, den: 2, mode: 4)
+	let edge=lu_snap(raw: -32, delta: 64, num: 1, den: 1)
+	return x.diagnostic==6 and y.diagnostic==6 and edge.origin==0 and edge.extent==1
+
+fn lu_px(x: f64) -> i32:
+	let v=lu_quantize32(px: f64_to_f32(x),mode: LU_TRUNC)
+	return v.raw
+
+fn test_lu_wrap_and_clamped_image_capture() -> bool:
+	facets no_gc, fuel
+	let item=lu_px(50.01)
+	let total=lu_sum(a: as_i64(item), b: item, subtract: false)
+	if item!=3200 or total!=as_i64(lu_px(100.0)): return false
+	let height=lu_mul_div(raw: lu_px(200.0),num: 656,den: 200,mode: LU_TRUNC)
+	var v=height.raw
+	if v>lu_px(130.0): v=lu_px(130.0)
+	return v==8320
+
+fn lu_next(seed: u32) -> u32:
+	return seed*%1664525+%1013904223
+
+fn test_lu_generated_rationals_and_wide_cancellation() -> bool:
+	facets no_gc, fuel
+	var seed: u32=593
+	var values: FixedArray[i32,5]=fixed_new()
+	for trial in 0..<4096:
+		seed=lu_next(seed)
+		let x=as_i32(seed)%50000
+		seed=lu_next(seed)
+		let n=as_i32(seed)%50000
+		seed=lu_next(seed)
+		let d=as_i32(seed)%50000
+		if d==0: continue
+		// Independent floating reference. Input products fit exactly.
+		let v=i32_to_f64(x)*i32_to_f64(n)/i32_to_f64(d)
+		let q=f64_to_i64_sat(v)
+		let rem=v-i64_to_f64(q)
+		for m in 0..<4:
+			var want=q
+			if m==1 and rem<0.0: want=q-%1
+			if m==2 and rem>0.0: want=q+%1
+			if m==3 and rem>=0.5: want=q+%1
+			if m==3 and rem<=-0.5: want=q-%1
+			let got=lu_mul_div(raw: x,num: as_i64(n),den: as_i64(d),mode: m)
+			if got.raw!=f64_to_i32_sat(i64_to_f64(want)): return false
+		values[0]=x
+		values[1]=LU_MAX
+		values[2]=n
+		values[3]=LU_MIN
+		values[4]=d
+		let exact=as_i64(x)+%as_i64(n)+%as_i64(d)-%1
+		for split in 0..<6:
+			var left=LU_SUM_ZERO
+			var right=LU_SUM_ZERO
+			for j in 0..<5:
+				if j<split: left=lu_sum(a: left,b: values[j],subtract: false)
+				else: right=lu_sum(a: right,b: values[j],subtract: false)
+			if left+%right!=exact: return false
+	return true
+
+fn lu_authored(x: f64, mode: u32) -> i32:
+	let r=lu_quantize32(px: f64_to_f32(x),mode:)
+	return r.raw
+
+fn test_lu_captured_rounding_sites() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,80]=fixed_new()
+	let site=lu_conversion(index: 0,edit dst: bytes.as_mut_slice())
+	let transfer=lu_conversion(index: 4,edit dst: bytes.as_mut_slice())
+	if site.source==0 or transfer.source==0: return false
+	let mode=site.rounding
+	let ratio=lu_mul_div(raw: lu_authored(x: 131.79688,mode:),num: 1,den: 2,mode: transfer.rounding)
+	if ratio.raw!=lu_px(65.890625): return false
+	let width=lu_authored(x: 120.6,mode:)
+	let item=lu_authored(x: 60.2,mode:)
+	let gap=lu_authored(x: 0.2,mode:)
+	let pair=lu_sum(a: as_i64(item),b: gap,subtract: false)
+	let used=lu_sum(a: pair,b: item,subtract: false)
+	if used>as_i64(width) or lu_add(a: item,b: gap)!=lu_px(60.375): return false
+	if lu_sub(a: width,b: lu_narrow(used))!=lu_px(0.03125): return false
+	for i in 0..<4:
+		var x: f64=110.09
+		var expected: f64=110.09375
+		if i==0: expected=110.078125
+		if i==1: x=110.102
+		if i==2: x=110.108
+		if i==3: x=110.109
+		if lu_add(a: lu_authored(x:,mode:),b: lu_authored(x: 200.0,mode:))!=lu_px(expected+200.0): return false
+	return true
+
+fn test_lu_geometry() -> bool:
+	let s=LuSize(width: 11,height: 17)
+	let p=LuPoint(x: -2,y: 3)
+	let r=LuRect(x: p.x,y: p.y,width: s.width,height: s.height)
+	let edges=LuSides(top: r.y,right: r.width,bottom: r.height,left: r.x)
+	if edges.left!=-2 or edges.top!=3 or edges.right!=11 or edges.bottom!=17: return false
+	let a=lu_definite(r.width)
+	let b=lu_min_content()
+	let c=lu_default_available()
+	if a.raw!=11 or b.raw!=0 or c.raw!=0: return false
+	match a.kind:
+		LuAvailability.MaxContent: return false
+		LuAvailability.MinContent: return false
+		LuAvailability.Definite: return true

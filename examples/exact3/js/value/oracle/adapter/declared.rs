@@ -49,7 +49,7 @@ fn blob(buf: &mut Vec<u8>, s: &str) {
 }
 
 // Preserve each native reference alongside its preorder index.
-fn loan(root: &Json) -> (Vec<u8>, Vec<&Json>) {
+pub(crate) fn loan(root: &Json) -> (Vec<u8>, Vec<&Json>) {
     let mut refs = vec![];
     let mut buf = vec![];
     let mut pending = vec![("", root)];

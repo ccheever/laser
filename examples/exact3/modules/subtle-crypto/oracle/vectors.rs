@@ -10,6 +10,8 @@ fn main() {
     aes();
     ed();
     p256_cases();
+    rsa();
+    errors();
     kdfs();
     for (i, (opening, k, v, n)) in [
         (false, 32, 8, 1),
@@ -170,38 +172,169 @@ fn kdfs() {
     );
 }
 
-fn ed(){
-    let other=[1;32];
-    check("seed2",format!("sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",b(&other)),Ok(Ed25519SeedKeyPair::from_seed(other).unwrap().public_key_bytes().to_vec()));
-    let seed:[u8;32]=hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60").try_into().unwrap();
-    let pair=Ed25519SeedKeyPair::from_seed(seed).unwrap();
-    let key=pair.public_key_bytes();
-    let sig=pair.sign(b"").unwrap();
-    check("seed",format!("sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",b(&seed)),Ok(key.to_vec()));
-    check("edsign",format!("sc_ed_sign(seed: {},key: {},msg: b\"\",edit dst: dst.as_mut_slice())",b(&seed),b(key)),Ok(sig.to_vec()));
-    for (i,msg) in [b"".as_slice(),b"tampered"].iter().enumerate(){
-        case(&format!("sc_edverify{i}"),format!("sc_ed_verify(key: {},msg: {},sig: {})=={}",b(key),b(msg),b(&sig),ed25519_verify(key,msg,&sig)));
+fn ed() {
+    let other = [1; 32];
+    check(
+        "seed2",
+        format!(
+            "sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",
+            b(&other)
+        ),
+        Ok(Ed25519SeedKeyPair::from_seed(other)
+            .unwrap()
+            .public_key_bytes()
+            .to_vec()),
+    );
+    let seed: [u8; 32] = hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        .try_into()
+        .unwrap();
+    let pair = Ed25519SeedKeyPair::from_seed(seed).unwrap();
+    let key = pair.public_key_bytes();
+    let sig = pair.sign(b"").unwrap();
+    check(
+        "seed",
+        format!(
+            "sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",
+            b(&seed)
+        ),
+        Ok(key.to_vec()),
+    );
+    check(
+        "edsign",
+        format!(
+            "sc_ed_sign(seed: {},key: {},msg: b\"\",edit dst: dst.as_mut_slice())",
+            b(&seed),
+            b(key)
+        ),
+        Ok(sig.to_vec()),
+    );
+    for (i, msg) in [b"".as_slice(), b"tampered"].iter().enumerate() {
+        case(
+            &format!("sc_edverify{i}"),
+            format!(
+                "sc_ed_verify(key: {},msg: {},sig: {})=={}",
+                b(key),
+                b(msg),
+                b(&sig),
+                ed25519_verify(key, msg, &sig)
+            ),
+        );
     }
 }
 
-fn p256_cases(){
-    let secret=[7u8;32];
-    let key=p256::ecdsa::SigningKey::from_slice(&secret).unwrap();
-    let msg=b"exact3-p256";
-    let sig=ecdsa_p256_sign(&secret,msg).unwrap();
-    check("psign",format!("sc_p_sign(secret: {},msg: {},edit dst: dst.as_mut_slice())",b(&secret),b(msg)),Ok(sig.to_vec()));
-    for (i,(compressed,m)) in [(false,msg.as_slice()),(false,b"exact3-tampered"),(true,msg)].into_iter().enumerate(){
-        let pk=key.verifying_key().to_sec1_point(compressed);
-        case(&format!("sc_pverify{i}"),format!("sc_p_verify(key: {},msg: {},sig: {})=={}",b(pk.as_bytes()),b(m),b(&sig),ecdsa_p256_verify(pk.as_bytes(),m,&sig)));
+fn p256_cases() {
+    let secret = [7u8; 32];
+    let key = p256::ecdsa::SigningKey::from_slice(&secret).unwrap();
+    let msg = b"exact3-p256";
+    let sig = ecdsa_p256_sign(&secret, msg).unwrap();
+    check(
+        "psign",
+        format!(
+            "sc_p_sign(secret: {},msg: {},edit dst: dst.as_mut_slice())",
+            b(&secret),
+            b(msg)
+        ),
+        Ok(sig.to_vec()),
+    );
+    for (i, (compressed, m)) in [
+        (false, msg.as_slice()),
+        (false, b"exact3-tampered"),
+        (true, msg),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pk = key.verifying_key().to_sec1_point(compressed);
+        case(
+            &format!("sc_pverify{i}"),
+            format!(
+                "sc_p_verify(key: {},msg: {},sig: {})=={}",
+                b(pk.as_bytes()),
+                b(m),
+                b(&sig),
+                ecdsa_p256_verify(pk.as_bytes(), m, &sig)
+            ),
+        );
     }
-    for n in [0,16,23,24,31,32,33]{
-        let k=vec![1;n];
-        let r=ecdsa_p256_sign(&k,b"");
-        if let Ok(bytes)=r{
-            check(&format!("scalar{n}"),format!("sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())",b(&k)),Ok(bytes.to_vec()));
-        }else{
+    for n in [0, 16, 23, 24, 31, 32, 33] {
+        let k = vec![1; n];
+        let r = ecdsa_p256_sign(&k, b"");
+        if let Ok(bytes) = r {
+            check(
+                &format!("scalar{n}"),
+                format!(
+                    "sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())",
+                    b(&k)
+                ),
+                Ok(bytes.to_vec()),
+            );
+        } else {
             start(&format!("scalar{n}"));
-            println!("  return sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())==11",b(&k));
+            println!(
+                "  return sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())==11",
+                b(&k)
+            );
         }
     }
+}
+
+fn rsa() {
+    let key = include_bytes!("rsa.der");
+    for (i, scheme, sig) in [
+        (0, RsaVerifyScheme::PssSha256, include_bytes!("pss.sig")),
+        (
+            1,
+            RsaVerifyScheme::Pkcs1v15Sha256,
+            include_bytes!("pkcs.sig"),
+        ),
+    ] {
+        for (j, (pk, msg, s)) in [
+            (b"not-der".as_slice(), b"msg".as_slice(), &[0u8; 256]),
+            (key, b"msg", sig),
+            (key, b"x", sig),
+            (key, b"msg", &[255u8; 256]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            case(
+                &format!("sc_rsa{i}_{j}"),
+                format!(
+                    "sc_rsa(pss: {},key: {},msg: {},sig: {})=={}",
+                    i == 0,
+                    b(pk),
+                    b(msg),
+                    b(s),
+                    rsa_verify_der(scheme, pk, msg, s)
+                ),
+            );
+        }
+    }
+}
+
+fn errors() {
+    let errors = [
+        aes_gcm_encrypt(&[0; 24], &[0; 12], b"", b"x").unwrap_err(),
+        aes_gcm_encrypt(&[0; 32], &[0; 8], b"", b"x").unwrap_err(),
+        hkdf_derive_bits(HashAlg::Sha384, b"", b"", b"", 12241).unwrap_err(),
+        aes_gcm_decrypt(&[], &[], b"", b"").unwrap_err(),
+        pbkdf2_derive_bits(HashAlg::Sha512, b"", b"", 0, 0).unwrap_err(),
+    ];
+    for (i, err) in errors.iter().enumerate() {
+        use CryptoError::*;
+        let (code, got, expected, detail) = match err {
+            InvalidKeyLength { expected, got } => (20, *got, 0, *expected),
+            InvalidIvLength { expected, got } => (21, *got, *expected, ""),
+            InvalidParameters { reason } => (22, 0, 0, reason.as_str()),
+            OperationFailed { reason } => (23, 0, 0, reason.as_str()),
+        };
+        start(&format!("display{i}"));
+        println!("  let n=sc_error(code: {code},got: {got},expected: {expected},detail: {},edit dst: dst.as_mut_slice())\n  return sc_same(a: dst.as_slice().take(n),b: {})",b(detail.as_bytes()),b(err.to_string().as_bytes()));
+        if i == 2 {
+            start("hkdferror");
+            println!("  let n=sc_error(code: 8,got: 12241,expected: 384,detail: b\"\",edit dst: dst.as_mut_slice())\n  return sc_same(a: dst.as_slice().take(n),b: {})",b(detail.as_bytes()));
+        }
+    }
+    start("rng");
+    println!("  dst[0]=77\n  return sc_seed(ok: false,seed: b\"\",edit dst: dst.as_mut_slice())==9 and dst[0]==77");
 }

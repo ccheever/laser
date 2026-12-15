@@ -6,9 +6,10 @@ reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 
-The lead port covers entry, bytes and pool. The shared file also has
-the ID, span, error and row layouts. Remaining Rust behavior includes
-the build generators, plan codec and validation, builders, values,
+The lead port covers entry, bytes and pool. The four group slices
+cover schema hashing, bytecode flags, page state and hour cycles. The shared file also has
+the ID, span, error and row layouts. The [envelopes](envelopes/README.md) group generates the three collection files.
+Remaining Rust behavior includes the other build generators, plan codec and validation, builders, values,
 messages, launch sets and collections. No separate test file has full
 vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
@@ -779,9 +780,9 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 1,339 lines of oracle and gate code outside
+timings. Scaffolding totals 1,620 lines of oracle and gate code outside
 the adapter, plus 7 in check.sh. oracle/adapter/ has 464 Rust, 220 K
-and 30 Python lines. Counts exclude raw samples and generated bindings.
+and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
@@ -839,3 +840,22 @@ Wasm runs the entry, Reader and Sticky paths that use only slices.
 The gate also reproduces the missing Wasm arena runtime in a separate
 probe. Its diagnostic remains in evidence.json. Writer, owned string
 reads and the pool have native evidence only.
+
+## Combined check
+
+The root check builds both the standalone join and the native import
+projection from [PLAN.md](PLAN.md). It runs every landed group check
+in its own copy under scratch, records its receipt in evidence.json
+and updates the 41-row view from the checks that ran. A nested crate
+such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
+for dependency status, reader imports and shared type decisions.
+The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
+
+
+The envelope group has 474 additional oracle lines and a 39-line
+Rust build-script I/O adapter. Its K generator runs in the root gate
+before compiling exact-plan. The check compares all three emitted
+files with the stock build and verifies that the crate and dependent
+suites pass. Its standalone check records differential evidence.
+The root gate supplies the integrated evidence. The checked-in schema,
+code, values and texts launchers keep their own test counts.
