@@ -120,6 +120,18 @@ fn query_edges() {
         *,
     };
     let z = Vec3::ZERO;
+    let point = Request::new(
+        Query::OverlapPoint(Vec3::new(-0., 1., -0.)),
+        false,
+        |_, _| unreachable!(),
+    )
+    .unwrap();
+    let sign = if cfg!(target_arch = "aarch64") {
+        0x80000000
+    } else {
+        0
+    };
+    assert_eq!(point.bounds.min.x.to_bits(), sign);
     let q = Query::OverlapRegion {
         min: Vec3::new(0., 0., 2.),
         max: Vec3::new(1., 1., 1.),
@@ -177,6 +189,23 @@ fn math_operations() {
     check_vec2(xy).unwrap();
     check_vec3(Vec3::X).unwrap();
     canonical_quat(q).unwrap();
+    for (y, z, expected_y, expected_z) in [(0.6, -0.6, 0.6f32, -0.6f32), (0., -0.6, 0., 0.6)] {
+        let raw = Quat { x: 0., y, z, w: 0. };
+        for out in [
+            canonical_quat(raw).unwrap(),
+            check_pose(Pose {
+                rotation: raw,
+                ..Pose::IDENTITY
+            })
+            .unwrap()
+            .rotation,
+        ] {
+            assert_eq!(
+                [out.x, out.y, out.z, out.w].map(f32::to_bits),
+                [0., expected_y, expected_z, 0.].map(f32::to_bits)
+            );
+        }
+    }
     check_pose(Pose::IDENTITY).unwrap();
     assert_eq!(
         orthonormal(Quat {

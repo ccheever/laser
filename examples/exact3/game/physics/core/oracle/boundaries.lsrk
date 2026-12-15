@@ -147,6 +147,16 @@ pub fn test_extra_tier_authoring() -> bool:
 	return pc_set_motion(old: 1, next: 0, target: false, velocity: false, force: true)==9
 
 pub fn test_extra_tier_inputs() -> bool:
+	// For w=x=0 the first surviving component is y, then z.
+	var pose=gm_pose_identity()
+	pose.q=GMQuat(x: 0.0, y: -0.6, z: 0.6, w: 0.0)
+	var canonical=gm_pose_identity()
+	canonical.q=GMQuat(x: 0.0, y: 0.6, z: -0.6, w: 0.0)
+	if not pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
+	pose.q=GMQuat(x: 0.0, y: 0.0, z: -0.6, w: 0.0)
+	if pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
+	canonical.q=GMQuat(x: 0.0, y: 0.0, z: 0.6, w: 0.0)
+	if not pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
 	var raw=gm_pose_identity()
 	raw.s.x=f32_from_bits(0x7f800000)
 	var placed=raw
@@ -402,6 +412,9 @@ pub fn test_extra_math() -> bool:
 	return pc_math(op: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())==7
 
 pub fn test_extra_wide() -> bool:
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if pc_min64(a: nan, b: 1.0)!=1.0 or pc_min64(a: 1.0, b: nan)!=1.0: return false
+	if pc_max64(a: nan, b: 1.0)!=1.0 or pc_max64(a: 1.0, b: nan)!=1.0: return false
 	if not pc_point_eq(a: pc_point_zero(), b: pc_point_zero()): return false
 	let z=f64_from_bits(0x8000000000000000)
 	if f64_to_bits(pc_min64(a: z, b: 0.0))!=0x8000000000000000: return false
@@ -465,6 +478,10 @@ pub fn test_extra_request() -> bool:
 	if ray.status!=0 or f32_to_bits(ray.lo.y)!=expected: return false
 	let collapsed=pc_request_new(kind: 4, a: zero, b: GMV3(x: neg, y: 1.0, z: 0.0), distance: 0.0, planar: true, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
 	if collapsed.status!=0 or hull[8]!=0 or f32_to_bits(collapsed.lo.x)!=0: return false
+	let collapsed_y=pc_request_new(kind: 4, a: zero, b: GMV3(x: 0.0, y: neg, z: 1.0), distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
+	if collapsed_y.status!=0 or hull[9]!=0 or f32_to_bits(collapsed_y.lo.y)!=0: return false
+	let expanded_y=pc_request_new(kind: 4, a: zero, b: GMV3(x: 0.0, y: 1.0, z: 0.0), distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
+	if expanded_y.status!=0 or hull[9]!=f64_to_bits(1.0): return false
 	let lower=GMV3(x: 0.0, y: 0.0, z: 2.0)
 	let upper=GMV3(x: 1.0, y: 1.0, z: 1.0)
 	let bad_z=pc_request_new(kind: 4, a: lower, b: upper, distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())

@@ -2,7 +2,7 @@
 import json,os,re,subprocess
 from pathlib import Path
 from hashlib import sha256
-from join import join
+from join import join,select_target,native_target,WASM_TARGET
 def record(e):
     s=Path(os.environ['S'])/'mutation-audit'
     s.mkdir(exist_ok=True)
@@ -22,7 +22,10 @@ def record(e):
     (s/'extra.lsrk').write_text(suite+'\treturn 0\n')
     results=json.loads(run(compiler,'test','extra.lsrk','--target=native64','--json'))
     assert results['ok'] and results['passed']==len(names),results
-    run(compiler,'build','extra.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
+    wasm=join(target=WASM_TARGET)
+    assert sha256(wasm.encode()).hexdigest()==e['targets'][WASM_TARGET]['source_sha256']
+    (s/'extra_wasm.lsrk').write_text(wasm+suite[len(body):]+'\treturn 0\n')
+    run(compiler,'build','extra_wasm.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
     run('node',Path('oracle/wasm.mjs').absolute())
     e['boundary_checks']=dict(commands=calls,native=results,wasm=len(names),tests=names)
     # Also test the full source inventory. Its dormant vendor functions
@@ -34,11 +37,12 @@ def record(e):
     fields='from "fields.lsrk" import base_Decimal, base_Width\n'
     assert full.count(fields)==1 and full.index('pub record base_Width:')<full.index(fields)
     flattened=full.replace(fields,'')
-    (s/'all.lsrk').write_text(flattened+Path('oracle/manifest.lsrk').read_text())
+    for name,target in [('all',native_target()),('all_wasm',WASM_TARGET)]:
+        (s/(name+'.lsrk')).write_text(select_target(flattened,target)+Path('oracle/manifest.lsrk').read_text())
     results=json.loads(run(compiler,'test','all.lsrk','--target=native64','--json'))
     count=len(re.findall(r'^pub fn test_',Path('oracle/manifest.lsrk').read_text(),re.M))
     assert count and results['ok'] and results['passed']==count,results
-    run(compiler,'build','all.lsrk','--target=wasm32','--lean','--release',
+    run(compiler,'build','all_wasm.lsrk','--target=wasm32','--lean','--release',
         '--wasm-ld-arg','-zstack-size=1048576','-o','suite.wasm')
     run('node',Path('oracle/wasm.mjs').absolute())
     e['manifest_checks']=dict(commands=calls,native=results,wasm=count,sha256=sha256(full.encode()).hexdigest(),
@@ -48,7 +52,8 @@ def record(e):
     assert all(not r['exit'] or (r['exit']==1 and any('equivalence' in x for x in r['rows'])) for r in audit.values())
     equivalent=sum(1 for r in audit.values() for p in r['rows'] if p.get('equivalence') and p['result']=='SURVIVED')
     faults=[p['result'] for r in audit.values() for p in r['rows']]
-    e['kmutate']=dict(command=['python3','oracle/audit.py'],log='oracle/audit.json',
+    pins={file:v['laser'] for file,v in audit.items()}
+    e['kmutate']=dict(pins=pins,command=['python3','oracle/audit.py'],log='oracle/audit.json',
         files=len(audit),seeded=len(faults),refused=faults.count('refused'),equivalent=equivalent)
     assert faults and faults.count('refused')+equivalent==len(faults)
     print(e['rustc'],len(names),'boundary cases',e['kmutate'])
