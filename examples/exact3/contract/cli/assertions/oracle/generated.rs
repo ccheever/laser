@@ -215,6 +215,22 @@ fn generated(count:usize) {
         bank.put(0,&a);
         assert_eq!(prefix(&bank.get(0).unwrap()),encoded,"payload {i} {a:?}");
         assert!(bank.get(2).is_none());
+        let items=[Value::str(&s),a.clone(),Value::str("")];
+        let value=Value::list(items.to_vec());
+        let raw=prefix(&value);
+        let mut ranges=[u64::MAX;3];
+        assert_eq!(k::cli_page_list(&raw,&mut ranges).unwrap(),3,"page list {i} {value:?}");
+        for (span,item) in ranges.into_iter().zip(&items) {
+            let at=(span>>32) as usize;
+            let name=(span!=0).then(||std::str::from_utf8(&raw[at..at+span as u32 as usize]).unwrap());
+            assert_eq!(name,item.as_str(),"item {i} {span} {value:?}");
+        }
+        let mut state=[0;18];
+        state[0]=8; state[1]=2; state[3]=3; state[14]=(i%2) as u32;
+        state[16]=2; state[17]=3;
+        assert_eq!(k::cli_page_lease(&state).unwrap(),1+state[14]);
+        assert_eq!(k::cli_page_list(&[(i%256) as u8,0,0,0,0],&mut ranges).unwrap(),
+            match i%256 {14=>0,2|13=>-2,_=>-3});
         let mut ids=[0;4];
         let tags=[2,(r&3) as u8,1,3];
         let len=k::cli_derive_order(&tags,&mut ids).unwrap();

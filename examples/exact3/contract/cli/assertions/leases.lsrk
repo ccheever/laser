@@ -1,0 +1,34 @@
+// The evaluator supplies one prefix value per item. Index only the
+// outer list, preserving empty strings and the positions of nonstrings.
+// Return -1 for a short index, -2 for a non-list, -3 for corrupt data.
+// The pass rejects oversized lists before asking for any elements.
+@export_abi
+pub fn cli_page_list(value: Slice[u8], edit ranges: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if not ce_valid_value(value): return -3
+	if value[0]!=14: return -2
+	let n=value.read_u32_le(1)
+	if n>CLI_MAX_STATIC_PAGES_PER_ROUTE: return as_i64(n)
+	if n>ranges.len: return -1
+	var p: u32=5
+	for i in 0..<n:
+		let end=ce_end(s: value,at: p)
+		if value[p]==2:
+			let start=p+5
+			ranges[i]=(as_u64(start)<<32)|as_u64(end-start)
+		else:
+			ranges[i]=0
+		p=end
+	return as_i64(n)
+
+// A declaration is materialized only for a valid publication request.
+// Resolve the live item and guard the table bounds before the host
+// converts its ranges to the route crate's owned String vector.
+@export_abi
+pub fn cli_page_lease(state: Slice[u32]) -> u32:
+	if state.len<16 or state[0]!=8 or state[10]!=0: return 0xffffffff
+	let row=state[14]
+	if state[1]>state.len-16 or row>=state[1]: return 0xffffffff
+	let id=state[16+row]
+	if id==0 or id>state[3]: return 0xffffffff
+	return id-1

@@ -38,6 +38,8 @@ elif module=='why.lsrk':
     parts+=['why.lsrk']
 elif module=='previews.lsrk':
     parts+=numbers+['previews.lsrk']
+elif module=='leases.lsrk':
+    parts=pages+core+[module]
 elif module=='route_pages.lsrk':
     parts=pages
 Path('tests.lsrk').write_text(prefix+join(Path.cwd(),parts)+'\n'+generate(module))

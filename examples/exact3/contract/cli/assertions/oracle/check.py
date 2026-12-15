@@ -70,7 +70,7 @@ def prepare():
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
     shutil.copyfile(root/'payload_rows.lsrk',work/'payload_rows.lsrk')
-    for p in ('links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)

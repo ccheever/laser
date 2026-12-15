@@ -113,3 +113,15 @@ first and past-last match. The adapter borrows the component names
 in projection order and converts the indicated IDs to JSON strings.
 The Rust `PureAssertScope` bridge also uses the shared payload rows for
 the values addressed by the K derive index.
+
+## Evaluated page lists
+
+The route evaluator converts each VM result to the common K value
+encoding. `cli_page_list` distinguishes malformed values, non-lists
+and list counts. It indexes only top-level UTF-8 slugs. A zero range
+means a non-string. Empty strings have nonzero starts and length zero.
+The existing page cursor charges list counts before examining elements.
+`cli_page_lease` resolves a validated row during publication. The table
+checker borrows the resulting owned strings. Only its successful reply
+permits conversion to the public BTreeMap. The refreshed lowerer copy
+has an identical joined selector.

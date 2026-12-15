@@ -1,0 +1,55 @@
+fn cli_test_list(value,expected: Slice[u8], status: i64) -> bool:
+	facets fuel
+	var ranges: FixedArray[u64,32]=fixed_new()
+	if status>0:
+		if cli_page_list(value:,edit ranges: ranges.as_mut_slice().take_mut(as_u32(status)-1))!=-1: return false
+	if cli_page_list(value:,edit ranges: ranges.as_mut_slice().take_mut(expected.len/8))!=status: return false
+	for i in 0..<expected.len/8:
+		if ranges[i]!=expected.read_u64_le(i*8): return false
+	return true
+
+pub fn test_cli_bad_list() -> bool:
+	facets fuel
+	var ranges: FixedArray[u64,1]=fixed_new()
+	ranges[0]=91
+	if cli_page_list(value: b"\x0e\x01\x00\x00\x00\x04",edit ranges: ranges.as_mut_slice())!=1: return false
+	if ranges[0]!=0: return false
+	if cli_page_list(value: b"",edit ranges: ranges.as_mut_slice())!=-3: return false
+	if cli_page_list(value: b"\x0e\x01\x00\x00\x00",edit ranges: ranges.as_mut_slice())!=-3: return false
+	var big: FixedArray[u8,4102]=fixed_new()
+	big[0]=14
+	big[2]=16
+	if true:
+		let data=big.as_mut_slice()
+		data.fill(5,4102,as_u8(4))
+	if cli_page_list(value: big.as_slice().take(4101),edit ranges: ranges.as_mut_slice())!=-1: return false
+	big[1]=1
+	return cli_page_list(value: big.as_slice(),edit ranges: ranges.as_mut_slice())==4097
+
+pub fn test_cli_publication_lease() -> bool:
+	var s: FixedArray[u32,18]=fixed_new()
+	let bad: u32=0xffffffff
+	if cli_page_lease(s.as_slice().take(15))!=bad: return false
+	s[0]=8
+	s[1]=2
+	s[3]=3
+	s[14]=1
+	s[16]=1
+	s[17]=3
+	if cli_page_lease(s.as_slice())!=2: return false
+	if cli_page_lease(s.as_slice().take(17))!=bad: return false
+	s[14]=0
+	if cli_page_lease(s.as_slice())!=0: return false
+	s[16]=0
+	if cli_page_lease(s.as_slice())!=bad: return false
+	s[16]=4
+	if cli_page_lease(s.as_slice())!=bad: return false
+	s[16]=2
+	s[14]=2
+	if cli_page_lease(s.as_slice())!=bad: return false
+	s[14]=0
+	s[10]=1
+	if cli_page_lease(s.as_slice())!=bad: return false
+	s[10]=0
+	s[0]=7
+	return cli_page_lease(s.as_slice())==bad

@@ -57,6 +57,12 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     }
     function run() {
         switch (kind) {
+            case "lease": {
+                const ranges=loan(new BigUint64Array(b.length/16));
+                call("page_list",hex(a),ranges);
+                assert.equal(Buffer.from(ranges.copy.buffer,ranges.copy.byteOffset,ranges.copy.byteLength).toString("hex"),b);
+                return data.getBigInt64(out,true);
+            }
             case "links": {
                 const ends=words(b.length/8), ids=words(b.length/8);
                 new Uint8Array(ends.copy.buffer,ends.copy.byteOffset,ends.copy.byteLength).set(Buffer.from(b,"hex"));

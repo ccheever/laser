@@ -14,6 +14,9 @@ def fingerprint(stage,module):
         if f in bodies: continue
         bodies[f]=(stage/f).read_bytes()
         pending.extend(x.decode() for x in re.findall(rb'^from "([^"]+)" import',bodies[f],re.M))
+    if module=='payloads.lsrk':
+        bodies['payload.js']=(stage/'payload.js').read_bytes()
+        bodies['wasm.js']=(stage/'wasm.js').read_bytes().split(b'const table=')[0]
     h=hashlib.sha256()
     for f,body in sorted(bodies.items()):
         h.update(f.encode()+b'\0'+hashlib.sha256(body).digest())

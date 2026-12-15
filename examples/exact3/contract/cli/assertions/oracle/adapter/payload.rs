@@ -25,11 +25,14 @@ impl Payloads {
             }
         }
     }
-    pub(crate) fn get(&self, id:u32) -> Option<Value> {
+    pub(crate) fn wire(&self, id:u32) -> Option<&[u8]> {
         let span=cli_k::cli_payload_get(id,&self.rows,self.bytes.len().try_into().unwrap()).unwrap();
         let size=span as u32 as usize;
         let start=(span>>32) as usize;
-        (size!=0).then(||unprefix(&mut &self.bytes[start..start+size]))
+        (size!=0).then(||&self.bytes[start..start+size])
+    }
+    pub(crate) fn get(&self,id:u32)->Option<Value> {
+        self.wire(id).map(|mut bytes|unprefix(&mut bytes))
     }
     pub(crate) fn snapshot(&self, state:&[u32]) -> Self {
         let mut next=Self::new(self.rows.len()-1);
