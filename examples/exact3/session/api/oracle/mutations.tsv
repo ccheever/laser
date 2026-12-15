@@ -47,3 +47,9 @@ word: b"node ", prefix: true	word: b"node ", prefix: false
 let status=sa_validate_record(kind:, s:, edit text:, edit dst:)	let status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)
 while p<s.len and n<=dst.len:	while p<=s.len and n<=dst.len:
 if kind>6: return -2	if false: return -2
+if p<s.len and s[p]!=110: return false	if false: return false
+return event>=16	return event>=17
+if kind>=SA_OUTBOUND:	if false:
+not base_accept(value) and not sa_output_json	not base_accept(value) or not sa_output_json
+if id==5:	if false:
+code>8 or message.len	code>9 or message.len

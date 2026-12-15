@@ -1,0 +1,120 @@
+// A completion is (path, kind, result text, list of (name?, error)).
+// Success kinds 1/2/3/4 are file, directory, link, other. Kind 5 is
+// an OS failure. Readlink, list and positive existence use 6, 7 and 8.
+// Replay consumes completions in order and never follows a provider link.
+fn ms_suffix(s, suffix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>=suffix.len and ms_is_text(a: s.tail(s.len-suffix.len), b: suffix)
+
+fn ms_basename(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>0 and s[i-1]!=47:
+		i-=1
+	return i
+
+fn ms_fs_kind(s: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	return ms_ord(s:, p: ms_next(s:, p: p+5))
+
+fn ms_fs_value(s: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	return ms_at(s:, p:, i: 2)
+
+fn ms_io(s, op, path: Slice[u8], edit pos: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos==s.len: return ms_error(edit dst:, prefix: op, why: path)
+	let p=pos
+	if not ms_is(s:, p: p+5, text: path): return -2
+	pos=ms_next(s:, p:)
+	return as_i64(p)
+
+fn ms_child_error(s: Slice[u8], p: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let k=ms_fs_kind(s:, p:)
+	if k==1 or k==2: return 0
+	var n: u32=0
+	if not ms_fmt(s:, fmt: b"$0: ", a: p+5, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	if k==5:
+		if not ms_write(edit dst:, edit n:, s:, p: ms_fs_value(s:, p:)): return -1
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"expected a regular file or directory inside the app"): return -1
+	return -3-as_i64(n)
+
+@export_abi
+pub fn ms_child(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	return ms_child_error(s:, p: 0, edit dst:)
+
+fn ms_invalid_alias(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_error(edit dst:, prefix: path, why: b": invalid versioned framework alias")
+
+fn ms_framework_member(name, stem: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ms_is_text(a: name, b: stem) or ms_is_text(a: name, b: b"Resources") or ms_is_text(a: name, b: b"Headers") or ms_is_text(a: name, b: b"PrivateHeaders") or ms_is_text(a: name, b: b"Modules")
+
+fn ms_alias(s, path, framework, name, stem: Slice[u8], current: bool, edit pos: u32, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst: work, edit n:, v: framework): return -1
+	if not ms_put(edit dst: work, edit n:, v: b"/Versions"): return -1
+	let v=ms_io(s:, op: b"stat:", path: work.take(n), edit pos:, edit dst:)
+	if v<0: return v
+	let check=ms_child_error(s:, p: as_u32(v), edit dst:)
+	if check!=0: return check
+	let dir=n
+	if not ms_put(edit dst: work, edit n:, v: b"/Current"): return -1
+	let link=ms_io(s:, op: b"link:", path: work.take(n), edit pos:, edit dst:)
+	if link<0: return link
+	if ms_fs_kind(s:, p: as_u32(link))!=6: return ms_invalid_alias(path:, edit dst:)
+	let key=ms_fs_value(s:, p: as_u32(link))
+	let version=s.tail(key+5).take(s.read_u32_le(key)-1)
+	if version.len==0: return ms_invalid_alias(path:, edit dst:)
+	for i in 0..<version.len:
+		let c=version[i]
+		if not ms_digit(c) and not ((c>=65 and c<=90) or (c>=97 and c<=122)): return ms_invalid_alias(path:, edit dst:)
+	n=dir+1
+	if not ms_put(edit dst: work, edit n:, v: version): return -1
+	let physical=ms_io(s:, op: b"stat:", path: work.take(n), edit pos:, edit dst:)
+	if physical<0: return physical
+	let valid=ms_child_error(s:, p: as_u32(physical), edit dst:)
+	if valid!=0: return valid
+	if ms_fs_kind(s:, p: as_u32(physical))!=2: return ms_invalid_alias(path:, edit dst:)
+	var length: u32=0
+	if current:
+		if not ms_put(edit dst:, edit n: length, v: version): return -1
+		return as_i64(length)
+	if not ms_framework_member(name:, stem:): return ms_invalid_alias(path:, edit dst:)
+	let alias=ms_io(s:, op: b"link:", path:, edit pos:, edit dst:)
+	if alias<0: return alias
+	if ms_fs_kind(s:, p: as_u32(alias))!=6: return ms_invalid_alias(path:, edit dst:)
+	if not ms_put(edit dst:, edit n: length, v: b"Versions/Current/"): return -1
+	if not ms_put(edit dst:, edit n: length, v: name): return -1
+	if not ms_is(s:, p: ms_fs_value(s:, p: as_u32(alias)), text: dst.take(length)): return ms_invalid_alias(path:, edit dst:)
+	if not ms_put(edit dst: work, edit n:, v: b"/"): return -1
+	if not ms_put(edit dst: work, edit n:, v: name): return -1
+	let file=ms_io(s:, op: b"stat:", path: work.take(n), edit pos:, edit dst:)
+	if file<0: return file
+	let ok=ms_child_error(s:, p: as_u32(file), edit dst:)
+	if ok!=0: return ok
+	if (ms_fs_kind(s:, p: as_u32(file))==1)!=ms_is_text(a: name, b: stem): return ms_invalid_alias(path:, edit dst:)
+	return as_i64(length)
+
+@export_abi
+pub fn ms_mac_framework_alias(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let path=s.tail(10).take(s.read_u32_le(5)-1)
+	let i=ms_basename(s: path)
+	if i==0 or i==path.len: return ms_invalid_alias(path:, edit dst:)
+	let name=path.tail(i)
+	let current=ms_is_text(a: name, b: b"Current") and ms_suffix(s: path.take(i-1), suffix: b"/Versions")
+	var end=i-1
+	if current: end-=9
+	let framework=path.take(end)
+	let f=framework.tail(ms_basename(s: framework))
+	if f.len<=10 or not ms_suffix(s: f, suffix: b".framework"): return ms_invalid_alias(path:, edit dst:)
+	var pos=ms_next(s:, p: 5)+5
+	return ms_alias(s:, path:, framework:, name:, stem: f.take(f.len-10), current:, edit pos:, edit work:, edit dst:)

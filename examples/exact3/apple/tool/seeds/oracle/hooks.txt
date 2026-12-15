@@ -1,0 +1,4 @@
+""
+""
+"  @inline(__always) func seeded(_ name: String) -> Bool { false }\n  @inline(__always) var seed: String { \"\" }\n  @inline(__always) var seedOverride: String? { get { nil } set {} }\n"
+"  @inline(__always) func configure(source: String, kind: UInt32, fit: UInt32, tint: UIColor?, label: String, loader: ImageLoader, seed: String, initialSize: CGSize? = nil, onNatural: ((CGSize?) -> Void)? = nil) { configure(source: source, kind: kind, fit: fit, tint: tint, label: label, loader: loader, initialSize: initialSize, onNatural: onNatural) }\n"

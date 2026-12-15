@@ -171,11 +171,13 @@ These counts exclude generated bindings, vectors and data.
 
 | Source | Lines |
 |---|---:|
-| Rust reference harvest | 443 |
+| Rust reference harvest | 648 |
+| Rust generated differential | 765 |
 | Rust timing | 16 |
-| Rust projection and forwarding | 537 |
-| Python adapter setup | 88 |
-| Python checks, replay and mutation audit | 345 |
+| Rust Debug table check | 26 |
+| Rust projection and forwarding | 625 |
+| Python adapter setup | 142 |
+| Python checks, replay and mutation audit | 500 |
 | Wasm replay | 27 |
 | Private K tests | 553 |
-| Shell | 11 |
+| Shell | 21 |

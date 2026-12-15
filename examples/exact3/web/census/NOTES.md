@@ -26,8 +26,9 @@ marks publication, bit 1 marks the document. Only the census owner commits
 rows. Its current standalone input uses inline bytes and one call per
 document. Borrow the current published document ID for cache replay.
 
-The plan's baked_site and active dependency queries and the publication
-prepare_checked entry still need K providers. Keep the Rust adapter
+web_census_claims now consumes the facts group's web_plan_baked_path.
+It uses immutable node pairs, region rows and arm IDs. The active dependency
+queries and publication prepare_checked entry still need K providers. Keep the Rust adapter
 confined to the oracle until those owners land.
 
 The full index web_census_entries consumes one immutable event log. Tags

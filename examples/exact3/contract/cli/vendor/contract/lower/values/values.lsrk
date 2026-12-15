@@ -1,0 +1,22 @@
+// HTML target names. The reserved window prefix is case-sensitive.
+fn cl_values_ci(s, lower: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len!=lower.len: return false
+  for i in 0..<s.len:
+    var c=s[i]
+    if c>=65 and c<=90: c+=32
+    if c!=lower[i]: return false
+  return true
+
+@export_abi
+pub fn cl_values_target_literal(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(s): return false
+  if s.len>0 and s[0]==95:
+    let word=s.tail(1)
+    return cl_values_ci(s: word, lower: b"blank") or cl_values_ci(s: word, lower: b"self") or cl_values_ci(s: word, lower: b"parent") or cl_values_ci(s: word, lower: b"top")
+  if s.len<=7 or not s.eq_at(0,b"window-"): return true
+  for i in 7..<s.len:
+    let c=s[i]
+    if c<48 or c>57: return true
+  return false

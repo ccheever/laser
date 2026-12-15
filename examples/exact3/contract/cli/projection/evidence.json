@@ -48,15 +48,15 @@
           ],
           "omitted": [],
           "modules": 5,
-          "cache_hits": 1,
+          "cache_hits": 4,
           "opt": "-O3",
           "verification_mode": "lean4",
-          "elapsed_ms": 61078.743,
-          "checks_elided": 230,
-          "checks_emitted": 217,
-          "cache_bytes": 1006859,
-          "lean_approved": 447,
-          "lean_total": 675
+          "elapsed_ms": 349511.276,
+          "checks_elided": 680,
+          "checks_emitted": 1008,
+          "cache_bytes": 5127296,
+          "lean_approved": 1323,
+          "lean_total": 2369
         }
       }
     }

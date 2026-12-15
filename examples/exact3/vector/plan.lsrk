@@ -102,3 +102,23 @@ fn vector_publish_order(start,end: u32,tmp: Slice[u32],edit sites: Slice[u32]) -
 	for j in start..<end:
 		sites[j]=tmp[j]
 	return
+
+// Select a region refusal before asking the caller to read its operand.
+// 0 is invalid or short storage, max requests the operand, else length+1.
+@export_abi
+fn vector_region_reason(kind: u32,has_key: bool,key: Slice[u8],ready: bool,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0 and has_key:
+		if key.len>dst.len: return 0
+		return vector_copy(edit dst:,pos: 0,s: key)+1
+	if kind==2:
+		let end=vector_copy(edit dst:,pos: 0,s: b"a `for` loop inside an SVG")
+		if end==0: return 0
+		return end+1
+	if kind>1: return 0
+	if not ready: return 0xffffffff
+	var pos=0
+	if kind==0: pos=vector_copy(edit dst:,pos: 0,s: b"When condition: ")
+	else: pos=vector_copy(edit dst:,pos: 0,s: b"Match condition: ")
+	if pos==0 or detail.len>dst.len-pos: return 0
+	return vector_copy(edit dst:,pos:,s: detail)+1

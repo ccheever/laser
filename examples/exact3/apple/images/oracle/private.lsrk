@@ -456,3 +456,11 @@ pub fn test_aim_missing_image() -> bool:
 	if tiny.len!=0 or nodes[1]!=6 or nodes[2]!=9: return false
 	if not aim_images(keys: keys.as_slice(),lazy: b"a",edit nodes: nodes.as_mut_slice()): return false
 	return nodes[1]==7 and nodes[2]==9
+
+pub fn test_aim_live_generation() -> bool:
+	if aim_live(found: true,expected: 3,actual: 5): return false
+	if aim_live(found: true,expected: 3,actual: 4): return false
+	if aim_live(found: true,expected: 3,actual: 2): return false
+	if aim_live(found: false,expected: 3,actual: 3): return false
+	if not aim_live(found: true,expected: 3,actual: 3): return false
+	return aim_live(found: true,expected: 4294967295,actual: 4294967295)

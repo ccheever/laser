@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	7	1	or	and	refused	11	return (tag>=3 and tag<=8) or tag==20 or tag==21
+journal.lsrk	39	1	step==1	true	refused	11	if step==1: return 2
+journal.lsrk	39	1	step==1	false	refused	10	if step==1: return 2
+actions.lsrk	12	1	tag==16 or tag==17	false	refused	13	if tag==16 or tag==17: return 71
+actions.lsrk	81	1	staged	true	refused	13	if staged: return 1
+actions.lsrk	105	1	>=	>	refused	12	if step>=11: return 0
+storage.lsrk	58	1	or	and	refused	13	if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false
+storage.lsrk	66	1	>	>=	refused	14	if rows.len<SE_HEADER or rows[2]>4294967294: return SE_INVALID
+storage.lsrk	83	1	or	and	refused	13	if step==1 or step==2:
+diagnostic.lsrk	19	1	n==dst.len	false	refused	11	if n==dst.len: return -1
+diagnostic.lsrk	27	1	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	false	refused	10	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+diagnostic.lsrk	38	1	code==11	true	refused	13	if code==11: return se_render(fmt: b"the token edit: the engine answered \x01", a:, b:, edit dst:)
+capture.lsrk	48	1	==	!=	refused	11	if step==4: return 5
+capture.lsrk	56	1	held	true	refused	10	if held: return 20
+capture.lsrk	61	1	result==2	true	refused	12	if result==2: return 11
+effects.lsrk	6	1	==	!=	refused	12	if depth==0: return 0
+effects.lsrk	41	1	not ok or state.len!=5	true	refused	11	if not ok or state.len!=5: return 4
+effects.lsrk	42	1	==	!=	refused	11	if step==0: return 1

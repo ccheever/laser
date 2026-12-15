@@ -41,7 +41,7 @@ fn cr_key_case(tag: u32, bits: u64, text, plain, pool: Slice[u8], at: u32, want:
 	var buf: FixedArray[u8, 350]=fixed_new()
 	if cr_typed(tag:, bits:, text:, edit dst: buf.as_mut_slice())!=as_i64(plain.len): return false
 	if not cr_equal(a: buf.as_slice(), b: plain): return false
-	if cr_numbered(data: pool, offset: at, kept: false, edit slots:, edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	if cr_numbered(data: pool, offset: at, kept: false, checked: true, edit slots:, edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
 	return cr_equal(a: buf.as_slice(), b: want)
 
 fn cr_bad_key(tag: u32, bits: u64, expected: i64) -> bool:
@@ -51,11 +51,11 @@ fn cr_bad_key(tag: u32, bits: u64, expected: i64) -> bool:
 pub fn test_cr_counted() -> bool:
 	var slots: FixedArray[u64, 2]=fixed_new()
 	var dst: FixedArray[u8, 14]=fixed_new()
-	if cr_numbered(data: b"d7:s:x", offset: 0, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d7:s:xs:x", offset: 6, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d7:s:x", offset: 0, kept: true, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d7:s:xs:x", offset: 6, kept: true, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var short: FixedArray[u8, 3]=fixed_new()
-	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: short.as_mut_slice())!=-3: return false
-	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: short.as_mut_slice())!=-3: return false
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
 	return cr_equal(a: dst.as_slice(), b: b"d8:s:x")
 
 fn cr_check_walk(stands, want: Slice[u8]) -> bool:
@@ -432,7 +432,37 @@ fn cr_bad_scope_table(u, f, s, n, frame, arm, capture, owner: u32) -> bool:
 	slots[0]=owner
 	return not cr_component_scopes(defs: defs.as_slice(), parents: parents.as_slice(), uses: uses.as_slice().take(u), frames: frames.as_slice().take(f), captured: captured.as_slice(), slots: slots.as_slice().take(s), edit rows: rows.as_mut_slice().take_mut(n), edit work: work.as_mut_slice())
 
+// The slot of definition 0 reaches its declaration via the fill of 1.
+// Exercise both processing orders and the same fill without an outlet.
+fn cr_scope_graph(inspect: bool, first: bool, opening: bool, width, through: u32) -> bool:
+	var defs: FixedArray[u32, 2]=fixed_new()
+	var parents: FixedArray[u32, 3]=fixed_new()
+	var uses: FixedArray[u32, 2]=fixed_new()
+	var frames: FixedArray[u32, 2]=fixed_new()
+	var slots: FixedArray[u32, 4]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	var work: FixedArray[u32, 8]=fixed_new()
+	defs[1]=1
+	for i in 0..<3: parents[i]=CR_NONE
+	uses[0]=through
+	frames[1]=2
+	var at: u32=0
+	if first: at=2
+	slots[at]=1
+	slots[at+1]=1
+	if not opening: slots[at+1]=CR_NONE
+	slots[3-at]=2
+	if not cr_component_scopes(defs: defs.as_slice(), parents: parents.as_slice(), uses: uses.as_slice(), frames: frames.as_slice(), captured: defs.as_slice().take(0), slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice().take_mut(width)): return false
+	if not inspect or width!=8 or through!=1: return true
+	if not opening: return work[0]==0 and work[1]==0 and rows[0]==1
+	return work[0]==CR_NONE and work[1]==CR_NONE and rows[0]==4
+
 pub fn test_cr_mut_components() -> bool:
+	if not cr_scope_graph(inspect: true, first: true, opening: true, width: 8, through: 1): return false
+	if not cr_scope_graph(inspect: true, first: false, opening: true, width: 8, through: 1): return false
+	if not cr_scope_graph(inspect: true, first: true, opening: false, width: 8, through: 1): return false
+	if cr_scope_graph(inspect: true, first: true, opening: true, width: 7, through: 1): return false
+	if cr_scope_graph(inspect: true, first: true, opening: true, width: 8, through: 2): return false
 	if cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
 	if not cr_bad_scope_table(u: 1, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
 	if not cr_bad_scope_table(u: 2, f: 1, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
@@ -443,11 +473,17 @@ pub fn test_cr_mut_components() -> bool:
 	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 1, owner: 0): return false
 	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 1): return false
 	var parent: FixedArray[u32, 1]=fixed_new()
-	parent[0]=1
 	var rows: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
 	var work: FixedArray[u32, 3]=fixed_new()
-	if cr_reaches(start: 1, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1): return false
-	return not cr_reaches(start: 0, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1)
+	var defs: FixedArray[u32, 1]=fixed_new()
+	defs[0]=1
+	parent[0]=1
+	for i in 0..<2:
+		slots[1]=i
+		if not cr_outlets(defs: defs.as_slice(), parents: parent.as_slice(), uses: slots.as_slice(), slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice()): return false
+		if work[0]!=0: return false
+	return true
 
 pub fn test_cr_mut_mounted() -> bool:
 	var trie: FixedArray[u64, 21]=fixed_new()
@@ -547,6 +583,30 @@ fn cr_argument_probe(tag, depth, offset, size: u32, s: Slice[u8], invalid: bool)
 	return op==3 and data[0]==0 and stack[0]==depth-1
 
 pub fn test_cr_mut_argument() -> bool:
+	if not cr_argument_probe(tag: 1, depth: 1, offset: 0, size: 0, s: b"+1", invalid: true): return false
+	var ty: FixedArray[u32, 8]=fixed_new()
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var field: FixedArray[u32, 3]=fixed_new()
+	var frame: FixedArray[u32, 9]=fixed_new()
+	var value: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 4]=fixed_new()
+	if cr_shapes(types: ty.as_slice(), fields: field.as_slice(), roots: roots.as_slice()): return false
+	ty[0]=4
+	if not cr_shapes(types: ty.as_slice(), fields: field.as_slice(), roots: roots.as_slice()): return false
+	ty[0]=7
+	ty[4]=4
+	field[0]=1
+	field[2]=1
+	for j in 0..<3:
+		ty[2]=j
+		frame[0]=1
+		let op=cr_argument(s: b"{}", types: ty.as_slice(), fields: field.as_slice(), names: b"x", edit stack: frame.as_mut_slice(), edit payload: value.as_mut_slice(), edit text: text.as_mut_slice())
+		if j<=1 and op!=8: return false
+		if j>1 and op!=0: return false
+	ty[2]=0
+	ty[3]=1
+	frame[0]=1
+	if cr_argument(s: b"{\"x\":null}", types: ty.as_slice(), fields: field.as_slice(), names: b"x", edit stack: frame.as_mut_slice(), edit payload: value.as_mut_slice(), edit text: text.as_mut_slice())!=4: return false
 	var stack: FixedArray[u32, 5]=fixed_new()
 	stack[0]=87
 	var tape: FixedArray[u32, 24]=fixed_new()
@@ -605,26 +665,33 @@ pub fn test_cr_mut_landing() -> bool:
 	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
 
 pub fn test_cr_mut_lib() -> bool:
+	var wrap: FixedArray[u64, 4]=fixed_new()
+	var output: FixedArray[u8, 32]=fixed_new()
+	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=23: return false
+	if not cr_equal(a: output.as_slice().take(23), b: b"d18446744073709551615:x"): return false
+	if cr_numbered(data: b"d18446744073709551614:xxx", offset: 24, kept: false, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=1: return false
+	if output[0]!=120: return false
 	var more: FixedArray[u64, 4]=fixed_new()
 	var full: FixedArray[u8, 30]=fixed_new()
-	if cr_numbered(data: b"x", offset: 0, kept: true, edit slots: more.as_mut_slice().take_mut(3), edit dst: full.as_mut_slice())!=-1: return false
-	if cr_numbered(data: b"d18446744073709551615:x", offset: 0, kept: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
-	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
+	if cr_numbered(data: b"x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice().take_mut(3), edit dst: full.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"d18446744073709551615:x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
+	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
 	var seq: FixedArray[u64, 2]=fixed_new()
-	if cr_numbered(data: b"x", offset: 0, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"x", offset: 0, kept: true, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
 	if seq[1]!=1: return false
-	if cr_numbered(data: b"xd1:x", offset: 1, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"xd1:xx", offset: 5, kept: false, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=4: return false
+	if cr_numbered(data: b"xd1:x", offset: 1, kept: true, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"xd1:xx", offset: 5, kept: false, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=4: return false
 	if not cr_equal(a: full.as_slice(), b: b"d2:x"): return false
 	var dst: FixedArray[u8, 4]=fixed_new()
 	if cr_typed(tag: 2, bits: 0, text: b"ok", edit dst: dst.as_mut_slice())!=4: return false
 	var kept: FixedArray[u64, 4]=fixed_new()
-	if cr_numbered(data: b"\xff", offset: 0, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
-	if cr_numbered(data: b"t", offset: 1, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"\xff", offset: 0, kept: true, checked: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"t", offset: 1, kept: true, checked: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var slots: FixedArray[u64, 2]=fixed_new()
-	if cr_numbered(data: b"d2:t", offset: 0, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
-	if cr_numbered(data: b"d2:t", offset: 4, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if cr_numbered(data: b"d2:t", offset: 0, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if cr_numbered(data: b"d2:t", offset: 4, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	var a: FixedArray[u64, 1]=fixed_new()
 	var b: FixedArray[u64, 1]=fixed_new()
 	var result: FixedArray[u64, 2]=fixed_new()
@@ -778,8 +845,8 @@ pub fn test_cr_wide_branch() -> bool:
 fn cr_wide_key(id, pool, want: Slice[u8]) -> bool:
 	var table: FixedArray[u64, 4]=fixed_new()
 	var buf: FixedArray[u8, 32]=fixed_new()
-	if cr_numbered(data: id, offset: 0, kept: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: pool, offset: id.len, kept: false, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	if cr_numbered(data: id, offset: 0, kept: true, checked: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: pool, offset: id.len, kept: false, checked: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
 	return cr_equal(a: buf.as_slice(), b: want)
 
 pub fn test_cr_trim_budget() -> bool:
@@ -806,3 +873,53 @@ fn cr_nested_leaf(code: Slice[u8]) -> bool:
 	edges[3]=2
 	edges[5]=1
 	return cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice().take(8), root: 0, target: 1, edit work: work.as_mut_slice())
+
+pub fn test_cr_cut_max() -> bool:
+	return cr_cut(region: 4294967295, wanted: 4294967295, outer: 1)==0
+
+// The ABI accepts caller-owned resumptions. Exercise an invalid cursor
+// one past the final field, with a valid unrelated field still in bounds.
+pub fn test_cr_cursor() -> bool:
+	var stack: FixedArray[u32, 9]=fixed_new()
+	var types: FixedArray[u32, 8]=fixed_new()
+	var fields: FixedArray[u32, 6]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	types[0]=7
+	types[4]=4
+	fields[3]=1
+	fields[5]=1
+	stack[0]=1
+	if cr_argument(s: b"{}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: buf.as_mut_slice())!=8: return false
+	stack[0]=1
+	stack[4]=1
+	return cr_argument(s: b"{\"x\":null}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: buf.as_mut_slice())==0 and stack[4]==1
+
+pub fn test_cr_release_keys() -> bool:
+	var slots: FixedArray[u64, 20]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if cr_numbered(data: b"d99999999999999999999999:", offset: 0, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:a", offset: 25, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0", offset: 31, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616x", offset: 33, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:", offset: 55, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:d", offset: 77, kept: false, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if buf[0]!=100: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:dx", offset: 78, kept: false, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if buf[0]!=120: return false
+	return true
+
+pub fn test_cr_shapes_depth() -> bool:
+	var types: FixedArray[u32, 264]=fixed_new()
+	var roots: FixedArray[u32, 2]=fixed_new()
+	types[0]=1
+	for i in 1..<66:
+		types[i*4]=5
+		types[i*4+1]=i-1
+	roots[0]=2
+	roots[1]=64
+	if not cr_shapes(types: types.as_slice(), fields: roots.as_slice().take(0), roots: roots.as_slice()): return false
+	roots[1]=65
+	if cr_shapes(types: types.as_slice(), fields: roots.as_slice().take(0), roots: roots.as_slice()): return false
+	if cr_shapes(types: types.as_slice().take(3), fields: roots.as_slice().take(0), roots: roots.as_slice().take(0)): return false
+	return not cr_shapes(types: types.as_slice(), fields: roots.as_slice(), roots: roots.as_slice().take(0))
