@@ -39,11 +39,19 @@ def run(*cmd, cwd=work, reject=False):
     return p.stdout
 
 def example(kind):
-    target = 'k_'+name+'_'+kind
+    tests = (crate/'src/omitted_tests.rs').read_text()
+    (work/'fixture.rs').write_text(tests[tests.index('fn encoded('):tests.index('fn table(')])
+    target = 'k_' +name+'_'+kind
     path = crate/'examples'/(target+'.rs')
     path.parent.mkdir(exist_ok=True)
     shutil.copy(oracle/(kind+'.rs'), path)
-    args = ['--release'] if kind=='bench' else []
+    if kind=='bench':
+        run('cargo','rustc','--offline','--locked','--release','-p',pkg,'--example',target,'--','-L',work,'-lstatic=k'+name,cwd=tree)
+        exe=Path(env["CARGO_TARGET_DIR"])/'release/examples'/target
+        data=run('/usr/bin/time','-l' if sys.platform=='darwin' else '-v',exe)
+        print(next(line for line in (work/'latest.log').read_text().splitlines() if 'maximum resident' in line.lower()))
+        return data
+    args=[]
     return run('cargo','run','--offline','--locked',*args,'-p',pkg,'--example',target,cwd=tree)
 
 def join():
@@ -92,6 +100,39 @@ def replay():
                         tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations))
     save()
 
+def integrate():
+    adapter = oracle/'adapter'
+    suites = {}
+    shutil.copy(adapter/'link.rs',crate/'build.rs')
+    try:
+        for path in adapter.glob('*.rs'):
+            if path.name!='link.rs':
+                shutil.copy(path,crate/'src'/path.name)
+        if (adapter/'install.py').exists():
+            run(sys.executable,adapter/'install.py',cwd=crate)
+        def test(label,packages,extra=()):
+            args = ['cargo','test','--offline','--locked','--no-fail-fast']
+            for p in packages: args.extend(['-p',p])
+            args.extend(extra)
+            log = run(*args,cwd=tree)
+            results = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+            assert results and all(int(row[1])==0 for row in results)
+            suites[label] = dict(command=' '.join(args),passed=sum(int(row[0]) for row in results),ignored=sum(int(row[2]) for row in results))
+            (work/(label+'.log')).write_text(log)
+        test('suite',[pkg,dep])
+        if name=='carrier':
+            test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
+            test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
+        e['rungs'][3]=dict(suites=suites,scope='Only paths exercised through K. See coverage.csv.')
+        save()
+        print(suites)
+    finally:
+        (crate/'build.rs').unlink()
+        shutil.copytree(ref/'engine'/name/'src',crate/'src',dirs_exist_ok=True)
+
+if sys.argv[1:] == ["integrate"]:
+    integrate()
+    sys.exit()
 build()
 if sys.argv[1:] == ['build']: sys.exit()
 if not tree.exists():
@@ -100,4 +141,5 @@ if bench:
     print(example('bench'))
 else:
     replay()
+    if (oracle/"adapter/lib.rs").exists() and sys.argv[1:]!=["record"]: integrate()
     print(e)

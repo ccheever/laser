@@ -12,3 +12,38 @@ fn es_trace(source, node, sites: u32, known, mapped, platform: bool) -> u32:
 		return 5
 	if (sites&8)!=0: return 6
 	return 8
+
+@export_abi
+fn es_key(site, row: u32) -> u64:
+	return (as_u64(site)<<32)|as_u64(row)
+
+@export_abi
+fn es_suffix(row: u32, points: bool, value: Slice[u8]) -> u32:
+	if points or row==28 or row==29:
+		var bits: FixedArray[u64, 1]=fixed_new()
+		if base_float(s: value, single: false, edit dst: bits.as_mut_slice())==0: return 1
+	if row==75 and value.len==7 and value[0]==35: return 2
+	return 0
+
+@export_abi
+fn es_overlay(origin: u32, winner, condition, applying: bool) -> u32:
+	if origin>=7 or not winner: return origin
+	if not condition: return 9
+	if applying: return 10
+	return 11
+
+@export_abi
+fn es_binding(chosen, first: u64, modes, selected, links: bool) -> u32:
+	if selected:
+		if chosen!=first: return 1
+		if not modes: return 2
+	if not links: return 3
+	return 0
+
+@export_abi
+fn es_trace_start(supplied: bool, stage: u32, ok: bool) -> u32:
+	if not ok:
+		if stage==3 and not supplied: return 6
+		return 5
+	if stage==0 and supplied: return 2
+	return stage+1
