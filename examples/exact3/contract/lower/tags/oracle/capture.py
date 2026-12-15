@@ -60,7 +60,15 @@ def dependencies():
 
 
 def generate(work):
-    shutil.copyfile(here/'generate.rs',work/'generate.rs')
+    from bypass import instrument,refusals
+    keys=instrument(work,here,all_adapter_calls=True)
+    s=(rust/'tags.rs').read_text()
+    binding=section(s,'    pub(crate) fn link_color(', '    /// The colour a link')
+    (work/'link_color.rs').write_text("use crate::BindingsRow;\nimpl crate::Lowerer<'_> {\n"+binding+"}\n")
+    lib=(rust/'lib.rs').read_text()
+    implied=section(lib,'pub(crate) const IMPLIED:', ';')+';'
+    (work/'implied.rs').write_text(implied)
+    shutil.copyfile(here/'bindings.rs',work/'bindings.rs')
     projection=(here/'adapter/valued.rs').read_text()
     (work/'projection.rs').write_text(section(projection,'pub(crate) fn project(', 'pub(crate) fn requires_authored_value'))
     src=(rust/'tags/valued.rs').read_text()
@@ -72,8 +80,9 @@ def generate(work):
     (work/'generated.log').write_text(data)
     print(data,flush=True)
     result=dict((name,int(n)) for name,n in re.findall(r'^(\w+) (\d+)$',data,re.M))
-    assert result.keys()=={'descriptors','valued','spelling','roles','validation','invalid'}
+    assert result.keys()=={'descriptors','valued','spelling','roles','validation','invalid','trees'}
     assert min(result.values())>=1_000_000
+    result["skipped_entries_refused"]=refusals(work,keys)
     return result
 
 

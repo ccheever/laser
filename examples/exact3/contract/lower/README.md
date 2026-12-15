@@ -415,11 +415,11 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 784 | 220 | 36 | 23 |
-| oracle/adapter | 212 | 118 | 0 | 0 | 0 |
-| tags/oracle | 1,230 | 350 | 267 | 13 | 28 |
+| oracle | 824 | 834 | 220 | 36 | 23 |
+| oracle/adapter | 212 | 124 | 0 | 0 | 0 |
+| tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 4,227 | 995 | 923 | 13 | 27 |
+| styles/oracle | 4,227 | 997 | 923 | 13 | 27 |
 | styles/oracle/adapter | 1,866 | 329 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K

@@ -690,3 +690,19 @@ first class index from K before calling the inherited-row service.
 The release prefix built with 3,381 of 5,396 sites approved. Including
 the following range check in the stacks mutation selects the same
 site after the cover protocol introduced another identical reply test.
+
+The corrected metric corpus passed 1,431 three-arm and 1,431 Wasm
+tests over 22,008 answers. All 34 edits to merging, checking and
+indexing had failing tests, including both unchanged metric edits.
+The cover corpus passed 1,449 three-arm and 1,449 Wasm tests over
+22,280 answers. Its seven new mutations each failed at least one test.
+These batches validate the named edits at their own source hashes.
+The default lower suite exercised class_check, class_index and
+class_publish. The dependent also exercised class_index. Neither
+default suite exercised class_cover, which has separate oracle tests.
+
+The cover build also passed one million generated cases per entry
+and 499,968 malformed byte cases. The instrumented scratch library
+caught each of seven independent early returns. The word splitter
+uses one entry for both grammars. This check covers the seven named
+bindings in evidence.json, a subset of the full styles adapter.

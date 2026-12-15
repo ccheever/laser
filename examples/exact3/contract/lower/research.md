@@ -596,3 +596,10 @@ checkpoint passed 1,421 native three-arm and 1,421 portable cases
 over 21,872 Rust answers. On f871cbfb9 the aggregate also passed
 the tags and locales drivers. The latter exercised 145 native and
 145 portable cases, 30,168 ICU comparisons and 19 adapter omissions.
+
+The class covering build joined 200 inputs. Lean approved 10,761
+of 18,089 sites. The default lower and origin suites exercised
+class_index. The lower suite also reached class_check and class_publish.
+Require these markers on subsequent builds. The covering rule has
+isolated evidence in styles, including seven rejected mutations.
+The new metric cases caught both original omissions of the metric guard.
