@@ -4,6 +4,7 @@ mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
 mod cycles;
+mod projection;
 mod panel;
 mod edit_cases;
 mod exact;
@@ -132,6 +133,7 @@ fn main() {
     if mode == "shapes" || mode == "genstructure" {
         return shape::run(mode == "shapes");
     }
+    if mode=="projection" || mode=="genprojection" {return projection::run(mode=="projection")}
     if mode=="panel" || mode=="genpanel" {return panel::run(mode=="panel")}
     if mode == "reasons" {return edit_cases::record()}
     if mode == "edits" {

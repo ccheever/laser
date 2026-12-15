@@ -6,3 +6,5 @@ lex.lsrk	114	< -> <=	With exactly four bytes left the length fits but no End tok
 near.lsrk	115	upper false -> true	Decimal padding never branches on upper outside the hexadecimal path.
 value.lsrk	50	false -> true	An accepted underscore has a following digit, so the next iteration unconditionally sets digit to true.
 edit.lsrk	99	first==path.len -> false	The input is a canonical path with a slash. A missing slash below u32::MAX also makes st_step return first+1, which the next guard rejects with 7.
+development.lsrk	14	< -> <=	st_quote returns at least two bytes on success and a negative error on refusal, never zero.
+development.lsrk	48	< -> <=	The quoted text includes both quote marks even for an empty name. A failure is strictly negative.

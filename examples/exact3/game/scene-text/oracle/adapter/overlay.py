@@ -29,7 +29,7 @@ def integrate(here, out, root, run, env, timings=False):
     replace('describe','        Node::Str(_) => {','        Node::Option(item) =>')
     replace('describe','            if unit == "srgb8"', '            } else {','color')
     with (src/'describe.rs').open('a') as f: f.write((adapter/'literal.rs').read_text())
-    replace('inspect','    let mut canonical:', '    out.push(format!(')
+    replace('inspect','pub(crate) fn values(',None)
     replace('development','pub(crate) fn describe(', '#[cfg(all(test')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('value','        let (whole, frac) = number.split_once', '        let Some(next) = ticks.checked_add', 'ticks')

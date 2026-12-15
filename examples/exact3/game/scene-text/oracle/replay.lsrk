@@ -437,6 +437,10 @@ pub fn test_st_admission() -> bool:
 		if i==0 and not buf.as_slice().eq_at(0,b"command\x00name a command from describe before sending it"): return false
 		if i==1 and not buf.as_slice().eq_at(0,b"value\x00write one complete command payload in its declared form"): return false
 		if i>=2 and (n!=8 or not buf.as_slice().eq_at(0,b"fields\x00x")): return false
+	if st_catalog(tool: b"", name: b"", fields: b"", form: 3, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"\xff", name: b"", fields: b"", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"", name: b"\xff", fields: b"", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"", name: b"", fields: b"\xff", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
 	return st_admit(stage: 4, success: false, detail: b"", edit dst: buf.as_mut_slice())== -6
 
 pub fn test_st_command_buffer() -> bool:
@@ -449,3 +453,62 @@ pub fn test_st_command_buffer() -> bool:
 			if result!=as_i64(n) or not buf.as_slice().eq_at(0,s): return false
 		else if result!= -1: return false
 	return true
+
+fn st_projection_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let role=as_u32(data[at])
+		let present=data[at+1]!=0
+		let first=data[at+2]!=0
+		let index=as_i64(data.read_u64_le(at+3))
+		at+=11
+		let parent=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+parent.len
+		let name=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+name.len
+		let path=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+path.len
+		let ty=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+ty.len
+		let key=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+key.len
+		let file=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+file.len
+		let raw=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+raw.len
+		let canonical=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+canonical.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		if st_subpath(path: parent, name:, index:, edit dst: buf.as_mut_slice().take_mut(path.len))!=as_i64(path.len) or not buf.as_slice().eq_at(0,path): return at
+		if st_subpath(path: parent, name:, index:, edit dst: buf.as_mut_slice().take_mut(path.len-1))!= -1: return at
+		if st_projection(path:, role:, qualified: ty, key:, file:, raw:, canonical:, present:, first:, done: false, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return at
+		if not buf.as_slice().eq_at(0,want): return at
+		if st_projection(path:, role:, qualified: ty, key:, file:, raw:, canonical:, present:, first:, done: false, edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+	return 0
+
+pub fn test_st_view() -> bool:
+	facets no_gc, fuel
+	if not st_same(a: b"a\x00", b: b"a\x00", left: true, right: true): return false
+	if st_same(a: b"a", b: b"b", left: true, right: true): return false
+	if st_same(a: b"ab", b: b"a", left: true, right: true): return false
+	if st_same(a: b"", b: b"", left: false, right: true): return false
+	if st_same(a: b"", b: b"", left: true, right: false): return false
+	var frame: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	for kind in 0..<7:
+		for count in 0..<3:
+			for is_list in 0..<2:
+				let list=is_list==1
+				if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=1: return false
+				if kind==5:
+					if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=2: return false
+				if (kind==2 or kind==3) and list:
+					for i in 0..<count:
+						if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=3 or frame[1]!=i: return false
+				if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=0: return false
+	if st_projection(path: b"", role: 5, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 0, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: true, edit dst: buf.as_mut_slice())!=2: return false
+	return buf.as_slice().eq_at(0,b"[]")

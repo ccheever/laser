@@ -7,7 +7,7 @@ game/scene-text/src/describe.rs,280,src,partial,2,describe.lsrk,String and srgb8
 game/scene-text/src/development.rs,103,src,partial,2,development.lsrk,K selects tools and variants and formats catalogs and directs admission. Adapter serves parse and field checks.
 game/scene-text/src/edit.rs,309,src,partial,1,edit.lsrk grammar.lsrk,K schedules lookup, splice, checking and publication, detects conflicts, selects rows and writes refusal text. Rust services checker and description requests.
 game/scene-text/src/edit_tests.rs,537,test,replayed,3,edit.lsrk grammar.lsrk,10 of 10 cases traced to K.
-game/scene-text/src/inspect.rs,117,src,partial,3,inspect.lsrk,K projects canonical and invalid bytes and field suffix. Rust drives traversal and equality.
+game/scene-text/src/inspect.rs,117,src,partial,2,inspect.lsrk,K directs nested visits and paths and renders tuning JSON and compares checked rows. Rust projects Checked and runs member callbacks.
 game/scene-text/src/lex.rs,295,src,complete,3,lex.lsrk,K lexes the full grammar with decoded strings and diagnostics. Adapter materializes Rust tokens.
 game/scene-text/src/lib.rs,405,src,partial,3,lib.lsrk types.lsrk,Diagnostic Display and numeric limits. Rust constructs faults and verdicts.
 game/scene-text/src/main.rs,10,src,untouched,0,,Native process boundary only. Collects std::env arguments and returns ExitCode from command.
