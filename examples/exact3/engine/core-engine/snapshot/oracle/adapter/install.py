@@ -84,6 +84,16 @@ def attach(source):
     text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
     text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
     text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
+    text=splice(text,'    fn resource(&mut self','    fn resource_failure(',snippet('resource_scope'))
+    text=splice(text,'    fn mutation(&mut self','    fn executable(',snippet('mutation_scope'))
+    text=splice(text,'            if let Some((pending, _failed, current, value, failure))','        let mut pending_mutations',snippet('live_resource'))
+    text=text.replace('impl DevStyleSnapshot {',snippet('names')+'impl DevStyleSnapshot {',1)
+    for field in ['slots','derives','resources']:
+        owned='s.owner.is_some()' if field!='resources' else 'false'
+        root='false' if field=='resources' else 'true'
+        start='self\n            .plan\n            .'+field+'\n            .iter()\n            .position('
+        call=f'snapshot_name(self.plan.{field}.iter().map(|s|({owned},self.plan.str(s.name))),name,{root})'
+        text=re.sub(re.escape(start)+r'[^\n]+?== name\)',lambda m:call,text)
     f.write_text(text)
 
     f=source/'builder.rs'

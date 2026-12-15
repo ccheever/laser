@@ -95,3 +95,13 @@ pub fn test_ce_snapshot_due_journal() -> bool:
 	if not ce_snapshot_ack_due(effects: 31, ops: b"\x01\x02\x03\x04\x07"): return false
 	if not ce_snapshot_ack_due(effects: 176, ops: b"\x05\x06\x07"): return false
 	return ce_snapshot_ack_due(effects: 208, ops: b"\x06\x07")==true
+
+pub fn test_ce_snapshot_then_refused() -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	var buf: FixedArray[u32,2]=fixed_new()
+	var turn: FixedArray[u32,4]=fixed_new()
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 0, live: true, mounted: true)!=1: return false
+	if ce_land_due_now(edit state: state.as_mut_slice().take_mut(9), session: true, due: 0, index: 0, deadline: 1.0, now: 1.0)!=1: return false
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 5, deadline: 1.0, now: 1.0)!=3: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 9, routed: false, reset: false, opened: turn.as_slice().take(0), edit pending: buf.as_mut_slice())!=5: return false
+	return state[5]==0 and state[6]==0 and state[4]==9

@@ -3,4 +3,4 @@ engine/core-engine/src/style_snapshot/builder.rs,488,src,partial,2,builder.lsrk,
 engine/core-engine/src/style_snapshot/harness.rs,263,src,partial,2,harness.lsrk,K dispatch and navigation and journal schedule and due effects. Rust performs session and engine requests.
 engine/core-engine/src/style_snapshot/helpers.rs,117,src,complete,2,helpers.lsrk viewport.lsrk,Canonical keys and resources including K plan value reader and type defaults. Rust bridges core tagged scalars and reifies Values.
 engine/core-engine/src/style_snapshot/index.rs,418,src,partial,2,index.lsrk code.lsrk,K adjacency and program scheduling plus constant analysis and step heap and pair directory and symbol table and uncached diagnostics. Rust reifies typed handles.
-engine/core-engine/src/style_snapshot/mod.rs,1353,src,partial,2,snapshot.lsrk,Slot selection and view pairing and modes and lexical reads. Rust retains the evaluator and live tree.
+engine/core-engine/src/style_snapshot/mod.rs,1353,src,partial,2,snapshot.lsrk,K slot selection and view pairing and modes and lexical and resource reads and root lookup. Rust retains evaluator execution and live tree.

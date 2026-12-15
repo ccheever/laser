@@ -115,7 +115,7 @@ def tests(part):
     text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
-        'snapshot':{'scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
+        'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
         'code':{'uncached':'raw count error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
@@ -166,6 +166,27 @@ mutations={
             ('first hit','if keys[id-1]==key: return id\n','if keys[id-1]==key: return 0\n')],
     'index' :[('stable ties','+4]<=order','+4]<order'),
                     ('first each','each[parent-1]==0','each[parent-1]!=0')]}
+
+
+mutations['code'] += [
+    ('uncached errors','b"invalid roster operand"','b"invalid roster operand!"'),
+    ('program selection','tag!=2 and tag!=4','tag==2 and tag!=4'),
+    ('directory equality','entries[p+1]==right: return entries[p+2]','entries[p+1]!=right: return entries[p+2]'),
+    ('field interning','keys[i]=id','keys[i]=0')]
+mutations['harness'] += [
+    ('navigation record','operation==8: request=11','operation==8: request=10'),
+    ('clock journal','ack==4 or ack==6','ack==4 or ack==5'),
+    ('deferred head','if deferred: return 3','if deferred: return 4')]
+mutations['builder'] += [
+    ('mode pass','rows[2*i+1]==mode_id','rows[2*i+1]!=mode_id'),
+    ('token fallback','if authored: return 5','if authored: return 6'),
+    ('mode reset','tuple!=parent and not written','tuple==parent and not written'),
+    ('key fallback','48+remaining%10','49+remaining%10')]
+mutations['snapshot'] += [
+    ('resource reads','op=52+part','op=51+part'),
+    ('failure state','if not settled and not failed','if not settled or not failed'),
+    ('mutation failure','if present and not none: return 1','if present or not none: return 1'),
+    ('root name','if roots and rows[p]!=0','if roots and rows[p]==0')]
 
 
 def replay(part):
