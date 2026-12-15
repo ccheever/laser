@@ -54,3 +54,14 @@ caused a Lean cutpoint failure in jv_encode_rows. Reusable output uses
 a private staging arena, so a refusal preserves all caller bytes but a
 successful encode needs a copy. View validation builds its UTF-16 index
 once, including a sentinel for each split surrogate.
+
+## Rows
+All 818 native replies matched, including malformed input, edits, changed
+shape and negative zero. Among them 469 immediately repeated inputs checked
+134,988 cache hits. The private collision test supplies its asserted
+eight-row cap. The cache holds raw bytes and canonical decoded plan bytes,
+moves surviving ranges on settlement and expires old ranges on refusal.
+Parsing still happens before cache lookup. Unlike the Rust direct parser,
+earlier occurrences of duplicate envelope keys have been collapsed before
+candidate selection. That distinction can affect cache counts. No claim
+about pointer identity of native Rust Items follows from checking K hits.

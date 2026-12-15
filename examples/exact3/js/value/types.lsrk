@@ -89,3 +89,11 @@ record JvMeta:
 	row_rev: u64
 	flags: u32
 
+record JvRow:
+	hash: u64
+	ty: u32
+	at: u32
+	size: u32
+	count: u32
+	live: bool
+
