@@ -9,3 +9,4 @@ store.lsrk	96	>	>=	kept is unsigned. At zero this only performs the same self-co
 wire.lsrk	102	>=	>	After trimming trailing spaces and tabs a seven-byte value cannot be exactly the seven-byte prefix ending in space. Neither version publishes a bearer span at this length.
 protocol.lsrk	270	>	>=	The only additional assignment writes the existing high-water mark back to its own word.
 protocol.lsrk	44	>	>=	When lifetime equals u64::MAX minus now the sum is exactly u64::MAX. The early return produces that same value.
+wire.lsrk	117	i<3	true	The cursor belongs to id_read and the input only grows by appending. The previous scan already ruled out a terminator before the saved position. Rescanning from byte 3 returns the same spans and cursor on every valid prefix.

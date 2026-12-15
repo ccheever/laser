@@ -488,3 +488,18 @@ pub fn test_id_ignored_boundaries() -> bool:
 	if id_ignored(119154) or not id_ignored(119155) or not id_ignored(119162) or id_ignored(119163): return false
 	if id_ignored(917759) or not id_ignored(917760) or not id_ignored(917999) or id_ignored(918000): return false
 	return true
+
+pub fn test_id_read_header_edges() -> bool:
+	var spans: FixedArray[u32, 10]=fixed_new()
+	if id_trim(b"\xff")!=0: return false
+	if id_headers(s: b"", end: 0, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: b"GET", end: 3, edit spans: spans.as_mut_slice()): return false
+	let bad=b"\x0dXGET / HTTP/1.1\x0d\x0a\x0d\x0a"
+	if id_headers(s: bad, end: bad.len, edit spans: spans.as_mut_slice()): return false
+	let lf=b"GET / HTTP/1.1\x0aX:a\x0a\x0a"
+	if not id_headers(s: lf, end: lf.len, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: lf, end: lf.len-1, edit spans: spans.as_mut_slice()): return false
+	let crlf=b"GET / HTTP/1.1\x0d\x0a\x0d\x0a"
+	if id_headers(s: crlf, end: crlf.len-1, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: crlf, end: crlf.len-2, edit spans: spans.as_mut_slice()): return false
+	return id_headers(s: crlf, end: crlf.len, edit spans: spans.as_mut_slice())
