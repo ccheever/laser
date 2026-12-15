@@ -224,7 +224,10 @@ visibility, model assets, animation, sockets, material maps, sky lighting,
 local shadows and the producer. It feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
-records each successful K entry seen on their test threads. A second
+records each successful K entry seen on their test threads. For the shared
+operations, original development tests run again with one K call
+suppressed or one constructor result replaced. Each run must identify
+the substituted call and fail at its expected comparison. A separate
 executable injects a single early return in each lead binding. The
 unchanged executable must pass and each injected one must fail a
 comparison with Rust. Seeded native checks also generate one million

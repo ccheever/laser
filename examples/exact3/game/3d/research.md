@@ -26,7 +26,7 @@ and separately checks the terrain and foliage receivers. The device,
 renderer, game simulation and typed handles still belong to their
 providers. The adapter lends their inputs and executes the operations
 selected by K. The check compares all 16 shader expansions at six
-capacities apiece. The 438 native early-return probes check that
+capacities apiece. The native early-return probes check that
 independent clients can detect a bypassed export. They do not prove
 every path through each export.
 
@@ -46,22 +46,62 @@ case rescales one inverse bind, so choosing the world matrix when
 the checksum asks for the palette is observable. The ordinary
 entry runs against the unmodified crowd matrices separately.
 
+## Three shared operations
+
+The audit reopened eight source files. Their earlier receipts exercised
+the rendering paths but left counter updates and a playback lookup
+in Rust. The [ledger](SEAMS.tsv) counts 4,266 distinct lines. The
+1,583 lines in the playback entry also occur in the animation entry.
+No other crate owns these three records. [EXPORTS.md](EXPORTS.md)
+gives their stable field order, call signatures and preconditions.
+
+A catalogue and its in-progress pass each hold a G3ModelWork.
+A stand-in may issue several commands, so the producer returns its
+actual count and the draw pass charges it once. G3MotionBook embeds
+the original animation readout. Clearing that readout preserves the
+two live sizes. The pending count is a gauge. A new sync replaces
+it even if no item was queued.
+
+For playback, the adapter lends two buffers and the G3PlayingSlots
+header. K edits the sorted prefixes, checks the returned lengths
+against both capacities and publishes them together. The socket
+callbacks search the published prefix. A stale key in a spare row
+must stay invisible. The slot and scope lookups have different
+strides and share the lower-bound operation.
+
+The original stand-in and socket tests run normally first. The
+[adapter check](oracle/seams.py) then suppresses one call at a time.
+An edit reports success with untouched memory. A constructor returns
+a poisoned first field. Eight substitutions reach comparisons of the
+published work or child set. The bad slot constructor instead violates
+the adapter's prefix check before a buffer loan. The native ABI check
+also calls the motion constructor and lower bound directly. The Wasm
+callers check invalid arguments and guard the output on failure.
+These are separate checks of the same operations.
+
 ## Independent mutation checks across the crate
 
 The directed edits in the receipts and the independent kmutate
 samples answer different questions. The former target a particular
 decision and run alongside the full replay. The latter edit one
-expression in a copy and invoke the group's Wasm replay. Of the 77
-implementation files, 76 supplied candidate expressions. The other
+expression in a copy and invoke the group's Wasm replay. Of the 80
+implementation files outside the frozen schema, 79 supplied candidate
+expressions. The other
 file, [sun/templates.lsrk](sun/templates.lsrk), contains only shader
 bytes. Its unchanged replay passed and kmutate reported zero candidates.
 The independent runs span compiler updates. Unchanged inputs retain
 their prior sweep as specified in the compiler notes.
 
 The group mutation-survivors.tsv files and the [values ledger](mutation-survivors.tsv)
-record 82 explanations for equivalent edits. Sampling also found missed
-distinctions. For example, a caller could supply a complete camera and
-a short light row, or the converse. A fixture that truncated both did
+together with the [shared ledger](shared/mutation-survivors.tsv)
+record 83 explanations for equivalent edits. The shared search still
+finds the first qualifying key if its pivot uses a third of the
+interval. Every branch strictly shrinks the search space. A different
+edit let a saturated scope count advance. An explicit replay now checks
+both the refusal and the two unchanged buffers.
+
+Sampling also found missed distinctions. A caller could supply a
+complete camera and a short light row, or the converse. A fixture that truncated both did
 not distinguish the two guards. The revised atlas replay tests each
 truncation separately and checks that the allocation count stays
 unchanged. Of 26 positions revisited in atlas, sky and models, that
@@ -91,7 +131,7 @@ comparison tests that dependency explicitly. In the joined run, Rust provides co
 carriers, the renderer and the external device callbacks. The other
 twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
-The manifest in vendor/sources.sha256 pins unchanged copies. Providers
+The manifest in vendor/sources.sha256 pins 350 unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
 007. The build selects the original base UTF-8 functions, game data FNV,
