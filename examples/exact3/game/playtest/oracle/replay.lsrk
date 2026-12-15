@@ -1169,3 +1169,33 @@ fn pt_check_projection(v: Slice[u8]) -> bool:
 	for i in 0..<64:
 		if idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),index: index.as_slice(),width: 8,height: 8,x: i%8,y: i/8)!=as_u64(v[124+i]): return false
 	return true
+
+@export_abi
+pub fn test_pt_lease_byte_limit() -> bool:
+	var a: FixedArray[u8,130]=fixed_new()
+	for i in 0..<130:
+		a[i]=103
+	let g=a.as_slice()
+	if pt_lease(s: b"",player: 0,id: g.take(127),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: g.take(128),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: g.take(129),supplied: true,query: false)!=2: return false
+	var u: FixedArray[u8,130]=fixed_new()
+	for i in 0..<65:
+		u[2*i]=195
+		u[2*i+1]=169
+	if pt_lease(s: b"",player: 0,id: u.as_slice().take(128),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: u.as_slice().take(127),supplied: true,query: false)!=5: return false
+	return pt_lease(s: b"",player: 0,id: u.as_slice().take(129),supplied: true,query: false)==2
+
+@export_abi
+pub fn test_pt_protocol_detail_limit() -> bool:
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1799,state_bytes: 1)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 0)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 1)!=1: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1801,state_bytes: 0)!=1: return false
+	return pt_detail(has_input: true,has_state: true,input_bytes: 18446744073709551615,state_bytes: 0)==1
+
+@export_abi
+pub fn test_pt_schedule_axis_y() -> bool:
+	var dst: FixedArray[u64,6]=fixed_new()
+	return pt_schedule(kind: 5,player: 0,at: 0,hold: 0,limit: 1,x: 0,y: 0xff800000,pointers: 0,actions: 0,edit dst: dst.as_mut_slice())==2
