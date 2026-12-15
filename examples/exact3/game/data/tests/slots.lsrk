@@ -67,3 +67,17 @@ pub fn test_gd_output_limits() -> bool:
 	let empty=b"\x00\x00\x00\x00"
 	let same=gd_view(nodes: nodes.as_slice(), names: b"", x: empty, y: empty, edit a:, edit b:, edit left: lhs.as_mut_slice(), edit right: rhs.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
 	return same==GD_NONE and a.code==0 and b.code==0
+
+@export_abi
+pub fn test_gd_diff_prior_failure() -> bool:
+	facets no_gc, fuel
+	var a=gd_reader()
+	var b=gd_inspect(src: b"", kind: 1, pos: 0)
+	var words: FixedArray[u64, 8]=fixed_new()
+	words[0]=15
+	words[4]=8
+	var path: FixedArray[u32, 1]=fixed_new()
+	var lhs: FixedArray[u8, 8]=fixed_new()
+	var rhs: FixedArray[u8, 8]=fixed_new()
+	let depth=gd_view(nodes: words.as_slice(), names: b"", x: b"", y: b"", edit a:, edit b:, edit left: lhs.as_mut_slice(), edit right: rhs.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	return depth==0 and b.code==1 and b.pos==0

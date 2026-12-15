@@ -36,7 +36,7 @@ pub(crate) fn status(r: gd_ffi::GDReader) -> Result<(), DecodeError> {
 pub(crate) fn index(n: usize) -> u32 {
     assert!(
         gd_ffi::gd_limit(n as u64).unwrap(),
-        "a length fits in 32 bits"
+        "a length fits in 32 bits: TryFromIntError(())"
     );
     u32::try_from(n).expect("K checked the wire range")
 }

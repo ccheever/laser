@@ -34,23 +34,24 @@ for name,kind,arg in [('raw',0,'bytes'),('bytes',1,'bytes'),('str',2,'s.as_bytes
     let n=gd_ffi::gd_append(&mut self.bytes[start..],data,{kind}).unwrap();
     assert_eq!(n as usize,self.bytes.len()-start);''')
 s=body(s,'fn close_section(&mut self, at:', '''let size=self.bytes.len()-at-4;
-    assert!(gd_ffi::gd_limit(size as u64).unwrap(),"a section fits in 32 bits");
+    assert!(gd_ffi::gd_limit(size as u64).unwrap(),"a section fits in 32 bits: TryFromIntError(())");
     let end=crate::codec::index(self.bytes.len());
     assert!(gd_ffi::gd_section_size(&mut self.bytes,crate::codec::index(at),end).unwrap());''')
 s=body(s,'fn fmt(&self, f:', '''use DecodeError::*;
     let mut r=gd_ffi::GDReader::default();
     let mut reason="";
+    let (mut offset,mut length)=(0,0);
     r.code=match *self{
-      End{at}=>{r.at=crate::codec::index(at);1},
-      Invalid{at,what}=>{r.at=crate::codec::index(at);reason=what;2},
+      End{at}=>{offset=at as u64;1},
+      Invalid{at,what}=>{offset=at as u64;reason=what;2},
       UnknownField{ty,tag}=>{r.ty=ty;r.tag=tag;3},
       MissingField{ty,tag}=>{r.ty=ty;r.tag=tag;4},
       UnknownVariant{ty,tag}=>{r.ty=ty;r.tag=tag;5},
-      TooLong{capacity,len}=>{r.at=crate::codec::index(capacity);r.why=crate::codec::index(len);6},
+      TooLong{capacity,len}=>{offset=capacity as u64;length=len as u64;6},
       Reshaped{ty}=>{r.ty=ty;7},
     };
     let mut buf=vec![0;256+reason.len()];
-    let len=gd_ffi::gd_describe(&r,reason.as_bytes(),&mut buf).unwrap();
+    let len=gd_ffi::gd_describe(&r,offset,length,reason.as_bytes(),&mut buf).unwrap();
     f.write_str(std::str::from_utf8(&buf[..len as usize]).unwrap())''')
 s=s.replace('pub struct Wire {','pub struct Wire {\n    table:Vec<u64>,\n    skips:Vec<crate::Shape>,')
 s=body(s,'pub fn record_fields(','''let mut ids=Vec::with_capacity(fields.len()*2);

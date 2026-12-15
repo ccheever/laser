@@ -56,7 +56,14 @@ fn compare(x: k::GDReader, err: Option<DecodeError>, pos: usize) {
             _ => "",
         };
         let mut out = [0; 256];
-        let n = k::gd_describe(&x, what.as_bytes(), &mut out).unwrap();
+        let n = k::gd_describe(
+            &x,
+            x.at.into(),
+            x.ty.max(x.why.into()),
+            what.as_bytes(),
+            &mut out,
+        )
+        .unwrap();
         assert_eq!(&out[..n as usize], error.to_string().as_bytes());
     }
 }

@@ -128,4 +128,25 @@ fn main() {
             out.as_bytes()
         );
     }
+
+    let limit = u32::MAX as usize;
+    let mut full = Writer::new();
+    full.len(limit);
+    println!("{:?}", full.as_bytes());
+    println!(
+        "{}",
+        DecodeError::TooLong {
+            capacity: limit,
+            len: limit + 1
+        }
+    );
+    println!("{}", DecodeError::End { at: usize::MAX });
+    std::panic::set_hook(Box::new(|_| {}));
+    let p = std::panic::catch_unwind(|| Writer::new().len(limit + 1)).unwrap_err();
+    println!("{}", p.downcast_ref::<String>().unwrap());
+    let a = std::panic::catch_unwind(|| refusal::clamp_f32(1., 2., 1.)).unwrap_err();
+    let b = std::panic::catch_unwind(|| refusal::clamp_f64(1., f64::NAN, 0.)).unwrap_err();
+    for p in [a, b] {
+        println!("{:?}", p.downcast_ref::<refusal::Refusal>().unwrap());
+    }
 }
