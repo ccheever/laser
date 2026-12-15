@@ -1,0 +1,70 @@
+// Preorder tag/value words. Text lengths advance through a borrowed byte
+// pool. Container counts drive punctuation and closing brackets in K.
+fn web_transaction_scalar(tag: u32, arg: u64, text: Slice[u8], edit offset: u32, edit tmp: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets fuel
+	if tag==2:
+		if ((arg>>52)&2047)==2047: return 0
+		if arg==9223372036854775808:
+			if not web_transaction_append(edit dst:, edit used: n, part: b"-0"): return -1
+		else:
+			let w=num_js(edit dst: dst.tail_mut(n),bits: arg)
+			if w.status!=0: return -1
+			n+=w.end
+		return 1
+	if tag==3:
+		if arg>as_u64(text.len-offset): return -3
+		let value=text.tail(offset).take(as_u32(arg))
+		if base_validate(value)!=arg: return -3
+		let len=base_quote(s: value,edit dst: tmp)
+		if len<0: return -1
+		let size=web_escape_inline_script(raw: tmp.take(as_u32(len)),edit dst: dst.tail_mut(n))
+		if size<0: return -1
+		offset+=as_u32(arg)
+		n+=as_u32(size)
+		return 1
+	if tag==0:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"undefined"): return -1
+	else if tag==4:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"null"): return -1
+	else if tag==1 and arg==0:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"false"): return -1
+	else if tag==1 and arg==1:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"true"): return -1
+	else:
+		return -3
+	return 1
+
+@export_abi
+pub fn web_transaction_literal(words: Slice[u64], text: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if words.len%2!=0: return -3
+	var remaining: Arena[u32]=arena_new(0)
+	var offset: u32=0
+	var n: u32=0
+	var done=false
+	for i in 0..<words.len/2:
+		if done or words[i*2]>7: return -3
+		let tag=as_u32(words[i*2])
+		let arg=words[i*2+1]
+		if tag==5: continue
+		if tag>=6:
+			if arg>as_u64(words.len/2): return -3
+			if not web_transaction_append(edit dst:, edit used: n, part: b"["): return -1
+			if arg>0:
+				if not remaining.push(as_u32(arg)): return -1
+				continue
+			if not web_transaction_append(edit dst:, edit used: n, part: b"]"): return -1
+		else:
+			let code=web_transaction_scalar(tag:,arg:,text:,edit offset:,edit tmp:,edit dst:,edit n:)
+			if code<=0: return code
+		while remaining.len>0:
+			let last=remaining.len-1
+			if remaining[last]>1:
+				remaining[last]-=1
+				if not web_transaction_append(edit dst:, edit used: n, part: b","): return -1
+				break
+			let _=remaining.pop()
+			if not web_transaction_append(edit dst:, edit used: n, part: b"]"): return -1
+		done=remaining.len==0
+	if not done or offset!=text.len: return -3
+	return as_i64(n)

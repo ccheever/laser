@@ -1,0 +1,122 @@
+{
+  "activation_cache": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "33506328aa856694c8c9327bd4d62b1fc1be348411d0e89f8733465afe244913",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      5,
+      5,
+      20,
+      24
+    ]
+  },
+  "batch": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "b378a303465bb182b6f0ce490bd68660f009fa0d3e91729e61b1a3eb42e7731a",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      49,
+      66,
+      103,
+      112
+    ]
+  },
+  "navigation": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "5f0aece7ad0a1839f5f053647b16eb2491bb3ac53ae9d5f7932bea4d26b59917",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      13,
+      30,
+      52,
+      60
+    ]
+  },
+  "plan_ops": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "37f8a64973f053bdb51ebd643e0b122f065f002811df7f018aac522141d57968",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      14,
+      25,
+      45,
+      49
+    ]
+  },
+  "region_tx": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "36b01f7f6f8410be7354fd8ffc86d4131b1ca894a604b80755d1123147a72e99",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      63,
+      66,
+      97,
+      121
+    ]
+  },
+  "spans": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "598e69ae4cc4ddc983a46c000b48544db079dfd77d744bef3414c454ad9b4295",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      19,
+      36,
+      51,
+      68
+    ]
+  },
+  "tx_lazy": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "4ec177078826bb793862f5bcb48461afd018995931fb708baed17603124f0fc9",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      120,
+      138,
+      141,
+      162
+    ]
+  },
+  "tx_opt": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c25270306a7700ab4e07d2f8b4721e35f60c1f7c83206325dd8ea1302e33b1c7",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      31,
+      82,
+      83,
+      155
+    ]
+  },
+  "tx_patch": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c60ee404112842c677f685e09d85203cf73dec571f7a4eb489fb3122941b5234",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      48,
+      64,
+      66,
+      165
+    ]
+  },
+  "tx_wake": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "1d5a523975da0274ec68d26f939657dfdcd66bba5183754dae9473560c8adb11",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      11,
+      25,
+      58,
+      124
+    ]
+  }
+}

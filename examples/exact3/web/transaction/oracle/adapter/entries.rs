@@ -234,3 +234,88 @@
 // tx_opt hoist_mutations_eligible
     transaction_k::web_transaction_hoist_mutations_eligible(plan.facts.tx_split,newest_only_no_resources(plan,development),
         plan.facts.route_arms.is_some(),plan.mutations.len() as u32).unwrap()
+// region_tx worth_splitting
+    let nodes=plan.nodes.iter().flat_map(|n|[
+        n.parent.map_or(0,|p|p.0+1),n.arm.map_or(0,|a|a.0+1),
+        n.bindings.start,n.bindings.len,n.handlers.len]).collect::<Vec<_>>();
+    let regions=plan.regions.iter().flat_map(|r|[
+        r.parent.map_or(0,|p|p.0+1),r.arm.map_or(0,|a|a.0+1),
+        r.arms.start,r.arms.len,r.subject.offset,r.subject.len,r.key.offset,r.key.len]).collect::<Vec<_>>();
+    let bindings=plan.bindings.iter().flat_map(|b|[b.expr.offset,b.expr.len]).collect::<Vec<_>>();
+    let strings=plan.strings.iter().map(|s|u32::try_from(s.len()).unwrap()).collect::<Vec<_>>();
+    let view=crate::tx_opt::TxBodies::new(plan);
+    let result=transaction_k::web_transaction_guarded_split(&crate::regions::route_guard_regions(plan),
+        plan.arms.len().try_into().unwrap(),&nodes,&regions,&bindings,&plan.code,
+        &view.derives,&view.inputs,&view.ends,&strings).unwrap();
+    assert!(result>=0);
+    result==1
+// region_tx js_value
+    let mut words=Vec::new();
+    let mut text=Vec::new();
+    tx_marshal(v,&mut words,&mut text);
+    let bytes=crate::tx_patch::write_tx(text.len(),|dst|{
+        transaction_k::web_transaction_literal(&words,&text,&mut vec![0;dst.len()],dst)
+    }).unwrap();
+    (!bytes.is_empty()).then_some(bytes)
+// region_tx eligible
+    let flags=[plan.facts.replies.enabled(),development,fragment,embed,snapshot,edit_only,
+        literal_regions,request_regions].map(u8::from);
+    if !transaction_k::web_transaction_region_gate(&flags,plan.router.is_some(),
+        plan.routes.len().try_into().unwrap()).unwrap(){return false}
+    let owners=plan.slots.iter().map(|s|u8::from(s.owner.is_some())).collect::<Vec<_>>();
+    let mut text=Vec::new();
+    let ends=plan.strings.iter().map(|s|{
+        text.extend_from_slice(s.as_bytes());
+        u32::try_from(text.len()).unwrap()
+    }).collect::<Vec<_>>();
+    let flags=[routes::split::selected(plan),routes::visit_state(plan),plan.facts.drawings.enabled(),
+        crate::window_mode::enabled(plan),!plan.route_guards.is_empty(),!plan.redirects.is_empty(),
+        regions::guarded_frames_pub(plan),routes::stateful(plan),routes::input(plan),
+        regions::has_multi_route_guards(plan)].map(u8::from);
+    if !transaction_k::web_transaction_region_plan(&flags,&owners,&text,&ends).unwrap(){return false}
+    if !worth_splitting(plan){return false}
+    let mut sources=Vec::new();
+    for h in &plan.handlers{
+        let kind=match h.event{
+            EventKind::Navigate=>if regions::forwards_link(plan,h){1}else{2},
+            _=>0
+        };
+        sources.extend([h.action.0,kind]);
+    }
+    let ids=plan.timers.iter().map(|t|t.action)
+        .chain(plan.mutations.iter().filter_map(|m|m.then))
+        .chain(plan.module_events.iter().map(|e|e.action))
+        .chain(plan.tools.iter().map(|t|t.action))
+        .chain(plan.sequences.iter().filter_map(|s|s.ended));
+    for id in ids{sources.extend([id.0,0]);}
+    let mut writes=Vec::new();
+    let actions=plan.actions.iter().flat_map(|a|{
+        writes.extend(a.writes.iter().map(|w|plan.write(w).slot.0));
+        [a.body.offset,a.body.len,u32::try_from(writes.len()).unwrap()]
+    }).collect::<Vec<_>>();
+    let view=crate::tx_opt::TxBodies::new(plan);
+    transaction_k::web_transaction_region_actions(&plan.code,&view.derives,&view.inputs,&view.ends,
+        &sources,&actions,&writes,plan.router.unwrap().0).unwrap()
+// region_tx constant_derives
+    let view=crate::tx_opt::TxBodies::new(plan);
+    let flags=plan.derives.iter().map(|d|u8::from(d.owner.is_some()) |
+        (u8::from(d.unsettled)<<1) | (u8::from(crate::derive::validation_candidate(plan,d.body))<<2))
+        .collect::<Vec<_>>();
+    let mut keep=vec![0;flags.len()];
+    assert_eq!(transaction_k::web_transaction_constant_candidates(&plan.code,&view.derives,
+        &view.inputs,&view.ends,&flags,&mut keep).unwrap(),0);
+    let mut literals=vec![None;keep.len()];
+    let mut lengths=vec![0;keep.len()];
+    for (i,&needed) in keep.iter().enumerate(){
+        if needed!=0{
+            literals[i]=runner.derive(plan.str(plan.derives[i].name)).as_ref().and_then(js_value);
+            lengths[i]=literals[i].as_ref().map_or(0,|v|v.len().try_into().unwrap());
+        }
+    }
+    assert_eq!(transaction_k::web_transaction_folded(&plan.code,&view.derives,
+        &view.inputs,&view.ends,&lengths,&mut keep).unwrap(),0);
+    let mut folded=literals.into_iter().enumerate().filter_map(|(i,s)|{
+        if keep[i]==0{None}else{Some((i as u32,s.unwrap()))}
+    }).collect();
+    crate::tx_opt::prune_constant_record_fields(plan,runner,&mut folded,js_value);
+    crate::plan::ConstantDerives::new(folded)

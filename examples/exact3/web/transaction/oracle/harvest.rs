@@ -1,5 +1,7 @@
 #[cfg(linked)]
 extern crate exact_static_web;
+#[cfg(linked)]
+extern crate exact_plan as pinned_plan;
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -62,6 +64,12 @@ fn sample(f: fn(&str) -> u64, s: &str) -> u128 {
 include!("writers.rs");
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    #[cfg(linked)]
+    if mode=="literal-fuzz" {literals::compare();return;}
+    #[cfg(linked)]
+    if mode=="graph" {graph::cases();return;}
+    #[cfg(linked)]
+    if mode=="graph-fuzz" {graph::compare();return;}
     #[cfg(linked)]
     if mode=="writers" {writer_vectors();return;}
     if mode == "patch" {

@@ -1,0 +1,56 @@
+// The settlement provider only needs to materialize eligible values.
+// Exclusions are the owner, unsettled and validation bits in that order.
+@export_abi
+pub fn web_transaction_constant_candidates(pool: Slice[u8], derives, inputs, ends: Slice[u32], flags: Slice[u8], edit keep: Slice[u8]) -> i64:
+	facets fuel
+	if derives.len%2!=0 or flags.len!=derives.len/2: return -3
+	if keep.len<flags.len: return -1
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	for i in 0..<flags.len:
+		keep[i]=0
+		if flags[i]!=0: continue
+		if not stack.push(WebTransactionBody(start: derives[i*2],size: derives[i*2+1])): return -1
+		ops.clear()
+		let n=web_transaction_walk(pool:,derives:,inputs:,ends:,edit stack:,edit ops:)
+		if n<0: return n
+		keep[i]=1
+		for j in 0..<ops.len:
+			let op=ops.at(j)
+			if web_transaction_resource_op(op.tag) or op.tag==6 or (op.tag>=9 and op.tag<=11) or op.tag==44 or op.tag==51 or op.tag==52 or (op.tag==33 and web_transaction_effect(as_u64(op.first))):
+				keep[i]=0
+				break
+	return 0
+
+// A dependency without a literal still counts as a dependency. The
+// per-root generation avoids clearing the entire set on every traversal.
+@export_abi
+pub fn web_transaction_folded(pool: Slice[u8], derives, inputs, ends, lengths: Slice[u32],edit selected: Slice[u8]) -> i64:
+	facets fuel
+	if derives.len%2!=0 or lengths.len!=derives.len/2: return -3
+	if selected.len<lengths.len: return -1
+	var seen: Arena[u32]=arena_new(0)
+	for i in 0..<lengths.len:
+		if not seen.push(0): return -1
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	for i in 0..<lengths.len:
+		selected[i]=0
+		if lengths[i]==0: continue
+		if not stack.push(WebTransactionBody(start: derives[i*2],size: derives[i*2+1])): return -1
+		ops.clear()
+		let n=web_transaction_walk(pool:,derives:,inputs:,ends:,edit stack:,edit ops:)
+		if n<0: return n
+		var deps=false
+		var total: u64=0
+		for j in 0..<ops.len:
+			let op=ops.at(j)
+			if op.tag==7 and op.first!=i:
+				let d=op.first
+				if d>=lengths.len: return -3
+				if seen[d]==i+1: continue
+				seen[d]=i+1
+				deps=true
+				total+=as_u64(lengths[d])
+		if web_transaction_fold(literal: as_u64(lengths[i]),dep_bytes: total,has_deps: deps): selected[i]=1
+	return 0

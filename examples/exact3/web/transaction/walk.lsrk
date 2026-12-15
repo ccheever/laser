@@ -1,0 +1,73 @@
+// A code identity includes its extent. The same starting byte can name
+// several bodies. Each request has an independent LIFO and visited set.
+pub record WebTransactionBody:
+	start: u32
+	size: u32
+
+pub record WebTransactionInstruction:
+	tag: u32
+	first: u32
+	second: u32
+
+fn web_transaction_resource_op(tag: u32) -> bool:
+	return tag==8 or tag==42 or tag==43 or tag==45 or tag==50 or (tag>=53 and tag<=60)
+
+fn web_transaction_seen(body: WebTransactionBody, edit seen: Arena[WebTransactionBody]) -> bool:
+	facets fuel
+	for i in 0..<seen.len:
+		let row=seen.at(i)
+		if row.start==body.start and row.size==body.size: return true
+	return false
+
+fn web_transaction_children(op: WebTransactionInstruction, derives, inputs, ends: Slice[u32], edit stack: Arena[WebTransactionBody]) -> i64:
+	facets fuel
+	if op.tag==7:
+		if op.first>=derives.len/2: return -3
+		let at=op.first*2
+		if not stack.push(WebTransactionBody(start: derives[at], size: derives[at+1])): return -1
+	if web_transaction_resource_op(op.tag):
+		if op.first>=ends.len: return -3
+		var begin: u32=0
+		if op.first!=0: begin=ends[op.first-1]
+		let stop=ends[op.first]
+		if begin>stop or stop>inputs.len/2: return -3
+		for j in begin..<stop:
+			if not stack.push(WebTransactionBody(start: inputs[2*j], size: inputs[2*j+1])): return -1
+	return 0
+
+fn web_transaction_walk(pool: Slice[u8], derives, inputs, ends: Slice[u32], edit stack: Arena[WebTransactionBody], edit ops: Arena[WebTransactionInstruction]) -> i64:
+	facets fuel
+	var seen: Arena[WebTransactionBody]=arena_new(0)
+	var words: FixedArray[u64,6]=fixed_new()
+	while stack.len>0:
+		let body=stack.at(stack.len-1)
+		let _=stack.pop()
+		if web_transaction_seen(body:, edit seen:): continue
+		if not seen.push(body): return -1
+		if body.start>pool.len or body.size>pool.len-body.start: return -3
+		let bytes=pool.tail(body.start).take(body.size)
+		var pc: u32=0
+		while pc<body.size:
+			if plan_code_decode(data: bytes, pos: pc, edit dst: words.as_mut_slice())!=0: return -3
+			pc=as_u32(words[0])
+			let op=WebTransactionInstruction(tag: as_u32(words[1]), first: as_u32(words[2]), second: as_u32(words[3]))
+			if not ops.push(op): return -1
+			let result_code=web_transaction_children(op:, derives:, inputs:, ends:, edit stack:)
+			if result_code!=0: return result_code
+	return as_i64(ops.len)
+
+// A stable export for the other transaction predicates over active bodies.
+@export_abi
+pub fn web_transaction_active(pool: Slice[u8], start, size: u32, derives, inputs, ends: Slice[u32], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	if not stack.push(WebTransactionBody(start:,size:)): return -1
+	let count=web_transaction_walk(pool:, derives:, inputs:, ends:, edit stack:, edit ops:)
+	if count<0: return count
+	if ops.len>dst.len/2: return -1
+	for i in 0..<ops.len:
+		let op=ops.at(i)
+		dst[i*2]=as_u64(op.tag)
+		dst[i*2+1]=as_u64(op.first)
+	return count

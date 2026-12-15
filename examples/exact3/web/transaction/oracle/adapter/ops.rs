@@ -1,6 +1,27 @@
+pub(crate) struct TxBodies {
+    pub derives:Vec<u32>, pub inputs:Vec<u32>, pub ends:Vec<u32>,
+}
+impl TxBodies {
+    pub fn new(plan:&Plan)->Self{
+        let derives=plan.derives.iter().flat_map(|d|[d.body.offset,d.body.len]).collect();
+        let mut inputs=Vec::new();
+        let ends=plan.resources.iter().map(|r|{
+            inputs.extend(crate::active::resource_inputs(plan,r).flat_map(|c|[c.offset,c.len]));
+            u32::try_from(inputs.len()/2).unwrap()
+        }).collect();
+        Self{derives,inputs,ends}
+    }
+}
 pub(crate) fn tx_ops(plan:&Plan,code:exact_plan::Code)->Vec<u64>{
-    crate::active::walk(plan,vec![code]).into_iter()
-        .flat_map(|i|[i.op as u64,i.args[0]]).collect()
+    let view=TxBodies::new(plan);
+    let mut dst=vec![0;2*code.len as usize+32];
+    loop {
+        let n=transaction_k::web_transaction_active(&plan.code,code.offset,code.len,
+            &view.derives,&view.inputs,&view.ends,&mut dst).unwrap();
+        if n == -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0); continue}
+        dst.truncate(2*usize::try_from(n).unwrap());
+        return dst
+    }
 }
 pub(crate) fn tx_body(plan:&Plan,code:exact_plan::Code)->Option<Vec<u64>>{
     Some(exact_plan::bytecode::instructions(plan.code(code)).collect::<Result<Vec<_>,_>>().ok()?
