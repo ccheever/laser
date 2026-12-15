@@ -1,0 +1,42 @@
+// Each loan starts with a live count, then (id, action) pairs.
+// Insert replaces a duplicate, keeping request order by id. A full loan
+// refuses before moving any entry. Remove returns zero for a stale wake.
+@export_abi
+pub fn ph_queue(edit q: Slice[u64], op: u32, id, action: u64) -> u64:
+	facets no_gc, fuel
+	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+	let end=1+2*as_u32(q[0])
+	if op==0: return q[0]
+	if op==4:
+		q[0]=0
+		return 0
+	if op==3:
+		if end==1: return 0
+		return q[1]
+	var i: u32=1
+	while i<end:
+		if q[i]>=id: break
+		i+=2
+	if i<end and q[i]==id:
+		let old=q[i+1]
+		if op==1:
+			q[i+1]=action
+			return old
+		if op==2:
+			while i+2<end:
+				q[i]=q[i+2]
+				q[i+1]=q[i+3]
+				i+=2
+			q[0]-=1
+		return old
+	if op!=1: return 0
+	if q.len-end<2: return 18446744073709551615
+	var j=end
+	while j>i:
+		q[j]=q[j-2]
+		q[j+1]=q[j-1]
+		j-=2
+	q[i]=id
+	q[i+1]=action
+	q[0]+=1
+	return 0

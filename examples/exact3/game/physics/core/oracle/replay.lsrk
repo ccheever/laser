@@ -401,3 +401,78 @@ fn pc_cold_test(pending: bool, quota, low, high, i, j: u32, expected: Slice[u8],
 			if at>=expected.len or not pc_check_key(k: r.output, src: expected, at:): return false
 			at+=16
 	return false
+
+fn pc_release_test(axis: GMV3, peer, count: u32) -> bool:
+	var v: FixedArray[u32, 12]=fixed_new()
+	let n=pc_incident(id: 0, peer: 1, partner: 0, used: 0, axis: GMV3(x: 0.0, y: 1.0, z: 0.0), edit planes: v.as_mut_slice())
+	return count==n and v[0]==peer and pc_wide_vec(a: GMV3(x: f32_from_bits(v[1]), y: f32_from_bits(v[2]), z: f32_from_bits(v[3])), b: axis)
+
+fn pc_fast_test(a, b, n: GMV3, x, y: f32, status: u32, first, second: GMV3) -> bool:
+	var v: FixedArray[u32, 6]=fixed_new()
+	if pc_clamp_pair(a:, b:, normal: n, inv_a: x, inv_b: y, edit dst: v.as_mut_slice())!=status: return false
+	let src=v.as_slice()
+	for i in 0..<3:
+		if src[i]!=f32_to_bits(pc_component(p: first, i:)): return false
+		if src[i+3]!=f32_to_bits(pc_component(p: second, i:)): return false
+	return true
+
+fn pc_component_test(flags: Slice[u8], mask: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 20]=fixed_new()
+	var work: FixedArray[u32, 25]=fixed_new()
+	var roots: FixedArray[u32, 5]=fixed_new()
+	var planes: FixedArray[u32, 15]=fixed_new()
+	for i in 0..<5:
+		f[i]=flags.read_u32_le(4*i)
+		rows[i*4]=i
+		rows[i*4+1]=i+1
+		rows[i*4+2]=i
+		rows[i*4+3]=(mask>>i)&1
+	rows[16]=1
+	rows[17]=4
+	if not pc_held_init(flags: f.as_slice(), edges: rows.as_slice(), edit work: work.as_mut_slice()): return false
+	var pos: u32=0
+	for i in 0..<5:
+		let n=pc_held_component(start: i, flags: f.as_slice(), edges: rows.as_slice(), edit work: work.as_mut_slice(), edit roots: roots.as_mut_slice(), edit planes: planes.as_mut_slice())
+		if n!=0:
+			let count=as_u32(n>>32)
+			let size=as_u32(n&0xffffffff)
+			if pos>=expected.len or expected.read_u32_le(pos)!=count or expected.read_u32_le(pos+4)!=size: return false
+			pos+=8
+			for j in 0..<count:
+				if expected.read_u32_le(pos)!=roots[j]: return false
+				pos+=4
+			for j in 0..<size:
+				if expected.read_u32_le(pos)!=planes[3*j] or expected.read_u32_le(pos+4)!=planes[3*j+1]: return false
+				pos+=8
+	return pos==expected.len
+
+fn pc_count_test(coordinate, support, speed, h, radius: f32, code: u32, value: u64) -> bool:
+	var bits: FixedArray[u64, 1]=fixed_new()
+	let result=pc_sweep_domain(coordinate:, support:, speed:, h:, radius:, edit value: bits.as_mut_slice())
+	return result==code and bits[0]==value
+
+fn pc_cells_test(limit: f32, room: u64, expected: u32) -> bool:
+	facets no_gc, fuel
+	var c=pc_turn_begin(clock: 0.0, elapsed: 0.0, end: 1.0, depth: 0.01)
+	for i in 0..<100:
+		if c.action==0: return f32_to_bits(c.result)==expected
+		c=pc_turn_step(c:, safe: c.hi<=limit, endpoint: f64_from_bits(room), start: 0.5)
+	return false
+
+fn pc_terminal_test(start, limit: f32, work: u64, ok: bool) -> bool:
+	facets no_gc, fuel
+	var r=pc_end_begin(first: start, end: 1.0, error: 1.0)
+	for i in 0..<40:
+		if r.action==0: return r.ok==ok and r.work==work
+		var t=r.clock
+		if r.action==2: t=r.limit
+		var room: f64=0.5
+		if f32_from_bits(t)<=limit: room=2.0
+		r=pc_end_step(c: r, room:, snap_negative: false)
+	return false
+
+fn pc_all_test(layers: u32, sensors, has_except: bool) -> bool:
+	let a=pc_query_filter_all()
+	return a.layers==layers and a.include_sensors==sensors and a.has_except==has_except

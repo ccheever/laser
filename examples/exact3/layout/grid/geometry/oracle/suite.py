@@ -37,11 +37,20 @@ def build():
     return prod,src
 
 def harvest():
+    os.environ['GRID_CAPTURE']=str(oracle.resolve())
     flags=check.harness()
     tree=work/'src'
     shutil.copytree(rust/'layout/grid/src',tree)
     with (tree/'lib.rs').open('a') as out:
         out.write('\n'+(oracle/'harvest.rs').read_text())
+    with (tree/'lib.rs').open('a') as out:
+        out.write('\n'+(oracle/'natural.rs').read_text())
+    with (tree/'geometry.rs').open('a') as out:
+        out.write("""
+pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16)->bool {
+    natural_box(tree,node,tree.style(node),depth,left)
+}
+""")
     exe=work/'harvest'
     run('rustc',tree/'lib.rs',*flags,'-o',exe,cwd=rust)
     rows=run(exe)
@@ -60,6 +69,15 @@ def replay(rows):
             params=', '.join(f'{k}: {v}' for k,v in zip(labels,args))
             call=f'gd_replay_alignment({params}, expected: {literal(expected)})'
             count+=100
+        elif op=='captured':
+            labels='tag align_self safe fallback axis pm pd cm cd'.split()
+            assert len(labels)==len(args)
+            call='gd_alignment_bits('+', '.join(f'{k}: {v}' for k,v in zip(labels,args))+f')=={expected}'
+            count+=1
+        elif op=='natural':
+            depth,budget,words,data=args
+            call=f'gd_natural_bytes(depth: {depth}, budget: {budget}, words: {words}, data: {literal(data)})=={expected}'
+            count+=1
         elif op.endswith('_bits'):
             import re
             params=re.search(r'fn gd_'+op+r'\(([^)]+)\)',(oracle/'boundary.lsrk').read_text())[1]
@@ -81,6 +99,10 @@ def main():
     if sys.argv[1:]==['bench']:
         from measure import benchmark
         return benchmark()
+    mutations=(oracle/'mutations.tsv').read_text().splitlines()
+    for row in mutations:
+        _,old,new=row.split('\t')
+        assert prod.count(old)==1 and old!=new,row
     count,tests=replay(harvest())
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'
@@ -94,7 +116,7 @@ def main():
     assert wasm_cases==count
     rejected=[]
     mutant=work/'mutant.lsrk'
-    for row in (oracle/'mutations.tsv').read_text().splitlines():
+    for row in mutations:
         name,old,new=row.split('\t')
         assert prod.count(old)==1,old
         mutant.write_text(prod.replace(old,new)+'\n'+helper+tests[name])

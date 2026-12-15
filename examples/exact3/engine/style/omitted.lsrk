@@ -25,7 +25,7 @@ fn es_chain(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
 		for step in a..<end:
 			if j>=end: break
 			let key=b.tail(t[j]+1).take(t[j+1]-t[j]-2)
-			if not es_member(key): return j
+			if not es_member(key): return j+32
 			j=t[j+6]
 	else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0:
 		return 2
@@ -33,14 +33,22 @@ fn es_chain(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
 	cells[1]=es_column(b:, t:, a:, column: 3, name: b"dial")
 	cells[2]=es_column(b:, t:, a:, column: 5, name: b"kind")
 	cells[3]=es_column(b:, t:, a:, column: 6, name: b"value")
+	let applying=es_column(b:, t:, a:, column: 1, name: b"applying")
+	let alias=es_column(b:, t:, a:, column: 2, name: b"alias")
+	let declaration=es_column(b:, t:, a:, column: 4, name: b"declaration")
+	if cells[0]==0: return 4
+	if applying==0: return 5
+	if alias==0: return 3
+	if cells[1]==0: return 6
+	if declaration==0: return 7
+	if cells[2]==0: return 8
+	if cells[3]==0: return 9
 	if not es_text(b:, t:, a: cells[0]) or not es_text(b:, t:, a: cells[1]): return 2
 	if not style_is(b:, t:, a: cells[2], key: b"\"color\""): return 2
 	if not style_is(b:, t:, a: cells[3], key: b"\"inherit\""): return 2
-	let alias=es_column(b:, t:, a:, column: 2, name: b"alias")
-	if alias==0: return 3
 	if not es_range(b:, t:, a: alias, edit cells: cells.tail_mut(11)): return 2
-	if not es_range(b:, t:, a: es_column(b:, t:, a:, column: 1, name: b"applying"), edit cells: cells.tail_mut(4)): return 2
-	if not es_range(b:, t:, a: es_column(b:, t:, a:, column: 4, name: b"declaration"), edit cells: cells.tail_mut(18)): return 2
+	if not es_range(b:, t:, a: applying, edit cells: cells.tail_mut(4)): return 2
+	if not es_range(b:, t:, a: declaration, edit cells: cells.tail_mut(18)): return 2
 	return 0
 
 fn es_member(key: Slice[u8]) -> bool:

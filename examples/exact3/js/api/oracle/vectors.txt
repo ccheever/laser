@@ -30,6 +30,24 @@ pub fn test_ja_retry() -> bool:
 	return s.draws==31 and s.crossings==7 and s.replacements==1
 
 @export_abi
+pub fn test_ja_mode_boundaries() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if ja_name(row: 0, scrub: false, edit dst: exact.as_mut_slice())!=3: return false
+	var short_buf: FixedArray[u8, 2]=fixed_new()
+	short_buf[0]=77
+	if ja_name(row: 0, scrub: false, edit dst: short_buf.as_mut_slice())!=0: return false
+	if short_buf[0]!=77: return false
+	if ja_name(row: 8, scrub: true, edit dst: exact.as_mut_slice())!=0: return false
+	if ja_name(row: 99, scrub: true, edit dst: exact.as_mut_slice())!=0: return false
+	if ja_name(row: 35, scrub: false, edit dst: exact.as_mut_slice())!=0: return false
+	if ja_access(policy: 0, mode: 4, actor: false)!=4: return false
+	if ja_access(policy: 0, mode: 5, actor: false)!=4: return false
+	if ja_access(policy: 0x0102030400, mode: 3, actor: false)!=2: return false
+	if ja_access(policy: 0x0102030400, mode: 3, actor: true)!=1: return false
+	return ja_global_access(name: b"URZ", mode: 0, actor: false)==4
+
+@export_abi
 pub fn test_ja_config() -> bool:
 	facets no_gc, fuel
 	if ja_defaults(0)!=67108864: return false

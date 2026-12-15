@@ -23,3 +23,16 @@ lb_positioned takes position. lb_separate and lb_is_inline take the raw
 API style fields listed in their signatures. lb_join, lb_margin and lb_sum
 use LaMarginStrut. The side, direction, clear and solver tags are the API
 constants. Cite shared-type requests under For the lead in NOTES.md.
+
+## Sizing
+
+The lead supplies lb_metrics_new(style: LaBoxStyle, space: LaConstraintSpace,
+calc: Slice[u8]). Use the returned metrics only when diagnostic is zero.
+The temporary read-only calc loan starts with a little-endian u64 indicating
+whether a comparison is installed. Each expression then has four u64 words
+for pixel bits, fraction bits, signed coefficient bits and exponent (low 32).
+An empty loan suffices for styles without CalcId. lb_sides accepts
+LaLengthSides, LaOptionalUnit and the same loan. lb_block_margins adds a
+u8 trim bitset after the length sides. Helpers with public records are
+in geometry/metrics.lsrk. The local resolver will follow the API service
+once the lengths writer publishes it.

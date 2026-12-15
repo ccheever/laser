@@ -19,10 +19,17 @@ def inventory(rust=None):
             name = row['group']
             assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
             assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
-            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open')
+            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
             groups.append(name)
             files.extend(row['paths'].split(','))
     assert len(files) == len(set(files)) == 22
+    with open('coverage.csv') as f:
+        assert sorted(files)==sorted(row['rust_path'] for row in csv.DictReader(f))
+    # oracle and vendor are shared build inputs, not solver groups.
+    extra = sorted(d.name for d in Path('.').iterdir()
+                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
+    assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
     if rust:
         assert sorted(files) == sorted(str(p.relative_to(rust)) for p in (rust/'layout/grid').rglob('*.rs'))
     return [Path(g) for g in groups if g != 'names' and Path(g).is_dir()]
@@ -61,9 +68,25 @@ def sources(groups):
                     file = group/path
                     assert file.resolve().is_relative_to(group.resolve()) and file.suffix == '.lsrk'
                     files.append(file)
+        elif group.name == 'sizing':
+            # As published in sizing/NOTES.md until its SOURCES lands.
+            files.extend(group/(n+'.lsrk') for n in ('flex','track_math','spread','axis','groups','step'))
         else:
-            files.extend(sorted(group.glob('*.lsrk')))
+            files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
+    assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
+
+def audit_join(text):
+    # The pinned compiler can silently return zero for missing calls.
+    # Strip comments and byte strings before collecting grid and dependency calls.
+    code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
+    declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))
+    duplicates=sorted(name for name,n in declarations.items() if n>1)
+    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    calls=set(re.findall(r'\b((?:gd|la|lu|base)_\w+)\s*\(',code))
+    functions=set(re.findall(r'\bfn\s+(\w+)\s*\(',code))
+    missing=sorted(calls-functions)
+    assert not missing, 'unresolved calls in grid join: '+', '.join(missing)
 
 def production(groups, names, distribution=True):
     files = [Path("vendor/layout/api/shared.lsrk")]
@@ -75,9 +98,7 @@ def production(groups, names, distribution=True):
     text = "\n".join(f.read_text() for f in files)+"\n"+names
     for file in sources(groups):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
-    declared = Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text))
-    duplicates = [name for name,n in declared.items() if n!=1]
-    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    audit_join(text)
     return text
 
 def joined(run, laser, work, groups, names):
@@ -91,13 +112,30 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
-def checks(groups):
+def group_directory(group, work):
+    # Stage legacy scripts without changing another writer's source tree.
+    # Both scripts read lib.lsrk on its own. Current unit splits the types.
+    if group.name not in ('tracks','sizing'):
+        return group
+    stage=work/('stage_'+group.name)
+    stage.mkdir()
+    shutil.copytree(group,stage/group.name)
+    shutil.copyfile(schema,stage/schema)
+    shutil.copytree('vendor/layout',stage/'vendor/layout')
+    script=(group/'oracle/check.py').read_text()
+    unit=stage/'vendor/layout/unit'
+    if 'unit/lib.lsrk' in script and 'types.lsrk' not in script and 'record LuResult:' not in (unit/'lib.lsrk').read_text():
+        print('Staging unit types and lib for',group,flush=True)
+        (unit/'lib.lsrk').write_bytes((unit/'types.lsrk').read_bytes()+b'\n'+(unit/'lib.lsrk').read_bytes())
+    return stage/group.name
+
+def checks(groups,work):
     results = {}
     for group in groups:
         script = group/'check.sh'
         if script.exists():
             print('Running',script,flush=True)
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group).returncode
+            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group_directory(group,work)).returncode
         else:
             print('Awaiting',script,flush=True)
     return results

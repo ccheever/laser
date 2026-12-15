@@ -7,24 +7,69 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2,
-        "residual": 0
+        "approved": 115,
+        "residual": 169
       },
       "wasm32": {
-        "approved": 2,
-        "residual": 0
+        "approved": 115,
+        "residual": 169
       }
     },
     "2": {
       "vectors": [
-        "dimensions"
+        "hu_refusal",
+        "dimensions",
+        "prism0",
+        "prism1",
+        "prism2",
+        "prism3",
+        "points0",
+        "points1",
+        "points2",
+        "points3",
+        "points4",
+        "points5",
+        "points6",
+        "points7",
+        "points8",
+        "points9",
+        "points10",
+        "points11"
       ],
-      "three_arm": 1,
-      "wasm": 1,
+      "three_arm": 18,
+      "wasm": 18,
       "rejected": [
-        "radius"
+        "radius",
+        "height",
+        "seam",
+        "winding",
+        "canonical",
+        "dedup",
+        "points",
+        "side",
+        "epsilon",
+        "order",
+        "counts",
+        "seal"
       ],
-      "sha256": "0c159d19e605b93a8bb3f3aa1ac8fd8349e2c772f2686eccfe70174fa44d4f19"
+      "sha256": "1bd0b735cb36c5563afaae5ac9efc3c76a708f88488b4407639e975a7df0d3cd"
+    },
+    "3": {
+      "exact-game-physics-hulls": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1
+      },
+      "exact-game-cairn": {
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0
+      },
+      "work": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   },
   "commands": [
@@ -57,11 +102,23 @@
       "code": 0
     },
     {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --crate-type=rlib --crate-name exact_game_physics_hulls $HERE/oracle/adapter/lib.rs -o $OUT/libexact_game_physics_hulls.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern exact_game_physics_hulls=$OUT/libexact_game_physics_hulls.rlib -Lnative=$OUT -lstatic=port $HERE/oracle/vectors.rs -o $OUT/through",
+      "code": 0
+    },
+    {
       "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/8504a99f3ef7d5fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/d094ad638a5f0a11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/83dfece5bbc01025/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/e1b359aab8f48535/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/2a6d19f5a8f517fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-hulls/8eb6001f0022fcd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/6d1faa26438fa595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/5c2f97d0779d6daf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/64f0408dcba5cd79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/324c40b14df4f27a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_physics_hulls=$CARGO_TARGET_DIR/debug/libexact_game_physics_hulls.rlib --extern exact_game_physics_3d=$CARGO_TARGET_DIR/debug/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib $HERE/oracle/vectors.rs -o $OUT/record",
       "code": 0
     },
     {
       "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "./through",
       "code": 0
     },
     {
@@ -73,8 +130,52 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_dimensions",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -83,9 +184,22 @@
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls",
       "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-cairn",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-physics-hulls --lib -- --ignored",
+      "code": 0
     }
   ],
-  "source_sha256": "d2ea0ce6b1e58730af6addbbc03e9c4fda5b60431e3814314df4edfa3d20599c",
+  "source_sha256": "fd3112fb5e1786cee7d878f7d4fb0e038af5e5a612bd97f11fee96f5b8cce1c4",
+  "adapter_vectors_equal": true,
   "stock": {
     "passed": 4,
     "failed": 0,

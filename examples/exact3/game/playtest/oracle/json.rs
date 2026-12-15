@@ -61,6 +61,10 @@ fn check(s:&str,exact:bool){
             }
         }
         Err(crate::PlaytestError::InvalidJson(msg))=>{
+            let mut raw=Vec::new();
+            crate::clock::field(&mut raw,s.as_bytes());
+            raw.extend(msg.as_bytes());
+            crate::emit("diagnostic",&raw);
             let names=["trailing","JSON nesting","unexpected","invalid literal","expected string","expected ':'","expected ',' or '}'","expected ',' or ']'","unescaped","unterminated escape","missing low","invalid low","unpaired","unknown escape","unterminated string","truncated","invalid \\u","invalid hex","bad float","non-finite","bad integer"];
             let n=names.iter().position(|k|msg.starts_with(k)).unwrap();
             data.push(1+n as u8);

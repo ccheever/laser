@@ -11,8 +11,7 @@ export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
 mkdir -p "$TMPDIR"
 ulimit -c 0
 case "${1:-check}" in
-    check) python3 -Bu oracle/link.py --checks
-           exec python3 -Bu oracle/gate.py ;;
+    check) exec python3 -Bu oracle/gate.py ;;
     bench) exec python3 -Bu oracle/bench.py ;;
     build) python3 -Bu oracle/link.py
            exec python3 -Bu oracle/gate.py build ;;

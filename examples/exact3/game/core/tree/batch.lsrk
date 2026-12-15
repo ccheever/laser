@@ -56,8 +56,8 @@ fn gc_tree_reduce(store: Slice[u32], links: Slice[u64], set: Slice[u32], edit st
 // A pose row has a flag word and 23 frame words. Bits 0, 1, 2 mean
 // stored pose, stored matrix and membership. Bits 3 and 4 are the
 // pending pose and membership marks for the caller's current revision.
-fn gc_tree_stored(store: Slice[u32], links: Slice[u64], derived: Slice[u32], id, faults: u64) -> GcTreeFrame:
-	let root=gc_tree_plain(gc_pose_math_pose_identity())
+fn gc_tree_stored(store: Slice[u32], links: Slice[u64], derived: Slice[u32], id, faults: u64) -> GcPoseFrame:
+	let root=gc_pose_frame_identity()
 	if id==GC_TREE_NONE: return root
 	let i=as_u32(id)
 	if links[i*5]==GC_TREE_NONE:
@@ -68,10 +68,10 @@ fn gc_tree_stored(store: Slice[u32], links: Slice[u64], derived: Slice[u32], id,
 	let raw=derived.tail(i*24+1)
 	return gc_tree_frame(raw)
 
-fn gc_tree_publish(edit derived: Slice[u32], i: u32, f: GcTreeFrame, parented, local: bool, faults: u64) -> bool:
+fn gc_tree_publish(edit derived: Slice[u32], i: u32, f: GcPoseFrame, parented, local: bool, faults: u64) -> bool:
 	let at=i*24
 	let old=derived[at]
-	let action=gc_tree_write(parented:, local:, matrix: f.shear, owns_pose: (old&1)!=0, owns_matrix: (old&2)!=0, faults:)
+	let action=gc_tree_write(parented:, local:, matrix: f.has_matrix, owns_pose: (old&1)!=0, owns_matrix: (old&2)!=0, faults:)
 	var flags=old
 	if (action&1)!=0 and (old&1)!=0: flags=(flags&0xfffffffe)|8
 	if (action&4)!=0: flags=flags&0xfffffffd
@@ -111,7 +111,7 @@ fn gc_tree_propagate_roots(store: Slice[u32], links: Slice[u64], roots: Slice[u3
 			if local:
 				let bytes=store.tail(at+3)
 				f=gc_tree_child(parent: f, local: gc_tree_pose(bytes), root: parent==GC_TREE_NONE, faults:)
-			if local or not gc_tree_fault(mask: faults, bit: 27): r.compositions+=1
+			r.compositions=gc_pose_compositions(count: r.compositions, present: local, faults: as_u32(faults))
 			if true:
 				let dst=frames.tail_mut((depth-1)*23)
 				let _=gc_tree_frame_write(edit data: dst, frame: f)
