@@ -86,6 +86,7 @@ fn main() {
     handle_updates();
     native_cases::diagnostic();
     refusals();
+    clamp_boundaries();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
@@ -1162,6 +1163,54 @@ fn refusals() {
             r#"return wv_iframe(parent: b"https://a",sandbox: {},attr: {},referrer: b"",allow: b"",csp: b"")=={code}"#,
             lit(sandbox),
             lit(&j.sandbox_attr)
+        ));
+    }
+}
+
+fn clamp_boundaries() {
+    fn equal(slot: u8, f: f32) -> String {
+        if f.is_nan() {
+            format!("(s[{slot}]&2147483647)>2139095040")
+        } else {
+            format!("s[{slot}]=={}", f.to_bits())
+        }
+    }
+    let min = 100.0_f32;
+    for view in [
+        min.next_down(),
+        min,
+        min.next_up(),
+        -48.,
+        -0.,
+        0.,
+        f32::from_bits(0x7fc01234),
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::from_bits(1),
+        f32::MAX,
+    ] {
+        let c = ArtifactSessionController::new(view, Vec::new());
+        check(format!(
+            "var s: FixedArray[u64, 6]=fixed_new()\n\tlet r=wv_sheet(op: 0,detent: 0,height: f32_from_bits({}),edit state: s.as_mut_slice())\n\treturn r==0 and {} and {}",
+            view.to_bits(), equal(0,c.viewport_height_px), equal(1,c.clamped_height_px)
+        ));
+    }
+    let floor = 48.0_f32;
+    let view = 200.0_f32;
+    let cap = view * MAX_VIEWPORT_HEIGHT_FRACTION;
+    for request in [
+        floor.next_down(),
+        floor,
+        floor.next_up(),
+        cap.next_down(),
+        cap,
+        cap.next_up(),
+    ] {
+        let mut c = ArtifactSessionController::new(view, Vec::new());
+        let result = c.handle_resize_request(request, 0).unwrap();
+        check(format!(
+            "var s: FixedArray[u64, 6]=fixed_new()\n\ts[0]={}\n\tlet r=wv_resize(height: f32_from_bits({}),now: 0,edit state: s.as_mut_slice())\n\treturn r==0 and {} and s[3]==1",
+            view.to_bits(), request.to_bits(), equal(1,result)
         ));
     }
 }
