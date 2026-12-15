@@ -1143,3 +1143,10 @@ accepted reach margin now also goes through the public K margin
 service. Require identical normalized bytes and check each number
 through the public K number entry. Require all three completed
 bindings in origin, alongside the previous locale trace requirement.
+
+The border slot change at e7fadb5df linked in the same 285-file
+order. Lean approved 15,431 of 24,793 sites in that library. The
+join_part entry covers verification and library generation only.
+It predates the class declaration cursor. The assets driver in the
+earlier 0b6 aggregate passed 250 native and 250 portable tests plus
+205 lower and 25 evaluation cases on compiler 91ed8193.
