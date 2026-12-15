@@ -35,8 +35,9 @@ It keeps the original functions and includes the three original
 values/tests.rs cases. They issue five arm queries. A sixth query
 exercises a successful match binding. Comparisons include the offending
 span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 2,879 rows cover 24
-families. The 21 extra observations in oracle/bindings.txt check adapter
+overflow case sequence for order checks. The 2,880 rows cover 24
+families. A dash denotes an empty byte string in a hex column.
+The 21 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
 
 The stock suites run first against the replacement modules, with no
@@ -68,7 +69,8 @@ claim extends to whole-program lowering.
 
 The first mutation passes missed a successful match binding, malformed
 attribute ranges, the two gap rows and the exact lower bound of one for
-orphans and widows. Added probes retain all original cases. The private
+orphans and widows. Added probes retain all original cases. The style probes cover mixed clearing replies, an unknown transition
+property and an out-of-range diagnostic opcode. The private
 role test checks an empty edit even when the caller ignores its bytes.
 The seeded kmutate sample is three faults per source with seed 41.
 The one equivalent comparison has its proof in mutation-survivors.tsv.
@@ -95,3 +97,26 @@ The K path was about 7.5 times slower here. It includes a binding call
 and UTF-8 validation on each typed Rust string. Combined peak resident
 memory was 2,572,288 bytes. It cannot be assigned to either side.
 These are initial shared-machine measurements of one predicate.
+
+## Integration checks beyond the replay
+
+The regular contract-lower invocation exercised all 13 original tests
+in these files, six in edits, four in overflow and three in values.
+All passed. The three ignored tests in the wider crate are full-width
+operand checks. I ran the same operand_limits binary from the adapted
+stock suite separately with `--ignored --test-threads=1`. All three
+passed. [Their log](oracle/operand-limits.log) is separate from the
+default suite counts. The joined parent module with 279 production
+sources verified with Lean at integration commit 0b618a2e6 and the
+local values changes. It certified 15,116 of 24,332 sites.
+
+## Final counts
+
+The group join certified 2,704 of 4,055 sites with Lean, leaving 1,351
+runtime checks. All 263 tests passed on each of optimized native,
+ASan/UBSan, Pilot and Wasm. The default Rust suites passed 205 active
+contract-lower tests and 25 exact-core-eval tests. The adapter reproduced
+both captures and all 63 binding bypasses were detected. All 21 million
+generated comparisons agreed. All 20 directed faults and 50 of the 51
+kmutate samples were refused, including the three additional style cases.
+The remaining change is the equivalent pixel-suffix comparison.
