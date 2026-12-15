@@ -100,6 +100,10 @@ fn lanes_cases(){
     let (a,b)=(F([1.,0.,6.,0.]),F([2.,0.,3.,0.]));
     pack(46,a,b,m,bits(a.div_on(m,b)));
     let b=F([3.,-2.,5.,1.]);
+    pack(38,a,a,m,a.lt(a));
+    pack(36,a,a,m,a.ge(a));
+    pack(37,a,a,m,a.le(a));
+    pack(35,a,a,m,a.gt(a));
     for (i,y) in [bits(a+b),bits(a-b),bits(a*b),bits(a/b),bits(-a),a.gt(b),a.ge(b),a.le(b),a.lt(b),a.eq(b),
         and(bits(a),bits(b)),or(bits(a),bits(b)),not(bits(a))].into_iter().enumerate(){
         pack(i as u32+30,a,b,m,y);
