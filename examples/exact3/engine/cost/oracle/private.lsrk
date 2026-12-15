@@ -298,3 +298,30 @@ pub fn test_ec_text_boundaries() -> bool:
 	if not ec_font(text: b"", size: 10.0, width: f32_from_bits(0x80000000), offer: 0, edit dst: m.as_mut_slice()): return false
 	if m[0]!=0: return false
 	return ec_bodies(n: 1000000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
+
+pub fn test_ec_cells() -> bool:
+	facets fuel
+	var best: FixedArray[u64, 6]=fixed_new()
+	var lows: FixedArray[u64, 8]=fixed_new()
+	var costs: FixedArray[u64, 8]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	if ec_press_ops(edit d: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"lfPTAwC"): return false
+	for i in 0..<42:
+		let v=as_u64(i)+10
+		for k in 0..<8: costs[k]=v+as_u64(k)
+		let state=ec_cell(index: i, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())
+		if state!=(i%7+1)/7: return false
+		if lows[0]!=v-as_u64(i%7) or lows[7]!=lows[0]+7: return false
+	if best[0]!=10 or best[1]!=24 or best[2]!=38 or best[3]!=17 or best[4]!=31 or best[5]!=45: return false
+	if ec_cell(index: 42, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice().take(7), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice(), edit minima: lows.as_mut_slice().take_mut(7), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice().take_mut(5))!=2: return false
+	if ec_press_label(index: 0, edit d: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"first"): return false
+	if ec_press_label(index: 1, edit d: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"middle"): return false
+	if ec_press_label(index: 2, edit d: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"last"): return false
+	if ec_press_label(index: 3, edit d: d.as_mut_slice())!=9 or not d.as_slice().eq_at(0,b"raw press"): return false
+	if ec_press_label(index: 4, edit d: d.as_mut_slice())!=13 or not d.as_slice().eq_at(0,b"take revision"): return false
+	if ec_press_label(index: 5, edit d: d.as_mut_slice())!=14 or not d.as_slice().eq_at(0,b"snapshot apply"): return false
+	if ec_press_label(index: 6, edit d: d.as_mut_slice())!=15 or not d.as_slice().eq_at(0,b"acknowledgement"): return false
+	return ec_press_label(index: 7, edit d: d.as_mut_slice())==EC_SHORT and ec_press_bound()==1.25
