@@ -38,4 +38,4 @@ Run `./check.sh` from this directory after sourcing the lane environment.
 Use `./check.sh bench` for alternating optimized samples. The initial workload
 is a sweep over all 26 composite operators. Compare elapsed nanoseconds and
 checksums per sweep batch, with no heap allocation inside the predicate.
-Scaffolding initially has zero lines. It earns no port credit.
+The harness has 123 lines and the adapter has zero. It earns no port credit.

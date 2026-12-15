@@ -1,0 +1,57 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "runs": [
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/painter.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/painter.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libgp.a",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --manifest-path $LANE_ROOT/rust/gpu/painter/Cargo.toml --offline --locked --lib --release",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O oracle/main.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/target/release/deps -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/replay.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/painter.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/painter.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 0,
+    "residual": 0
+  },
+  "rung2": {
+    "vectors": 26,
+    "mutations": 2,
+    "arms": 3
+  },
+  "wasm": 26
+}
