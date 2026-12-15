@@ -6,10 +6,10 @@ Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 72 | 33,389 |
+| 0 | 70 | 33,128 |
 | 1 | 0 | 0 |
-| 2 | 5 | 4,280 |
-| 3 | 33 | 12,783 |
+| 2 | 4 | 2,939 |
+| 3 | 36 | 14,385 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -180,7 +180,8 @@ priority over unwinding a failed operation. Only failed calls without a
 stop roll back newly made paths.
 
 Rust still computes the web reservation and owns the volume, maps,
-leases, manifest decoding, file I/O, error payloads and unwind loop.## Native
+leases, manifest decoding, file I/O, error payloads and unwind loop.
+## Native
 
 The partition accumulator uses two u64 limbs. The next high limb
 includes the old low limb shifted by 24 and the carry from multiplying
