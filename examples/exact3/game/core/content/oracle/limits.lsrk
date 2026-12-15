@@ -127,12 +127,12 @@ pub fn test_gc_content_private_transport() -> bool:
 	var bytes: FixedArray[u8, 46]=fixed_new()
 	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice().take_mut(45))!=0: return false
 	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice())!=46: return false
-	var out: FixedArray[u64, 4]=fixed_new()
-	let short=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: out.as_mut_slice().take_mut(3))
+	var decoded: FixedArray[u64, 4]=fixed_new()
+	let short=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice().take_mut(3))
 	if short.code!=8: return false
-	let full=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: out.as_mut_slice())
+	let full=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice())
 	if full.code!=0 or full.description!=19 or full.checksum!=22 or full.count!=1: return false
-	if out[0]!=998 or out[1]!=529 or out[2]!=4294967336 or out[3]!=4294967341: return false
+	if decoded[0]!=998 or decoded[1]!=529 or decoded[2]!=4294967336 or decoded[3]!=4294967341: return false
 	if bytes[40]!=255 or bytes[45]!=75: return false
 	let probes=gc_look_rows_work(comparisons: 7, decodes: 9, probes: 2, decode: false)
 	let read=gc_look_rows_work(comparisons: probes.comparisons, decodes: probes.decodes, probes: 0, decode: true)
