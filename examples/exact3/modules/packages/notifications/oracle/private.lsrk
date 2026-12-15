@@ -70,3 +70,7 @@ pub fn test_nt_dispatch_stops() -> bool:
   if nt_dispatch(completed: 2, dead: false, queued: false, failed: false)!=5: return false
   if nt_dispatch(completed: 5, dead: false, queued: false, failed: true)!=8: return false
   return nt_dispatch(completed: 5, dead: false, queued: false, failed: false)==6
+
+pub fn test_nt_copy_without_field() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return nt_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)==NT_FULL
