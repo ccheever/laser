@@ -36,7 +36,12 @@ fn la_leaf_encode(edit d: Slice[u64], reply: LaLeafReply) -> u32:
 
 @export_abi
 pub fn la_leaf_call(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	facets fuel
 	if w.len<14 or d.len<11: return 0
+	if w[0]==5: return la_leaf_wire_post(w:, edit d:)
+	if w[0]==6: return la_leaf_wire_offer(w:, edit d:)
+	if w[0]==7 and w.len>=29 and d.len>=17: return la_leaf_wire_cache(w:, edit d:)
+	if w[0]==8 and w.len>=128 and d.len>=32: return la_leaf_wire_frame(w:, edit d:)
 	let known=LaBasis(first: la_graph_unit(w[1]), second: la_graph_unit(w[2]))
 	let m=la_leaf_decode(w.tail(3))
 	if w[0]==1:

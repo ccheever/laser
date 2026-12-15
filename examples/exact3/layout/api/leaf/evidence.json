@@ -9,20 +9,20 @@
     ],
     "targets": {
       "native64": {
-        "approved": 798,
-        "total": 1284,
-        "residual": 486
+        "approved": 1128,
+        "total": 1793,
+        "residual": 665
       },
       "wasm32": {
-        "approved": 798,
-        "total": 1284,
-        "residual": 486
+        "approved": 1128,
+        "total": 1793,
+        "residual": 665
       }
     }
   },
   "differential": {
     "command": "laser test leaf_tests.lsrk --target=native64",
     "vectors": 204,
-    "log": "3-arm parity test leaf_tests.lsrk 7/7 passed (Native -O3 == ASan/UBSan == Pilot) in 3703.14 ms\n"
+    "log": "3-arm parity test leaf_tests.lsrk 7/7 passed (Native -O3 == ASan/UBSan == Pilot) in 4611.84 ms\n"
   }
 }

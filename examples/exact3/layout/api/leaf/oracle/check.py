@@ -11,7 +11,7 @@ def join():
     for g in ["lengths","tree","graph","leaf"]:
         base=API/g
         paths.extend(base/p for p in (base/"SOURCES").read_text().splitlines() if p)
-    return "\n".join(p.read_text() for p in paths+[Path("oracle/wire.lsrk")])
+    return "\n".join(p.read_text() for p in paths+[Path("oracle/transport.lsrk"),Path("oracle/wire.lsrk")])
 
 def vectors():
     run("rustc",*rust(),HERE/"oracle/vectors.rs","-o",OUT/"vectors",cwd=RUST)
