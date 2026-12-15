@@ -14,12 +14,12 @@ def check_faults(root, name):
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
-                      'cli_app': ('cli_app', 2)}[name]
+                      'cli_app': ('cli_app', 2), 'views': ('view', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields'):
+                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -27,7 +27,9 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='cli_rows':
+        if service=='view':
+            changes=[('if not rows.push(row):','if source==42 or not rows.push(row):')]
+        elif service=='cli_rows':
             changes=[('if not places.push(ClCliPlace(', 'if attr==42 or not places.push(ClCliPlace(')]
         elif service=='expansion':
             changes=[('if not rows.push(link):','if original==42 or not rows.push(link):')]

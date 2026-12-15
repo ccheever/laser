@@ -379,3 +379,28 @@ arm (4) or refusal (5). The low word is the ordinal or owning arm.
 `cl_cli_app_writes` merges checked effects and local writes in slot
 order. Supply one bit per slot in u32 words and one output word per
 unique slot. See [the app cases](shared/cli_app_test.lsrk).
+
+## Component and view traversal
+
+Stage [views.lsrk](shared/views.lsrk) as a sibling. Import ClViewRow,
+cl_view_add, cl_view_find and cl_view_next. Each file and expansion
+mode has a private arena in component order. The syntax producer supplies
+one item per append, including the root list for every component.
+Use the transforms tags for Element, Use, Children, When, Each, Match,
+MatchArms, Empty, Hole, Let, WithStyle, Section and Slot (0 through 12).
+A list has tag 13. Supply its length in width. For MatchArms supply the
+number of arms. All other arities are derived. Each nonleaf has one list
+except When and Match (two in source order) and MatchArms (one per arm).
+Keep empty lists. The root source is the component ID. Other source and
+scope IDs borrow the live syntax and checked generations.
+
+Append with cl_view_add in preorder. K computes the parent, ordinal and
+exclusive limit as children arrive. Refusal returns the absent ID with
+no partial edit. A zero limit means the item is unfinished. Publish only
+after the last root has sealed. Find the first matching sealed root with
+cl_view_find, then start cl_view_next with the absent cursor. Feed back
+each returned ID until absent. With lists false the walk yields only
+nodes. With lists true it includes list events and their scopes. Use
+descend false to skip the previously returned subtree. Bound a subwalk
+by passing that node or list as root. The [tests](shared/views_test.lsrk)
+walk both ways and exercise all variants.

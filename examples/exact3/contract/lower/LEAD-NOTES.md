@@ -1285,3 +1285,37 @@ elements cannot trigger secondary arm errors. At the action declaration
 use cl_cli_app_writes on the union of effects and local writes. Give
 cl_cli_app_root the checked transform projection with list frames.
 Finalize displayed warnings before adding termination warnings.
+
+## Component and view traversal
+
+Stage [shared/views.lsrk](shared/views.lsrk). Import ClViewRow,
+cl_view_add, cl_view_find and cl_view_next. The [calling convention](EXPORTS.md#component-and-view-traversal)
+keeps source handles and lexical scope IDs separate. Keep the syntax
+producer alive. K computes all subtree limits and child ordinals.
+
+### anatomy
+
+Replace Node::walk in anatomy.rs with cl_view_next excluding lists.
+For library, platform and slot walks, include lists to select the
+correct branch, use parent to preserve the enclosing control path
+and skip descent for direct children. A Use stays a Use.
+
+### components
+
+Use cl_view_find on the unexpanded component for components.rs and
+components_frames.rs. Use cl_view_next with lists for scoped reads.
+Read the Each list in the outer scope and the key under the body
+bindings. Do not lose an empty arm's scope.
+
+### design
+
+For theme/scan.rs, replace Node::walk with cl_view_next excluding
+lists. Index by visit for repeated expansions and retain source for
+original syntax identity. Store separate forests for each mode.
+
+### vocabulary
+
+For style_hosts.rs replace the explicit reversed child stack with
+cl_view_next excluding lists. Propagate the SVG flag down the parent
+chain, including the SVG element itself. Its siblings inherit from
+their own parent.

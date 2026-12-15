@@ -51,7 +51,7 @@ def shared_checks(run, src, work, laser):
         build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
                   *[arg for n in names for arg in ('--wasm-export','laser_'+n)],log=name+'_build').stdout
         approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
-        output=run('node',src/'styles/oracle/wasm.js',str(len(names)),log=name+'_wasm').stdout
+        output=run('node',src/'oracle/shared_wasm.js',str(len(names)),log=name+'_wasm').stdout
         print(name,output.strip(),flush=True)
         faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
         print(faults,flush=True)
