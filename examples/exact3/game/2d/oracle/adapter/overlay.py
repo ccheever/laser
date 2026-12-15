@@ -8,6 +8,8 @@ def patch(src,constants):
     physics.patch(src)
     from . import install
     install.patch(src)
+    from . import layers
+    layers.patch(src)
     from . import kinds
     kinds.patch(src)
     path=src/'refusal.rs'
