@@ -996,3 +996,16 @@ Using the merged audit.py with the 13:18 generator, original
 schema source, Rust vectors and private assertions passed 180/180
 on all three arms. This confirms the provider change for that
 failure. The full historical run stays failed.
+
+### Content
+
+The 12:38 snapshot repeated the 12:18 failure. After 436 controls,
+mutant.lsrk passed 1/90. At content/oracle/replay.py line 52 the
+failed-set comparison raised `AssertionError: {82}`.
+
+Keep the intermediate count assertion in the merged
+content/oracle/limits.lsrk. I replayed test_gc_content_private_transport
+against the 12:38 original and its gc_look_rows_work_seed_82.
+The original passed 1/1 and the inverted decode branch failed
+0/1 on Native, ASan/UBSan and Pilot. The first call must leave
+nine decodes. Checking only the final count of ten missed the edit.
