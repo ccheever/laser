@@ -241,13 +241,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 180-file joined archive had 6,203
-  approved and 3,616 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 181-file joined archive had 6,258
+  approved and 3,756 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,931 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 4468 with 2842 residual in the
-  library and 72,000 with 16,587 residual in the Wasm tests. All 97 adapter
+* Selection passed 3,959 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 4523 with 2982 residual in the
+  library and 72,956 with 16,735 residual in the Wasm tests. All 98 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -358,3 +358,13 @@ The 513a16a27 join built 184 sources in five groups. Lean approved
 its one selected test. Its overlay passed 424, failed one and ignored
 43. Both reported “Swift has 23066 lines, ceiling 23000; reduce its
 source”. The symbols ledger now records 19 replayed test cases.
+
+The four-group development archive with the byte-level link query
+passed all four filters (125, 13, 13 and 1). It matched 3,959 Rust
+vectors and five private cases on three native arms and Wasm. It
+rejected 98 bypasses. Among 28 good images, eight selected account
+classification. The two entry points matched on all 91 errors. The
+contract compiler refused the cookie fixture at source level. Replacing
+the header references in a compiled plan let both decoders exercise it.
+The separate 184-source build passed all five group build commands,
+including four seed cases. The compiler and checker hashes were stable.

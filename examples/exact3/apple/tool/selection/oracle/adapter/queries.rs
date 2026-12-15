@@ -415,6 +415,55 @@ pub fn clock(plan: &exact_plan::Plan) -> bool {
     crate::at_bridge::at_selection_clock(&t.p, &t.text, &plan.code).expect("K wake selection")
 }
 
+pub(crate) fn required_links(bytes: &[u8]) -> crate::Result<RequiredLinks> {
+    let mut work=Vec::new();
+    let mut packed=Vec::new();
+    let mut out=[0;11];
+    loop {
+        let status=crate::at_bridge::at_selection_wire_links(bytes,&mut work,&mut packed,&mut out)
+            .expect("K plan and links");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"link scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"span data exceeds u32")? as usize;
+                assert!(need>work.len() || rows>packed.len());
+                work.resize(need.max(work.len()),0);
+                packed.resize(rows.max(packed.len()),0);
+            }
+            0=>{
+                let answer=out;
+                let unit = |code| [None, Some(())][code as usize];
+                return Ok(RequiredLinks {
+                    requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
+                    transport: unit(answer[1]),
+                    router: unit(answer[2]),
+                    settings: unit(answer[3]),
+                    lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
+                    canvas: unit(answer[5]),
+                    format: unit(answer[6]),
+                    geometry: unit(answer[7]),
+                    surface_answer: unit(answer[8]),
+                    keyframes: unit(answer[9]),
+                    components: unit(answer[10]),
+                });
+            }
+            tag=>{
+                let mut text = Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
+        }
+    }
+}
+
 pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
     let mut work=Vec::new();
     let mut out=vec![0;9];

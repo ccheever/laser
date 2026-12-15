@@ -392,3 +392,12 @@ both arms. This measurement excludes allocations internal to C.
 The first Update 5 rollout replaced the configured Lean checker after
 the compiler was installed. The root runner now records both digests
 and rejects changes to either executable between startup and exit.
+
+### Ordinary plan links on 91ed8193
+
+The local helpers in selection/wire_links.lsrk provide the missing
+account classification from plan/src/collection/account.rs and the
+schema-order each_code walk from plan/build.rs. They reuse the original
+plan reader, typed rows, account names, code iterator and selection
+scanner. See selection/research.md for their replacement boundary and
+the header fixture that the contract compiler refused.

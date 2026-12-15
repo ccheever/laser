@@ -8,8 +8,13 @@ fn wake_record(p:&Plan,encoded:bool) {
     let sources=encoded.then(|| {
         let data=p.encode();
         let names=app_sources(&data).unwrap();
+        let result=required_links(&data);
+        let message=result.as_ref().err().map(|e|e.to_string()).unwrap_or_default();
+        let links=result.map(link_words).ok();
         println!("{}",json!({"wire":hex(&data),"sources":names,"scratch":t.p.len(),
+            "links":links,"span_bytes":v.spans.len(),
             "capacity":1+p.sources.len()}));
+        assert_eq!(message,"");
         names
     });
     println!("{}",json!({"wake_rows":t.p,"names":hex(&t.text),"nodes":hex(&v.nodes),
@@ -47,11 +52,31 @@ fn wake_cases(bound:&Plan) {
         let path=exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
         wake_record(&contract::compile_path(&path).unwrap(),true);
     }
+    for bytes in include!("at_link_plans.in") {
+        wake_record(&Plan::decode(&bytes).unwrap(),true);
+    }
+    wake_record(&include!("at_credential.in"),true);
+    for (k,v) in [("AuThOrIzAtIoN","test"),("cOOkIe","test"),("X-Example","test{secret:ref}"),
+                  ("X-Example","{secret:"),("X-Example","{Secret:ref}"),("Cookies","none")] {
+        let mut p=include!("at_credential.in");
+        let id=p.fetches[0].headers.start as usize;
+        p.fetch_parts[id].name=exact_plan::StrId(p.strings.len() as u32);
+        p.strings.push(k);
+        p.fetch_parts[id].value=exact_plan::StrId(p.strings.len() as u32);
+        p.strings.push(v);
+        wake_record(&p,true);
+    }
     let sources="component App\n  resource x = one() as shape number\n  resource y = two() as shape number\n  view\n    text \"test\"\n";
     wake_record(&contract::compile(sources).unwrap(),true);
     let many=format!("component App\n{}  view\n    text \"many\"\n",
         (0..13).map(|i|format!("  resource x{i} = query{i}() as shape number\n")).collect::<String>());
     wake_record(&contract::compile(&many).unwrap(),true);
+    for name in ["exactAccount","exactSignIn","exactSignOut","exactSignOuts"] {
+        let mut p=contract::compile(sources).unwrap();
+        p.resources[1].source=exact_plan::StrId(p.strings.len() as u32);
+        p.strings.push(name);
+        wake_record(&p,true);
+    }
     let example=contract::compile(sources).unwrap().encode();
     let mut damaged=std::collections::BTreeSet::<Vec<u8>>::new();
     for n in (0..25).chain((25..example.len()).step_by(37)).chain(example.len()-12..example.len()){
@@ -71,6 +96,11 @@ fn wake_cases(bound:&Plan) {
             };
             println!("{}",json!({"wire":hex(&data),"diagnostic":actual,"scratch":256,"capacity":9}));
             assert_eq!(actual,error.to_string());
+            let diagnostic=match required_links(&data) {
+                Ok(links)=>format!("unexpected links {:?}",link_words(links)),
+                Err(e)=>e.to_string(),
+            };
+            assert_eq!(diagnostic,error.to_string());
         }
     }
     // Exercise both neighbors of the four-word source table.

@@ -23,8 +23,9 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
 
-The source-name query accepts Format 7 bytes directly. See
-at_selection_wire_sources and at_selection_wire_diagnostic in
+The source and ordinary link queries accept Format 7 bytes directly.
+See at_selection_wire_sources, at_selection_wire_links and the shared
+at_selection_wire_diagnostic in
 selection/README.md. Keep the input alive through the final copy.
 Refresh Wasm memory views after calls that can grow a plan arena.
 

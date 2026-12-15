@@ -1,7 +1,7 @@
 """Exercise the byte entry point independently of the typed column adapter."""
 
 def test_lines(i,r,literal):
-    cap=max(9,r["capacity"])
+    cap=max(11,r["capacity"])
     size=r["scratch"]
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel",
            f"\tlet data={literal(r['wire'])}",
@@ -12,10 +12,22 @@ def test_lines(i,r,literal):
         lines.append(f"\tif tag!=0 or dst[0]!={len(r['sources'])}: return false")
         for j,name in enumerate(r["sources"],1):
             lines.append(f"\tif (dst[{j}]>>32)!={len(name.encode())} or not data.eq_at(as_u32(dst[{j}]),{literal(name.encode().hex())}): return false")
+        span=max(r["span_bytes"],1)
+        lines.extend([f"\tvar packed: FixedArray[u8, {span}]=fixed_new()",
+                      "\tlet status=at_selection_wire_links(data:, edit work: scratch.as_mut_slice(), edit packed: packed.as_mut_slice(), edit dst: dst.as_mut_slice())",
+                      "\tif status!=0: return false"])
+        for j,value in enumerate(r["links"]):
+            lines.append(f"\tif dst[{j}]!={value}: return false")
         lines.append("\treturn true\n")
     else:
         b=r["diagnostic"].encode()
-        lines.extend(["\tif tag==0 or tag==PLAN_NONE: return false",
+        lines.extend(["\tvar packed: FixedArray[u8, 1]=fixed_new()",
+                      "\tvar links: FixedArray[u64, 11]=fixed_new()",
+                      "\tlet status=at_selection_wire_links(data:, edit work: scratch.as_mut_slice(), edit packed: packed.as_mut_slice(), edit dst: links.as_mut_slice())",
+                      "\tif status!=tag: return false",
+                      "\tfor j in 0..<9:",
+                      "\t\tif dst[j]!=links[j]: return false",
+                      "\tif tag==0 or tag==PLAN_NONE: return false",
                       f"\tvar error: FixedArray[u8, {len(b)}]=fixed_new()",
                       "\tlet n=at_selection_wire_diagnostic(data:, tag:, detail: dst.as_slice(), edit output: error.as_mut_slice())",
                       f"\treturn n=={len(b)} and error.as_slice().eq_at(0,{literal(b.hex())})\n"])
@@ -24,7 +36,7 @@ def test_lines(i,r,literal):
 def comparison(r):
     def lit(b):
         return '"'+''.join(f'\\x{v:02x}' for v in b)+'"'
-    cap=max(9,r["capacity"])
+    cap=max(11,r["capacity"])
     size=r["scratch"]
     data=bytes.fromhex(r["wire"])
     lines=["{",f"LaserSliceU8 data={{(const uint8_t*){lit(data)},{len(data)}}};",
@@ -35,8 +47,8 @@ def comparison(r):
     lines.append(f"if({call(size,8)}||tag!=37)return 1;")
     if "sources" in r:
         lines.append(f"if({call(0,cap)}||tag!=UINT32_MAX||!dst[0]||dst[0]>{size})return 1;")
-        if cap>9:
-            lines.append(f"if({call(size,cap-1)}||tag!=UINT32_MAX||dst[1]!={cap})return 1;")
+        if r["capacity"]>9:
+            lines.append(f"if({call(size,r['capacity']-1)}||tag!=UINT32_MAX||dst[1]!={r['capacity']})return 1;")
     lines.append(f"if({call(size,cap)}||temp[{size}]!=31||dst[{cap}]!=33)return 1;")
     if "sources" in r:
         lines.append(f"if(tag||dst[0]!={len(r['sources'])})return 1;")
@@ -53,4 +65,20 @@ def comparison(r):
             lines.append(f"if({show(code,detail,n)}||bytes!=UINT32_MAX)return 1;")
         lines.extend([f"if(!tag||{show('tag',cap,n-1)}||bytes!={n}||message[0]!=67)return 1;",
                       f"if({show('tag',cap,n)}||bytes!={n}||message[{n}]!=73||memcmp(message,{lit(b)},{n}))return 1;"])
+    span=r.get("span_bytes",0)
+    lines.extend([f"uint8_t packed[{span+1}];uint64_t answer[12];",
+                  f"packed[{span}]=93;answer[11]=55;uint32_t status;"])
+    def links(n,b,out):
+        return f"laser_at_selection_wire_links(data,(LaserMutSliceU32){{temp,{n}}},(LaserMutSliceU8){{packed,{b}}},(LaserMutSliceU64){{answer,{out}}},&status)"
+    lines.append(f"if({links(size,span,10)}||status!=37)return 1;")
+    if "links" in r:
+        lines.append(f"if({links(0,0,11)}||status!=UINT32_MAX||!answer[0]||answer[0]>{size})return 1;")
+        if span:
+            lines.append(f"if({links(size,span-1,11)}||status!=UINT32_MAX||answer[1]!={span})return 1;")
+    lines.append(f"if({links(size,span,11)}||status!=tag||answer[11]!=55||packed[{span}]!=93||temp[{size}]!=31)return 1;")
+    if "links" in r:
+        for i,v in enumerate(r["links"]):
+            lines.append(f"if(answer[{i}]!={v})return 1;")
+    else:
+        lines.append("if(memcmp(answer,dst,9*sizeof(uint64_t)))return 1;")
     return lines+["}"]

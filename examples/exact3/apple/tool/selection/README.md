@@ -512,3 +512,19 @@ the wall and elapsed clock flags. A negative result requests that many
 bytes in absolute value. Success returns the total size of a little-endian
 u32 header length, the C declaration and the Swift binding. Append each
 piece to the corresponding string from the registry.
+
+## Ordinary links from plan bytes
+
+Give at_selection_wire_links the original immutable image, separate
+u32 work and byte index buffers, and eleven u64 result words. Start
+with empty buffers. On PLAN_NONE grow work to at least word zero and
+the byte index to at least word one, keeping the larger capacity from
+any earlier attempt. A short result returns PLAN_INVALID. Decode errors
+use the nine-word at_selection_wire_diagnostic convention above.
+
+Status zero publishes the same eleven values as
+at_selection_scan_required_links in AtRequiredLinks field order.
+The ordinary reader supplies its own account decision. Collection
+callers still pass declaration sites and use the collection provider.
+The node and binding loans expire when the query returns. Only the
+eleven integers survive a successful call.

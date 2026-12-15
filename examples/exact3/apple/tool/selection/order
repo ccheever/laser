@@ -144,3 +144,4 @@ catalogue.lsrk
 ../vendor/plan/codec/read.lsrk
 ../vendor/plan/codec/validate.lsrk
 wire.lsrk
+wire_links.lsrk
