@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import subprocess
 import sys
+from audit import audit
 
 
 def sources(names):
@@ -20,7 +21,7 @@ def admission_code():
 def build(d):
     d.mkdir(parents=True,exist_ok=True)
     gate=d/"gate.lsrk"
-    gate.write_text(admission_code()+Path("oracle/admission.lsrk").read_text())
+    gate.write_text(audit(admission_code()+Path("oracle/admission.lsrk").read_text()))
     subprocess.run([os.environ["LASER"],"test",gate],check=True)
     for name,code in [
         ("admission",admission_code()),
@@ -29,7 +30,7 @@ def build(d):
         ("source",source_code()),
     ]:
         src=d/(name+".lsrk")
-        src.write_text(code)
+        src.write_text(audit(code))
         base=[os.environ["LASER"],"build",src,"--release","--lean"]
         args=["--owner","ChQueue"] if name=="queue" else []
         subprocess.run([*base,*args,"--emit-abi",d/name,"--static-lib",d/("lib"+name+".a")],check=True)

@@ -1,4 +1,5 @@
 import json
+from audit import audit
 import os
 import platform
 import subprocess
@@ -18,6 +19,8 @@ commands = []
 
 def run(*args, cwd=None, reject=False):
     cmd = list(map(str, args))
+    if cmd[0]==laser and cmd[1] in ("build","verify","test") and not reject:
+        audit(Path(cmd[2]).read_text())
     commands.append(" ".join(cmd).replace(laser, "$LASER").replace(str(d), "$WORK")
                     .replace(str(root), "$RUST_TREE").replace(env["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR"))
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -113,5 +116,5 @@ evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 stock={"passed":16,"ignored":1,"ignored_run_separately":1},
                 rung3={"met":False,"schedule_steps":steps,"adapted_source":5,"adapted_queue":10,"dependents":0}, commands=commands)
 evidence["rung2"]["mutation_total"] = tests + gate_count + sum(group["mutations_rejected"] for group in (queue_stats,port_stats,worker_stats))
-evidence["rung2"]["laser_tests"] = dict(admission=2, queue=queue_stats["traces"]+3, price=1, **worker_stats["wasm"])
+evidence["rung2"]["laser_tests"] = dict(admission=3, queue=queue_stats["traces"]+3, price=1, **worker_stats["wasm"])
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
