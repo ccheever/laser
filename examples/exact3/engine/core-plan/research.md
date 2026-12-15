@@ -1226,3 +1226,13 @@ the full profiles after an early failure with no integration results.
 The logs, overlays, vector files, evidence and Laser cache survive.
 A scratch test checked both profiles, a nested build, a sibling group,
 a symlink, an unmarked directory, a log and a wrong target path.
+
+## Graph reads and derive aliases
+
+The mounted run now includes both index diagnostics and the K data
+source decisions for evaluator Image callbacks. All 3,866 operations
+matched. The mounted calls observed the common graph path. A separate
+fixture covers the other owner, change and alias combinations.
+The session replay passed 240 cases per target, with 11 targeted
+and eight sampled mutations detected. All ten joined stages passed
+with 5,826 of 11,528 sites certified.

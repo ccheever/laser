@@ -59,3 +59,11 @@ session/dispatch.lsrk	8	1	or	and	refused	17	if msg[1]>1 or msg[2]>1 or msg[3]>0x
 session/dispatch.lsrk	26	1	>=	>	refused	27	if op>=3 and op<=5:
 session/dispatch.lsrk	74	1	op==11	true	refused	26	if op==11:
 session/dispatch.lsrk	75	1	s.mounted	false	refused	11	if s.mounted:
+session/gate.lsrk	8	1	and	or	refused	18	if (router<=0xffffffff and slot==router) or (hold<=0xffffffff and slot==hold): return false
+session/gate.lsrk	17	1	==	!=	refused	19	if kind==0: return 1
+session/gate.lsrk	25	1	reset	true	refused	19	if reset: writes=24
+session/gate.lsrk	25	1	reset	false	refused	19	if reset: writes=24
+session/intents.lsrk	17	1	not allowed or kind>3	true	refused	19	if not allowed or kind>3: return 8
+session/intents.lsrk	18	1	==	!=	refused	18	if kind==2: return 0
+session/intents.lsrk	35	1	<	<=	refused	19	while at<resources.len:
+session/intents.lsrk	51	1	local	true	refused	18	if local:
