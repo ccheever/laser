@@ -1,5 +1,6 @@
+from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_compare
 from "types.lsrk" import WebSpan
 
 fn web_sources_put(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:

@@ -20,7 +20,7 @@ fn projection_checks(plan: &Plan, resource: exact_plan::ResourcesId) -> String {
         if let Some(view) = exact_plan::bytecode::page_derive(plan, i) {
             let max = plan.list_maximum(derive.ty);
             views.extend([view.resource as u32, view.field as u32, max.is_some() as u32,
-                          max.unwrap_or_default() as u32]);
+                          max.map_or(0, |m| m.get())]);
         }
     }
     write_k(128, |out| k::web_sources_projection_checks(resource.0, &views, out)).unwrap()

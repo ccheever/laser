@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sources.rs,1490,src,partial,1,carrier.lsrk bytes.lsrk,Carrier and checked section edits. Isolated reference
+web/src/sources.rs,1490,src,partial,1,carrier.lsrk bytes.lsrk gates.lsrk spent.lsrk scripts.lsrk replies.lsrk decode.lsrk encode.lsrk request.lsrk errors.lsrk facts.lsrk,Runtime gates recovery reply decoding and request writers. Plan and state work pending
 web/src/sources_pages.rs,190,src,partial,1,bytes.lsrk pages.lsrk runtime.lsrk errors.lsrk,Row writer and hooks. Plan lookup and validation remain Rust
 web/src/sources_pages_tests.rs,989,test,untouched,0,,Interface only
 web/src/sources_tests.rs,44,test,untouched,0,,Interface only

@@ -1,0 +1,100 @@
+// Mutations carry independent refresh, queue and continuation bits.
+// The failed mark becomes the starting state of the recovery turn.
+pub fn web_sources_spent(runtime: Slice[u8], recovery, reuse, clock, reads, keyed, fetches, viewport, ordinary, keeps, late, bindings: u8, mutations: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if recovery>1 or reuse>1 or clock>1 or reads>1 or keyed>1 or fetches>1: return -3
+	if viewport>1 or ordinary>1 or keeps>1 or late>1 or bindings>1: return -3
+	if not web_sources_valid(runtime): return -2
+	var refresh=false
+	var reschedule=false
+	for i in 0..<mutations.len:
+		let flags=mutations[i]
+		if flags>7: return -3
+		if (flags&1)!=0: refresh=true
+		if (flags&2)!=0 and ((flags&4)!=0 or (recovery==1 and reuse==1)): reschedule=true
+	var n=web_sources_put(edit dst:, n: 0, s: runtime)
+	let retry=recovery==1 and reuse==0
+	let preserve=recovery==1 and reuse==1 and refresh
+	if retry:
+		n=web_sources_replace(edit dst:, n:, hook: b"function turn(body){", body: b"function turn(body,retry){", err: -41)
+	if preserve:
+		n=web_sources_replace(edit dst:, n:, hook: b"forced=new Set();", body: b"const owed=forced;forced=new Set(owed);", err: -42)
+
+	var buf: FixedArray[u8,128]=fixed_new()
+	var m: i64=0
+	if retry: m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"if(!retry){")
+	if reads==0: m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"scan(true);schedule();")
+	if clock==1 and reuse==1: m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"/*clock.release*/")
+	m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"release();")
+	if retry: m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"}")
+	m=web_sources_put(edit dst: buf.as_mut_slice(), n: m, s: b"verdict='Accepted';")
+	if m<0: return m
+	let release=buf.as_slice().take(as_u32(m))
+	if clock==1 and reuse==1:
+		n=web_sources_replace(edit dst:, n:, hook: b"/*clock.release*/release();scan(true);verdict='Accepted';", body: release, err: -43)
+	else:
+		n=web_sources_replace(edit dst:, n:, hook: b"release();scan(true);verdict='Accepted';", body: release, err: -44)
+	var refuse: FixedArray[u8,96]=fixed_new()
+	if preserve:
+		m=web_sources_put(edit dst: refuse.as_mut_slice(), n: 0, s: b"forced=owed;")
+	else:
+		m=web_sources_put(edit dst: refuse.as_mut_slice(), n: 0, s: b"forced.clear();")
+	if reschedule: m=web_sources_put(edit dst: refuse.as_mut_slice(), n: m, s: b"scan(false);schedule();")
+	m=web_sources_put(edit dst: refuse.as_mut_slice(), n: m, s: b"verdict=")
+	if m<0: return m
+	n=web_sources_replace(edit dst:, n:, hook: b"forced.clear();scan(false);verdict=", body: refuse.as_slice().take(as_u32(m)), err: -45)
+	n=web_sources_replace(edit dst:, n:, hook: b"}schedule();return verdict;", body: b"}return verdict;", err: -46)
+	let hook=b"turn(apply({failure:['error',turn.error.message,'']}))"
+	if keyed==1:
+		n=web_sources_replace(edit dst:, n:, hook:, body: b"failedTurn(apply,resources[entry.resource])", err: -47)
+		n=web_sources_put(edit dst:, n:, s: b"function failedTurn(apply,row){")
+		n=web_sources_put(edit dst:, n:, s: WEB_SOURCES_APPLY_FAILURE)
+		n=web_sources_put(edit dst:, n:, s: b"familyRows(resources[row?.family]);")
+	else if reuse==1:
+		n=web_sources_replace(edit dst:, n:, hook:, body: b"failedTurn(apply)", err: -47)
+		n=web_sources_put(edit dst:, n:, s: b"function failedTurn(apply){")
+		n=web_sources_put(edit dst:, n:, s: WEB_SOURCES_APPLY_FAILURE)
+	else:
+		n=web_sources_replace(edit dst:, n:, hook:, body: b"failedTurn(entry,turn.error)", err: -47)
+		n=web_sources_put(edit dst:, n:, s: WEB_SOURCES_MARK_FAILURE)
+	if n<0: return n
+	let watch=recovery==0 and fetches==1 and viewport==1
+	if watch: n=web_sources_put(edit dst:, n:, s: b"viewportBegin();try{")
+	if recovery==1:
+		if reuse==1:
+			n=web_sources_put(edit dst:, n:, s: b"return turn(()=>{})")
+		else:
+			n=web_sources_put(edit dst:, n:, s: b"turn(()=>{},true);return verdict='CommitRefused'")
+	else if fetches==0:
+		if reuse==1:
+			n=web_sources_put(edit dst:, n:, s: b"sync();try{gates();prepared=view();commitView();release()}catch(cause){console.error(cause)}return verdict='Accepted'")
+		else:
+			n=web_sources_put(edit dst:, n:, s: b"try{prepared=view();commitView()}catch(cause){console.error(cause)}return verdict='CommitRefused'")
+	else if reuse==1 or ordinary==1 or keeps==1 or late==1:
+		let sync=reuse==1 and mutations.len>0
+		if keyed==1 and sync: n=web_sources_put(edit dst:, n:, s: b"sync();")
+		n=web_sources_put(edit dst:, n:, s: b"let saved=snapshot()")
+		if keeps==1: n=web_sources_put(edit dst:, n:, s: b",frame=keptTurn")
+		n=web_sources_put(edit dst:, n:, s: b";")
+		if keyed==0 and sync: n=web_sources_put(edit dst:, n:, s: b"sync();")
+		n=web_sources_put(edit dst:, n:, s: b"try{")
+		if reuse==1: n=web_sources_put(edit dst:, n:, s: b"gates();")
+		n=web_sources_put(edit dst:, n:, s: b"prepared=view();saved=0;commitView()")
+		if reuse==1: n=web_sources_put(edit dst:, n:, s: b";release()")
+		n=web_sources_put(edit dst:, n:, s: b"}catch(e){console.error(e);if(saved)")
+		if reuse==1 and refresh:
+			n=web_sources_put(edit dst:, n:, s: b"{putBack(saved);forced.clear()}")
+		else if keeps==1:
+			n=web_sources_put(edit dst:, n:, s: b"{putBack(saved)}")
+		else:
+			n=web_sources_put(edit dst:, n:, s: b"putBack(saved)")
+		if keeps==1: n=web_sources_put(edit dst:, n:, s: b"else if(keptTurn===frame)keptFinish(frame)")
+		n=web_sources_put(edit dst:, n:, s: b"}return verdict=")
+		if reuse==1: n=web_sources_put(edit dst:, n:, s: b"saved?'CommitRefused':'Accepted'")
+		if reuse==0: n=web_sources_put(edit dst:, n:, s: b"'CommitRefused'")
+	else if bindings==1:
+		n=web_sources_put(edit dst:, n:, s: b"let p=1;try{prepared=view();p=0;commitView()}catch(e){console.error(e);if(p)cacheRefuse()}return verdict='CommitRefused'")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"try{prepared=view();commitView()}catch(e){console.error(e)}return verdict='CommitRefused'")
+	if watch: n=web_sources_put(edit dst:, n:, s: b"}finally{viewportEnd()}")
+	return web_sources_put(edit dst:, n:, s: b"}")

@@ -21,7 +21,7 @@ def run(*args, reject=False, **kw):
     print(command[:150],flush=True)
     p=subprocess.run(args,text=True,capture_output=True,**kw)
     if bool(p.returncode)!=reject:
-        raise RuntimeError(command+'\n'+p.stdout[-2000:]+p.stderr[-3000:])
+        raise RuntimeError(command+'\n'+p.stdout[-8000:]+p.stderr[-3000:])
     return p.stdout
 
 def rust():
@@ -94,6 +94,9 @@ def main():
         replay(code)
         return
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    if mode=='fixtures':
+        Path('oracle/vectors.jsonl').write_text(adapter.harvest(Path(env['RUST_TREE']),work,run))
+        return
     if mode=='integrate':
         return adapter.integrate(Path(env['RUST_TREE']),work,run,stage)
     if mode=='pages':

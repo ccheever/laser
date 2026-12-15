@@ -1,0 +1,100 @@
+// Slab entries are separated by one offset per boundary. Never accept
+// cut points in the middle of a UTF-8 scalar.
+fn web_sources_table(data: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets fuel
+	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return false
+	for i in 1..<offsets.len:
+		let end=offsets[i]
+		let start=offsets[i-1]
+		if start>end or end>data.len: return false
+		if not web_sources_valid(data.take(end).tail(start)): return false
+	return true
+
+fn web_sources_names(edit dst: Slice[u8], n: i64, data: Slice[u8], offsets: Slice[u32]) -> i64:
+	facets fuel
+	var pos=n
+	for i in 1..<offsets.len:
+		if i>1: pos=web_sources_put(edit dst:, n: pos, s: b",")
+		pos=web_sources_quote(edit dst:, n: pos, s: data.take(offsets[i]).tail(offsets[i-1]))
+		if pos<0: return pos
+	return pos
+
+pub fn web_sources_graphql(runtime, data: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(runtime) or not web_sources_table(data:, offsets:): return -2
+	if offsets.len==1: return web_sources_put(edit dst:, n: 0, s: runtime)
+	let hook=b"try{return {value:row.decode("
+	let at=web_sources_once(s: runtime, hook:)
+	if at<0: return -48
+	var n=web_sources_put(edit dst:, n: 0, s: runtime.take(as_u32(at)))
+	n=web_sources_put(edit dst:, n:, s: b"if([")
+	n=web_sources_names(edit dst:, n:, data:, offsets:)
+	n=web_sources_put(edit dst:, n:, s: b"].includes(source)&&Array.isArray(parsed?.errors)&&parsed.errors.length){const first=parsed.errors[0],code=first?.extensions?.code;return {failure:['error',source+': '+(typeof first?.message==='string'?first.message:'the GraphQL operation failed'),typeof code==='string'?code:'']};}")
+	return web_sources_put(edit dst:, n:, s: runtime.tail(as_u32(at)))
+
+pub fn web_sources_finish(runtime, data: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(runtime) or not web_sources_table(data:, offsets:): return -2
+	var n: i64=0
+	if data.len>0:
+		n=web_sources_put(edit dst:, n:, s: b"const sourcePointers=[")
+		n=web_sources_names(edit dst:, n:, data:, offsets:)
+		n=web_sources_put(edit dst:, n:, s: b"];")
+	if n<0: return n
+	var m=web_sources_put(edit dst: dst.tail_mut(as_u32(n)), n: 0, s: runtime)
+	m=web_sources_section(edit dst: dst.tail_mut(as_u32(n)), n: m, start: b"function scalar(", end: b"function snapshot(", body: b"", err: -49)
+	if m<0: return m
+	n+=m
+	if data.len==0: return n
+	return web_sources_replace(edit dst:, n:, hook: b"row.decode(parsed)", body: b"row.decode(entry.mutation===undefined||!sourcePointers[entry.source]?parsed:$pointer(parsed,sourcePointers[entry.source]))", err: -52)
+
+// Each byte records platform/world, app module, page, head read and tail read.
+fn web_sources_indices(flags: Slice[u8], group: u8, edit dst: Slice[u8], n: i64) -> i64:
+	facets fuel
+	var pos=n
+	for i in 0..<flags.len:
+		let row=flags[i]
+		if (row&1)!=0: continue
+		if group==0 and ((row&14)!=0): continue
+		if group==1 and ((row&4)==0 or (row&8)!=0): continue
+		if group==2 and ((row&4)==0 or (row&16)!=0): continue
+		if pos>n:
+			if group==0:
+				pos=web_sources_put(edit dst:, n: pos, s: b",")
+			else:
+				pos=web_sources_put(edit dst:, n: pos, s: b", ")
+		pos=web_sources_number(edit dst:, n: pos, x: i)
+		if pos<0: return pos
+	return pos
+
+pub fn web_sources_log(runtime, flags: Slice[u8], keyed: u8, edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	if keyed>1: return -3
+	if not web_sources_valid(runtime): return -2
+	var page=false
+	for i in 0..<flags.len:
+		if flags[i]>31: return -3
+		if (flags[i]&5)==4 and (flags[i]&24)!=24: page=true
+	var n=web_sources_put(edit dst:, n: 0, s: runtime)
+	if page:
+		let anchor=b"if(tail){\n    row.failedMore=true;"
+		var m=web_sources_put(edit dst: tmp, n: 0, s: b"if((tail?[")
+		m=web_sources_indices(flags:, group: 2, edit dst: tmp, n: m)
+		m=web_sources_put(edit dst: tmp, n: m, s: b"]:[")
+		m=web_sources_indices(flags:, group: 1, edit dst: tmp, n: m)
+		m=web_sources_put(edit dst: tmp, n: m, s: b"]).includes(entry.resource))console.error('exact: unhandled resource failure ['+failure[0]+'] '+failure[1]);")
+		m=web_sources_put(edit dst: tmp, n: m, s: anchor)
+		if m<0: return m
+		n=web_sources_replace(edit dst:, n:, hook: anchor, body: tmp.take(as_u32(m)), err: -53)
+	if n<0: return n
+	let hook=b"row.failed=!success;row.failure=answer.failure||null;"
+	if web_sources_once(s: dst.take(as_u32(n)), hook:)<0: return n
+	var k=web_sources_put(edit dst: tmp, n: 0, s: hook)
+	k=web_sources_put(edit dst: tmp, n: k, s: b"if(!success&&[")
+	if k<0: return k
+	let start=k
+	k=web_sources_indices(flags:, group: 0, edit dst: tmp, n: k)
+	if k==start: return n
+	k=web_sources_put(edit dst: tmp, n: k, s: b"].includes(")
+	if keyed==1: k=web_sources_put(edit dst: tmp, n: k, s: b"row.family??")
+	k=web_sources_put(edit dst: tmp, n: k, s: b"entry.resource))console.error('exact: unhandled resource failure ['+answer.failure[0]+'] '+answer.failure[1]);")
+	if k<0: return k
+	return web_sources_replace(edit dst:, n:, hook:, body: tmp.take(as_u32(k)), err: -54)

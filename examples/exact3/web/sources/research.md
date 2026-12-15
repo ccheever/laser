@@ -31,3 +31,28 @@ and 8,952 for modules, excluding temporary formatting allocations. The
 first median K minus Rust was -1,146,750 ns per 1,000 calls. The Rust
 repeat shows large outliers. This covers no plan traversal or dispatch.
 The separate carrier ABI still costs more at the median. Retain Rust.
+
+## Requests, decoding and recovery
+
+[observed] The scalar and keyed gate writers use a caller-owned private
+draft, then the sibling platform and mutation producers take their turns.
+The recovery writer preserves refresh ownership, rescheduling, binding
+cache refusal and kept frame handling. The first linked run of the gate
+and recovery code passed 41 library tests. A missing ABI search path
+stopped the integration executables. Adding the library search path also
+allowed the decoder experiment to reach Bun. Two joined-index cases then
+failed at browser selection. See the current evidence for reruns.
+
+[observed] The JSON and text modules and their import closure are unchanged
+base 006. A local inline quote pass stands in for resources. The decoder
+uses 65 frames, the encoder 66 including a virtual argument record. The
+writer keeps only indices across transitions. Sorting by repeated minimum
+selection costs quadratic comparisons on wide records. A nested brace scan
+failed the Lean cutpoint check. Moving the search to web_sources_close
+restored certification without removing the missing-brace error.
+
+[inferred] The explicit stack makes the depth test and path rollback
+visible, at the cost of more state than the recursive Rust source. A
+library helper for scanning delimiters suffices. No language change is
+proposed. The carrier and helper samples measure neither full shape walks
+nor the value of caching immutable plan tables. No adoption claim.
