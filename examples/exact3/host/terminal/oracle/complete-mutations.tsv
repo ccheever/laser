@@ -1,0 +1,81 @@
+file	line	class	was	became	result	seconds	source
+color.lsrk	5	1	and	or	refused	2	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	5	1	or	and	refused	2	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	5	1	>=	>	refused	2	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	5	1	and	or	refused	2	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	10	1	or	and	refused	1	if disabled or term_equal(a: term,b: b"dumb") or term_equal(a: term,b: b"unknown"): return 0
+color.lsrk	13	1	or	and	refused	2	if term_equal(a: term,b: b"xterm-kitty") or term_equal(a: term,b: b"wezterm"): return 24
+color.lsrk	14	1	or	and	refused	3	if term_equal(a: term,b: b"foot") or term_equal(a: term,b: b"foot-extra"): return 24
+color.lsrk	14	1	term_equal(a: term,b: b"foot") or term_equal(a: term,b: b"foot-extra")	true	refused	2	if term_equal(a: term,b: b"foot") or term_equal(a: term,b: b"foot-extra"): return 24
+color.lsrk	16	1	>	>=	refused	3	if hint.len>0: return 4
+color.lsrk	19	1	or	and	refused	2	if term_family(term:,name: b"linux") or term_family(term:,name: b"ansi") or term_family(term:,name: b"cygwin"): return 4
+color.lsrk	32	1	i==0	false	refused	2	if i==0: return 0
+color.lsrk	38	1	x<=155	false	refused	2	if x<=155: return 2
+color.lsrk	38	1	x<=155	true	refused	1	if x<=155: return 2
+color.lsrk	39	1	<=	<	refused	1	if x<=195: return 3
+color.lsrk	44	1	i<16	true	refused	2	if i<16:
+color.lsrk	44	1	i<16	false	refused	2	if i<16:
+color.lsrk	45	1	==	!=	refused	1	if i==7: return 0xc0c0c0
+color.lsrk	45	1	i==7	true	refused	1	if i==7: return 0xc0c0c0
+color.lsrk	46	1	==	!=	refused	2	if i==8: return 0x808080
+color.lsrk	50	1	i>=232	false	refused	1	if i>=232: return (8+10*(i-232))*0x010101
+color.lsrk	50	1	>=	>	refused	1	if i>=232: return (8+10*(i-232))*0x010101
+color.lsrk	50	1	i>=232	true	refused	3	if i>=232: return (8+10*(i-232))*0x010101
+color.lsrk	55	1	depth==4	true	refused	2	if depth==4:
+color.lsrk	55	1	==	!=	refused	2	if depth==4:
+color.lsrk	70	1	>=	>	SURVIVED	2	if average>=8: gray=gray+((average-3)/10)
+color.lsrk	70	1	average>=8	true	refused	2	if average>=8: gray=gray+((average-3)/10)
+color.lsrk	71	1	gray>255	true	refused	2	if gray>255: gray=255
+color.lsrk	77	1	==	!=	refused	1	if depth==0: return 0x1000000
+color.lsrk	78	1	depth==24	true	refused	1	if depth==24: return rgb
+color.lsrk	84	1	>=	>	refused	3	if value>=100:
+color.lsrk	87	1	value>=10	false	refused	2	if value>=10:
+color.lsrk	96	1	==	!=	refused	2	if depth==0: return 0
+color.lsrk	97	1	dst.len<17 or rgb>0xffffff	true	refused	1	if dst.len<17 or rgb>0xffffff: return 0xffffffff
+color.lsrk	97	1	or	and	refused	2	if dst.len<17 or rgb>0xffffff: return 0xffffffff
+color.lsrk	100	1	==	!=	refused	1	if depth==4:
+color.lsrk	102	1	i>=8	true	refused	2	if i>=8: code+=60
+color.lsrk	102	1	>=	>	refused	1	if i>=8: code+=60
+color.lsrk	105	1	depth==8	true	refused	2	if depth==8:
+color.lsrk	115	1	dst.len<3 or value>255	false	refused	2	if dst.len<3 or value>255: return 0
+color.lsrk	115	1	>	>=	refused	2	if dst.len<3 or value>255: return 0
+pointer.lsrk	6	1	>	>=	refused	1	while n>0:
+pointer.lsrk	6	1	n>0	false	refused	1	while n>0:
+pointer.lsrk	7	2	-	+	refused	1	let i=(n-1)*4
+pointer.lsrk	8	1	term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:)	true	refused	1	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	8	1	term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:)	false	refused	1	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	8	2	+	-	refused	1	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	8	2	+	-	refused	1	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	8	2	+	-	refused	1	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	13	1	layer.len==0	false	refused	1	if layer.len==0: return false
+pointer.lsrk	13	1	false	true	refused	1	if layer.len==0: return false
+pointer.lsrk	13	1	layer.len==0	true	refused	1	if layer.len==0: return false
+pointer.lsrk	13	1	==	!=	refused	1	if layer.len==0: return false
+pointer.lsrk	14	1	not	(removed)	refused	1	return not term_grid_cell_rect_contains(x: layer[0],y: layer[1],w: layer[2],h: layer[3],c:,r:)
+pointer.lsrk	19	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	(layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0	true	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	and	or	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	or	and	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	or	and	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	(layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0	false	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	19	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	20	1	term_pointer_outside(layer:,c:,r:)	false	refused	1	if term_pointer_outside(layer:,c:,r:): return 0x80000000
+pointer.lsrk	20	1	term_pointer_outside(layer:,c:,r:)	true	refused	1	if term_pointer_outside(layer:,c:,r:): return 0x80000000
+pointer.lsrk	22	1	link!=0	false	refused	1	if link!=0: return 0x40000000|link
+pointer.lsrk	22	1	link!=0	true	refused	1	if link!=0: return 0x40000000|link
+pointer.lsrk	22	1	!=	==	refused	1	if link!=0: return 0x40000000|link
+pointer.lsrk	22	2	|	&	refused	1	if link!=0: return 0x40000000|link
+pointer.lsrk	28	1	(layer.len!=0 and layer.len!=4) or rects.len%4!=0	true	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	and	or	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	(layer.len!=0 and layer.len!=4) or rects.len%4!=0	false	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	or	and	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	28	1	!=	==	refused	1	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	29	1	term_pointer_outside(layer:,c:,r:)	false	refused	1	if term_pointer_outside(layer:,c:,r:): return 0
+pointer.lsrk	29	1	term_pointer_outside(layer:,c:,r:)	true	refused	1	if term_pointer_outside(layer:,c:,r:): return 0
+pointer.lsrk	34	1	count==0	true	refused	1	if count==0: return 0
+pointer.lsrk	34	1	==	!=	refused	1	if count==0: return 0
+pointer.lsrk	34	1	count==0	false	refused	1	if count==0: return 0
