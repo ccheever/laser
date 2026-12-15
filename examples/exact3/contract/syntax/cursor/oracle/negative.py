@@ -185,6 +185,15 @@ seeds=[
     ('match_tail', 'cells[2]=as_u64(selected)', 'cells[2]=as_u64(subject)', 'cursor_match_frames'),
     ('match_normal', 'cells[2]=as_u64(none)', 'cells[2]=as_u64(selected)', 'cursor_match_frames'),
     ('match_none', 'cells[1]=as_u64(CS_NONE)', 'cells[1]=as_u64(selected)', 'cursor_match_frames'),
+    ('side_name', 'side[i+2]=first', 'side[i+2]=owner', 'matches'),
+    ('side_error', 'arm.status==CS_M_SOME or arm.status==CS_M_CLOSE:\n    var name=arm.value', 'arm.status==CS_M_SOME:\n    var name=arm.value', 'matches'),
+    ('side_binder', 'name=probe.pos-1', 'name=probe.pos', 'matches'),
+    ('side_limit', 'logs>=side.len/4', 'logs>side.len/4', 'cursor_side_insert'),
+    ('side_owner', 'owner>=p.tokens or first>=p.tokens', 'owner>p.tokens or first>=p.tokens', 'cursor_side_insert'),
+    ('side_order', 'if first>last or last>=p.tokens', 'if first>=last and last>=p.tokens', 'cursor_side_insert'),
+    ('side_range', 'p.margin_ranges=p.margin_ranges+1', 'p.margin_ranges=p.margin_ranges+2', 'cursor_side_insert'),
+    ('side_kind', 'side[i]=kind', 'side[i]=owner', 'cursor_side_insert'),
+    ('side_logs', 'logs=logs+1', 'logs=logs+2', 'cursor_side_insert'),
 
 ]
 run(tests,seeds)

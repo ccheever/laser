@@ -1121,9 +1121,9 @@ fn matches() {
     }
     let mut out = vec![];
     for (src, depth) in &cases {
-        let (multi,end,disabled,result) = parser::match_capture(src,*depth);
+        let (multi,end,disabled,binder,result) = parser::match_capture(src,*depth);
         text(&mut out, src);
-        for n in [*depth, multi as usize, end, disabled] { put(&mut out,n); }
+        for n in [*depth, multi as usize, end, disabled, binder] { put(&mut out,n); }
         match result {
             Ok((name,rows)) => {
                 text(&mut out,"");

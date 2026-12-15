@@ -471,7 +471,7 @@ pub fn branch_capture(src: &str, depth: usize) -> (usize, usize, Result<Vec<[usi
 }
 
 /// Capture option or enum statement arms from the original parser.
-pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
+pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
     let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 97));
     assert!(errors.is_empty(), "{src:?} {errors:?}");
     let mut p = Parser::for_file(tokens, src);
@@ -500,5 +500,8 @@ pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(St
     let disabled = p.cst.unwrap().events.iter()
         .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
     assert_eq!(p.stmt_depth, depth);
-    (multi, p.pos, disabled, result)
+    let binder = p.names.names.get(&p.tokens[0].span)
+        .map(|span| p.tokens.iter().position(|t| t.span == *span).unwrap())
+        .unwrap_or(u32::MAX as usize);
+    (multi, p.pos, disabled, binder, result)
 }

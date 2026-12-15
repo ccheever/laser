@@ -370,3 +370,15 @@ of each branch. The current condition and then-list handles must belong
 to the same tree. Both builders use a private copy of all allocation
 lengths. An exhausted row, cell, list or text loan leaves those lengths
 unchanged. Discard out-of-prefix bytes before retrying.
+
+## Parser map insertions
+
+cs_p_side_insert takes token IDs and appends exactly four words in
+the order in PLAN.md. The caller retains logs between calls. Kinds
+2 and 4 take a single name or source token and a final zero. Kinds
+5 and 6 take an inclusive range. Capacity, token bounds, order and
+counter checks precede any writes. Use cs_p_match_logged when a
+match arm contributes to NameSpans. It records a parsed binder even
+when the closing parenthesis is missing. Supply a separate side
+slice and log count for discarded arms. A short loan leaves both
+cursor and log count unchanged for retry.

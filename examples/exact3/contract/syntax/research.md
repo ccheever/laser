@@ -771,3 +771,15 @@ pins. The ninth tree run reported 1,876 vectors, 723 assertions,
 61 three-build tests, 61 Wasm tests, 168 integrations and five
 supplemental tests. The loader selected that report and refused an
 absent cursor status.
+
+## Match binder ownership
+
+The new capture reads the owner-keyed name map after the original
+statement returns. Of 91 action match inputs, 24 retained a binding,
+including 15 that returned an error. Removing just that additional
+word from each result reproduced the older byte stream exactly.
+The replay matched all of them and passed 61 checks on three builds.
+A short side loan preserves the input position for retry. A missing
+closing parenthesis occurs after named_ident, so the name remains
+visible even on failure. A disabled arm keeps its local option slot,
+while its entry in the parser name map goes away.

@@ -25,7 +25,7 @@ assert sites==approved+residual and approved and "LEAN CHECKED" in Path("verify.
 assert (approved,sites)==read("wasm.log",r"LEAN (\d+)/(\d+)")
 vectors,=read("vectors.log",r"(\d+) reference CST vectors")
 tests,total=read("parity.log",r"(\d+)/(\d+) passed")
-assert tests==total and tests>=60
+assert tests==total and tests>=61
 blocks,errors=read('control.log',r'(\d+) block vectors, (\d+) diagnostic vectors')
 uses,=read('control.log',r'(\d+) use vectors')
 names,=read("control.log",r"(\d+) name vectors")
@@ -45,7 +45,7 @@ assert blocks==78 and errors==65 and uses==99 and names==118
 repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("method","number","hint")}
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
-assert len(negative)>=179 and all(x.endswith(" rejected") for x in negative)
+assert len(negative)>=188 and all(x.endswith(" rejected") for x in negative)
 deployed=Path("work/contract/syntax/src")
 assert (deployed/"cst_build.rs").read_bytes()==(group/"oracle/cst_build.rs").read_bytes()
 for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
