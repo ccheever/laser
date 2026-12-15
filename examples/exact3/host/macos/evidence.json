@@ -74,25 +74,26 @@
     }
   ],
   "rung1": {
-    "approved": 3293,
-    "residual": 1921,
-    "ir_hash": "95d3ed0ca6c1af036878e05bf47ee0073572fa315a2a69fbeaace71b46d57cb5"
+    "approved": 3313,
+    "residual": 1938,
+    "ir_hash": "8e89d8ea171a171443bebf31713d7326d4daaeb80b8213f53b23d8d925ba6ec9"
   },
   "source_scan": {
-    "declarations": 674,
+    "declarations": 678,
     "duplicates": [],
     "i64_slices": 0,
     "arenas": 5,
     "largest_fixed_elements": 350
   },
   "wasm": {
-    "passed": 1187,
-    "approved": 7425,
-    "residual": 1929,
-    "bytes": 1789902,
-    "sha256": "28da1eaf3f6f4e274e35f32893ded76c4c9e7ed879bd16bb938aa21fd8e71e9b"
+    "passed": 1191,
+    "approved": 7488,
+    "residual": 1946,
+    "bytes": 1796506,
+    "sha256": "d9d2239abf7a594fc4f1e0898cd75bbb1caa2c566f33c8071a39aa020371bf52"
   },
   "rung2": {
+    "pack_cases": 23,
     "publication_cases": 18,
     "web_cases": 55,
     "worker_plans": 7,
@@ -101,6 +102,7 @@
     "parsers": {
       "seed": "0x12520041",
       "per_entry": 1000000,
+      "pack_refusals": 706149,
       "manifest_refusals": 487097,
       "invalid_utf8": 499968
     },
@@ -114,7 +116,7 @@
     },
     "replay": {
       "ok": true,
-      "passed": 1187,
+      "passed": 1191,
       "failed": 0,
       "pilot_fuel": 30000000,
       "fuel_exhausted": 0,
@@ -124,7 +126,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 31047.712
+      "elapsed_ms": 35693.079
     },
     "refused": {
       "c==95": 9,
@@ -194,7 +196,8 @@
         "refused": 40
       },
       "prebuilt": {
-        "refused": 8
+        "refused": 41,
+        "SURVIVED": 1
       },
       "providers": {
         "refused": 8
@@ -389,7 +392,19 @@
             "case": "only_workspace_apps_declare_the_document_class",
             "caught_by": "libtest"
           },
+          "mac_pack_decode": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_matches": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
           "mac_pack_record": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_step": {
             "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
             "caught_by": "libtest"
           },
@@ -456,7 +471,7 @@
           "mac_target": {
             "case": "answers",
             "caught_by": "supplemental Rust assertion",
-            "stock_case": "bundled_reader_admission_and_selected_hooks_agree"
+            "stock_case": "seeded_mac_uses_one_carrier_only_for_app_sources"
           },
           "mac_web_bindings": {
             "case": "bundled_reader_admission_and_selected_hooks_agree",
@@ -566,7 +581,7 @@
       "status": 0,
       "failed": false,
       "diagnostics": [
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.12s"
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.70s"
       ]
     },
     "exact-cli": {
@@ -577,7 +592,7 @@
         "push.evolution-refused: the CLI produces",
         "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
         "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s"
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.72s"
       ]
     }
   },

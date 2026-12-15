@@ -25,7 +25,9 @@ byte slices and the packed manifest still have the ABI's u32 limit.
 the validation answer with the original BTreeSet implementation. It also
 rejects late duplicates at every size. [Host evidence](host-evidence.json)
 records paired nanoseconds for 1,000, 10,000 and 50,000 inputs on this
-machine. Times are observations under shared load. Directory cases also
+machine. The final clean run validated 50,000 names in 12.85 ms
+and ordered 10,000 paths in 3.54 ms. Rust took 11.80 ms and 9.04 ms
+respectively. These are single observations under shared load. Directory cases also
 exercise multiple modules, extensions, symlinks, UTF-8 and errors.
 
 ## F2. Coverage across builds
@@ -98,3 +100,19 @@ supplemental fault probes failed as required, including the new path
 order operation. The CLI had 166 passes and the same one failure seen in
 the unmodified push.evolution-refused fixture. Its expected diagnostic
 includes persisted-state. No stock code or fixture was changed.
+
+## Follow-up on the partial prebuilt row
+
+The final run used a clean local checkout of 6d79bc081. The pack changes
+add strict Record decoding, comparison and transfer sequencing. K matched
+one million generated packets, including 706,149 refusals. The native
+harness also matched 23 stock operations, including the resulting staging
+files and public errors. Rust still supplies the archive recipe, I/O and
+serde error details. The row remains partial.
+
+The final [evidence](evidence.json) records 1,191 passes per K target,
+64 observed ABI entries with no completion-only successes, and the same
+single stock CLI failure. Of 666 sampled changes, 645 were refused and
+21 have equivalence notes. The separate sweeps and guard reruns were
+recorded after the main check. The clean clone ran on macOS arm64.
+The earlier Linux audit does not verify these newer changes.

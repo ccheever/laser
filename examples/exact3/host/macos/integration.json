@@ -159,7 +159,19 @@
           "case": "only_workspace_apps_declare_the_document_class",
           "caught_by": "libtest"
         },
+        "mac_pack_decode": {
+          "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+          "caught_by": "libtest"
+        },
+        "mac_pack_matches": {
+          "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+          "caught_by": "libtest"
+        },
         "mac_pack_record": {
+          "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+          "caught_by": "libtest"
+        },
+        "mac_pack_step": {
           "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
           "caught_by": "libtest"
         },
@@ -226,7 +238,7 @@
         "mac_target": {
           "case": "answers",
           "caught_by": "supplemental Rust assertion",
-          "stock_case": "bundled_reader_admission_and_selected_hooks_agree"
+          "stock_case": "seeded_mac_uses_one_carrier_only_for_app_sources"
         },
         "mac_web_bindings": {
           "case": "bundled_reader_admission_and_selected_hooks_agree",
