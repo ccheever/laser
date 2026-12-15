@@ -262,10 +262,12 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for the
 differential and `./check.sh bench` for paired raw samples. See
 [research](research.md) for what each run covers.
 
-K owns inset_rgba and the Cargo visitor request loop. The other paths
-remain in Rust. The stock contract fixture lacks Links.clipboard. The
-adapter records the compile failure, checks stock Rust and runs a separate
+K owns border shading, paint row decisions, vector inheritance, tint
+selection, literal diagnostics and the Cargo visitor request loop.
+The Rust bridge still traverses input bindings and supplies ancestor
+and plan lookups. The stock contract fixture lacks Links.clipboard.
+The adapter records the compile failure, checks stock Rust and runs a separate
 diagnostic with only that external fixture regenerated in scratch. See
-research.md for limitations. Scaffolding includes 439 lines of oracle
-code, 165 adapter lines and 11 lines in check.sh. Data files and
+research.md for limitations. Scaffolding includes 762 lines of oracle
+code, 437 adapter lines and 11 lines in check.sh. Data files and
 generated bindings are excluded.

@@ -13,12 +13,12 @@
           "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
         ],
         "native64": {
-          "approved": 12,
-          "residual": 2
+          "approved": 189,
+          "residual": 87
         },
         "wasm32": {
-          "approved": 12,
-          "residual": 2
+          "approved": 189,
+          "residual": 87
         }
       },
       "sides": {
@@ -69,6 +69,36 @@
         "vectors": 264,
         "native_comparisons": 33554432,
         "wasm": 264
+      },
+      "border": {
+        "commands": [
+          "laser test border_test.lsrk",
+          "repeat for each source mutation",
+          "cargo build --offline --locked -p exact-core-engine then rustc --test capture.rs with and without --cfg exact_no_scene_colours"
+        ],
+        "tests": 19,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "border switch",
+          "width",
+          "selected",
+          "role",
+          "unknown",
+          "missing role",
+          "inset",
+          "inset mask",
+          "text role",
+          "short output",
+          "ancestor",
+          "vector refusal",
+          "tint",
+          "diagnostic"
+        ],
+        "vectors": 78
       },
       "sides": {
         "commands": [

@@ -74,3 +74,28 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 
 [observed] The pinned emitter supplies a fresh fixture in a separate
 diagnostic run. That run does not establish rung 3. No tests are edited.
+
+## Paint rows and roles
+
+[observed] The capture driver links the stock crate and includes its
+private border module by path. It includes the verbatim test a second
+time behind a forwarding capture, including the publication side helper.
+There are 39 calls per configuration with and without scene colours. It
+compares errors, presence and every published paint and colour field.
+The three-arm replay also checks short loans, text ink, inheritance,
+raster refusal and development literal selection. The last three lack
+independent Rust vectors. A requested ancestor and style declaration
+still come from Rust plan readers. The adapter retains the Rust scene
+container and projects K's fields into its public types. Production
+replacement would also need the core-plan reader.
+
+[observed] A 44-word borrowed input and 31-word output require 300
+bytes plus scalar temporaries. No K allocation occurs in ce_paint.
+Width and corner data travel as raw bits so negative zero and NaN
+payloads survive. Explicit roles, authored pairs and resolved pairs
+are distinct cases. The dynamic scene role range is 0 through 44.
+The schema spells border_color_top and its counterparts differently
+from the development match in border.rs. The latter recognizes only
+background_color and text_color at this pin. The bridge has no external
+platform callbacks. The first inset-only adapter diagnostic passed 326
+engine tests with six ignored after fixture regeneration.

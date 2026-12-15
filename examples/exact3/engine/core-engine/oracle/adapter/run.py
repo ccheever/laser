@@ -50,7 +50,8 @@ fn main() {{
     border = package / 'src/border.rs'
     code = border.read_text()
     a = code.index('#[derive(Clone, Copy)]')
-    b = code.index('#[inline(never)]')
+    b = code.index("#[cfg(test)]\nmod tests")
+    shutil.copy("oracle/adapter/row.rs", package / "src/ce_row.rs")
     code = code[:a] + Path('oracle/adapter/border.rs').read_text() + code[b:]
     border.write_text(code)
     return root

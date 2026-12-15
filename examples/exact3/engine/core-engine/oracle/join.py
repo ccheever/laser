@@ -10,3 +10,4 @@ base = join('vendor/kernel/schema/types', 'vendor/base/002/text', 'vendor/kernel
 sides = base + join('vendor/base/002/number', 'vendor/kernel/schema/numbers',
                     'vendor/kernel/schema/build/json', 'paint/sides')
 inset = join("paint/linear", "paint/inset")
+paint = base + inset + join("paint/border")

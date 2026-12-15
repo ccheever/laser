@@ -11,6 +11,7 @@ import sys
 import linear
 import join
 import sides
+import paint
 from adapter.run import integrated
 
 scratch = Path(os.environ["TMPDIR"])
@@ -144,12 +145,13 @@ def main(bench):
     source_check()
     assert linear.table() == Path("paint/linear.lsrk").read_text()
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
-    build("paint", source)
+    build("paint", join.paint)
     rust_build()
     if bench:
         print(run(scratch / "inset", "bench"), end="")
         return
     inset(source)
+    paint.test(sys.modules[__name__], join.paint)
     build("sides", join.sides)
     sides.test(sys.modules[__name__], join.sides)
     integrated(sys.modules[__name__])
