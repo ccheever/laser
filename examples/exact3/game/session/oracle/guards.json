@@ -1,5 +1,5 @@
 {
-  "source_sha256": "6bf8e14165d3952a687bdd65d833cd785e082ad6d26293469e708ce07244eb20",
+  "source_sha256": "16f9887dc92a42edc39e8c950940c0273c44f6585174536ede6f8d97cc97fcda",
   "command": "$LASER test $WORK/guards.lsrk",
   "mutations": {
     "sparse": "test_gs_sparse",
@@ -16,7 +16,10 @@
     "split-width": "test_gs_staging_space",
     "disabled": "test_gs_disabled_faults",
     "unknown-seed": "test_gs_disabled_faults",
-    "unknown-request": "test_gs_invalid_request"
+    "unknown-request": "test_gs_invalid_request",
+    "dormant": "test_gs_dormant_clock",
+    "refusal-code": "test_gs_error_utf",
+    "refusal-sentence": "test_gs_error_utf"
   },
-  "three_arm": 9
+  "three_arm": 11
 }

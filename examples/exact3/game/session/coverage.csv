@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/session/examples/appkit/session.rs,129,example,partial,2,examples.lsrk,K updates score position and key mapping. AppKit host owns session handles and windows.
+game/session/examples/appkit/session.rs,129,example,partial,3,examples.lsrk,K updates score position and key mapping. Safe scene trace compared. Host owns AppKit handles and windows.
 game/session/examples/elapsed_level.rs,184,example,partial,3,examples.lsrk clock.lsrk,K tracks elapsed credit and updates level state. Core owns save and replay. Host lends events and log.
 game/session/src/arrive.rs,387,src,partial,3,arrive.lsrk,K chooses encodings bound and gate. Asset and renderer own uploads and catalogue.
-game/session/src/clock.rs,188,src,partial,3,types.lsrk clock.lsrk,K owns sampling rest and phase. Rust adapter checks the constructor contract.
+game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,"K owns constructor validation, sampling, rest, phase and debug faults. Host translates refusal to panic."
 game/session/src/deliver.rs,270,src,partial,3,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.
 game/session/src/devices.rs,889,src,partial,3,devices.lsrk,K rounds points and decides host connection transitions. Vendored K owns Hub. Rust routes Session events.
 game/session/src/devices/data.rs,223,src,partial,3,devices.lsrk,K checks contradictory holds and flips axes. Rust supplies tags bindings digest and control objects.

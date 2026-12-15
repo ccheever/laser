@@ -13,3 +13,6 @@ split-width	n>splits.len: return 4294967295	n>splits.len: return 0
 disabled	return debug and requested	return requested
 unknown-seed	requested<=GS_SEED_REBUILD_COMMITS_FIRST	requested<=82
 unknown-request	request!=GS_SETTLE: return GS_REFUSED	request!=GS_SETTLE: return GS_DONE
+dormant	if not gs_clock_can_live(hz:, cap:):	if gs_clock_can_live(hz:, cap:):
+refusal-code	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(sentence)
+refusal-sentence	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(code)

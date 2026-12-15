@@ -26,6 +26,7 @@ def run(*args,cwd=None,mutant=False,extra=None):
     if cwd:
         where=str(cwd).replace(str(w),'$WORK').replace(env['RUST_TREE'],'$RUST_TREE')
         desc='cd '+where+' && '+desc
+    if extra and 'CARGO_PKG_NAME' in extra:desc=desc.replace('rustc ', 'CARGO_PKG_NAME=exact-game-session rustc ')
     proof['commands'].append(desc)
     p=subprocess.run(cmd,cwd=cwd,env={**env,**(extra or {})},text=True,
                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -73,14 +74,16 @@ def compile_rust(source,output,release=False):
     t=target/('release' if release else 'debug')
     dirs=['-Ldependency='+str(x) for x in sorted((t/'build').rglob('out')) if any(x.glob('*.rlib')) or any(x.glob('*.dylib'))]+['-Ldependency='+str(t/'deps')]
     options=['-O','-Coverflow-checks=yes','--extern',f'session_k={rlib}'] if release else ['--test']
-    if source.name in ['inputs.rs','moves.rs']:
+    if source.name in ['inputs.rs','moves.rs','scene.rs']:
         run('cargo','build','--offline','--locked','-p','exact-game-core',*(['--release'] if release else []),cwd=r)
         options+=['--extern',f'exact_game_core={t}/libexact_game_core.rlib']
+    if source.name=='scene.rs':options.remove('--test')
     if source.name=='inputs.rs':
         run('cargo','build','--offline','--locked','-p','exact-gpu-device',cwd=r)
         options+=['--extern',f'exact_gpu_device={t}/libexact_gpu_device.rlib']
     run('rustc','--edition=2021',*options,source,*dirs,'--extern',
-        f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r)
+        f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r,
+        extra={'CARGO_PKG_NAME':'exact-game-session'} if source.name=='scene.rs' else None)
 
 if 'bench' in sys.argv:
     compile_rust(P('oracle/bench.rs').resolve(),w/'bench',True)
@@ -131,6 +134,7 @@ assert actual==P('oracle/inputs.txt').read_text()
 proof['rung2']['inputs']=len(actual.splitlines())
 proof['rung2']['operations']=Counter(line.split()[1 if line.startswith('check ') else 0] for line in actual.splitlines())
 proof['rustc']=run('rustc','-V',cwd=r).strip()
+proof['rung2']['policy_rows']=sum(line.startswith('check ') for line in actual.splitlines())
 clock_tests=tests
 input_tests=inputs.replay(actual)
 tests+=input_tests
@@ -167,10 +171,20 @@ def integrate():
     after=run(*example,cwd=overlay/'game',extra=extra).splitlines()[-1]
     assert before==after
     proof['rung3']['elapsed_level']=after
+    def scene(tree):
+        return (tree/'session/examples/appkit/session.rs').read_text()+'\n'+P('oracle/appkit.rs').read_text()
+    (w/'scene.rs').write_text(scene(r))
+    compile_rust(w/'scene.rs',w/'scene')
+    stock=run(w/'scene',cwd=r).splitlines()[-1]
+    (overlay/'game/session/examples/scene.rs').write_text(scene(overlay/'game'))
+    replay=run(*example[:-1],'scene',cwd=overlay/'game',extra=extra).splitlines()[-1]
+    assert stock==replay
+    proof['rung3']['appkit_trace']=replay
 
 def mutations():
     for line in P('oracle/mutations.tsv').read_text().splitlines():
         name,old,new=line.split('\t')
+        assert name not in proof['rung2']['mutations']
         assert src.count(old)==1,(old,src.count(old))
         bad=w/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
@@ -184,7 +198,7 @@ def mutations():
         }.items():
             focus[file+'.lsrk']='policy_('+tests_for_file+')'
         if module=='clock.lsrk':
-            focused=clock_tests
+            focused=clock_tests+''.join(t for t in re.split('(?=pub fn test_gs_)',input_tests) if t.startswith('pub fn test_gs_policy_clock_can_live'))
         else:
             parts=re.split('(?=pub fn test_gs_)',input_tests)
             focused=parts[0]+''.join(t for t in parts[1:] if re.match('pub fn test_gs_('+focus[module]+')',t))

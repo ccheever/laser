@@ -7,12 +7,13 @@ pub struct Clock {
 }
 impl Clock {
     pub fn live(hz: u32, cap: u64) -> Self {
+        let state = gs_clock_live(hz, cap).unwrap();
         assert!(
-            hz > 0 && cap > 0,
+            state.hz != 0,
             "a clock needs a rate and a cap; fix: give both above zero"
         );
         Self {
-            state: gs_clock_live(hz, cap).unwrap(),
+            state,
             seed: None,
         }
     }

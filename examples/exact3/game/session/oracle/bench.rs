@@ -1,4 +1,8 @@
-use exact_game_session::Clock;
+use exact_game_session::{Clock, Seed};
+use session_k::ffi;
+#[allow(dead_code)]
+#[path = "adapter/clock.rs"]
+mod integrated;
 use session_k::ffi::*;
 use std::{hint::black_box, mem::size_of, time::Instant};
 
@@ -44,16 +48,17 @@ fn main() {
         .map(|i| i * 16666667 + (i * 717 % 91231) + if i % 997 == 0 { 3000000000 } else { 0 })
         .collect();
     eprintln!(
-        "bytes shipping={} division={} K={}",
+        "bytes shipping={} division={} K={} adapter={}",
         size_of::<Clock>(),
         size_of::<DivClock>(),
-        size_of::<GsClock>()
+        size_of::<GsClock>(),
+        size_of::<integrated::Clock>()
     );
-    println!("round,shipping_ns,division_ns,k_ns,control_ns,checksum");
+    println!("round,shipping_ns,division_ns,k_ns,control_ns,adapter_ns,checksum");
     for round in 0..17 {
-        let mut a = [(0, 0); 4];
-        for j in 0..4 {
-            let arm = (j + round) % 4;
+        let mut a = [(0, 0); 5];
+        for j in 0..5 {
+            let arm = (j + round) % 5;
             let hz = black_box(60);
             let cap = black_box(4);
             a[arm] = match arm {
@@ -74,6 +79,10 @@ fn main() {
                         )
                     })
                 }
+                4 => {
+                    let mut c = integrated::Clock::live(hz, cap);
+                    run(&xs, |x| c.due(x))
+                }
                 _ => {
                     let mut c = Clock::live(hz, cap);
                     run(&xs, |x| c.due(x))
@@ -83,12 +92,13 @@ fn main() {
         assert!(a.iter().all(|x| x.1 == a[0].1));
         if round >= 2 {
             println!(
-                "{},{},{},{},{},{}",
+                "{},{},{},{},{},{},{}",
                 round - 2,
                 a[0].0,
                 a[1].0,
                 a[2].0,
                 a[3].0,
+                a[4].0,
                 a[0].1
             );
         }

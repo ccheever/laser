@@ -58,3 +58,14 @@ pub fn test_gs_disabled_faults() -> bool:
 pub fn test_gs_invalid_request() -> bool:
 	var clock=gs_clock_live(hz: 60, cap: 2)
 	return gs_complete(edit clock:, request: 23, ticks: 1, timed: false, taped: false, changed: false, failed: false, keep_settled: false)==GS_REFUSED
+
+pub fn test_gs_dormant_clock() -> bool:
+	let bad_rate=gs_clock_live(hz: 0, cap: 3)
+	let bad_cap=gs_clock_live(hz: 30, cap: 0)
+	return bad_rate.cap==0 and bad_cap.hz==0
+
+pub fn test_gs_error_utf8() -> bool:
+	var buf: FixedArray[u8, 9]=fixed_new()
+	if gs_refusal(code: b"\xff", sentence: b"x", edit dst: buf.as_mut_slice())!=0: return false
+	if gs_refusal(code: b"E", sentence: b"\xc0\x80", edit dst: buf.as_mut_slice())!=0: return false
+	return buf[0]==0

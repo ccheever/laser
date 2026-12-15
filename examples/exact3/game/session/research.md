@@ -184,3 +184,139 @@ messages. Projecting each message costs 16 bytes plus 8 bytes reserved for
 a possible split. A first K build rejected elif with 'use an explicit return,
 binding or assignment'. The message tags are disjoint, so independent ifs
 also preserve the order.
+
+## Second provider handoff and timing plan
+
+[observed] At ff3c572c6 the game/input lane had published the repaired parser,
+binding table and Hub. The full overlay now builds its K separately and uses
+the unchanged provider test bridge. The reference executable for harvesting
+still runs shipping Rust. The first provider build failed with
+'could not find native static library input'. Added a native library search
+path alongside the Rust dependency lookup. The input adapter's package
+surface stays in the temporary overlay. The session unsafe code ban remains.
+The shared base libm remainder replaces the local draft and passes the same
+travel vectors. The vendor directory now includes base snapshot 004.
+
+[observed] A clean preflight passed 261 session tests, 37 hosted tests, 990
+three-arm checks and nine private guards. Two faults appeared under the
+same label in the witness map, though both ran. Use separate names and
+assert uniqueness. Move Clock::live rejection into K and compare both
+zero parameters against caught original panics. A standalone rustc probe
+of the AppKit example first failed with 'environment variable CARGO_PKG_NAME
+not defined at compile time'. Supply the package name to components! just
+as Cargo does. The probe compares the safe in-process scene functions.
+
+[observed] The [repeat clock](oracle/clock-repeat.csv) was +42.4% against
+shipping and +88.2% against division. The [repeat contacts and pixels](oracle/moves-repeat.csv)
+were +88.7% and −91.2% respectively. The packed pixel result still has
+different costs. In [wheel and settings](oracle/stages.csv) 30,000 wheel
+add, product, step and grid iterations cost +49.9% (+42.5 to +55.2%).
+The Rust repeat was +0.4% (−2.3 to +1.3%). At the step boundary the
+original owner plus retained allocation measured 64 bytes. The projection
+plus capacity and temporary remainder needed 184 bytes. This includes
+reserved elements and excludes allocator headers. The arithmetic and
+remainders agree. The adapter's vector resize and independent remainder
+allocation are included in elapsed time.
+
+[observed] 12,000 volume-only decodes and re-encodes of 24 sorted entries
+took −20.8% (−46.2 to −2.8%) with Rust control −0.9% (−44.2 to +1.1%).
+The 258-byte output plus volume payload is 642 bytes for Rust, and 658
+bytes using the K row capacity. Those are payload figures. This omits
+public Volume reconstruction and bindings, so delivery costs remain open.
+
+[inferred] Measure Clock::due again with the exact forwarding adapter
+included. Keep 500,000 readings per arm and 15 rotations with two warmups.
+Include both optimized Rust comparators, a Rust repeat and direct K, and
+check all five checksums. Repeat contact, pixel, wheel and settings pairs
+on the final sources. These are baselines while other builds share the
+machine. No change in adoption policy.
+
+## Final paired observations
+
+[observed] On the final K source, Apple silicon, release K with Lean and
+optimized rustc 1.100.1, every pair matched checksums. Values below are the
+median and third through thirteenth order statistics of 15 paired time changes.
+Positive means slower. The last column repeats the shipping Rust program.
+Measurements include competing builds. Each CSV carries the raw pairs.
+
+| Workload and arm | Comparator | Change | Rust repeat |
+|---|---|---|---|
+| [clock](oracle/clock-final.csv), K | shipping | +36.7% (+20.2 to +109.3%) | -0.0% (-0.5 to +55.8%) |
+| [clock](oracle/clock-final.csv), K | Rust division | +84.5% (+63.0 to +96.1%) | same shipping control |
+| [clock](oracle/clock-final.csv), adapter | shipping | +41.5% (+24.5 to +75.1%) | -0.0% (-0.5 to +55.8%) |
+| [clock](oracle/clock-final.csv), adapter | Rust division | +90.4% (+62.0 to +104.9%) | same shipping control |
+| [moves](oracle/moves-final.csv), K | shipping | +90.4% (+10.3 to +93.4%) | +0.1% (-3.0 to +15.2%) |
+| [pixels](oracle/moves-final.csv), K | shipping | -91.4% (-95.0 to -91.1%) | -0.0% (-26.0 to +24.4%) |
+| [travel](oracle/stages-final.csv), K | shipping | +46.5% (+42.8 to +54.0%) | +0.0% (-3.1 to +1.1%) |
+| [volumes](oracle/stages-final.csv), K | shipping | -0.1% (-23.8 to +25.5%) | +12.9% (+0.3 to +52.7%) |
+
+[observed] The forwarding Clock with its public seed is 40 bytes, the same
+size as shipping. Adding the Rust bridge leaves the K regression visible.
+The new volume run spans zero and the Rust control moved. Keep these paths
+experimental. A broad end-to-end throughput comparison is blocked by the
+missing world and renderer. No estimate here establishes parity.
+
+[inferred] A separate integrated performance pass should first test one
+clock call returning ticks and phase, a loan of real typed event rows
+instead of a key projection, and reusable wheel scratch with explicit
+release. Compare the same worlds, error construction, cursor state and
+allocation traffic on both sides. These are library and layout experiments.
+No language change is proposed. Keep current loan and bounds checks.
+Private join order and suspending requests remain preferable to exposing
+mutable simulation internals. A portable owned list is still a requirement
+for replacing the persistent host vectors. A native-only arena cannot
+substitute for the target-independent session.
+
+## Remaining ownership
+
+[observed] The [core ledger](../core/coverage.csv) still lists Sim, View,
+Looks, Content, publish, save and around as untouched at ff3c572c6.
+The [render ledger](../render-core/coverage.csv) lists Renderer, sync,
+arrival, frame, report and keys as untouched. The [typed refusal provider](../data/coverage.csv)
+is partial. The shared data UTF-8 predicate is used directly. Local projections
+cover View::size_pixels, capability bits, encoding flags, format tags and
+the host-side contact projection. The original host retains external
+documents, typed errors, lifetime identity, dynamic callbacks and the world.
+The vendored asset and device snapshots alone cannot supply the renderer
+that owns a target. No replacement claim for those calls.
+
+[observed] A callback parameter typed as fn(u64) to u64 produced LSR0005.
+A record containing Arena[u64] produced unknown type name LaserArena under
+wasm32. A checked scaling product produced an unresolved __multi3 symbol
+under wasm32. Two differently ordered named record fields produced LSR0109
+in the first private level guard. Reordering the fields fixed the guard.
+The lane blocker file records exact reproducers and diagnostics.
+
+[observed] The Rust tests run without edits. Aggregated observed passing
+cases include the 23 unit cases and 238 integration cases of the session.
+Only tests/clock.rs has a complete case replay in K. The remaining 26 test
+files, including helpers, depend on bodies still in the mixed Rust overlay.
+The [ledger](coverage.csv) identifies the missing behavior per file. The
+three-arm harness covers extracted inputs, no-space and misuse probes and
+seeded faults. It cannot establish full-crate equivalence. Stand-ins are
+confined to probes and the projections named above.
+
+## Handoff
+
+[observed] Final check on Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
+and the environment's dc92ac9bdf9c69cb80b57c2959c232341494323a compiler
+pin passed. The joined build has 102 functions with 208 Lean approvals
+and 114 residual sites. The separate input build has 957 approvals and
+1,052 residuals. These counts describe check sites. The imported provider,
+lowering, generated ABI and host still require trust.
+
+[observed] 4,431 clock observations and 978 other observations yielded
+995 three-arm checks. A separate 11 guard checks passed, including malformed
+UTF-8, short buffers and dormant clock construction. All 119 main mutations
+and 18 guard mutations have recorded failing witnesses. Node replayed
+the clock rows on wasm32. The mixed overlay passed 261 session and 37
+hosted tests with zero ignored. The elapsed example returned 781 and 10 ms.
+The headless scene progressed from position 22 with zero coins to position
+23 with one coin. Repeated join and leave, axis orientation, refused shader
+recording and an invalid size were checked. Raw window ownership was excluded.
+
+[observed] The ledger audit covers 51 rows. At rung 3 are 3 complete source
+files, 20 partial files and one replayed test file. At rung zero are the
+remaining 27. No row is at 1, 2 or 4. See [evidence](evidence.json) for the
+commands, source hash, counts and witnesses. Full crate replacement is blocked.
+Keep shipping Rust.

@@ -46,7 +46,7 @@ Shelf owns upload progress and layer budget.
 
 ### src/clock.rs
 
-Clock owns elapsed credit and presentation flags.
+Clock owns elapsed credit and presentation flags. gs_clock_can_live checks the constructor arguments. A zero-rate result from gs_clock_live signals refusal. The dormant default has no rate or cap.
 
 | Rust | K |
 |---|---|
@@ -175,6 +175,8 @@ Origin retains typed arguments. Session charges simulation time.
 | `Session::advance_timed` | `gs_advance + gs_complete` |
 
 ### src/hosted.rs
+
+The page method only passes a Renderer callback to rebuild_inner. Its policy lives in lib.rs.
 
 Session owns generation and retirement.
 
@@ -360,6 +362,8 @@ Staged session owns candidate and temporary fork.
 
 ### src/seed.rs
 
+The public enum maps in declaration order to u32 tags. The no-seed sentinel is u32::MAX.
+
 Caller selects development faults.
 
 | Rust | K |
@@ -450,7 +454,7 @@ Caller selects development faults.
 
 ### src/settings.rs
 
-Player owns bindings and sorted volumes outside saves.
+Player owns bindings and sorted volumes outside saves. K borrows a u64 pair per volume slot, in bus then level order. Short space and an invalid level return separate statuses.
 
 | Rust | K |
 |---|---|
@@ -560,7 +564,9 @@ violates the loan. The public Rust session retains its poison guard.
   optimized, forced sanitizer and Pilot replays, runs the clock traces on
   Wasm, then checks the session and hosted tests in a fresh overlay.
   The original session tests are byte-compared before running. The elapsed
-  example runs on both workspaces. Evidence is in [evidence.json](evidence.json)
+  example and the safe AppKit scene probe run on both workspaces. A final
+  audit compares the inventory with the Rust tree, checks that every mutation
+  has a witness and includes both run summaries in the evidence. Evidence is in [evidence.json](evidence.json)
   and [private guard results](oracle/guards.json), keyed by source digest.
   The guard suite covers invalid requests and short buffers unavailable
   through the safe Rust API. Run it separately with `./check.sh guards`.
@@ -573,9 +579,9 @@ The source list in `join` selects the session dependencies. The input library
 has its own `modules` list. Other vendored provider code is a snapshot for
 integration work. The generated bindings live only under the build target.
 
-Excluded from port counts are 1,609 Rust, 501 Python, 156 K and 30 JavaScript
-lines directly under oracle, 397 Rust and 214 Python lines in oracle/adapter,
-seven shell lines in check.sh and the input provider's 686 Rust and 52 Python
+Excluded from port counts are 1,663 Rust, 563 Python, 167 K and 30 JavaScript
+lines directly under oracle, 398 Rust and 214 Python lines in oracle/adapter,
+ten shell lines in check.sh and the input provider's 686 Rust and 52 Python
 adapter lines. Counts use splitlines and exclude raw vectors, generated
 bindings, mutation tables and output. The mixed overlay leaves unported
 bodies intact. Passing that suite alone does not earn a test replay row.

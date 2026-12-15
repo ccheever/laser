@@ -109,6 +109,10 @@ fn hex(b: &[u8]) -> String {
     )
 }
 pub fn record(w: &mut impl Write) {
+    for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
+        let valid = std::panic::catch_unwind(|| exact_game_session::Clock::live(hz, cap)).is_ok();
+        writeln!(w, "check clock_can_live {valid} {hz} {cap}").unwrap();
+    }
     let mut s = Session::new(1, 1);
     for (i, &seed) in SEEDS.iter().enumerate() {
         s.seed = Some(seed);

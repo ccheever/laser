@@ -78,7 +78,7 @@ rgba	var set: u32=1	var set: u32=0
 astc	set=set|6	set=set|2
 bc	set=set|8	set=set|4
 waiting	not writing or copied	not writing and copied
-arrival	written and (not writing	written or (not writing
+arrival-gate	written and (not writing	written or (not writing
 bound	if ignored: return 1048576	if ignored: return 0
 format	format==0 or format==2	format==0 or format==1
 generation	next<=held: return 0	next<held: return 0
@@ -115,3 +115,5 @@ gate	level.phase==1 and tag==3	level.phase==1 and tag==9
 split-time	splits[count]=level.elapsed	splits[count]=0
 next-level	level.phase==2 and tag==5	level.phase==2 and tag==9
 restart	level.phase==0 and tag==6	level.phase==0 and tag==9
+live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
+live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
