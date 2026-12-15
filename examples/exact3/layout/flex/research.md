@@ -712,3 +712,32 @@ code directly. On the [paired repeat](layout/research.md#shared-block-positionin
 the phase workload took 3.044 times shipping Rust and 1.624 times
 matched Rust. Both original checksums and all 191,947 Wasm comparisons
 matched. The line control interval missed parity. Keep shipping Rust.
+
+## Published base check and the inline support boundary
+
+[observed] The five-group root check at 79c31b2fc includes 545,969
+differential comparisons, 5,215 native blocks and 365 targeted refusals.
+The 2cd2451f3 refresh copies nine changed API list, work and transaction
+files. The joint source already includes lu_product through layout/unit.
+The copy in API core/product must stay out of the same module.
+Block inline, shaping and line construction are outside the flex call
+closure. The current [manifest](vendor/SNAPSHOT) uses base 006. The
+old unused number file was removed. Each root check matches every
+vendored base source and license to its published bytes. The three
+files originally under 002 were absent from the coordinator's stale
+list but differed from 006 in a local byte comparison.
+
+[observed] The group [study](support/research.md) records the
+projection and release costs. An integration-only control sets
+FX_TEST_SKIP_K in a second process. It returns an error at the
+generated Rust binding before dispatch to K for functions in that
+group. Successful compilation and a test failure with the skipped
+function name are required. The reported names show which entries
+the suite reached before failing. This single group-wide substitution
+cannot prove independent coverage for every ABI function. The other
+controls operate on the K source and committed answers.
+
+[observed] The final 20-pair support run gives median ratios of 3.420,
+1.746 and 1.140 against shipping Rust for line resolution, absolute
+layout and the edge driver. Against matched Rust the ratios are 2.337,
+1.802 and 0.992. The last interval spans 1. Keep Rust on all three.

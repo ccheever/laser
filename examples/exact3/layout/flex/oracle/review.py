@@ -61,6 +61,9 @@ def mutate_axes(code, data):
 def wasm(code, counts):
     (OUT / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
+    if "support" in counts:
+        for name in ("s_display","s_empty_item","s_empty_line","s_last","s_recurse","s_abs","s_abs_root","s_width","s_percent","compact","s_distribute","s_scan","s_admit","s_loan","s_leaf"):
+            exports.extend(["--wasm-export","laser_fx_"+name])
     if "layout" in counts:
         for name in ("layout_route","layout_order","layout_positioned","layout_position","layout_cold","layout_inline","layout_dispatch","layout_advance","layout_choice","resume_step","resume_index","layout_start","layout_line","layout_place","layout_finish"):
             exports.extend(["--wasm-export","laser_fx_"+name])
