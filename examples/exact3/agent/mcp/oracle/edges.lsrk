@@ -27,3 +27,13 @@ pub fn test_mcp_process() -> bool:
 	if mcp_action(a: 16, yes: false, err: true)!=1: return false
 	if mcp_action(a: 18, yes: false, err: true)!=1: return false
 	return mcp_action(a: 12, yes: false, err: true)==2
+
+pub fn test_mcp_receipt_short_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let packet=b" [\"a\",\"abcdeffedcba0000111122223333444455556666777788889999aaaabbbbcccc\"]"
+	let name=mcp_begin(s: packet, p: 1)
+	let receipt=mcp_next(s: packet, p: name)
+	for cap in 0..<80:
+		let n=mcp_record(s: packet, name:, reg: 0, args: 0, edit dst: dst.as_mut_slice().take_mut(cap), at: 0, dry: true, outcome: b"ok", committed: false, receipt:, reads: 0, rows: 0, fields: 0)
+		if n<80: return false
+	return true
