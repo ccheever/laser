@@ -127,3 +127,14 @@ pub fn cases() {
     let msg = io.message().unwrap();
     println!("pub fn test_efs_message() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_from_io(context: b\"filesystem\",detail: b\"detail\",edit dst: buf.as_mut_slice())\n\treturn n=={} and gr_eq(a: buf.as_slice().take(n),b: {})",msg.len(),bytes(msg.as_bytes()));
 }
+
+pub fn custom() {
+    let code = "another.capability";
+    let err = FsError::Denied { capability: code };
+    let msg = bytes(err.to_string().as_bytes());
+    println!("pub fn test_efs_custom_denied() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_message(denied: true,display: true,family: 0,detail: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {msg})",bytes(code.as_bytes()));
+    let file = tempfile::tempfile().unwrap();
+    let alg = "shä-smAll";
+    let msg = bytes(exact_fs::fs_more::digest(file, alg).unwrap_err().as_bytes());
+    println!("pub fn test_efs_custom_digest() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_digest_error(alg: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {msg})",bytes(alg.as_bytes()));
+}
