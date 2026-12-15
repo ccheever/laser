@@ -835,3 +835,20 @@ test alone recorded seven calls with its own thread name. Its first
 accepted tar and two tiny inputs each reached both size checks. The
 oversized tar stopped immediately. The aggregate audit still requires
 the earlier eight cases and now requires this exact trace count too.
+
+### Combined check through 4e87217e2
+
+At 16:51 UTC origin/port/exact3 was unchanged at 74a884c05, with no
+other toolchain group or request. The four-group check on the signing
+changes passed all 96 Unix toolchain tests and logged 63,705 completed
+calls over 68 of 71 bindings. Its CLI passed 166 and failed one with
+five K calls. The five-group run then passed all the isolated checks
+and all 96 original toolchain tests. It reached 76 of 79 bindings in
+69,224 calls. Calls vary between runs, including the polling loops.
+The CLI reached six entries in 23 calls. It passed 166 and failed
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The same three missing bindings keep the independent audit red. The
+stale artifact, full bypass and all 79 single omissions were detected.
+
+The repository check passed 22 regression cases and 1,978 references
+in 299 documents with no unchecked references.
