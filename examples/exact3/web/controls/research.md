@@ -101,3 +101,18 @@ separate native generator exercises seven text entry points on a million
 inputs each. Invalid Rust strings are rejected before constructing a str.
 The reference uses Rust's own notes, tested and present_repair methods
 and independent expressions for the four scalar or formatting cases.
+
+## Needs serialization
+
+[observed] K writes the compact report directly, using the pinned base
+JSON quote routine and its unchanged dependencies. Optional zero length
+strings survive the distinction from absence. A private Rust harness
+compiles the original Needs, ControlSource and Decision definitions and
+the Range fields, then serializes 70 reports with serde_json. All three
+K builds and wasm agree. A million generated reports, including 348,122
+invalid UTF-8 inputs, passed on native. The writer validates complete
+rows before publication, checks every text span, and folds masks without
+a second label array. A row takes 20 bytes and a header 24, plus input
+text and output. K uses two passes to preserve declaration order. No
+language change proposed. The integrated run started before this module
+and uses the original Rust derives.

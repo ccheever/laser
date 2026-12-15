@@ -58,11 +58,11 @@ def reader():
 def build():
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     version = sorted(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())[-1]
-    vendor=Path('vendor/base')/version/'text.lsrk'
-    assert vendor.read_bytes()==(Path('../../base/snapshot')/version/'text.lsrk').read_bytes()
-    print('text matches base',version,flush=True)
+    for vendor in sorted((Path('vendor/base')/version).glob('*.lsrk')):
+        assert vendor.read_bytes()==(Path('../../base/snapshot')/version/vendor.name).read_bytes()
+        shutil.copyfile(vendor,work/vendor.name)
+    print('vendor matches base',version,flush=True)
     stage['base']=version
-    shutil.copyfile(vendor,work/'text.lsrk')
     src = work/'controls.lsrk'
     src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
     for target in ['native64','wasm32']:
@@ -93,7 +93,7 @@ if __name__=='__main__':
     ev['rustc']=run('rustc','--version').strip()
     k=build()
     stage=ev['rung2']=dict(commands=[])
-    from vectors import hooks,needs,admission
-    tests=reader()+hooks()+needs()+admission()+Path("oracle/private.lsrk").read_text()
+    from vectors import hooks,needs,admission,reports
+    tests=reader()+hooks()+needs()+admission()+reports()+Path("oracle/private.lsrk").read_text()
     replay(k,tests)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

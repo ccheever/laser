@@ -80,3 +80,22 @@ def admission():
 	return true
 ''')
     return '\n'.join(cases)
+
+def reports():
+    def encoded(s):
+        return 'b"'+''.join('\\x%02x'%b for b in s.encode())+'"'
+    cases=[]
+    for i,line in enumerate(Path('oracle/reports.jsonl').read_text().splitlines()):
+        x,s,want=json.loads(line)
+        cases.append(f'''pub fn test_web_controls_report_{i}() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,{len(x)}]=fixed_new()
+	var d: FixedArray[u8,{len(want.encode())}]=fixed_new()
+	let data={words(x)}
+	let text={encoded(s)}
+	let want={encoded(want)}
+	for j in 0..<{len(x)}: rows[j]=data.read_u32_le(j*4)
+	let n=web_control_json(rows: rows.as_slice(), text:, edit d: d.as_mut_slice())
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
+''')
+    return '\n'.join(cases)

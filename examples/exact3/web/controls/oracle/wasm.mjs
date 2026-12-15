@@ -83,6 +83,19 @@ for (const line of records('admit.jsonl')) {
     const [,x,want]=JSON.parse(line);
     compare('admit',[x,x.map(()=>99)],want,want.length);
 }
+for (const line of records('reports.jsonl')) {
+    const [rows,s,want]=JSON.parse(line);
+    const expected=Buffer.from(want);
+    for (const shortage of [0,1]) {
+        reset();
+        const data=slice(rows), text=slice(Buffer.from(s));
+        const at=cursor, d=slice(Buffer.alloc(expected.length-shortage));
+        ram[cursor]=172;
+        assert.equal(run("json",data,text,d),shortage?-1n:BigInt(expected.length));
+        assert.equal(ram[cursor],172);
+        if (!shortage) assert.deepEqual(ram.subarray(at,cursor),expected);
+    }
+}
 const tests=Object.keys(k).filter(n=>n.startsWith('laser_test_web_'));
 for(const name of tests) {
     ram.writeUInt32LE(0,start);

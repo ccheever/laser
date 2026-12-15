@@ -13,6 +13,8 @@ def trial():
     types=(home/'../types.lsrk').read_text()
     body=[definition(types,n) for n in ['WebNeeds','WebControlSource','WebDecision','WebAdmission']]
     body.extend(definition(vendor,n) for n in ['base_scalar','base_validate'])
+    codec=(home/'vendor/base/006/json.lsrk').read_text()
+    body.extend(definition(codec,n) for n in ['BASE_JSON_HEX','base_escape','base_quote'])
     body.extend(re.sub(r'^from .+? import .+$','',p.read_text(),flags=re.M) for p in sorted(Path('.').glob('*.lsrk')))
     body.append((home/'oracle/private.lsrk').read_text())
     src=Path('probe.lsrk').resolve()
@@ -34,7 +36,7 @@ def audit(work,limit=5):
         run=['kmutate',str(p),'--root',str(root),'--max',str(limit),'--seed','1172',
              '--jobs','1','--timeout','100','--out',str(out),'--run',cmd]
         a=subprocess.run(run,env=dict(os.environ,MUTATOR=str(Path(__file__).resolve())),text=True,capture_output=True)
-        (work/(p.stem+'.log')).write_text(a.stdout+a.stderr)
+        (work/(p.stem+'.mutation.log')).write_text(a.stdout+a.stderr)
         if a.returncode not in [0,1] or 'unchanged copy passed' not in a.stdout+a.stderr:
             raise RuntimeError((a.stdout+a.stderr)[-1000:])
         with out.open() as f:

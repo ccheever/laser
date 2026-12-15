@@ -12,12 +12,12 @@
     ],
     "base": "006",
     "native64": {
-      "approved": 276,
-      "residual": 809
+      "approved": 305,
+      "residual": 915
     },
     "wasm32": {
-      "approved": 276,
-      "residual": 809
+      "approved": 305,
+      "residual": 915
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -29,7 +29,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
     "joins": 289,
-    "passed": 2381,
+    "passed": 2454,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

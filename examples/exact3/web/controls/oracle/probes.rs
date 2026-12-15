@@ -106,6 +106,15 @@ fn main() {
                 _ => text::Reader::Mixed,
             });
             emit(2, &h, &h.text_activation(arg).unwrap());
+            if i == 0 {
+                let mut single = h.clone();
+                single.fresh_only = false;
+                single.presses = true;
+                single.disabled = false;
+                single.inert = false;
+                single.unread = true;
+                emit(2, &single, &single.text_activation(arg).unwrap());
+            }
             emit(3, &h, &h.text_history());
             let mut row = RowHooks {
                 control_dispatch: h.event_dispatch(),

@@ -1,5 +1,6 @@
 from "types.lsrk" import WebNeeds, WebControlSource, WebDecision, WebAdmission
 from "text.lsrk" import base_validate
+from "json.lsrk" import base_quote
 
 // Each test is a selection bit followed by its byte length. The text
 // store includes the skipped tests, so all offsets advance in source order.

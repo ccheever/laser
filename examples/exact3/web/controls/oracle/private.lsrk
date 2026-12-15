@@ -147,3 +147,26 @@ pub fn test_web_controls_presence() -> bool:
 	if not d.as_slice().eq_at(0,b"absent: a"): return false
 	if web_control_mark(absent: b"a", field: 2, edit d: d.as_mut_slice())!=0: return false
 	return web_control_mark(absent: b"a", field: 0, edit d: d.as_mut_slice())==2
+
+pub fn test_web_controls_invalid_report() -> bool:
+	var row: FixedArray[u32,16]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if web_control_json(rows: row.as_slice().take(5), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_json(rows: row.as_slice().take(7), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[0]=35
+	if web_control_json(rows: row.as_slice().take(6), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[0]=0
+	row[1]=2
+	if web_control_json(rows: row.as_slice().take(6), text: b"\xc3", edit d: d.as_mut_slice())!=-2: return false
+	if web_control_json(rows: row.as_slice().take(6), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[1]=0
+	if web_control_json(rows: row.as_slice().take(6), text: b"x", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_json(rows: row.as_slice().take(11), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[7]=512
+	if web_control_json(rows: row.as_slice().take(11), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[7]=1
+	row[12]=1
+	if web_control_json(rows: row.as_slice(), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[11]=1
+	row[13]=2
+	return web_control_json(rows: row.as_slice(), text: b"\xff", edit d: d.as_mut_slice())==-2
