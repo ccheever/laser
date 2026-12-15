@@ -435,7 +435,9 @@ The JVM mode needs Java 17 or newer, Kotlin with its standard library,
 and Android platform 36. Set ANDROID_HOME to the SDK root and KOTLINC
 to the compiler executable. It writes the Cargo log and results under
 `$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and, on success, jvm.json. No
-device test is selected in this mode.
+device test is selected in this mode. The [disabled Back fixture](research.md#disabled-back-control)
+fails in the pinned Rust package and stops the optional JVM check
+before the predictive Back Kotlin assertions.
 
 The oracle uses the Android image flags plus the Shop configuration in
 `build.sh`. Cargo examples link the original library. Only the adapter

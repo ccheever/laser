@@ -741,3 +741,24 @@ Checksums were 262143508704 throughout. The Rust allocator counted
 zero bytes in both loops. The earlier limitations apply. This was
 a shared host during another build. The timings include ABI overhead
 and say little about the cost of a complete Android frame.
+
+### Disabled Back control
+
+The optional predictive Back fixture has an incompatible expectation
+at the Rust pin. The disabled-guard-top case in
+`tests/predictive_back/jvm.rs` sets up a disabled Back button, expects
+an accepted turn at line 75 and then expects the top visit to change.
+The stock engine's `dispatch_dialog_back` drops this event. The session
+returns false. Both the unmodified package and the adapter fail before
+invoking Kotlin. A diagnostic in a separate scratch package identified
+the fifth case. No test or reference behavior was changed for the run.
+
+The inverse expectation is covered in
+`engine/core-engine/tests/audit_p2p3_regressions.rs`. Its regression
+passed when run from the reference root with the pinned Rust compiler.
+
+```sh
+RUSTFLAGS="--cfg exact_native" cargo test --offline --locked \
+  -p exact-core-engine --test audit_p2p3_regressions -- \
+  disabled_back_keeps_the_editor_until_its_own_control_is_enabled --exact
+```
