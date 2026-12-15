@@ -206,32 +206,59 @@ pub fn host_stage_issue(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		let rest=s.tail(start)
 		let atom=rest.take(end-start)
 		let c=s[start]
-		var decimal=false
-		let stop=end
-		for i in start..<stop:
-			if s[i]==46 or s[i]==101 or s[i]==69: decimal=true
-		if (kind==1 and c!=34) or (kind==2 and (c<48 or c>57 or decimal)):
-			if kind==2 and c==45 and not decimal:
-				let bad=host_write(edit w:, edit dst:, s: b"invalid value: ")
-			else:
-				let bad=host_write(edit w:, edit dst:, s: b"invalid type: ")
-			if c==110:
-				let empty=host_write(edit w:, edit dst:, s: b"null")
-			else:
-				if c==116 or c==102:
-					let flag=host_write(edit w:, edit dst:, s: b"boolean \x60")
+		let numeric=c==45 or (c>=48 and c<=57)
+		var digits: FixedArray[u64, 1]=fixed_new()
+		if (kind==1 and c!=34) or (kind==2 and (not numeric or c==45 or base_integer(s: atom, is_signed: false, edit dst: digits.as_mut_slice())!=0)):
+			var location=end
+			if numeric:
+				var text: FixedArray[u8, 350]=fixed_new()
+				let number=base_json_number(s: atom, start: 0, write: true, edit dst: text.as_mut_slice(), at: 0)
+				if number.status!=0:
+					let invalid=host_write(edit w:, edit dst:, s: b"invalid number")
+					return host_stage_location(edit w:, edit dst:, s:, offset: end)
+				let normalized=text.as_slice().take(number.written)
+				let floating=base_integer(s: normalized, is_signed: c==45, edit dst: digits.as_mut_slice())!=0
+				if floating:
+					let fp=host_write(edit w:, edit dst:, s: b"invalid type: floating point \x60")
 				else:
-					if decimal:
-						let fp=host_write(edit w:, edit dst:, s: b"floating point \x60")
+					if kind==2:
+						let neg=host_write(edit w:, edit dst:, s: b"invalid value: integer \x60")
 					else:
-						let integer=host_write(edit w:, edit dst:, s: b"integer \x60")
-				let v=host_write(edit w:, edit dst:, s: atom)
+						let int_msg=host_write(edit w:, edit dst:, s: b"invalid type: integer \x60")
+				let value=host_write(edit w:, edit dst:, s: normalized)
 				let mark=host_write(edit w:, edit dst:, s: b"\x60")
+			else:
+				if c==34:
+					let str_msg=host_write(edit w:, edit dst:, s: b"invalid type: string \"")
+					var at=start+1
+					while at<end:
+						let u=base_unit(s:, at:)
+						if u==0 or as_u32(u)==0: break
+						let escaped=identity_scalar(edit w:, edit dst:, cp: as_u32(u)-1)
+						at=as_u32(u>>32)
+					let close=identity_byte(edit w:, edit dst:, x: 34)
+				else:
+					if c==123 or c==91:
+						location=start
+						if c==123:
+							let obj=host_write(edit w:, edit dst:, s: b"invalid type: map")
+						else:
+							let list=host_write(edit w:, edit dst:, s: b"invalid type: sequence")
+					else:
+						if c==110:
+							let null_msg=host_write(edit w:, edit dst:, s: b"invalid type: null")
+						else:
+							if c!=116 and c!=102:
+								let bad=host_write(edit w:, edit dst:, s: b"expected value")
+								return host_stage_location(edit w:, edit dst:, s:, offset: start+1)
+							let flag=host_write(edit w:, edit dst:, s: b"invalid type: boolean \x60")
+							let value=host_write(edit w:, edit dst:, s: atom)
+							let end_bool=identity_byte(edit w:, edit dst:, x: 96)
 			if kind==2:
 				let time=host_write(edit w:, edit dst:, s: b", expected u64")
 			else:
-				let text=host_write(edit w:, edit dst:, s: b", expected a string")
-			return host_stage_location(edit w:, edit dst:, s:, offset: end)
+				let text_msg=host_write(edit w:, edit dst:, s: b", expected a string")
+			return host_stage_location(edit w:, edit dst:, s:, offset: location)
 		fields=fields|kind
 		if p>=s.len or s[p]!=44: break
 		p=base_space(s:, start: p+1)

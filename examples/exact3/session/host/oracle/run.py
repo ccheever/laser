@@ -12,11 +12,17 @@ target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 tmp = target_dir / "exact3-proofs"
 dest = tmp / module
 dest.mkdir(parents=True, exist_ok=True)
-workspace = tmp / "reference"
+workspace = tmp / "host-reference"
 laser = os.environ["LASER"]
 src = dest / (module + ".lsrk")
 os.environ["EXACT_ORACLE"] = str(root / "oracle")
-os.environ["TMPDIR"] = str(dest)
+# The dependent creates Unix sockets named exact-sock-<16 hex digits>.
+# Leave room for the suffix even on macOS (104 bytes including NUL).
+if len(os.fsencode(target_dir)) + 29 <= 104:
+    os.environ["TMPDIR"] = str(target_dir)
+elif len(os.fsencode(os.environ.get("TMPDIR", ""))) + 29 > 104:
+    # Cargo and its children run in the disposable workspace.
+    os.environ["TMPDIR"] = "."
 os.environ["CARGO_TARGET_DIR"] = str(target_dir)
 archiver = shutil.which("llvm-ar")
 if archiver:
@@ -94,10 +100,13 @@ def audit(text):
 
 def main():
     global phase
-    # The three overlays borrow one Cargo workspace. Serialize restoration
-    # as well as compilation so a dependent never sees an unrelated patch.
-    lock = (tmp / "workspace.lock").open("a")
+    # Keep host restoration independent of the larger graphics workspace.
+    # All three benches share one Cargo executable name.
+    lock = (tmp / "host.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
+    if bench:
+        calibration = (tmp / "workspace.lock").open("a")
+        fcntl.flock(calibration, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()) for p in sorted(root.glob("vendor/**/*.lsrk")))
     src.write_text(deps+"\n"+raw)
