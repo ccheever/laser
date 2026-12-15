@@ -26,6 +26,24 @@ it fails. Use `cli_diagnostic_write` only at the host boundary.
 The Rust comparison must reject both an omitted operation and a changed
 ID, independently of any function-entry bypass.
 
+For consumers of parsed files, stage
+`vendor/contract/syntax/shared/document.lsrk`. Use `cs_ast_open`,
+`cs_file_add` and `cs_file_collect` when assembling the parser results.
+For existing rows, publish with `cs_file_publish`. Read the root via
+`cs_file_read`, obtain diagnostics with `cs_file_error` and traverse
+`cs_statement_children` in authored order. Use the same live document
+for expansion. The producer still needs the remaining grammar and
+normalization from arbitrary source.
+
+For the matching check, stage `vendor/contract/types/shared/checked.lsrk`.
+Use `ct_checked_create` with that generation and root. Keep the
+expansion and inferred types alive. Record occurrences and scope via
+`ct_checked_edit`, preserve reporting order with `ct_checked_refuse`,
+then `ct_checked_seal`. Read only after `ct_checked_find` returns the
+expected generation and root. A success has status 2. Use
+`ct_checked_release` after the last borrower. The checker still has to
+produce the facts for these calls.
+
 ## grants
 
 `src/grants.rs` uses that sequence in `publish_warnings.lsrk`.
