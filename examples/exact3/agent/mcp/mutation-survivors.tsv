@@ -1,0 +1,2 @@
+file	line	was	became	reason
+describe.lsrk	31	<	<=	Registration rejects duplicate parameter names. Each key is visited once per pass and differs from every earlier best, so equality cannot occur.
