@@ -1,7 +1,7 @@
 group	paths	needs	ready	state
 frames	layout/corpus/src/geometry.rs,layout/corpus/src/ranges.rs,layout/corpus/src/scroll_hosts.rs,layout/corpus/src/box_page.rs	-	yes	done
 styles	layout/corpus/src/property.rs,layout/corpus/src/document.rs	-	yes	lead
-generator	layout/corpus/src/generate.rs,layout/corpus/src/scenarios.rs,layout/corpus/src/style_families.rs,layout/corpus/src/columns.rs	frames,styles	yes	open
+generator	layout/corpus/src/generate.rs,layout/corpus/src/scenarios.rs,layout/corpus/src/style_families.rs,layout/corpus/src/columns.rs	frames,styles	yes	lead
 engine	layout/corpus/src/lines.rs,layout/corpus/src/lines_legacy.rs,layout/corpus/src/engine.rs,layout/corpus/src/engine_tests.rs	frames,styles,generator	yes	open
 captures	layout/corpus/src/browser.rs,layout/corpus/src/captures.rs,layout/corpus/src/captures_tests.rs	frames,styles,generator	yes	open
 computed	layout/corpus/src/computed.rs,layout/corpus/src/observe.rs	styles,generator,engine,captures	yes	open
