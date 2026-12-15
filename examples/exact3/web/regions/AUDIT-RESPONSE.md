@@ -94,3 +94,31 @@ reports reservation errors separately from malformed slots. The stream
 tests the last growth and exhausted limit arithmetically. I did not
 allocate a four-GiB output. Inputs and outputs beyond the slice ABI
 remain outside the claim. The loader uses no platform libm functions.
+
+## Additional sampling
+
+On compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I ran
+`./oracle/mutate.sh` with seed 41 and up to twelve faults per file.
+An intermediate test borrowed an array before writing it. The compiler
+rejected that unchanged copy, so I moved the write ahead of the loan
+and reran all five interrupted files. The final unchanged copies passed.
+[The original samples](oracle/mutation) record 132 changes in eleven
+files. templates.lsrk contains only constants and had zero candidates.
+The initial results were 92 refusals, 40 survivors, zero timeouts and
+exit 1. These counts preserve what kmutate found before adding tests.
+
+Five survivors have [equivalence explanations](mutation-survivors.tsv).
+The [refusal table](oracle/refusals.tsv) covers the other 35, including
+two alternatives at several lines. Testing each possible column gave
+42 concrete mutations. All 42 plus three extra loader faults failed their
+focused tests after an unchanged 747-case pass. The check rejects a
+missing sample, stale source line or survivor without a disposition.
+It tests every listed witness in the full run. This sampling cannot
+prove that every possible mutation would fail.
+
+The new tests cover script splices, continuation flags and offsets,
+draft selection and covering, malformed graph inputs, arena exhaustion,
+literal actions and bindings, candidate merging, non-Boolean guard
+results, scalar emission and restricted opcodes. The production graph
+walker uses an unlimited arena. Two test-only copies set its budget
+to one and four bytes and receive the same mutation as the original.
