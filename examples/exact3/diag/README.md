@@ -20,3 +20,11 @@ The table defines the intended interface. See coverage.csv for implementation st
 | catalog::find, show_files, Entry::diagnostic, explain, reference | dg_find, dg_show, dg_parse, dg_explain, dg_reference | K owns lookup, decoding, formatting and publication |
 
 The host owns file I/O and lends bytes synchronously. K owns temporary allocations until return. Only successful results or explicit errors publish. The caller may retry a short output buffer and discards all work on a trap. See LLP 0041#parallel-handoff.
+
+Run from this crate directory in Bash. The oracle scripts isolate unchanged copies of the pinned crate under scratch to avoid resolving unrelated workspace Git packages. Cargo metadata prunes the lock, then the scripts check the pins and use locked offline release builds. oracle/check.rs only compares outputs through generated bindings.
+
+```bash
+source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+(cd oracle && bash rust.sh)
+bash oracle/run.sh
+```

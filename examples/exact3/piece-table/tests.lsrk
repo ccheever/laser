@@ -1,0 +1,5 @@
+pub fn test_pt_java() -> bool:
+	facets no_gc, fuel
+	if not pt_counted(b"shell/java/Activity.java"): return false
+	if pt_counted(b"shell/tests/jvm/Activity.java"): return false
+	return not pt_counted(b"shell/java/tests/Activity.java")

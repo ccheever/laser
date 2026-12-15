@@ -1,0 +1,1 @@
+1000 file names matched. The scanner and table parser are next. Baseline will alternate nine paired optimized runs of Rust and K counting the same source, checking results and measuring peak process RSS separately.

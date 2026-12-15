@@ -1,0 +1,22 @@
+@export_abi
+pub fn pt_counted(file: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not pt_utf(file): return false
+	var name: u32=0
+	for i in 0..<file.len:
+		if file[i]==47:
+			if i-name==5 and pt_at(s: file, i: name, v: b"tests"): return false
+			name=i+1
+	let s=file.tail(name)
+	if s.len==8 and pt_ends(s:, v: b"tests.rs"): return false
+	if pt_ends(s:, v: b"_tests.rs"): return false
+	var dot: u32=0
+	for i in 0..<s.len:
+		if s[i]==46:
+			if pt_at(s:, i:, v: b".test."): return false
+			dot=i
+	if dot==0: return false
+	if pt_ends(s:, v: b".rs") or pt_ends(s:, v: b".swift"): return true
+	if pt_ends(s:, v: b".c") or pt_ends(s:, v: b".h"): return true
+	if pt_ends(s:, v: b".js") or pt_ends(s:, v: b".mjs"): return true
+	return pt_ends(s:, v: b".ts") or pt_ends(s:, v: b".java")

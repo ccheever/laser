@@ -8,7 +8,7 @@ diag/src/apply.rs,229,untouched,,,interface only
 diag/src/catalog.rs,134,untouched,,,interface only
 diag/src/lib.rs,303,untouched,,,interface only
 diag/src/render.rs,148,untouched,,,interface only
-diag/src/revision.rs,27,untouched,,,interface only
+diag/src/revision.rs,27,complete,sha.lsrk revision.lsrk,tests.lsrk oracle/check.rs,empty digest and 1000 inputs
 diag/tests/fixtures.rs,142,untouched,,,interface only
 diag/tests/reference.rs,18,untouched,,,interface only
 diag/tests/support/seeded.rs,61,untouched,,,interface only
