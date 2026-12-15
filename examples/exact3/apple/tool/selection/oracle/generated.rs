@@ -42,7 +42,7 @@ fn main() {
     for word in words {
         p.strings.push(word);
     }
-    let ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
+    let binding_ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
     let types = [NodeType::TextInput, NodeType::Text, NodeType::TextInput,
                  NodeType::List, NodeType::ScrollView, NodeType::Canvas];
     let events = [EventKind::Change, EventKind::Input, EventKind::Scroll,
@@ -108,7 +108,7 @@ fn main() {
         p.bindings.to_mut().resize(m, binding);
         for row in p.bindings.to_mut() {
             row.kind = if random.index(2) == 0 { BindingKind::Prop } else { BindingKind::Style };
-            row.id = ids[random.index(ids.len())];
+            row.id = binding_ids[random.index(binding_ids.len())];
             row.expr = if random.index(2) == 0 { expr } else { direct };
         }
         let v = views::project(&p);
