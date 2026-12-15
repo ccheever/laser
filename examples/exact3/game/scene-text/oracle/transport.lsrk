@@ -7,7 +7,8 @@ fn st_transport(data: Slice[u8]) -> u32:
 	var edges: FixedArray[u32,256]=fixed_new()
 	var memo: FixedArray[u8,16]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let tag=data[at]
 		at+=1
 		var length: i64=0
@@ -23,14 +24,21 @@ fn st_transport(data: Slice[u8]) -> u32:
 				if as_u64(n)!=data.read_u64_le(at): return at
 				at+=8
 				if n>0:
-					for i in 0..<as_u32(n):
+					let limit=as_u32(n)
+					var frame_index: u32=0
+					while frame_index<limit:
+						let i=frame_index
+						frame_index+=1
 						if ends[i]!=data.read_u32_le(at): return at
 						at+=4
 				continue
 			else if tag==2:
 				let count=as_u32(data[at])
 				at+=1
-				for i in 0..<count:
+				var arg_index: u32=0
+				while arg_index<count:
+					let i=arg_index
+					arg_index+=1
 					ends[i]=data.read_u32_le(at)
 					at+=4
 				if st_args(pool: s, ends: ends.as_slice().take(count), resident: true, edit slots: slots.as_mut_slice())!=as_u32(data[at]): return at
@@ -49,10 +57,16 @@ fn st_transport(data: Slice[u8]) -> u32:
 			let whole=as_u64(data[at+1])
 			at+=2
 			var n: u32=0
-			for j in 0..<count:
+			var name_index: u32=0
+			while name_index<count:
+				let j=name_index
+				name_index+=1
 				let size=data.read_u32_le(at)
 				at+=4
-				for i in 0..<size:
+				var char_index: u32=0
+				while char_index<size:
+					let i=char_index
+					char_index+=1
 					pool[n]=data[at+i]
 					n+=1
 				at+=size
@@ -85,11 +99,17 @@ fn st_transport(data: Slice[u8]) -> u32:
 			let count=as_u32(data[at])
 			at+=1
 			var n: u32=0
-			for j in 0..<count:
+			var part_index: u32=0
+			while part_index<count:
+				let j=part_index
+				part_index+=1
 				pool[j]=data[at]
 				let size=as_u32(data[at+1])
 				at+=2
-				for i in 0..<size:
+				var edge_index: u32=0
+				while edge_index<size:
+					let i=edge_index
+					edge_index+=1
 					edges[n]=as_u32(data[at+i])
 					n+=1
 				at+=size
@@ -104,6 +124,7 @@ fn st_transport(data: Slice[u8]) -> u32:
 		at+=4
 		if length!=as_i64(want) or not data.eq_at(at,dst.as_slice().take(want)): return at
 		at+=want
+	if at!=data.len: return 1
 	return 0
 
 pub fn test_st_stream() -> bool:
@@ -183,7 +204,8 @@ fn st_shapes(data: Slice[u8]) -> u32:
 	var arity: FixedArray[u32,32]=fixed_new()
 	var buf: FixedArray[u8,1024]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let tag=data[at]
 		at+=1
 		if tag==0:
@@ -191,13 +213,23 @@ fn st_shapes(data: Slice[u8]) -> u32:
 			let n=as_u32(data[at+1])
 			let want=data[at+2]
 			at+=3
-			for j in 0..<count:
+			var arity_index: u32=0
+			while arity_index<count:
+				let j=arity_index
+				arity_index+=1
 				arity[j]=as_u32(data[at])
 				at+=1
-			for i in 0..<count*6:
+			let limit=count*6
+			var node_word: u32=0
+			while node_word<limit:
+				let i=node_word
+				node_word+=1
 				nodes[i]=data.read_u64_le(at)
 				at+=8
-			for i in 0..<n:
+			var member_word: u32=0
+			while member_word<n:
+				let i=member_word
+				member_word+=1
 				members[i]=data.read_u64_le(at)
 				at+=8
 			let empty=arity.as_slice().take(0)
@@ -208,7 +240,10 @@ fn st_shapes(data: Slice[u8]) -> u32:
 				at+=1
 				var memo: FixedArray[u64,32]=fixed_new()
 				var work: FixedArray[u64,1]=fixed_new()
-				for j in 0..<count:
+				var memo_index: u32=0
+				while memo_index<count:
+					let j=memo_index
+					memo_index+=1
 					let index=count-1-j
 					if st_shape_size(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), root: index, scanned: scan, edit memo: memo.as_mut_slice().take_mut(count), edit work: work.as_mut_slice())!=0: return at
 					if data.read_u64_le(at)!=memo[index] or data.read_u64_le(at+8)!=work[0]: return at
@@ -237,6 +272,7 @@ fn st_shapes(data: Slice[u8]) -> u32:
 		at+=4
 		if n!=as_i64(len) or not data.eq_at(at,buf.as_slice().take(len)): return at
 		at+=len
+	if at!=data.len: return 1
 	return 0
 
 fn st_graphs(data: Slice[u8]) -> u32:
@@ -393,6 +429,10 @@ pub fn test_st_wide_counts() -> u32:
 	if st_sat_mul(a: 0, b: 0xffffffffffffffff)!=0 or st_sat_mul(a: 2, b: 0x7fffffffffffffff)!=0xfffffffffffffffe: return 5
 	edges[0]=0
 	edges[1]=4294967296
+	if st_sat_mul(a: 4294967296, b: 4294967296)!=0xffffffffffffffff: return 7
+	if st_sat_mul(a: 0x5555555555555556, b: 3)!=0xffffffffffffffff: return 8
+	if st_sat_mul(a: 0x100000001, b: 0xffffffff)!=0xffffffffffffffff: return 9
+	if st_sat_mul(a: 0x100000000, b: 0xffffffff)!=0xffffffff00000000: return 10
 	var dst: FixedArray[u8,8]=fixed_new()
 	if st_ambiguity(text: b"", fields: edges.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return 6
 	return 0
