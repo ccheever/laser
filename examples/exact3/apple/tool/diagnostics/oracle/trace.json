@@ -1,0 +1,97 @@
+{
+ "lib:failure::tests::each_class_reaches_the_envelope_with_its_exit_code": [
+  "at_failure_list",
+  "at_failure_new",
+  "at_failure_packet"
+ ],
+ "lib:failure::tests::resident_plain_refusals_keep_their_failure_classes_and_text": [
+  "at_effect_step",
+  "at_failure_list",
+  "at_failure_new",
+  "at_failure_packet",
+  "at_root"
+ ],
+ "lib:tests::a_carrier_build_starts_under_a_raised_open_file_limit": [
+  "at_command_step",
+  "at_failure_new"
+ ],
+ "lib:tests::a_tool_that_will_not_start_is_the_environment": [
+  "at_command_step",
+  "at_diagnostics:40",
+  "at_diagnostics:41",
+  "at_diagnostics_encode",
+  "at_diagnostics_unpack",
+  "at_effect_step",
+  "at_failure_class",
+  "at_root"
+ ],
+ "lib:tests::build_request_checks_the_plan_before_prebuilding": [
+  "at_diagnostics:50",
+  "at_diagnostics_encode",
+  "at_diagnostics_unpack",
+  "at_effect_step",
+  "at_failure_list",
+  "at_failure_new",
+  "at_failure_packet",
+  "at_root"
+ ],
+ "lib:tests::failed_qualification_keeps_its_artifacts": [
+  "at_diagnostics:21",
+  "at_diagnostics_encode",
+  "at_diagnostics_unpack"
+ ],
+ "lib:tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not": [
+  "at_command_step",
+  "at_diagnostics:42",
+  "at_diagnostics:43",
+  "at_diagnostics_encode",
+  "at_diagnostics_unpack",
+  "at_effect_step",
+  "at_failure_new",
+  "at_gone",
+  "at_gone_step",
+  "at_lossy",
+  "at_lossy_cut",
+  "at_root"
+ ],
+ "lib:tests::tool_children_inherit_a_raised_open_file_limit": [
+  "at_command_step",
+  "at_diagnostics:40",
+  "at_diagnostics:44",
+  "at_diagnostics_encode",
+  "at_diagnostics_unpack",
+  "at_effect_step",
+  "at_lossy",
+  "at_lossy_cut",
+  "at_root",
+  "at_trim_count"
+ ],
+ "bin:tests::a_core_build_refuses_the_options_it_cannot_combine": [
+  "at_cli_args",
+  "at_cli_read",
+  "at_diagnostics:30",
+  "at_effect_step",
+  "at_failure_new",
+  "at_root"
+ ],
+ "bin:tests::a_phone_command_without_its_arguments_is_usage": [
+  "at_cli_args",
+  "at_cli_read",
+  "at_diagnostics:30",
+  "at_failure_class",
+  "at_failure_new"
+ ],
+ "bin:tests::a_wrong_command_is_usage": [
+  "at_cli_args",
+  "at_cli_read",
+  "at_diagnostics:30",
+  "at_failure_class"
+ ],
+ "bin:tests::app_flag_refuses_missing_duplicate_and_incompatible_combinations": [
+  "at_cli_args",
+  "at_cli_read",
+  "at_diagnostics:30",
+  "at_diagnostics:35",
+  "at_failure_class"
+ ]
+}

@@ -128,7 +128,8 @@ fn operation(args: &[String]) -> Result<Outcome> {
 fn main() {
     let started = DiagEffects::once(12, 25, Instant::now);
     let original: Vec<String> = DiagEffects::once(5, 24, || std::env::args().collect());
-    let result = operation(&original[1..]);
+    // Rust's skip(1): a process started with an empty argv has no arguments.
+    let result = operation(original.get(1..).unwrap_or_default());
     let command = diag_cli(32, &original);
     let verb = command[0].as_str().unwrap();
     let argv = command[1..]

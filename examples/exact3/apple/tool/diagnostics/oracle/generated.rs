@@ -45,6 +45,80 @@ mod control {
     include!("diagnostic_control.inc");
 }
 include!("diagnostic_random.inc");
+mod diag_k {
+    pub use super::ffi::*;
+}
+mod pieces {
+    use super::diag_k;
+    include!("diagnostic_pieces.inc");
+}
+// lib.rs run's message, copied verbatim from the Rust source.
+fn rust_run(program: &str, args: &[String], status: &str, out: &str, err: &str, ok: bool, mode: u32) -> (u64, String) {
+    if ok {
+        return (0, if mode == 42 { String::new() } else { out.trim().into() });
+    }
+    let message = format!("{program} {} refused ({}):\n{}\n{}", args.join(" "), status, out, err);
+    if mode == 42 && message.contains("No such process") {
+        return (0, String::new());
+    }
+    (if mode == 41 { 3 } else { 4 }, message)
+}
+fn k_run(program: &str, args: &[String], status: &str, out: &str, err: &str, ok: bool, mode: u32, piece: usize) -> (u64, String) {
+    let input = serde_json::to_vec(&serde_json::json!([program, args, status, null, ok])).unwrap();
+    let mut b = vec![0; input.len()];
+    let mut t = vec![0; 4 * input.len() + 4];
+    let mut seen = vec![0; input.len() + 4];
+    let mut dst = vec![0; 3 * input.len() + 256];
+    let n = ffi::at_diagnostics(mode, &input, &mut b, &mut t, &mut seen, &mut dst).unwrap();
+    assert!(n != 0 && n != u32::MAX, "mode {mode} {}", String::from_utf8_lossy(&input));
+    let reply: serde_json::Value = serde_json::from_slice(&dst[..n as usize]).unwrap();
+    pieces::settle(&reply, out, err, piece)
+}
+fn stream_cases(next: &mut impl FnMut() -> u32) -> u64 {
+    // Bytes near every UTF-8 boundary, whitespace scalars and the refusal text.
+    let bytes = [0x00, 0x09, 0x0a, 0x20, 0x41, 0x7f, 0x80, 0x8f, 0x90, 0x9f, 0xa0, 0xbf, 0xc0, 0xc1, 0xc2, 0xc3,
+                 0xdf, 0xe0, 0xe1, 0xe2, 0xed, 0xee, 0xef, 0xf0, 0xf1, 0xf3, 0xf4, 0xf5, 0xf8, 0xfe, 0xff, 0x85];
+    let words = ["", " ", "\t", "\n", "\r", "\u{3000}", "\u{85}", "\u{a0}", "\u{200b}", "\u{2028}", "\u{feff}",
+                 "a", "é", "🚆", "No such process", "No such proces", "N", "No ", "such", " process", "\u{fffd}"];
+    let mut cases = 0;
+    for i in 0..1_000_000u32 {
+        let piece = 4 + (next() % 9) as usize;
+        let mut raw = Vec::new();
+        for _ in 0..(next() % 40) {
+            if next() % 3 == 0 {
+                raw.extend(words[next() as usize % words.len()].as_bytes());
+            } else {
+                raw.push(bytes[next() as usize % bytes.len()]);
+            }
+        }
+        let text = String::from_utf8_lossy(&raw).into_owned();
+        assert_eq!(pieces::lossy_in(&raw, piece), text, "lossy {raw:?} piece {piece}");
+        let mut padded = String::new();
+        for _ in 0..(next() % 6) {
+            padded.push_str(words[next() as usize % 11]);
+        }
+        padded.push_str(&text);
+        for _ in 0..(next() % 6) {
+            padded.push_str(words[next() as usize % 11]);
+        }
+        assert_eq!(pieces::trim_in(&padded, piece), padded.trim(), "trim {padded:?} piece {piece}");
+        let scan = 1 + (next() % 8) as usize;
+        let expected = if padded.contains("No such process") { 0 } else { 4 };
+        assert_eq!(pieces::gone_in(&padded, scan), expected, "scan {padded:?} piece {scan}");
+        let args: Vec<String> = (0..(next() % 3)).map(|k| words[(k as usize + i as usize) % words.len()].to_owned()).collect();
+        let status = if i % 4 == 0 { "exit status: 1".to_owned() } else { format!("signal: {}", i % 31) };
+        let err = words[next() as usize % words.len()];
+        let mode = 40 + i % 3;
+        let ok = i % 5 == 0;
+        assert_eq!(
+            k_run("/bin/tool", &args, &status, &padded, err, ok, mode, piece),
+            rust_run("/bin/tool", &args, &status, &padded, err, ok, mode),
+            "run mode {mode} out {padded:?} err {err:?} piece {piece}"
+        );
+        cases += 1;
+    }
+    cases
+}
 include!("diagnostic_path.inc");
 fn main() {
     let paths = path_generated();
@@ -241,5 +315,6 @@ fn main() {
         compiled += 1;
         count += 1;
     }
-    println!("{{\"artifact_path\":{paths},\"root\":{paths},\"cache\":{paths},\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    let streams = stream_cases(&mut next);
+    println!("{{\"pieces\":{streams},\"trim\":{streams},\"gone\":{streams},\"run\":{streams},\"artifact_path\":{paths},\"root\":{paths},\"cache\":{paths},\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }

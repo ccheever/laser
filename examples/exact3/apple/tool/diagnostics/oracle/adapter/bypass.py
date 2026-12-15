@@ -21,7 +21,7 @@ def check():
     assert "replacements" in rich and "consequences" in rich
     (tool/"examples/diagnostic_valid.json").write_text(rich)
     shutil.copyfile(base/"probe.rs",tool/"examples/diag_probe.rs")
-    env=dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"injected.rs"))
+    env=dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"injected.rs"),DIAG_PROBE_ONLY="1")
     env.pop("EXACT_HOURLY_SWIFT_CACHE",None)
     cmd=["cargo","build","--offline","--locked","-p","exact-apple-tool","--example","diag_probe","--message-format=json"]
     r=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,env=env)

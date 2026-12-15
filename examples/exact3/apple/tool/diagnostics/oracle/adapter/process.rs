@@ -61,10 +61,7 @@ pub(crate) fn raise_open_file_limit() {
 }
 
 fn lossy(bytes: &[u8]) -> String {
-    let mut v = vec![0; bytes.len() * 3];
-    let n = diag_k::at_lossy(bytes, &mut v).unwrap();
-    v.truncate(n as usize);
-    String::from_utf8(v).unwrap()
+    lossy_in(bytes, PIECE)
 }
 fn invoke(program: &str, args: &[String], mode: u32) -> Result<String> {
     let mut job = begin_command();
@@ -99,17 +96,13 @@ fn invoke(program: &str, args: &[String], mode: u32) -> Result<String> {
     );
     assert_eq!(job[8], 1);
     let (status, out, err, failed, ok) = capture;
-    let mut w = Loan::tuple(7);
+    let mut w = Loan::tuple(5);
     w.string(program);
     w.strings(args);
     w.string(&status);
-    w.string(&out);
-    w.string(&err);
     w.option(failed.as_ref(), |w, s| w.string(s));
     w.row(1, ok as u64);
-    let reply = w.call(mode);
-    let rank = reply[0].as_u64().unwrap();
-    let message = word(&reply[1]);
+    let (rank, message) = settle(&w.call(mode), &out, &err, PIECE);
     match rank {
         0 => Ok(message),
         3 => Err(Failure::Environment(message)),
