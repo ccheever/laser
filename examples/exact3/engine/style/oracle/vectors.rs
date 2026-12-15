@@ -92,16 +92,105 @@ fn more() {
     let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
     let row = payload["omitted"][key.to_string()].clone();
     for (i, change) in [
-        "ok", "alias", "owner", "colour", "kind", "value", "token", "dial", "empty", "range",
-        "refused", "bad", "key", "table", "refusal", "null", "miss",
+        "ok",
+        "alias",
+        "owner",
+        "colour",
+        "kind",
+        "value",
+        "token",
+        "dial",
+        "empty",
+        "range",
+        "refused",
+        "bad",
+        "key",
+        "table",
+        "refusal",
+        "null",
+        "miss",
+        "-token",
+        "-applying",
+        "-dial",
+        "-declaration",
+        "-kind",
+        "-value",
+        "alias-null",
+        "alias-string",
+        "alias-bool",
+        "alias-int",
+        "alias-short",
+        "alias-long",
+        "file-bool",
+        "end-high",
+        "start-neg",
+        "end-string",
+        "end-map",
+        "end-seq",
+        "end-null",
+        "no-start",
+        "no-end",
+        "no-file",
+        "no-line",
+        "no-col",
+        "no-end_line",
+        "no-end_col",
+        "token-map",
+        "token-int",
+        "token-null",
+        "kind-type",
+        "bad-list",
+        "short-struct",
+        "extra-struct",
+        "bad-number",
+        "bad-string",
     ]
     .into_iter()
     .enumerate()
     {
         let mut v = row.clone();
         match change {
+            "alias-null" => v["alias"] = Value::Null,
+            "alias-string" => v["alias"] = json!("bad"),
+            "alias-bool" => v["alias"] = json!(false),
+            "alias-int" => v["alias"] = json!(4),
+            "alias-short" => v["alias"] = json!(["f", 1]),
+            "alias-long" => v["alias"] = json!(["f", 1, 2, 3, 4, 5, 6, 7]),
+            "file-bool" => v["alias"]["file"] = json!(true),
+            "end-high" => v["alias"]["end"] = json!(4294967296u64),
+            "start-neg" => v["alias"]["start"] = json!(-2),
+            "end-string" => v["alias"]["end"] = json!("x"),
+            "end-map" => v["alias"]["end"] = json!({}),
+            "end-seq" => v["alias"]["end"] = json!([]),
+            "end-null" => v["alias"]["end"] = Value::Null,
+            s if s.starts_with("no-") => {
+                v["alias"].as_object_mut().unwrap().remove(&s[3..]);
+            }
+            "token-map" => v["token"] = json!({}),
+            "token-int" => v["token"] = json!(42),
+            "token-null" => v["token"] = Value::Null,
+            "kind-type" => v["kind"] = json!([]),
+            "bad-list" => v = json!([]),
+            "short-struct" => v = json!(["x"]),
+            "extra-struct" => {
+                v = json!([
+                    "x",
+                    v["applying"],
+                    v["alias"],
+                    "d",
+                    v["declaration"],
+                    "color",
+                    "inherit",
+                    1
+                ])
+            }
+            "bad-number" => v = json!(123),
+            "bad-string" => v = json!("bad"),
             "alias" => {
                 v.as_object_mut().unwrap().remove("alias");
+            }
+            name if name.starts_with('-') => {
+                v.as_object_mut().unwrap().remove(&name[1..]);
             }
             "owner" | "colour" | "kind" | "value" => v[change] = json!("platform"),
             "token" | "dial" => v[change] = json!(""),
@@ -124,6 +213,10 @@ fn more() {
         bytes.extend_from_slice(&input);
         bytes.extend_from_slice(&Sha256::digest(&bytes));
         let mut visits = 0;
+        let result = SelectionTable::read(&bytes, &plan).and_then(|t| t.omitted(key));
+        if let Err(reason) = result {
+            println!("pub fn test_es_diagnostic_{i}() -> bool:\n\treturn es_record_error(s: {}, key: {key}, expected: {})",literal(&input),literal(reason.as_bytes()));
+        }
         let status = match SelectionTable::read(&bytes, &plan) {
             Err(e) if e.starts_with("invalid selection") => 11,
             Err(e) if e.starts_with("invalid omitted table") => 12,
@@ -135,7 +228,14 @@ fn more() {
                 Ok(None) => 6,
                 Err(e) if e == "refused" => 1,
                 Err(e) if e.contains("missing field `alias`") => 3,
-                Err(e) if e.contains("unknown field") => 4,
+                Err(e) if e.contains("unknown field") => 20,
+                Err(e) if e.contains("missing field") && !change.starts_with("no-") => {
+                    let fields = ["token", "applying", "dial", "declaration", "kind", "value"];
+                    4 + fields
+                        .iter()
+                        .position(|name| e.contains(&format!("missing field `{name}`")))
+                        .unwrap()
+                }
                 Err(_) => 2,
             },
         };

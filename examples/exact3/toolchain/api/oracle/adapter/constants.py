@@ -27,19 +27,8 @@ def constant(code,name,value):
     end=code.index(';\n',start)
     return code[:start]+value+code[end:]
 
-tags=[query('tag-at',i) for i in range(8)]
-profiles=[query('profile-at',i) for i in range(5)]
-permissions=[json.loads(query('profile',v))[1] for v in profiles]
-text=method(text,'tag',array(tags[:4])+'[self as usize]')
-i=text.index('impl ArtifactTarget')
-arms=['Self::Host(target)=>target.tag()']
-for name,tag in zip(['IosArm64','IosSimArm64','AndroidArm64','Any'],tags[4:]):
-    arms.append('Self::'+name+'=>'+json.dumps(tag))
-text=text[:i]+method(text[i:],'tag','match self {'+', '.join(arms)+'}')
+# Only constants may be materialized before the tests execute.
 text=constant(text,'TARGET:',json.dumps(query('native',os=platform.system().lower(),arch=platform.machine())))
-c=method(c,'as_str',array([query('status-at',i) for i in range(2)])+'[self as usize]')
-r=method(r,'as_str',array(profiles)+'[self as usize]')
-r=method(r,'permits_native_code_ota',array(permissions)+'[self as usize]')
 rows=[]
 for row in json.loads(query('inventory')):
     fields=[key+': '+('StabilityStatus::'+value.title() if key=='status' else json.dumps(value)) for key,value in row.items()]

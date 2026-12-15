@@ -1,0 +1,13 @@
+file	line	was	became	reason
+records.lsrk	96	20	21	The decimal expansion of a u32 takes at most ten bytes in all three buffers.
+records.lsrk	96	20	19	The decimal expansion of a u32 takes at most ten bytes in all three buffers.
+records.lsrk	97	false	true	Zero extension of a u32 to u64 never sets the i64 sign bit.
+records.lsrk	101	>	>=	At equality the empty tail cannot fit the two quote bytes. base_quote reports short storage.
+records.lsrk	103	<	<=	base_quote returns at least two bytes on success or a negative refusal.
+records.lsrk	103	0	1	base_quote returns at least two bytes on success or a negative refusal.
+records.lsrk	105	>	>=	At equality base_quote on an empty tail also returns a refusal.
+records.lsrk	107	<	<=	base_quote has no zero or one byte success.
+records.lsrk	107	0	1	base_quote has no zero or one byte success.
+style.lsrk	73	>=	>	At the starting level stack[level] is end. The earlier i>=end break already took that path.
+style.lsrk	99	>=	>	Every aggregate at this depth has already been rejected by the enclosing tagged content check.
+vendor/base/radix.lsrk	6	<=102	<=103	Audit mutation. The single extra input gives 103 minus 87, the invalid sentinel 16.

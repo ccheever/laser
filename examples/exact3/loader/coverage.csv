@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loader/src/cache.rs,758,src,complete,3,cache.lsrk headers.lsrk url.lsrk payload.lsrk common.lsrk types.lsrk,Key pool and LRU book plus K-packed response loans. Host provides backing allocations
 loader/src/cases_tests.rs,162,test,replayed,3,faults.lsrk,All copied cases.toml rows and order through the integrated transport
-loader/src/core.rs,827,src,partial,3,core.lsrk cache.lsrk,K dispatch and group and waiter slabs. Host retains Rc handles and original engine buffers and renders failures
-loader/src/exls.rs,663,src,partial,3,digest.lsrk exls.lsrk common.lsrk plan.lsrk,Wire codec admission digest and plan filtering. Full plan provider and public Rust diagnostics remain external
-loader/src/faults.rs,199,src,partial,3,faults.lsrk,Selection timing action tags and queues in K. Rust retains typed actions and renders network failures
-loader/src/launch.rs,473,src,partial,3,launch.lsrk top.lsrk plan.lsrk,K routing guards terms and request bytes. External plan decoder and launch derivation
+loader/src/core.rs,827,src,complete,3,core.lsrk cache.lsrk common.lsrk,K token state and dispatch and waiter slabs and failures. Host executes requested callbacks and preserves opaque capabilities and original allocations
+loader/src/exls.rs,663,src,partial,3,digest.lsrk exls.lsrk common.lsrk plan.lsrk,Wire codec admission digest refusal text and filtering in K. encode_for_plan needs the external plan projection
+loader/src/faults.rs,199,src,complete,3,faults.lsrk common.lsrk,Indexed action records and payload queue and selection and timing and failures in K. Host supplies typed buffers and Debug spelling
+loader/src/launch.rs,473,src,partial,3,launch.lsrk top.lsrk plan.lsrk,K routing guards terms and request bytes. requests needs the external plan projection
 loader/src/lib.rs,95,src,complete,3,core.lsrk cache.lsrk,Initialization complete dispatch and close. Rust types and Drop forward through the ABI
 loader/src/loaded.rs,307,src,complete,3,loaded.lsrk core.lsrk faults.lsrk,K clock refusal payloads indexing pruning and drive. Engine and count callbacks are host operations
 loader/src/rfc1240_tests.rs,1355,test,replayed,3,cache.lsrk payload.lsrk headers.lsrk url.lsrk core.lsrk,Full RFC cases including reference seeds

@@ -1,0 +1,33 @@
+fn sc_abs(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&0x7fffffff)
+
+@export_abi
+fn sc_line(w,h,x,y: f32, corner: bool, edit dst: Slice[f32]) -> bool:
+	if dst.len<4: return false
+	let cx=w/2.0
+	let cy=h/2.0
+	var dx: f32=0.0
+	var dy: f32=0.0
+	if corner:
+		let norm=w*w+h*h
+		var scale: f32=0.0
+		if norm!=0.0: scale=w*h/norm
+		dx=x*h*scale
+		dy=y*w*scale
+	else:
+		let half=(w*sc_abs(x)+h*sc_abs(y))/2.0
+		dx=x*half
+		dy=y*half
+	dst[0]=cx-dx
+	dst[1]=cy-dy
+	dst[2]=cx+dx
+	dst[3]=cy+dy
+	return true
+
+@export_abi
+fn test_sc_line() -> bool:
+	var p: FixedArray[f32,4]=fixed_new()
+	if not sc_line(w:8.0,h:6.0,x:1.0,y:0.0,corner:false,edit dst:p.as_mut_slice()): return false
+	if p[0]!=0.0 or p[1]!=3.0 or p[2]!=8.0 or p[3]!=3.0: return false
+	if not sc_line(w:2.0,h:2.0,x:1.0,y:1.0,corner:true,edit dst:p.as_mut_slice()): return false
+	return p[0]==0.0 and p[1]==0.0 and p[2]==2.0 and p[3]==2.0

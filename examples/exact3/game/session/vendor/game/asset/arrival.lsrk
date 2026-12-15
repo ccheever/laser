@@ -324,7 +324,89 @@ pub fn ga_cancel(edit s: Slice[u64], edit slots: Slice[u32], edit release: Slice
 			release[n]=i
 			n+=1
 		slots[i*13]=0
+	s[14]=0
 	s[1]=0
 	s[2]=0
 	s[3]=0
 	return n
+
+// Rigid models retain the original allocation in the first slot. Copy all
+// aliases before consuming it. Animated and picture readers copy every slot.
+fn ga_move(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32) -> GaTransfer:
+	let n=as_u32(s[14])
+	if i>=n or n>transfers.len: return GaTransfer(op: GaMove.Done, slot: 0)
+	if animated or s[0]==0: return GaTransfer(op: GaMove.Copy, slot: transfers[i])
+	if i+1==n: return GaTransfer(op: GaMove.Take, slot: transfers[0])
+	return GaTransfer(op: GaMove.Copy, slot: transfers[i+1])
+
+@export_abi
+pub fn ga_transfer(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32, edit ticket: Slice[u32]) -> u32:
+	let t=ga_move(s:, transfers:, animated:, i:)
+	ticket[0]=t.slot
+	match t.op:
+		GaMove.Done: return 0
+		GaMove.Copy: return 1
+		GaMove.Take: return 2
+
+fn ga_surface(req: Slice[u32], i: u32) -> GaWrite:
+	if i>=req[6]: return GaWrite(surface: GaSurface.Finished, index: 0, sampling: 0)
+	if req[15]==2: return GaWrite(surface: GaSurface.Own, index: req[7+i], sampling: 0)
+	return GaWrite(surface: GaSurface.Array, index: req[17], sampling: req[16])
+
+@export_abi
+pub fn ga_target(req: Slice[u32], i: u32, edit ticket: Slice[u32]) -> u32:
+	let t=ga_surface(req:, i:)
+	ticket[0]=t.index
+	ticket[1]=t.sampling
+	match t.surface:
+		GaSurface.Finished: return 0
+		GaSurface.Array: return 1
+		GaSurface.Own: return 2
+
+@export_abi
+pub fn ga_ready(shelf: Slice[u64]) -> bool:
+	return shelf[0]!=0
+
+@export_abi
+pub fn ga_seeded(shelf: Slice[u64], seed: u32) -> bool:
+	return shelf[1]==as_u64(seed)+1
+
+@export_abi
+pub fn ga_set_seed(edit shelf: Slice[u64], seed: u32) -> bool:
+	shelf[1]=as_u64(seed)+1
+	return true
+
+@export_abi
+pub fn ga_owned(shelf: Slice[u64], i: u32, edit triple: Slice[u64]) -> bool:
+	if as_u64(i)>=shelf[2]: return false
+	for j in 0..<3:
+		triple[j]=shelf[3+i*3+j]
+	return true
+
+@export_abi
+pub fn ga_storage(s: Slice[u64], edit sizes: Slice[u32]) -> u32:
+	let n=as_u32(s[13])
+	sizes[0]=n
+	sizes[1]=n*13
+	sizes[2]=as_u32(s[10])
+	sizes[3]=as_u32(s[11])
+	return n
+
+@export_abi
+pub fn ga_keep_error(cat: Slice[u8], shelf: Slice[u64], id: u64, code: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<256: return 0
+	if code==838: return ga_copy(edit dst:, p: 0, src: b"more pictures are kept as producers' own textures than there are arrays for them (8): bake tiles drawn together into one atlas, and glyph sets into one picture")
+	if code!=832: return 0
+	var cost: FixedArray[u64,1]=fixed_new()
+	let i=ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
+	var limit: u64=0
+	if i!=GA_NONE: limit=as_u64(cat[28+i*64+33])
+	var list: FixedArray[u32,8]=fixed_new()
+	let held=ga_owners(shelf:, id:, all: false, writing: false, edit list: list.as_mut_slice())
+	var p=ga_copy(edit dst:, p: 0, src: b"the picture 0x")
+	p+=gd_hex16(edit dst: dst.tail_mut(p), n: id)
+	p=ga_copy(edit dst:, p:, src: b" is kept by more producers than its settings state (")
+	p+=gd_decimal(edit dst: dst.tail_mut(p), n: limit)
+	p=ga_copy(edit dst:, p:, src: b"), each an array the bake's ledger counts: write `keepers ")
+	p+=gd_decimal(edit dst: dst.tail_mut(p), n: as_u64(held)+1)
+	return ga_copy(edit dst:, p:, src: b"` beside its `tiles` or `glyphs`")

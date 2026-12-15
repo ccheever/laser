@@ -1,22 +1,27 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "tool_sha256": {
+    "LASER": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
   "failures": [],
   "rung1": {
     "commands": [
-      "$LASER check $LANE_ROOT/scratch/forma/native/smoke.lsrk --json",
-      "$LASER run $LANE_ROOT/scratch/forma/native/smoke.lsrk --entry main --release",
-      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
+      "$LASER check $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --json",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --entry main --release",
+      "$LASER verify $CARGO_TARGET_DIR/forma-check/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-check/abi --static-lib $CARGO_TARGET_DIR/forma-check/abi/libforma.a --json"
     ],
     "native_modules": 7,
-    "sha256": "c995abac9b7b569d66fe05ffd154db44022cf05b634fa567f36d8f4ed76af904",
+    "sha256": "8a02d2b29b69db552debb1ec369c98129ebe157bc0eb335f42976cae12dda4b1",
     "native64": {
-      "approved": 147,
-      "residual": 71,
-      "functions": 36
+      "approved": 515,
+      "residual": 417,
+      "functions": 83
     }
   },
   "rung2": {},
@@ -26,160 +31,160 @@
   },
   "bench": {
     "commands": [
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example bench -- -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k"
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example bench -- -Lnative=$CARGO_TARGET_DIR/forma-check/abi -lstatic=forma",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k"
     ],
     "workload": "corpus_names",
     "samples": [
       {
         "stock": {
-          "ns": 17397375,
-          "rss_bytes": 2162688
-        },
-        "k": {
-          "ns": 9918958,
-          "rss_bytes": 2162688
-        },
-        "control": {
-          "ns": 18025666,
-          "rss_bytes": 2162688
-        }
-      },
-      {
-        "stock": {
-          "ns": 17642542,
+          "ns": 26243500,
           "rss_bytes": 2179072
         },
-        "control": {
-          "ns": 17605208,
-          "rss_bytes": 2162688
-        },
         "k": {
-          "ns": 9567750,
-          "rss_bytes": 2162688
-        }
-      },
-      {
-        "control": {
-          "ns": 17559625,
-          "rss_bytes": 2162688
-        },
-        "stock": {
-          "ns": 18358625,
-          "rss_bytes": 2162688
-        },
-        "k": {
-          "ns": 9931250,
-          "rss_bytes": 2162688
-        }
-      },
-      {
-        "control": {
-          "ns": 18078750,
-          "rss_bytes": 2162688
-        },
-        "k": {
-          "ns": 9728458,
-          "rss_bytes": 2162688
-        },
-        "stock": {
-          "ns": 17428458,
-          "rss_bytes": 2162688
-        }
-      },
-      {
-        "k": {
-          "ns": 9691666,
+          "ns": 20061375,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17363958,
-          "rss_bytes": 2162688
-        },
-        "stock": {
-          "ns": 17922917,
-          "rss_bytes": 2162688
-        }
-      },
-      {
-        "k": {
-          "ns": 9734834,
-          "rss_bytes": 2162688
-        },
-        "stock": {
-          "ns": 17255209,
-          "rss_bytes": 2162688
-        },
-        "control": {
-          "ns": 17530167,
+          "ns": 19143333,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 17431000,
+          "ns": 25062000,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 23744125,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10352084,
+          "ns": 10712916,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 25629084,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 24025958,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 12304458,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 32260500,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 11259708,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 34510375,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 13217250,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 22783792,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 21091083,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 21745875,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 19455334,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 19447542,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 25688750,
+          "rss_bytes": 2179072
+        },
+        "k": {
+          "ns": 15314333,
           "rss_bytes": 2146304
         },
         "control": {
-          "ns": 17404667,
-          "rss_bytes": 2162688
+          "ns": 21388750,
+          "rss_bytes": 2146304
         }
       },
       {
         "stock": {
-          "ns": 17305750,
+          "ns": 31130375,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17397833,
-          "rss_bytes": 2162688
+          "ns": 26952250,
+          "rss_bytes": 2179072
         },
         "k": {
-          "ns": 10107500,
+          "ns": 16267250,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 17265541,
+          "ns": 23742541,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 17582000,
+          "ns": 20815209,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9744459,
+          "ns": 16204958,
           "rss_bytes": 2162688
         }
       }

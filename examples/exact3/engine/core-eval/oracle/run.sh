@@ -9,7 +9,8 @@ print(paths.pop())
 PY
 }
 # Cargo can place each dependency in its own output directory.
-mapfile -t search < <(python3 - "$S/libs.json" <<'PYTHON'
+search=()
+while IFS= read -r flag; do search+=("$flag"); done < <(python3 - "$S/libs.json" <<'PYTHON'
 import sys,json,os
 dirs={os.path.dirname(p) for a in map(json.loads,open(sys.argv[1])) for p in a.get("filenames",[])}
 for d in sorted(dirs):

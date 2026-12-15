@@ -1,0 +1,178 @@
+fn ea_default_viewport() -> EaViewport:
+	facets no_gc
+	return EaViewport(width: 390.0, height: 844.0, font: 17.0)
+
+fn ea_zero_edges() -> EaSafeAreaInsets:
+	facets no_gc
+	return EaSafeAreaInsets(top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+
+fn ea_owner_sample() -> EaOwnerSample:
+	facets no_gc
+	return EaOwnerSample(width: 0.0, height: 0.0, safe_area: ea_zero_edges(), cover: 0)
+
+fn ea_scroll_terms() -> EaScrollTerms:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaScrollTerms(reach: z, overlap: z, keyboard: z)
+
+fn ea_scroll_clearance() -> EaScrollClearance:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaScrollClearance(padding: z, credit: z)
+
+fn ea_rect(x, y, width, height: f32) -> EaSegmentRect:
+	facets no_gc
+	return EaSegmentRect(x:, y:, width:, height:)
+
+fn ea_zero_rect() -> EaSegmentRect:
+	facets no_gc
+	return ea_rect(x: 0.0, y: 0.0, width: 0.0, height: 0.0)
+
+fn ea_finite(v: f32) -> bool:
+	facets no_gc
+	return (f32_to_bits(v)&0x7f800000)!=0x7f800000
+
+fn ea_nonnegative(v: f32) -> bool:
+	facets no_gc
+	return ea_finite(v) and v>=0.0
+
+fn ea_valid_rect(rect: EaSegmentRect) -> bool:
+	facets no_gc
+	return ea_finite(rect.x) and ea_finite(rect.y) and ea_nonnegative(rect.width) and ea_nonnegative(rect.height)
+
+fn ea_continuous() -> EaViewportFold:
+	facets no_gc
+	let z=ea_zero_rect()
+	return EaViewportFold(posture: 0, cols: 1, rows: 1, separating: false, hinge_x: 0.0, hinge_w: 0.0, hinge_y: 0.0, hinge_h: 0.0, segment_count: 0, a: z, b: z, c: z, d: z)
+
+fn ea_validate_fold(f: EaViewportFold) -> u32:
+	facets no_gc
+	if f.posture>1: return 5
+	if f.cols==0 or f.rows==0: return 6
+	let grid=as_u32(f.cols)*as_u32(f.rows)
+	if grid>4: return 7
+	if grid==1:
+		if f.segment_count!=0: return 8
+	else:
+		if grid!=as_u32(f.segment_count): return 9
+	if not ea_finite(f.hinge_x) or not ea_finite(f.hinge_y) or not ea_nonnegative(f.hinge_w) or not ea_nonnegative(f.hinge_h): return 10
+	if f.segment_count>0 and not ea_valid_rect(f.a): return 11
+	if f.segment_count>1 and not ea_valid_rect(f.b): return 11
+	if f.segment_count>2 and not ea_valid_rect(f.c): return 11
+	if f.segment_count>3 and not ea_valid_rect(f.d): return 11
+	return 0
+
+fn ea_segment(f: EaViewportFold, x, y: u8, edit rect: EaSegmentRect) -> bool:
+	facets no_gc
+	if x>=f.cols or y>=f.rows: return false
+	let i=as_u32(y)*as_u32(f.cols)+as_u32(x)
+	if i>=as_u32(f.segment_count) or i>=4: return false
+	rect=f.a
+	if i==1: rect=f.b
+	if i==2: rect=f.c
+	if i==3: rect=f.d
+	return true
+
+fn ea_no_regions() -> EaLayoutRegions:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaLayoutRegions(present: false, a: z, b: z, c: z, d: z, e: z)
+
+fn ea_regions(a, b, c, d, e: EaSafeAreaInsets) -> EaLayoutRegions:
+	facets no_gc
+	return EaLayoutRegions(present: true, a:, b:, c:, d:, e:)
+
+fn ea_edges_or(regions: EaLayoutRegions, region: u8, safe_area: EaSafeAreaInsets) -> EaSafeAreaInsets:
+	facets no_gc
+	if regions.present:
+		if region==0: return regions.a
+		if region==1: return regions.b
+		if region==2: return regions.c
+		if region==3: return regions.d
+		if region==4: return regions.e
+	return safe_area
+
+fn ea_finite_edges(e: EaSafeAreaInsets) -> bool:
+	facets no_gc
+	return ea_finite(e.top) and ea_finite(e.right) and ea_finite(e.bottom) and ea_finite(e.left)
+
+fn ea_validate_regions(r: EaLayoutRegions) -> u32:
+	facets no_gc
+	if not r.present: return 0
+	if ea_finite_edges(r.a) and ea_finite_edges(r.b) and ea_finite_edges(r.c) and ea_finite_edges(r.d) and ea_finite_edges(r.e): return 0
+	return 4
+
+fn ea_sample(v: EaViewport) -> EaViewportSample:
+	facets no_gc
+	return EaViewportSample(width: v.width, height: v.height, font: v.font, safe_area: ea_zero_edges(), regions: ea_no_regions(), keyboard_height: 0.0, fold: ea_continuous(), preferences: 0)
+
+fn ea_viewport(s: EaViewportSample) -> EaViewport:
+	facets no_gc
+	return EaViewport(width: s.width, height: s.height, font: s.font)
+
+fn ea_layout_env(s: EaViewportSample) -> EaLayoutEnv:
+	facets no_gc
+	return EaLayoutEnv(safe_area: s.safe_area, width: s.width, height: s.height, regions: s.regions, fold: s.fold, keyboard_height: s.keyboard_height)
+
+fn ea_default_env() -> EaLayoutEnv:
+	facets no_gc
+	return ea_layout_env(ea_sample(EaViewport(width: 0.0, height: 0.0, font: 0.0)))
+
+fn ea_validate_sample(s: EaViewportSample) -> u32:
+	facets no_gc
+	if not ea_finite(s.width) or not ea_finite(s.height) or not ea_finite(s.font) or s.width<=0.0 or s.height<=0.0 or s.font<=0.0: return 1
+	let e=s.safe_area
+	if not ea_nonnegative(e.top) or not ea_nonnegative(e.right) or not ea_nonnegative(e.bottom) or not ea_nonnegative(e.left): return 2
+	if not ea_nonnegative(s.keyboard_height): return 3
+	let err=ea_validate_regions(s.regions)
+	if err!=0: return err
+	return ea_validate_fold(s.fold)
+
+// The receiver stages a full copy. A caller passes a private candidate
+// and publishes only after its own dependent layout succeeds.
+fn ea_resize_with_sample(edit staged: EaViewportSample, sample: EaViewportSample) -> u32:
+	facets no_gc
+	let err=ea_validate_sample(sample)
+	if err==0: staged=sample
+	return err
+
+// Portable transport of f32 payloads avoids C struct padding.
+fn ea_edge_words(w: Slice[u32], i: u32) -> EaSafeAreaInsets:
+	facets no_gc
+	return EaSafeAreaInsets(top: f32_from_bits(w[i]), right: f32_from_bits(w[i+1]), bottom: f32_from_bits(w[i+2]), left: f32_from_bits(w[i+3]))
+
+fn ea_rect_words(w: Slice[u32], i: u32) -> EaSegmentRect:
+	facets no_gc
+	return ea_rect(x: f32_from_bits(w[i]), y: f32_from_bits(w[i+1]), width: f32_from_bits(w[i+2]), height: f32_from_bits(w[i+3]))
+
+fn ea_fold_words(w: Slice[u32]) -> EaViewportFold:
+	facets no_gc
+	return EaViewportFold(posture: as_u8(w[0]), cols: as_u8(w[1]), rows: as_u8(w[2]), separating: w[5]!=0, hinge_x: f32_from_bits(w[35]), hinge_w: f32_from_bits(w[36]), hinge_y: f32_from_bits(w[37]), hinge_h: f32_from_bits(w[38]), segment_count: as_u8(w[3]), a: ea_rect_words(w:, i: 39), b: ea_rect_words(w:, i: 43), c: ea_rect_words(w:, i: 47), d: ea_rect_words(w:, i: 51))
+
+fn ea_region_words(w: Slice[u32]) -> EaLayoutRegions:
+	facets no_gc
+	if w[4]==0: return ea_no_regions()
+	return ea_regions(a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+
+@export_abi
+pub fn ea_sample_status(w: Slice[u32], part: u32) -> u32:
+	facets no_gc
+	if w.len!=55: return 12
+	let fold=ea_fold_words(w)
+	if part==1: return ea_validate_fold(fold)
+	let regions=ea_region_words(w)
+	if part==2: return ea_validate_regions(regions)
+	let s=EaViewportSample(width: f32_from_bits(w[7]), height: f32_from_bits(w[8]), font: f32_from_bits(w[9]), safe_area: ea_edge_words(w:, i: 10), regions:, keyboard_height: f32_from_bits(w[14]), fold:, preferences: w[6])
+	return ea_validate_sample(s)
+
+@export_abi
+pub fn ea_lookup_segment(w: Slice[u32], x, y: u8, edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55 or dst.len!=4: return false
+	var r=ea_zero_rect()
+	if not ea_segment(f: ea_fold_words(w), x:, y:, edit rect: r): return false
+	dst[0]=f32_to_bits(r.x)
+	dst[1]=f32_to_bits(r.y)
+	dst[2]=f32_to_bits(r.width)
+	dst[3]=f32_to_bits(r.height)
+	return true

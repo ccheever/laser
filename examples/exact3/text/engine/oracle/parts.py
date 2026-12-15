@@ -19,16 +19,10 @@ def source():
 
 
 def owner(run):
-    path = scratch / "archiver"
-    path.mkdir(exist_ok=True)
-    ar = path / "ar"
-    if not ar.is_symlink():
-        ar.symlink_to(shutil.which("llvm-ar"))
-    env = dict(os.environ, PATH=f"{path}:{os.environ['PATH']}")
     (scratch / "parts.lsrk").write_text(source() + "\n" + (here / "core/owner.lsrk").read_text())
     result = json.loads(run(os.environ["LASER"], "build", "parts.lsrk", "--owner", "TePartsOwner",
                             "--paged", "--release", "--lean", "--emit-abi", "parts", "--static-lib",
-                            "libparts.a", "--json", env=env))
+                            "libparts.a", "--json"))
     assert result["paged"] and result["verification_mode"] == "lean4"
     info = result["lean_ir"]
     return dict(approved=info["approved"], residual=info["total"]-info["approved"])

@@ -1,0 +1,93 @@
+{
+  "workload": "one million finite rounded keys compared to zero",
+  "order": "K first on even pairs, after two warmups",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "rust_repeat_ns",
+    "checksum"
+  ],
+  "samples": [
+    [
+      1319583,
+      1701291,
+      1229000,
+      999062
+    ],
+    [
+      1261042,
+      1509833,
+      1244166,
+      999062
+    ],
+    [
+      1730083,
+      1586334,
+      1721000,
+      999062
+    ],
+    [
+      1732875,
+      1507375,
+      1238792,
+      999062
+    ],
+    [
+      1682583,
+      1587875,
+      1238250,
+      999062
+    ],
+    [
+      1236125,
+      1517042,
+      1241875,
+      999062
+    ],
+    [
+      1237750,
+      1496875,
+      1239250,
+      999062
+    ],
+    [
+      1218416,
+      1519333,
+      1218334,
+      999062
+    ],
+    [
+      1221333,
+      1471375,
+      1218458,
+      999062
+    ],
+    [
+      1238916,
+      1546167,
+      1218291,
+      999062
+    ],
+    [
+      1236791,
+      1346250,
+      1257459,
+      999062
+    ]
+  ],
+  "paired_percent": 20.47,
+  "control_percent": -0.53,
+  "peak_rss_bytes": {
+    "rust": 1998848,
+    "k": 1998848
+  },
+  "commands": {
+    "bench": [
+      "$LASER build $LANE_ROOT/scratch/store-check/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json",
+      "cargo rustc --manifest-path oracle/Cargo.toml --locked --offline --release --bin rounded-bench -- -L native=$LANE_ROOT/scratch/store-check -l static=gs",
+      "$LANE_ROOT/scratch/target/release/rounded-bench pair",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/rounded-bench rust",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/rounded-bench k"
+    ]
+  }
+}

@@ -34,14 +34,33 @@ impl WindowsPath {
         self.prefix(self.parts.len())
     }
     pub fn prefix(&self, n: usize) -> String {
-        let mut text = format!("{}:/{}", self.drive as char, self.parts.join("/"));
-        let p = gr_windows_prefix(text.as_bytes(), n.try_into().unwrap()).unwrap();
-        text.truncate(p as usize);
-        text
+        let mut parts = Vec::new();
+        for part in &self.parts {
+            parts.extend(part.bytes());
+            parts.push(255);
+        }
+        let mut text = vec![0; parts.len().checked_add(4).unwrap()];
+        let size = gr_public_prefix(
+            self.drive,
+            &parts,
+            u64::try_from(n).unwrap(),
+            false,
+            &mut text,
+        )
+        .unwrap();
+        assert_ne!(size, u32::MAX, "prefix out of bounds");
+        text.truncate(size as usize);
+        String::from_utf8(text).unwrap()
     }
     pub(crate) fn grant_components(self) -> Vec<String> {
-        std::iter::once(format!("win:{}", self.drive as char))
-            .chain(self.parts)
-            .collect()
+        let mut drive = [0; 6];
+        let n = gr_public_prefix(self.drive, &[], 0, true, &mut drive).unwrap();
+        std::iter::once(
+            std::str::from_utf8(&drive[..n as usize])
+                .unwrap()
+                .to_owned(),
+        )
+        .chain(self.parts)
+        .collect()
     }
 }

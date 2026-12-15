@@ -1,5 +1,10 @@
 const SVG_SCALED_ARC_LIMIT: f64=16777216.0
 
+@export_abi
+fn svg_scaled_arc_limit() -> f64:
+	certify no_alloc
+	return SVG_SCALED_ARC_LIMIT
+
 fn svg_angle(ux,uy,vx,vy: f64) -> f64:
 	let dot=ux*vx+uy*vy
 	let length=f64_sqrt(ux*ux+uy*uy)*f64_sqrt(vx*vx+vy*vy)
@@ -88,7 +93,7 @@ fn svg_arc(edit stage: FixedArray[u32,35],first: u32,x1,y1: f32,args: FixedArray
 		let curve=SvgSeg(kind: 3,x1: f64_to_f32(a.x+k*a.dx),y1: f64_to_f32(a.y+k*a.dy),x2: f64_to_f32(b.x-k*b.dx),y2: f64_to_f32(b.y-k*b.dy),x:,y:)
 		let wrote=svg_store(edit rows: stage.as_mut_slice(),i: (first+i)*7,v: curve)
 		a=b
-	if far and not svg_within(rows: stage.as_slice(),start: first,n: first+count,limit: 0x4b800000):
+	if far and not svg_within(rows: stage.as_slice(),start: first,n: first+count,limit: f32_to_bits(f64_to_f32(SVG_SCALED_ARC_LIMIT))):
 		let line=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: svg_simple(kind: 2,x: x2,y: y2))
 		return first+1
 	return first+count

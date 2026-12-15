@@ -8,3 +8,10 @@ pub fn test_gd_names_fixture() -> bool:
 	if gd_valid_name(b"a/b")!=GD_NAME or gd_valid_name(b"save tmp")!=GD_NAME: return false
 	if gd_valid_name(b"save\n")!=GD_NAME: return false
 	return gd_valid_name(b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==GD_NAME
+
+pub fn test_gd_name_edges() -> bool:
+	facets no_gc, fuel
+	if gd_valid_name(b"\x60")!=GD_NAME or gd_valid_name(b":")!=GD_NAME: return false
+	if gd_valid_name(b"@")!=GD_NAME or gd_valid_name(b"[")!=GD_NAME: return false
+	if gd_valid_name(b"{")!=GD_NAME or gd_valid_name(b"/")!=GD_NAME: return false
+	return gd_valid_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")==0

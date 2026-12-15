@@ -88,22 +88,34 @@ fn gi_sync(edit h: Slice[u32],p: u32,at: u64,silent: bool) -> unit:
 		if h[h[target]]==p:
 			let _=gi_emit(edit h:,target:,at:,device: GI_NONE,silent:)
 
-fn gi_relative(edit h: Slice[u32],p,c: u32,v: gi_Vector,at: u64) -> unit:
-	let r=gi_binding(h:,p:,c:)
-	if r==GI_NONE: return
-	let _=gi_visit(edit h:)
+// Plan the pulse before changing the owner. A suppressed pulse has
+// the original value and never needs a following tick.
+fn gi_pulse(h: Slice[u32],r: u32,v,base: gi_Vector) -> gi_Vector:
 	let dz=f32_from_bits(h[r+6])
-	if gi_sq(v)<=dz*dz: return
+	if gi_sq(v)<=dz*dz: return base
 	let scale=f32_from_bits(h[r+7])
-	let target=h[gi_slot(h:,r:)+2]
-	let a=h[target+3]
-	let b=h[target+4]
-	let x=f32_from_bits(a)+v.x*scale
-	let y=f32_from_bits(b)+v.y*scale
-	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(y)&0x7fffffff)>=0x7f800000: return
-	if x==f32_from_bits(a) and y==f32_from_bits(b): return
-	let _=gi_event(edit h:,r:,kind: 3,x: f32_to_bits(x),y: f32_to_bits(y),at:,device: GI_NONE)
-	let _=gi_event(edit h:,r:,kind: 3,x: a,y: b,at: at+1,device: GI_NONE)
+	let x=base.x+v.x*scale
+	let y=base.y+v.y*scale
+	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(y)&0x7fffffff)>=0x7f800000: return base
+	return gi_Vector(x:,y:)
+
+fn gi_relative(edit h: Slice[u32],p,c: u32,v: gi_Vector,at: u64) -> u32:
+	let r=gi_binding(h:,p:,c:)
+	if r!=GI_NONE:
+		let target=h[gi_slot(h:,r:)+2]
+		let a=h[target+3]
+		let b=h[target+4]
+		let base=gi_Vector(x: f32_from_bits(a),y: f32_from_bits(b))
+		let next=gi_pulse(h:,r:,v:,base:)
+		if next.x!=base.x or next.y!=base.y:
+			if at==0xffffffffffffffff: return GI_OVERFLOW
+			let _=gi_event(edit h:,r:,kind: 3,x: f32_to_bits(next.x),y: f32_to_bits(next.y),at:,device: GI_NONE)
+			let _=gi_event(edit h:,r:,kind: 3,x: a,y: b,at: at+1,device: GI_NONE)
+		let _=gi_visit(edit h:)
+	let _=gi_reset(edit h:)
+	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	h[32+p]=3
+	return 0
 
 fn gi_wheel(edit h: Slice[u32],p,base,bits: u32,at: u64) -> unit:
 	if bits==0: return

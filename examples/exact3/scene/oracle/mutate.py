@@ -14,6 +14,11 @@ sparse = [
     ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
 ]
 seeds = sparse+[
+    ("if blocked==1: return 23", "if blocked==1: return 0"),
+    ("if projection==0: return 9","if projection==0: return 0"),
+    ("if p.base!=0: p.held=tables","if p.base!=0: p.held=0"),
+    ("loan=scene_producer_take_acknowledged(edit p:)","loan=0"),
+    ("@R.@F: @T has no published", "@R: @T has no published"),
     ('if admission:', 'if not admission:'),
     ('if not swift and not fields:', 'if not swift and fields:'),
     ('if slots[k-2]<id:', 'if slots[k-2]>id:'),
@@ -114,9 +119,10 @@ def check_seed(index):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
     group={"native_source":"ui","motion_source":"motion_source","shadow_source":"shadow_source","exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old.startswith(("if projection==0:", "if p.base!=0: p.held", "loan=scene_producer")): group="trace"
     if old in ("if value>3: return 27","flags[at/8-1]=value"): group="refresh"
     if old.startswith(("if feature==4:","if not refresh and")): group="features"
-    if old=="if effects[j]==1: return 1": group="tabs"
+    if old in ("if effects[j]==1: return 1","if blocked==1: return 23"): group="tabs"
     if old.startswith("if w.images:"): group="image_pairs"
     if old=="dst[j]=b[j]": group="rich"
     if (old,new) in sparse: group="placements"
@@ -128,7 +134,7 @@ def check_seed(index):
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"ui":["codegen_layout","layout_source","native_source"],"motion_source":["codegen_layout","layout_source","wire_source","motion_source"],"shadow_source":["codegen_layout","layout_source","wire_source","shadow_source"],"exgl_source":["codegen_layout","layout_source","wire_source","exgl_source"],"features":["vector_build"],"refresh":["bytes","sides","read","snapshot"],"emit":["codegen_layout","layout_source"],"rich":["bytes","text"],"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"trace":["bytes","producer"],"ui":["codegen_layout","layout_source","native_source"],"motion_source":["codegen_layout","layout_source","wire_source","motion_source"],"shadow_source":["codegen_layout","layout_source","wire_source","shadow_source"],"exgl_source":["codegen_layout","layout_source","wire_source","exgl_source"],"features":["vector_build"],"refresh":["bytes","sides","read","snapshot"],"emit":["codegen_layout","layout_source"],"rich":["bytes","text"],"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):

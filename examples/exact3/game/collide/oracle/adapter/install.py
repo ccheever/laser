@@ -199,6 +199,8 @@ p=src/'refusal.rs'
 t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![$($arg.into()),*];raise(diagnostic(stringify!($name),args.len()),args);}')
 t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let text=format!($message);let args=vec![$($arg.into()),*];Fragment::new(text,diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
+t=t.replace('panic!($message);','panic!("{}",render(stringify!($name),&[$((&$arg,&$arg)),*]));')
+t=t.replace('let text=format!($message);','let text=render(stringify!($name),&[$((&$arg,&$arg)),*]);')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
 p=src/'wide.rs'
 t=p.read_text()
@@ -238,3 +240,116 @@ f.write_str(std::str::from_utf8(&name[..n as usize]).unwrap())''')
 p.write_text(t)
 p=src/'pair.rs'
 p.write_text(body(p.read_text(),'fn seeds(','port_ffi::co_pair_seeds(a.seeds(),b.seeds()).unwrap()'))
+p=src/'contact.rs'
+t=body(p.read_text(),'fn encode(','''let mut buf=[0;20];
+let n=port_ffi::co_contact_header(self.0.len() as u64,&mut buf).unwrap();
+assert_eq!(n,4,"a length fits in 32 bits");
+w.raw(&buf[..4]);
+for row in &self.0 {
+    let n=port_ffi::co_contact_bytes(contact_key(row.low),contact_key(row.high),row.phase as u32,&mut buf).unwrap();
+    assert_eq!(n,20);
+    w.raw(&buf);
+}''')
+p.write_text(t)
+p=src/'placed.rs'
+t=p.read_text()
+t=t[:t.index("/// A quaternion's rotation")]+t[t.index('impl Placed {'):]
+t=t[:t.index('/// The smallest power')]+t[t.index('pub(crate) fn extent('):t.index('/// The bounds of a shape whose seeded')]
+t=body(t,'fn fmt(','''let (tag,a,b)=match self {
+    Unplaced::Size(v)=>(1,format!("{v:?}"),String::new()),
+    Unplaced::Pose(v)=>(2,format!("{v:?}"),String::new()),
+    Unplaced::Offset(v)=>(3,format!("{v:?}"),String::new()),
+    Unplaced::Stretched{shape,scale}=>(4,format!("{shape:?}"),format!("{scale:?}"))
+};
+let mut dst=vec![0;a.len()+b.len()+160];
+let n=port_ffi::co_unplaced(tag,a.as_bytes(),b.as_bytes(),&mut dst).unwrap();
+f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
+p.write_text(t)
+p=src/'source.rs'
+t=p.read_text()
+a=t.index('assert!(port_ffi::co_cells(')
+b=t.index('\n}\n}',a)
+t=t[:a]+'''for ordinal in 0.. {
+    let r=port_ffi::co_cell_request(x,z,ordinal).unwrap();
+    match r.code{0=>break,1=>each([r.x,r.z]),_=>panic!("a test past 65536 cells: shorten it")}
+}'''+t[b+2:]
+t=t.replace('let a=[o.x,o.z,self.spacing,h([i,j]),h([i+1,j]),h([i+1,j+1]),h([i,j+1])].map(f32::to_bits);','''let mut a=[o.x.to_bits(),o.z.to_bits(),self.spacing.to_bits(),0,0,0,0];
+for corner in 0.. {
+    let r=port_ffi::co_height_request(i,j,corner).unwrap();
+    if r.code==0{break}
+    a[3+corner as usize]=h([r.x,r.z]).to_bits();
+}''')
+a=t.index('        let version = match')
+b=t.index('        let key =',a)
+t=t[:a]+'''        let version=port_ffi::co_version(self.version,self.seeds).unwrap();
+'''+t[b:]
+a=t.index('match usize::try_from(window.slot)')
+b=t.index('audit.next=window.next',a)
+t=t[:a]+'''let prev=usize::try_from(window.slot).ok().and_then(|w|audit.read.get(w)).copied();
+match port_ffi::co_audit_result(prev.is_some(),prev.unwrap_or(0),digest).unwrap(){
+    319=>crate::refusal::heights_changed(self.owner,self.version),
+    1=>audit.read.push(digest),_=>{}
+}
+'''+t[b:]
+a=t.index('            if let Some(origin) = ray')
+b=t.index('            hit(h);',a)
+t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to_bits(),t.depth.to_bits()).unwrap(){
+                1=>h.depth=0.,
+                2=>{h.depth=0.;h.point=ray.unwrap();h.normal=Vec3::ZERO;},
+                _=>{}
+            }
+'''+t[b:]
+p.write_text(t)
+p=src/'world.rs'
+t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) dirty: Vec<u64>,
+    pub(crate) indices: Vec<u32>,
+    dirs: Vec<W>,''')
+p.write_text(t)
+p=src/'lib.rs'
+t=p.read_text()
+a=t.index('    let (every, kept, strays)')
+b=t.index('    match since.filter',a)
+t=t[:a]+'''    let columns=port_ffi::co_columns(plan,seeds,plan==1 && spatial::offsets(w)).unwrap();
+'''+t[b:]
+t=t.replace('if !has(seeds, Seed::DerivedOutsideSaved) {','if columns&1!=0 {',1).replace('if strays {','if columns&2!=0 {').replace('if !kept {','if columns&4!=0 {').replace('if spatial::offsets(w) && !has(seeds, Seed::OffsetUnread) {','if columns&8!=0 {')
+a=t.index('    shared_sort_by_with(&mut read')
+b=t.index('        work.bump',a)
+t=t[:a]+'''    let mut lease=scratch.borrow_mut();
+    let s=&mut *lease;
+    s.dirty.clear();
+    s.dirty.extend(read.iter().map(|e|((e.index as u64)<<32)|e.generation as u64));
+    s.indices.resize(read.len(),0);
+    let n=port_ffi::co_dirty(&s.dirty,&mut s.indices).unwrap() as usize;
+    for &i in &s.indices[..n] {
+        let e=read[i as usize];
+'''+t[b:]
+t=t.replace('    (me.read, me.owners) = (read, owners);','    drop(lease);\n    (me.read, me.owners) = (read, owners);')
+t=t.replace('_seeds & (1 << _seed as u32) != 0','port_ffi::co_seed(_seeds,_seed as u32,false).unwrap()!=0')
+t=t.replace('b | 1 << *s as u32','port_ffi::co_seed(b,*s as u32,true).unwrap()')
+t=t.replace('w.capability_mut::<Collide>().seeds |= 1 << seed as u32;','let c=w.capability_mut::<Collide>(); c.seeds=port_ffi::co_seed(c.seeds,seed as u32,true).unwrap();')
+p.write_text(t)
+p=src/'world.rs'
+t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<Hit>,')
+t=body(t,'fn spatial(','''let spec=port_ffi::co_spatial(self.layers,self.unlayered,seeds).unwrap();
+let f=match spec{0x100000000=>spatial::Filter::ALL,_=>spatial::Filter::layers(spec as u32)};
+self.except.map_or(f,|e|f.except(e))''')
+t=t.replace('if has(self.seeds(), Seed::FreshLists) {','let flags=port_ffi::co_prepare(n as u64,found.len() as u64,self.seeds()).unwrap();\n        if flags&1!=0 {').replace('if found.len() < n {','if flags&2!=0 {').replace('if has(self.seeds(), Seed::QueryScansAll) {','if flags&4!=0 {')
+t=body(t,'fn sort_hits(','''let mut lease=self.scratch.borrow_mut();
+let s=&mut *lease;
+for list in out{
+    s.dirty.clear();
+    for h in list.iter(){
+        let e=((h.entity.index as u64)<<32)|h.entity.generation as u64;
+        s.dirty.extend([h.distance.to_bits() as u64,e,h.part.is_some() as u64,h.part.map_or(0,crate::Part::bits)]);
+    }
+    s.indices.resize(list.len(),0);
+    assert!(port_ffi::co_hit_order(&s.dirty,&mut s.indices).unwrap());
+    s.ordered.clear();
+    s.ordered.extend(s.indices.iter().map(|&i|list[i as usize]));
+    list.copy_from_slice(&s.ordered);
+}''')
+t=body(t,'fn boxed(','''let mut dst=[0;6];
+assert!(port_ffi::co_box_query(&[lo.x,lo.y,lo.z,hi.x,hi.y,hi.z].map(f64::to_bits),&mut dst).unwrap());
+let [a,b,c,d,e,f]=dst.map(f32::from_bits);
+InBox{min:Vec3::new(a,b,c),max:Vec3::new(d,e,f),filter:filter.spatial(self.seeds())}''')
+p.write_text(t)

@@ -14,3 +14,31 @@ pub fn test_db_commands() -> bool:
 pub fn test_db_refusal() -> bool:
   var dst: FixedArray[u32, 2]=fixed_new()
   return db_bounded_reorder_schedules(n: 2, bound: 2, edit dst: dst.as_mut_slice())==-1
+
+pub fn test_db_protocol_edges() -> bool:
+  var times: FixedArray[u64, 1]=fixed_new()
+  var output: FixedArray[u32, 1]=fixed_new()
+  times[0]=1
+  if db_stream(times: times.as_slice(), since: 0, now: 1, edit indices: output.as_mut_slice().take_mut(0))!=-1: return false
+  if db_purity(phase: 0, cursor: 2, length: 2, fork: 1, equal: true)!=3: return false
+  return db_purity(phase: 1, cursor: 2, length: 2, fork: 1, equal: true)==4
+
+pub fn test_db_trailing_field() -> bool:
+  var s: FixedArray[u8, 44]=fixed_new()
+  var work: FixedArray[u8, 256]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  return db_hash(payload: s.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_db_table_projection() -> bool:
+  var a: FixedArray[u8, 16]=fixed_new()
+  var b: FixedArray[u8, 16]=fixed_new()
+  if db_table(op: 0, old: b"", key: b"k", value: b"v", edit dst: a.as_mut_slice())!=10: return false
+  if db_table(op: 6, old: a.as_slice().take(10), key: b"", value: b"", edit dst: b.as_mut_slice())!=1 or b[0]!=107: return false
+  if db_table(op: 2, old: a.as_slice().take(10), key: b"k", value: b"", edit dst: b.as_mut_slice())!=1 or b[0]!=118: return false
+  if db_table(op: 4, old: b"", key: b"x", value: b"", edit dst: a.as_mut_slice())!=9: return false
+  return db_table(op: 7, old: b"", key: b"x", value: b"", edit dst: a.as_mut_slice())==9
+pub fn test_db_wire_bounds() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  if db_valid(b"\x01"): return false
+  if db_is(s: b"", at: 0, word: b""): return false
+  return db_case(edit dst: dst.as_mut_slice(), p: 0, value: b"AB")==DB_FULL

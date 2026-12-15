@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "crate": "exact-game-core",
   "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -10,7 +10,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "3408541647336f5012f6cd020bbd84a72afef9a03853236acc72a8eba02dc9f7",
+  "library_sha256": "ca6ccdc2a127f7aad53706a8712de3ae38e208128e70f9dee2dd503da760afa3",
   "rungs": {
     "1": {
       "commands": [
@@ -19,14 +19,14 @@
         "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
       ],
       "native64": {
-        "approved": 249,
-        "residual": 227,
-        "total": 476
+        "approved": 537,
+        "residual": 449,
+        "total": 986
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 227,
-        "total": 476
+        "approved": 537,
+        "residual": 449,
+        "total": 986
       }
     },
     "2": {
@@ -37,8 +37,33 @@
         "wasm32"
       ],
       "boundary_cases": 3,
+      "callback_events": 189,
+      "callback_rust": {
+        "ignored": 1,
+        "passed": 9
+      },
+      "callback_sha256": "e7ddde3d60e37628cde20c563e252932ce476598271864f768c1a8b85fa1bcde",
       "commands": [
         "bash oracle/record.sh $out",
+        "bash oracle/dense/check.sh $out",
+        "bash oracle/callbacks/record.sh $out",
+        "python3 oracle/callbacks/vectors.py",
+        "laser test callback_tests.lsrk --target=native64",
+        "laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm",
+        "python3 oracle/mutate.py callbacks",
+        "bash oracle/guards/check.sh $out",
+        "laser test guard-tests.lsrk --target=native64",
+        "node oracle/guards/wasm.mjs",
+        "python3 oracle/guards/mutate.py",
+        "bash oracle/cow/check.sh $out",
+        "laser test tests.lsrk --target=native64 (cow)",
+        "./native",
+        "node oracle/cow/wasm.mjs",
+        "python3 oracle/cow/mutate.py",
+        "laser test dense_tests.lsrk --target=native64",
+        "./run-dense",
+        "node oracle/dense/wasm.mjs",
+        "python3 oracle/dense/mutate.py",
         "bash oracle/scratch/record.sh $out",
         "python3 oracle/scratch/vectors.py",
         "bash oracle/resources/record.sh $out",
@@ -57,6 +82,13 @@
         "laser build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm",
         "node oracle/wasm.mjs"
       ],
+      "copy": {
+        "small_snapshots": 48,
+        "small_worlds": 12,
+        "snapshots": 150,
+        "worlds": 41
+      },
+      "copy_sha256": "782f320590216dfd50393dda0e649078d09c504aa218bc9b8a248e77848aad30",
       "counts_by_operation": {
         "a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing": {
           "0": 1,
@@ -102,7 +134,21 @@
           "6": 24
         }
       },
-      "events_per_arm": 4206,
+      "dense": {
+        "native_and_wasm": {
+          "digests": 6,
+          "initial": 21,
+          "ticks": 1912
+        },
+        "three_arm": {
+          "digests": 1,
+          "initial": 15,
+          "ticks": 108
+        }
+      },
+      "dense_mutations_wasm": 27,
+      "dense_sha256": "230a42f90ce60fd25d20071594d30f199c37fa4f0971fb25876fe19d0e14f8e9",
+      "events_per_arm": 4940,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
@@ -110,8 +156,16 @@
         "game/core/tests/boundary.rs",
         "game/core/tests/lending.rs",
         "game/core/src/scratch.rs",
-        "game/core/src/resources.rs"
+        "game/core/src/resources.rs",
+        "game/core/examples/dense_digest.rs",
+        "game/core/tests/dense/twins.rs",
+        "game/core/tests/cow_paging_020.rs",
+        "game/core/tests/miri.rs",
+        "game/core/tests/scratch.rs",
+        "game/core/tests/scratch_boundaries.rs"
       ],
+      "guard_events": 373,
+      "guard_sha256": "74f34ae1a1386e15de337972b011a8a9363ecf3a50412596c75468c3602bd861",
       "lending_cases": 3,
       "lending_traversals": {
         "a_nearest_search_sees_earlier_writes": 1,
@@ -120,14 +174,19 @@
         "seeded": 36
       },
       "lending_vectors_sha256": "44b174d31e15d86b8b876c255c8a3ccde2050d33ec942b9183ed9e5d90d81282",
-      "mutations_rejected": 89,
+      "mutations_rejected": 170,
       "mutations_survived": 0,
-      "native_tests": 14,
+      "native_tests": 48,
       "partial": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
         "game/core/src/scratch.rs",
-        "game/core/src/resources.rs"
+        "game/core/src/resources.rs",
+        "game/core/tests/dense/twins.rs",
+        "game/core/tests/cow_paging_020.rs",
+        "game/core/tests/miri.rs",
+        "game/core/tests/scratch.rs",
+        "game/core/tests/scratch_boundaries.rs"
       ],
       "rejected": [
         "epoch",
@@ -165,6 +224,7 @@
         "copy",
         "reopen",
         "capacity",
+        "skip_holes",
         "reserve",
         "publish",
         "cancel",
@@ -218,7 +278,87 @@
         "resource_digest",
         "resource_flag",
         "resource_width",
-        "resource_sealed"
+        "resource_sealed",
+        "callback_resize_stale",
+        "callback_resize_full",
+        "callback_resize_refusal",
+        "callback_resize_grow",
+        "callback_resize_keep",
+        "callback_resize_fill",
+        "callback_resize_partition",
+        "callback_resize_capacity",
+        "callback_resize_length",
+        "callback_resize_offset",
+        "callback_even_tick",
+        "callback_cost_repeat",
+        "callback_retry_clear",
+        "callback_retry_take",
+        "callback_retry_release",
+        "callback_retry_order",
+        "callback_retry_push",
+        "guard_duplicate",
+        "guard_row",
+        "guard_probe",
+        "guard_read",
+        "guard_reuse",
+        "guard_ticket",
+        "guard_limit",
+        "guard_range",
+        "guard_generation",
+        "guard_write",
+        "guard_publish",
+        "guard_release",
+        "guard_serial",
+        "guard_denied",
+        "guard_missing",
+        "guard_capacity",
+        "cow_rows",
+        "cow_short",
+        "cow_double",
+        "cow_restore",
+        "cow_bank",
+        "cow_pinned",
+        "cow_release",
+        "cow_reset",
+        "cow_capture",
+        "cow_index",
+        "cow_lane",
+        "cow_detach",
+        "cow_span",
+        "cow_touch",
+        "cow_pieces",
+        "cow_once",
+        "cow_width",
+        "cow_sparse",
+        "cow_amplification",
+        "cow_mover",
+        "dense_first",
+        "dense_optional",
+        "dense_empty",
+        "dense_order",
+        "dense_recycle",
+        "dense_fresh",
+        "dense_generation",
+        "dense_reuse",
+        "dense_run",
+        "dense_count",
+        "dense_heat",
+        "dense_step",
+        "dense_spin",
+        "dense_turn",
+        "dense_unit",
+        "dense_translation",
+        "dense_args",
+        "dense_clock",
+        "dense_seed",
+        "dense_pending",
+        "dense_omit",
+        "dense_allocator",
+        "dense_endian",
+        "dense_schema",
+        "dense_fold",
+        "dense_layouts",
+        "dense_zero"
       ],
       "resource_events": {
         "a_hook_that_writes_the_world_is_refused": 4,
@@ -228,7 +368,7 @@
         "the_hook_runs_once_at_each_boundary_after_the_tick_number": 19
       },
       "resource_vectors_sha256": "4f01b77e7ec70f0dcc660fed0984bfe85ed83ade8a8234e9713b1cd426ec7c26",
-      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries and Value lending",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts and the dense digest example",
       "scratch_events": 989,
       "scratch_rust": {
         "ignored": 1,

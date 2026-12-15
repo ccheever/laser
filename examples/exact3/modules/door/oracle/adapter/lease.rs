@@ -201,22 +201,16 @@ impl LeaseManager {
         token: &SuspendedLeaseToken,
         contention: ContentionPolicy,
     ) -> Result<Admission, DoorError> {
-        for (key, n) in &token.epochs {
-            if self.0.call(68, &[self.0.resource(key), *n]) == 0 {
-                return Err(DoorError::StaleLease { lease_id: 0 });
-            }
+        let k = &self.0;
+        k.call(123, &[s, token.request_id, k.name(name), contention as u64]);
+        for key in &token.resources {
+            k.call(61, &[k.resource(key)]);
         }
-        self.admit(
-            reg,
-            s,
-            token.request_id,
-            name,
-            &token.resources,
-            contention,
-            false,
-            BTreeSet::new(),
-            None,
-        )
+        for (key, epoch) in &token.epochs {
+            k.call(124, &[k.resource(key), *epoch]);
+        }
+        let status = k.transaction(reg, 125, &[]);
+        k.admission(status, token.request_id, name, None)
     }
     pub fn cancel_without_lease(&mut self, req: u64) -> bool {
         self.0.call(66, &[req]) != 0

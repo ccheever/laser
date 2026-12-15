@@ -2,7 +2,7 @@ include!("receipts.rs");
 use exact_game_core::math as exact_game_math;
 use exact_game_clips::*;
 fn main() {
-    receipts(); mixed_clocks(); examples();
+    receipts(); mixed_clocks(); examples(); segments::record(); requests(); anchors(); spring_limits();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;
@@ -359,4 +359,87 @@ fn examples(){
         data.extend(&input[start..]);data.extend(text.as_bytes());
     }
     emit("hex",&data,9);
+}
+
+mod segments;
+
+fn requests(){
+    let mut rows=Vec::new();
+    let mut cases=0;
+    for n in [0usize,1,2,3,5,64,1usize<<32] {
+        for step in [false,true] {
+            for pos in [0,1,65536,65537,3<<16,9<<16,(u32::MAX as u64)<<16,u64::MAX] {
+                let mut log=Vec::new();
+                let value=curves::sample(Kind::Number,n,|i|{
+                    log.push(i as u64);
+                    let tick=i as u32;
+                    Key{tick,value:[tick as f32,1.,2.,3.],interp:if step {Interp::Step} else {Interp::Linear}}
+                },pos);
+                rows.extend((n as u64).to_le_bytes());
+                rows.extend(pos.to_le_bytes());
+                rows.extend([step as u8,log.len() as u8,value.is_some() as u8,value.is_some_and(|v|v.1) as u8]);
+                for f in value.unwrap_or_default().0 {rows.extend(f.to_le_bytes());}
+                for i in log {rows.extend(i.to_le_bytes());}
+                cases+=1;
+            }
+        }
+    }
+    emit("requests",&rows,cases);
+}
+
+fn anchors() {
+    use exact_game_core::data::{decode,encode};
+    let mut rows=Vec::new();
+    for (k,c,m) in [(1.,0.,1.),(121.,22.,1.),(200.,50.,2.)] {
+        for now in [0,1,19,600,u64::MAX] {
+            for phase in [-0.25f32,0.,0.75] {
+                let mut s=Spring::new(-2.5,k,c,m);
+                let initial=encode(&s);
+                s.retarget(Tick(0),0.,4.25,60);
+                s.retarget(Tick(now),phase,-1.5,60);
+                let raw=encode(&s);
+                assert_eq!(raw.len(),36);
+                for end in 0..raw.len() {
+                    assert!(decode::<Spring>(&raw[..end]).is_err());
+                }
+                assert_eq!(decode::<Spring>(&raw).unwrap(),s);
+                rows.extend(initial);
+                rows.extend(raw);
+            }
+        }
+    }
+    emit("anchors",&rows,rows.len()/72);
+}
+
+fn spring_limits(){
+    use exact_game_core::data::refusal::Argument;
+    let mut rows=vec![];
+    let mut record=|s:Spring,now:u64,phase:f32,hz:u32|{
+        let (status,x,v)=match s.check(hz){
+            Ok(())=>{
+                let (x,v)=s.at(Tick(now),phase,hz);
+                (0,x,v)
+            }
+            Err(e)=>{
+                let Argument::Nested(why)=e.0.data.arguments.last().unwrap() else {panic!()};
+                (why.code[1..].parse::<u32>().unwrap(),s.value,s.velocity)
+            }
+        };
+        for f in [s.value,s.velocity,s.target,s.phase,s.stiffness,s.damping,s.mass,phase] {rows.extend(f.to_le_bytes());}
+        rows.extend(s.start.0.to_le_bytes());
+        rows.extend(now.to_le_bytes());
+        for b in [hz,status,x.to_bits(),v.to_bits()]{rows.extend(b.to_le_bytes());}
+    };
+    let base=Spring{value:1.,..Spring::new(0.,1.,0.,1.)};
+    for bad in [Spring{value:f32::INFINITY,..base},Spring{velocity:f32::NEG_INFINITY,..base},
+            Spring{damping:f32::INFINITY,..base},Spring{stiffness:f32::NEG_INFINITY,..base},
+            Spring{mass:f32::INFINITY,..base},Spring{target:f32::INFINITY,..base}] {
+        record(bad,2,0.,1);
+    }
+    for phase in [1.25,1.5,2.,-2.] {record(base,u64::MAX,phase,1);}
+    // a=1/2, sqrt(a^2-k/m)=1/4, so 2*beta*t is exactly one half.
+    for i in -10..=10 {
+        record(Spring{stiffness:0.1875,damping:1.,velocity:i as f32*0.25,..base},1,0.,1);
+    }
+    emit("limits",&rows,rows.len()/64);
 }

@@ -1,0 +1,11 @@
+pub fn test_dg_render_returns() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u64,32]=fixed_new()
+	var w=dg_writer()
+	if not dg_arg(edit w:, edit dst: dst.as_mut_slice(), b: b" ", a: dg_span(lo: 0, hi: 1)): return false
+	if not dg_label(edit w:, edit dst: dst.as_mut_slice(), depth: 1, label: b"x"): return false
+	if not dg_render_fix(t: t.as_slice(), b: b"", n: 16, depth: 1, edit w:, edit dst: dst.as_mut_slice()): return false
+	if not dg_render_one(t: t.as_slice(), b: b"", list: 0, n: 16, depth: 0, edit w:, edit dst: dst.as_mut_slice()): return false
+	w.full=true
+	return not dg_render(t: t.as_slice(), b: b"", list: 0, root: 16, edit w:, edit dst: dst.as_mut_slice())

@@ -62,44 +62,6 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 			live[index*6+5]=as_u64(f32_to_bits(r.width))|(as_u64(f32_to_bits(r.height))<<32)
 	return result
 
-fn ea_quote(text: Slice[u8], edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	if base_validate(text)!=as_u64(text.len): return -2
-	if dst.len<2: return -1
-	let hex=b"0123456789abcdef"
-	dst[0]=34
-	var at: u32=1
-	for i in 0..<text.len:
-		let c=text[i]
-		if at>=dst.len: return -1
-		if c>=32 and c!=34 and c!=92:
-			dst[at]=c
-			at+=1
-			continue
-		if dst.len-at<2: return -1
-		dst[at]=92
-		at+=1
-		var escaped=c
-		if c==8: escaped=98
-		if c==9: escaped=116
-		if c==10: escaped=110
-		if c==12: escaped=102
-		if c==13: escaped=114
-		if escaped<32:
-			if dst.len-at<5: return -1
-			dst[at]=117
-			dst[at+1]=48
-			dst[at+2]=48
-			dst[at+3]=hex[as_u32(c)>>4]
-			dst[at+4]=hex[as_u32(c)&15]
-			at+=5
-		else:
-			dst[at]=escaped
-			at+=1
-	if at>=dst.len: return -1
-	dst[at]=34
-	return as_i64(at)+1
-
 fn ea_image_dimension(v: f32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not ea_finite(v): return ea_copy(src: b"null", edit dst:)
@@ -112,16 +74,16 @@ fn ea_image_wire(item: EaImageSize, bytes: Slice[u8], edit dst: Slice[u8]) -> i6
 	if ea_observation_text(value: bytes, offset: source.start, count: source.count)!=EA_ACCEPTED: return -2
 	var front: FixedArray[u8, 160]=fixed_new()
 	var n=ea_copy(src: b"{\x22session\x22:", edit dst: front.as_mut_slice())
-	n+=base_digits(bits: item.session, signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: item.session, is_signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b",\x22revision\x22:", edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
-	n+=base_digits(bits: item.revision, signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: item.revision, is_signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b",\x22node\x22:", edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
-	n+=base_digits(bits: as_u64(item.node), signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: as_u64(item.node), is_signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b",\x22generation\x22:", edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
-	n+=base_digits(bits: as_u64(item.generation), signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: as_u64(item.generation), is_signed: false, edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b",\x22source\x22:", edit dst: front.as_mut_slice().tail_mut(as_u32(n)))
 	if ea_copy(src: front.as_slice().take(as_u32(n)), edit dst:)<0: return -1
-	let size=ea_quote(text: bytes.tail(source.start).take(source.count), edit dst: dst.tail_mut(as_u32(n)))
+	let size=base_quote(s: bytes.tail(source.start).take(source.count), edit dst: dst.tail_mut(as_u32(n)))
 	if size<0: return size
 	n+=size
 	var m=ea_copy(src: b",\x22width\x22:", edit dst: front.as_mut_slice())
@@ -139,3 +101,38 @@ fn ea_scoped_sizes(scope, requested, session, revision: u64, reports: Slice[u64]
 	reads+=1
 	if scope!=requested: return EA_STALE_GENERATION
 	return ea_image_sizes(session:, revision:, native_button_sizing: false, reports:, edit live:, bytes:, captions: b"")
+
+@export_abi
+pub fn ea_encode_image(words: Slice[u64], bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if words.len!=6: return -2
+	return ea_image_wire(item: ea_image_row(rows: words, index: 0), bytes:, edit dst:)
+
+@export_abi
+pub fn ea_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if words.len!=6: return -1
+	var ranges: FixedArray[u32,14]=fixed_new()
+	if not ea_json_fields(schema: EA_IMAGE_SCHEMA, s:, edit ranges: ranges.as_mut_slice()): return -2
+	var parts: FixedArray[u64,7]=fixed_new()
+	var n: i64=0
+	for i in 0..<7:
+		let value=s.take(ranges[2*i+1]).tail(ranges[2*i])
+		if i<4:
+			if base_integer(s: value, is_signed: false, edit dst: parts.as_mut_slice().tail_mut(i))!=0: return -2
+			if i>=2 and parts[i]>4294967295: return -2
+		else if i==4:
+			n=ea_unquote(s: value, edit dst: bytes)
+			if n<0: return n
+		else:
+			if base_float(s: value, single: true, edit dst: parts.as_mut_slice().tail_mut(i))!=0: return -2
+	for i in 0..<4: words[i]=parts[i]
+	words[4]=as_u64(n)<<32
+	words[5]=parts[5]|(parts[6]<<32)
+	return n
+
+@export_abi
+pub fn ea_image_request(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var reads: u32=0
+	return ea_scoped_sizes(scope:, requested:, session:, revision:, reports:, edit live:, bytes:, edit reads:)

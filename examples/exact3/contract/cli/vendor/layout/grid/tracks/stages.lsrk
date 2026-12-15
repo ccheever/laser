@@ -1,0 +1,121 @@
+const GD_FIXED: u32=0
+const GD_AUTO: u32=1
+const GD_MIN_CONTENT: u32=2
+const GD_MAX_CONTENT: u32=3
+const GD_FIT: u32=4
+const GD_FLEX: u32=5
+
+const GD_STAGE_MINIMUM: u32=0
+const GD_STAGE_MIN_CONTENT: u32=1
+const GD_STAGE_MAX_AUTO: u32=2
+const GD_STAGE_MAX_CONTENT: u32=3
+const GD_STAGE_MIN_LIMIT: u32=4
+const GD_STAGE_MAX_LIMIT: u32=5
+const GD_STAGE_END: u32=6
+
+fn gd_track_min(a,b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn gd_track_max(a,b: i32) -> i32:
+	if a>b: return a
+	return b
+
+@export_abi
+pub fn gd_track_collapsed() -> GdTrack:
+	return GdTrack(min_tag: GD_FIXED, min_raw: 0, min_weight_lo: 0, min_weight_hi: 0, max_tag: GD_FIXED, max_raw: 0, max_weight_lo: 0, max_weight_hi: 0, base: 0, has_limit: 1, limit: 0, start: 0, collapsed: 1, fr_frozen: 0, growing_limit_group: 0)
+
+@export_abi
+pub fn gd_track_weight(track: GdTrack) -> GdWide:
+	if track.max_tag==GD_FLEX: return GdWide(lo: track.max_weight_lo, hi: track.max_weight_hi)
+	return gd_track_wide(0)
+
+@export_abi
+pub fn gd_track_limit(track: GdTrack) -> i32:
+	if track.has_limit!=0: return gd_track_max(a: track.base, b: track.limit)
+	return track.base
+
+@export_abi
+pub fn gd_contribution_default() -> GdContribution:
+	return GdContribution(has_baseline: 0, last: 0, baseline_min: 0, baseline_max: 0, specified_size: 0, cap_automatic_minimum: 0, minimum: 0, authored_minimum: 0, explicit_minimum: 0, min_content: 0, max_content: 0, has_fixed_max: 0, fixed_max: 0)
+
+@export_abi
+pub fn gd_intrinsic_stage_next(stage: u32) -> u32:
+	if stage>=GD_STAGE_MAX_LIMIT: return GD_STAGE_END
+	return stage+1
+
+@export_abi
+pub fn gd_intrinsic_stage_grows_base(stage: u32) -> bool:
+	return stage<GD_STAGE_MIN_LIMIT
+
+fn gd_track_content(tag: u32) -> bool:
+	return tag==GD_AUTO or tag==GD_MAX_CONTENT or tag==GD_FIT
+
+fn gd_intrinsic_stage_affected(stage: u32, t: GdTrack, flexible, spanning: bool) -> bool:
+	if flexible and t.max_tag!=GD_FLEX: return false
+	let intrinsic=t.min_tag==GD_MIN_CONTENT or t.min_tag==GD_MAX_CONTENT
+	if stage==GD_STAGE_MINIMUM: return t.min_tag==GD_AUTO or (spanning and intrinsic)
+	if stage==GD_STAGE_MIN_CONTENT: return intrinsic
+	if stage==GD_STAGE_MAX_AUTO: return t.min_tag==GD_AUTO or t.min_tag==GD_MAX_CONTENT
+	if stage==GD_STAGE_MAX_CONTENT: return t.min_tag==GD_MAX_CONTENT
+	if flexible: return false
+	if stage==GD_STAGE_MIN_LIMIT:
+		return t.max_tag==GD_MIN_CONTENT or (spanning and gd_track_content(t.max_tag))
+	return gd_track_content(t.max_tag)
+
+fn gd_intrinsic_stage_preferred(stage, max_tag: u32) -> bool:
+	if stage==GD_STAGE_MAX_AUTO or stage==GD_STAGE_MAX_CONTENT: return gd_track_content(max_tag)
+	return max_tag!=GD_FIXED
+
+fn gd_intrinsic_stage_size(stage: u32, track: GdTrack) -> i32:
+	if gd_intrinsic_stage_grows_base(stage): return track.base
+	return gd_track_limit(track)
+
+fn gd_track_fit(track: GdTrack) -> i32:
+	if track.max_tag==GD_FIT: return track.max_raw
+	return LU_MAX
+
+fn gd_track_beyond(stage: u32, track: GdTrack) -> i32:
+	if stage==GD_STAGE_MAX_AUTO or not gd_intrinsic_stage_grows_base(stage): return gd_track_fit(track)
+	return LU_MAX
+
+record GdTrackLimit:
+	present: u32
+	value: i64
+
+@export_abi
+pub fn gd_intrinsic_stage_single_track_limit(stage: u32, track: GdTrack, target: i32, flexible: bool) -> GdTrackLimit:
+	if gd_intrinsic_stage_grows_base(stage) or not gd_intrinsic_stage_affected(stage:, t: track, flexible:, spanning: false):
+		return GdTrackLimit(present: 0, value: 0)
+	let capped=gd_track_min(a: target, b: gd_track_fit(track))
+	return GdTrackLimit(present: 1, value: as_i64(gd_track_max(a: capped, b: gd_track_limit(track))))
+
+@export_abi
+pub fn gd_intrinsic_stage_apply_single_track_base(stage: u32, edit track: GdTrack, target: i32, flexible: bool) -> void:
+	if not gd_intrinsic_stage_affected(stage:, t: track, flexible:, spanning: false): return
+	let proposed=gd_track_min(a: target, b: gd_track_beyond(stage:, track:))
+	if proposed>track.base: track.base=proposed
+
+@export_abi
+pub fn gd_intrinsic_stage_value(stage: u32, c: GdContribution, constrained, max_content, spanning, flexible: bool) -> i32:
+	var cap=LU_MAX
+	if c.has_fixed_max!=0: cap=c.fixed_max
+	if stage==GD_STAGE_MINIMUM:
+		if spanning and flexible: return c.explicit_minimum
+		if constrained and not flexible:
+			return gd_track_max(a: c.minimum, b: gd_track_min(a: c.min_content, b: cap))
+		return c.minimum
+	if stage==GD_STAGE_MIN_CONTENT or stage==GD_STAGE_MIN_LIMIT: return c.min_content
+	if stage==GD_STAGE_MAX_AUTO:
+		if not max_content or not spanning or flexible: return 0
+		return gd_track_max(a: c.minimum, b: gd_track_min(a: c.max_content, b: cap))
+	return c.max_content
+
+@export_abi
+pub fn gd_intrinsic_stage_apply(stage: u32, edit track: GdTrack, proposed: i64, group: u32) -> void:
+	if gd_intrinsic_stage_grows_base(stage):
+		track.base=gd_unit(proposed)
+	else:
+		if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: track.growing_limit_group=group
+		track.has_limit=1
+		track.limit=gd_unit(proposed)

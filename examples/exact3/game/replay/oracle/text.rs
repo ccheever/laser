@@ -60,6 +60,20 @@ fn lines(c: &Capsule) {
         w.bytes(data);
         w.raw(line.as_bytes());
         vector("line", w.as_bytes());
+        let mut rendered = exact_game_data::Writer::new();
+        if matches!(tag, 21 | 22 | 256..=511) {
+            let body = line.splitn(4, ' ').nth(3).unwrap();
+            for event in body.split(" ; ") {
+                rendered.str(event);
+            }
+        }
+        let mut w = exact_game_data::Writer::new();
+        w.u32(tag.into());
+        w.u64(current);
+        w.bytes(data);
+        w.bytes(rendered.as_bytes());
+        w.raw(line.as_bytes());
+        vector("printed", w.as_bytes());
         if tag == 20 {
             current = exact_game_data::decode(data).unwrap();
             started = true;
@@ -68,6 +82,20 @@ fn lines(c: &Capsule) {
     assert!(r.is_empty());
 }
 fn bad_lines() {
+    for fields in [
+        "",
+        "0",
+        "0 0 0",
+        "+-2 4",
+        "1 18446744073709551616",
+        "  1 \t 2",
+        "1\u{a0}2",
+    ] {
+        let e = Capsule::from_text(&format!("exact3-capsule-4\nidentity {fields}\n")).unwrap_err();
+        let mut row = e.code()[1..].parse::<u32>().unwrap().to_le_bytes().to_vec();
+        row.extend(fields.as_bytes());
+        vector("identity", &row);
+    }
     for line in [
         "",
         "0 hash 3",

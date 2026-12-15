@@ -1,0 +1,73 @@
+// CLI receives a compact argv array and successive path and Contract
+// completions. The low word counts the message bytes on refusal.
+@export_abi
+pub fn mcp_cli(s: Slice[u8], stage: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let args=mcp_begin(s:, p: 1)
+	let cmd=mcp_begin(s:, p: args)
+	let path=mcp_next(s:, p: cmd)
+	var n: u32=0
+	if mcp_is(s:, p: cmd, word: b"dev-preflight"):
+		if path==0 or mcp_next(s:, p: path)!=0: return mcp_text(edit dst:, tag: 2, text: b"expected `dev-preflight <workspace_root>`")
+		if mcp_tag(s:, p: path+1)==45: return mcp_text(edit dst:, tag: 2, text: b"expected <workspace_root> path after `dev-preflight`")
+		return mcp_done(tag: 10, n:)
+	if not mcp_is(s:, p: cmd, word: b"manifest"): return mcp_text(edit dst:, tag: 2, text: b"expected `manifest <APP_DIR> [--projection manifest|public|mcp|webmcp|apple|android]` or `dev-preflight <workspace_root>`")
+	if path==0 or mcp_tag(s:, p: path+1)==45: return mcp_text(edit dst:, tag: 2, text: b"expected <APP_DIR> after `manifest`")
+	var flag=mcp_next(s:, p: path)
+	var projection: u32=0
+	while flag!=0:
+		if not mcp_is(s:, p: flag, word: b"--projection"):
+			n=mcp_put(edit dst:, at: n, text: b"unexpected argument `")
+			n=mcp_inner(edit dst:, at: n, s:, p: flag)
+			n=mcp_put(edit dst:, at: n, text: b"`")
+			return mcp_done(tag: 2, n:)
+		let v=mcp_next(s:, p: flag)
+		if v==0 or mcp_tag(s:, p: v+1)==45: return mcp_text(edit dst:, tag: 2, text: b"--projection requires a value")
+		if projection!=0: return mcp_text(edit dst:, tag: 2, text: b"--projection is repeated")
+		projection=v
+		flag=mcp_next(s:, p: v)
+	if stage==0: return mcp_done(tag: 11, n:)
+	let file=mcp_next(s:, p: args)
+	if stage==1:
+		n=mcp_put(edit dst:, at: n, text: b"contract source `")
+		n=mcp_inner(edit dst:, at: n, s:, p: file)
+		n=mcp_put(edit dst:, at: n, text: b"` does not exist")
+		return mcp_done(tag: 2, n:)
+	if stage==2: return mcp_done(tag: 12, n:)
+	if projection==0 or mcp_is(s:, p: projection, word: b"manifest"): return mcp_done(tag: 20, n:)
+	if mcp_is(s:, p: projection, word: b"public"): return mcp_done(tag: 21, n:)
+	if mcp_is(s:, p: projection, word: b"mcp"): return mcp_done(tag: 22, n:)
+	if mcp_is(s:, p: projection, word: b"webmcp"): return mcp_done(tag: 23, n:)
+	if mcp_is(s:, p: projection, word: b"apple"): return mcp_done(tag: 24, n:)
+	if mcp_is(s:, p: projection, word: b"android"): return mcp_done(tag: 25, n:)
+	n=mcp_put(edit dst:, at: n, text: b"unknown projection `")
+	n=mcp_inner(edit dst:, at: n, s:, p: projection)
+	n=mcp_put(edit dst:, at: n, text: b"` (expected manifest|public|mcp|webmcp|apple|android)")
+	return mcp_done(tag: 2, n:)
+
+
+// Return a path component for Path::join only on the directory completion.
+@export_abi
+pub fn mcp_cli_suffix(directory: bool, edit dst: Slice[u8]) -> u32:
+	if directory: return mcp_put(edit dst:, at: 0, text: b"app.contract")
+	return 0
+
+@export_abi
+pub fn mcp_exit(stage: u32, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var n=mcp_put(edit dst:, at: 0, text: b"exact-agent-mcp: ")
+	var tag: u32=2
+	if stage==1: n=mcp_put(edit dst:, at: n, text: b"cannot open workspace `")
+	if stage==2: n=mcp_put(edit dst:, at: n, text: b"failed to compile `")
+	if stage==1 or stage==2:
+		n=mcp_put(edit dst:, at: n, text: path)
+		n=mcp_put(edit dst:, at: n, text: b"`: ")
+	if stage==3: n=mcp_put(edit dst:, at: n, text: b"failed to derive agent manifest: ")
+	if stage==4:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"stdio error: ")
+	if stage==5:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"failed to write output: ")
+	if stage==6: n=mcp_put(edit dst:, at: n, text: b"failed to serialize JSON output: ")
+	n=mcp_put(edit dst:, at: n, text: error)
+	return mcp_done(tag:, n:)

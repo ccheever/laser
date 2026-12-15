@@ -48,33 +48,7 @@ pub fn cp_stops(h: Slice[u64],id: u32) -> u32:
 	if p==0: return 0
 	return as_u32(h[p+10])
 
-// Bottom-up stable merge. Three words hold an offset and four channels.
-@export_abi
-pub fn cp_sort(edit v: Slice[u64],edit tmp: Slice[u64]) -> unit:
-	facets no_gc, fuel
-	let n=v.len/3
-	var step=1
-	while step<n:
-		var lo=0
-		while lo<n:
-			let mid=gp_min(a: lo+step,b: n)
-			let end=gp_min(a: mid+step,b: n)
-			var a=lo
-			var b=mid
-			for i in lo..<end:
-				var j=a
-				if a==mid or (b<end and v[3*b]<v[3*a]):
-					j=b
-					b+=1
-				else: a+=1
-				for k in 0..<3:
-					tmp[3*i+k]=v[3*j+k]
-			lo=end
-		for i in 0..<v.len:
-			v[i]=tmp[i]
-		step=step*2
-	return
-
+// Three words hold an offset and four channels.
 fn cp_snapshot(edit h: Slice[u64],p: u32) -> u32:
 	facets no_gc, fuel
 	if h[p+11]!=0: return 0
@@ -178,9 +152,10 @@ fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
 		if mag!=gp_zero: scale=gp_one/mag
 		let co=dx*scale
 		let si=-(dy*scale)
+		let complement: f32=gp_one-co
 		sx=f32_to_f64(co*scale)
 		kx=f32_to_f64(-si*scale)
-		tx=f32_to_f64((si*y+(gp_one-co)*x-x)*scale)
+		tx=f32_to_f64((si*y+complement*x-x)*scale)
 	else:
 		let a=f32_to_f64(x)
 		let b=f32_to_f64(y)
@@ -274,7 +249,8 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 			else:
 				let at=f64_from_bits(v[3*(lo-1)])
 				let frac=f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))
-				color[i]=cp_stop(v:,i: lo-1,k: i)*(gp_one-frac)+cp_stop(v:,i: lo,k: i)*frac
+				let complement: f32=gp_one-frac
+				color[i]=cp_stop(v:,i: lo-1,k: i)*complement+cp_stop(v:,i: lo,k: i)*frac
 	let alpha=color[3]*cp_f(h: q,i: 13)
 	let bias=cp_dither(x:,y:)/cp_white
 	for k in 0..<4:
@@ -285,3 +261,54 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 		if dither and q[14]!=0: c=cp_unit(cp_byte(c))
 		dst[k]=f32_to_bits(c)
 	return
+
+// Single-definition interface for callers that already have normalized
+// f32 channels. A snapshot is shared until the next successful edit.
+@export_abi
+pub fn cp_define(edit h: Slice[u64],q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 12,refs: 2561)
+	if p==0: return cp_GROW
+	for j in 0..<7:
+		h[p+2+j]=q[j]
+	h[5]=as_u64(p)
+	return 0
+
+@export_abi
+pub fn cp_add_stop(edit h: Slice[u64],t: f64,rgba: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(h[5])
+	let node=cp_alloc(edit h:,n: 6,refs: 1)
+	if node==0: return cp_GROW
+	h[node]=h[p+9]
+	h[node+1]=f64_to_bits(t+0.0)
+	for j in 0..<4:
+		h[node+2+j]=as_u64(rgba[j])
+	h[p+9]=as_u64(node)
+	h[p+10]=h[p+10]+1
+	h[p+11]=0
+	return 0
+
+@export_abi
+pub fn cp_remove_stop(edit h: Slice[u64],key: u64) -> unit:
+	facets no_gc, fuel
+	let p=as_u32(h[5])
+	var link=p+9
+	while h[link]!=0:
+		let node=as_u32(h[link])
+		if h[node+1]==key:
+			h[link]=h[node]
+			h[p+10]=h[p+10]-1
+			break
+		link=node
+	h[p+11]=0
+	return
+
+@export_abi
+pub fn cp_paint(edit h: Slice[u64],left: u64) -> u32:
+	facets no_gc, fuel
+	let mark=h[0]
+	h[11]=left
+	let status=cp_snapshot(edit h:,p: as_u32(h[5]))
+	if status!=0: h[0]=mark
+	return status

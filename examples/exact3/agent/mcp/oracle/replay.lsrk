@@ -1,0 +1,78 @@
+// Re-enter at the last host completion with the original session balances.
+// The expected bytes include both the text and structured representations.
+fn mcp_replay(s: Slice[u8], st: Slice[u64], expected: Slice[u8]) -> bool:
+	facets fuel
+	var payload: FixedArray[u8, 4096]=fixed_new()
+	let result=mcp_step(s:, st:, edit dst: payload.as_mut_slice())
+	let tag=as_u32(result>>32)
+	let size=as_u32(result)
+	if size>4096 or ((tag&31)>=10 and (tag&31)!=20 and (tag&31)!=21): return false
+	var len=size
+	for i in 0..<size:
+		if payload[i]==10:
+			len=i
+			break
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	let n=mcp_reply(s: s.tail(1), tag:, payload: payload.as_slice().take(len), edit dst: dst.as_mut_slice())
+	if n!=expected.len or n>8192: return false
+	return base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+fn mcp_rejected(line, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var status=mcp_frame(s: line, stream: true)
+	if status==65537: status=mcp_frame(s: line, stream: false)
+	var tag: u32=8
+	var size: u32=0
+	if status>65536:
+		if status!=65540: return false
+		let r=mcp_frame_error(status:, edit dst: buf.as_mut_slice())
+		tag=as_u32(r>>32)
+		size=as_u32(r)
+	else:
+		if base_accept(line): return false
+		size=mcp_parse_error(s: line, edit dst: buf.as_mut_slice())
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=mcp_reply(s: b" {}", tag:, payload: buf.as_slice().take(size), edit dst: dst.as_mut_slice())
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_mcp_capacity() -> bool:
+	var st: FixedArray[u64, 12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let r=mcp_step(s: b" [{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"ping\"},[],{}]", st: st.as_slice(), edit dst: dst.as_mut_slice())
+	if as_u32(r)!=2 or st[4]!=0: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 48, committed: true, rows: 1, fields: 1, entries: 1)!=0: return false
+	return st[4]==0 and st[5]==0 and st[8]==0 and st[11]==0
+
+pub fn test_mcp_stream() -> bool:
+	if mcp_frame(s: b"a\r\n", stream: true)!=1: return false
+	if mcp_frame(s: b"\xff", stream: true)!=65538: return false
+	if mcp_frame(s: b"\t\n", stream: true)!=65537: return false
+	return mcp_frame(s: b"a\r", stream: true)==2
+
+pub fn test_mcp_cli() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let a=mcp_cli(s: b" [[\"manifest\",\"a\",\"--projection\",\"android\"],\"a\"]", stage: 3, edit dst: dst.as_mut_slice())
+	let b=mcp_cli(s: b" [[\"dev-preflight\",\"a\"],\"\"]", stage: 0, edit dst: dst.as_mut_slice())
+	let c=mcp_cli(s: b" [[\"manifest\",\"a\",\"--projection\",\"mcp\",\"--projection\",\"apple\"],\"a\"]", stage: 3, edit dst: dst.as_mut_slice())
+	return (a>>32)==25 and (b>>32)==10 and (c>>32)==2
+
+fn mcp_rendered(tag: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=mcp_display(tag:, msg: b"x", a: 3, b: 5, edit dst: dst.as_mut_slice())
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_mcp_log() -> bool:
+	var plan: FixedArray[u64, 2]=fixed_new()
+	if not mcp_log(seq: 5, index: 1, used: MCP_AUDIT_CAP, commits: MCP_COMMIT_AUDIT_CAP, committed: true, edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=7 or plan[1]!=7: return false
+	if not mcp_log(seq: 7, index: 0, used: 1, commits: MCP_COMMIT_AUDIT_CAP, committed: false, edit plan: plan.as_mut_slice()): return false
+	return plan[0]==8 and plan[1]==0
+
+pub fn test_mcp_paths() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let a=mcp_paths(s: b" [\"a\",\"b\",[]]", fix: false, edit dst: dst.as_mut_slice())
+	if (a>>32)!=1 or not dst.as_slice().eq_at(0,b"\"a\""): return false
+	let b=mcp_paths(s: b" [{\"action\":{\"files\":[{\"file\":\"a\"},{\"file\":\"\"},{\"file\":\"c\"}]}},\"b\",[null,\"d\"]]", fix: true, edit dst: dst.as_mut_slice())
+	let expected=b"{\"action\":{\"files\":[{\"file\":\"<outside-workspace>\"},{\"file\":\"b\"},{\"file\":\"d\"}]}}"
+	return b==as_u64(expected.len) and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
