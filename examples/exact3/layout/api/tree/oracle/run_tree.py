@@ -88,6 +88,7 @@ def vectors():
 def check():
     src=sources()+"\n"+Path("oracle/order.lsrk").read_text()+"\n"+Path("oracle/adapter/order.lsrk").read_text()
     src+="\n"+Path("oracle/adapter/admission.lsrk").read_text()
+    src+="\n"+Path("oracle/adapter/reads.lsrk").read_text()
     Path(out/"tree.lsrk").write_text(src)
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:

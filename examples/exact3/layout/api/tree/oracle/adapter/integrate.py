@@ -87,3 +87,5 @@ def projected(src):
     p.write_text(s)
     from adapter.admit import install
     install(src, here/"oracle/adapter", ws.method)
+    from adapter.reads import install as reads
+    reads(src, here/"oracle/adapter", ws.method)

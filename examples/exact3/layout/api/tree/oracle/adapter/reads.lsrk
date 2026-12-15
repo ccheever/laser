@@ -1,0 +1,41 @@
+// Rebase one Rust slot to index 0 and retain its original generation.
+// The ABI returns a selector for fields that must be borrowed by Rust.
+@export_abi
+pub fn la_tree_project_live(generation, actual: u32, occupied, writable: bool) -> bool:
+	var m: FixedArray[u64, 26]=fixed_new()
+	m[1]=1
+	m[24]=as_u64(actual)
+	m[25]=la_tree_bit(occupied)
+	let node=LaNodeKey(index: 0, generation:)
+	if writable: return la_tree_writable(m: m.as_slice(), key: node)
+	return la_layout_tree_contains(m: m.as_slice(), node:)
+
+@export_abi
+pub fn la_tree_project_node(generation: u32, data: Slice[u64], edit dst: Slice[u64]) -> bool:
+	let k=LaNodeKey(index: 0, generation:)
+	let n=la_layout_tree_node_info(m: data, node: k)
+	let t=la_layout_tree_text_source(m: data, node: k)
+	dst[0]=as_u64(n.style)
+	dst[1]=as_u64(n.children.count)
+	dst[2]=n.epoch
+	dst[3]=n.style_epoch
+	dst[4]=la_tree_bit(n.has_text)
+	dst[5]=la_tree_bit(n.has_leaf)
+	let _=la_tree_write_subtree_hints(edit m: dst, at: 6, v: n.hints)
+	dst[9]=as_u64(la_layout_tree_paragraph_limit(m: data, node: k))
+	dst[10]=as_u64(t.bytes.count)
+	dst[11]=t.version.value
+	dst[12]=la_tree_bit(la_layout_tree_leaf_source(m: data, node: k).member)
+	dst[13]=la_tree_bit(la_layout_tree_has_unread_keywords(m: data, node: k))
+	return la_layout_tree_parent(m: data, node: k).present
+
+@export_abi
+pub fn la_tree_project_info(natural: u64, storage: bool, expressions: u32, edit dst: Slice[u64]) -> bool:
+	var m: FixedArray[u64, 24]=fixed_new()
+	m[3]=natural
+	m[8]=la_tree_bit(storage)
+	m[14]=as_u64(expressions)
+	dst[0]=la_layout_tree_natural_gen(m.as_slice())
+	dst[1]=la_tree_bit(la_layout_tree_has_leaf_storage(m.as_slice()))
+	dst[2]=as_u64(la_layout_tree_calc_table(m.as_slice()).count)
+	return la_layout_tree_mutations(m.as_slice())
