@@ -47,3 +47,52 @@ fn gt_replay_query(op: u32,flags: i32,x,y,h,dx,dy,limit: f32,edit state: Slice[i
 	var shape: FixedArray[u64,1]=fixed_new()
 	let zero: f32=0.0
 	return gt_query(rows: rows.as_slice(),placed: shape.as_slice().take(0),seeds: 0,op:,x:,y:,hx: h,hy: h,dx:,dy:,dz: zero,limit:,edit state:)
+
+fn gt_replay_picture(x,tile: i32,visible: u32) -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	rows[0]=x
+	rows[2]=tile+786432
+	rows[12]=tile+786432
+	var cache: FixedArray[i32,4099]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	var keys: FixedArray[i32,2]=fixed_new()
+	var events: FixedArray[i32,4]=fixed_new()
+	var cmds: FixedArray[i32,512]=fixed_new()
+	if not gt_style(edit style: style.as_mut_slice()): return false
+	let n=gt_dirty(rows: rows.as_slice(),before: rows.as_slice().take(0),style: style.as_slice(),prior: style.as_slice().take(0),slots: cache.as_slice(),flags: 0,edit keys: keys.as_mut_slice())
+	if n!=1 or keys[0]!=x: return false
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice(),slots: cache.as_slice(),flags: 0)!=0: return false
+	let count=gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: cache.as_mut_slice(),edit events: events.as_mut_slice())
+	if visible==0: return count==0
+	if count!=1 or events[0]!=0 or events[1]!=x or events[3]!=0: return false
+	if not gt_sprites(rows: rows.as_slice(),event: events.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
+	var drawn: u32=0
+	for i in 0..<64:
+		if cmds[i*8+1]>=0: drawn+=1
+	return drawn==visible and cmds[1]==tile-1 and cmds[4]==12 and cmds[81]==tile-1 and cmds[83]==1069547520
+
+pub fn test_slot_transaction() -> bool:
+	var slots: FixedArray[i32,4099]=fixed_new()
+	var keys: FixedArray[i32,4]=fixed_new()
+	var rows: FixedArray[i32,66]=fixed_new()
+	var events: FixedArray[i32,8]=fixed_new()
+	rows[2]=1
+	slots[0]=1024
+	slots[1]=65536
+	for i in 0..<1024:
+		slots[3+i*3]=as_i32(i)+1
+		slots[5+i*3]=as_i32(i)*64
+	keys[2]=1
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice().take(2),slots: slots.as_slice(),flags: 0)!=406: return false
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice(),slots: slots.as_slice(),flags: 0)!=0: return false
+	if gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: slots.as_mut_slice(),edit events: events.as_mut_slice())!=2: return false
+	return events[0]==0 and events[1]==1 and events[3]==1 and events[4]==0 and events[5]==0 and events[7]==0 and slots[0]==1024 and slots[1]==65536 and slots[2]==0
+
+pub fn test_kept_policy() -> bool:
+	var kept: FixedArray[u64,2]=fixed_new()
+	if not gt_kept(texture: 0xffffffffffffffff,wait: true,edit kept: kept.as_mut_slice()): return false
+	if kept[0]!=0xffffffffffffffff or kept[1]!=2: return false
+	if not gt_kept(texture: 10,wait: false,edit kept: kept.as_mut_slice()): return false
+	if kept[0]!=10 or kept[1]!=1: return false
+	if gt_policy(0)!=3 or gt_policy(4)!=2 or gt_policy(16)!=1: return false
+	return gt_picture(mode: 1,flags: 0) and not gt_picture(mode: 1,flags: 64) and not gt_picture(mode: 0,flags: 0)

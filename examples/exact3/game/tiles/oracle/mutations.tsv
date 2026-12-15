@@ -17,3 +17,15 @@ touching overlap	near.d<=shape.radius	near.d<shape.radius
 coordinate tie	gt_less(x:,y:,u: a,v: b))	gt_less(x: a,y: b,u: x,v: y))
 distance	d<old or	d>old or
 fringe	fringe: f64=0.0	fringe: f64=1.0
+slot limit	total>1024	total>=1024
+retire before draw	pass: 0,start: 0	pass: 1,start: 0
+slot reuse	if free_count>0:	if free_count>1024:
+one based	=id-1	=id
+flip	(GT_FLIP_X|GT_FLIP_Y)	GT_FLIP_X
+offset	gt_narrow(as_i32(i/8))+half	gt_narrow(as_i32(i/8))
+report count	groups[at+3]+1	groups[at+3]+2
+report filter	producer.len!=5	producer.len!=4
+scope	(flags&4)==0	(flags&4)!=0
+cutout	(flags&16)==0	(flags&16)!=0
+wait	kept[1]=2	kept[1]=1
+unchecked	(flags&64)==0	(flags&64)!=0

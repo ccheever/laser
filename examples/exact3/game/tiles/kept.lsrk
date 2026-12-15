@@ -1,0 +1,13 @@
+// The texture is a full 64-bit asset id, independent of the mode.
+// 0 computed, 1 ready on first look, 2 wait for arrival.
+@export_abi
+pub fn gt_kept(texture: u64,wait: bool,edit kept: Slice[u64]) -> bool:
+	if kept.len<2: return false
+	kept[0]=texture
+	kept[1]=1
+	if wait: kept[1]=2
+	return true
+
+@export_abi
+pub fn gt_picture(mode: u64,flags: u32) -> bool:
+	return mode!=0 and (flags&64)==0
