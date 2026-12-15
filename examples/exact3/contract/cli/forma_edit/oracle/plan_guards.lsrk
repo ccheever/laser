@@ -1,0 +1,48 @@
+
+// The snapshot also contains a non-contract path. Ignore its edits, but
+// don't count them as missing. A missing restore is ignored as in Rust.
+pub fn test_cli_fe_plan_order() -> bool:
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let paths=b"a.contractdb"
+	rows[2]=10
+	rows[4]=10
+	rows[5]=1
+	rows[6]=2
+	rows[8]=10
+	rows[9]=1
+	rows[11]=10
+	rows[12]=2
+	rows[13]=10
+	rows[14]=1
+	rows[15]=2
+	rows[16]=11
+	rows[17]=1
+	rows[18]=3
+	rows[19]=11
+	rows[20]=1
+	rows[21]=3
+	rows[23]=10
+	if cli_edit_plan(paths:, rows: rows.as_slice(), files: 2, edits: 4, edit dst: dst.as_mut_slice())!=25: return false
+	if not dst.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x01\x00\x00\x00\x04\x03\x00\x00\x00"): return false
+	for i in 0..<25:
+		if cli_edit_plan(paths:, rows: rows.as_slice(), files: 2, edits: 4, edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+pub fn test_cli_fe_plan_refusals() -> bool:
+	var rows: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if cli_edit_plan(paths: b"", rows: rows.as_slice().take(0), files: 0, edits: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice().take(2), files: 0, edits: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 2, edits: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 1, edits: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 0, edits: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 0, edits: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=1
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 1, edits: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[2]=1
+	if cli_edit_plan(paths: b"\xff", rows: rows.as_slice(), files: 0, edits: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_plan(paths: b"", rows: rows.as_slice(), files: 0, edits: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[1]=2
+	rows[2]=0
+	return cli_edit_plan(paths: b" ", rows: rows.as_slice(), files: 0, edits: 1, edit dst: dst.as_mut_slice())==-2

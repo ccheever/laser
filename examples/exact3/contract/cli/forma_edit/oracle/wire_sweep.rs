@@ -4,6 +4,19 @@ use std::collections::BTreeMap;
 include!("wire_bodies.rs");
 
 fn main(){
+    use fe_packet::try_write;
+    let mut calls=0;
+    assert_eq!(try_write::<()>(0,|dst|{
+        calls+=1;
+        if calls==1 {return Ok(-1)}
+        assert_eq!(dst.len(),128);
+        dst[0]=7;
+        Ok(1)
+    }).unwrap(),[7]);
+    for n in [-2,-3,-4,65,i64::MAX]{assert!(try_write::<()>(0,|_|Ok(n)).is_err())}
+    assert!(try_write(0,|_|Err(())).is_err());
+    if usize::BITS>32 {assert!(try_write::<()>(usize::MAX,|_|panic!()).is_err())}
+
     let mut seed=0x1ee7bc31u32;
     let mut pick=|n:usize|{seed^=seed<<13; seed^=seed>>17; seed^=seed<<5; seed as usize%n};
     let kinds=["set-row","set-state","unset-state","remove-param","add-param","unknown","set-token"];

@@ -1,8 +1,8 @@
 pub(crate) fn parse_ops(ops:&Value,design:&str)->Result<Vec<(String,Op)>,Value>{
-    use crate::fe_packet::{pack,Reader,write};
+    use crate::fe_packet::{pack,Reader};
     let mut data=Vec::new();
     pack(&mut data,ops);
-    let bytes=write(data.len(),|dst|crate::fe::cli_parse_ops(&data,design.as_bytes(),dst));
+    let bytes=crate::fe_packet::try_write(data.len(),|dst|crate::fe::cli_parse_ops(&data,design.as_bytes(),dst)).map_err(|message|serde_json::json!({"message":message}))?;
     let mut r=Reader::result(&bytes)?;
     let mut out=Vec::new();
     while !r.0.is_empty(){
