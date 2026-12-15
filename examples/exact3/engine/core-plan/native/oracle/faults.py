@@ -12,7 +12,6 @@ def mutations():
             'action':('b"hide"','b"show"'), 'root':('popover and not alert','popover and alert'),
             'close':('not commandfor and hide','commandfor and hide')}),
         (['words','tables','targets','scroll'],source(['oracle/private']),{
-            'minimum':('node<rows[hit]','node>rows[hit]'), 'reserve':('key.len>pool.len-size','key.len>=pool.len-size'),
             'round_neg':('n-0.5','n+0.5'),
             'product':('as_i64(basis)*as_i64(b)','as_i64(basis*%b)'),
             'points_max':('units<2147483648.0','units<=2147483648.0'),
@@ -20,6 +19,9 @@ def mutations():
             'snap':('if axes!=0:', 'if true:'),'clamp':('not margin and length<0','margin and length<0'),
             'dispatch':('mask:active,bit:51','mask:active,bit:1'), 'bad_kind':('if kind!=1: return false','if kind!=1: return true')}),
         (['words','tables','targets','readers','admit'],readers(literal,suite)[0],{
+            'minimum':('value<row[3]','value>row[3]'),
+            'split':('if a!=b:', 'if a==b:'),
+            'prefix':('if i>=bytes.len: return 0','if i>=bytes.len: return 1'),
             'content':('if n==5:', 'if n==4:'),'dialog':('b"auto visible hidden"','b"auto hidden visible"'),
             'absent_reader':('if not present: return 0\n\tvar value','if false: return 0\n\tvar value'),
             'publish':('if not present: return 0\n\t\t\tstatus','if false: return 0\n\t\t\tstatus'),

@@ -15,7 +15,7 @@ def overlay(dest):
                     or (Path(parent)/n).resolve()==target]
         shutil.copytree(rust,dest,symlinks=True,ignore=ignore)
     crate=dest/'engine/core-plan'
-    for name in ('native_tables.rs','presentation.rs','mounted.rs'):
+    for name in ('native_tables.rs','presentation.rs','mounted.rs','commands.rs'):
         shutil.copyfile(root/'oracle/adapter'/name,crate/'src'/name)
     shutil.copyfile(work/'dispatch.rs',crate/'src/dispatch.rs')
     src=rust/'engine/core-plan/src/lib.rs'

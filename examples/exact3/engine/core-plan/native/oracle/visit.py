@@ -28,7 +28,7 @@ def visit(libs,out,cfg=False,no_std=False):
         os.environ.update(OUT_DIR=str(out),CARGO_MANIFEST_DIR=str(reference))
         run(2,*args,'-o','reference')
         expected=run(2,'./reference')
-        for name in ('native_tables.rs','presentation.rs','mounted.rs'):
+        for name in ('native_tables.rs','presentation.rs','mounted.rs','commands.rs'):
             shutil.copyfile(oracle/'adapter'/name,src/name)
         shutil.copyfile(work/'dispatch.rs',src/'dispatch.rs')
         native=(work/'native/native.rs').read_text()

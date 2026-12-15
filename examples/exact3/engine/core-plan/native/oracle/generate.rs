@@ -9,6 +9,77 @@ mod exact_scene {
     include!("vocabulary.rs");
 }
 include!("leaves.rs");
+mod adapted {
+    use super::k;
+    include!("commands.rs");
+}
+
+fn map_sequences() {
+    let mut cases = 0;
+    for n in [1000, 4000, 20000] {
+        let keys = (0..n)
+            .map(|i| format!("target-{i:016x}"))
+            .collect::<Vec<_>>();
+        let mut reference = CommandTargets::default();
+        let mut tested = adapted::CommandTargets::default();
+        assert_eq!(tested.is_empty(), reference.is_empty());
+        let start = std::time::Instant::now();
+        for (i, key) in keys.iter().enumerate() {
+            tested.record(key.clone(), i as u32);
+        }
+        let us = start.elapsed().as_micros();
+        let start = std::time::Instant::now();
+        for (i, key) in keys.iter().enumerate() {
+            reference.record(key.clone(), i as u32);
+        }
+        println!(
+            "map_k_us_{n} {us} map_rust_us_{n} {}",
+            start.elapsed().as_micros()
+        );
+        for key in &keys {
+            assert_eq!(tested.resolve(key), reference.resolve(key), "{key}");
+            cases += 1;
+        }
+        let prefix = "a".repeat(65536);
+        let mut extra = vec![
+            prefix.clone(),
+            format!("{prefix}b"),
+            format!("{prefix}a"),
+            format!("{prefix}\0"),
+        ];
+        extra.extend(
+            [
+                "",
+                "a",
+                "b",
+                "a\0",
+                "aa",
+                "ab",
+                "ba",
+                "é",
+                "🪶",
+                "\u{10ffff}",
+            ]
+            .map(String::from),
+        );
+        for node in [u32::MAX, 0, 9] {
+            for s in &extra {
+                reference.record(s.clone(), node);
+                tested.record(s.clone(), node);
+                assert_eq!(tested.is_empty(), reference.is_empty());
+                for k in &extra {
+                    assert_eq!(tested.resolve(k), reference.resolve(k), "{s:?} {k:?}");
+                    cases += 1;
+                }
+            }
+        }
+        for key in keys.iter().rev() {
+            assert_eq!(tested.resolve(key), reference.resolve(key), "{key}");
+            cases += 1;
+        }
+    }
+    println!("map_lookups {cases}");
+}
 
 struct Seed(u64);
 impl Seed {
@@ -200,6 +271,7 @@ fn mounted(input: &str) {
     );
 }
 fn main() {
+    map_sequences();
     let mut g = Seed(0x607a8d44);
     let limit = 1_000_000;
     let mut count = 0;
@@ -361,20 +433,12 @@ fn main() {
             &word
         });
         let mut map = CommandTargets::default();
-        let mut pool = vec![0; s.len()];
-        let mut rows = [0; 4];
+        let mut tested = adapted::CommandTargets::default();
         for n in [g.next(), g.next()] {
             map.record(word.clone(), n);
-            assert_eq!(
-                k::cp_command_targets_record(&mut rows, &mut pool, s, n).unwrap(),
-                0,
-                "{word:?}"
-            );
-            assert_eq!(
-                k::cp_command_targets_resolve(&rows, &pool, s).unwrap(),
-                (1 << 32) | map.resolve(&word).unwrap() as u64,
-                "{word:?}"
-            );
+            tested.record(word.clone(), n);
+            assert_eq!(tested.resolve(&word), map.resolve(&word), "{word:?}");
+            assert_eq!(tested.resolve("other"), map.resolve("other"), "{word:?}");
         }
         let input = format!(
             "{}{}{}{}{}{}",
