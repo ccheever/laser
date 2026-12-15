@@ -170,6 +170,12 @@ pub fn test_term_measure_edges() -> bool:
 	if term_measure_boundaries(text: b"a\xe2\x80\x8d\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
 	ends[0]=1
 	if term_measure_rows(text: b"ab",ends: ends.as_slice().take(1),widths: b"\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	ends[0]=1
+	ends[1]=1
+	if term_measure_rows(text: b"a",ends: ends.as_slice().take(2),widths: b"\x01\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	ends[0]=2
+	ends[1]=1
+	if term_measure_rows(text: b"a",ends: ends.as_slice().take(2),widths: b"\x01\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
 	var sizes: FixedArray[u64,3]=fixed_new()
 	sizes[0]=2
 	sizes[1]=4
@@ -193,3 +199,10 @@ pub fn test_term_grid_store() -> bool:
 	ends[1]=4
 	if term_grid_intern(url: b"/b",data: b"/a/b",ends: ends.as_slice())!=2: return false
 	return term_grid_intern(url: b"/c",data: b"/a/b",ends: ends.as_slice())==4294967299
+
+pub fn test_term_scalars() -> bool:
+	facets fuel
+	if term_raster_scalar(0xd800)!=0 or term_raster_scalar(0x110000)!=0: return false
+	if term_raster_scalar(0x9f)!=0x1000020 or term_raster_scalar(0x301)!=0x1000020: return false
+	if term_raster_scalar(0x2500)!=0x1002500 or term_raster_scalar(0x1fb00)!=0x101fb00: return false
+	return term_raster_scalar(0x754c)==0x200754c

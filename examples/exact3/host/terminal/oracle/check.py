@@ -133,6 +133,7 @@ view=original("inline","let max_app_rows =", "let painted = host.stage_slice(fro
 (crate/"examples/queries.inc").write_text("{"+queries+"queries}")
 (crate/"examples/view.inc").write_text("{"+view+"(from,show)}")
 raster = (crate/"src/raster.rs").read_text()
+(crate/"examples/scalar.inc").write_text(raster[raster.index("fn fast_single_width("):raster.index("/// Blit a 12-byte")])
 (crate/"examples/fit.inc").write_text(raster[raster.index("fn fit_rect("):raster.index("/// Map a 6-bit")])
 shutil.copyfile("oracle/adapter/pack.rs",crate/"examples/pack.inc")
 paint = (crate/"src/paint.rs").read_text()
@@ -156,7 +157,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()

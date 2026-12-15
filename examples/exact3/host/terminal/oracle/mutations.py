@@ -36,6 +36,7 @@ seeds.update({
     "measure_crlf": ("return paragraph","return not paragraph"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
     "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
+    "raster_scalar": ("if size<=1","if size<=2"),
     "surface_error": ('b" Rgb24)"','b" Rgb32)"'),
     "surface_length": ("if count>available:", "if count>=available:"),
 })

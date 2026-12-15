@@ -476,3 +476,8 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         main,sep,tests=text.partition("#[cfg(test)]\nmod tests")
         main=main.replace(".grapheme_indices(true)",".term_indices(false)").replace(".graphemes(true)",".term_clusters()")
         path.write_text(main+sep+tests+"\nuse crate::TerminalClusters as _;\n")
+
+    section("raster","#[inline]\nfn fast_single_width","#[inline]\nfn sanitize_scalar","")
+    body("raster","fn sanitize_scalar(", """
+        let code=crate::k::term_raster_scalar(cp).unwrap();
+        (code!=0).then(||(char::from_u32(code&0xffffff).unwrap(),(code>>24) as usize))""",0)

@@ -432,7 +432,19 @@ fn environment(count: usize) {
     }
     println!("color {tried}\nprotocol {tried}");
 }
+use unicode_width::UnicodeWidthChar;
+include!("scalar.inc");
+fn scalars(){
+    let mut tried=0;
+    for cp in (0..=0x110000).chain([u32::MAX]){
+        let expected=sanitize_scalar(cp).map_or(0,|(c,w)|c as u32|((w as u32)<<24));
+        assert_eq!(expected,k::term_raster_scalar(cp).unwrap(),"scalar {cp:x}");
+        tried+=1;
+    }
+    println!("scalar {tried}");
+}
 fn main() {
+    scalars();
     grapheme();
     limits();
     keyboard(1_000_000);

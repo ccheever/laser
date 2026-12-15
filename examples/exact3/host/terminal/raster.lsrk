@@ -56,3 +56,15 @@ pub fn term_raster_fit(x,y,w,h: i32,sw,sh,fit,cw,ch: u32,edit rect: Slice[i32],e
 			src[3]=width/aspect
 			src[1]=(height-src[3])*0.5
 	return true
+
+// A zero word refuses a non-scalar. Width is in the high byte.
+@export_abi
+pub fn term_raster_scalar(cp: u32) -> u32:
+	facets fuel
+	if cp<32 or (cp>=127 and cp<=159): return 0x1000020
+	if not tt_is_scalar(cp): return 0
+	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+	let group=term_width_class(cp)
+	let size=as_u32(TERM_WIDTH_STATES[group*TERM_WIDTH_COUNT*2])
+	if size<=1: return 0x1000020
+	return ((size-1)<<24)|cp
