@@ -66,7 +66,115 @@ impl<'a, 'b> FnElab<'a, 'b> {
             self.elab.err("LSR0105", rhs.span(), message,
                 Some("Use a typed constant or explicitly convert the operands to the same integer type."));
         }
+        if !(l.ty().is_int() && r.ty().is_int()) && !l.ty().is_size() && !r.ty().is_size() {
+            self.check_k_operator(op, l.ty(), r.ty(), rhs.span());
+        }
         (l, r)
+    }
+
+    // @ref LLP 0041#scalar-operators — do not let C's conversions pick
+    // a different operation from the one Pilot and the verifier see.
+    pub(crate) fn check_k_operator(&mut self, op: BinOp, l: Ty, r: Ty, span: Span) {
+        use BinOp::*;
+        if !self.elab.k_imports
+            || matches!(l, Ty::Hole | Ty::Sum(_))
+            || matches!(r, Ty::Hole | Ty::Sum(_))
+        {
+            return;
+        }
+        let valid = match (l, r) {
+            (a, b) if a.is_int() && b.is_int() => !matches!(op, And | Or),
+            (Ty::Scalar(ScalarTy::Bool), t) if l == t => {
+                matches!(op, And | Or | BitAnd | BitOr | BitXor | Eq | Ne)
+            }
+            (Ty::Scalar(ScalarTy::F32 | ScalarTy::F64), t) if l == t => {
+                matches!(op, Add | Sub | Mul | Div | Eq | Ne | Lt | Le | Gt | Ge)
+            }
+            _ => false,
+        };
+        if !valid {
+            let defs = self.elab.type_defs();
+            self.elab.err(
+                "LSR0105",
+                span,
+                format!(
+                    "operator {op:?} cannot combine `{}` and `{}`",
+                    defs.spelling(l),
+                    defs.spelling(r)
+                ),
+                None,
+            );
+        }
+    }
+
+    fn unary(&mut self, op: UnaryOp, inner: PureExpr, span: Span) -> PureExpr {
+        let ty = inner.ty();
+        if ty.is_size() && op != UnaryOp::BitNot {
+            self.elab.err("LSR0105", span, "cannot negate a size", None);
+        } else if self.elab.k_imports && ty != Ty::Hole {
+            match op {
+                // Use the existing checked subtraction site, trace and
+                // Lean rule for unsigned negation, including predicates.
+                UnaryOp::Neg
+                    if matches!(ty, Ty::Scalar(ScalarTy::U8 | ScalarTy::U32 | ScalarTy::U64)) =>
+                {
+                    if let PureExpr::Int(n, ..) = inner {
+                        if n != 0 {
+                            self.elab.err(
+                                "LSR0105",
+                                span,
+                                format!(
+                                    "integer literal -{n} does not fit `{}`",
+                                    self.elab.type_defs().spelling(ty)
+                                ),
+                                Some("Use a signed type or an explicit wrapping subtraction."),
+                            );
+                        }
+                    }
+                    return PureExpr::Binary {
+                        op: BinOp::Sub,
+                        lhs: Box::new(PureExpr::Int(0, ty, span)),
+                        rhs: Box::new(inner),
+                        ty,
+                        unchecked: false,
+                        site_id: 0,
+                        span,
+                    };
+                }
+                UnaryOp::Not if ty == Ty::Scalar(ScalarTy::Bool) => (),
+                UnaryOp::BitNot if ty.is_int() => (),
+                UnaryOp::Neg
+                    if matches!(
+                        ty,
+                        Ty::Scalar(ScalarTy::I32 | ScalarTy::I64 | ScalarTy::F32 | ScalarTy::F64)
+                    ) =>
+                {
+                    ()
+                }
+                _ => self.elab.err(
+                    "LSR0105",
+                    span,
+                    format!(
+                        "operator {op:?} cannot be applied to `{}`",
+                        self.elab.type_defs().spelling(ty)
+                    ),
+                    None,
+                ),
+            }
+        }
+        let ty = if op == UnaryOp::Not {
+            Ty::Scalar(ScalarTy::Bool)
+        } else {
+            ty
+        };
+        PureExpr::Unary {
+            op,
+            expr: Box::new(inner),
+            ty,
+            unchecked: false,
+            site_id: 0,
+            span,
+        }
     }
 
     pub(crate) fn check_scalar_operands(&mut self, span: Span, operands: &[Ty]) {
@@ -280,21 +388,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     inner
                 };
                 self.check_scalar_operands(*span, &[inner.ty()]);
-                if *op == UnaryOp::Neg && inner.ty().is_size() {
-                    self.elab.err("LSR0105", *span, "cannot negate a size", None);
-                }
-                let ty = match op {
-                    UnaryOp::Not => Ty::Scalar(ScalarTy::Bool),
-                    UnaryOp::Neg | UnaryOp::BitNot => inner.ty(),
-                };
-                PureExpr::Unary {
-                    op: *op,
-                    expr: Box::new(inner),
-                    ty,
-                    unchecked: false,
-                    site_id: 0,
-                    span: *span,
-                }
+                self.unary(*op, inner, *span)
             }
             Expr::Binary { op: op @ (BinOp::And | BinOp::Or), lhs, rhs, span } => {
                 self.lower_logical(*op, lhs, rhs, *span, out)
@@ -612,22 +706,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 } else {
                     self.lower_contract_expr(expr, allow_result)
                 };
-                if e.ty().is_size() && *op != UnaryOp::BitNot {
-                    self.elab.err("LSR0105", *span, "invalid unary operator on usize", None);
-                }
-                let ty = if *op == UnaryOp::Not {
-                    Ty::Scalar(ScalarTy::Bool)
-                } else {
-                    e.ty()
-                };
-                PureExpr::Unary {
-                    op: *op,
-                    expr: Box::new(e),
-                    ty,
-                    unchecked: false,
-                    site_id: 0,
-                    span: *span,
-                }
+                self.unary(*op, e, *span)
             }
             Expr::Call { callee, args, span } => {
                 // Allow pure `a.at(i)` reads in `forall` contracts while preserving BMS structure.

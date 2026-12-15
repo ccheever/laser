@@ -559,3 +559,20 @@ keeps the K owners inside the instance and lets hosts reserve their
 own pages. The two reported programs now run without imports. All six
 plan/table checks including the original 32-byte rollback pass in Node.
 The trial retains Rust for production.
+
+## Scalar operators
+
+[observed] On 9a3ef77 the K expression let n:u32=-1 yielded
+4294967295 in both native arms. Pilot reported overflow. A dynamic
+unsigned negation had no check site. Mixed float widths, numeric
+operators on booleans and a u64 counted-loop limit also passed check.
+
+[observed] The [expression checker](../crates/laser-ir/src/elaborate_expr.rs)
+now diagnoses negative unsigned literals and unsupported scalar
+combinations. For a computed unsigned value it lowers negation to
+checked subtraction from zero. This reuses the subtraction proof,
+status and trace in bodies and predicates. A counted loop requires
+two u32 bounds. The [tests](../crates/laser-cli/tests/outcomes/operators.rs)
+cover u8, u32, u64, a proved zero guard, the reversed guard, native
+and Wasm overflow and preservation of the result on error. All 23
+assembled Exact3 inputs from the edit check still pass.

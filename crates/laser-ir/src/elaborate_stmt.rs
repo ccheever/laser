@@ -361,6 +361,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let mut s = self.lower_expr_to_pure(start, Some(ty), out);
                 let mut prelude = Vec::new();
                 let mut e = self.lower_expr_to_pure(end, Some(ty), &mut prelude);
+                if self.elab.k_imports {
+                    s = self.check_type_at(s, ty, || "counted loop start".into());
+                    e = self.check_type_at(e, ty, || "counted loop end".into());
+                }
                 self.scopes.push(BTreeMap::new());
                 let iv = self.alloc_local(
                     var.clone(),
@@ -808,7 +812,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
     }
 
     fn apply_assign_op(
-        &self,
+        &mut self,
         lhs: PureExpr,
         op: AssignOp,
         rhs: PureExpr,
@@ -822,6 +826,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             AssignOp::PlusPctEq => BinOp::WrapAdd,
             AssignOp::MinusPctEq => BinOp::WrapSub,
         };
+        self.check_k_operator(bin, lhs.ty(), rhs.ty(), span);
         PureExpr::Binary {
             op: bin,
             lhs: Box::new(lhs),
