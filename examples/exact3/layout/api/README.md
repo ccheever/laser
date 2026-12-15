@@ -1213,7 +1213,10 @@ digest in pages.sha256 fixes all ten words per operation. They carry the
 opcode, 128-bit key, input handle or release count, presence, output handle
 or digest, callback count and resulting length. The reader runs every
 operation on both targets and under ASan/UBSan. Pilot runs bounded sequences,
-including runs of identical reads and empty pops encoded by count. Evidence records long
+including runs of identical reads and empty pops encoded by count. Four
+long histories restart from all preceding edits in original order. Only
+prior immutable queries are omitted on restart. Evidence counts setup
+operations separately and records the remaining long
 prefixes separately. Full directory coverage remains open. See research.md
 for the physical allocation and release differences.
 
@@ -1244,7 +1247,7 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1069 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1397 |
+| oracle/storage sources | 1433 |
 | core/tests.lsrk | 426 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

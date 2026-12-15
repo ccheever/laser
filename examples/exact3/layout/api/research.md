@@ -760,3 +760,17 @@ edition of the generator and rejected gen in fragment.rs. The crate
 itself uses 2021. Correcting that flag let all 26 changes run. Fifteen
 produced different output and eleven failed Rust assertions or unwraps.
 The hooks are absent from the normal integration suites and timing run.
+
+## Restarting read-heavy page histories
+
+Owners 96, 97, 99 and 109 contain insert, remove, find, find_mut and
+length queries. Both find variants return handles under read-only K
+loans. Replaying all prior edits, including misses, reconstructs the
+storage order, free lists and capacity in a fresh test. The next batch
+starts at the first unread original command. The scratch check compared
+every prefix and suffix byte for byte with the original history.
+
+All 14 batches passed on native, sanitized native and Pilot with
+2f0700f0. That covers 117,970 original commands and separately executes
+35,405 commands for setup. Ten histories still have only a Pilot prefix.
+The direct ABI readers use the original unsplit histories throughout.
