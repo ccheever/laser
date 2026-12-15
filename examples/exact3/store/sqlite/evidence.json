@@ -50,7 +50,15 @@
     "ar rcs libstore.a store.o",
     "cargo test --offline --locked --release -p exact-store-sqlite",
     "cargo test --offline --locked -p exact-store-sqlite",
-    "cargo test --offline --locked --release -p exact-store-file-host --test conformance"
+    "cargo test --offline --locked --release -p exact-store-file-host --test conformance",
+    "cargo test --offline --locked --release -p exact-store-sqlite --lib -- --ignored",
+    "cargo test --offline --locked -p exact-store-sqlite --lib -- --ignored",
+    "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1",
+    "cargo test --offline --locked --release -p exact-store-conformance",
+    "cargo test --offline --locked --release -p exact-store-file-host --lib store_kind_creation",
+    "cargo test --offline --locked --release -p exact-store-file-host --test conformance -- --ignored",
+    "cargo test --offline --locked --release -p exact-store-conformance --test sqlite -- --ignored --test-threads=1",
+    "cargo test --offline --locked --release -p exact-store-conformance --test lane_sqlite"
   ],
   "rung2": {
     "arms": [
@@ -107,7 +115,7 @@
       "residual": 109
     }
   },
-  "integration": {
+  "rung3": {
     "own": {
       "passed": 56,
       "ignored": 7
@@ -119,6 +127,38 @@
     "dependent": {
       "passed": 12,
       "ignored": 1
+    },
+    "release_hourly": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "debug_hourly": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "schema_cost": {
+      "passed": 6,
+      "ignored": 0
+    },
+    "driver": {
+      "passed": 29,
+      "ignored": 3
+    },
+    "cuts": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "race": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "driver_hourly": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "schedules": {
+      "passed": 5,
+      "ignored": 0
     }
   }
 }

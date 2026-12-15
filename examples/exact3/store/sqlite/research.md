@@ -50,3 +50,13 @@ counts include the vendor code and residual checks remain enabled.
 The marker harness also tests the permission fallback sequence with a
 synthetic completion. Its host error is synthetic because real permission
 results depend on the user running the tests.
+
+All six normally ignored schema cases passed serially on the adapted
+release build. That includes the warm point/gather/range timings and
+the large matrix. The matrix checks the production schema before its
+direct SQL comparisons. The comparison schemas, byte meter and page
+reader remain Rust controls. The inter-kind race reports simultaneous
+admissions and failures without asserting exclusivity across kinds.
+Passing this case establishes execution only. The K-backed driver
+and exclusive schedule passed separately. See evidence.json for the
+commands and overlapping counts. The matrix is sensitive to host load.
