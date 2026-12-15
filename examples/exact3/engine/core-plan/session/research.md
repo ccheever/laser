@@ -295,3 +295,10 @@ Removing UTF-8 validation from frame replacement first passed 35/35.
 The pair of invalid spans also sorted in descending byte order, so
 the ordering check still refused the input. A lone 0xff byte in a
 single-key snapshot isolates the UTF-8 check.
+
+Two of the four sampled frame mutations survived. Calling the gap
+helper on equal sizes is equivalent because a zero-width gap succeeds
+without reading or changing the arena. The other removed the u32
+capacity guard. A private test now exercises its calculation directly
+at the maximum and one word beyond it, both with and without a suffix.
+This avoids allocating a 32 GiB fixture.

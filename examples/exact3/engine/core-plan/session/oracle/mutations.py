@@ -106,3 +106,5 @@ EDITS.update({
 })
 
 EDITS["queue_offset_limit"] = ("if offset<as_u64(width):", "if true:")
+EDITS["frames_limit"] = ("return size<=0xffffffff-as_u64(suffix)", "return true")
+EDITS["frames_exact"] = ("return size<=0xffffffff-as_u64(suffix)", "return size<0xffffffff-as_u64(suffix)")

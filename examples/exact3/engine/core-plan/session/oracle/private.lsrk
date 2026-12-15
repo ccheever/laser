@@ -211,6 +211,9 @@ pub fn test_cp_journal_frames() -> bool:
 
 pub fn test_cp_frame_replacement() -> bool:
 	facets no_gc, fuel
+	if not cp_session_frame_capacity(size: 0xfffffffe, suffix: 1): return false
+	if cp_session_frame_capacity(size: 0xffffffff, suffix: 1): return false
+	if cp_session_frame_capacity(size: 0x100000000, suffix: 0): return false
 	var s=cp_session_empty()
 	var rows: Arena[u64]=arena_new(64)
 	var data: FixedArray[u64,10]=fixed_new()
