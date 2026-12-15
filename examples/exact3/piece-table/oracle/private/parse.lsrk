@@ -54,7 +54,7 @@ pub fn test_pt_problem_tokens() -> bool:
 	// A handled problem must stop further classification.
 	var p=pt_state()
 	p.at=3
-	if not pt_value_problem(edit p:, s: b"[[]", end: 3) or p.err!=7: return false
+	if not pt_value_problem(edit p:, s: b"[[]\n", end: 3) or p.err!=7: return false
 	p=pt_state()
 	if not pt_value_problem(edit p:, s: b"trueX", end: 5) or p.err!=18 or p.width!=5: return false
 	return not pt_value_problem(edit p:, s: b"word", end: 4)
