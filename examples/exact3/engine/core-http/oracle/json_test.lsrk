@@ -36,3 +36,24 @@ pub fn test_http_empty_key_and_end() -> bool:
 	if not http_room(n: 31, added: 1, maximum: 32): return false
 	if http_room(n: 32, added: 1, maximum: 32): return false
 	return not http_room(n: 33, added: 0, maximum: 32)
+
+pub fn test_http_scale_bounds() -> bool:
+	if http_scale(prefix: 1, zeros: 18, places: 0)!=1000000000000000000: return false
+	if http_scale(prefix: 1, zeros: 19, places: 0)!=0: return false
+	if http_scale(prefix: 1, zeros: 20, places: 0)!=0: return false
+	if http_scale(prefix: 922337203685477580, zeros: 1, places: 0)!=9223372036854775800: return false
+	return http_scale(prefix: 922337203685477581, zeros: 1, places: 0)==0
+
+pub fn test_http_schema_bounds() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var desc: FixedArray[u32,2]=fixed_new()
+	var limits: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	desc[0]=5
+	desc[1]=10
+	if not http_schema(names: b"x", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if limits[1]!=64: return false
+	desc[1]=11
+	if not http_schema(names: b"x", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if limits[1]!=68: return false
+	return not http_schema(names: b"\xff", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice())

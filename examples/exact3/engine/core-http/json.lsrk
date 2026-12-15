@@ -87,6 +87,17 @@ pub fn http_string(c: u32, limit: u64, edit state: Slice[u64], edit raw: Slice[u
 	state[2]=0
 	return HTTP_MORE
 
+// st[3] is nonzero here. Zero signals an impossible scale or a prefix
+// too large for the next multiplication. Check the final sign separately.
+fn http_scale(prefix, zeros, places: u64) -> u64:
+	if places>zeros or zeros-places>19: return 0
+	let count=as_u32(zeros-places)
+	var x=prefix
+	for i in 0..<count:
+		if x>922337203685477580: return 0
+		x=x*10
+	return x
+
 // The significant prefix excludes trailing zeros. Cancel them against
 // the scale before checking the signed range, even for i64::MIN.
 fn http_finish_number(kind: u32, edit st: Slice[u64]) -> u32:
@@ -97,12 +108,8 @@ fn http_finish_number(kind: u32, edit st: Slice[u64]) -> u32:
 	var zeros=st[4]
 	if st[7]==1: places+=st[6]
 	else: zeros+=st[6]
-	if places>zeros or zeros-places>19: return HTTP_BAD
-	let count=as_u32(zeros-places)
-	var x=st[3]
-	for i in 0..<count:
-		if x>922337203685477580: return HTTP_BAD
-		x=x*10
+	var x=http_scale(prefix: st[3], zeros:, places:)
+	if x==0: return HTTP_BAD
 	if kind==2 and (x>4294967295 or st[2]!=0): return HTTP_BAD
 	if kind==4 and (x>255 or st[2]!=0): return HTTP_BAD
 	let signed_max: u64=9223372036854775807
