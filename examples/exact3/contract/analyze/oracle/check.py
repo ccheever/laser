@@ -52,7 +52,7 @@ expected={
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
 }
-assert snap=='006' and {p.name for p in base.glob('*.lsrk')}==set(expected)
+assert snap=='007' and {p.name for p in base.glob('*.lsrk')}==set(expected)
 if published.exists():
     assert snap==max(p.name for p in published.iterdir() if p.is_dir() and p.name.isdigit()), 'refresh vendor/base'
 for name,digest in expected.items():
