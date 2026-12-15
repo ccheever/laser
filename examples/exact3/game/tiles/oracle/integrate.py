@@ -31,7 +31,7 @@ def capture(s,game,adapter):
             binary=head.split(' (')[1].rstrip(')')
             symbols=subprocess.check_output(['nm',binary],text=True)
             for fn in ['gt_set','gt_query','gt_plan','gt_changed','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
-                assert ' T laser_'+fn+'\n' in symbols, (target,fn)
+                assert re.search(r'(?m) T _?laser_'+fn+r'$',symbols), (target,fn)
             linked.append(target)
     if not counts or (adapter and len(linked)!=3):
         raise RuntimeError(raw[-2000:])
@@ -46,6 +46,8 @@ def capture(s,game,adapter):
         output=output.replace(str(game.parent),'$RUST_TREE').replace(str(s),'$BUILD')
         output=re.sub(r'finished in [0-9.]+s','finished',output)
         Path('oracle/'+name+'-failures.txt').write_text(output)
+    else:
+        Path('oracle/'+name+'-failures.txt').unlink(missing_ok=True)
     return dict(exit=rc,passed=sum(v[0] for v in counts.values()),failed=total,ignored=sum(v[2] for v in counts.values()),
                 counts_pass_fail_ignore=counts,failures=failures,linked=linked),outcomes
 
