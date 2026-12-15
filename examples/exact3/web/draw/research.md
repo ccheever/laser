@@ -54,3 +54,25 @@ the K reader alone on arbitrary bytes does not certify a safe module.
 Cargo panicked with “did not find features” for an isolated build of wat.
 The working harness takes the exact locked dev dependencies from Cargo's
 JSON output for the original commit-window-drawing test binary.
+
+## Transport and selection
+
+[Observed] The browser templates are committed K byte literals. They
+include the original pixel alternatives. Base 006 provides base64 and
+byte comparison. Local K implements selection, inline script escaping,
+drawer ordering, registry slots, hash composition, paths and asset
+bundling. The carrier harness exercises both transports with one and
+two modules, reversed order, both output modes and runtime escaping.
+The first harness attempt received “Keep the drawer inside the app”
+because the resolved file had a physical path under the scratch symlink.
+The harness now passes a canonical app root to the stock reader.
+
+[Observed] Loop-local arenas triggered LSR1005. Extracting a helper per
+row made each scratch allocation local to a single call. The adapter
+passes names and checked types, owns the host path resolution and reads,
+and applies the returned deltas. It still iterates the manifest and
+stores Rust maps, selects the nominated calls by predicate, classifies
+missing and named signatures, and dispatches region and census callbacks.
+The trial uses the original web publication owner. General Wasm validation
+still precedes the K ABI reader. The original drawing hook test and all
+assigned integration test sources are kept verbatim in scratch.

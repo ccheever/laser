@@ -34,6 +34,8 @@ def rust():
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
     (work/'turn.rs').write_text(fragment('drawing.rs','const TURN_HOOKS','#[test]'))
     (work/'replace.rs').write_text(fragment('events.rs','pub(crate) fn replace_once','/// The runner'))
+    from carrier import private_methods
+    private_methods(work,tree,fragment)
     layout=(tree/'web/src/drawing_layout.rs').read_text().replace('//!','//',1)
     (work/'drawing_layout.rs').write_text(layout+P('oracle/layout_cases.rs').read_text())
     shutil.copy(tree/'web/src/drawing-pack.js',work)
@@ -49,7 +51,7 @@ def rust():
                 libs[row['target']['name']]=f
                 dirs.add(str(P(f).parent))
     args=[a for d in sorted(dirs) for a in ('-L',d)]
-    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser','wat']:
+    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser','wat','exact_data_seam']:
         args.extend(['--extern',name+'='+libs[name]])
     (work/'flags').write_text('\n'.join(args)+'\n')
     run('rustc','--edition=2021','-O','oracle/harvest.rs','@'+str(work/'flags'),'-o',work/'oracle')
@@ -66,6 +68,16 @@ def tests(only=None):
     for i,line in enumerate(P('oracle/vectors.tsv').read_text().splitlines()):
         kind,m,a,b,code,answer,*meta=line.split('\t')
         if only and kind!=only: continue
+        if kind in ('emit','runtime','children'):
+            call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
+                  'runtime':f'web_draw_runtime(url: {literal(a)},',
+                  'children':f'web_draw_children(site: {m},index: {code},args: {literal(a)},children: {literal(b)},'}[kind]
+            lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n={call}edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
         if kind=='module':
             lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
 	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
@@ -122,13 +134,13 @@ def main():
     for f in P('vendor/base/006').glob('*.lsrk'):
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
-    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference','wasm','module'])
+    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference','wasm','module','assets','carrier','projection','selection'])
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
     file=work/'webdraw.lsrk'
     file.write_text(src)
     if mode=='replay':
-        replay(src)
+        replay(src,only=env.get('DRAW_SUBSET'))
         return
     stage.update(sha256=hashlib.sha256(src.encode()).hexdigest())
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebdraw.a']),
