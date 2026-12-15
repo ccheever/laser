@@ -14,6 +14,7 @@ pub fn test_sm_protocol() -> bool:
 	if words.at(0)==0 or words.at(1)!=7 or state.at(3)!=10 or state.at(0)!=25: return false
 	let token=words.at(0)
 	var tiny: FixedArray[u8, 1]=fixed_new()
+	var row: FixedArray[u8, 8]=fixed_new()
 	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_WRITE, x: b"", y: b"\x01\x00\x01\x00\x00\x00ax\x01\x00\x01\x00\x00\x00by", edit dst: dst.as_mut_slice())!=0: return false
 	if state.at(0)!=41 or state.at(1)!=1: return false
 	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_GET, x: b"a", y: b"", edit dst: tiny.as_mut_slice())!=14: return false
@@ -33,9 +34,9 @@ pub fn test_sm_protocol() -> bool:
 		if words.at(5)!=1 or words.at(3)!=16 or words.at(2)!=0: return false
 		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: tiny.as_mut_slice())!=14: return false
 		if state.at(4)!=8 or words.at(5)!=1 or words.at(2)!=0: return false
-		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
-		if words.at(5)!=0 or words.at(1)!=8 or dst.at(6)!=as_u8(97+i): return false
-		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: row.as_mut_slice())!=0: return false
+		if words.at(5)!=0 or words.at(1)!=8 or row.at(6)!=as_u8(97+i): return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: row.as_mut_slice())!=0: return false
 		if words.at(1)!=0: return false
 		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_END, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
 	words[0]=token
