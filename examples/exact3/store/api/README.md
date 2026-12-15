@@ -45,13 +45,33 @@ K limits a fixed byte array to 1 MiB. Rust constructs and verifies
 the full payloads before encoding them. Native and Wasm also compare
 the uncompressed batches, and Rust's batch tests use the K library.
 
-## Using the K interface
+## For lanes that vendor this
 
-Join this directory's **store.lsrk** unchanged before the consumer.
-It contains every Sa record and helper. Do not include batch_test.lsrk
-or the oracle in a provider. The same file is vendored by SQLite,
-conformance and web. K cannot import a record-returning function in
-this compiler, so join source text with a newline between files.
+Copy [store.lsrk](store.lsrk) unchanged to `vendor/api/store.lsrk`.
+Join it once before your consumer, with a newline between files. This
+compiler cannot import functions that return records across modules.
+
+This single file replaces the earlier `vendor/api/api.lsrk`,
+`bytes.lsrk`, `batch.lsrk` and `utf8.lsrk` copies in SQLite, conformance
+and web. It also contains the records from the earlier standalone
+`types.lsrk`. Remove those inputs from your join when you adopt it.
+Each owning lane updates its own vendor directory and join scripts.
+The interface needs neither `batch_test.lsrk` nor `oracle/`.
+
+The existing `sa_` functions, `Sa` records and `SA_` constants keep
+their names. The protocol adds `SaRequest`, `sa_request`, `sa_reader`,
+`sa_admit` and the command tags below. `sa_plan` sizes batch storage.
+If you use the native arena owner, also copy
+[native/backing.lsrk](native/backing.lsrk) unchanged to
+`vendor/api/native/backing.lsrk`. Build it separately with
+`--owner SaBacking`.
+
+If you also vendor [store/files](../files/README.md), its functions
+changed from `sf_` to `sfl_`, records from `Sf` to `Sfl` and constants
+from `SF_` to `SFL_`. Update only references to the file provider.
+The `sf_` prefix remains with store/faults.
+
+## Using the K interface
 
 A caller fills seven u64 words and calls sa_request. A provider consumes
 the resulting SaRequest, the same editable words, two borrowed byte

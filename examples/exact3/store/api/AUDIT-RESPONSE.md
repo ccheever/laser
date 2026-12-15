@@ -13,10 +13,16 @@ the blanket forwarding needed by Rust callers. Complete here means K
 implements the protocol and executable behavior. There is no dynamic
 trait mechanism in K.
 
-SQLite, conformance and web now vendor store.lsrk byte for byte. Their
-join scripts use this single file. The three native joins and the
-conformance fixture built with Lean. test_sa_provider_contract checks
-the projection and both admission phases. sa_plan caps batch storage.
+The [vendoring instructions](README.md#for-lanes-that-vendor-this)
+identify the earlier API files and the symbol changes. SQLite,
+conformance and web retain their upstream snapshots until their
+owners adopt the published file. With `store.lsrk` substituted in
+scratch, all three consumer joins and the conformance fixture passed
+native builds and Wasm verification with Lean. Those checks used the
+sources at a4758abd and are separate from the crate's evidence.
+
+The test `test_sa_provider_contract` checks the read projection and both
+admission phases. `sa_plan` caps batch storage.
 SaBacking owns the arena through construction and reads. Rust freezes a
 shared handle to the result. test_sa_owner_sizes covers the exact
 reservation, cap and lengths beyond u32. The full_trace_through_adapter
