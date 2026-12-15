@@ -46,6 +46,14 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 if j==0: boundaries=f'ends[0]=={end}'
                 else: boundaries+=f' and ends[{2*j-1}]=={end}'
             call=f'web_regions_data_library(store: {literal(case[1])}, {params}, edit state: state.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
+        elif kind=='arms':
+            params=inputs('names mods stmts decl refs symbols dispatch selectors routes',case[2:11])
+            lines.append(f'var state: FixedArray[u32,{len(case[2])*2}]=fixed_new()')
+            lines.append(f'var graph: FixedArray[u32,{len(case[4])//7*5}]=fixed_new()')
+            lines.append('var ends: FixedArray[u32,2]=fixed_new()')
+            text=''.join(case[-1])
+            if text: boundaries=f'ends[0]=={len(case[-1][0].encode())} and ends[1]=={len((case[-1][0]+case[-1][1]).encode())}'
+            call=f'web_split_arms(store: {literal(case[1])}, {params}, edit mark: state.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
         elif kind=='boot':
             store=b''
             rows=[]
@@ -63,7 +71,7 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 lines.append('if '+call.replace('BUF',f'dst.as_mut_slice().take_mut({n-1})')+'!=-1: return false')
             lines.append('if '+call.replace('BUF','dst.as_mut_slice()')+f'!={n}: return false')
             check=f'dst.as_slice().eq_at(0,{literal(text)})'
-            if kind=='library' and text: check+=' and '+boundaries
+            if kind in ('arms','library') and text: check+=' and '+boundaries
             lines.append('return '+check)
         yield '\n\t'.join(lines)+'\n'
 

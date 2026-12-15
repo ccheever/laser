@@ -12,6 +12,10 @@ def install():
     for file,name in [('data_library','semantic'),('data_arms','selector')]:
         with (regions/(file+'.rs')).open('a') as out:
             out.write('\n'+(adapter/(name+'.rs')).read_text())
+    with (regions/'data_library.rs').open('a') as out:
+        out.write('\n'+(adapter/'move.rs').read_text())
+    a=regions/'data_arms.rs'
+    a.write_text(a.read_text().replace('fn parses(', 'pub(super) fn parses('))
     parts=re.split(r'^// (\w+) (\w+)$',(adapter/'entries.rs').read_text(),flags=re.M)
     for file,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
         path=regions/(file+'.rs')
@@ -20,7 +24,7 @@ def install():
         i=s.index('{',m.end())+1
         j=s.index('\n}',i)
         path.write_text(s[:i]+body+s[j:])
-    (work/'safe.rs').write_text((work/'websplit.rs').read_text()+'\npub use ffi::*;\n')
+    (work/'safe.rs').write_text((work/'websplit.rs').read_text())
     subprocess.run(['rustc','--edition=2021','--crate-name=split_k','--crate-type=rlib',work/'safe.rs',
                     '-O','-L',work,'-lstatic=websplit','-o',work/'libsplit_k.rlib'],check=True)
 

@@ -72,3 +72,32 @@ impl Facts {
         }).unwrap() as u32).collect()
     }
 }
+
+struct ArmFacts {
+    f: Facts,
+    selectors: Vec<u32>,
+    routes: Vec<u32>,
+    keys: Vec<String>,
+}
+
+fn arm_facts(library:&str, modules:&BTreeMap<&str,String>, selectors:&BTreeMap<(String,String),String>)->Result<ArmFacts,String> {
+    let body=library.strip_prefix("function regionLibrary($c){").and_then(|s|s.strip_suffix('}'))
+        .ok_or("The shared library does not open as one function")?;
+    let a=read(&format!("export default function($c){{{body}}}"))?;
+    let extra=selectors.keys().map(|(_,c)|c.as_str()).collect::<Vec<_>>();
+    let mut f=Facts::pack(&[a],&extra);
+    let keys=modules.keys().copied().chain(selectors.values().map(String::as_str))
+        .map(str::to_owned).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+    let mut routes=vec![];
+    for key in &keys {
+        routes.extend(f.span(key));
+        routes.push(modules.contains_key(key.as_str()) as u32);
+    }
+    let mut rows=vec![];
+    for ((test,callee),route) in selectors {
+        rows.extend(f.span(test));
+        rows.extend(f.names_for(&[callee]));
+        rows.push(keys.binary_search(route).unwrap() as u32);
+    }
+    Ok(ArmFacts{f,selectors:rows,routes,keys})
+}

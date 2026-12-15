@@ -7,6 +7,7 @@ regions=tree/'web/src/regions'
 def prepare():
     if not (tree/'Cargo.toml').exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.copyfile(root/'web/src/regions.rs',tree/'web/src/regions.rs')
     for f in ('data_split.rs','data_arms.rs','data_library.rs'):
         shutil.copyfile(root/'web/src/regions'/f,regions/f)
     for f in ('src/regions/data_split_tests.rs','tests/delivery-cold-scroll.rs'):
@@ -22,7 +23,8 @@ def harvest():
     split.write_text(split.read_text().replace('fn boot(', 'pub(super) fn boot('))
     selectors=work/'selectors.json'
     examples=work/'examples.json'
+    arms=work/'arms.json'
     cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_split_']
-    subprocess.run(cmd,cwd=tree,env=dict(os.environ,SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
-    return json.loads(selectors.read_text()),json.loads(examples.read_text())
+    subprocess.run(cmd,cwd=tree,env=dict(os.environ,SPLIT_ARMS=str(arms),SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
+    return json.loads(selectors.read_text()),json.loads(examples.read_text())+json.loads(arms.read_text())
 if __name__=='__main__': harvest()

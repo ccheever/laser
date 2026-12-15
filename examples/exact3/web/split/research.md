@@ -36,3 +36,15 @@ u32 words per interned name, one output buffer and two words per module
 plus one end offset. Lean rejected the combined candidate walk. Separate
 read-set, pruning and intersection helpers passed. Ordinary named spans
 and the existing snapshot suffice. No additional language change proposed.
+
+## Arm movement
+
+[observed] All 16 data split tests passed after the import fix, and
+again after replacing the route view mover. The 12 seeded arm cases
+include both sides of 1,024 bytes, writes, reserved names, secondary
+uses and dependencies shared with another arm. The traversal marks a
+unique owner or shared status per statement in five words, reusing
+queue slots. It never materializes the Rust matrix of reach sets.
+Time for the whole adapted test process includes Oxc and unoptimized
+Rust. No speed conclusion follows. Keep the Rust parser and diagnostic
+path pending the dependency in NOTES.md.

@@ -72,3 +72,5 @@
     let tab=scope.item(depth,joined)?;
     let text=super::split_write(256,|dst|split_k::web_split_tab(tab.as_bytes(),panel as u8,dst)).unwrap();
     (!text.is_empty()).then_some(text)
+// data_arms split
+    super::data_library::move_arms(library,modules,selectors)
