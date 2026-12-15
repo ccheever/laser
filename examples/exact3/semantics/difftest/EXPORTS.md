@@ -107,3 +107,4 @@ beside each source shows exact call labels and imports.
 | `gen::Child` | [generator](shared/generator.lsrk) | `DtGenChild` | `dt_gen_child_` | add, find, set | Retain ordered props, optional callback signature, initializer names and control suffixes. |
 | `gen::expr.item` | [visitors](shared/visitors.lsrk) | `DtListItem` | `dt_list_item_` | next | Choose leaf or recursive expression requests, carry the environment and pin every element after the first. |
 | `lowering::Entry` | [validation_rows](shared/validation_rows.lsrk) | `DtLowerEntry` | `dt_lower_entry_` | add, find, set | Pair a case with its optional ready or preparation failure handles. |
+| `lowering::PrepFailure` | [validation_rows](shared/validation_rows.lsrk) | `DtPrepFailure` | `dt_prep_failure_` | add, find, set | Distinguish refused input, emission failure and unsupported lowering. |

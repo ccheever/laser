@@ -23,3 +23,30 @@ pub fn dt_lower_entry_set(edit rows: Arena[DtLowerEntry], id: u32, value: DtLowe
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// lowering::PrepFailure. Distinguish refused input, emission failure and unsupported lowering.
+pub record DtPrepFailure:
+	tag: u32
+	message: u32
+
+pub fn dt_prep_failure_find(rows: Arena[DtPrepFailure], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_prep_failure_add(edit rows: Arena[DtPrepFailure], value: DtPrepFailure, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=3: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_prep_failure_set(edit rows: Arena[DtPrepFailure], id: u32, value: DtPrepFailure) -> bool:
+	requires id<rows.len
+	if value.tag>=3: return false
+	rows[id]=value
+	return true

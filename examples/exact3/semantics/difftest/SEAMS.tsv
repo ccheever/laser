@@ -67,7 +67,7 @@ Oracle.facts	storage	semantics/difftest/src/leanrun.rs,semantics/difftest/src/or
 gen::Child	payload	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/view.rs	849	published
 gen::expr.item	callback	semantics/difftest/src/gen/expr.rs	815	published
 lowering::Entry	storage	semantics/difftest/src/lowering.rs	691	published
-lowering::PrepFailure	payload	semantics/difftest/src/lowering.rs	691	open
+lowering::PrepFailure	payload	semantics/difftest/src/lowering.rs	691	published
 lowering::Ready	payload	semantics/difftest/src/lowering.rs	691	open
 lowering::Report	payload	semantics/difftest/src/lowering.rs	691	open
 lowering::categories	map	semantics/difftest/src/lowering.rs	691	open
