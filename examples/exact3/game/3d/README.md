@@ -3,16 +3,23 @@
 This is an experimental, split port. The interface below includes planned
 operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
-claims only the lead's six values files. The other groups own their own rows.
+lists six values files. The lead also owns [sun](sun/README.md), with its
+own [seven rows](sun/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
 
-The lead owns the value layer. The four source rows cover 782 physical
-Rust lines. Two original Rust test files add 38. The other 136 paths
-remain assigned to separate writers. The renderer, GPU, scene, animation,
-streaming and asset owners still execute their original bodies in the
-integration. No device or game behavior outside these six rows is claimed.
+The two implemented groups cover six Rust sources (1,355 lines) and
+seven unchanged Rust tests (1,608 lines). The other 129 files belong to
+11 separate groups. The renderer, GPU, scene, animation, streaming and
+asset owners still execute their original bodies in the integration.
+
+The directional shadow port fits up to three cascades, emits depth and
+sampling commands, builds WGSL and checks the filter guard. Rust forwards
+the ordered commands to the renderer. The producer still holds the
+per-view cache. The [sun interface](sun/README.md) defines buffer lengths,
+flags and ownership. Real fit inputs collected during unmodified tests
+are replayed through the original Rust implementation for comparison.
 
 K constructs materials and looks by value, validates light and surface
 inputs, applies overrides, packs material words, writes shader text,
@@ -77,9 +84,9 @@ padding, pointers or TypeId values cross the boundary.
 | ClusterWork, ClusterFault | G3ClusterWork, G3ClusterFault | Grid counters and development seed |
 | LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_local_shadows_*, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
 | LocalShadowWork, LocalShadowFault | G3LocalShadowWork, G3LocalShadowFault | Atlas accounting and seed |
-| shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, G3_SHADOW_PASSES | Cascade owner produces shader and pass names |
-| shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_check_cascade_room_invariant, G3ShadowQualityFault | Cascade fit and development seed |
-| DEFAULT_HIGH_FILTER_RADIUS, HIGH_CASCADE_BLEND_FRAC, MAX_FILTER_RADIUS, MIN_FILTER_RADIUS, SHADOW_HIGH_CORE_WGSL | G3_DEFAULT_HIGH_FILTER_RADIUS, G3_HIGH_CASCADE_BLEND_FRAC, G3_MAX_FILTER_RADIUS, G3_MIN_FILTER_RADIUS, G3_SHADOW_HIGH_CORE_WGSL | Directional filtering constants and shader |
+| shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, g3_sun_pass | Cascade owner produces shader and pass names |
+| shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_cascade_slack, G3ShadowQualityFault | Cascade fit and development seed |
+| DEFAULT_HIGH_FILTER_RADIUS, HIGH_CASCADE_BLEND_FRAC, MAX_FILTER_RADIUS, MIN_FILTER_RADIUS, SHADOW_HIGH_CORE_WGSL | g3_sun_constant (indices 0, 3, 2, 1), g3_sun_core | Directional filtering constants and shader |
 | ModelLook (of, material, base, emissive, metallic, roughness, stand_in, grow, sway, surface_fx, opacity, clearcoat, rim, distance_range, translucency, all_materials, cast_shadows) | g3_model_look_* | Scope owns instance factors, fallback and compact effects |
 | ModelAssets (new, with_capabilities, work, ready, group, socket), Animated | g3_model_assets_*, G3Animated | Asset session owns catalogue, geometry, pools and residency |
 | ModelArrival (bound, inject, wanted, written, record, step), ArrivalFault | g3_model_arrival_*, G3ArrivalFault | Arrival retains assets and pending bytes until completion or cancellation |
@@ -100,26 +107,37 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Check ledger and frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the release overlay and write evidence.json only on success |
+| `./check.sh` | Run landed checks, audit ledgers and the frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the renderer and dependent overlays and write evidence.json only on success |
 | `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
 | `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
+| `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
+| `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
 
 The harness prints its scratch directory. The log number is the zero-based
 command index in [evidence.json](evidence.json). The overlay adds a local
-FFI dependency and a lock entry to a disposable copy. Package tests run
-with two test threads and no filters. The auxiliary wire example is added
+FFI dependency and a lock entry to a disposable copy. The release run
+includes all tests for 3D, sky, terrain and foliage
+with two test threads. The additional development run selects the five
+sun modules to include all development-only cases. The combined evidence
+records each successful K entry seen on their test threads. A second
+executable injects a single early return in each lead binding. The
+unchanged executable must pass and each injected one must fail a
+comparison with Rust. Seeded native checks also generate one million
+inputs per text reader, per wire read mode and for development edits.
+The auxiliary wire example is added
 only after the unchanged tests finish. See [research.md](research.md)
 for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
 development-profile failure.
 
 ## Scaffolding
 
-The shared schema has 705 lines, with 586 implementation lines in values.
-The oracle outside the adapter contains 644 Rust, 351 Python, 222 K and
-14 JavaScript lines. The adapter contains 539 Rust and 205 Python lines,
-including generated-source templates. The shell driver has 17 lines.
-Scaffolding, generated bindings, data files and unchanged provider copies
-are excluded from ported totals.
+The shared schema has 705 lines. The values implementation has 586
+and the sun implementation has 345. The root and sun oracles outside
+the adapter contain 1,606 Rust, 661 Python, 334 K and 14 JavaScript
+lines. The adapters contain 850 Rust and 261 Python lines including
+source templates. The two shell drivers have 24 lines. Scaffolding,
+generated bindings, data and unchanged provider copies are excluded
+from ported totals.
