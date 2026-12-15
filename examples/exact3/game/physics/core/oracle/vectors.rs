@@ -1,3 +1,4 @@
+mod wide;
 use exact_game_physics_core::*;
 fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
     let result=l.scratch_bytes(used,n,width);
@@ -16,6 +17,7 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
+    wide::cases();
     batches();
     lanes_cases();
     admit();

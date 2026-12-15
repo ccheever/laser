@@ -74,3 +74,13 @@ allocation parity claim. Recolouring the same storage twice matched
 each of 10 normal and reversed workloads including empty input. The
 seeded extra traversal stays in the test adapter. The stock 2D run
 finished with 305 passed, one failed and 119 ignored.
+
+## Wide arithmetic
+
+The K record ABI carries points, support axes and anchors to Rust.
+K owns the eight-corner search, ties, signed zero handling and rotation
+normalization. No heap is needed. 112 additional comparisons cover
+identity and nonidentity frames, underflow, coarse grids and signed
+lower bounds. The first dot-product mutation accidentally changed a
+vendored expression instead. Restricting the search to the crate body
+rejected the intended change. The native traces still match.

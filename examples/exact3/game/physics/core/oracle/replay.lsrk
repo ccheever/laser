@@ -40,3 +40,30 @@ fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 		for i in 0..<end:
 			if dst[i]!=expected.read_u32_le(i*4): return false
 	return true
+
+fn pc_wide_scalar(a: f64, bits: u64) -> bool:
+	return f64_to_bits(a)==bits
+
+fn pc_wide_lower(a: f64, bits: u32) -> bool:
+	return f32_to_bits(pc_lower(a))==bits
+
+fn pc_wide_point(a, b: PcPoint) -> bool:
+	return f64_to_bits(a.x)==f64_to_bits(b.x) and f64_to_bits(a.y)==f64_to_bits(b.y) and f64_to_bits(a.z)==f64_to_bits(b.z)
+
+fn pc_wide_vec(a, b: GMV3) -> bool:
+	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+
+fn pc_wide_axis(a: PcSupportAxis, dir: PcPoint, offset, length: u64) -> bool:
+	return pc_wide_point(a: a.direction, b: dir) and f64_to_bits(a.offset)==offset and f64_to_bits(a.length)==length
+
+fn pc_wide_anchor(a, b, c: GMPose, translating: bool, n: PcPoint, pos: GMV3, ori: GMQuat) -> bool:
+	let at: f32=0.125
+	var anchor=pc_anchor_new(owner_pose: a, mobile: b, at:, round: false, translating:)
+	anchor.normal=n
+	anchor.gap=0.0001
+	let depth: f32=0.00001
+	anchor.depth=depth
+	let r=pc_anchor_orientation(anchor:, q: c.q)
+	if f32_to_bits(r.x)!=f32_to_bits(ori.x) or f32_to_bits(r.y)!=f32_to_bits(ori.y): return false
+	if f32_to_bits(r.z)!=f32_to_bits(ori.z) or f32_to_bits(r.w)!=f32_to_bits(ori.w): return false
+	return pc_wide_vec(a: pc_anchor_position(anchor:, pose: c), b: pos)

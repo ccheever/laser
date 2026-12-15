@@ -21,7 +21,7 @@ game/physics/core/src/tier_sweep_paths.rs,792,src,untouched,0,,Pending
 game/physics/core/src/tier_sweep_paths_clamp.rs,477,src,untouched,0,,Pending
 game/physics/core/src/tier_sweep_paths_tests.rs,248,test,untouched,0,,Pending
 game/physics/core/src/types.rs,218,src,untouched,0,,Pending
-game/physics/core/src/wide.rs,309,src,untouched,0,,Pending
+game/physics/core/src/wide.rs,309,src,complete,3,wide.lsrk types.lsrk,Full wide arithmetic and placement via record bindings
 game/physics/core/tests/admission.rs,203,test,untouched,0,,Pending
 game/physics/core/tests/drawn/awaited.rs,282,test,untouched,0,,Pending
 game/physics/core/tests/drawn/kept.rs,672,test,untouched,0,,Pending

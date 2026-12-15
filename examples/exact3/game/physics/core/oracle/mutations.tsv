@@ -24,3 +24,11 @@ if op==40: return x&y	if op==40: return x|y	40
 work=work+%1	work=work+%2	batch_test
 if tmp[b]>level	if tmp[b]<level	batch_test
 dst[3+%tmp[k]]=row	dst[3+%tmp[k]]=j	batch_test
+a.x*b.x+a.y*b.y+a.z*b.z	a.x*b.x-a.y*b.y+a.z*b.z	wide_scalar
+a.y*b.z-a.z*b.y	a.y*b.z+a.z*b.y	wide_point
+2.0/(s*s+pc_point_length_squared(u))	1.0/(s*s+pc_point_length_squared(u))	wide_point
+return f32_from_bits(bits-%1)	return f32_from_bits(bits-%2)	wide_lower
+if not translating: offset=	if translating: offset=	wide_anchor
+relative, b: anchor.rotation	relative, b: gm_identity()	wide_anchor
+a: pc_point_from(start.t), b: d	a: pc_point_from(start.t), b: rotation	wide_vec
+axis.offset+pc_point_dot	axis.offset-pc_point_dot	wide_axis

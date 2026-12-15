@@ -80,7 +80,9 @@ for line in Path("oracle/mutations.tsv").read_text().splitlines():
     assert before in body,before
     rows=[v for v in vectors if any(v.startswith(f"pc_vector(op: {op},") or v.startswith(f"pc_{op}(") for op in ops.split())]
     assert rows,ops
-    r=test(body.replace(before,after,1),rows,True)
+    prefix,own=body.split("record PcSoftCoeffs:",1)
+    assert before in own,before
+    r=test(prefix+"record PcSoftCoeffs:"+own.replace(before,after,1),rows,True)
     assert r.get("failed",0)>0,(before,str(r)[:300])
     e["mutations"].append([before,after,ops,r["failed"]])
     print("rejected",before,flush=True)
