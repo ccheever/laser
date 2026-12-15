@@ -6,6 +6,14 @@ fn toml_cases() {
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
     }
+    for text in ["[a]\nx = 1\nx.y = 2\n", "package_id = \"\"\"\nhello\n", "package_id = \"\0\"\n", "item = { kind = \"list\"\n"] {check(text);}
+    for n in [78,79,80,81,82,120] {
+        check(&format!("extra = {}1{}\n","[".repeat(n),"]".repeat(n)));
+        check(&format!("x={}1{}\n","{a=".repeat(n),"}".repeat(n)));
+    }
+    for raw in ["item = { kind = \"list\"\n max_len=7 }", "item={a=1 b=2}", "item = { kind = \"list\"\nitem={kind='int'} }",
+                "item=[1\n 2]", "x='a\0b'", "x=\"a\u{7f}b\"", "x=\"\"\"\nline\n", "[a.b]\nx=false\nx.y=2",
+                "[[a]]\nx=[]\nx.y=3", "doc=\"\"\"\nhello\n\"\"\"\n", "doc=\x27\x27\x27\nhello\n"] {check(raw);}
     // U+0100 ends in 0x80, U+013F in 0xBF. Carets count bytes.
     for bad in ["A","Ā","Ŀ","က","😀","AĀĿ😀"] {
         check(&format!("slices='{bad}'\n"));

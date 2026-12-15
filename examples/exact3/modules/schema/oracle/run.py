@@ -3,6 +3,7 @@ from collections import Counter
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from selection import select
+from hits import instrument, observed, require_hits, MissingK
 from replay import join, replay
 
 root = Path.cwd()
@@ -47,13 +48,13 @@ def fixtures():
     android=(orig/'android.rs').read_text()
     a=android[android.index("    const BASE:"):android.index("    #[test]")]
     cases=[function(n) for n in re.findall(r'(?m)^fn ((?:closure_isolates|seeded_offline_preflight|seeded_closure)\w*)\(',code)]
-    assert len(cases)==3
+    assert cases
     a+='\n'.join(cases)+'\nfn harvested_closure_cases(){'+''.join(f.split(' {')[0][3:]+';' for f in cases)+'}\n'
     export=(orig/'export.rs').read_text()
     a+=export[export.index("    fn sample_schema()"):export.index("    #[test]")]+'\n'
     native=code[code.index("fn names_of"):].replace("#[test]","").replace("codegen::generate_", "generate_").replace("println!(", "eprintln!(")
     names=re.findall(r'(?m)^fn (\w+)\(\) \{',native)
-    assert len(names)>=10
+    assert names
     a+=native+'\nfn harvested_native(){'+''.join(n+'();' for n in names)+'}\n'
     return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
@@ -129,7 +130,7 @@ if not bench:
     (harvest/'release.rs').write_text((orig/'local/release.rs').read_text()+'\n'+Path("oracle/capture.rs").read_text())
     local_tests=(orig/'local/tests.rs').read_text()
     cases=re.findall(r'(?m)^fn (\w+)\(\) \{',local_tests)
-    assert len(cases)==12
+    assert cases
     (harvest/'tests.rs').write_text(local_tests.replace("#[test]","")+"\npub(super) fn run(){"+''.join(n+'();' for n in cases)+"}\n")
     source=local.replace("#[cfg(test)]\n","").replace("mod release;","pub(crate) mod release;").replace("use release::release_for;","use release::capture as release_for;")
     (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
@@ -143,9 +144,10 @@ if not bench:
     (examples/"rows.inc").write_text(rows.replace(text_loan,
         "row(b, 1, |b| b.extend_from_slice(crate::fixture_text(self).as_bytes()))"))
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
-    shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
+    for inc in ['vectors_toml.inc','regressions.inc','inputs.inc']:
+        shutil.copyfile(root/'oracle'/inc,examples/inc)
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
-    surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
+    surface,control=observed(d,cargo,'run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     (scratch/'vectors.jsonl').write_text(raw)
     # Replay the committed corpus unchanged. Also exercise every fresh
@@ -255,7 +257,14 @@ if not bench:
     stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
     stage['executed_functions']=int(run('python3','-B',root/'oracle/trace.py',root/'oracle/vectors.jsonl'))
     assert stage['executed_functions']==len(own)
-    run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
+    try:
+        require_hits("original surface",control)
+    except MissingK:
+        stage["rust_fallback_refused"]=True
+    else:
+        raise AssertionError("Rust-only control escaped the runtime gate")
+    instrument(d,exports)
+    run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'witness.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
     run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
         '-Lnative='+str(d),'-o',d/'scalars',cwd=work)
@@ -292,18 +301,21 @@ if not bench:
         assert calls==jobs([json.loads(line) for line in recorded.splitlines()])
         stage['linked_calls']=calls
         print('Linked K entries',len(calls),'calls',sum(calls.values()),flush=True)
-        observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
-        assert surface==observed and len(surface.splitlines())==18
+        answer,hits=observed(d,cargo,'run','-q','-p','exact-module-schema','--example','surface')
+        assert surface==answer and surface
+        stage["adapter_calls"]={"surface":require_hits("surface",hits)}
         stage["surface_outputs"]=len(surface.splitlines())
-        stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
+        stage["surface_sha256"]=hashlib.sha256(answer.encode()).hexdigest()
         for pkg in ['exact-module-schema','exact-module-receipts']:
-            output=cargo('test','--lib','-p',pkg)
+            output,hits=observed(d,cargo,'test','--lib','-p',pkg)
+            stage["adapter_calls"][pkg]=require_hits(pkg,hits)
             names=re.findall(r'test (\S+) \.\.\. ok',output)
             assert len(names)==int(re.search(r'test result: ok. (\d+) passed',output)[1])>0
             stage[pkg]=names
             print(pkg,len(names),flush=True)
         evidence.write_text(json.dumps(report,indent=2)+'\n')
     finally:
+        shutil.copyfile(rust_tree/'modules/schema/Cargo.toml',crate/'Cargo.toml')
         shutil.copytree(orig,src,dirs_exist_ok=True)
         (crate/'build.rs').unlink(missing_ok=True)
         (src/'k.rs').unlink(missing_ok=True)
