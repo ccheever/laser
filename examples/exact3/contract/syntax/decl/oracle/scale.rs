@@ -4,6 +4,7 @@ use std::time::Instant;
 fn main() {
     for (entry, header, item) in [
         ("routes_decl", "routes App:", "r# \"/r#\" Page"),
+        ("sequence", "sequence s mount:\n  play(tracks", ", opt#=1"),
         ("task", "task t mount:\n  every(1, act", ", opt#=1"),
         ("resource", "resource r = fetch() with x", ", x#"),
         ("component", "component App:", "state x# = 1"),
@@ -19,7 +20,7 @@ fn main() {
                 }
                 write!(s, "{}", item.replace('#', &i.to_string())).unwrap();
             }
-            if entry == "task" {
+            if matches!(entry, "task" | "sequence") {
                 s.push(')');
             }
             s.push('\n');
@@ -33,7 +34,10 @@ fn main() {
             let k_time = start.elapsed();
             assert!(rust == k, "{entry} scale mismatch at {n}");
             let (packed, steps, calls) = adapted::parser::take_work();
-            assert!(packed > 0 && steps > 0 && calls >= n);
+            // The sequence child returns the entire play expression.
+            // Other workloads request a separate child per item.
+            let minimum_calls = if entry == "sequence" { 2 } else { n };
+            assert!(packed > 0 && steps > 0 && calls >= minimum_calls);
             // The arena doubles on exhaustion. An exact doubling can cross
             // an extra resize, so bound total replay by a linear budget.
             assert!(steps <= 8 * packed, "{entry} {n}: {steps} steps for {packed} tokens");

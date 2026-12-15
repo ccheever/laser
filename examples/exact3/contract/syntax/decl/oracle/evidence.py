@@ -18,7 +18,7 @@ def cargo_tests(file):
 
 approved,total,residual=match("build",r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual")
 assert total==approved+residual and match("wasm",r"LEAN (\d+)/(\d+)")==(approved,total)
-tests,n=match("test",r"(\d+)/(\d+) passed")
+tests,total_tests_listed=match("test",r"(\d+)/(\d+) passed")
 assert "Native -O3 == ASan/UBSan == Pilot" in Path("test.log").read_text()
 calls,windows=match('replay',r'Wasm matched (\d+) calls and (\d+) windows')
 resumed,=match('replay',r'Resumed (\d+) checkpointed calls')
@@ -32,10 +32,10 @@ for line in Path("scale.log").read_text().splitlines():
     label,entry,n,*fields=line.split()
     assert label=="Scale"
     scale.setdefault(entry,[]).append(dict(n=int(n),**{x:int(y) for x,y in (f.split("=") for f in fields)}))
-assert len(scale)==6 and all([x["n"] for x in rows]==[250,500,1000,2000,4000] for rows in scale.values())
+assert len(scale)==7 and all([x["n"] for x in rows]==[250,500,1000,2000,4000] for rows in scale.values())
 assert 'Rejected tool success without progress' in Path('drivers.log').read_text()
 limits,=match('replay',r'Capacity checks (\d+)')
-assert tests==n==calls+(group/'oracle/replay.lsrk').read_text().count('pub fn test_') and windows*5==Path('clauses.bin').stat().st_size
+assert tests==total_tests_listed==calls+(group/'oracle/replay.lsrk').read_text().count('pub fn test_') and windows*5==Path('clauses.bin').stat().st_size
 assert limits>calls and (group/'oracle/capacity.sha256').read_text().strip() in Path('replay.log').read_text()
 seen,distinct=match('harvest',r'harvest (\d+) parser calls (\d+) distinct')
 assert match('corpus',r'Full corpus matched (\d+)')==(distinct,)
@@ -80,10 +80,11 @@ result={
     "rungs":{
         "1":{"commands":[line for line in (group/"check.sh").read_text().splitlines() if '"$LASER" build' in line],
              "approved":approved,"sites":total,"residual":residual},
-        "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./clauses",
+        "2":{"commands":["export CARGO_PROFILE_RELEASE_LTO=off","cargo build --offline --locked --release -p contract-syntax","./clauses",
                         "python3 oracle/harvest.py","source oracle/diff.sh","python3 oracle/corpus.py",
                         "python3 oracle/frozen.py","node oracle/wasm.js","laser test tests.lsrk",
-                        "source oracle/generate.sh","source oracle/mutate.sh","python3 oracle/semantic.py"],
+                        "source oracle/generate.sh","./regressions","python3 oracle/bypasses.py",
+                        "./scale","./generate 1000000","source oracle/mutate.sh","python3 oracle/semantic.py"],
              "harvest_tests":syntax,"parser_calls":seen,"distinct_parser_sources":distinct,
              "focused_sources":len(Path('expected').read_bytes().splitlines()),
              "byte_inputs":byte_inputs,"invalid_utf8":invalid,"panics":panics,
