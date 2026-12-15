@@ -35,11 +35,11 @@ def harvest():
     exe=link.compile_rs(d,libs,'reference',code)
     private=link.compile_rs(d,libs,'publisher',publish.reference(tree))
     vectors=run(private)
-    if mode=='record': P('oracle/publish.tsv').write_text(vectors)
     assert P('oracle/publish.tsv').read_text()==vectors
-    for name,data in zip(['template','modules','heads'],run(exe).split('---\n')):
+    blocks=run(exe).split('---\n')
+    assert len(blocks)==3
+    for name,data in zip(['template','modules','heads'],blocks):
         path=P('oracle/'+name+'.tsv')
-        if mode=='record': path.write_text(data)
         assert path.read_text()==data,name
     evidence['reference']='cargo build --offline --locked -p exact-static-web --message-format=json + rustc -O reference.rs'
     return libs
@@ -102,7 +102,7 @@ def main():
             noise=[100*abs(r[3]/r[1]-1) for r in rows]
             print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
-    if mode in ['check','record']:
+    if mode in ['check','differential']:
         evidence['rustc']=run('rustc','--version').strip()
         libs=harvest()
     tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))
@@ -120,6 +120,10 @@ def main():
     if mode=='portable': return
     evidence['generated']=verify.generated(d,laser,src,tree,libs)
     evidence['adapter_probe']=verify.adapter_probe(d,tree,libs)
+    evidence['lead_join']=verify.lead_join(d,laser)
+    if mode=='differential':
+        (d/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
     evidence['integration']=integrate.full(d,tree)
     evidence['control']=control.diagnostic(d,tree,evidence['integration'])
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

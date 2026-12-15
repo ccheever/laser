@@ -59,3 +59,6 @@ def campaign(d):
     result=dict(command='./check.sh mutate',files=counts,survivors=survivors)
     P('mutations.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)
+    for row in survivors:
+        key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
+        assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row

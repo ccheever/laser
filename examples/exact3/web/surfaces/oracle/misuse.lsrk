@@ -114,3 +114,23 @@ pub fn test_web_surfaces_small_writers() -> bool:
 	if web_surfaces_replace(s: b"abc", old: b"b", replacement: b"zz", edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
 	if web_surfaces_replace(s: b"abc", old: b"b", replacement: b"zz", edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
 	return dst.as_slice().eq_at(0,b"azzc")
+
+pub fn test_web_surfaces_class_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	for cap in 0..<17:
+		var n: u32=0
+		if web_surfaces_class(tag: b"<p>", id: 0, edit dst: dst.as_mut_slice().take_mut(cap), edit n:): return false
+	var pos: u32=0
+	if not web_surfaces_class(tag: b"<p>", id: 0, edit dst: dst.as_mut_slice().take_mut(17), edit n: pos): return false
+	return pos==17 and dst.as_slice().eq_at(0,b"<p class=\"x3s-0\">")
+
+pub fn test_web_surfaces_attr_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	for cap in 0..<12:
+		var n: u32=0
+		if web_surfaces_attr(s: b"&\"x", edit dst: dst.as_mut_slice().take_mut(cap), edit at: n): return false
+	var pos: u32=0
+	if not web_surfaces_attr(s: b"&\"x", edit dst: dst.as_mut_slice(), edit at: pos): return false
+	return pos==12 and dst.as_slice().eq_at(0,b"&amp;&quot;x")

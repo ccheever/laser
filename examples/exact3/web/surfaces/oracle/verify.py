@@ -61,3 +61,18 @@ def adapter_probe(d,tree,libs):
     passed,refused=map(int,sp.check_output([exe]).split())
     assert passed==refused==8
     return dict(command='rustc -O probe_adapter.rs + ./probe_adapter',passed=passed,skips_refused=refused)
+
+def lead_join(d,laser):
+    import sys,tempfile
+    assemble="""import sys
+from pathlib import Path
+sys.path.insert(0,'oracle')
+import join
+join.assemble(['chunks','sanitize','surfaces'],Path(sys.argv[1]),{})
+"""
+    with tempfile.TemporaryDirectory(dir=d) as temp:
+        dest=P(temp)
+        sp.run([sys.executable,'-B','-c',assemble,dest],cwd='..',check=True)
+        r=json.loads(sp.check_output([laser,'build',dest/'webjoined.lsrk','--release','--lean','--json','--static-lib',dest/'libwebjoined.a','--emit-abi',dest/'abi']))
+        assert r['ok']
+        return dict(command='lead oracle/join.py assemble chunks sanitize surfaces + laser build webjoined.lsrk --release --lean --static-lib libwebjoined.a --emit-abi abi',approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
