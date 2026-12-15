@@ -293,3 +293,13 @@ fails with `[LSR0114] Error line 3:1 (53..88): invalid constant GM_SIZE.
 expression does not match the declared constant type`. Only the compiled
 shader invocations have Rust constant bindings. The source row stays
 partial.
+
+[observed] The fresh check exited 0 on 335a4d45. The consumer passed
+three checks on each native test arm and three on Wasm, plus 103,512
+Wasm packet comparisons against Rust. The [receipt](evidence.json)
+records the exact file hash. Library verification on both targets
+approved 496/582 sites, with 86 runtime checks. Including the packet
+probe it approved 597/739 with 142 runtime checks. Removing the scan
+eliminated eight sites. The two checked overflow examples remain. See
+[the mutation results](AUDIT-RESPONSE.md#export-and-shader-changes-on-335a4d45)
+for the three affected files.
