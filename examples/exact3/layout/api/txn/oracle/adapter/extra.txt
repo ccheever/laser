@@ -8,6 +8,7 @@ TXN chunk 1120 1023
 TXN chunk 1121 1024
 TXN chunk 1124 1027
 TXN chunk 1125 1028
+TXN idle 0 0 0
 TXN range refusal attempt to add with overflow
 TXN range 0 2
 TXN patch false 0

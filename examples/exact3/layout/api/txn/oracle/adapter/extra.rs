@@ -20,6 +20,12 @@ fn txn_runtime_observations() {
         let id=job.intern_calc(CalcExpression { px, ..Default::default() });
         println!("TXN chunk {px} {}",id.0);
     }
+    let slices=LayoutCheckpoints::default();
+    let mut task=job.txn_revalidate_roots(&[],&slices);
+    let mut budget=Budget::new(1);
+    let r=slices.run_to_completion(task.as_mut(),&mut budget).unwrap();
+    drop(task);
+    println!("TXN idle {} {} {}",r.full_roots,r.receipts.len(),budget.spent);
     job.begin_txn();
     let fragment = job.state.arena.insert_in_space(&ConstraintSpace::default(),
         job.tree.deps(root), job.tree.hints(root), job.tree.epoch(root),

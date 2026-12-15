@@ -90,9 +90,26 @@ def extra(work,env):
             module.write_bytes(original)
     stock=dict(os.environ,CARGO_TARGET_DIR=str(out/"stock-extra"))
     stock.pop("CCC_OVERRIDE_OPTIONS",None)
-    rows=observe(mirror("txn_original"),stock)
+    reference=mirror("txn_original")
+    rows=observe(reference,stock)
     (out/"extra.txt").write_text("\n".join(rows)+"\n")
     actual=observe(work,env)
     assert rows and actual==rows,(rows,actual)
-    assert (out/"extra.txt").read_bytes()==Path(__file__).with_name("extra.txt").read_bytes()
-    return dict(command=" ".join(command),rows=len(rows))
+    example=["cargo","run","--offline","--locked","-p","exact-layout","--example","txn_errors"]
+    def errors(tree,environment):
+        # This binary deliberately catches panics. The unmodified suites
+        # and the private observations supply the fail-fast witnesses.
+        environment=environment.copy()
+        environment.pop("TXN_TRACE",None)
+        path=tree/"layout/api/examples/txn_errors.rs"
+        path.write_bytes(Path(__file__).with_name("refusals.rs").read_bytes())
+        try:
+            return subprocess.check_output(example,cwd=tree,env=environment,text=True)
+        finally:
+            path.unlink()
+    failures=errors(reference,stock)
+    (out/"refusals.txt").write_text(failures)
+    assert failures and errors(work,env)==failures
+    for name in ("extra.txt","refusals.txt"):
+        assert (out/name).read_bytes()==Path(__file__).with_name(name).read_bytes(),name
+    return dict(command=" ".join(command),rows=len(rows),errors=" ".join(example),panics=len(failures.splitlines()))

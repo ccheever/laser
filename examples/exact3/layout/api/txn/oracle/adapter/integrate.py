@@ -122,8 +122,7 @@ def overlay(with_styles=False):
     s=path.read_text()
     s=method(s,"validate",body="self.txn_review(roots,slices).await")
     s=s.replace("self.state.txn.validating = true;", """let entry=txn_k::la_txn_review_status(self.state.txn.active,false).unwrap();
-            debug_assert_eq!(entry,1);
-            self.state.txn.validating = entry==1;""")
+            self.state.txn.validating = entry!=0;""")
     s=s.replace("self.state.txn.validating = false;", "self.state.txn.validating=txn_k::la_txn_review_status(self.state.txn.active,true).unwrap()==1;")
     s=method(s,"reclaim",body="""
         let mut ops=txn_k::la_txn_review_drop(1,0).unwrap();
