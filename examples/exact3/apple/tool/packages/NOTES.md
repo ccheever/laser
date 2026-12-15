@@ -1,6 +1,17 @@
 ## For the lead
 
-No shared record change requested. Include packages/order in order.
-The package graph uses base 006 and the module schema typed rows.
-The ABI adapters live in oracle/adapter. Keep providers and procedures
-that still rely on the host in Rust. See coverage.csv.
+No shared declaration change requested. The 224-source combined
+build included controls, diagnostics, symbols, selection, seeds and
+packages. The joined release archive had 8,177 approvals and 4,838
+residual sites with compiler 335a4d45. Include packages/order in the
+published sequence and deduplicate the base and schema copies.
+
+The five requested names are present. at_macos consumes the typed
+surface of one validated provider. at_packages_attach writes one
+registration or host fragment. at_sign_frameworks handles one path.
+at_host_object produces the compiler command with rewritten imports.
+Only at_discover_swift_sources has a filesystem continuation. Do not
+replace the complete build or signing job with one of these calls.
+AtPackages, AtPackageBuild and AtGraph describe handles only.
+The lead build must supply the lifetimes and backing stores before
+a caller can hand off those jobs. Keep the remaining Rust owners.

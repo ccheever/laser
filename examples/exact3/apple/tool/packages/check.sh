@@ -20,4 +20,8 @@ if [[ $(uname) == Darwin ]]; then
         export AT_SDKROOT="${location%/}/$sdk_relative"
     fi
 fi
+if [[ ${1:-} == extended ]]; then
+    shift
+    exec python3 -B oracle/extended.py "$@"
+fi
 exec python3 -B oracle/check.py "$@"

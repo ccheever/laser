@@ -1,0 +1,2 @@
+file	line	mutation	reason
+sdk.lsrk	191	> to >=	The stage starts at 512 and only doubles. It cannot equal 2147483647 before the overflow guard.
