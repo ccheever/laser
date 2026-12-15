@@ -790,3 +790,17 @@ true output byte on every export. The 107 model rows remain mandatory
 in the native replay. No Rust or JavaScript substitute implements
 the missing disk-model behavior in wasm. The extra check ran without
 a Rust tree and is recorded separately in wasm.json.
+
+## Control integration on 2f0700f0
+
+The 17-source root run used digest
+`16730fc3bebed1aa1e6dded9fef80675a99b8579da035b4fcd592194cac8f1cd`.
+It passed all 651 tests on 39,178 observations, rejecting 226 of 226
+targeted changes. It compared 35 file reads and one kernel identity
+and matched the extra 45 lookup and 74 control observations. The
+integrated file-host and SQLite suites matched all 1,187 names and
+outcomes. The two hourly runs brought the total to 1,065 passing with
+122 still ignored. The explorer counted 5,459 injected failures with
+zero findings. The suite workspace preserved all 514 other store files
+and the 51 registry versions and checksums in the projected lockfile.
+The streaming adapter is a later change.

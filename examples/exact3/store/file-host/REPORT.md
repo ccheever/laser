@@ -19,6 +19,13 @@ detected two of them. The combined rerun on this compiler is in
 progress. The Unix library builds natively. The additional full
 wasm32 attempt failed with unknown type name LaserArena.
 
+The committed 17-source check on 2f0700f0 passed 651 tests on 39,178
+observations, rejected all 226 targeted changes, passed 1,065 Rust
+cases and reported zero findings with 5,459 injected faults. The
+additional wasm32 check runs 543 tests on 39,071 rows without the
+numbered disk model. It requires -O0. The release build also failed
+to link the guarded wide multiplication in service pricing.
+
 The 15- and 16-source checks matched all 1,187 default Rust outcomes
 and passed both additional cases. The 16-source run spanned the
 compiler change. The prior observer mismatch on NotFound now passes
@@ -26,7 +33,7 @@ the isolated 45-case check. The 74 file and directory observations
 also agree between stock and adapter. Earlier results below reflect
 the older provider before the K read adapter was introduced.
 
-## Completed 14-source check on 378c10b8
+## Historical 14-source check on 378c10b8
 
 The reference is fa6a2bcc with rustc 1.100.1 (20ddd0171 2026-11-25). The core
 join has zero counterexamples and 223 approved and 181 residual sites.
