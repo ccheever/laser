@@ -1,0 +1,66 @@
+fn ct_ck_hit_schema(p: Slice[u32],b: Slice[u8]) -> bool:
+	if p[19]<4 or p[19]>6: return false
+	for i in 0..<p[19]:
+		let j=p[20]+5*i
+		let name=b.tail(p[j]).take(p[j+1])
+		if cs_table_index(table: b"src\x00at\x00gain\x00group\x00playbackRate\x00pan\x00",word: name)!=i: return false
+		if i==0 or i==3:
+			if p[j+2]!=4: return false
+		else if p[j+2]!=3: return false
+	return true
+
+fn ct_ck_hits(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p[0]!=1: return ct_ck_error(id: 25,site: 0,msg: CT_CK_HITS,edit dst:)
+	if p[6]==5: return ct_ck_error(id: 25,site: 1,msg: CT_CK_HITS,edit dst:)
+	if p[13]==0xffffffff: return ct_ck_need(0)
+	if p[13]!=8 and p[13]!=9:
+		return ct_ck_format(id: 25,site: 1,fmt: b"`playSounds` takes a list, not `$a`: $b",x: b.tail(p[14]).take(p[15]),y: CT_CK_HITS,z: b"",edit dst:)
+	if p[16]==12: return 0
+	let shape=b.tail(p[17]).take(p[18])
+	if p[16]!=10: return ct_ck_format(id: 25,site: 1,fmt: b"the list holds `$a`: $b",x: shape,y: CT_CK_HITS,z: b"",edit dst:)
+	if ct_ck_hit_schema(p:,b:): return 0
+	var pos=ct_ck_quoted(s: shape,sep: false,pos: 0,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" has the fields (")
+	for i in 0..<p[19]:
+		let j=p[20]+5*i
+		if i!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")
+		pos=ct_ag_put(edit dst:,pos:,s: b.tail(p[j]).take(p[j+1]))
+		pos=ct_ag_put(edit dst:,pos:,s: b": ")
+		pos=ct_ag_put(edit dst:,pos:,s: b.tail(p[j+3]).take(p[j+4]))
+	pos=ct_ag_put(edit dst:,pos:,s: b"): ")
+	return ct_ag_result(code: 281,n: ct_ag_put(edit dst:,pos:,s: CT_CK_HITS))
+
+// Sorted declarations give the tie order. Retain only the best three
+// distances and reuse one scalar row for every candidate.
+fn ct_ck_declared(p: Slice[u32],b,path: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[2]==0:
+		return ct_ck_format(id: 27,site: 1,fmt: b"`$a` is not a declared sound; declare it at the top level: `sound \"$a\"`",x: path,y: b"",z: b"",edit dst:)
+	var ranks: FixedArray[u32,3]=fixed_new()
+	var keys: FixedArray[u32,3]=fixed_new()
+	var used: u32=0
+	for i in 0..<p[2]:
+		let j=p[3]+2*i
+		let name=b.tail(p[j]).take(p[j+1])
+		if ct_ag_eq(a: path,b: name): return 0
+		let result=ct_edit_distance(a: path,b: name,edit row: h)
+		if (result>>32)!=0: return 0xffffffffffffffff
+		let score=as_u32(result)
+		var at=used
+		while at>0:
+			if score>=ranks[at-1]: break
+			if at<3:
+				ranks[at]=ranks[at-1]
+				keys[at]=keys[at-1]
+			at-=1
+		if at<3:
+			ranks[at]=score
+			keys[at]=j
+			if used<3: used+=1
+	var pos=ct_ck_quoted(s: path,sep: false,pos: 0,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" is not a declared sound (declared, nearest first: ")
+	for i in 0..<used:
+		let j=keys[i]
+		pos=ct_ck_quoted(s: b.tail(p[j]).take(p[j+1]),sep: i!=0,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b"); declare it at the top level: `sound \"")
+	pos=ct_ag_put(edit dst:,pos:,s: path)
+	return ct_ag_result(code: 283,n: ct_ag_put(edit dst:,pos:,s: b"\"`"))

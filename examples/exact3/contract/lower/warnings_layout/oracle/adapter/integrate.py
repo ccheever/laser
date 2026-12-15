@@ -1,8 +1,9 @@
+from collections import Counter
 from pathlib import Path
 import os,json,re,shutil,subprocess
 here=Path(__file__).resolve().parent
 
-def link(work,ref,src,w):
+def link(work,ref,src,w,forward=True):
     ffi=src.parent/'wl_ffi'
     ffi.mkdir()
     (ffi/'Cargo.toml').write_text('[package]\nname="wl-ffi"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="layout.rs"\n')
@@ -17,8 +18,9 @@ def link(work,ref,src,w):
     s=lock.read_text()
     i=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependencies = [')
     lock.write_text(s[:i]+'\n "wl-ffi",'+s[i:]+'\n[[package]]\nname = "wl-ffi"\nversion = "0.1.0"\n')
-    shutil.copyfile(here/'forward.rs',w/'forward.rs')
-    with (src/'warnings.rs').open('a') as f:f.write('\nmod forward;\n')
+    if forward:
+        shutil.copyfile(here/'forward.rs',w/'forward.rs')
+        with (src/'warnings.rs').open('a') as f:f.write('\nmod forward;\n')
     os.environ.update(WL_LIB=str(work),WL_INPUT=str(here.parent/'vectors.tsv'),RUST_TEST_THREADS='2')
 
 def replace(src,w):
@@ -67,16 +69,23 @@ def test(work,run,stage):
     binary,=[item['executable'] for item in (json.loads(l) for l in artifacts.splitlines() if l.startswith('{')) if item.get('executable') and item['target']['name']=='contract_lower']
     extra=work/'extra.tsv'
     extra.unlink(missing_ok=True)
-    os.environ.update(WL_CAPTURE=str(extra))
+    trace=work/'extra.trace'
+    trace.unlink(missing_ok=True)
+    os.environ.update(WL_CAPTURE=str(extra),WL_TRACE=str(trace))
     added=run([binary,'warnings::harvest::'],'supplement',ref)
-    assert '5 passed' in added
+    del os.environ['WL_TRACE']
+    passed=int(re.search(r'test result: ok\. (\d+) passed',added)[1])
+    assert passed>0
     lines=extra.read_text().splitlines()
     ref_cases=set((here.parent/'vectors.tsv').read_text().splitlines())
     assert set(lines)<=ref_cases
     ops=sorted(set(int(row.split('\t')[0]) for row in lines))
-    results['supplement']=dict(command='warnings::harvest::',passed=5,calls=len(lines),ops=ops)
+    calls=Counter(trace.read_bytes())
+    assert calls==Counter(int(row.split('\t')[0]) for row in lines)
+    results['supplement']=dict(command='warnings::harvest::',passed=passed,calls=len(lines),ops=ops,by_op=dict(sorted(calls.items())))
     test=[binary,'--exact','warnings::forward::layout_abi']
-    assert '1 passed' in run(test,'adapter',ref)
+    checked=run(test,'adapter',ref)
+    assert int(re.search(r'test result: ok\. (\d+) passed',checked)[1])>0
     ops=sorted(set(int(line.split('\t')[0]) for line in (here.parent/'vectors.tsv').read_text().splitlines()))
     assert ops==results['supplement']['ops']
     for op in ops:

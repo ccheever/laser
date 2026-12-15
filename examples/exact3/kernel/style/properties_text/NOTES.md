@@ -1,0 +1,59 @@
+# Properties and text interface
+
+## For the lead
+
+This group uses the schema image selected by roles, the numeric
+helpers of effects and the vendored schema fonts and text
+algorithms. Use the declarations from oracle/provider.py once.
+The metric requests from controls still need the caller's active
+column. The tree can use ks_pt_update with its own value handles.
+
+## Ownership
+
+The two mutable arrays of ks_pt_update hold keys and opaque
+payload handles. The live prefix has count elements. Sorted
+unique keys are an invariant of the owner. The new handle must
+be owned or freshly retained. All ones in the handle field
+means remove. The low word of the result transfers the displaced
+handle, or all ones for none. The high word gives the new count.
+An all-ones result refuses an invalid count or short capacity
+before either array changes. A replacing write can use a full
+array. The owner releases only the live prefix at teardown.
+
+The bridge presents borrowed keys to ks_pt_position for reads.
+The high word says whether the low word is an existing slot or
+the insertion point. The property enum's ALL table cannot be
+indexed by raw discriminant. Repack the opaque typed payload
+with its original key, then check that K paired it correctly.
+
+ks_pt_size returns x then y as low and high binary32 words. A
+negative NaN with payload 1 through 4 requests mark, switch
+width, switch height or range height from the active metric
+column. ks_pt_label counts the complete required length even
+when only a prefix fits. ks_pt_limit returns the first excluded
+byte offset. ks_pt_sanitize requests a panic for invalid bounds
+when called with a result slot. A missing slot also fails.
+
+ks_pt_edit produces start, old end, new end, old length, new
+length and changed, in UTF-16 units except the last flag.
+ks_pt_resolve rewrites ordered (start, end) pairs, marking
+discarded ranges with zero. Any valid end is positive. Each
+surviving pair has its original name slot.
+
+ks_pt_measure takes concatenated UTF-8, thirteen paragraph and
+font words, and twelve words per run. See oracle/pack.inc for
+field order. Run ends are absolute byte offsets, nondecreasing,
+on scalar boundaries and covering the entire input. Empty runs
+are valid. Supply a mark byte and one f32 of word storage per
+byte. Status 2 indicates a malformed layout or insufficient
+space. Status 0 means default metrics. Status 1 publishes width,
+height and first baseline. No borrowed scratch survives return.
+
+ks_pt_enum and ks_pt_name use families 0 through 3 in order of
+decoration, snap type, snap alignment and touch action. Name
+spans refer to the family spelling table. ks_pt_flags returns
+axis bits and strictness for snap types, two bytes for alignment,
+or pan id and pinch bit for touch. Font pairs are big-endian tag
+values followed by unsigned values or float bits. A parse status
+above 16 is a schema refusal. The typed feature error text is
+supplied at the Rust boundary.

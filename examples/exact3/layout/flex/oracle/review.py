@@ -59,8 +59,16 @@ def mutate_axes(code, data):
 
 
 def wasm(code, counts):
-    (OUT / "probe.lsrk").write_text(code)
+    work=OUT
+    if "frame" in counts:
+        work=OUT/"frame-probe"
+        work.mkdir(exist_ok=True)
+        (work/"frame.bin").write_bytes((OUT/"frame.bin").read_bytes())
+    (work / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
+    if "frame" in counts:
+        for name in ("f_run","f_open","f_commit","edges_accept","edges_moved","edges_table","edges_differing","edges_read"):
+            exports.extend(["--wasm-export","laser_fx_"+name])
     if "simple" in counts:
         for name in ("i_gate","i_metrics","i_child","i_natural","i_line","i_accumulate","i_cross","i_place","i_reuse","i_include","i_publish"):
             exports.extend(["--wasm-export","laser_fx_"+name])
@@ -87,8 +95,8 @@ def wasm(code, counts):
         for name in ("axis_sides", "sides", "sides_contract", "physical", "cross_style"):
             exports.extend(["--wasm-export", "laser_fx_" + name])
     run(LASER, "build", "probe.lsrk", "--target=wasm32", "--release", "--lean",
-        *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", log="probe.log")
-    print(run("node", HERE / "oracle/wasm.mjs", *(f"{k}={n}" for k, n in counts.items())).stdout)
+        *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", cwd=work,log="frame-probe.log" if work!=OUT else "probe.log")
+    print(run("node", HERE / "oracle/wasm.mjs", *(f"{k}={n}" for k, n in counts.items()),cwd=work).stdout)
 
 
 def line_blocks(data):

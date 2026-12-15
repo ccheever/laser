@@ -84,7 +84,7 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 - `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/player/bench.txt`.
 
-The oracle contains 986 source lines and the adapter contains 701 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
+The oracle contains 1,019 source lines and the adapter contains 748 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -92,10 +92,12 @@ The comparisons use bytes, integer values and digests. No arithmetic NaN payload
 
 ## Recorded scope
 
-Verified with Laser `2f0700f0c59dbe568fb89bcc0548a577065dcede`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 1,473 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
+The check requires a freestanding Audio and Player Wasm module. It records the sorted player exports instead of a linker-dependent byte count. K constructs Player messages using the decimal writer from base 006. The Audio dependency supplies the nested reason. Of 64 local exports, 51 were observed directly in the original crate tests. Supplemental cases and examples exercise all remaining exports. The traces are recorded separately.
+
+Verified with Laser `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 1,473 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
 
 The following files have partial coverage.
 
 - `src/handoff.rs` — K controls the packet queue, admission, drain order and music requests. Rust owns Arc/Mutex, payload storage, scheduler and stream factory calls, and u32 music buffer conversions.
-- `src/lib.rs` — K controls playback, mixer, batch and bank decoding, ledger requests and reservations. Rust retains typed storage, debug seed selection, receipt dispatch, volume error text and u32 slice limits on reservations and output.
-- `src/output.rs` — K controls stream configuration, ring admission and draining, generation, pause, stereo order and tail clearing. Rust owns locks, atomics, host copies, error formatting for bank, rate and open failures, and u32 slice conversions.
+- `src/lib.rs` — K controls playback, mixer, batch and bank decoding, ledger requests, reservations and volume refusal text. Rust retains typed storage, debug seed selection, receipt dispatch and u32 slice limits on reservations and output.
+- `src/output.rs` — K controls generation, ring admission and draining, pause, stereo order, silence, and bank, tick and sample-rate messages. Rust supplies locks, atomics, host copies, Audio error details and u32 slice conversions.

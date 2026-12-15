@@ -167,3 +167,24 @@ fn sq_marker_boundaries() -> bool:
 	if sq_range(lo: b"", hi: b"", left: 0, right: 0, positive: false)!=3: return false
 	if sq_write(action: 4, key: 1, value: 1, local: 1, answer: false)!=10: return false
 	return sq_write(action: 4, key: 1, value: 1, local: 1, answer: true)==5
+
+fn sq_nested_fallback() -> bool:
+	facets no_gc, fuel
+	if sq_log(b"l") or sq_log(b"x0") or sq_log(b"l10000000000"): return false
+	if not sq_log(b"l0") or not sq_log(b"l4294967295"): return false
+	var s: FixedArray[u32, 6]=fixed_new()
+	s[0]=15
+	s[2]=1
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"ignored")!=15: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 5, data: b"")!=12: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=11: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 3, data: b"")!=13: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=13: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")!=13: return false
+	s[0]=12
+	if sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")!=0: return false
+	s[0]=12
+	if sq_kind(edit s: s.as_mut_slice(), status: 4, data: b"")!=3: return false
+	s[0]=12
+	s[1]=0
+	return sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")==3

@@ -217,6 +217,8 @@ fn main() {
             "SVG",
             "sv",
             "svgg",
+            "svx",
+            "circlx",
             "a,g",
             "lineargradient",
             "g,",
@@ -347,7 +349,7 @@ fn main() {
     }
     for tag in MATHML_CORE_TAGS
         .iter()
-        .chain(&["mathx", "", "MATH", "x", "m", "mi,mn"])
+        .chain(&["mathx", "matx", "", "MATH", "x", "m", "mi,mn"])
     {
         add("admit_mathml_tag_and_attr", 0, tag, "", "", &[]);
         add("admit_mathml_tag_and_attr", 1, tag, "display", ";", &[]);
@@ -356,7 +358,7 @@ fn main() {
     let names: &[&str] = include!(env!("MATH_ATTRS"));
     for name in names
         .iter()
-        .chain(&["", "Display", "displayx", "dir,", "frame,accent"])
+        .chain(&["", "Display", "displax", "displayx", "dir,", "frame,accent"])
     {
         add("admit_mathml_tag_and_attr", 1, "math", name, "block", &[]);
     }

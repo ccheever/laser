@@ -84,3 +84,94 @@ pub fn web_regions_literal(router, slots, derives: u32, events: Slice[u32]) -> i
 		if readers.at(id)==0: readers[id]=doc
 	if seen==derives: return 1
 	return 0
+
+// Exact-plan opcode shapes. The triples retain the operand and pc for
+// the checks which cannot be decided from the opcode alone.
+fn web_regions_shape(ops: Slice[u32], shape: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if ops.len%3!=0 or ops.len/3!=shape.len: return false
+	for i in 0..<shape.len:
+		if ops[i*3]!=as_u32(shape[i]): return false
+	return true
+
+fn web_regions_field(ops: Slice[u32], router, field: u32) -> bool:
+	facets no_gc, fuel
+	if web_regions_shape(ops:, shape: b"\x07\x0c"): return ops[4]==field
+	return web_regions_shape(ops:, shape: b"\x06\x21\x0c") and ops[1]==router and ops[4]==16 and ops[7]==field
+
+@export_abi
+pub fn web_regions_literal_arm(router, kind: u32, subject, key: Slice[u32], literal: bool) -> bool:
+	facets no_gc, fuel
+	if kind==0:
+		if not literal: return false
+		if web_regions_shape(ops: subject, shape: b"\x06\x02\x15\x28"): return subject[1]!=router
+		if subject.len<9: return false
+		let n=subject.len-9
+		return web_regions_field(ops: subject.take(n), router:, field: 1) and web_regions_shape(ops: subject.tail(n), shape: b"\x02\x15\x28")
+	if kind!=2 or subject.len<9 or subject.len%3!=0: return false
+	if not web_regions_shape(ops: key, shape: b"\x0a\x28"): return false
+	for i in 0..<subject.len/3-2:
+		if subject[i*3]!=2: return false
+	return web_regions_shape(ops: subject.tail(subject.len-6), shape: b"\x0e\x28")
+
+fn web_regions_press(router: u32, ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<ops.len/3:
+		if ops[i*3]==6 and ops[i*3+1]==router: return false
+	if web_regions_shape(ops:, shape: b"\x06\x00\x0f\x22\x28"): return true
+	if ops.len==9 and ops[0]<=2 and ops[3]==34 and ops[6]==40: return true
+	if web_regions_shape(ops:, shape: b"\x06\x21\x02\x15\x22\x28"): return ops[4]==23
+	return web_regions_shape(ops:, shape: b"\x06\x21\x21\x00\x19\x1e\x02\x1d\x02\x22\x28") and ops[4]==23 and ops[7]==2
+
+fn web_regions_validate_action(router: u32, ops: Slice[u32], types: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<ops.len/3:
+		let op=ops[i*3]
+		let arg=ops[i*3+1]
+		if op==6:
+			if arg==router or arg>=types.len or types[arg]!=2: return false
+		else if op==33:
+			if arg!=23 and arg!=40 and arg!=41 and arg!=2 and arg!=22 and arg!=36 and arg!=34 and arg!=35: return false
+		else if op!=2 and op!=0 and op!=21 and op!=25 and op!=15 and op!=27 and op!=30 and op!=29 and op!=37 and op!=38 and op!=39 and op!=34 and op!=40: return false
+	return true
+
+@export_abi
+pub fn web_regions_literal_action(router, event, params: u32, string_param: bool, writes, ops: Slice[u32], types: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if router>=types.len or ops.len%3!=0: return false
+	var routing=false
+	var strings=true
+	for i in 0..<writes.len:
+		let id=writes[i]
+		if id>=types.len: return false
+		if id==router: routing=true
+		if types[id]!=2: strings=false
+	let unbound=event==WEB_REGIONS_SPARSE
+	if event==13 or routing:
+		if event!=13 and not unbound: return false
+		if params!=1 or not string_param or writes.len!=1: return false
+		if not web_regions_shape(ops:, shape: b"\x06\x09\x21\x22\x28"): return false
+		return ops[1]==router and ops[4]==0 and ops[7]==13 and ops[10]==router
+	if (event==37 or unbound) and params==1 and writes.len==1:
+		if not web_regions_shape(ops:, shape: b"\x09\x22\x28"): return false
+		return ops[1]==0 and ops[4]<types.len and types[ops[4]]==2
+	if params!=0 or (event!=0 and event!=6 and not unbound): return false
+	if writes.len==1: return web_regions_press(router:, ops:)
+	return strings and writes.len>=2 and writes.len<=7 and web_regions_validate_action(router:, ops:, types:)
+
+@export_abi
+pub fn web_regions_literal_binding(router, kind, prop: u32, ops: Slice[u32], literal, text_allowed, tint: bool) -> bool:
+	facets no_gc, fuel
+	if literal: return kind!=0 or (prop!=51 and (prop!=0 or text_allowed))
+	if kind==1:
+		return prop==75 and tint and web_regions_shape(ops:, shape: b"\x02\x02\x15\x1e\x02\x1d\x02\x28")
+	if prop==51:
+		if ops.len<6: return false
+		let n=ops.len-6
+		return web_regions_field(ops: ops.take(n), router:, field: 0) and web_regions_shape(ops: ops.tail(n), shape: b"\x21\x28") and ops[n+1]==4
+	if prop!=0 and prop!=17 and prop!=231: return false
+	if prop==0 and web_regions_shape(ops:, shape: b"\x0a\x28"): return true
+	if ops.len<3 or ops[0]!=6 or ops[1]==router: return false
+	if web_regions_shape(ops:, shape: b"\x06\x28"): return true
+	if prop!=17 and web_regions_shape(ops:, shape: b"\x06\x21\x28") and ops[4]==4: return true
+	return prop==231 and web_regions_shape(ops:, shape: b"\x06\x02\x15\x1e\x02\x1d\x02\x28")
