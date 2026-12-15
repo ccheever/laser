@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 49a000de2
+## Coverage by highest rung at 74a884c05
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -898,3 +898,18 @@ on two unparenthesized shifts in the tests, the corrected build
 passed 76 tests per arm and Wasm and rejected four focused changes.
 The oracle reproduced 234 stock observations and checked 500,000
 valid and 500,000 malformed offset tables. Coverage remains partial.
+
+## Snapshot check and viewport update
+
+The a1c13045c snapshot check passed 169 K cases on each native arm,
+seven dependent tests, 94 engine library tests with four ignored
+and 160 other engine tests with two ignored. The stock and adapted
+contract builds failed with E0063. The group exited 1.
+
+Only viewport changed in this crate at 74a884c05. Its ledger adds
+more partial implementation of the same path. No totals change.
+The updated adapter stages with the common archive. The lead
+constructor fixture selects the sample loop including the 189
+previous inputs, leaving the new drivers to the full group check.
+The updated aggregate is awaiting a build slot. At d1a55a319 the
+revised product sample also rejected 40 of 40 with zero timeouts.

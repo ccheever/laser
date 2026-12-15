@@ -13,6 +13,11 @@ def compare(c):
     start = code.index('pub(super) fn sample(')
     (c.scratch / 'sample_body.rs').write_text(code[start:code.index('\n}', start) + 2])
     fixture = (base / 'sample.rs').read_text()
+    # Select the constructor sample test. The additional string, gap
+    # and observation drivers require the independent viewport archive.
+    prefix = fixture.index('include!("strings.rs");')
+    begin = fixture.index('    let mut inputs=Vec::new();', prefix)
+    fixture = fixture[:prefix] + 'fn main(){\n' + fixture[begin:]
     fixture = fixture.replace('abi/viewport.rs', 'abi/lifecycle.rs').replace(
         'ce_sample(w,h,f,', 'ce_product(w,h,f,')
     assert fixture.count('ce_product(') == 1
