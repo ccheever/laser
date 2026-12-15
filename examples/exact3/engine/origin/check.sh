@@ -26,5 +26,9 @@ cd "$(dirname "$0")"
 if [[ ${1:-} == controls || ${1:-} == all ]]; then
     python3 -u oracle/controls.py
     if [[ $1 == controls ]]; then exit 0; fi
+    python3 -u oracle/check.py all
+    ./check.sh linked
+    ./check.sh bench | tee "$TMPDIR/field-current.csv"
+    exit 0
 fi
 exec python3 -u oracle/check.py "$@"

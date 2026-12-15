@@ -97,8 +97,13 @@ lean=library()
 def generated():
     seed,count,invalid,row_errors,schemas=map(int,rust('generated').split())
     assert count>=1_000_000 and 0<invalid<count and 0<row_errors<count
+    entries=sorted(set(re.findall(r'k::(eo_\w+)\(',Path('oracle/generated.rs').read_text())))
+    # Every exported input byte slice must participate in this comparison.
+    readers={name for name,args in re.findall(r'^pub fn (eo_\w+)\(([^)]*)\)',src,re.M)
+             if re.search(r'(?<!edit )\b\w+: Slice\[u8\]',args)}
+    assert readers<=set(entries),readers-set(entries)
     return dict(seed=seed,per_entry=count,invalid_utf8=invalid,row_refusals=row_errors,schemas=schemas,
-        entries=sorted(set(re.findall(r'k::(eo_\w+)\(',Path('oracle/generated.rs').read_text()))))
+                entries=entries)
 if mode=='generate':
     print(generated())
     sys.exit()
@@ -130,12 +135,12 @@ if mode=='linked':
     record=reach.report(work)
     ref=(main/'unmodified.log').read_text()
     comparison=confirm.verify(work,ref,record)
-    skip.require(record,Path('oracle/reach.tsv').read_text(),ref)
+    skip.require(record,Path('oracle/reach.tsv').read_text(),ref+(work/'ignored.log').read_text()+(work/'integrated-endpoints.log').read_text())
     faults=skip.probe(work,record,suite.observe.stage)
     assert set(faults)==set(baseline['rung3']['skipped_call_failures'])
     (work/'linked.json').write_text(json.dumps(dict(compiler=env['LASER_PIN'],rustc=rustc,
         exact3=env['EXACT3_PIN'],dependencies=deps,library=lean,cases=comparison,
-        integrated=result,fixtures=fixtures,ignored=ignored,skipped_call_failures=faults,
+        integrated=result,fixtures=fixtures,supplement=observed,ignored=ignored,skipped_call_failures=faults,
         commands=commands),indent=2)+'\n')
     print('linked suite',result,len(faults))
     sys.exit()
@@ -203,3 +208,4 @@ if mode=='all':
     audit.audit(work/'mutations')
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(lean,passed)
+print('evidence',work/'evidence.json')

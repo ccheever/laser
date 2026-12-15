@@ -142,6 +142,43 @@ fn main() {
         let end=at+bytes.len();
         same!(k::eo_run(&mut dst,at as u32,&bytes).unwrap(),if end<=cap {end as u32}else{u32::MAX});
         if end<=cap {same!(&dst[at..end],&bytes)}
+        // The first occurrence of every Set offset determines its one
+        // read. Use the reference's ordered map and force collisions,
+        // duplicate offsets, empty tables and short caller buffers.
+        let n=bytes.len().min(23);
+        let flags=&bytes[..n];
+        let offsets:Vec<_>=flags.iter().enumerate().map(|(j,&b)|match i%5 {
+            0=>u32::from(b%5),1=>u32::MAX,2=>u32::try_from(j).unwrap()*23,
+            _=>u32::from(b)
+        }).collect();
+        let slots=match i%8 {0=>n.saturating_sub(1),1=>n,_=>2*n+1};
+        let mut table=vec![0;slots];
+        let mut first=vec![99;n];
+        let mut wanted=first.clone();
+        let mut by_offset=std::collections::BTreeMap::new();
+        if slots>=n {
+            for (j,(&offset,&tag)) in offsets.iter().zip(flags).enumerate() {
+                wanted[j]=if tag==0 {0} else {*by_offset.entry(offset).or_insert(u32::try_from(j+1).unwrap())};
+            }
+        }
+        let reads=if slots<n {u32::MAX} else {u32::try_from(by_offset.len()).unwrap()};
+        same!(k::eo_set_places(&offsets,flags,&mut table,&mut first).unwrap(),reads);
+        same!(first,wanted);
+        let mut numbered=vec![0;n];
+        let overflow=offsets.contains(&u32::MAX);
+        same!(k::eo_write(3,&offsets,&mut numbered).unwrap(),if overflow{0x80000203}else{515});
+        for (j,&offset) in offsets.iter().enumerate() {
+            same!(numbered[j],offset.wrapping_add(1));
+        }
+        let place=match i%8 {0=>u32::MAX,1=>u32::MAX-1,_=>r as u32};
+        let field=if place==u32::MAX {0} else {exact_engine_origin::field_number(place)};
+        same!(k::eo_field_number(place).unwrap(),field);
+        let mut code=[0;6];
+        let shape=(r%5) as u32;
+        let index=offsets.iter().position(|&elem|elem==shape).unwrap_or(n);
+        same!(k::eo_window(&offsets,shape,place,&mut code).unwrap(),u32::try_from(index).unwrap());
+        let [a,b,c,d]=place.to_le_bytes();
+        same!(code,[6,a,b,c,d,40]);
         let ranked=r&2!=0;
         let mut kinds=vec![];
         let mut tags=vec![];

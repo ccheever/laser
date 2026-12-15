@@ -50,5 +50,5 @@ for name in ('lib','hook','links','served','plan','ordinary','arena','paged'):
                  '--extern','exact_core_fetch='+fetch,'-L','native=.','-lstatic=paged','-o','url'])
     assert not rc,log[-1500:]
     rc,log=call([work/'url'])
-    print('URL',rc,log[:500])
+    print('URL',rc,log)
     if rc: raise SystemExit(rc)

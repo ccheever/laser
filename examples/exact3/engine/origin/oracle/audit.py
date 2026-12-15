@@ -9,6 +9,7 @@ def audit(directory, regenerate=True):
     for module in modules:
         report=directory/(module+'.tsv')
         if regenerate:
+            report.unlink(missing_ok=True)
             result=subprocess.run(['kmutate',module+'.lsrk','--root','.',
                 '--run','python3 oracle/fault.py '+module,'--out',report])
             if result.returncode not in (0,1): result.check_returncode()
