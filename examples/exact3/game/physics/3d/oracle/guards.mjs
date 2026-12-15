@@ -3,7 +3,8 @@ import {readFileSync} from "node:fs";
 
 const {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync("suite.wasm"));
 const addr=w.memory.grow(1)*65536;
-for (const [name,limit] of [["columns",32],["mode",3],["slot",1]]) {
+const limits={body:[["columns",32],["mode",3],["slot",1]],geometry:[["kind",5],["store",5],["move",1]]};
+for (const [name,limit] of limits[process.argv[2]]) {
     const fn=w["laser_p3_guard_"+name];
     assert.equal(fn(limit-1,addr),0,name+" last legal input");
     const result=new Uint32Array(w.memory.buffer,addr,1);

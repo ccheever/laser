@@ -108,3 +108,81 @@ In `src/step.rs` (1,063) import `P3BodyRow`, `p3_body_find` and
 `p3_body_store` from `shared/body.lsrk`. Gather each required root
 once, store the slot found by id in the attempt's slot map and use its
 local centre for anchors. On retry discard the attempt's arena.
+
+## Geometry and ordinary part walks on compiler update 6
+
+The initial inventory includes 14 partial rows and 7,072 lines for
+Geometry. Import `P3GeometryRow`, `p3_geometry_create`,
+`p3_geometry_find`, `p3_geometry_store` and `p3_geometry_move` from
+`shared/geometry.lsrk`. The row stores the collider key, sealed shape
+ordinal, local or placed basis and centre, dimensions and part count.
+A placed view over a single borrowed shape uses ordinal zero. The K
+geometry owner retains the sealed store. Keep each table alive for its
+consumers. No derived address lives in a walk cursor.
+
+### bodies
+
+In `src/authored.rs` (273) use `p3_geometry_create` on the resolved
+BodyShape inputs and store the validated frames for mass assembly
+with `p3_geometry_store`. The World resource and authored row provider
+still own the input stream.
+
+### broad
+
+In `src/broadphase.rs` (1,092) use `p3_geometry_store` for the parts
+and placed frames of a new proxy. In `update_bound` use the keyed slot
+and `p3_geometry_move` after the body moves. Use store for a changed
+shape, since move refuses a change of key, tag or ordinal.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), use the constructor's parts count for
+`Geometry::len`, and `p3_geometry_move` when publishing a new centre and
+basis from `p3_geo_place`. In `src/geometry/query_shapes.rs` (109) find
+the local row and its sealed ordinal before running the binary64 query.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), find the placed frame before bounds,
+contact and triangle queries. Supply the borrowed mesh's sealed cluster
+count when creating the row. Never substitute its triangle count.
+
+### terrain
+
+In `src/part_walk.rs` (58), import `P3WalkPlan`, `P3WalkCursor`,
+`P3WalkItem`, `p3_walk_plan`, `p3_walk_begin`, `p3_walk_next`,
+`p3_walk_cold` and `p3_walk_rediscovered` from `shared/part_walk.lsrk`.
+`terrain/ordinary.lsrk` resolves both placed rows. The K cursor replaces
+the counters in the adapter and the nested Rust iterators. The two
+no-op hooks check the ordinary plan. The selected field walk in
+`src/mesh_windows.rs` (229) also uses the plan for digest refresh
+and for choosing a full product. `src/geometry/mesh_window.rs` (40)
+needs the retained table for `Index::read`. In `src/source_geometry.rs`
+(131), install source frames with `p3_geometry_store` before publishing
+a proxy.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), use
+`p3_geometry_find` for the two local frames and `p3_geometry_create`
+for the two trial placements. Never overwrite an accepted frame while
+testing a future plane.
+
+### drift
+
+In `src/ccd.rs` (740), use the local rows for the blocker placements
+in the clamp and impact paths. Borrow the same sealed ordinal on both
+sides of a retry and install the resulting frame only on acceptance.
+
+### commit
+
+In `src/commit.rs` (353), update the placed frames of moved roots and
+children with `p3_geometry_move`. Treat a refusal as a stale key or a
+changed shape. A new shape requires a full proxy refresh.
+
+### step
+
+In `src/step.rs` (1,063), use the placed row and cursor for the active
+walk and the local row for sweep slop. The indexed path can choose a
+selected list instead of the full product. The World and Ground
+transaction remains open.

@@ -22,6 +22,8 @@ def paths(group):
     result=[]
     if group=="bodies":
         result.append(Path("shared/body.lsrk"))
+    if group=="terrain":
+        result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
         p=root/item
         assert p.resolve().is_relative_to(root.resolve()) and p.suffix==".lsrk",p
@@ -38,6 +40,7 @@ def library(extra="",groups=("rotation",)):
     def source(p):
         code=p.read_text()
         if p.parent==Path("shared"):
+            code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
             code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
         return code
     body = "\n".join(source(p) for p in parts)

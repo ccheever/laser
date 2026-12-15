@@ -19,3 +19,26 @@ The public record stores the axis classification as 0 free, 1 steady or
 indicators use 0 or 1. An input target's active code is checked during read.
 
 Run `./shared/check.sh` from the 3D directory for the direct module graph.
+
+## Geometry and part selection
+
+Import the following from `shared/geometry.lsrk`. Use separate arenas for
+local and placed frames. Keep the sealed shape table live while the rows
+refer to it. Each row carries a collider key including its generation.
+
+| Name | Contract |
+|---|---|
+| `P3GeometryRow` | The centre, three basis vectors, radius, half extents, shape ordinal and part count travel with the tag. Kinds 0 through 4 denote empty, rounded, box, hull and mesh. |
+| `p3_geometry_create(frame, clusters)` | Set the count from the kind and the sealed cluster count. Requires kind at most 4. |
+| `p3_geometry_find(rows, key)` | Locate the collider or return the length. |
+| `p3_geometry_store(edit rows, frame, clusters)` | Append a new frame or replace an existing collider. Return false if growth fails. |
+| `p3_geometry_move(edit rows, slot, frame)` | Require a live slot, refuse any identity change and preserve dimensions and count while changing the placement. |
+
+Import `P3WalkCursor`, `P3WalkItem`, `P3WalkPlan` and the following functions
+from `shared/part_walk.lsrk`. Import `P3GeometryRow` directly from its
+defining file too. `p3_walk_plan` decides grid loading, recording and full
+enumeration for ordinary and indexed walks. `p3_walk_begin` creates a
+cursor from two frames. `p3_walk_next` edits that cursor and returns a
+possibly absent pair. The ordinal and end are u64. `p3_walk_cold` passes
+through an ordinary cold cursor. `p3_walk_rediscovered` returns the
+absent override code for ordinary walks.
