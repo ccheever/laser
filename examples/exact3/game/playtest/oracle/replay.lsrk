@@ -310,12 +310,25 @@ fn pt_check_indices(want: Slice[u8], dst: Slice[u32], n: u32) -> bool:
 	return true
 
 fn pt_check_delta(v: Slice[u8]) -> bool:
-	var dst: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u64,16]=fixed_new()
 	let a=v.tail(4)
 	let b=a.tail(v.read_u32_le(0))
 	let c=b.tail(4)
-	let n=pt_delta(prev: a.take(v.read_u32_le(0)),now: c.take(b.read_u32_le(0)),edit dst: dst.as_mut_slice())
-	return pt_check_indices(want: c.tail(b.read_u32_le(0)),dst: dst.as_slice(),n:)
+	let want=c.tail(b.read_u32_le(0))
+	let now=c.take(b.read_u32_le(0))
+	var saved: FixedArray[u8,256]=fixed_new()
+	var next: FixedArray[u8,256]=fixed_new()
+	if not pt_retain(tick: 1,data: a.take(v.read_u32_le(0)),edit dst: saved.as_mut_slice()): return false
+	let old=saved.as_slice()
+	let n=pt_observe(prev: old.take(8+v.read_u32_le(0)),now:,tick: 2,edit changes: dst.as_mut_slice(),edit next: next.as_mut_slice())
+	let bytes=next.as_slice()
+	if bytes.read_u64_le(0)!=2: return false
+	let payload=bytes.tail(8)
+	if not pt_equal(a: payload.take(now.len),b: now): return false
+	if n*4!=want.len: return false
+	for i in 0..<n:
+		if as_u32(dst[i])!=want.read_u32_le(4*i): return false
+	return true
 
 fn pt_check_actions(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u32,16]=fixed_new()

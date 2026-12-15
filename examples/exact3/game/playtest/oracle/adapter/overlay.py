@@ -271,3 +271,18 @@ def overlay(src):
     code=splice(stdio.read_text(),'fn input_difference(', '    let describe =', (here/'search.rs').read_text())
     code=splice(code,'        if let Some(diff) = first_divergence::<G>', '            report.matched = false;', '''        if let Some(diff)=search::<G>(&baseline,&candidate,self.identity)? {''')
     stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))
+    code=session.read_text().replace('last_observed_facts: Option<(Tick, OrderedMap<String, FactValue>)>', 'last_observed_facts: Vec<u8>')
+    code=code.replace('last_observed_facts: None','last_observed_facts: Vec::new()').replace('self.last_observed_facts = None;', 'self.last_observed_facts.clear();')
+    code=code.replace('events_ring: Vec<Option<(Tick,String)>>','events_ring: Vec<Vec<u8>>')
+    code=code.replace('events_ring:vec![None;', 'events_ring:vec![Vec::new();').replace('self.events_ring.fill(None);','self.events_ring.fill(Vec::new());')
+    code=code.replace('self.events_ring[i]=Some((tick,name.clone()));','''let bytes=&mut self.events_ring[i];
+            bytes.resize(8+name.len(),0);
+            assert!(pt::pt_retain(tick.0,name.as_bytes(),bytes).unwrap());''')
+    session.write_text(code)
+    f=src/'session/observe.rs'
+    code=splice(f.read_text(),'            let delta = compute_facts_delta', '            Some(delta)', '            let delta=compute_facts_delta(&mut self.last_observed_facts,tick,&facts_map);')
+    code=code.replace('result.push(self.events_ring[i as usize].take().unwrap());','''let bytes=std::mem::take(&mut self.events_ring[i as usize]);
+                result.push((Tick(u64::from_le_bytes(bytes[..8].try_into().unwrap())),String::from_utf8(bytes[8..].to_vec()).unwrap()));''')
+    for ch in ['EVENTS','LOOKS','AUDIO','SCREENSHOT','FACTS','FACTS_DELTA']:
+        code=code.replace('mask.contains(ObserveMask::'+ch+')','pt::pt_contains(mask.0,ObserveMask::'+ch+'.0).unwrap()')
+    f.write_text(code)

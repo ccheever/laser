@@ -87,8 +87,8 @@ actions	if s[p]==1 and (player>255	if s[p]==0 and (player>255
 filter	if p==src.len or n==cap	if p==src.len or n>cap
 filter	if matched and (not overlay	if true and (not overlay
 filter	(src[q]&8)!=0	(src[q]&8)==0
-delta	if old!=0: dst[n]=i|0x40000000	if old==0: dst[n]=i|0x40000000
-delta	dst[n]=i|0x80000000	dst[n]=i|0x40000000
+delta	if old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)	if old==0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)
+delta	dst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)	dst[n]=(as_u64(p)<<32)|as_u64(i|0x40000000)
 read	if neg: n=0-%raw	if neg: n=raw
 read	tail==half and (mant&1)!=0	tail==half and (mant&1)==0
 read	tag!=2 or (raw>>63)!=0	tag!=2

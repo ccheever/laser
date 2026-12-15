@@ -217,3 +217,15 @@ compared call arguments and results at 16 API boundaries in each
 original case, including admission batches and JSONL commands. The
 first run matched 1,048 calls across 19 tests. The byte comparison
 uses full Rust Debug values and is sensitive to toolchain changes.
+
+## Observation storage
+
+pt_retain writes tick-stamped event and baseline payloads. Changes now
+include an offset into the previous immutable baseline, so the adapter
+does not rebuild a Rust map or perform key lookup on retained data.
+K determines the channels, provider sync requests, event slots and
+projections. The host retains typed callback results until returned
+or copied and performs the calls. All 1,048 traced calls still match.
+Parser grammar, readers, field selection, explicit errors and numeric
+defaults now operate on K storage. The adapter binds requested views
+and constructs the Rust public types.
