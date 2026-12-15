@@ -514,3 +514,29 @@ path="lib.rs"
     path.write_text(path.read_text().replace("fn emit_spec(", "pub(crate) fn emit_spec("))
     point.write_text(point.read_text().replace('struct PutEffect(u32)','struct PutEffect(pub(crate) u32)'))
     pages.write_text(pages.read_text().split("impl<'a, S: Store>")[0].replace('Position, PutEffect)>,','Position)>,\n    effects: Vec<u32>,')+Path('oracle/adapter/seen.rs').read_text()+Path('oracle/adapter/batch.rs').read_text())
+    cov.write_text(cov.read_text().split("fn prefix_key(")[0]+Path('oracle/adapter/marks.rs').read_text())
+    replace(cov,'from_cuts','projection(collection,prefix,&[cuts.0,cuts.1],None)')
+    replace(cov,'state','match k::col_mark_loaded(self.loaded).unwrap(){1=>Coverage::Loaded,_=>Coverage::Hole}')
+    job.write_text(job.read_text().replace('fn decode(input:', 'pub(super) fn decode(input:'))
+    segment('reclaim','struct Slice {','fn deletions(',Path('oracle/adapter/reap.rs').read_text())
+    segment('reclaim','if self.uncertain.get()', '        let plan = self.fence', '''match k::col_reap_gate(self.uncertain.get(),self.origin.is_some(),&[],0).unwrap(){
+            1=>return Err(Refusal::LostAuthority),
+            2=>return Err(Refusal::WrongCollection),
+            _=>()
+        }
+        let Some((generation,id,job))=self.jobs.oldest()? else{return Ok(false)};
+        let ids:Vec<_>=self.schema.collections.iter().map(|c|c.id).collect();
+        let collection=match k::col_reap_gate(false,false,&ids,id).unwrap(){
+            3=>return Err(Refusal::DamagedStore),
+            i=>&self.schema.collections[i as usize-4],
+        };
+''')
+    replace(change,'end','if k::col_notice_end(grant.is_some(),grant.unwrap_or_default(),self.grant).unwrap(){self.lease=None}')
+    segment('window/change','impl ViewObserver', 'pub(super) struct Point',Path('oracle/adapter/notice.rs').read_text())
+    segment('window/change','impl Body {','fn packet(', '')
+    cov.write_text(cov.read_text().replace('fn projection(', 'pub(crate) fn projection('))
+    mod=p/'window/mod.rs'
+    shutil.copyfile('oracle/adapter/view_index.rs',mod.parent/'view_index.rs')
+    mod.write_text(mod.read_text().replace('mod change;', 'mod change;\nmod view_index;').replace('Map<Vec<u8>, change::Point>', 'view_index::Index<change::Point>').replace('points: Map::new()', 'points: view_index::Index::new()'))
+    run=p/'window/run.rs'
+    run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))

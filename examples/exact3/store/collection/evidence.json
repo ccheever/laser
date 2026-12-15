@@ -16,14 +16,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2551,
-          "residual": 2534,
-          "functions": 427
+          "approved": 2873,
+          "residual": 2811,
+          "functions": 477
         },
         "wasm32": {
-          "approved": 2551,
-          "residual": 2534,
-          "functions": 427
+          "approved": 2873,
+          "residual": 2811,
+          "functions": 477
         },
         "spans_native": {
           "approved": 34,
@@ -88,9 +88,26 @@
         "$LASER test $S/mutants248.lsrk --target=native64",
         "$LASER test $S/mutants256.lsrk --target=native64",
         "$LASER test $S/mutants264.lsrk --target=native64",
-        "$LASER test $S/mutants272.lsrk --target=native64"
+        "$LASER test $S/mutants272.lsrk --target=native64",
+        "$LASER test $S/mutants280.lsrk --target=native64",
+        "$LASER test $S/mutants288.lsrk --target=native64",
+        "$LASER test $S/mutants296.lsrk --target=native64",
+        "$LASER test $S/mutants304.lsrk --target=native64",
+        "$LASER test $S/mutants312.lsrk --target=native64",
+        "$LASER test $S/mutants320.lsrk --target=native64",
+        "$LASER test $S/mutants328.lsrk --target=native64",
+        "$LASER test $S/mutants336.lsrk --target=native64"
       ],
       "by_case": {
+        "notice_body": 112,
+        "notice": 60,
+        "notice_enter": 32,
+        "view_index": 1,
+        "reap": 28,
+        "span_keys": 59,
+        "prior": 128,
+        "loaded": 32,
+        "mark_steps": 16,
         "point_payload": 9,
         "point": 40,
         "point_position": 32,
@@ -162,13 +179,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 73,
+      "three_arm_tests": 86,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 72,
-      "vectors": 4396,
-      "sha256": "e00dbaaa8026a7039d55de3b26e9526922f9758c8a0b6a8660b009d24ea2abff",
-      "mutations": 283
+      "wasm_tests": 85,
+      "vectors": 4864,
+      "sha256": "24b06951f1e362501ab5294f11a0d8c40c48a40a5ae44abc97003904db3b7fc8",
+      "mutations": 352
     },
     "3": {
       "commands": [

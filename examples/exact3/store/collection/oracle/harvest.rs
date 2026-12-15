@@ -38,6 +38,9 @@ mod coverage {
     pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
+    notice::cases();
+    reap::cases();
+    marks::cases();
     points::cases();
     batch_cases::cases();
     commands();
@@ -452,7 +455,6 @@ fn commands() {
 fn invariant(s: &str) -> ! {
     panic!("{s}")
 }
-include!("covers.inc");
 mod tickets {
     include!("tickets.inc");
 }
@@ -545,3 +547,6 @@ mod page_session {include!("session.inc");}
 
 mod points {include!("points.inc");}
 mod batch_cases {include!("batch.inc");}
+mod marks{include!("marks.inc");}
+mod reap{include!("reap.inc");}
+mod notice{include!("notice.inc");}
