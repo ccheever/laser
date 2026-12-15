@@ -782,7 +782,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 1,830 lines of oracle and gate code outside
+timings. Scaffolding totals 2,020 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -865,7 +865,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 518 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 611 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent
@@ -900,3 +900,23 @@ by Rust Debug text for the row and refusal vectors. Mode 6 carries a
 GraphQL string and a single result byte. Both modes use a zero mask.
 Inside held(), capture runs after sampling the live and peak counters.
 Seeded counter corruption and lookup substitutions stay Rust assertions.
+
+Collection fixtures include all 64 ordinary cases across collection,
+collection/projected_order, served_extended, collection_add_id and
+collection_allocation. Both projected_order tests share the collection
+directory. Modes 7, 8 and 9 are selected, extended and flat decode.
+Admission 0 is Open, 1 is NoPort and 2 is InPlace. On successful decode
+the output begins with a length-prefixed normalized plan followed by
+Rust Debug text for the declaration, projection, account and paging.
+Mode 10 records encode with a length-prefixed plan and Debug text for
+the declaration slice, and returns the actual envelope. Mode 11 is the
+ordinary plan snapshot decoder with the name "snapshot". All lengths
+are little-endian u32. Debug projections are diagnostic data. They
+cannot preserve every NaN payload or directly initialize typed K rows.
+
+The block replay uses the original successful envelope bytes from
+modes 7 through 10. It checks every name, declaration and optional
+served suffix as a unit. The driver takes digest classification from
+the pinned Rust output. Equal blocks share one test literal with a
+repeat count. Admission, magic, body validation and the ignored link
+and damaged-tail cases remain separate work.

@@ -14,15 +14,35 @@ deps = sorted({str(f.parent) for f in release.rglob('*.rlib')})
 out = Path.cwd()/'format-inputs'
 out.mkdir()
 report = {}
-for group in ('launch_set','query','list_maxima','format'):
+for group in ('collection','served_extended','collection_add_id','collection_allocation','launch_set','query','list_maxima','format'):
     text = (root/f'plan/tests/{group}.rs').read_text()
     # The ignored binary-symbol inspection belongs to an unstripped Rust executable.
     if group=='list_maxima':
         text, ignored = text.split('#[path = "support/collection_symbols.rs"]')
         assert ignored.count('#[ignore')==ignored.count('#[test]')==1
+    if group=='collection':
+        left, right = text.split('#[path = "support/collection_symbols.rs"]')
+        ignored, rest = right.split('/// Push a record type',1)
+        assert ignored.count('#[ignore')==ignored.count('#[test]')==1
+        text=left+'/// Push a record type'+rest
+        projected=(root/'plan/tests/collection/projected_order.rs').read_text()
+        assert projected.startswith('use super::*;')
+        text=text.replace('#[path = "collection/projected_order.rs"]\nmod projected_order;',
+                          projected.removeprefix('use super::*;'))
+    if group=='collection_allocation':
+        text, ignored = text.split('#[test]\n#[ignore')
+        assert '#[test]' not in ignored
+        mark = 'let (_, allocations) = WATCH.with(|watch| watch.replace((0, 0)));'
+        assert text.count(mark)==2
+        a,b,c=text.split(mark)
+        text=a+mark+' capture::record_code(&plan,code,&result);'+b+mark
+        text+=' capture::record_collection(7,&bytes,Admission::Open,&result);'+c
+    else:
+        text=text.replace('CollectionPlan::decode','capture::selected_decode')
+        text=text.replace('CollectionPlan::encode','capture::selected_encode')
     names = re.findall(r'#\[test\]\nfn (\w+)\(\) \{',text)
     assert len(names)==text.count('#[test]') and names
-    text = text.replace('#[test]\n','').replace('Plan::decode','capture::decode')
+    text = re.sub(r'\bPlan::decode','capture::decode',text.replace('#[test]\n',''))
     text = text.replace('plan.check_code(Code {','capture::check_code(&plan, Code {')
     if group=='launch_set':
         # Leave function arguments to the allocation counters untouched.
@@ -47,7 +67,8 @@ for group in ('launch_set','query','list_maxima','format'):
         cmd.extend(['--extern','sha2='+str(sorted(release.rglob('libsha2-*.rlib'))[0])])
     subprocess.run(cmd,cwd=work,check=True)
     subprocess.run(['./run'],cwd=work,check=True)
-    types = ['owned','lent','admitted','terminal','check_code','launch','readonly']
+    types = ['owned','lent','admitted','terminal','check_code','launch','readonly',
+             'selected','extended','flat','encode','snapshot']
     counts = Counter()
     digest = hashlib.sha256()
     for name in names:
@@ -62,7 +83,7 @@ for group in ('launch_set','query','list_maxima','format'):
                 n=int.from_bytes(data[pos:pos+4],'little')
                 pos+=4+n
                 assert pos<=len(data)
-            if kind<5:
+            if kind not in (5,6):
                 counts['refused' if n else 'accepted']+=1
         counts['tests_with_calls']+=bool(data)
     report[group] = dict(tests=len(names),counts=counts,sha256=digest.hexdigest())

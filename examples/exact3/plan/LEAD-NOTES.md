@@ -180,3 +180,14 @@ No shared layout change. Text and number from base 002 are joined once.
 The cursor, width and digest functions are in use. The launcher in
 this merge still names its original checkout. Please accept RUST_TREE
 and the tool paths from the environment as code, values and texts do.
+
+### Collection inputs
+
+The fixture harvest now includes 940 calls from the 64 non-ignored
+collection, projected order, add-id, allocation and extended served
+tests. The 251 successful collection inputs and outputs include 235
+origin, three projected, nine flat served and four extended served
+declarations. See README for the wire layout. The allocation driver
+measures the original call before saving its bytes. The field group
+owns block replay. The collection and test groups still own admission,
+body, linkage, allocation behavior and complete case replay.

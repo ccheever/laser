@@ -42,9 +42,12 @@ mod capture {
     }
     pub fn check_code(p: &Plan, c: Code) -> Result<(), CodeError> {
         let result = p.check_code(c);
+        record_code(p, c, &result);
+        result
+    }
+    pub fn record_code(p: &Plan, c: Code, result: &Result<(), CodeError>) {
         let packed = u128::from(c.offset) | (u128::from(c.len) << 32);
         save(4, packed, &p.encode(), &[], result.as_ref().err().map(|e| format!("{e:?}")).unwrap_or_default());
-        result
     }
     pub fn launch(p: &Plan) -> exact_plan::launch_set::LaunchSet {
         let set = exact_plan::launch_set::LaunchSet::derive(p);
@@ -63,5 +66,55 @@ mod capture {
         let answer = exact_plan::launch_set::is_readonly_graphql_document(s);
         save(6, 0, s.as_bytes(), &[answer.into()], String::new());
         answer
+    }
+    use exact_plan::collection::{Admission, CollectionPlan, Declaration, Error};
+    pub fn record_collection(kind: u8, b: &[u8], admission: Admission, result: &Result<CollectionPlan, Error>) {
+        let purpose = match admission {
+            Admission::Open => 0,
+            Admission::NoPort => 1,
+            Admission::InPlace => 2,
+        };
+        match result {
+            Ok(p) => {
+                let mut out = p.plan().encode();
+                let mut record = u32::try_from(out.len()).unwrap().to_le_bytes().to_vec();
+                record.append(&mut out);
+                let projection = (p.declaration(), p.projected_order(), p.account_partition(), p.paging());
+                record.extend(format!("{projection:?}").as_bytes());
+                save(kind, purpose, b, &record, String::new());
+            }
+            Err(e) => save(kind, purpose, b, &[], format!("{e:?}")),
+        }
+    }
+    pub fn selected_decode(b: &[u8], a: Admission) -> Result<CollectionPlan, Error> {
+        let result = CollectionPlan::decode(b, a);
+        record_collection(7, b, a, &result);
+        result
+    }
+    pub fn selected_decode_extended(b: &[u8], a: Admission) -> Result<CollectionPlan, Error> {
+        let result = CollectionPlan::decode_extended(b, a);
+        record_collection(8, b, a, &result);
+        result
+    }
+    pub fn selected_decode_flat(b: &[u8], a: Admission) -> Result<CollectionPlan, Error> {
+        let result = CollectionPlan::decode_flat(b, a);
+        record_collection(9, b, a, &result);
+        result
+    }
+    pub fn selected_encode(p: &Plan, decls: &[Declaration]) -> Result<Vec<u8>, Error> {
+        let result = CollectionPlan::encode(p, decls);
+        let wire = p.encode();
+        let mut input = u32::try_from(wire.len()).unwrap().to_le_bytes().to_vec();
+        input.extend(wire);
+        input.extend(format!("{decls:?}").as_bytes());
+        match &result {
+            Ok(b) => save(10, 0, &input, b, String::new()),
+            Err(e) => save(10, 0, &input, &[], format!("{e:?}")),
+        }
+        result
+    }
+    pub fn decode_snapshot(b: &[u8], name: &str) -> Result<Plan, PlanError> {
+        assert_eq!(name, "snapshot");
+        record(11, table_id::ALL_MASK, b, Plan::decode_snapshot(b, name))
     }
 }
