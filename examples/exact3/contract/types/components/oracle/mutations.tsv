@@ -28,7 +28,7 @@ body	p[stmts+i]>4	p[stmts+i]>5
 action-prop	p[at+3]==11	p[at+3]==10
 free	start: reads,count: p[19]	start: reads,count: 0
 candidate	ct_cp_declarations(p:,a:) and	ct_cp_declarations(p:,a:) or
-absent	: return id	: return 0
+absent	p[row+1])): return id	p[row+1])): return 0
 parents	view column row",key:	view columns row",key:
 blocked	a11y-merge popover role	a11y-merge popover roles
 ancestor	parent==2 or p[node]==3	parent==2 or p[node]==4
@@ -131,7 +131,7 @@ view-match	if tag==7: n=ct_ca_selector	if tag==8: n=ct_ca_selector
 view-let	if kind==12: n=ct_ca_selector	if kind==11: n=ct_ca_selector
 for-diagnostic	`for` needs a list	`for` requires a list
 match-diagnostic	`match` needs an option	`match` requires an option
-argument	`$a` expects `$b`	`$a` needs `$b`
+argument	if p[0]!=0: return 0\n\treturn ct_ag_msg(code: 1,fmt: b"`$a` expects `$b`	if p[0]!=0: return 0\n\treturn ct_ag_msg(code: 1,fmt: b"`$a` needs `$b`
 each-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`	else if refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`
 match-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`	else if refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`
 element-refine	kind==0 and refine: n=ct_ca_selector	kind==1 and refine: n=ct_ca_selector

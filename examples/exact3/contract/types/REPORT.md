@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 9 | 8,329 |
+| 0 | 8 | 6,886 |
 | 1 | 0 | 0 |
-| 2 | 3 | 1,483 |
+| 2 | 4 | 2,926 |
 | 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -1041,3 +1041,23 @@ observations. The ten implementation files have 400 sampled edits.
 cases now read the derived actions in a child's view, so resolution
 actually follows their bodies. The view comparison includes both
 ordinary checks and the lenient handler pass.
+
+## Component checker integration
+
+The initial capture graph failed the Lean cutpoint check in
+`ct_cp_share` and `ct_components_captures`. Splitting known captures
+alone left both errors. Extracting the earlier-parameter search and
+the handoff loop fixed them. The full build passed with 550 approved
+sites and 1,131 residual checks, all 78 type tests, both analyzer
+tests and the original four inline cases included in those counts.
+The observer initially put a use before Rust module documentation
+(E0753) and supplied a string for an enum vector (E0277).
+Fixing both produced 7,789 matching observations in Wasm.
+
+The expanded component harness collected 8,005 observations across 31
+exports. Direct Wasm replay matched, including the probes for competing
+initializer categories and bound controls. The first seeded runs left
+uncaught edits to frame capacity, action arity, initializer precedence
+and handler branches. Keep the group at rung 2 pending each replay and
+the group gate. The Rust adapter stores types at the absolute slots K
+selects in shared frames.

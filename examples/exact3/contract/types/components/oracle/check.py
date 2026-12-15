@@ -17,6 +17,7 @@ def source():
     extras=[(Path("vendor/base/number.lsrk"),["base_digits"]),
             (Path("algebra/ids.lsrk"),["ct_ag_decimal"]),
             (Path("checks/cycles.lsrk"),["ct_ck_bucket"]),
+            (Path("events/roster.lsrk"),["ct_ev_handler_id"]),
             (Path("calls/schedule.lsrk"),["ct_ca_selector"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}

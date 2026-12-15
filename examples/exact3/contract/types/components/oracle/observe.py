@@ -51,3 +51,9 @@ fn visit''')
     uses_observe.observe(src)
     import refine_observe
     refine_observe.observe(src)
+    p=src/"component.rs"
+    p.write_text(p.read_text().replace("fn member_path(","pub(crate) fn member_path("))
+    import component_observe
+    component_observe.observe(src)
+    import handler_observe
+    handler_observe.observe(src)

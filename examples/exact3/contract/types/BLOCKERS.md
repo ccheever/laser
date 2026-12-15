@@ -490,3 +490,13 @@ rebinding the slice. I used `let hint=b"; write one action"` and
 a mutable length, then `let remedy=hint.take(count)`. A conditional
 expression selecting two static text slices could retain the
 same lifetime without a second variable.
+
+### Capture loops (resolved)
+
+The first late-parameter scan combined parameter rejection, a nested
+search for an earlier name and a selector write. Lean reported
+`ct_cp_share` and `ct_components_captures` as failed cutpoints. Splitting
+selection of complete types off the front was insufficient. See the
+separate `ct_cp_silent`, `ct_cp_said` and `ct_cp_handoff` in
+`components/captures.lsrk` for the passing version. I wanted to keep
+the nested traversal together and see the first failed loop invariant.

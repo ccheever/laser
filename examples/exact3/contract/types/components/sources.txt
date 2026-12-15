@@ -8,3 +8,11 @@ provisional.lsrk
 uses.lsrk
 precedence.lsrk
 view.lsrk
+free.lsrk
+initializers.lsrk
+state.lsrk
+pipeline.lsrk
+declarations.lsrk
+captures.lsrk
+signatures.lsrk
+handlers.lsrk

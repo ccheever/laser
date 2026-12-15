@@ -1,0 +1,45 @@
+// Component action parameter loans are needed only when some
+// child has an unannotated parameter. Keep the first declaration.
+@export_abi
+pub fn ct_components_expanded(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		for i in 1..<p.len:
+			if p[i]==0: return 0x100000000
+		return 0
+	if p[0]==1:
+		var at: u32=1
+		while at<p.len:
+			if ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])) and ct_ag_eq(a: c,b: a.tail(p[at+2]).take(p[at+3])):
+				return ct_ag_result(code: 1+(at-1)/4,n: 0)
+			at+=4
+		return 0
+	if p[1]==0: return 0
+	if p[2]==2:
+		if p[3]==0: return 0
+		return 0x200000000
+	return 0x100000000
+
+@export_abi
+pub fn ct_components_signature(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if p[1]==12: return 0
+		return 0x100000000
+	if p[0]==1:
+		if p[1]==12 or p[2]!=0: return 0
+		return ct_ag_msg(code: 2,fmt: b"cannot infer the type of this argument to `$a`: it is `$b` after every write",a:,b:,c:,d:,edit dst:)
+	if p[0]==2:
+		if ct_ag_eq(a: b,b: b"empty"): return 0x300000000
+		if p[1]!=0:
+			return ct_ag_msg(code: 4,fmt: b"`$a`'s placeholder calls the shape `$b`: write `else empty(field=…)`, the shape's zero with `field=constant` overrides",a:,b:,c:,d:,edit dst:)
+		if p[2]!=0:
+			return ct_ag_msg(code: 5,fmt: b"`$a`'s placeholder reads `$c`: a placeholder's arguments are values, answered once at build",a:,b:,c:,d:,edit dst:)
+		return 0x600000000
+	if p[0]==3:
+		if p[1]!=0 or (p[2]!=0 and p[3]==12): return 0
+		return ct_ag_msg(code: 7,fmt: b"cannot infer the type of `$a`: nothing writes a value into it",a:,b:,c:,d:,edit dst:)
+	if p[0]==4:
+		for i in 1..<p.len:
+			if p[i]==0: return 0x800000000
+		return 0
+	if p[0]==5 and p[1]!=0: return 0x900000000
+	return 0
