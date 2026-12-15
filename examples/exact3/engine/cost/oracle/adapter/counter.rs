@@ -5,7 +5,7 @@ pub struct Cost {
     pub instructions: u64,
     pub ns: u64,
 }
-fn record() -> (u64, u64) {
+fn record() -> (bool, u64, u64) {
     #[cfg(target_os = "macos")]
     let (success, a, b) = unsafe {
         let mut r = std::mem::MaybeUninit::<libc::rusage_info_v4>::zeroed();
@@ -15,43 +15,36 @@ fn record() -> (u64, u64) {
     };
     #[cfg(not(target_os = "macos"))]
     let (success, a, b) = (false, 0, 0);
-    match ffi::ec_counter(cfg!(target_os = "macos"), success, a).unwrap() {
-        0 => (a, b),
-        1 => panic!(
-            "instruction measurements need macOS ri_instructions; run on a counter-capable host"
-        ),
-        2 => panic!("proc_pid_rusage failed; run on macOS with process counters available"),
-        _ => panic!("instruction counter unavailable; use a host exposing ri_instructions"),
-    }
+    (success, a, b)
 }
 pub fn marked<T>(f: impl FnOnce() -> T) -> (T, Cost, u64) {
     let mut callback = Some(f);
-    let mut readings = [(0, 0); 2];
-    let mut timed = None;
-    let mut step = 0;
+    let mut output = None;
+    let mut state = [0; 4];
+    let mut result = [0; 3];
+    let mut reply = (true, 0, 0);
     loop {
-        match ffi::ec_measure(step).unwrap() {
-            1 => readings[step as usize / 2] = record(),
+        let (ok, value, system) = reply;
+        match ffi::ec_bracket(&mut state, cfg!(target_os="macos"), ok, cfg!(debug_assertions), value, system, &mut result).unwrap() {
+            1 => reply = record(),
             2 => {
                 let call = callback.take().unwrap();
                 let t = Instant::now();
                 let v = call();
-                timed = Some((v, t.elapsed().as_nanos() as u64));
+                reply = (true, t.elapsed().as_nanos() as u64, 0);
+                output = Some(v);
             }
-            0 => break,
-            _ => unreachable!(),
+            0 => {
+                let [instructions, ns, system] = result;
+                return (output.unwrap(), Cost { instructions, ns }, system);
+            }
+            11 => panic!("instruction measurements need macOS ri_instructions; run on a counter-capable host"),
+            12 => panic!("proc_pid_rusage failed; run on macOS with process counters available"),
+            13 => panic!("instruction counter unavailable; use a host exposing ri_instructions"),
+            15 => panic!("attempt to subtract with overflow"),
+            code => panic!("invalid bracket state {code}"),
         }
-        step += 1;
     }
-    let [(a, before), (b, after)] = readings;
-    let (v, ns) = timed.unwrap();
-    let mut result = [0; 3];
-    assert_eq!(
-        ffi::ec_marked(a, before, ns, b, after, &mut result).unwrap(),
-        0
-    );
-    let [instructions, ns, system] = result;
-    (v, Cost { instructions, ns }, system)
 }
 pub fn measured<T>(f: impl FnOnce() -> T) -> (T, Cost) {
     let (v, c, _) = marked(f);

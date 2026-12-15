@@ -194,3 +194,29 @@ pub fn test_ec_boundaries() -> bool:
 	if ec_name(kind: 5, name: b"\xff", edit dst: d.as_mut_slice())!=EC_SHORT: return false
 	if ec_error(code: 0, a: 0, b: 0, edit dst: d.as_mut_slice())!=0: return false
 	return ec_error(code: 6, a: 0, b: 0, edit dst: d.as_mut_slice())==EC_SHORT
+
+fn ec_reply(edit a: Slice[u64], edit d: Slice[u64], ok, checked: bool, x, y: u64) -> u32:
+	return ec_bracket(edit state: a, supported: true, success: ok, checked:, value: x, system: y, edit result: d)
+
+pub fn test_ec_bracket_request() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var d: FixedArray[u64, 3]=fixed_new()
+	d[0]=91
+	if ec_reply(edit a: a.as_mut_slice().take_mut(3), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=14: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice().take_mut(2), ok: true, checked: true, x: 0, y: 0)!=14: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=1: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: false, checked: true, x: 1, y: 0)!=12 or a[0]!=4: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 1, y: 0)!=16: return false
+	a[0]=1
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 10, y: 8)!=2: return false
+	if a[1]!=10 or a[2]!=8: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 99, y: 0)!=1 or a[3]!=99: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=13: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 9, y: 7)!=15 or d[0]!=91: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: false, x: 9, y: 6)!=0: return false
+	if d[0]!=0xffffffffffffffff or d[2]!=0xfffffffffffffffe or d[1]!=99: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 10, y: 8)!=0: return false
+	return d[0]==0 and d[1]==99 and d[2]==0 and a[0]==4

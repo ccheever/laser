@@ -93,7 +93,11 @@ code=(s/'cost.lsrk').read_text()+Path('oracle/private.lsrk').read_text()
 def host(kind,x,y):
     if kind=='counter':
         a,b,c,d,e=x
-        return ['var dst: FixedArray[u64, 3]=fixed_new()',f'if ec_marked(a: {a}, before: {b}, ns: {c}, b: {d}, after: {e}, edit dst: dst.as_mut_slice())!=0: return false','return '+' and '.join(f'dst[{i}]=={v}' for i,v in enumerate(y))]
+        steps=['var state: FixedArray[u64, 4]=fixed_new()','var dst: FixedArray[u64, 3]=fixed_new()']
+        for x0,y0,op in [(0,0,1),(a,b,2),(c,0,1),(d,e,0)]:
+            steps.append(f'if ec_bracket(edit state: state.as_mut_slice(), supported: true, success: true, checked: false, value: {x0}, system: {y0}, edit result: dst.as_mut_slice())!={op}: return false')
+        steps.append('if '+' or '.join(f'dst[{i}]!={v}' for i,v in enumerate(y))+': return false')
+        return steps+[f'if ec_marked(a: {a}, before: {b}, ns: {c}, b: {d}, after: {e}, edit dst: dst.as_mut_slice())!=0: return false','return '+' and '.join(f'dst[{i}]=={v}' for i,v in enumerate(y))]
     size,align=x
     idx,block,asked,reused,grown,moved=y
     assert reused and grown and moved
