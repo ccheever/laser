@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "nan_comparison": "class",
   "libm": "0.2.16",
@@ -27,11 +27,13 @@
   },
   "harvest": {
     "tests": 115,
+    "doctests": 1,
     "calls": 5199,
     "commands": [
       "cargo metadata --format-version=1 --manifest-path oracle/Cargo.toml --offline --locked",
       "cargo generate-lockfile --manifest-path $WORK/capture/Cargo.toml --offline",
-      "cargo test --manifest-path $WORK/capture/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1"
+      "cargo test --manifest-path $WORK/capture/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1",
+      "cargo test --manifest-path $WORK/capture/Cargo.toml --offline --locked --doc"
     ]
   },
   "rung2": {
@@ -150,7 +152,8 @@
       "$LASER test $WORK/m7.lsrk",
       "$LASER test $WORK/m8.lsrk",
       "$LASER test $WORK/m12.lsrk",
-      "$LASER test $WORK/m13b.lsrk"
+      "$LASER test $WORK/m13b.lsrk",
+      "$LASER test $WORK/N3.lsrk"
     ],
     "hypot": {
       "vectors": 431,
@@ -434,7 +437,7 @@
       "wasm": true
     },
     "sin": {
-      "vectors": 533,
+      "vectors": 540,
       "tests": 5,
       "mutation": "return f64_to_bits(pair.y) -> return f64_to_bits(pair.x)",
       "refused": true,
@@ -448,7 +451,7 @@
       "wasm": true
     },
     "cos": {
-      "vectors": 533,
+      "vectors": 540,
       "tests": 5,
       "mutation": "return f64_to_bits(pair.x) -> return f64_to_bits(pair.y)",
       "refused": true,
@@ -462,7 +465,7 @@
       "wasm": true
     },
     "sincos": {
-      "vectors": 866,
+      "vectors": 880,
       "tests": 7,
       "mutation": "if cosine: -> if not cosine:",
       "refused": true,
@@ -476,7 +479,7 @@
       "wasm": true
     },
     "tan": {
-      "vectors": 533,
+      "vectors": 540,
       "tests": 5,
       "mutation": "base_m_tan(f64_from_bits(x)) -> f64_from_bits(x)",
       "refused": true,
@@ -686,7 +689,7 @@
       "wasm": true
     }
   },
-  "frozen_vectors": 56657,
+  "frozen_vectors": 56713,
   "guards": {
     "tests": 89,
     "wasm": true
@@ -715,6 +718,22 @@
     {
       "id": "m13b",
       "test": "test_base_tanf_256"
+    },
+    {
+      "id": "N3",
+      "test": "test_base_sin_256"
+    },
+    {
+      "id": "N3",
+      "test": "test_base_cos_256"
+    },
+    {
+      "id": "N3",
+      "test": "test_base_tan_256"
+    },
+    {
+      "id": "N3",
+      "test": "test_base_sincos_256"
     }
   ],
   "rung3": {
@@ -724,11 +743,21 @@
       "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1",
       "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --doc",
       "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --test public",
+      "$LASER build $WORK/marker/marker.lsrk --release --lean --emit-abi $WORK/marker",
+      "clang -ffp-contract=off -fno-fast-math -O3 -c $WORK/marker/marker.c -o $WORK/marker/marker.o",
+      "ar rcs $WORK/marker/libscalar.a $WORK/marker/marker.o",
+      "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --target-dir $WORK/adapter-target --test routes -- --test-threads=1",
+      "cargo metadata --format-version=1 --manifest-path oracle/Cargo.toml --offline --locked",
+      "cargo test --manifest-path $WORK/bypass/Cargo.toml --offline --locked --target-dir $WORK/bypass-target --test routes -- --test-threads=1",
       "cargo generate-lockfile --offline --manifest-path $WORK/dependent/Cargo.toml",
       "cargo test --manifest-path $WORK/dependent/Cargo.toml --offline --locked -p exact-color",
       "cargo generate-lockfile --offline --manifest-path $WORK/game/Cargo.toml",
       "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked -p exact-game-math",
-      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked --release -p exact-game-math --test bits -- --ignored --exact sqrt_all_bit_patterns"
+      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked --release -p exact-game-math --test bits -- --ignored --exact sqrt_all_bit_patterns",
+      "cargo generate-lockfile --offline --manifest-path $WORK/control/dependent/Cargo.toml",
+      "cargo test --manifest-path $WORK/control/dependent/Cargo.toml --offline --locked -p exact-color",
+      "cargo generate-lockfile --offline --manifest-path $WORK/control/game/Cargo.toml",
+      "cargo test --manifest-path $WORK/control/game/Cargo.toml --offline --locked -p exact-game-math"
     ],
     "libm": 115,
     "libm_doctests": 1,
@@ -737,7 +766,11 @@
     "game_sqrt_patterns": 4294967296,
     "public_adapter": {
       "entries": 60,
-      "calls": 48003
-    }
+      "calls": 48059,
+      "linked": 60,
+      "rust_bypass_refused": 60
+    },
+    "reference_color": 22,
+    "reference_game_math": 18
   }
 }
