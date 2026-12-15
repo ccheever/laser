@@ -1,5 +1,5 @@
-from "shared.lsrk" import DtOutcome
-from "outcomes.lsrk" import dt_outcome_row_add, dt_outcome_row_find, dt_outcome_row_set
+from "shared.lsrk" import DtOutcome, DtVerdict
+from "outcomes.lsrk" import dt_outcome_row_add, dt_outcome_row_find, dt_outcome_row_set, dt_verdict_row_add, dt_verdict_row_find, dt_verdict_row_set
 
 pub fn test_dt_outcome_row_rows() -> u32:
 	facets no_gc, fuel
@@ -19,4 +19,28 @@ pub fn test_dt_outcome_row_rows() -> u32:
 	if dt_outcome_row_find(rows:, case_id: item.case_id, start: 0)!=0: return 10
 	if rows.at(1).observations!=item.observations: return 11
 
+	return 0
+
+pub fn test_dt_verdict_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtVerdict]=arena_new(0)
+	let item=DtVerdict(tag: 0, message: 6, at: 7, runner: 8, lean: 9, lean_raw: 10)
+	if dt_verdict_row_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_verdict_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_verdict_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_verdict_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_verdict_row_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_verdict_row_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_verdict_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_verdict_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_verdict_row_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_verdict_row_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).lean_raw!=item.lean_raw: return 11
+
+	var bad0=item
+	bad0.tag=6
+	if dt_verdict_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_verdict_row_set(edit rows:, id: 0, value: bad0): return 31
 	return 0

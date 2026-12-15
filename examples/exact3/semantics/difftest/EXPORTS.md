@@ -48,3 +48,4 @@ beside each source shows exact call labels and imports.
 | `Vec<PathBuf>` | [ordered](shared/ordered.lsrk) | `DtPaths` | `dt_paths_` | new, push, find, next | Preserve path bytes and duplicates. Traverse a copy to retain the original list. |
 | `script::Scripted` | [cases](shared/cases.lsrk) | `DtScripted` | `dt_scripted_row_` | add, find, set | Associate one program with interleaved authored items and delivery progress. |
 | `compare::Outcome` | [outcomes](shared/outcomes.lsrk) | `DtOutcome` | `dt_outcome_row_` | add, find, set | Pair a case and verdict with optional observation lists. |
+| `compare::Verdict` | [outcomes](shared/outcomes.lsrk) | `DtVerdict` | `dt_verdict_row_` | add, find, set | Preserve the six comparison alternatives and separate raw and projected Lean output. |
