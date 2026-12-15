@@ -7,6 +7,12 @@ import subprocess
 
 # Each run keeps the private tests and one indicated full recorder batch.
 edits = {
+    'dt_f64_div': ('return one/rate', 'return f64_to_f32(1.0/u32_to_f64(hz))'),
+    'transform_offset': ('return gc_world_slot(entity.index)+3', 'return gc_world_slot(entity.index)+4'),
+    'empty_false': ('if op==9 and gc_world_is_empty(store):', 'if op==9 and false:'),
+    'len_constant': ('if op==8: return gc_world_len(store)', 'if op==8: return 2'),
+    'row_name': ('name: b"Row"', 'name: b"Xyz"'),
+    'life_name': ('name: b"Life"', 'name: b"Look"'),
     'tree_filter': ('if (gc_tree_dependency(op)&', 'if (as_u32(127)&'),
     'tree_row': ('row: bit==0', 'row: false'),
     'tree_epoch': ('tag: GC_READ_EPOCH, a: index', 'tag: GC_READ_LIFE, a: index'),

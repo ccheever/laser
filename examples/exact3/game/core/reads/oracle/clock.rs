@@ -26,6 +26,27 @@ fn main() {
         }
     }
     #[cfg(with_k)]
+    {
+        let check = |hz: u32| {
+            assert_eq!(
+                k::gc_read_dt(hz).unwrap().to_bits(),
+                (1.0f32 / hz as f32).to_bits(),
+                "hz={hz}"
+            );
+        };
+        for hz in [0, 1, (1 << 24) - 1, 1 << 24, 16777217, 33554435, u32::MAX] {
+            check(hz);
+        }
+        let mut state = 0x4389_5e43u32;
+        for _ in 0..1_000_000 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            check(state);
+        }
+        eprintln!("1000007 dt comparisons passed");
+    }
+    #[cfg(with_k)]
     if std::env::args().nth(1).is_some() {
         measure(&sim.world(), &thresholds);
     }

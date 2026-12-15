@@ -195,7 +195,9 @@ fn gc_read_test_debug_name(tag: u32, expected: Slice[u8]) -> bool:
 	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=0: return false
 	if dst[0]!=0: return false
 	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
-	return dst.as_slice().eq_at(0, expected)
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
 
 pub fn test_gc_read_initial_and_full_mask() -> bool:
 	let r=gc_read_begin(recording: true, wake: false, faults: 0)
@@ -206,3 +208,12 @@ pub fn test_gc_read_initial_and_full_mask() -> bool:
 	if not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 127): return false
 	if gc_read_has_slot(bank: mask, spill: spill.as_slice().take(0), slot: 127): return false
 	return not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 128)
+
+pub fn test_gc_read_wide_row() -> bool:
+	let all: u64=18446744073709551615
+	let other=gc_read_observe(recording: true, active: true, owned: true, owner: 1, generation: 0, faults: 0, op: 17, x: 4294967296, y: 2, z: 0, step: 0)
+	if other.target!=2 or other.tag!=0 or other.a!=4294967296 or other.b!=2: return false
+	let inactive=gc_read_observe(recording: true, active: false, owned: true, owner: 1, generation: 0, faults: 0, op: 17, x: all, y: 1, z: 0, step: 0)
+	if inactive.target!=3 or inactive.a!=all or inactive.b!=1: return false
+	let missed=gc_read_observe(recording: true, active: true, owned: true, owner: 1, generation: 0, faults: 1024, op: 17, x: all, y: 1, z: 0, step: 0)
+	return missed.target==0
