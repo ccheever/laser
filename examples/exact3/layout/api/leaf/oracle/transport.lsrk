@@ -116,6 +116,7 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[10]=la_leaf_bit(answer.maximum)
 	d[11]=as_u64(r.used)
 	let _=la_leaf_wire_save(edit d:, start: 12, slot: r.slot)
+	if r.status!=LA_LEAF_INSTALL: return 24
 	d[24]=la_leaf_pack(f.padding.top)
 	d[25]=la_leaf_pack(f.padding.right)
 	d[26]=la_leaf_pack(f.padding.bottom)
@@ -125,3 +126,24 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[30]=la_leaf_pack(f.border.bottom)
 	d[31]=la_leaf_pack(f.border.left)
 	return 32
+
+fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let writing=LaWriting(mode: as_u32(w[1]), direction: as_u32(w[2]))
+	let basis=LaBasis(first: la_graph_unit(w[4]), second: la_graph_unit(w[5]))
+	let input=LaIntrinsicInput(writing:, epoch: w[9], env: w[3], percent_basis: basis, definite_block: la_graph_unit(w[6]), ignore_preferred_inline_size: w[7]!=0, ignore_inline_bounds: w[8]!=0)
+	let offer=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	let fixed=LaFixed(present: false, raw: 0, definite: false)
+	let flags=LaAxes(x: false, y: false)
+	let none=LaOptionalId(present: false, id: 0)
+	let defaults=LaConstraintSpace(available: LaOffer(first: offer, second: offer), fixed_inline: fixed, fixed_block: fixed, percent_basis: la_host_measure_request(), ignore_own_size: flags, ignore_own_bounds: flags, layout_root: false, new_formatting_context: false, margin_strut: LaMarginStrut(positive: 0, negative: 0), has_bfc_offset: false, bfc_offset: LaLayoutPoint(x: 0, y: 0), clearance_floor: la_leaf_none(), exclusions: none, has_fragmentainer: false, fragmentainer: LaFragmentainer(available_block: 0, break_rules: 0), incoming_break: none, writing: LaWriting(mode: 0, direction: 0), env: 0)
+	let s=la_leaf_intrinsic_space(input:, defaults:)
+	d[0]=as_u64(s.writing.mode)
+	d[1]=as_u64(s.writing.direction)
+	d[2]=s.env
+	d[3]=la_graph_option(s.percent_basis.first)
+	d[4]=la_graph_option(s.percent_basis.second)
+	d[5]=la_graph_option(LaOptionalUnit(present: s.fixed_block.present, raw: s.fixed_block.raw))
+	d[6]=la_leaf_bit(s.ignore_own_size.x)
+	d[7]=la_leaf_bit(s.ignore_own_bounds.x)
+	d[8]=la_leaf_bit(s.fixed_block.definite)
+	return 9

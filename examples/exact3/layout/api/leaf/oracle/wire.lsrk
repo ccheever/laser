@@ -38,6 +38,13 @@ fn la_leaf_encode(edit d: Slice[u64], reply: LaLeafReply) -> u32:
 pub fn la_leaf_call(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	facets fuel
 	if w.len<14 or d.len<11: return 0
+	if w[0]==9: return la_leaf_wire_intrinsic(w:, edit d:)
+	if w[0]==11:
+		let _=la_leaf_wire_post(w:, edit d:)
+		d[2]=d[2]*%d[3]
+		d[3]=d[4]
+		d[4]=d[10]
+		return 5
 	if w[0]==5: return la_leaf_wire_post(w:, edit d:)
 	if w[0]==6: return la_leaf_wire_offer(w:, edit d:)
 	if w[0]==7 and w.len>=29 and d.len>=17: return la_leaf_wire_cache(w:, edit d:)
@@ -57,3 +64,9 @@ pub fn la_leaf_call(w: Slice[u64], edit d: Slice[u64]) -> u32:
 		d[0]=la_leaf_bit(la_leaf_sizing_is_replaced(s))
 		return 1
 	return 0
+
+// General style admission asks this question even on products without
+// a measured source. A scalar export lets the linker discard the solver.
+@export_abi
+pub fn la_leaf_replaced_tag(tag: u32) -> bool:
+	return la_leaf_sizing_is_replaced(LaLeafSizing(tag:, em_inline: 0, em_block: 0, ratio_from_host: false))

@@ -184,3 +184,15 @@ fn la_leaf_frame_step(f: LaLeafFrame, edit r: LaLeafReads) -> LaLeafOutput:
 	r.memoize=false
 	r.epoch=0
 	return la_leaf_answer_inline(f:, edit r:)
+
+// Intrinsic questions inherit the default space except for these fields.
+fn la_leaf_intrinsic_space(input: LaIntrinsicInput, defaults: LaConstraintSpace) -> LaConstraintSpace:
+	var s=defaults
+	s.writing=input.writing
+	s.env=input.env
+	s.percent_basis=input.percent_basis
+	s.fixed_inline=LaFixed(present: false, raw: 0, definite: false)
+	s.fixed_block=LaFixed(present: input.definite_block.present, raw: input.definite_block.raw, definite: true)
+	s.ignore_own_size=LaAxes(x: input.ignore_preferred_inline_size, y: false)
+	s.ignore_own_bounds=LaAxes(x: input.ignore_inline_bounds, y: false)
+	return s
