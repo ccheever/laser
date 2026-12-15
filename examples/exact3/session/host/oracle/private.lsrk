@@ -607,3 +607,42 @@ pub fn test_host_contention_clock() -> bool:
 	if not dst.as_slice().eq_at(0,b"r held by session s (x, pid 12); wait 1 ms to expiry"): return false
 	if host_contention(resource: b"r", session: b"s", app: b"x", pid: 12, timed: true, expires: 7, now: 7, edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0,b"r held by session s (x, pid 12); wait 0 ms to expiry")
+
+pub fn test_host_column_edges() -> bool:
+	facets no_gc, fuel
+	if host_column_number(4294967294)!=4294967295 or host_column_number(4294967295)!=0: return false
+	if host_column(s: b" \r", line: 1)!=3 or host_column(s: b" \r\n", line: 1)!=2: return false
+	if host_space(8) or host_space(14) or host_space(8191) or host_space(8203): return false
+	if not host_space(9) or not host_space(13) or not host_space(8192) or not host_space(8202): return false
+	if not host_space(32) or not host_space(133) or not host_space(160) or not host_space(5760): return false
+	if not host_space(8232) or not host_space(8233) or not host_space(8239) or not host_space(8287): return false
+	return host_space(12288) and not host_space(12289)
+
+pub fn test_host_request_components() -> bool:
+	facets no_gc, fuel
+	if host_same_request(a_target: b"", a_method: b"", a_url: b"a", a_headers: b"", a_body: b"", a_forced: false, b_target: b"", b_method: b"", b_url: b"b", b_headers: b"", b_body: b"", b_forced: false): return false
+	if host_same_request(a_target: b"", a_method: b"", a_url: b"", a_headers: b"h", a_body: b"", a_forced: false, b_target: b"", b_method: b"", b_url: b"", b_headers: b"", b_body: b"", b_forced: false): return false
+	if host_verdict(tag: 4, verdict: 1)!=4294967295 or host_verdict(tag: 0, verdict: 1)!=4294967295: return false
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if host_verb(tag: 17, property: true, edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"style"): return false
+	if host_verb(tag: 17, property: false, edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"inspect"): return false
+	if host_verb(tag: 2, property: false, edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"style")
+
+pub fn test_host_final_line() -> bool:
+	facets no_gc, fuel
+	if host_line_after(end: 4294967294, size: 4294967295)!=4294967295: return false
+	if host_line_after(end: 4294967295, size: 4294967295)!=4294967295: return false
+	if host_column(s: b"abc", line: 2)!=0 or host_column(s: b"a\n", line: 2)!=0: return false
+	var at: FixedArray[u64, 3]=fixed_new()
+	if host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice().take_mut(1)): return false
+	if host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice()): return false
+	return host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice().take_mut(2))
+
+pub fn test_host_reply_verb() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if host_verb(tag: 12, property: false, edit dst: dst.as_mut_slice())!=0: return false
+	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"answer")

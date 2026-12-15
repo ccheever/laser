@@ -41,3 +41,4 @@ lease.lsrk	209	event!=5	false	equivalent
 lease.lsrk	215	field==10	false	test_host_lease_tuple_0
 lease.lsrk	233	event!=9 or (field==5 and st[6]!=0)	false	test_host_lease_tuple_1
 lease.lsrk	237	event!=6	false	equivalent
+lib.lsrk	78	tag==13	false	test_host_reply_verb
