@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,454 lines of oracle code include the Rust observers, K replay driver,
+Its 13,785 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -770,3 +770,32 @@ with miri.rs and keeps the original line and column numbers in
 the instrumented source. The [comparison](oracle/page_reason/replay.lsrk)
 checks both refusals and releases each guard before trying the
 same ticket again. The Rust host catches the unwind.
+
+## Tick unwind in Twins
+
+A failed write leaves a poisoned watch on the affected game.
+[gc_twin_read and gc_twin_reason](dense/digest.lsrk) use that watch
+to refuse a hash and name the tick. The diagnostic occupies 180
+bytes. A shorter loan or a clean read returns zero without writing.
+The [observer](oracle/interrupt/observe.py) keeps the Rust comparisons
+of both refusal strings and the hash of the checkpoint taken before
+the panic. The [replay](oracle/interrupt/replay.lsrk) runs with
+both ordinary and dense writes, checks the entire message and
+still opens the separate checkpoint. Rust catches the actual panic.
+
+## The Twins order control
+
+The [recorder](oracle/permuted/observe.py) keeps the original
+first_order_dependence call. It observes both writes to Count
+and Heat together with Step, then the new translation and all
+four rotation words of each Transform. Each fold includes both
+queries in visit order. The full layout visits 848 Count rows
+and 989 Transform rows per tick. The small layout visits 9 and 11.
+
+The [replay](oracle/permuted/replay.lsrk) uses the Store query
+comparison on matching slots. It runs the whole four-tick script
+in ordinary order and then in the seeded order. Both games start
+from the same layout. The ordered observations must differ while
+the per-tick simulation hashes must agree. Rust checks the two
+saves directly. The three-arm test runs the small shape. Native
+and Wasm also run the original five seeds on the 1,600-slot input.

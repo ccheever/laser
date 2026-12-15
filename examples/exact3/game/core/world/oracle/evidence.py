@@ -350,13 +350,28 @@ assert order_tests and order_tests[1] == order_tests[2] == '36'
 order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(order_edits)) == len(order_edits) == 18
+assert '3 passed; 0 failed' in Path('permuted/rust.log').read_text()
+assert '1/1 passed' in Path('permuted/tests.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched 48 Twins visits and 24 paired hashes' in Path(f'permuted/{log}.log').read_text()
+permuted_rows = [list(map(int, row.split())) for row in Path('permuted/visits.txt').read_text().splitlines()]
+assert len(permuted_rows) == 54 and permuted_rows[::9] == [[12,29,4,0]] + [[1600,i,4,0] for i in range(1,6)]
+permuted_visits = sum(c+t for j, (_,c,t,_) in enumerate(permuted_rows) if j%9)
+assert permuted_visits == 73640
+permuted_edits = [line.split()[1] for line in Path('permuted/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(permuted_edits)) == len(permuted_edits) == 12
 assert '4 passed; 0 failed' in Path('interrupt/rust.log').read_text()
 assert '2/2 passed' in Path('interrupt/tests.log').read_text()
 for log in ('native-replay', 'wasm'):
     assert 'matched watches, skipped events and poison in two layouts' in Path(f'interrupt/{log}.log').read_text()
 interrupt_edits = [line.split()[1] for line in Path('interrupt/mutations.log').read_text().splitlines()
                    if line.startswith('rejected ')]
-assert len(set(interrupt_edits)) == len(interrupt_edits) == 14
+assert len(set(interrupt_edits)) == len(interrupt_edits) == 18
+panic_reasons = [row.split(' ',5)[5].encode() for row in Path('interrupt/panic.txt').read_text().splitlines()]
+assert len(panic_reasons) == 4 and len(set(panic_reasons)) == 1 and len(panic_reasons[0]) == 180
+for n in (12,1600):
+    assert Path(f'interrupt/changes-{n}.bin').read_bytes()[80:] == panic_reasons[0]
 assert '3 passed; 0 failed' in Path('readers/rust.log').read_text()
 assert '4/4 passed' in Path('readers/tests.log').read_text()
 for log in ('native-replay', 'wasm'):
@@ -481,6 +496,7 @@ mutations += [f'load_{name}' for name in load_edits]
 mutations += [f'wire_{name}' for name in wire_edits]
 mutations += [f'checkpoints_{name}' for name in checkpoint_edits]
 mutations += [f'readers_{name}' for name in reader_edits]
+mutations += [f'permuted_{name}' for name in permuted_edits]
 mutations += [f'interrupt_{name}' for name in interrupt_edits]
 mutations += [f'ordinary_{name}' for name in ordinary_edits]
 mutations += [f'dense_{name}' for name in dense_edits]
@@ -489,7 +505,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
@@ -532,8 +548,8 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'empty bundles, Transform staging, direct edits, required reads and writes, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts and page refusals, checkpoint and fork Body rows, Reach updates and initial Looks publication, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, ordinary and run traversal, current and previous Shown values, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense.rs'],
+              'scope': 'empty bundles, Transform staging, direct edits, required reads and writes, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts and page refusals, checkpoint and fork Body rows, Reach updates and initial Looks publication, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, ordinary and run traversal, current and previous Shown values, Summing and Twins traversal order, WorldPose fallback and parentless counters, and the dense digest example',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
               'construction': construction, 'construction_sha256': digest('construct/construct.bin'),
@@ -588,8 +604,10 @@ evidence = {
                                     'cases': Path('checkpoints/cases.txt').read_text().splitlines()},
               'dense_readers': {'layouts': [1, 12, 513, 1600], 'three_arm': [1, 12], 'frames': 160,
                                 'rejections': 2, 'sha256': digest('readers/readers.txt'), 'mutations_wasm': len(reader_edits)},
+              'permuted': {'visits': permuted_visits, 'ticks': 48, 'seeds': [29,1,2,3,4,5],
+                           'sha256': digest('permuted/visits.txt'), 'mutations_wasm': len(permuted_edits)},
               'dense_interrupt': {'layouts': [12, 1600], 'three_arm': [12], 'watch_sha256': digest('interrupt/watch.txt'),
-                                  'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
+                                  'panic_bytes': len(panic_reasons[0]), 'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
               'missing_reasons': len(missing), 'missing_sha256': digest('missing/reasons.bin'),
@@ -606,7 +624,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 2 + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + 8 + callback_events + guard_events + 2 + 4 + 2 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -614,7 +632,7 @@ evidence = {
               'native_tests': sum(native_tests.values()), 'native_tests_by_suite': native_tests,
               'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'bash oracle/generated/check.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/generated/check.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/permuted/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
                            'laser test callback_tests.lsrk --target=native64',
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',

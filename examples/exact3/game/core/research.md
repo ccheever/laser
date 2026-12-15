@@ -1185,3 +1185,28 @@ The source at d07548364 already contained the needed files.
 Copying game/data at each corresponding revision and the shared
 base/snapshot tree restored assembly on all ten affected snapshots.
 The newer copies include those siblings at capture time.
+
+[observed] The 16:38 join at c1139142e covers 194 sources. Both
+targets approved 6,642 of 12,077 sites, leaving 5,435 checks.
+The freestanding Wasm binary contains 791,619 bytes.
+
+[observed] A poisoned tick in Twins prevents a hash and explains
+how to open the last checkpoint. The full 180-byte refusal matched
+for the ordinary and dense loops in the small and full layouts.
+Both native and Wasm matched the watch events, poison, message
+and checkpoint digest. Four Rust controls and two three-arm tests
+passed. The Wasm driver approved 294 of 438 sites. The ordinary
+driver passed 25 three-arm tests, 1,912 steps and 9,092 Shown
+records for each traversal. Its Wasm driver approved 363 of 591
+sites. All 18 dense edits and 16 ordinary edits were refused.
+
+[observed] The Summing recorder took no callback from Twins. A
+separate recorder now compares the original five seeded permutations
+and a short control. Three Rust tests and one three-arm test passed.
+Native and Wasm matched 73,640 visits over 48 ticks and 24 paired
+hash comparisons. The driver approved 312 of 499 sites. Forcing
+linear traversal failed on every seed despite agreement on the
+saved game. Changing the page shift failed only on the large
+inputs. The first selector for Spin matched two multiplies. With
+the selector limited to the intended call all twelve edits failed
+at a comparison. The ledger awaits the full World check.

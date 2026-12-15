@@ -62,6 +62,10 @@ if 'dense_interrupt' in proof['2']:
                       'Count watches, refusal after panic and opening the prior checkpoint. Readers and repeated save and restore remain Rust.'))
     changes['tests/dense/twins.rs'] = ('oracle/interrupt/replay.lsrk',
         'Dense setup, ticks, replaced slots, uncached hash fold and panic after a write. Rust owns ordinary traversal, present and unwinding.')
+if proof['2'].get('dense_interrupt', {}).get('panic_bytes') == 180:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/digest.lsrk',
+        notes.replace('refusal after panic', 'full refusal after tick unwind'))
 if 'dense_readers' in proof['2']:
     paths, notes = changes['tests/dense.rs']
     changes['tests/dense.rs'] = (paths + ' dense/readers.lsrk oracle/readers/replay.lsrk',
@@ -84,6 +88,10 @@ if 'dense_reloads' in proof['2']:
     paths, notes = changes['tests/dense.rs']
     changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/load.lsrk vendor/game/store/base/page/table.lsrk vendor/game/store/base/page/decode.lsrk',
         notes.replace('Rust loads them.', 'K reloads the captured columns and resumes the hashes. Rust owns generic game loading.'))
+if 'permuted' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/ordinary.lsrk oracle/ordinary/replay.lsrk oracle/permuted/replay.lsrk',
+        notes.replace('Summing order and first divergence', 'Summing divergence, Twins in both orders at five seeds'))
 if 'ordinary' in proof['2']:
     paths, notes = changes['tests/dense/twins.rs']
     changes['tests/dense/twins.rs'] = (paths + ' dense/ordinary.lsrk oracle/ordinary/replay.lsrk',
@@ -168,6 +176,14 @@ for row in rows:
             and proof['2'].get('anchor_hashes', {}).get('pairs') == 4
             and proof['2']['guard_events'] == 373 and proof['2']['map_events'] == 242
             and 'owned' in proof['2'] and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
+    if (name == 'tests/dense.rs' and proof['2'].get('permuted', {}).get('visits') == 73640
+            and proof['2'].get('dense_interrupt', {}).get('panic_bytes') == 180
+            and proof['2']['dense_readers']['frames'] == 160 and proof['2']['dense_checkpoints']['steps'] == 1959
+            and proof['2']['dense_saves']['files'] == 16 and proof['2']['dense_reloads']['resumed_hashes'] == 1824
+            and proof['2']['ordinary']['shown_per_form'] == 9092 and proof['2']['order']['cases'] == 35
+            and proof['2']['fallback_rows'] == 16380 and proof['2']['fallback_costs'] == 3
+            and path not in proof['2']['partial']):
         row['status'] = 'replayed'
     if (name == 'tests/dense/twins.rs' and 'dense_interrupt' in proof['2'] and 'dense_readers' in proof['2']
             and proof['2'].get('ordinary', {}).get('shown_per_form') == 9092 and path not in proof['2']['partial']):

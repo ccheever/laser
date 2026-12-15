@@ -948,3 +948,25 @@ this path failure.
 The 14:43 snapshot at b7979ac57 passed the group check. It includes
 the complete scratch boundary fixture. The aggregate now contains
 26 complete, 49 partial, 79 replayed and 12 untouched files.
+
+### Pages
+
+The 13:18 snapshot at d07548364 is also older than the projection
+prefix. Its first errors include the following.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_bench") due to 1 previous error
+```
+
+Keep the merged prefix on the Store projection and the debug and
+release link checks for both packages.
+
+The 13:18 run ended at pages/oracle/evidence.py line 57 with
+AssertionError on len(names)==54 and set(names)<=set(linked).
+The 16:38 production join passed both targets with 194 sources,
+6,642 of 12,077 sites approved and a 791,619-byte Wasm binary.
