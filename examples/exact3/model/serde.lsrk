@@ -137,15 +137,118 @@ fn model_variant_text(edit m: Slice[u64], v: u32, table: Slice[u8]) -> u32:
 	let wrote116=model_name(edit m:, k: v, table:)
 	return model_put(edit m:, c: 34)
 
+fn model_literal(edit m: Slice[u64], t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if m[3]-m[2]<as_u64(t.len): return model_error(edit m:, code: 48)
+	let start=as_u32(m[2])
+	for i in 0..<t.len:
+		if m[start+i]!=as_u64(t[i]): return model_error(edit m:, code: 48)
+	m[2]+=as_u64(t.len)
+	return 1
+
+// Skip unknown fields using an explicit stack. A number in an extension
+// is syntax only. It need not fit into an integer or floating point type.
+fn model_digits(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let start=m[2]
+	while m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c<48 or c>57: break
+		m[2]+=1
+	if start==m[2]: return model_error(edit m:, code: 48)
+	return 1
+
+fn model_skip_number(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if m[2]<m[3] and m[as_u32(m[2])]==45: m[2]+=1
+	if m[2]<m[3] and m[as_u32(m[2])]==48:
+		m[2]+=1
+	else:
+		if model_digits(edit m:)==0: return 0
+	if m[2]<m[3] and m[as_u32(m[2])]==46:
+		m[2]+=1
+		if model_digits(edit m:)==0: return 0
+	if m[2]<m[3]:
+		let c=m[as_u32(m[2])]
+		if c==69 or c==101:
+			m[2]+=1
+			if m[2]<m[3]:
+				let sign=m[as_u32(m[2])]
+				if sign==43 or sign==45: m[2]+=1
+			return model_digits(edit m:)
+	return 1
+
+fn model_skip_value(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var top: u32=0
+	var value=true
+	while m[1]==0:
+		var c=model_peek(edit m:)
+		if not value:
+			if top==0: return 1
+			if c==m[top+1]:
+				m[2]+=1
+				top=as_u32(m[top])
+				continue
+			if model_expect(edit m:, c: 44)==0: return 0
+			value=true
+		if top!=0 and m[top+1]==125:
+			let field=model_string(edit m:)
+			if model_expect(edit m:, c: 58)==0: return 0
+		c=model_peek(edit m:)
+		value=false
+		if c==91 or c==123:
+			m[2]+=1
+			if model_peek(edit m:)==c+2:
+				m[2]+=1
+				continue
+			let p=model_alloc(edit m:, n: 2)
+			if p==0: return 0
+			m[p]=as_u64(top)
+			m[p+1]=c+2
+			top=p
+			value=true
+			continue
+		if c==34:
+			let quoted=model_string(edit m:)
+			continue
+		if c==110:
+			let nullvalue=model_literal(edit m:, t: b"null")
+			continue
+		if c==116:
+			let yes=model_literal(edit m:, t: b"true")
+			continue
+		if c==102:
+			let no=model_literal(edit m:, t: b"false")
+			continue
+		let number=model_skip_number(edit m:)
+	return 0
+
+fn model_unit_variant(edit m: Slice[u64], table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if model_peek(edit m:)!=123: return model_variant(edit m:, table:)
+	m[2]+=1
+	let tag=model_variant(edit m:, table:)
+	if model_expect(edit m:, c: 58)==0: return 0
+	let next=model_peek(edit m:)
+	if model_literal(edit m:, t: b"null")==0: return 0
+	let end=model_expect(edit m:, c: 125)
+	return tag
+
 fn model_kind(edit m: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if model_peek(edit m:)!=123: return model_variant(edit m:, table: MODEL_UI)
-	let wrote120=model_expect(edit m:, c: 123)
-	let wrote121=model_variant(edit m:, table: b"Durable|")
-	let wrote122=model_expect(edit m:, c: 58)
-	let tagvalue=model_variant(edit m:, table: MODEL_RECOVERY)
-	let wrote124=model_expect(edit m:, c: 125)
-	return 2+tagvalue
+	m[2]+=1
+	let tag=model_variant(edit m:, table: b"OneShot|Subscription|Durable|")
+	if model_expect(edit m:, c: 58)==0: return 0
+	var k=tag
+	if tag==2:
+		k=2+model_unit_variant(edit m:, table: MODEL_RECOVERY)
+	else:
+		let next=model_peek(edit m:)
+		if model_literal(edit m:, t: b"null")==0: return 0
+	let end=model_expect(edit m:, c: 125)
+	return k
 
 fn model_kind_text(edit m: Slice[u64], k: u32) -> u32:
 	facets no_gc, fuel
@@ -171,17 +274,29 @@ fn model_object(edit m: Slice[u64], schema: u32, fields: Slice[u8], n: u32) -> u
 	facets no_gc, fuel
 	let p=model_alloc(edit m:, n:)
 	if p==0: return 0
-	if model_expect(edit m:, c: 123)==0: return 0
+	let sequence=model_peek(edit m:)==91
+	var close: u64=125
+	if sequence: close=93
+	if model_expect(edit m:, c: close-2)==0: return 0
 	var seen: u32=0
-	for i in 0..<n:
-		if i!=0:
-			let wrote149=model_expect(edit m:, c: 44)
-		let k=model_variant(edit m:, table: fields)
-		if m[1]!=0 or (seen&(as_u32(1)<<k))!=0: return model_error(edit m:, code: 48)
+	var first=true
+	var i: u32=0
+	while m[1]==0 and model_peek(edit m:)!=close:
+		if not first and model_expect(edit m:, c: 44)==0: return 0
+		first=false
+		var k=i
+		if not sequence:
+			let name=model_string(edit m:)
+			if m[1]!=0 or model_expect(edit m:, c: 58)==0: return 0
+			k=model_tag(m:, s: name, table: fields)
+			if k==4294967295:
+				if model_skip_value(edit m:)==0: return 0
+				continue
+		if k>=n or (seen&(as_u32(1)<<k))!=0: return model_error(edit m:, code: 48)
 		seen=seen|(as_u32(1)<<k)
-		if model_expect(edit m:, c: 58)==0: return 0
+		i+=1
 		if schema==16 and k==2:
-			let wrote155=model_strings(edit m:, head: p+k)
+			let path=model_strings(edit m:, head: p+k)
 			continue
 		if schema==17 and k==4:
 			m[p+k]=as_u64(model_kind(edit m:))
@@ -189,7 +304,7 @@ fn model_object(edit m: Slice[u64], schema: u32, fields: Slice[u8], n: u32) -> u
 		var width: u32=64
 		if schema==18 or (schema==16 and k==1): width=32
 		m[p+k]=model_unsigned(edit m:, width:)
-	let wrote163=model_expect(edit m:, c: 125)
+	if i!=n or model_expect(edit m:, c: close)==0: return model_error(edit m:, code: 48)
 	return p
 
 fn model_object_text(edit m: Slice[u64], p: u32, schema: u32, fields: Slice[u8], n: u32) -> u32:
@@ -220,8 +335,8 @@ fn model_serde(edit m: Slice[u64], mode: u32) -> u32:
 	if mode==17: p=model_object(edit m:, schema: 17, fields: MODEL_INFO, n: 5)
 	if mode==18: p=model_object(edit m:, schema: 18, fields: MODEL_SOURCE, n: 3)
 	if mode==19: p=model_kind(edit m:)
-	if mode==20: p=model_variant(edit m:, table: MODEL_RECOVERY)
-	if mode==21: p=model_variant(edit m:, table: MODEL_VERDICTS)
+	if mode==20: p=model_unit_variant(edit m:, table: MODEL_RECOVERY)
+	if mode==21: p=model_unit_variant(edit m:, table: MODEL_VERDICTS)
 	if model_peek(edit m:)!=0 or m[2]!=m[3] or m[1]!=0: return model_error(edit m:, code: 48)
 	let start=as_u32(m[0])
 	if mode==16:

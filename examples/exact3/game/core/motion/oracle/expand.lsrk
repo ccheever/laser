@@ -1,0 +1,5 @@
+@export_abi
+pub fn gc_motion_text(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let result=gm_typed(text: src, edit dst:)
+	if result.status!=0: return 0
+	return as_u32(result.size)

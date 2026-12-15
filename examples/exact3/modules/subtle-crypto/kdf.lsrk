@@ -54,7 +54,8 @@ fn sc_wide(prefix,head,data,tail: Slice[u8], short: bool, edit dst: Slice[u8]) -
     dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
   return size
 
-fn sc_size(hash: u32) -> u32:
+@export_abi
+pub fn sc_size(hash: u32) -> u32:
   if hash==256: return 32
   if hash==384: return 48
   if hash==512: return 64

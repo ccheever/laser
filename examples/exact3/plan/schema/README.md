@@ -29,3 +29,26 @@ Run ./check.sh in this directory. Use ./check.sh bench for paired optimized
 core ABI digest samples from the same format.json byte slice, including JSON
 parsing. Alternate order and compare medians and paired spread. No adoption
 on a loss or inconclusive evidence.
+
+## Using the typed rows
+
+Run `./check.sh emit` from this lane to produce a verified scratch
+`typed.lsrk`. Append `rows.lsrk` then that file to the lead's join.
+For table name N (plural, as in JSON) use `PLAN_TABLE_<UPPER>`,
+`PLAN_LAYOUT_<UPPER>` and the following calls. T is the Pascal case name.
+
+```text
+plan_rows_new(layout) -> PlanTable
+plan_rows_lent(edit t, data, span, layout) -> bool
+plan_rows_materialize(edit t, edit cells, data, layout, limit) -> bool
+plan_N_read(t, cells, data, id) -> PlanTRow
+plan_N_append(edit t, edit cells, data, value, limit) -> bool
+plan_N_replace(edit t, edit cells, data, id, value, limit) -> bool
+```
+
+Pass `data: Slice[u8]` for lent bytes (empty for owned), `cells:
+Arena[u64]` and `limit: u32` in total arena cells. Use `PLAN_NONE` for
+no logical cap. The typed read requires a validated ID and store. For
+unchecked indices use plan_rows_get with an editable cell slice, which
+returns false on refusal. The session releases superseded runs with the
+arena. Append in table order when possible to avoid relocating runs.

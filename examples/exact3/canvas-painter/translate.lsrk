@@ -1,0 +1,278 @@
+fn cp_clear_path(edit h: Slice[u64],g: u32) -> unit:
+	facets no_gc, fuel
+	h[4]=h[4]-h[g+2]
+	for i in 0..<8:
+		h[g+i]=0
+	return
+
+fn cp_verb(edit h: Slice[u64],g,tag: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.len/8
+	let points=as_u64(gp_max(a: 1,b: n/2))
+	if not cp_charge(edit h:,n: points): return 65
+	let p=cp_alloc(edit h:,n: 2+n,refs: 1)
+	if p==0: return cp_GROW
+	h[p]=h[g]
+	h[p+1]=as_u64(tag)
+	for i in 0..<n:
+		h[p+2+i]=canvas_bits(s:,at: 8*i)
+	h[g]=as_u64(p)
+	h[g+1]=h[g+1]+1
+	h[g+2]=h[g+2]+points
+	if tag!=0: h[g+3]=1
+	h[g+4]=0
+	h[g+5]=0
+	h[g+6]=0
+	h[4]=h[4]+points
+	return 0
+
+fn cp_mapped(h: Slice[u64],p: u32,m: canvas_Matrix) -> gp_P:
+	let q=canvas_matrix_apply(m:,x: cp_d(h:,i: p),y: cp_d(h:,i: p+1))
+	return cp_p(x: f64_to_f32(q.x),y: f64_to_f32(q.y))
+
+fn cp_materialize(edit h: Slice[u64],g: u32,m: canvas_Matrix,edit verbs: Arena[gp_Verb],err: u32) -> u32:
+	facets no_gc, fuel
+	if h[g+2]>h[11]: return err
+	let n=as_u32(h[g+1])
+	h[16]=h[16]+as_u64(n)
+	let counter=17+(g-68)/8
+	let z=cp_p(x: gp_zero,y: gp_zero)
+	for i in 0..<n:
+		if not verbs.push(gp_Verb(tag: 5,a: z,b: z,c: z)): return 90
+	var p=as_u32(h[g])
+	for j in 0..<n:
+		h[counter]=h[counter]+1
+		let tag=as_u32(h[p+1])
+		var a=z
+		var b=z
+		var c=z
+		if tag!=5: a=cp_mapped(h:,p: p+2,m:)
+		if tag==2 or tag==3: b=cp_mapped(h:,p: p+4,m:)
+		if tag==3: c=cp_mapped(h:,p: p+6,m:)
+		if not gp_valid(a) or not gp_valid(b) or not gp_valid(c): return 11
+		verbs[n-1-j]=gp_Verb(tag:,a:,b:,c:)
+		p=as_u32(h[p])
+	return 0
+
+fn cp_fill_at(edit h: Slice[u64],g: u32,shadow: bool) -> u32:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	var m=canvas_identity()
+	var err=66
+	if shadow:
+		m=cp_shift(h:,m:)
+		err=67
+	let status=cp_materialize(edit h:,g:,m:,edit verbs:,err:)
+	if status!=0: return status
+	let limit=h[11]-h[g+2]
+	let result=cp_flat(edit h:,verbs:,t: gp_translate(x: gp_zero,y: gp_zero),clear: false,err:)
+	if result!=0: return result
+	if h[11]>limit: h[11]=limit
+	return 0
+
+// The stroke key retains a serial rather than retaining the dash itself.
+fn cp_held(h: Slice[u64],key: u32,rectangle: u64) -> u32:
+	facets no_gc, fuel
+	if key==0 or rectangle!=h[key+1]: return 0
+	var n=4
+	if h[54]!=0: n=6
+	for i in 0..<n:
+		if cp_d(h:,i: 32+i)!=cp_d(h:,i: key+2+i): return 0
+	for j in 0..<4:
+		if h[48+j]!=h[key+8+j]: return 0
+	if h[54]!=h[key+12] or cp_d(h:,i: 56)!=cp_d(h:,i: key+13): return 0
+	return as_u32(h[key])
+
+fn cp_stroked(edit h: Slice[u64],g: u32,reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let rectangle=h[g+4]
+	h[g+4]=0
+	let held=cp_held(h:,key: as_u32(h[g+6]),rectangle:)
+	let shadow=cp_shadow(h)
+	if held!=0 and not shadow:
+		h[86]=as_u64(held)
+		h[87]=0
+		return 0
+	let matrix=cp_matrix(h:,i: 32)
+	var m=matrix
+	m.e=0.0
+	m.f=0.0
+	if not cp_valid(cp_transform(m)): return 26
+	let linear=cp_inverse(m)
+	let shift=canvas_matrix_apply(m: linear,x: matrix.e,y: matrix.f)
+	var inv=linear
+	var reason=57
+	if h[54]!=0:
+		inv=cp_inverse(matrix)
+		reason=58
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if reply.len==0:
+		let status=cp_materialize(edit h:,g:,m: inv,edit verbs:,err: reason)
+		if status!=0: return status
+	let err=cp_outlines(edit h:,verbs:,matrix: m,shadow: cp_shift(h:,m:),shift:,rectangle: rectangle!=0,shade: shadow,held:,reserve: h[g+2],reply:)
+	if err!=0: return err
+	if held==0:
+		let k=cp_alloc(edit h:,n: 14,refs: 1)
+		if k==0: return cp_GROW
+		h[k]=h[86]
+		h[k+1]=rectangle
+		let _=cp_copy(edit h:,dst: k+2,src: 32,n: 6)
+		let _=cp_copy(edit h:,dst: k+8,src: 48,n: 4)
+		h[k+12]=h[54]
+		h[k+13]=h[56]
+		h[g+6]=as_u64(k)
+	return 0
+
+fn cp_path(edit h: Slice[u64],g,op: u32,s: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var rule=0
+	if op!=51:
+		let x=cp_x(s:,i: 0)
+		if not canvas_enum(x:,limit: 2): return 10
+		rule=canvas_id(x)
+	if not canvas_matrix_invertible(cp_matrix(h:,i: 32)): return 0
+	if op!=52 and h[g+3]==0: return 0
+	if op!=51:
+		if h[g+5]==0:
+			let err=cp_fill_at(edit h:,g:,shadow: false)
+			if err!=0: return err
+			h[g+5]=h[85]
+		let path=as_u32(h[g+5])
+		if op==52:
+			let err=cp_clip(edit h:,path:,rule:)
+			if err!=0: return err
+			let node=cp_alloc(edit h:,n: 3,refs: 3)
+			if node==0: return cp_GROW
+			h[node]=h[66]
+			h[node+1]=as_u64(path)
+			h[node+2]=as_u64(rule)
+			h[66]=as_u64(node)
+			return 0
+		if cp_shadow_check(edit h:)!=0: return 11
+		h[86]=as_u64(path)
+		h[87]=0
+		if cp_shadow(h):
+			let err=cp_fill_at(edit h:,g:,shadow: true)
+			if err!=0: return err
+			h[87]=h[85]
+	else:
+		if cp_shadow_check(edit h:)!=0: return 11
+		let status=cp_stroked(edit h:,g:,reply:)
+		if status!=0: return status
+	return cp_draw(edit h:,rule:,stroke: op==51)
+
+fn cp_rectangle(edit h: Slice[u64],op: u32,s: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let m=cp_matrix(h:,i: 32)
+	if not canvas_matrix_invertible(m): return 0
+	var x=f64_to_f32(cp_x(s:,i: 0))
+	var y=f64_to_f32(cp_x(s:,i: 1))
+	var w=f64_to_f32(cp_x(s:,i: 2))
+	var height=f64_to_f32(cp_x(s:,i: 3))
+	if not gp_finite(x) or not gp_finite(y) or not gp_finite(w) or not gp_finite(height): return 11
+	if not gp_finite(x+w) or not gp_finite(y+height): return 34
+	let stroke=op==54
+	if stroke and w<gp_zero:
+		x=f64_to_f32(cp_x(s:,i: 0)+cp_x(s:,i: 2))
+		w=-w
+	if stroke and height<gp_zero:
+		y=f64_to_f32(cp_x(s:,i: 1)+cp_x(s:,i: 3))
+		height=-height
+	if not gp_finite(x) or not gp_finite(y): return 11
+	let rectangle=w!=gp_zero and height!=gp_zero
+	if not rectangle and (not stroke or (w==gp_zero and height==gp_zero)): return 0
+	let t=cp_transform(m)
+	if not cp_valid(t): return 26
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if not cp_rect(edit verbs:,box: cp_Box(x:,y:,w:,h: height)): return 90
+	if op==55:
+		let status=cp_flat(edit h:,verbs:,t:,clear: true,err: 56)
+		if status!=0: return status
+		return cp_erase(edit h:,path: as_u32(h[85]))
+	if cp_shadow_check(edit h:)!=0: return 11
+	let shadow=cp_shift(h:,m:)
+	let shade=cp_shadow(h)
+	if shade and not cp_valid(cp_transform(shadow)): return 26
+	if stroke:
+		let status=cp_outlines(edit h:,verbs:,matrix: m,shadow:,shift: canvas_Point(x: 0.0,y: 0.0),rectangle:,shade:,held: 0,reserve: 0,reply:)
+		if status!=0: return status
+	else:
+		let status=cp_flat(edit h:,verbs:,t:,clear: false,err: 68)
+		if status!=0: return status
+		h[86]=h[85]
+		h[87]=0
+		if shade:
+			let err=cp_flat(edit h:,verbs:,t: cp_transform(shadow),clear: false,err: 68)
+			if err!=0: return err
+			h[87]=h[85]
+	return cp_draw(edit h:,rule: 0,stroke:)
+
+fn cp_record(edit h: Slice[u64],op: u32,s: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	h[13]=as_u64(op)
+	let err=cp_validate(s:,op:,edit h:)
+	if err!=0: return err
+	if op==3:
+		let status=cp_outer(edit h:)
+		if status!=0: return status
+		let _=cp_default(edit h:)
+		let _=cp_clear_path(edit h:,g: 68)
+		let _=cp_clear_path(edit h:,g: 76)
+		let path=cp_box_path(edit h:,x: gp_zero,y: gp_zero,w: gp_float(as_u32(h[1])),height: gp_float(as_u32(h[2])))
+		if path==0: return cp_GROW
+		return cp_erase(edit h:,path:)
+	if op==18: return cp_accept(edit h:,n: s.len/8,reply:)
+	if op==11 or op==13 or (op>=30 and op<=33): return cp_gradient_record(edit h:,op:,s:)
+	if (op>=34 and op<=37) or op==70: return cp_image_record(edit h:,op:,s:)
+	if op==71: return cp_image_draw(edit h:,s:)
+	if op==72: return cp_put(edit h:,s:)
+	if op==40:
+		let _=cp_clear_path(edit h:,g: 68)
+		return 0
+	if op==46:
+		if cp_x(s:,i: 0)!=0.0: h[80]=1
+		else: h[72]=1
+		return 0
+	if (op>=41 and op<=45) or (op>=80 and op<=84):
+		var g=68
+		var tag=op-41
+		if op>=80:
+			g=76
+			tag=op-80
+		if tag==4: tag=5
+		return cp_verb(edit h:,g:,tag:,s:)
+	if op>=85:
+		let status=cp_path(edit h:,g: 76,op: op-35,s:,reply:)
+		if status==0:
+			let _=cp_clear_path(edit h:,g: 76)
+		return status
+	if op>=50 and op<=52: return cp_path(edit h:,g: 68,op:,s:,reply:)
+	if op>=53 and op<=55: return cp_rectangle(edit h:,op:,s:,reply:)
+	return cp_state(s:,op:,edit h:)
+
+@export_abi
+pub fn cp_translate(edit h: Slice[u64],s: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if h[23]==0:
+		let status=cp_framed(s:,edit h:)
+		if status!=0: return status
+	var at=as_u32(h[23])
+	while at<s.len:
+		let op=s.read_u32_le(at)
+		let n=s.read_u32_le(at+4)*8
+		let _=cp_copy(edit h:,dst: 200,src: 0,n: 24)
+		let _=cp_copy(edit h:,dst: 232,src: 32,n: 52)
+		let status=cp_record(edit h:,op:,s: s.tail(at+8).take(n),reply:)
+		if status>=cp_GROW:
+			// A cut completion already holds the mapped centreline. Preserve
+			// the corresponding read counters across its suspension.
+			if status==cp_CUT:
+				let _=cp_copy(edit h:,dst: 216,src: 16,n: 3)
+			let _=cp_copy(edit h:,dst: 0,src: 200,n: 24)
+			let _=cp_copy(edit h:,dst: 32,src: 232,n: 52)
+		if status!=0: return status
+		at+=8+n
+		h[23]=as_u64(at)
+		if reply.len!=0: return 1003
+	h[23]=0
+	return 0

@@ -1,0 +1,25 @@
+fn replay_gsc_trace(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var state: FixedArray[u64,32]=fixed_new()
+	var rows: FixedArray[u64,2]=fixed_new()
+	var next: u32=0
+	while i<data.len:
+		let op=as_u32(data[i])
+		let status=as_u32(data[i+1])
+		let a=data.read_u64_le(i+2)
+		let b=data.read_u64_le(i+10)
+		rows[1]=data.read_u64_le(i+18)
+		let n=data.read_u32_le(i+26)
+		let ax=data.tail(i+30)
+		let m=ax.read_u32_le(n)
+		let by=ax.tail(n+4)
+		i+=34+n+m
+		if op==255:
+			if as_u64(next)!=a: return false
+			next=0
+			state[0]=0
+		else:
+			if op!=next: return false
+			next=gsc_check(edit s: state.as_mut_slice(), status:, a:, b:, x: ax.take(n), y: by.take(m), migrated: rows.as_slice())
+	return next==0

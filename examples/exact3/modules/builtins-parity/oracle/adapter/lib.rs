@@ -76,8 +76,8 @@ impl<'de> Deserialize<'de> for WakeLockBackend {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = String::deserialize(d)?;
         BACKENDS
-            .into_iter()
-            .find(|b| b.label() == s)
+            .get(k::bi_parse_backend(s.as_bytes()).unwrap() as usize)
+            .copied()
             .ok_or_else(|| serde::de::Error::custom("invalid wake backend"))
     }
 }

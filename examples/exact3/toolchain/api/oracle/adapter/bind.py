@@ -52,3 +52,4 @@ text=method(text,'fmt','''let out=forward(json!({"op":"refuse","code":self.code,
         f.write_str(v[3].as_str().unwrap())''')
 bridge+=(here/'types.rs').read_text()
 (src/'android_sdk.rs').write_text((here/'android.rs').read_text())
+exec((here/'constants.py').read_text())

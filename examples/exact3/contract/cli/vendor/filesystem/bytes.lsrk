@@ -1,0 +1,144 @@
+// A span handle points to a little-endian length, bytes and a spare NUL.
+// Zero is absent. The first eight bytes are reserved, including an empty
+// value. No address escapes a call.
+const FS_MORE: u32=10000
+const FS_FULL: u32=10001
+const FS_BAD: u32=10002
+const FS_MAX: u64=18446744073709551615
+fn fs_fail(edit io: FsIo, code: u32) -> u32:
+	if io.err==0: io.err=code
+	return 0
+
+fn fs_alloc(edit io: FsIo, cap: u32, n: u32) -> u32:
+	if io.err!=0: return 0
+	let p=io.top
+	if n>4294967295-p: return fs_fail(edit io:, code: FS_FULL)
+	if p+n>cap:
+		io.op=1
+		io.a=p+n
+		return fs_fail(edit io:, code: FS_MORE)
+	io.top=p+n
+	return p
+
+fn fs_len(b: Slice[u8], p: u32) -> u32:
+	if p==0: return 0
+	return b.read_u32_le(p)
+
+fn fs_finish(edit b: Slice[u8], p, n: u32) -> u32:
+	b[p]=as_u8(n&255)
+	b[p+1]=as_u8((n>>8)&255)
+	b[p+2]=as_u8((n>>16)&255)
+	b[p+3]=as_u8(n>>24)
+	b[p+4+n]=0
+	return p
+
+fn fs_space(edit io: FsIo, cap, n: u32) -> u32:
+	if n>4294967290: return fs_fail(edit io:, code: FS_FULL)
+	return fs_alloc(edit io:, cap:, n: n+5)
+
+fn fs_text(edit io: FsIo, edit b: Slice[u8], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=fs_space(edit io:, cap: b.len, n: s.len)
+	if p==0: return 0
+	for i in 0..<s.len: b[p+4+i]=s[i]
+	return fs_finish(edit b:, p:, n: s.len)
+
+fn fs_span(edit io: FsIo, edit b: Slice[u8], at, n: u32) -> u32:
+	facets no_gc, fuel
+	let p=fs_space(edit io:, cap: b.len, n:)
+	if p==0: return 0
+	for i in 0..<n: b[p+4+i]=b[at+i]
+	return fs_finish(edit b:, p:, n:)
+
+fn fs_join(edit io: FsIo, edit b: Slice[u8], left: u32, sep: Slice[u8], right: u32) -> u32:
+	facets no_gc, fuel
+	let x=fs_len(b:, p: left)
+	let y=fs_len(b:, p: right)
+	if as_u64(x)+as_u64(y)+as_u64(sep.len)>4294967290: return fs_fail(edit io:, code: FS_FULL)
+	let n=x+sep.len+y
+	let p=fs_space(edit io:, cap: b.len, n:)
+	if p==0: return 0
+	for i in 0..<x: b[p+4+i]=b[left+4+i]
+	for i in 0..<sep.len: b[p+4+x+i]=sep[i]
+	for i in 0..<y: b[p+4+x+sep.len+i]=b[right+4+i]
+	return fs_finish(edit b:, p:, n:)
+
+fn fs_eq(b: Slice[u8], p: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if p==0 or fs_len(b:, p:)!=s.len: return false
+	for i in 0..<s.len:
+		if b[p+4+i]!=s[i]: return false
+	return true
+
+fn fs_cmp(b: Slice[u8], x, y: u32) -> i32:
+	facets no_gc, fuel
+	let n=fs_len(b:, p: x)
+	let m=fs_len(b:, p: y)
+	for i in 0..<n:
+		if i>=m: return 1
+		if b[x+4+i]>b[y+4+i]: return 1
+		if b[x+4+i]<b[y+4+i]: return -1
+	if n<m: return -1
+	return 0
+
+fn fs_decimal(edit io: FsIo, edit b: Slice[u8], value: u64, width: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=1
+	var v=value
+	while v>=10:
+		n+=1
+		v=v/10
+	if n<width: n=width
+	let p=fs_space(edit io:, cap: b.len, n:)
+	if p==0: return 0
+	v=value
+	for i in 0..<n:
+		b[p+3+n-i]=as_u8(48+(v%10))
+		v=v/10
+	return fs_finish(edit b:, p:, n:)
+
+fn fs_digit(c: u8) -> u32:
+	if c>=48 and c<=57: return as_u32(c)-48
+	if c>=65 and c<=70: return as_u32(c)-55
+	if c>=97 and c<=102: return as_u32(c)-87
+	return 16
+
+fn fs_hex(b: Slice[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	if fs_len(b:, p:)!=n: return false
+	for i in 0..<n:
+		if fs_digit(b[p+4+i])==16: return false
+	return true
+
+fn fs_utf8(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var need: u32=0
+	var low: u8=128
+	var high: u8=191
+	for i in 0..<s.len:
+		let c=s[i]
+		if need!=0:
+			if c<low or c>high: return false
+			need=need-1
+			low=128
+			high=191
+		else:
+			if c<128: continue
+			if c<194 or c>244: return false
+			need=1
+			if c>=224: need=2
+			if c>=240: need=3
+			if c==224: low=160
+			if c==237: high=159
+			if c==240: low=144
+			if c==244: high=143
+	return need==0
+
+fn fs_valid(b: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let t=b.tail(p+4)
+	let s=t.take(fs_len(b:, p:))
+	return fs_utf8(s)
+
+fn fs_init(pid: u32) -> FsIo:
+	return FsIo(top: 8, err: 0, op: 0, fd: 0, a: 0, b: 0, c: 0, d: 0, pos: 0, pid:, detail: 0, limit: 0)

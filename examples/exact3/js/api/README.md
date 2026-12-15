@@ -1,0 +1,25 @@
+# JavaScript carrier interface
+
+Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags follow declaration order, starting at zero except for faults (one). Use coverage.csv to distinguish implemented items from this plan.
+
+| Rust public item | K representation or entry | Ownership |
+|---|---|---|
+| execution_mode module and root reexports | execution_mode.lsrk | One immutable table |
+| ExecutionMode, GlobalAccess, SubtleCryptoGroup | mode 0..3, access 0..4, group 0..2 | Caller values |
+| GlobalRule (name, stateless, actor, build_bake, driven_verify_stateless, driven_verify_actor), access | name, packed five policy bytes, access | K selects from any supplied row |
+| EXECUTION_MODE_GLOBALS, SCRUBBED_WEB_WORKER_GLOBALS | name, policy, scrub | K ROM in declaration order |
+| global_access | global_access | K validates and searches the name |
+| DEFAULT_MEMORY_LIMIT_BYTES, DEFAULT_RUNAWAY_TIMEOUT_MS, DEFAULT_MAX_STACK_BYTES | defaults fields 0..2 | K constants |
+| EngineConfig, Default, memory_limit_bytes, runaway_timeout_ms, max_stack_bytes, disable_eval, freeze_intrinsics, agent_seed | JaConfig, defaults | K defaults, dispatcher holds the active config |
+| BytecodeFormat, CompiledModule (name, format, bytes) | format 0..2, JaModule | Immutable module spans held for dispatcher lifetime |
+| RuntimeFault (all nine variants and payloads), Error, Display, retires_vm, prefix, to_call_failure | JaFault, render, retires, kind | K maps tag, numeric limit or UTF-8 detail and source to owned caller output |
+| BufferOwnership (Owned, DetachedOnReturn) | JaBuffer | Engine owns backing or detaches after callback |
+| CallSignature, Default, args, result | JaSignature | Immutable Shape handles, no result by default |
+| CallOutcome (value_bytes, entropy_draws, console_lines, engine_crossings), CallRecord (source, entropy_draws, console_lines, fault, vm_retired, engine_crossings) | JaOutcome, JaRecord | Engine supplies completion, K publishes ordered turn records and selects reply |
+| JsEngine, format, config, compile_module, call_stateless, call_stateless_bytes, is_retired, live_vm_count | JaEngine request tags 0..6 | Host implements the generic trait and owns VM resources |
+| decode_arg_list | decode | K validates a single plan list and returns decoded nodes in caller storage |
+| StatelessDispatcher, new, answer, records, replacements, live_vm_count | JaDispatcher, init, step, records, replacements, live | K orders factory, probe, call and drop. Host performs requested effects and mirrors results into typed Rust views |
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (245 Rust oracle lines plus 26 benchmark lines and 250 adapter lines).
+
+The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena and signature keys. The adapter retains the immutable Rust module, VM, config, typed signature values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. The shared runner is oracle/check.py and oracle/integration.py.

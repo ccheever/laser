@@ -26,6 +26,7 @@ fn main() {
         commands: vec![],
         bytes: vec![],
     };
+    let mut count = 0;
     let mut rows = std::fs::File::create(format!("{s}/rows")).unwrap();
     while p < b.len() {
         let q = p + 12 + u(&b, p + 4);
@@ -59,6 +60,7 @@ fn main() {
             let answer = &b[q + 20..end];
             ids.push(u8::try_from(answer.len()).unwrap());
             ids.extend(answer);
+            count += 1;
             rows.write_all(&(i as u32).to_le_bytes()).unwrap();
             rows.write_all(&ids).unwrap();
         }
@@ -67,7 +69,7 @@ fn main() {
     }
     println!(
         "{} generated inputs, {} distinct commands",
-        names.len(),
+        count,
         dict.commands.len()
     );
     std::fs::write(format!("{s}/scene"), setup).unwrap();

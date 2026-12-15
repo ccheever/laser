@@ -1,10 +1,11 @@
 """Embed the Rust packets into K tests without interpreting their answers."""
 import hashlib
+import json
 import os
 import struct
 from pathlib import Path
 
-tmp = Path(os.environ['LANE_ROOT']) / 'scratch'
+tmp = Path(os.environ['TMPDIR'])
 data = (tmp / 'vectors.bin').read_bytes()
 assert hashlib.sha256(data).hexdigest() == Path('oracle/vectors.sha256').read_text().strip()
 def literal(bs):
@@ -21,7 +22,18 @@ while data:
     size = next(x for x in sizes if x>=n)
     calls.append(f'  if not ja_replay_{size}(s:{src},o:{o},g:{g},w:{w},answer:{answer}): return false')
     data=data[11+n+m:]
-assert len(calls)==592
+counts = {}
+for name in ('matrix','boundaries','random','audit'):
+    part = (tmp/(name+'.bin')).read_bytes()
+    at = count = 0
+    while at < len(part):
+        n, m = struct.unpack_from('<II', part, at+3)
+        at += 11+n+m
+        count += 1
+    assert at == len(part) and count
+    counts[name] = count
+assert len(calls) == sum(counts.values())
+(tmp/'groups.json').write_text(json.dumps(counts))
 with (tmp/'vectors.lsrk').open('w') as f:
     for size in sizes:
         print(f'''
@@ -39,4 +51,4 @@ fn ja_replay_{size}(s: Slice[u8], o, g, w: u32, answer: Slice[u8]) -> bool:
         print(f'\npub fn test_ja_vectors_{i}() -> bool:\n  facets no_gc, fuel',file=f)
         print(*calls[i:i+16],sep='\n',file=f)
         print('  return true',file=f)
-print(len(calls),'Rust vectors (191 matrix calls, 337 boundaries, 64 random)')
+print(len(calls),'Rust vectors', counts)
