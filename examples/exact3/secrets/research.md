@@ -44,3 +44,18 @@ The single-pass depth scan after comment stripping also matched ten
 additional cases including duplicate attributes and quoted delimiters.
 One temporary slice of input length replaces the Rust tag lists. K
 checks UTF-8 before scanning. Rust supplies that temporary loan.
+
+[observed] Both ordinary and leased writes now run a K request loop.
+Failure before install triggers cleanup. Failure confirming an installed
+entry returns unknown durability. A denied write preserves refusal even
+if unlink fails. The lease still keeps pending unlink state in a Rust
+Cell. OAuth compares the marker on the host, drives its replacement
+and permit order in K, and uses K to parse older flight revisions.
+
+[observed] The file harness captures public outcomes, visible staging,
+predicate counts, file modes, old inodes, superseded flights and reads after
+commit or refusal. The intermediate private request numbers are expectations
+from source inspection, not syscall traces. A 0400 leaf failed to open
+with Permission denied before metadata inspection. Keep the direct 0400
+decision in the private tests. The platform suite and both file suites
+exercise many more host-only branches than the differential replay.

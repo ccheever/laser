@@ -1,5 +1,6 @@
 mod android;
 mod desktop;
+mod files;
 mod memory;
 use exact_secrets::*;
 use std::collections::BTreeSet;
@@ -73,6 +74,9 @@ fn code(r: Result<(), SecretError>) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(2).as_deref() == Some("files") {
+        return files::emit();
+    }
     if std::env::args().nth(2).as_deref() == Some("desktop") {
         return desktop::emit();
     }

@@ -52,7 +52,7 @@ def prepare(rust,work):
         if not dest.exists():dest.symlink_to(path)
     dest=root/"secrets"
     shutil.copytree(rust/"secrets",dest,dirs_exist_ok=True)
-    for relative,fn in [("lib.rs",library),("desktop.rs",desktop)]:
+    for relative,fn in [("lib.rs",library),("desktop.rs",desktop),("file.rs",file),("file/oauth.rs",oauth),("file/directory.rs",directory)]:
         path=dest/"src"/relative
         path.write_text(fn(path.read_text()))
     for src in (rust/"secrets").rglob("*.rs"):
@@ -83,3 +83,29 @@ def desktop(s):
         Ok((slot.seq,slot.entries))''')
     start=s.rindex('    pub fn read_secret(&self, name:')
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
+
+def file(s):
+    s=region(s,'        if !exists {','\n    }\n}',(here/'store.rs').read_text())
+    return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
+
+def oauth(s):
+    s=region(s,'    directory.remove(LEASE_STAGE)?;', '\n}\n\nimpl TypedBackend',(here/'attachment.rs').read_text())
+    s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let [prefix,suffix]=FLIGHT_FILE;
+    let Ok(entries)=parent.list_prefixed_entries(prefix,suffix) else{return};
+    for entry in entries {
+        if !crate::k::sec_prune(current_name.as_bytes(),entry.as_bytes()).unwrap_or(false) {continue}
+''')
+    return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
+
+def directory(s):
+    s=replace(s,'mode & 0o122 == 0o100','crate::k::sec_search(mode).unwrap()')
+    s=replace(s,'mode.into() & 0o1077 != 0','crate::k::sec_exposed(mode.into()).unwrap()')
+    s=replace(s,'if metadata.nlink() != 1 {','''let status=crate::k::sec_leaf(metadata.nlink(),metadata.mode()).unwrap();
+        if status==1 {''')
+    s=replace(s,'if metadata.mode() & 0o7777 != 0o600 {','if status==2 {')
+    s=region(s,'            // Legacy and incomplete','\n        }','''            let stamp=exposure.creation_stamp().unwrap_or_default();
+            Ok(crate::k::sec_history(&observed,stamp.as_bytes()).unwrap())''')
+    s=replace(s,'let working = PRIVATE | Mode::SVTX;', '''let working=Mode::from_raw_mode(crate::k::sec_protect(original.as_raw_mode() as u32,false,false).unwrap() as _);''')
+    s=region(s,'        let restored = if populated','        if restored != working', '''        let restored=Mode::from_raw_mode(crate::k::sec_protect(original.as_raw_mode() as u32,true,populated).unwrap() as _);
+''')
+    return s
