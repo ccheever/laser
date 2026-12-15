@@ -30,3 +30,8 @@ fail, and Lean approves 11/38 sites per target.
 comparisons. Adding the signed entry to the scaled code point in K keeps
 the two kind bits intact. The oracle checks that no mirror maps to zero.
 Lean approves 23/62 sites per target.
+
+[observed] Grapheme, Indic and category tags share a single byte in the
+pin. Extended pictographic uses independent flat leaves. The four tests
+and two differential runs pass, including the invalid scalar guards.
+Lean approves 39/88 sites per target.

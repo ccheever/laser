@@ -7,6 +7,12 @@ import subprocess
 scratch = Path(os.environ["TMPDIR"])
 source = (scratch / "tests.lsrk").read_text()
 cases = [
+    ("grapheme", "tt_grapheme(cp)&15", "tt_grapheme(cp)&7"),
+    ("indic", "tt_grapheme(cp)>>4", "tt_grapheme(cp)>>5"),
+    ("unassigned", "tt_grapheme(cp)>>6)==1", "tt_grapheme(cp)>>6)==2"),
+    ("punctuation", "tt_grapheme(cp)>>6)==2", "tt_grapheme(cp)>>6)==3"),
+    ("mark", "tt_grapheme(cp)>>6)==3", "tt_grapheme(cp)>>6)==1"),
+    ("pict", "bits: 1, index:)!=0", "bits: 1, index:)==0"),
     ("bidi", "TT_BIDI_VALUES[tag]", "TT_BIDI_VALUES[0]"),
     ("bracket", "kind==TT_BRACKET_Close", "kind==0"),
     ("mirror", "tt_bidi_mapping(cp)>>2", "tt_bidi_mapping(cp)>>3"),

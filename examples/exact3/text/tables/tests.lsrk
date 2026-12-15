@@ -35,3 +35,28 @@ fn test_tt_bidi_defaults_and_mappings() -> bool:
 	if tt_bidi_mirroring_glyph(60)!=62: return false
 	if tt_bidi_bracket(60)!=0: return false
 	return tt_bidi_mirroring_glyph(65)==0
+
+@export_abi
+fn test_tt_grapheme_and_category_values() -> bool:
+	if tt_grapheme_break_class(0xe9)!=TT_GCB_Other: return false
+	if tt_grapheme_break_class(0x301)!=TT_GCB_Extend: return false
+	if tt_grapheme_break_class(0x200d)!=TT_GCB_ZWJ: return false
+	if not tt_is_extended_pictographic(0x1f469): return false
+	if not tt_is_extended_pictographic(0x1f4bb): return false
+	if tt_is_extended_pictographic(0x200d): return false
+	if tt_grapheme_break_class(0x1f1e6)!=TT_GCB_RegionalIndicator: return false
+	if tt_line_break_class(0x1f1e6)!=TT_LB_RI: return false
+	if tt_is_extended_pictographic(0x1f1e6): return false
+	if tt_indic_conjunct_break(0x915)!=TT_INCB_Consonant: return false
+	if tt_indic_conjunct_break(0x94d)!=TT_INCB_Linker: return false
+	if tt_indic_conjunct_break(0x200d)!=TT_INCB_Extend: return false
+	if tt_indic_conjunct_break(65)!=TT_INCB_None: return false
+	if not tt_is_unassigned_cn(0x378): return false
+	if not tt_is_unassigned_cn(0x3fffd): return false
+	if tt_is_unassigned_cn(0xe000): return false
+	if not tt_is_pi_or_pf(0x201c): return false
+	if not tt_is_pi_or_pf(0x201d): return false
+	if tt_is_pi_or_pf(34): return false
+	if not tt_is_mn_or_mc(0x301): return false
+	if not tt_is_mn_or_mc(0x93e): return false
+	return not tt_is_mn_or_mc(65)

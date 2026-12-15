@@ -12,6 +12,12 @@ fn check(cp: u32, output: &mut impl Write) {
         ffi::tt_bidi_class(cp).unwrap(),
         ffi::tt_bidi_bracket(cp).unwrap(),
         ffi::tt_bidi_mirroring_glyph(cp).unwrap(),
+        ffi::tt_grapheme_break_class(cp).unwrap() as u32,
+        ffi::tt_indic_conjunct_break(cp).unwrap() as u32,
+        ffi::tt_is_unassigned_cn(cp).unwrap() as u32,
+        ffi::tt_is_pi_or_pf(cp).unwrap() as u32,
+        ffi::tt_is_mn_or_mc(cp).unwrap() as u32,
+        ffi::tt_is_extended_pictographic(cp).unwrap() as u32,
     ];
     let expected = [
         ch.is_some() as u32,
@@ -27,6 +33,12 @@ fn check(cp: u32, output: &mut impl Write) {
                 g as u32
             })
         }),
+        ch.map_or(u32::MAX, |c| reference::grapheme_break_class(c) as u32),
+        ch.map_or(u32::MAX, |c| reference::indic_conjunct_break(c) as u32),
+        ch.map_or(0, |c| reference::is_unassigned_cn(c) as u32),
+        ch.map_or(0, |c| reference::is_pi_or_pf(c) as u32),
+        ch.map_or(0, |c| reference::is_mn_or_mc(c) as u32),
+        ch.map_or(0, |c| reference::is_extended_pictographic(c) as u32),
     ];
     assert_eq!(actual, expected, "U+{cp:04X}");
     for x in [cp].into_iter().chain(expected) {

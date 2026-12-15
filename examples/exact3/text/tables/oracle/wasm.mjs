@@ -13,16 +13,25 @@ function compare(fn, ...args) {
     assert.equal(view.getUint32(dst, true), next());
 }
 for (let i = 0; i <= 6; i++) compare(k.laser_tt_unicode_version_byte, i);
+function flag(fn, cp) {
+    assert.equal(fn(cp, dst), 0);
+    assert.equal(view.getUint8(dst), next());
+}
 let count = 0;
 while (pos * 4 < stream.length) {
     const cp = next();
-    assert.equal(k.laser_tt_is_scalar(cp, dst), 0);
-    assert.equal(view.getUint8(dst), next());
+    flag(k.laser_tt_is_scalar, cp);
     compare(k.laser_tt_east_asian_width, cp);
     compare(k.laser_tt_line_break_class, cp);
     compare(k.laser_tt_bidi_class, cp);
     compare(k.laser_tt_bidi_bracket, cp);
     compare(k.laser_tt_bidi_mirroring_glyph, cp);
+    compare(k.laser_tt_grapheme_break_class, cp);
+    compare(k.laser_tt_indic_conjunct_break, cp);
+    flag(k.laser_tt_is_unassigned_cn, cp);
+    flag(k.laser_tt_is_pi_or_pf, cp);
+    flag(k.laser_tt_is_mn_or_mc, cp);
+    flag(k.laser_tt_is_extended_pictographic, cp);
     count++;
 }
 assert.equal(count, 1124123);

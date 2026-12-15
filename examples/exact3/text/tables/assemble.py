@@ -7,8 +7,9 @@ root = Path(os.environ["LANE_ROOT"])
 out = root / "scratch"
 src = root / "rust/text/tables/src"
 here = Path(__file__).resolve().parent
-prefix = {"EastAsianWidth": "EA", "LineBreakClass": "LB", "BidiClass": "BC"}
-modules = ["lb", "bidi"]
+prefix = {"EastAsianWidth": "EA", "LineBreakClass": "LB", "BidiClass": "BC",
+          "GraphemeBreakClass": "GCB", "IndicConjunctBreak": "INCB"}
+modules = ["lb", "bidi", "grapheme"]
 
 
 def literal(name, data):
