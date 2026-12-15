@@ -1,0 +1,66 @@
+fn ct_ck_outside(option: Slice[u8],bits: u64,site: u32,why: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var pos=ct_ag_put(edit dst:,pos: 0,s: b"`")
+	pos=ct_ag_put(edit dst:,pos:,s: option)
+	pos=ct_ag_put(edit dst:,pos:,s: b"=")
+	pos=ct_ck_double(bits:,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b"` is outside ")
+	return ct_ag_result(code: (site<<8)|25,n: ct_ag_put(edit dst:,pos:,s: why))
+
+fn ct_ck_range(p: Slice[u32],option: Slice[u8],kind,v: u32,edit dst: Slice[u8]) -> u64:
+	if kind>3 or not ct_ck_literal(p:,i: v): return 0
+	let bits=ct_ck_lit(p:,i: v)
+	let n=f64_from_bits(bits:)
+	if kind==0:
+		if n>=0.0 and n<=1.0: return 0
+		return ct_ck_outside(option:,bits:,site: v+1,why: b"0–1: a gain is a linear multiplier, 1 the file's own level",edit dst:)
+	if kind==1:
+		if n>=0.25 and n<=4.0: return 0
+		return ct_ck_outside(option:,bits:,site: v+1,why: b"0.25–4: 1 is the file's own speed, 2 an octave up and half as long",edit dst:)
+	if kind==2:
+		if n>=-1.0 and n<=1.0: return 0
+		return ct_ck_outside(option:,bits:,site: v+1,why: b"−1–1: −1 is the left speaker, 0 the centre, 1 the right",edit dst:)
+	if n>=0.0: return 0
+	return ct_ck_outside(option:,bits:,site: v+1,why: b"0 and up: milliseconds, 0 a step",edit dst:)
+
+fn ct_ck_sound_options(p: Slice[u32],b,cmd,usage: Slice[u8],play,stop: bool,edit dst: Slice[u8]) -> u64:
+	var first: u32=0
+	if play: first=1
+	var change=false
+	for i in first..<p[0]:
+		let j=ct_ck_at(i:)
+		if p[j]!=5:
+			if stop: return ct_ck_error(id: 25,site: i+1,msg: usage,edit dst:)
+			if play: return ct_ck_format(id: 25,site: i+1,fmt: b"after the sound, each argument is named: $a",x: usage,y: b"",z: b"",edit dst:)
+			return ct_ck_format(id: 25,site: i+1,fmt: b"each argument is named: $a",x: usage,y: b"",z: b"",edit dst:)
+		let option=b.tail(p[j+1]).take(p[j+2])
+		let kind=cs_table_index(table: b"gain\x00playbackRate\x00pan\x00ramp\x00group\x00at\x00",word: option)
+		if kind==CS_NONE or (stop and kind!=4) or (play and kind==3) or (not play and kind==5):
+			return ct_ck_format(id: 25,site: i+1,fmt: b"`$a` has no option `$b`: $c",x: cmd,y: option,z: usage,edit dst:)
+		if ct_ck_before(p:,b:,i:): return ct_ck_format(id: 25,site: i+1,fmt: b"`$a=` is given twice",x: option,y: b"",z: b"",edit dst:)
+		if kind<3: change=true
+		let v=p[j+5]
+		let row=ct_ck_at(v)
+		let k=p[row+7]
+		if k==0xffffffff: return ct_ck_need(v)
+		let ty=b.tail(p[row+8]).take(p[row+9])
+		if kind==4:
+			if ct_ck_want(k:,want: 4): continue
+			return ct_ck_format(id: 25,site: v+1,fmt: b"`group=` is a string, not `$a`: $b",x: ty,y: usage,z: b"",edit dst:)
+		if not ct_ck_want(k:,want: 3): return ct_ck_format(id: 25,site: v+1,fmt: b"`$a=` is a number, not `$b`: $c",x: option,y: ty,z: usage,edit dst:)
+		let r=ct_ck_range(p:,option:,kind:,v:,edit dst:)
+		if r!=0: return r
+	if play or stop or change: return 0
+	return ct_ck_format(id: 25,site: 0,fmt: b"nothing to set: $a",x: usage,y: b"",z: b"",edit dst:)
+
+fn ct_ck_sound(p: Slice[u32],a,b: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"haptic"): return ct_ck_haptic(p:,b:,edit h:,edit dst:)
+	if ct_ag_eq(a:,b: b"playSounds"): return ct_ck_hits(p:,b:,edit dst:)
+	if ct_ag_eq(a:,b: b"setSounds"): return ct_ck_sound_options(p:,b:,cmd: a,usage: CT_CK_SET,play: false,stop: false,edit dst:)
+	if ct_ag_eq(a:,b: b"stopSounds"): return ct_ck_sound_options(p:,b:,cmd: a,usage: CT_CK_STOP,play: false,stop: true,edit dst:)
+	if p[0]==0 or p[6]==5: return ct_ck_error(id: 25,site: 0,msg: CT_CK_PLAY,edit dst:)
+	if p[13]==0xffffffff: return ct_ck_need(0)
+	if not ct_ck_string(p[13]): return ct_ck_format(id: 25,site: 1,fmt: b"the sound is a string, its path: $a",x: CT_CK_PLAY,y: b"",z: b"",edit dst:)
+	if p[6]==1:
+		let r=ct_ck_declared(p:,b:,path: b.tail(p[7]).take(p[8]),edit h:,edit dst:)
+		if r!=0: return r
+	return ct_ck_sound_options(p:,b:,cmd: a,usage: CT_CK_PLAY,play: true,stop: false,edit dst:)

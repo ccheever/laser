@@ -23,17 +23,25 @@ def install(work,root,capture):
     target=tree/'web'
     def write(path,code):
         out=target/path
+        out.parent.mkdir(parents=True,exist_ok=True)
         if not out.exists() or out.read_text()!=code: out.write_text(code)
     def src(name): return (original/'src'/name).read_text()
     bridge=read('bridge.rs')+read('facts.rs')
     if capture: bridge=bridge.replace('    // TRACE',read('trace.rs'))
     else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
+    if not capture:
+        from dependencies import analysis_module
+        analysis_module(write)
+        bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
+        bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
     write('src/vp.rs',bridge)
     write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
     build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("VP_DIR"));
     println!("cargo:rerun-if-changed={}/libviewport_abi.rlib", env!("VP_DIR"));''')
     write('build.rs',build)
+    # Rebuild the search path even if the staged script was already present.
+    (target/'build.rs').touch()
 
     def glue(name):
         data=read(name+'.rs')
@@ -53,7 +61,11 @@ def install(work,root,capture):
     let mut compute=emit(1,f,id,&value,"",&[])?;
     if scope.flat { compute=census.view_functions.compute(plan,scope,&compute).into(); }
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
-    write('src/viewport_list.rs',code+'\n'+glue('list'))
+    windows=read('windows.rs')
+    if capture:
+        windows=windows.replace('// CHECK_REGION','assert_eq!(answer,crate::list_window::contains_region(plan,id));')
+        windows=windows.replace('// CHECK_CONTAINMENT','assert_eq!(answer,crate::list_window::containment(plan));')
+    write('src/viewport_list.rs',code+'\n'+glue('list')+windows)
     code=src('viewport_topology.rs')
     for name in ['paint_guard','viewport_comparison']:
         code=swapped(code,name,capture)
@@ -64,11 +76,15 @@ def install(work,root,capture):
     }
 }
 '''
-    write('src/viewport_topology.rs',code+'\n'+glue('topology'))
+    topo=glue('topology')
+    if not capture:
+        topo=topo.replace('let all=Reads::of(plan);','let all=vp::Reads::of(plan);\n    let painted=painted.map(vp::Reads::painted);').replace('reads=painted.unwrap','reads=painted.as_ref().unwrap')
+    write('src/viewport_topology.rs',code+'\n'+topo)
     code=src('viewport_rows.rs')
     for name in ['viewport_admit','platform_row','platform_wire','platform_helpers']:
         code=swapped(code,name,capture)
     if not capture:
+        code=code.replace('use exact_plan_analysis::viewport_reads::Reads;', 'use crate::vp::Reads;')
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
     write('src/viewport_rows.rs',code+'\n'+glue('rows'))
@@ -78,8 +94,10 @@ def install(work,root,capture):
 
 def link(work,capture):
     root=Path(os.environ['RUST_TREE'])
-    subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','viewport_abi',
-        '-L','native='+str(work),'-lstatic=viewport',work/'viewport.rs','-o',work/'libviewport_abi.rlib'],check=True)
+    abi=work/'viewport_api.rs'
+    abi.write_text('include!("viewport.rs");\npub mod window {include!("window.rs");}\npub mod eval {include!("eval.rs");}\npub mod analysis {include!("analysis.rs");}\n')
+    subprocess.run(['rustc' ,'--edition=2021','-O','--crate-type=rlib','--crate-name','viewport_abi',
+        '-L','native='+str(work),'-lstatic=viewport','-lstatic=analysis','-lstatic=eval','-lstatic=window',abi,'-o',work/'libviewport_abi.rlib'],check=True)
     tree=install(work,root,capture)
     return tree
 

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 shader.lsrk	3	1	<	<=	refused	1	for i in 0..<src.len:
-shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	true	refused	5	if gm_matches(s: src, at: i, token:): return i
-shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	false	refused	6	if gm_matches(s: src, at: i, token:): return i
-shader.lsrk	14	1	true	false	refused	6	if n==0 or n>word.len: return true
-shader.lsrk	14	1	or	and	refused	5	if n==0 or n>word.len: return true
-shader.lsrk	14	1	n==0 or n>word.len	true	refused	6	if n==0 or n>word.len: return true
-shader.lsrk	17	1	name!=0	false	refused	5	if name!=0:
-shader.lsrk	17	1	name!=0	true	refused	5	if name!=0:
+shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	true	refused	6	if gm_matches(s: src, at: i, token:): return i
+shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	false	refused	5	if gm_matches(s: src, at: i, token:): return i
+shader.lsrk	14	1	true	false	refused	5	if n==0 or n>word.len: return true
+shader.lsrk	14	1	or	and	refused	6	if n==0 or n>word.len: return true
+shader.lsrk	14	1	n==0 or n>word.len	true	refused	7	if n==0 or n>word.len: return true
+shader.lsrk	17	1	name!=0	false	refused	6	if name!=0:
+shader.lsrk	17	1	name!=0	true	refused	7	if name!=0:
 shader.lsrk	17	1	!=	==	refused	6	if name!=0:
-shader.lsrk	18	1	dst.len-pos<2	true	refused	5	if dst.len-pos<2: return false
-shader.lsrk	23	1	false	true	SURVIVED	4	if dst.len-pos<n: return false
-shader.lsrk	35	1	!=	==	refused	5	if state[1]!=0:
-shader.lsrk	40	1	(fx_word(a) and fx_word(c)) or (a==c and fx_pair(a))	false	refused	5	if (fx_word(a) and fx_word(c)) or (a==c and fx_pair(a)):
-shader.lsrk	44	1	fx_word(c)	true	refused	5	if fx_word(c):
-shader.lsrk	49	1	true	false	refused	5	return true
-shader.lsrk	50	1	n==word.len	false	refused	5	if n==word.len:
-shader.lsrk	52	1	<	<=	SURVIVED	6	if dst.len-pos<n: return false
-shader.lsrk	58	1	pos==dst.len	false	SURVIVED	6	if pos==dst.len: return false
-shader.lsrk	58	1	false	true	SURVIVED	4	if pos==dst.len: return false
-shader.lsrk	68	1	not	(removed)	refused	4	if not gd_utf8(text): return false
-shader.lsrk	71	1	i>=skip and gm_starts(text:, i:)	true	refused	5	if i>=skip and gm_starts(text:, i:):
-shader.lsrk	71	1	i>=skip and gm_starts(text:, i:)	false	refused	4	if i>=skip and gm_starts(text:, i:):
-shader.lsrk	73	1	false	true	refused	4	if lit.status!=0: return false
+shader.lsrk	18	1	dst.len-pos<2	true	refused	9	if dst.len-pos<2: return false
+shader.lsrk	23	1	false	true	refused	7	if dst.len-pos<n: return false
+shader.lsrk	35	1	!=	==	refused	9	if state[1]!=0:
+shader.lsrk	40	1	(fx_word(a) and fx_word(c)) or (a==c and fx_pair(a))	false	refused	8	if (fx_word(a) and fx_word(c)) or (a==c and fx_pair(a)):
+shader.lsrk	44	1	fx_word(c)	true	refused	8	if fx_word(c):
+shader.lsrk	49	1	true	false	refused	6	return true
+shader.lsrk	50	1	n==word.len	false	refused	8	if n==word.len:
+shader.lsrk	52	1	<	<=	refused	8	if dst.len-pos<n: return false
+shader.lsrk	58	1	pos==dst.len	false	refused	5	if pos==dst.len: return false
+shader.lsrk	58	1	false	true	refused	9	if pos==dst.len: return false
+shader.lsrk	68	1	not	(removed)	refused	8	if not gd_utf8(text): return false
+shader.lsrk	71	1	i>=skip and gm_starts(text:, i:)	true	refused	8	if i>=skip and gm_starts(text:, i:):
+shader.lsrk	71	1	i>=skip and gm_starts(text:, i:)	false	refused	6	if i>=skip and gm_starts(text:, i:):
+shader.lsrk	73	1	false	true	refused	8	if lit.status!=0: return false
 shader.lsrk	75	1	i<skip and skip-i<=2	false	refused	6	if i<skip and skip-i<=2: continue
-shader.lsrk	75	1	<=	<	refused	4	if i<skip and skip-i<=2: continue
-shader.lsrk	77	1	not fx_push(c: text[i], edit state:, edit word:, edit dst:)	false	refused	4	if not fx_push(c: text[i], edit state:, edit word:, edit dst:): return false
-shader.lsrk	79	1	==	!=	refused	6	if state[0]==dst.len: return false
-shader.lsrk	79	1	state[0]==dst.len	false	SURVIVED	6	if state[0]==dst.len: return false
-shader.lsrk	94	1	kind!=2	false	refused	4	if kind!=2:
-shader.lsrk	95	1	not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:)	true	refused	6	if not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
-shader.lsrk	95	1	not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:)	false	refused	4	if not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
-shader.lsrk	102	1	>=	>	refused	5	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
-shader.lsrk	102	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	true	refused	6	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	75	1	<=	<	refused	9	if i<skip and skip-i<=2: continue
+shader.lsrk	77	1	not fx_push(c: text[i], edit state:, edit word:, edit dst:)	false	refused	6	if not fx_push(c: text[i], edit state:, edit word:, edit dst:): return false
+shader.lsrk	79	1	==	!=	refused	9	if state[0]==dst.len: return false
+shader.lsrk	79	1	state[0]==dst.len	false	refused	6	if state[0]==dst.len: return false
+shader.lsrk	94	1	kind!=2	false	refused	7	if kind!=2:
+shader.lsrk	95	1	not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:)	true	refused	7	if not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+shader.lsrk	95	1	not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:)	false	refused	6	if not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+shader.lsrk	102	1	>=	>	refused	7	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	102	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	true	refused	7	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	102	1	>=	>	SURVIVED	8	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
 shader.lsrk	102	1	>=	>	SURVIVED	5	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
-shader.lsrk	102	1	>=	>	SURVIVED	5	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
-shader.lsrk	102	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	false	refused	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
-shader.lsrk	104	1	true	false	refused	6	if not fx_piece(s: sampling, start: c, end: d, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+shader.lsrk	102	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	false	refused	8	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	104	1	true	false	refused	9	if not fx_piece(s: sampling, start: c, end: d, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
 shader.lsrk	105	1	not fx_piece(s: sampling, start: e, end: sampling.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:)	false	refused	6	if not fx_piece(s: sampling, start: e, end: sampling.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
-shader.lsrk	105	1	true	false	refused	4	if not fx_piece(s: sampling, start: e, end: sampling.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+shader.lsrk	105	1	true	false	refused	9	if not fx_piece(s: sampling, start: e, end: sampling.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
 shader.lsrk	107	1	not fx_flush(edit state: state.as_mut_slice(), word: word.as_slice(), edit dst:)	true	refused	5	if not fx_flush(edit state: state.as_mut_slice(), word: word.as_slice(), edit dst:): return 0

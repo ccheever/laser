@@ -45,12 +45,16 @@ post-retry rows and the report, not arbitrary mid-comparison visibility.
 ## Build and provider boundaries
 
 On compiler 9d7587d8 the standalone library verified on native64 and
-wasm32 with 433 of 749 sites approved and 316 residual checks on each.
-These include the provider closure. The 170 overflow, 145 bounds and
+wasm32 with 440 of 767 sites approved and 327 residual checks on each.
+These include the provider closure. The 170 overflow, 156 bounds and
 one slice-tail check remain at run time. The new overlay sites include
 the edit loan offset, indices in both halves of the merge buffer and
-the mapping back to published slots. The 186-source assembly
-passed laser check with zero diagnostics. The standalone prelude selects
+the mapping back to published slots. The eleven extra bounds checks are on input
+words when unpacking the live reframe key. The earlier 186-source
+assembly passed laser check with zero diagnostics. At 74a884c05 the
+lead join encountered duplicate gc_twin_present declarations. The
+Views adapter excludes the standalone World dense twin programs.
+See [NOTES.md](NOTES.md) for both source paths. The standalone prelude selects
 the frame record and decision from History's control.lsrk, the same
 source the root includes. I removed the preliminary local copy of that
 predicate. No new external vendoring was necessary. The shared join
@@ -138,8 +142,13 @@ apply under the original guard. The original host effects cannot be
 fully replaced until Frames owns a live transaction and games supply
 typed rig and look storage. See the two small probes in repro/.
 The integrated transfer lends chunks of 65,536 bytes to K and checks
-the unmatched tail. The anchor table and name storage each still need
-to fit a single u32 loan.
+the unmatched tail. Anchor pages hold up to 256 rows and 65,536
+bytes. A longer name is split at UTF-8 scalar boundaries. The query
+is advanced over the same cuts and must finish at the final page.
+This avoids narrowing the total input length and preserves insertion
+order for duplicate names. A simulation using 513 ordinary rows,
+duplicates and multi-page names checks the same exact locations in
+both builds. A physical 4 GiB allocation was not tested.
 
 The column recorder carries page rows, live rows, allocated pages and
 row width as low and high words. The previous projection could alias
@@ -155,8 +164,11 @@ the two shift fields. The sidecar traces simultaneously supply a
 different view, a foreign source history and a future checkpoint.
 Transfer also tests a stale configuration with unequal save bytes.
 The Rust recorder now matches the complete public refusal messages.
-The uncalled debug accessor gc_sim_presented remains at rung 1. Its
-caller in the integrated Rust code still uses Scopes::since.
+The debug accessor gc_sim_presented now uses gc_frames_since on
+a raw revision and a stale flag. The adapter probe requires a nonzero
+revision and replay checks both stale states. Reframe equality borrows
+thirteen words for each key. The only borrowed identity decision is
+Arc equality. Geometry, settings and revision comparisons run in K.
 
 The benchmark in bench.csv on this pin gives median 2.978 ms for
 Rust and 6.729 ms for the generated K call, each with median 12,288
@@ -170,8 +182,8 @@ performance inference follows from a single conversion loop.
   uses Cargo's dependency directories and sets the package environment.
 * Two initial Cargo runs ended with `558 passed; 1 failed; 17 ignored`
   in suite. The registration check reported `Bun 1.3.14 is older than
-  the pinned Bun 1.4.5`. The harness now takes bun from PATH
-  or the BUN environment variable. No registration check or test was removed.
+  the pinned Bun 1.4.5`. The harness now checks BUN, the documented
+  versioned installation and PATH in order, then validates the pin. No registration check or test was removed.
 * The first full wasm replay build gave `wasm32 Lean certify gate
   failed (1294/1866 sites Lean-certified)` in overlay, resize and proof.
   Explicit loop counters passed the gate. Multi-parameter edit modes

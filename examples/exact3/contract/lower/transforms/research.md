@@ -77,9 +77,8 @@ payloads. For invalid UTF-8 module names the expected denial follows
 the Rust str boundary. Only valid UTF-8 reaches Rust's predicate.
 This sample does not explore every Unicode scalar, pathological nesting,
 plan limit or expression variant. The K JSON pull reader and writer
-come from the base snapshot. The runner and account source vocabulary and
-the two reserved host surfaces are local subsets of exact-plan and
-contract-lower. The snapshot uses lead-provided dependencies once.
+come from the base snapshot. The runner and account vocabulary is a checked
+subset of exact-plan. Builtin surfaces use the shared tag table. The snapshot uses lead-provided dependencies once.
 Record imports let the declaration consumer name ClDeclaredView without
 copying a layout. We retained the lead's aggregate join on compiler
 2f0700f0 for the shared records and test suite.
@@ -445,3 +444,90 @@ expected nonzero kmutate exit. They match the three documented
 equivalences in mutation-survivors.tsv. The raw output is in
 oracle/faults/audit/final. No timeout occurred. This is a bounded
 sample of the possible faults.
+
+## Independent review follow-up on 9d7587d8
+
+The review confirmed the five implementation files at rung 3. Its
+M11 substitution turned a legal hit-slop attribute into a text-row
+error and let font feature settings through. The two new inputs and
+the incomplete handle prefix all failed on the corresponding edits
+before changing the implementation.
+
+    FAIL test_red_0: pilot=Ok(0) arm1=`test_red_0 0 0` arm2=`test_red_0 0 0`
+    FAIL test_red_1: pilot=Ok(0) arm1=`test_red_1 0 0` arm2=`test_red_1 0 0`
+    FAIL test_red_2: pilot=Ok(0) arm1=`test_red_2 0 0` arm2=`test_red_2 0 0`
+    3-arm parity test red.lsrk: 0/3 passed
+
+The current classifier factors out a single StyleId decision. Replay
+checks the entire dense bit space. The Rust vector classifies bit 87
+as text and bit 88 as ordinary. The tests now catch M5 as well as the
+previous change to the upper bound at 202. Builtins use the shared
+tag lookup. No new layout or base workaround was needed.
+
+The first revised mutation driver attempted to parse the schema
+capacity test suffix as an integer.
+
+    ValueError: invalid literal for int() with base 10: 'capacity'
+
+Batch selection now compares function names and locates the two M11
+witnesses by their inputs. A short JSON decode into a two-byte loan
+before a duplicate key, every syntax token at exact and short lengths
+and route conditions outside a stack loop cover the four additional
+survivors from seed 19. The regular fault suite changes one expression
+per clone and checks all three arms. It rejects 72 changed results
+and two precise arithmetic traps. The independent Wasm sample moved
+from 20 to 24 refusals for the same 24 changes, with no timeouts.
+The files under oracle/faults/seed19 record the original run and
+its final subdirectory records the repeat.
+
+The first local clone could not hard-link across the checkout and
+build volumes (`Invalid cross-device link`). A local clone with
+`--no-hardlinks` worked. This clone uses the same Rust and compiler
+environment as the lane and has its own cached Cargo target. Its
+full driver runs the repository gate. Only the group source files,
+the shared prefixes and published snapshots are required for the
+standalone K command.
+
+The K-only build had no Rust tree or pin variables. A separate trace
+inserted counters at function entry in the emitted C in scratch. The
+141 tests reached all 43 private functions and 49 of 54 ABI entries.
+The linked comparison covers the remaining entries. The standalone
+verifier proved its portable claims without a cutpoint failure.
+Native Lean approved 2,034 of 3,537 sites. The previous native build
+approved 2,030, so the number of retained checks fell by four.
+The expanded Wasm suite approved 3,787 of 5,390 with 1,603 checks
+retained, the same residual count as before the review.
+
+The separate verifier's per-function residual counts did not rise
+for any of the 308 common functions. The new cl_tx_style had zero
+residuals. The shared lookup still checks slice bounds at runtime.
+The compiler retained the guards on the nine- and sixteen-byte
+reserved names and on the attribute descriptor walk.
+
+The updated module admission benchmark is in
+[bench-update4.txt](oracle/bench-update4.txt). Across nine rounds
+of 1,110,000 calls the medians were 36,074,257 ns for Rust,
+27,168,767 ns for K and 35,103,610 ns for the Rust control. The
+combined child peak was 17,664 KiB. This run used the shared tag
+lookup, the update 4 compiler and a busy host. It cannot isolate
+the cost of the new lookup from the compiler and scheduling changes.
+
+### Final clean clone
+
+The full command on a1bb9bd73 took about nine minutes with cached
+Cargo dependencies. The 45,398 regular file hashes outside .git
+matched before and after the check. The two inline test sections,
+20 lowering test files and 62 origin files matched the Rust pin.
+The K-only and full runs had byte-identical type declarations,
+joined program, replay suite, fault suite and Wasm input. The
+committed report reproduces the actual hashes and counts.
+
+All 1,304 vectors and 90 syntax snapshots matched. The stock suites
+passed 205 lower tests and 177 origin tests, including the doctest.
+They ignored three and two respectively. All five supplemental tests
+passed. One million iterations compared the nine named entries.
+The separate tree generator compared 24,576 additional inputs. The
+54 bypasses caused 25 fixture failures, 27 vector mismatches and two
+syntax mismatches. Independent additions of an invalid key in each
+of the three word lists failed the drift check. The repository gate
+passed 22 checks and validated 1,978 references in 299 LLP documents.

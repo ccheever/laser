@@ -3,24 +3,24 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1e040e51b56591103bea49af5de66ad775a82f7bae48106b310b8c81659245b0",
+  "source_sha256": "e11fbb66ba16eb82d58517e5501157b679de6358031362026d544ab5c280f539",
   "rung1": {
     "laser build --release --lean": {
-      "lean_approved": 924,
-      "lean_total": 1523,
-      "checks_emitted": 483,
+      "lean_approved": 2416,
+      "lean_total": 3433,
+      "checks_emitted": 901,
       "verification_mode": "lean4"
     },
     "laser build --target=wasm32 --release --lean": {
-      "lean_approved": 924,
-      "lean_total": 1523,
-      "checks_emitted": 483,
+      "lean_approved": 2416,
+      "lean_total": 3433,
+      "checks_emitted": 901,
       "verification_mode": "lean4"
     }
   },
   "rung2": {
     "laser test": {
-      "passed": 619,
+      "passed": 809,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,7 +29,7 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 619,
+    "node oracle/wasm.js": 809,
     "python3 oracle/cargo.py + reference": {
       "journal_io": 0,
       "seed": 15,
@@ -44,9 +44,31 @@
       "world": 11,
       "history": 0,
       "orbit": 7,
-      "symmetry": 17
+      "symmetry": 17,
+      "replay": 36,
+      "authored": 8,
+      "call_failures": 12,
+      "requests": 2,
+      "failure_replay": 5,
+      "call_ordering": 2,
+      "results": 2,
+      "properties": 28,
+      "facts": 2,
+      "served": 13,
+      "urls": 16
     },
     "extended": {
+      "urls": "urls 1000000 paths patterns and list indices",
+      "served": "",
+      "facts": "",
+      "properties": "properties 1000000 writes plus step counter",
+      "results": "results 2 fixtures 18 packets",
+      "call_ordering": "ordering 4 fixtures plus restore",
+      "authored": "authored 4 claims 1000000 bodies",
+      "failure_replay": "failure witnesses 5 contracts 5 mismatched keys",
+      "requests": "requests 2 fixtures 45 injections",
+      "call_failures": "calls 4 fixtures 12 probes",
+      "replay": "steps 1000000 sessions 3",
       "orbit": "orbit 512",
       "symmetry": "symmetry corpus 29",
       "world": "world 128 calls 3 process replies 8 batches",
@@ -61,6 +83,50 @@
       "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_url",
+      "vfy_url_text",
+      "vfy_url_part",
+      "vfy_serve",
+      "vfy_wire",
+      "vfy_serve_text",
+      "vfy_fact",
+      "vfy_termination",
+      "vfy_fact_text",
+      "vfy_written",
+      "vfy_eval",
+      "vfy_prop",
+      "vfy_value_text",
+      "vfy_prop_text",
+      "vfy_results",
+      "vfy_result_claim",
+      "vfy_sample",
+      "vfy_packet",
+      "vfy_result_text",
+      "vfy_ordering",
+      "vfy_order_root",
+      "vfy_order_text",
+      "vfy_schedule",
+      "vfy_authored",
+      "vfy_issued",
+      "vfy_author_text",
+      "vfy_admit",
+      "vfy_witness_text",
+      "vfy_contract",
+      "vfy_request",
+      "vfy_refused",
+      "vfy_work_field",
+      "vfy_request_claim",
+      "vfy_reason_order",
+      "vfy_request_text",
+      "vfy_call_probe",
+      "vfy_call_text",
+      "vfy_step",
+      "vfy_directory",
+      "vfy_replay",
+      "vfy_record_input",
+      "vfy_viewport",
+      "vfy_replay_error",
+      "vfy_drive",
       "vfy_orbit",
       "vfy_orbit_scope",
       "vfy_sym_visit",
@@ -121,7 +187,7 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 564
+    "archived_kmutate": 1004
   },
   "rung3": null
 }

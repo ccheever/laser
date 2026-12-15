@@ -760,3 +760,90 @@ pub record WebTokenEdit:
 	paint: u32
 	base: u64
 	fallback: u32
+
+// Additions of the 17:45 CET merge on 2026-12-15. Frozen records keep
+// their layout; companion records carry new fields under the same handle.
+
+// bindings: one membership row per WebMemberTable row.
+pub record WebMembership:
+	codes: u32
+	collection: u32
+	visit: u32
+	arms: u32
+	omit_empty: u8
+	deeper: u8
+
+// bindings: binding_elide::RowPlan facts beside WebRowPlan of the same row_id.
+pub record WebRowPlanDeps:
+	row_id: u32
+	deps: u32
+	fast: u32
+	key: u32
+	dominated: u8
+
+// windows: further WebWindow facts; window is the WebWindow row handle.
+pub record WebWindowItems:
+	window: u32
+	item_only_key: u32
+	patch_items: u32
+	fragment_children: u32
+	margin: u32
+
+// windows: runtime selection beside WebWindowSelection. Page options are
+// 0 absent, 1 false, 2 true.
+pub record WebWindowRuntime:
+	window: u32
+	proven: u32
+	estimated: u32
+	unpinned: u32
+	measured_reach: u32
+	measured_end: u32
+	start: u32
+	end: u32
+	scroll: u32
+	patch_items: u32
+	literal_items: u32
+	fragment_children: u32
+	edge_margin: u32
+	margin: u32
+	no_edge_margin: u32
+	page_items_indexed: u32
+	no_recycle: u32
+
+// census: one emission row. Bit 0 of destinations is publication, bit 1
+// the document. key and class_name are byte-store span handles.
+pub record WebCensusEmission:
+	key: u32
+	class_name: u32
+	document: u32
+	destinations: u8
+
+// expressions: lowering facts shared with lower, facts and projection.
+pub record WebExprFrame:
+	value: u32
+	index: u32
+	failure: u8
+	region: u32
+
+pub record WebExprScope:
+	flags: u32
+	frames_start: u32
+	frames_count: u32
+	shift: u32
+	authored_data: u8
+	svg_length: u32
+	numeric_style: u32
+	command_site: u32
+	command_args: u32
+	component_def: u32
+	enclosing_kept: u32
+
+pub record WebExprFact:
+	pc: u32
+	value: u32
+	slot: u32
+	record_width: u32
+	finite: u32
+	alternatives: u32
+	helper_bits: u32
+	diagnostic: u32

@@ -23,3 +23,40 @@ pub fn test_gc_events_wire_copy() -> bool:
 	if gc_events_copy(edit dst: a.as_mut_slice(), at: 0, src: b"x", first: 1, n: 1)!=GC_EVENTS_BAD: return false
 	if gc_events_copy(edit dst: a.as_mut_slice(), at: 0, src: b"ab", first: 0, n: 2)!=2: return false
 	return gc_events_copy(edit dst: a.as_mut_slice(), at: 2, src: b"ab", first: 2, n: 0)==2
+
+// A failed fixed-width read yields zero, so a later bound sees no count.
+pub fn test_gc_events_wire_zero() -> bool:
+	var r=gc_events_start()
+	if gc_events_u32(src: b"\x05\x00\x00", edit r:)!=0 or r.error!=1 or r.at!=3: return false
+	var c=gc_events_start()
+	if gc_events_count(src: b"\x05\x00\x00\x00\x00\x00\x00", edit r: c)!=0 or c.error!=2 or c.at!=0: return false
+	var d=gc_events_start()
+	if gc_events_count(src: b"\x03\x00\x00\x00\x00\x00\x00", edit r: d)!=3 or d.error!=0: return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gc_events_tick(edit dst: dst.as_mut_slice(), at: 0, tick: 578437695752307201)!=8: return false
+	for i in 0..<8:
+		if dst[i]!=as_u8(i+1): return false
+	if gc_events_tick(edit dst: dst.as_mut_slice(), at: 1, tick: 1)!=GC_EVENTS_BAD: return false
+	return GC_EVENTS_BAD==4294967295
+
+// Each released name maps to its tag; one byte more, less or different does not.
+pub fn test_gc_events_wire_kind_names() -> bool:
+	if gc_events_kind_write(name: b"Pressed", slots: false)!=0: return false
+	if gc_events_kind_write(name: b"Released", slots: false)!=1: return false
+	if gc_events_kind_write(name: b"Axis", slots: false)!=2: return false
+	if gc_events_kind_write(name: b"Pointer", slots: false)!=3: return false
+	if gc_events_kind_write(name: b"Arguments", slots: false)!=4: return false
+	if gc_events_kind_write(name: b"Message", slots: false)!=5: return false
+	if gc_events_kind_write(name: b"Content", slots: false)!=6: return false
+	if gc_events_kind_write(name: b"Contact", slots: false)!=GC_EVENTS_BAD: return false
+	if gc_events_kind_write(name: b"Contact", slots: true)!=7: return false
+	if gc_events_kind_is(tag: 4294967295, name: b"Missing", slots: true): return false
+	if not gc_events_kind_is(tag: 7, name: b"Contact", slots: true): return false
+	if gc_events_kind_is(tag: 7, name: b"Contact", slots: false): return false
+	let names=b"Pressedx Releasedx Axisx Pointerx Argumentsx Messagex Contentx Contactx Presse Release Axi Pointe Argument Messag Conten Contac Pressex Releasex Axix Pointex Argumentx Messagex Contenx Contacx"
+	var start: u32=0
+	for i in 0..<names.len+1:
+		if i==names.len or names[i]==32:
+			if gc_events_kind_write(name: names.tail(start).take(i-start), slots: true)!=GC_EVENTS_BAD: return false
+			start=i+1
+	return true

@@ -24,7 +24,7 @@ fn web_images_flow_vectors() {
             answer.extend((s.len() as u32).to_le_bytes());
             answer.extend(s.as_bytes());
         }
-        writeln!(dst, "{}\t{}\t{}", hex(&rows), hex(&text), hex(&answer)).unwrap();
+        writeln!(dst, "{}\t{}\t{}\t{}", hex(&rows), hex(&text), hex(&answer), answer.len()).unwrap();
     }
 }
 

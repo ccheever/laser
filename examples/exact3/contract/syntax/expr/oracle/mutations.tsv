@@ -9,24 +9,24 @@ vnext.lsrk	19	1	==	!=	refused
 vnext.lsrk	44	1	unit==CS_NONE	false	refused
 frames.lsrk	100	1	true	false	refused
 frames.lsrk	123	1	"cs_ex_is(tokens:, text:, i: p.pos, word: b""-"")"	false	refused
-expr.lsrk	4	1	cs_ex_update_op(p:, tokens:, text:, edit x:, edit msg:)	true	refused
-expr.lsrk	221	1	f.state==CS_EX_GROUP	true	refused
+expr.lsrk	185	1	and	or	refused
+expr.lsrk	196	1	or	and	refused
 items.lsrk	48	1	"r.start!=r.end and (cs_is_method(name) or cs_token_word(t:, text:, word: b""length""))"	false	refused
 items.lsrk	99	1	f.state==CS_EX_ITEM or f.state==CS_EX_FIELD	false	refused
 match.lsrk	34	1	>=	>	refused
 match.lsrk	123	1	and	or	refused
 template.lsrk	55	1	end.status!=0	true	refused
 template.lsrk	64	1	not cs_ex_marker(edit tail:, edit tokens:, kind: 11, at:, begin:, code: 0)	true	refused
-driver.lsrk	63	1	t.unit_id==2	true	refused
-driver.lsrk	72	1	"r.status==0 and cs_ex_tag(rows:, id: r.value)==0 and cs_ex_is(tokens:, text:, i: p.pos, word: b""%"")"	false	refused
+driver.lsrk	2	1	f.state==CS_EX_BEGIN	true	refused
+driver.lsrk	94	1	mode==1	false	refused
 flow.lsrk	100	1	h.dup==0	false	refused
 flow.lsrk	118	1	true	false	refused
 slate.lsrk	84	1	cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE and cs_ex_kind(tokens:, i: p.pos+1)==CS_T_INDENT	false	refused
 slate.lsrk	103	1	h.indent==1 and cs_ex_disabled(edit p:, tokens:, text:, edit h:)	true	refused
 annotations.lsrk	78	1	==	!=	refused
 annotations.lsrk	91	1	false	true	refused
-arguments.lsrk	4	1	cs_table_index(table: names, word: name)!=CS_NONE	false	refused
-arguments.lsrk	33	1	!=	==	refused
+arguments.lsrk	51	1	==	!=	refused
+arguments.lsrk	56	1	h.step==6	true	refused
 nodes.lsrk	2	1	h.step==0	false	refused
 nodes.lsrk	83	1	h.step==1	true	refused
 dispatch.lsrk	36	1	mode==17	false	refused

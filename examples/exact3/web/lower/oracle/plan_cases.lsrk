@@ -1,0 +1,31 @@
+pub fn test_web_lower_plan_records() -> bool:
+	facets fuel
+	var code: FixedArray[u64,48]=fixed_new()
+	var graph: FixedArray[u64,96]=fixed_new()
+	var scratch: FixedArray[u32,24]=fixed_new()
+	var store: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,320]=fixed_new()
+	var index: FixedArray[u32,20]=fixed_new()
+	var rows: FixedArray[u32,15]=fixed_new()
+	// One Boolean derive, a malformed derive and an action that writes
+	// the first derive. The fixture uses exact-plan wire opcode ordinals.
+	let text=b"xyz\x01\x01\x28\xff\x07\x00\x00\x00\x00\x22\x00\x00\x00\x00\x28"
+	rows[1]=1
+	rows[2]=3
+	rows[3]=3
+	rows[5]=1
+	rows[6]=1
+	rows[7]=6
+	rows[8]=1
+	rows[10]=2
+	rows[11]=1
+	rows[12]=7
+	rows[13]=11
+	let n=web_lower_plan_witness(artifact: b"abc", recipe: b"r", text:, strings: rows.as_slice().take(0), candidates: rows.as_slice(), derives: 2, slots: b"\x01", routed: false, edit code: code.as_mut_slice(), edit graph: graph.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit store: store.as_mut_slice(), edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())
+	if n!=228 or index[4]!=2 or index[5]!=1: return false
+	if not dst.as_slice().eq_at(index[6],b"derive x") or not dst.as_slice().eq_at(index[10],b"true"): return false
+	if not dst.as_slice().eq_at(index[12],b"action z") or not dst.as_slice().eq_at(index[16],b"s0=true"): return false
+	if not dst.as_slice().eq_at(index[18],b"derive y"): return false
+	if web_lower_plan_decode(text:, strings: rows.as_slice().take(0), candidates: rows.as_slice(), edit code: code.as_mut_slice().take_mut(19), edit scratch: scratch.as_mut_slice())!=-1: return false
+	if web_lower_plan_decode(text:, strings: rows.as_slice().take(0), candidates: rows.as_slice(), edit code: code.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(23))!=-1: return false
+	return web_lower_plan_decode(text: b"\xff", strings: rows.as_slice().take(2), candidates: rows.as_slice().take(0), edit code: code.as_mut_slice(), edit scratch: scratch.as_mut_slice())==-2

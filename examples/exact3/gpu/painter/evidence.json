@@ -1,7 +1,7 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "runs": [
     {
       "command": "rustc --version",
@@ -65,11 +65,19 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/geometry.lsrk",
+      "command": "$LASER test $S/geometry.lsrk --pilot-fuel 200000000",
       "exit": 0,
-      "passed": 402,
-      "total": 402,
+      "passed": 408,
+      "total": 408,
       "mutation": false
+    },
+    {
+      "command": "$LASER build $S/geometry_wasm.lsrk --lean --release --target=wasm32 -o $S/geometry.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/engine_wasm.js 408 geometry",
+      "exit": 0
     },
     {
       "command": "$LASER test $S/geom_seed0.lsrk",
@@ -324,6 +332,13 @@
       "mutation": true
     },
     {
+      "command": "$LASER test $S/geom_seed36.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
       "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$S/stock-target/release/libexact_gpu_painter.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/exgl_oracle",
       "exit": 0
     },
@@ -353,47 +368,54 @@
     {
       "command": "$LASER test $S/exgl_seed0.lsrk",
       "exit": 1,
-      "passed": 316,
+      "passed": 294,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed1.lsrk",
       "exit": 1,
-      "passed": 222,
+      "passed": 316,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed2.lsrk",
       "exit": 1,
-      "passed": 316,
+      "passed": 222,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed3.lsrk",
       "exit": 1,
-      "passed": 55,
+      "passed": 316,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed4.lsrk",
       "exit": 1,
-      "passed": 225,
+      "passed": 55,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed5.lsrk",
       "exit": 1,
-      "passed": 267,
+      "passed": 225,
       "total": 318,
       "mutation": true
     },
     {
       "command": "$LASER test $S/exgl_seed6.lsrk",
+      "exit": 1,
+      "passed": 267,
+      "total": 318,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/exgl_seed7.lsrk",
       "exit": 1,
       "passed": 267,
       "total": 318,
@@ -1096,8 +1118,8 @@
     {
       "command": "$LASER test $S/boundary_blur.lsrk",
       "exit": 0,
-      "passed": 3,
-      "total": 3,
+      "passed": 5,
+      "total": 5,
       "mutation": false
     },
     {
@@ -1131,8 +1153,8 @@
     {
       "command": "$LASER test $S/boundary_driver.lsrk",
       "exit": 0,
-      "passed": 4,
-      "total": 4,
+      "passed": 8,
+      "total": 8,
       "mutation": false
     },
     {
@@ -1145,8 +1167,8 @@
     {
       "command": "$LASER test $S/boundary_glyph.lsrk",
       "exit": 0,
-      "passed": 1,
-      "total": 1,
+      "passed": 3,
+      "total": 3,
       "mutation": false
     },
     {
@@ -1180,8 +1202,8 @@
     {
       "command": "$LASER test $S/boundary_path.lsrk",
       "exit": 0,
-      "passed": 4,
-      "total": 4,
+      "passed": 5,
+      "total": 5,
       "mutation": false
     },
     {
@@ -1201,8 +1223,8 @@
     {
       "command": "$LASER test $S/boundary_raster.lsrk",
       "exit": 0,
-      "passed": 4,
-      "total": 4,
+      "passed": 5,
+      "total": 5,
       "mutation": false
     },
     {
@@ -1241,14 +1263,63 @@
       "mutation": false
     },
     {
-      "command": "$LASER test $S/audit_seed_path.lsrk",
+      "command": "$LASER test $S/audit_seed_driver_0.lsrk",
       "exit": 1,
-      "passed": 3,
-      "total": 4,
+      "passed": 7,
+      "total": 8,
       "mutation": true
     },
     {
-      "command": "$LASER test $S/audit_seed_resources.lsrk",
+      "command": "$LASER test $S/audit_seed_driver_1.lsrk",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_driver_2.lsrk",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_path_3.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_4.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_5.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_6.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_path_7.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $S/audit_seed_resources_8.lsrk",
       "exit": 1,
       "passed": 0,
       "total": 1,
@@ -1315,6 +1386,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/src/lib.rs --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib -o $S/bypass/probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/probe",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 --test --crate-name=exact_gpu_painter $S/adapted/gpu/painter/src/lib.rs --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib -o $S/bypass/called_tests",
       "exit": 0
     },
@@ -1357,26 +1436,27 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_command": "K_PIN",
   "rung1": {
-    "approved": 825,
-    "residual": 383
+    "approved": 828,
+    "residual": 382
   },
   "rung2": {
     "vectors": 26,
-    "mutations": 38,
+    "mutations": 39,
     "arms": 3,
-    "geometry": 402
+    "geometry": 408,
+    "geometry_wasm": 408
   },
-  "wasm": 26,
+  "wasm": 434,
   "exgl": {
-    "approved": 208,
+    "approved": 225,
     "residual": 81,
     "vectors": 318,
-    "mutations": 7,
+    "mutations": 8,
     "wasm": 318
   },
   "engine": {
-    "approved": 504,
-    "residual": 342,
+    "approved": 494,
+    "residual": 352,
     "vectors": 511,
     "mutations": 46,
     "wasm": 511
@@ -1389,8 +1469,8 @@
     "wasm": 30
   },
   "driver": {
-    "approved": 262,
-    "residual": 95,
+    "approved": 266,
+    "residual": 98,
     "vectors": 156,
     "mutations": 26,
     "wasm": 156
@@ -1398,22 +1478,22 @@
   "boundaries": {
     "atlas": 1,
     "audit": 5,
-    "blur": 3,
+    "blur": 5,
     "builders": 2,
     "clip": 1,
     "color": 1,
     "copies": 1,
-    "driver": 4,
+    "driver": 8,
     "encode": 1,
-    "glyph": 1,
+    "glyph": 3,
     "gpu": 2,
     "gpu_blur": 2,
     "list": 5,
     "passes": 2,
-    "path": 4,
+    "path": 5,
     "positions": 2,
     "producer": 1,
-    "raster": 4,
+    "raster": 5,
     "resources": 1,
     "shaders": 1,
     "stroke": 3,
@@ -1449,20 +1529,20 @@
   "growth": [
     {
       "edges": 2000,
-      "rust_us": 11571,
-      "k_us": 29576,
+      "rust_us": 4705,
+      "k_us": 16852,
       "words": 103010
     },
     {
       "edges": 8000,
-      "rust_us": 34313,
-      "k_us": 120274,
+      "rust_us": 19471,
+      "k_us": 60941,
       "words": 103010
     },
     {
       "edges": 20000,
-      "rust_us": 110686,
-      "k_us": 379621,
+      "rust_us": 59116,
+      "k_us": 167112,
       "words": 103010
     }
   ],
@@ -1487,12 +1567,12 @@
         7
       ],
       "failed": [
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
-        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
-        "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
         "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
-        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu"
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
+        "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal"
       ],
       "diagnostics": [
         "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""
@@ -1538,24 +1618,32 @@
       "gp_dimension",
       "gp_encode_exgl_v3",
       "gp_entry",
+      "gp_exgl_error",
       "gp_find",
       "gp_fits",
       "gp_gaussian_weights",
       "gp_glyph_mask",
+      "gp_ink",
       "gp_list_init",
       "gp_lookup_byte",
       "gp_lookup_step",
       "gp_map_point",
       "gp_matrix",
+      "gp_pad",
       "gp_path",
       "gp_pending_clear",
+      "gp_pending_push",
+      "gp_place",
       "gp_push_clip",
       "gp_raster",
+      "gp_raster_complete",
+      "gp_raster_key",
       "gp_reads_destination",
       "gp_restore",
       "gp_row_at",
       "gp_sample",
       "gp_save",
+      "gp_staging",
       "gp_stroke",
       "gp_take",
       "gp_unbounded",
@@ -1577,6 +1665,7 @@
       "gp_dimension",
       "gp_encode_exgl_v3",
       "gp_entry",
+      "gp_exgl_error",
       "gp_fits",
       "gp_gaussian_weights",
       "gp_glyph_mask",
@@ -1598,6 +1687,77 @@
       "gp_vertex_layout",
       "gp_visit"
     ],
+    "single_reversion": {
+      "called": [
+        "gp_append",
+        "gp_bank_init",
+        "gp_blur_group",
+        "gp_blur_offset",
+        "gp_blur_samples",
+        "gp_box_pass",
+        "gp_box_path",
+        "gp_cached",
+        "gp_close_copies",
+        "gp_copy_cut",
+        "gp_copy_next",
+        "gp_decode_exgl",
+        "gp_default_style",
+        "gp_device_points",
+        "gp_dimension",
+        "gp_encode_exgl_v3",
+        "gp_entry",
+        "gp_exgl_error",
+        "gp_find",
+        "gp_fits",
+        "gp_gaussian_weights",
+        "gp_glyph_mask",
+        "gp_ink",
+        "gp_list_init",
+        "gp_lookup_byte",
+        "gp_lookup_step",
+        "gp_map_point",
+        "gp_matrix",
+        "gp_pad",
+        "gp_path",
+        "gp_pending_clear",
+        "gp_pending_push",
+        "gp_place",
+        "gp_push_clip",
+        "gp_raster",
+        "gp_raster_complete",
+        "gp_raster_key",
+        "gp_reads_destination",
+        "gp_restore",
+        "gp_row_at",
+        "gp_sample",
+        "gp_save",
+        "gp_staging",
+        "gp_stroke",
+        "gp_take",
+        "gp_unbounded",
+        "gp_uniform",
+        "gp_vertex_layout",
+        "gp_visit"
+      ],
+      "lost": [
+        "gp_ink gpu_blur.rs:122:17"
+      ]
+    },
+    "rust_reversion_lost_sites": [
+      "gp_blur_samples blur.rs:33:9",
+      "gp_box_pass blur.rs:108:17",
+      "gp_gaussian_weights gpu_blur.rs:115:15",
+      "gp_ink gpu_blur.rs:122:17",
+      "gp_lookup_byte raster.rs:41:50",
+      "gp_lookup_step raster.rs:38:22",
+      "gp_push_clip clip.rs:86:13",
+      "gp_raster raster.rs:98:48",
+      "gp_restore clip.rs:79:39",
+      "gp_row_at raster.rs:22:1",
+      "gp_save clip.rs:76:17",
+      "gp_stroke stroke.rs:26:48",
+      "gp_uniform gpu_blur.rs:486:17"
+    ],
     "rust_reversion_missing": [
       "gp_blur_samples",
       "gp_box_pass",
@@ -1617,6 +1777,7 @@
       "gp_append",
       "gp_append_verb",
       "gp_arc_points",
+      "gp_atlas_base",
       "gp_bank_init",
       "gp_bank_rebind",
       "gp_begin",
@@ -1639,6 +1800,8 @@
       "gp_destroy",
       "gp_diminish",
       "gp_encode_exgl_v3",
+      "gp_exgl_error",
+      "gp_extend",
       "gp_features",
       "gp_find",
       "gp_finish",
@@ -1688,7 +1851,115 @@
       "gp_visit",
       "gp_work"
     ],
-    "distinct_bindings": 93
+    "sites": [
+      "gp_admit gpu.rs:263:24",
+      "gp_admit gpu.rs:306:24",
+      "gp_append gpu.rs:1324:13",
+      "gp_append gpu.rs:240:21",
+      "gp_append_verb builders.rs:29:11",
+      "gp_arc_points path.rs:230:48",
+      "gp_atlas_base encode.rs:374:22",
+      "gp_bank_init glyph.rs:196:17",
+      "gp_bank_rebind glyph.rs:199:17",
+      "gp_begin gpu.rs:816:24",
+      "gp_blur blur.rs:126:47",
+      "gp_blur_group resources.rs:111:9",
+      "gp_blur_offset resources.rs:115:1",
+      "gp_blur_samples blur.rs:33:9",
+      "gp_box_pass blur.rs:108:17",
+      "gp_box_path builders.rs:38:13",
+      "gp_bytes resources.rs:175:19",
+      "gp_cached glyph.rs:374:15",
+      "gp_can_encode gpu.rs:971:1",
+      "gp_capacity gpu.rs:112:1",
+      "gp_charged gpu.rs:713:1",
+      "gp_clip adapter.rs:76:22",
+      "gp_close_copies destination.rs:83:21",
+      "gp_commit gpu.rs:906:17",
+      "gp_copy_cut destination.rs:96:17",
+      "gp_copy_next destination.rs:158:20",
+      "gp_coverage_run gpu.rs:127:19",
+      "gp_create resources.rs:182:17",
+      "gp_decode_exgl glyph.rs:69:15",
+      "gp_decorations glyph.rs:818:21",
+      "gp_default_style lib.rs:68:25",
+      "gp_destroy resources.rs:335:17",
+      "gp_device_points path.rs:76:46",
+      "gp_dimension gpu.rs:703:23",
+      "gp_diminish gpu.rs:537:33",
+      "gp_encode_exgl_v3 glyph.rs:87:15",
+      "gp_entry destination.rs:54:7",
+      "gp_exgl_error glyph.rs:74:21",
+      "gp_extend encode.rs:309:13",
+      "gp_features gpu.rs:568:19",
+      "gp_find glyph.rs:202:9",
+      "gp_finish gpu.rs:893:20",
+      "gp_fits gpu.rs:107:1",
+      "gp_gaussian_weights gpu_blur.rs:115:15",
+      "gp_glyph_mask glyph.rs:841:9",
+      "gp_handle resources.rs:132:11",
+      "gp_ink glyph.rs:394:17",
+      "gp_ink gpu.rs:51:17",
+      "gp_ink gpu_blur.rs:122:17",
+      "gp_instance encode.rs:436:21",
+      "gp_instance encode.rs:500:29",
+      "gp_list_init gpu.rs:1323:13",
+      "gp_list_init gpu.rs:236:17",
+      "gp_lookup_byte raster.rs:41:50",
+      "gp_lookup_step raster.rs:38:22",
+      "gp_map_point path.rs:70:17",
+      "gp_matrix builders.rs:6:13",
+      "gp_observe gpu.rs:1139:13",
+      "gp_pad glyph.rs:271:17",
+      "gp_pair encode.rs:541:17",
+      "gp_passes encode.rs:117:17",
+      "gp_path adapter.rs:43:31",
+      "gp_pending_clear glyph.rs:879:17",
+      "gp_pending_next glyph.rs:901:15",
+      "gp_pending_push glyph.rs:885:13",
+      "gp_pipeline resources.rs:121:1",
+      "gp_pipeline_desc resources.rs:271:17",
+      "gp_place glyph.rs:218:17",
+      "gp_place glyph.rs:244:17",
+      "gp_placed encode.rs:484:23",
+      "gp_plan_tiles tile_adapter.rs:33:46",
+      "gp_position glyph.rs:798:25",
+      "gp_push_clip clip.rs:86:13",
+      "gp_push_step encode.rs:345:17",
+      "gp_queue encode.rs:62:15",
+      "gp_queue encode.rs:66:15",
+      "gp_raster raster.rs:98:48",
+      "gp_raster_action glyph.rs:789:23",
+      "gp_raster_complete glyph.rs:718:13",
+      "gp_raster_key glyph.rs:735:13",
+      "gp_raster_key glyph.rs:779:21",
+      "gp_reads_destination destination.rs:49:1",
+      "gp_rebind gpu.rs:934:17",
+      "gp_request gpu.rs:259:21",
+      "gp_reset gpu.rs:962:17",
+      "gp_restore clip.rs:79:39",
+      "gp_route gpu.rs:484:23",
+      "gp_row_at raster.rs:22:1",
+      "gp_sample glyph.rs:468:17",
+      "gp_sample_ink gpu.rs:61:15",
+      "gp_save clip.rs:76:17",
+      "gp_setup gpu.rs:798:19",
+      "gp_staging glyph.rs:171:15",
+      "gp_stroke stroke.rs:26:48",
+      "gp_take path.rs:36:16",
+      "gp_transparent gpu.rs:73:9",
+      "gp_trim gpu.rs:980:18",
+      "gp_turn gpu.rs:1175:26",
+      "gp_unbounded lib.rs:110:1",
+      "gp_uniform gpu_blur.rs:486:17",
+      "gp_uploads encode.rs:263:13",
+      "gp_vertex_layout shaders.rs:21:17",
+      "gp_visible_run glyph.rs:767:17",
+      "gp_visit gpu.rs:1326:16",
+      "gp_visit gpu.rs:245:22",
+      "gp_work encode.rs:412:15"
+    ],
+    "distinct_bindings": 96
   },
   "frames": [
     {
@@ -2125,9 +2396,9 @@
     }
   ],
   "totals": {
-    "vectors": 1443,
-    "rejected_mutations": 128,
-    "wasm": 1041,
+    "vectors": 1449,
+    "rejected_mutations": 137,
+    "wasm": 1449,
     "frames": 72,
     "wire_bytes": 763664
   }

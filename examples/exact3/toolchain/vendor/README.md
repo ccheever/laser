@@ -15,3 +15,11 @@ The release verifier uses crypto/sha512.lsrk byte for byte from
 ../data/crypto at 3b5476346. oracle/source.py joins it with the
 unchanged trust/field and trust/ed25519 in that order as trust_verify.
 The group and aggregate evidence include the hash of that module.
+
+The signing threshold uses crypto/sha256.lsrk from ../data/crypto
+at 49a000de2. The private role_support module supplies the standard
+UTF-8 and compression interfaces using K base. It joins base/digest,
+trust/lib, trust/origin, crypto/sha256, trust/parse, trust/serialize
+and trust/threshold, and imports trust_verify. When linked, the
+transport and storage callers import their URL and digest functions
+from this module. The original files are byte-identical.

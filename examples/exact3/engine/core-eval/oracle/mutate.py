@@ -5,7 +5,7 @@ mutations=[
  ("delta>=mem[row+2]","delta>mem[row+2]","handles"),
  ("v+=shift","v+=0","rebase"),
  ("state[17]=1","state[17]=2","rebase"),
- ("as_u64(e[9])+1","as_u64(e[9])+2","context"),
+ ("e[9]+%1","e[9]+%2","context"),
  ("bits: base_sin(raw)","bits: base_cos(raw)","vec_calls"),
  ("or (id==47 and x-r>=0.5)","or (id==47 and x-r>0.5)","vec_calls"),
  ("if x>65536.0: return CE_ITER","if x>65536.0: return CE_RANGE_ERROR","vec_calls"),
@@ -68,6 +68,8 @@ def focused(body,test):
             keep.update(set(re.findall(r'\b(\w+)\(',functions[name])).intersection(functions))
         if len(keep)==before: break
     return ''.join(part for part in parts if part not in functions.values() or re.match(r'(?:pub )?fn (\w+)',part)[1] in keep)
+# Count the actual edit list and the separate redirect check.
+(root/'expected-faults').write_text(str(len(mutations)+1))
 failures=[]
 for old,new,test in mutations[27:]+mutations[:27]:
     assert old in src,old

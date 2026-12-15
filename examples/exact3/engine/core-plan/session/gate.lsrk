@@ -1,0 +1,27 @@
+// Settle derives independent of the pending router and route hold
+// before evaluating guards. Slot zero is valid. Use 2^32 for absent.
+pub fn cp_session_before_guard(derive: bool, router, hold: u64, reads: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not derive: return false
+	for i in 0..<reads.len:
+		let slot=reads[i]
+		if (router<=0xffffffff and slot==router) or (hold<=0xffffffff and slot==hold): return false
+	return true
+
+// The provider evaluates the route predicates. The settlement phase
+// decides what to stage in the candidate graph and in which order.
+// Bit 0 refuses. Bits 1 and 2 set or clear hold. Bit 3 replaces the
+// router before any hold write. Bit 4 resets the settled resource set.
+pub fn cp_session_guard_writes(kind: u32, slot, holding, reset, admitted: bool) -> u32:
+	if kind>3: return 1
+	if kind==0: return 1
+	if kind==1:
+		if slot: return 2
+		return 0
+	var writes: u32=0
+	if kind==3:
+		if not admitted: return 1
+		writes=8
+		if reset: writes=24
+	if slot and holding: writes+=4
+	return writes

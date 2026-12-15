@@ -312,5 +312,27 @@
     ],
     "reference": "Original pinned function bodies in isolation"
   },
-  "rung3": null
+  "rung3": null,
+  "linked": {
+    "vectors": {
+      "metrics": 24,
+      "codecs": 91,
+      "command": 148,
+      "script": 97,
+      "store": 57
+    },
+    "commands": [
+      "cargo build --offline --locked -p exact-game-native --message-format=json",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/metrics.rs -o $WORK/metrics --extern exact_game_native=$CARGO_TARGET_DIR/debug/libexact_game_native.rlib -Ldependency=<Cargo artifact directories>",
+      "$WORK/metrics",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/codecs.rs -o $WORK/codecs --extern exact_game_native=$CARGO_TARGET_DIR/debug/libexact_game_native.rlib -Ldependency=<Cargo artifact directories>",
+      "$WORK/codecs",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/command.rs -o $WORK/command --extern exact_game_native=$CARGO_TARGET_DIR/debug/libexact_game_native.rlib -Ldependency=<Cargo artifact directories>",
+      "$WORK/command",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/script.rs -o $WORK/script --extern exact_game_native=$CARGO_TARGET_DIR/debug/libexact_game_native.rlib -Ldependency=<Cargo artifact directories>",
+      "$WORK/script",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/store.rs -o $WORK/store --extern exact_game_native=$CARGO_TARGET_DIR/debug/libexact_game_native.rlib -Ldependency=<Cargo artifact directories>",
+      "$WORK/store"
+    ]
+  }
 }

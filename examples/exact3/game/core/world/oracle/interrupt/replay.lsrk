@@ -9,7 +9,7 @@ fn gc_twin_nth(rows: Slice[u32], high, ordinal: u32) -> u32:
 
 @export_abi
 pub fn gc_twin_interrupt(input: Slice[u8], edit rows: Slice[u32], edit held: Slice[u32]) -> u32:
-	if input.len!=80: return 1
+	if input.len<=80 or input.len>336: return 1
 	let n=input.read_u32_le(0)
 	if n>1600 or n==0: return 2
 	if rows.len<n*9+240 or held.len!=rows.len: return 3
@@ -39,7 +39,15 @@ pub fn gc_twin_interrupt(input: Slice[u8], edit rows: Slice[u32], edit held: Sli
 	if failed!=GS_NONE or watch.seen!=1: return 10
 	let refused=gc_twin_read(rows:, layout:, high: a.len, tick: 3, watch:)
 	if not refused.poison: return 11
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	let dst=bytes.as_mut_slice()
+	dst[0]=255
+	let size=input.len-80
+	if gc_twin_reason(result: refused, edit dst: dst.take_mut(size-1))!=0 or dst[0]!=255: return 15
+	if gc_twin_reason(result: refused, edit dst: dst.take_mut(size))!=size: return 16
+	if not input.eq_at(80, dst.take(size)): return 17
 	if gc_twin_advance(edit rows:, edit a:, tick: 4, n:, panic_at: layout.panic_at, edit watch:)!=GS_NONE: return 12
 	let opened=gc_twin_read(rows: held, layout:, high: checkpoint.len, tick: 3, watch: gc_twin_watch(GS_NONE))
 	if opened.poison or opened.hash!=input.read_u64_le(72): return 13
+	if gc_twin_reason(result: opened, edit dst:)!=0: return 18
 	return 0
