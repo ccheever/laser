@@ -1,0 +1,67 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build data.lsrk --release --lean --target=native64 --static-lib libdata.a --emit-abi abi --json",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build data.lsrk --release --lean --target=wasm32 -o data.wasm --json",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O samples.rs",
+      "status": 0
+    },
+    {
+      "cmd": "./samples",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build probe.lsrk --lean --release --target=wasm32 -o probe.wasm",
+      "status": 0
+    },
+    {
+      "cmd": "node /home/ccheever/k-port/lanes/engine-core-engine-g-data/laser/examples/exact3/engine/core-engine/oracle/wasm_test.js probe.wasm",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
+    }
+  ],
+  "samples": 79,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "9c42a95b2596a8bb99a2af9ef8ada590af7b1d1d6422e91691a88cd76deeb13e",
+  "native64": {
+    "approved": 4,
+    "residual": 7
+  },
+  "wasm32": {
+    "approved": 4,
+    "residual": 7
+  },
+  "replay": {
+    "passed": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failed": 0
+  },
+  "wasm_tests": 2,
+  "rejected": [
+    "previous+1"
+  ]
+}
