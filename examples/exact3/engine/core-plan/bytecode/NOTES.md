@@ -15,6 +15,13 @@ remove the two blocks beginning `if "display" in landed:` and
 group manifests. Dropping the manifests' providers instead loses
 base_float, which links/columns.lsrk imports.
 
+The scratch copy of that change at 57ddbe47c passed all seven
+steps with compiler 2f0700f0. The schema probe imported 90 records
+and 473 fields. The ten-group verifier approved 2,402 sites with
+2,621 residual. The library, CpSizeIndex and CpSession built and
+linked with every archive member loaded. join-probe.json records
+the commands and source digest. The parent is unchanged.
+
 ### Coverage correction requested from the lead
 
 Under WORKAROUNDS R6 remove the two copied entries for

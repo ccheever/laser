@@ -143,8 +143,9 @@ scratch run by oracle/integration.py.
 
 ## Compiler refresh and silent-result audit
 
-The first release build and the refreshed run both used the compiler
-and Rust toolchain now requested. The source of the compiler pin is
+The initial release and the refresh used the pinned Rust toolchain.
+The compiler changed during the audit. The final run uses one fixed
+copy of the 2f0700f0 executable for every command. The source of the compiler pin is
 K_PIN or LASER_PIN and the Rust identity comes from rustc --version.
 The core-plan scan listed seven false alarms, with no known real
 wrong results. The standalone source checks duplicate top-level names
@@ -196,3 +197,48 @@ string ID of the one remaining after filtering. K now selects the
 first index of that name. The oracle and input bytes stayed fixed.
 All 466 extended tests then passed on wasm. The final run also
 uses the lead's updated checked plan alias reader.
+
+## Further checks after the query fix
+
+A second default 40-edit sample on queries.lsrk used two workers and
+the expanded suite. [oracle/queries-refresh.tsv](oracle/queries-refresh.tsv)
+records 39 refusals, no timeouts and one survivor. Replacing the
+LoadResource test with true gave a false read for Str(0) with one
+resource. The extended private surface test observes the resource bit
+and the output when the operand is identical but the opcode changes.
+The unchanged control passed 466/466. The new edit passed 465/466,
+failing only test_cp_bytecode_surface_limits. This is the last line
+in oracle/recheck.tsv, bringing the exact edit list to 108.
+
+The first recheck left the orders.lsrk line 77 swap undetected.
+Swapping gate and argument reads for a single destination can leave
+the final order unchanged. A new private test observes the first
+allocated edge on a short loan, then repeats with space for both
+edges. The unchanged control passed 467/467, the swapped version
+466/467. The failure was test_cp_bytecode_gate_before_arguments.
+
+The compiler pin changed during these checks. For the final run I
+copied the 2f0700f0 executable into scratch, compared it byte for
+byte, and ran the check with LASER pointing at that copy. The check
+uses one mutation worker during the two Cargo runs, then three once
+Cargo finishes. Each has an independent build directory. The named
+laser tests run alongside them.
+
+## Repeated scan baseline
+
+[baseline-refresh.txt](baseline-refresh.txt) contains seven additional
+pairs with the same checksum in both arms. The median paired K/Rust
+ratio was 1.473. Rust and K medians were 6.789 ms and 9.997 ms.
+K used a 12,304-byte loan. The combined peak RSS was 1,998,848 bytes.
+This is a noisy shared host. There is no per-arm RSS measurement.
+
+## Shared assembly
+
+At 57ddbe47c both display and links now supply declarations previously
+missing from the lead graph. The parent adds them again. Its build
+reported `duplicate Lean function 305`. Counting declaration names
+showed 20 duplicates with or without bytecode. Removing the two
+redundant parent blocks in scratch left 678 unique names and passed
+all seven build and link steps. [NOTES.md](NOTES.md) gives the exact
+change, and [join-probe.json](join-probe.json) records this diagnostic.
+The parent build remains the lead's responsibility.
