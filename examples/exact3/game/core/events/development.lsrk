@@ -1,0 +1,8 @@
+const GC_DEVELOPMENT_PREFIX: Slice[u8]=b"exact.dev/"
+const GC_DEVELOPMENT_DELIVERY: bool=true
+
+// A topic is already UTF-8 at this boundary. Only inspect the fixed prefix.
+@export_abi
+pub fn gc_development_topic_reserved(topic: Slice[u8]) -> bool:
+	if topic.len<10: return false
+	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
