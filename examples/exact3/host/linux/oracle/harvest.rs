@@ -701,6 +701,32 @@ fn refusals() {
         h: 1,
     };
     let flat = Rect { x: 0, w: 1, ..edge };
+    let short = |id| {
+        use exact_linux::frame::{Clip, SQUARE};
+        let mut frame = Frame {
+            width: 2,
+            height: 1,
+            pixels: vec![0],
+        };
+        let bounds = frame.bounds();
+        let clip = Clip::to(Rect {
+            w: if id == 21 { 1 } else { 2 },
+            ..bounds
+        });
+        match id {
+            16 | 17 => frame.fill(bounds, SQUARE, clip, if id == 16 { 0 } else { 255 }),
+            18 | 21 => frame.invert(bounds, SQUARE, clip),
+            _ => frame.picture(
+                &exact_linux::Picture {
+                    width: 1,
+                    height: 1,
+                    pixels: vec![if id == 19 { 0 } else { 255 }],
+                },
+                bounds,
+                clip,
+            ),
+        }
+    };
     let cases = [
         catch_unwind(|| hole.pixel(0, 0)).is_err(),
         catch_unwind(|| hole.pixel(1, 0)).is_err(),
@@ -718,6 +744,12 @@ fn refusals() {
         catch_unwind(|| faded(255, 0x01010102)).is_err(),
         catch_unwind(|| Frame::new(65536, 65536, 0)).is_err(),
         catch_unwind(|| Rect::snap(-2147483648., 0., 4294967296., 1.)).is_err(),
+        catch_unwind(|| short(16)).is_err(),
+        catch_unwind(|| short(17)).is_err(),
+        catch_unwind(|| short(18)).is_err(),
+        catch_unwind(|| short(19)).is_err(),
+        catch_unwind(|| short(20)).is_err(),
+        catch_unwind(|| short(21)).is_err(),
     ];
     set_hook(hook);
     for (i, refused) in cases.into_iter().enumerate() {

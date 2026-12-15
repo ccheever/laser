@@ -675,3 +675,25 @@ pub fn test_lx_build_edges() -> bool:
   if lx_bdf_scan(src: b"BBX 1 1 0 ?",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 16 1 0 0\nBITMAP\nFFFF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
   return t[8]==65535
+
+pub fn test_lx_short_rows() -> bool:
+  facets fuel
+  var s: FixedArray[i32,33]=fixed_new()
+  var p: FixedArray[u32,1]=fixed_new()
+  var c: FixedArray[u32,4]=fixed_new()
+  s[2]=2
+  s[3]=1
+  s[18]=2
+  s[19]=1
+  if not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 0,s: s.as_slice(),colours: c.as_slice()): return false
+  if lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 2,s: s.as_slice(),colours: c.as_slice()): return false
+  if not lx_picture(edit pixels: p.as_mut_slice(),w: 2,h: 1,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  c[0]=0x123456ff
+  c[1]=0x112233ff
+  if lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 0,s: s.as_slice(),colours: c.as_slice()): return false
+  if p[0]!=0: return false
+  if lx_picture(edit pixels: p.as_mut_slice(),w: 2,h: 1,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  if p[0]!=0xff123456: return false
+  s[18]=1
+  if not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 2,s: s.as_slice(),colours: c.as_slice()): return false
+  return p[0]==0xffedcba9
