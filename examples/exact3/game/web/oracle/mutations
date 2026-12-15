@@ -99,3 +99,6 @@ register canvas_host|step==1|step==2
 world canvas_host|left!=right|left==right
 sprite canvas_host|<<8|<<7
 initial canvas_host|x: 0|x: 1
+mode replay_requests|--replay|--replax
+demo replay_requests|return 259|return 258
+demo replay_requests|if not ok|if ok

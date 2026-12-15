@@ -326,3 +326,13 @@ pub fn test_canvas_host() -> bool:
 	if gw_world(op: 1, left: true, right: false)!=2 or gw_world(op: 1, left: false, right: true)!=2: return false
 	if gw_world(op: 2, left: false, right: false)!=3: return false
 	return gw_world(op: 3, left: false, right: false)==0 and gw_world(op: 4, left: false, right: false)==0
+
+pub fn test_replay_requests() -> bool:
+	if gw_mode(b"--replay")!=1 or gw_mode(b"--replay!")!=2 or gw_mode(b"")!=2 or gw_mode(b"--report")!=2: return false
+	var seen: u32=0
+	for i in 0..<8:
+		if gw_demo(completed: i, ok: false)!=GW_BAD: return false
+		let req=gw_demo(completed: i, ok: true)
+		if (req&255)!=((i+1)&7): return false
+		seen=seen*10+(req>>8)
+	return seen==1120000 and gw_demo(completed: 8, ok: true)==GW_BAD

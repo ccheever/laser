@@ -23,9 +23,4 @@ def install(game,work):
     shutil.copyfile(work/"constants.rs",canvas/"constants.rs")
     demo=canvas/'schema.rs'
     code=demo.read_text()
-    demo.write_text(code[:code.index('        println!')] + """
-        let bits=u32::from_le_bytes([sprite.x,sprite.cell,sprite.score,0]);
-        let mut dst=[0;128];
-        let n=exact_game_web::k::gw_replay(&mut dst,bits,hash).unwrap();
-        println!("{}",std::str::from_utf8(&dst[..n as usize]).unwrap());
-""" +code[code.index('    } else {'):])
+    demo.write_text(Path("oracle/canvas/demo.rs").read_text()+"\n"+code[code.index("#[test]"):])
