@@ -55,6 +55,30 @@ ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 10, held: false, delay: 2, 
 ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 11, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
 ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 50, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
 ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 0, held: false, delay: 0, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 1, bucket: 9)
+ply_callback_case(active: 0, rate: 44100, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 1, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 512, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 513, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 1030, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 1, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 512, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 513, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 1030, outcome: 48000, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 1, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 512, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 513, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 1030, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 48000, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 48000, rate: 48000, n: 1, outcome: 0, rendered: 1)
+ply_callback_case(active: 48000, rate: 48000, n: 512, outcome: 0, rendered: 512)
+ply_callback_case(active: 48000, rate: 48000, n: 513, outcome: 0, rendered: 513)
+ply_callback_case(active: 48000, rate: 48000, n: 1030, outcome: 0, rendered: 1030)
+ply_generation(current: 1, expected: 0)==false
+ply_generation(current: 1, expected: 1)==true
+ply_generation(current: 1, expected: 2)==false
+ply_generation(current: 1, expected: 4294967295)==false
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

@@ -42,3 +42,8 @@ record PlyBridge:
 	head: u32
 	end: u32
 	request: u32
+
+record PlyCallback:
+	action: u32
+	offset: u64
+	frames: u32

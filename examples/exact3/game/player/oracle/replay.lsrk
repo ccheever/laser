@@ -42,3 +42,16 @@ fn ply_clock_case(hz: u32, refused, start, lead: u64, held: bool, delay: u32, ne
 				hist=hist+as_u64(j+1)*leads.at(j)
 			return counts.at(13)==refused and clock.next==next and counts.at(1)==ticks and counts.at(8)==skipped and counts.at(7)==resyncs and counts.at(6)==shrunk and counts.at(2)==starved and hist==bucket
 	return false
+
+fn ply_callback_case(active, rate, n, outcome: u32, rendered: u64) -> bool:
+	var at: u64=0
+	var phase: u32=0
+	for i in 0..<8:
+		let op=ply_callback(total: as_u64(n), active:, rate:, slot: active, phase:, offset: at, locked: true, present: true)
+		phase=op.action
+		if phase==2: return outcome==rate and rendered==0
+		if phase==0 or phase==6: return outcome==0 and at==rendered
+		if phase==5:
+			if op.frames>512: return false
+			at=at+as_u64(op.frames)
+	return false

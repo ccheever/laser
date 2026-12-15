@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();
+    extra();clocks();callback();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -58,5 +58,28 @@ fn clocks(){
             println!("ply_clock_case(hz: {hz}, refused: {}, start: {start}, lead: {lead}, held: {held}, delay: {delay}, next: {}, ticks: {}, skipped: {}, resyncs: {}, shrunk: {}, starved: {}, bucket: {})",
                 a[13],a[15],a[1],a[8],a[7],a[6],a[2],a[18..].iter().enumerate().map(|(i,n)|(i as u64+1)*n).sum::<u64>());
         }
+    }
+}
+
+fn callback(){
+    use exact_game_host::AudioPull;
+    use exact_game_audio::Audio;
+    let node=AudioRenderNode::new(Audio::default().encode(),60,2,true).unwrap();
+    for active in [0,48000] {
+        if active!=0 {node.configure(active).unwrap();}
+        for rate in [44100,48000] {
+            for n in [0,1,512,513,1030] {
+                let before=node.rendered_frames();
+                let mut samples=vec![0.75;n*2+1];
+                let code=node.render_interleaved_realtime(&mut samples,rate);
+                assert!(samples.iter().all(|x|*x==0.0));
+                println!("ply_callback_case(active: {active}, rate: {rate}, n: {n}, outcome: {code}, rendered: {})",node.rendered_frames()-before);
+            }
+        }
+    }
+    let sender=node.sender();
+    for g in [0,1,2,u32::MAX] {
+        let accepted=sender.try_push_for_generation(g,1,&[1]).is_ok();
+        println!("ply_generation(current: {}, expected: {g})=={accepted}",node.generation());
     }
 }

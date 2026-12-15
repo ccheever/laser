@@ -7,3 +7,6 @@ lead<delay	lead<=delay
 error< -ply_resync	error<= -ply_resync
 ply_skip: u64=8	ply_skip: u64=7
 lead+8	lead+7
+current==expected	current!=expected
+rate!=active	rate==active
+if remaining>512	if remaining>514

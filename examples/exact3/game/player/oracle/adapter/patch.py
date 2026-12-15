@@ -149,3 +149,12 @@ lib=lib[:lib.index('        let count = if frames > 0')]+'''        match shifte
 lib=lib.replace('s.from == s.onset && s.onset >= out.first','k::ply_started(true,out.first,s.from,s.onset).unwrap()')
 lib=lib[:lib.index('    fn add(&mut self')]+lib[lib.index('    fn refuse(&mut self'):]
 (target/'src/lib.rs').write_text(lib)
+output=replace(output,'fn render_chunks_realtime(',Path('oracle/adapter/callback.rs').read_text())
+output=output.replace('if self.generation() != expected_generation {','if !laser_k::ply_generation(self.generation(),expected_generation).unwrap() {')
+output=output.replace('if !(MIN_AUDIO_SAMPLE_RATE..=MAX_AUDIO_SAMPLE_RATE).contains(&sample_rate_hz) {','if laser_k::ply_configure(0,sample_rate_hz).unwrap()==0 {')
+for dst,src in [('left','l'),('right','r')]:
+    output=output.replace(f'{dst}[offset..offset + {src}.len()].copy_from_slice({src});', f'laser_k::ply_channel({dst},{src},offset.try_into().unwrap()).unwrap();')
+for dst,n in [('left','frames'),('right','frames'),('out','frames * 2')]:
+    output=output.replace(f'{dst}[{n}..].fill(0.0);', f'laser_k::ply_silence_tail({dst},({n}).try_into().unwrap()).unwrap();')
+    output=output.replace(f'{dst}.fill(0.0);', f'laser_k::ply_silence_tail({dst},0).unwrap();')
+(target/'src/output.rs').write_text(output)
