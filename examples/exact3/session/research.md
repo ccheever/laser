@@ -395,7 +395,7 @@ passed with the stored responses in K.
 
 ## Refreshing the mutation samples
 
-On 335a4d45 I repeated the samples with one worker per command,
+On 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I repeated the samples with one worker per command,
 the default seed and frozen replay. The per-file reports include
 [checks](checks/oracle/mutations.tsv), [stored replies](checks/oracle/payload-mutations.tsv),
 [sources](sources/oracle/mutations.tsv) and [editing](editing/oracle/mutations.tsv).

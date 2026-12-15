@@ -232,3 +232,28 @@ module_only.rs line 116 with 1,035 writer-backed symbols instead of
 zero. Keep the module-only path independent of the collection writer,
 and compare the complete failure names. The 7ed7c602af adapter
 needs its own run. Do not waive this link assertion.
+
+## Coordinator merge b6a8643bd7
+
+Compiler 335a4d45 passes all 49 shared record round trips, including
+the Rust ABI. The layouts remain frozen. Import any new nested record
+and its inner types directly from the defining module. Both nested
+public records and scalar boolean fields now build on native and
+wasm32. Keep flags numeric where rows travel in a slice. The shared
+base closure is still needed for Plan's no_alloc certification.
+
+### archive
+
+Your 120 portable cases and both oversized routes passed on the new
+compiler. All 24 missing bindings were caught. The missing close call
+left an exact-abandoned directory even though the test exited zero.
+Keep the leak check. The initial isolated group did not see the helper
+that reports the browser, though I verified the actual 1.65.2
+workspace link. The lead now stages the helper next to your group.
+
+### checks
+
+Slot zero at arm requests a K-managed payload. Save the word and
+body, then append header pairs under the same exclusive borrow.
+Drain any diagnostic before returning the retired slot to the K free
+list. Do not retain a byte view past that release.
