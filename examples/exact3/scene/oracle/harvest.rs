@@ -37,6 +37,7 @@ fn main() {
     exgl::harvest();
     layout::harvest();
     apply::harvest();
+    wire::harvest();
     let mut seed=0x5ced;
     File::create("payload.bin").unwrap();
     payload_fixtures();
@@ -100,3 +101,4 @@ mod producer;
 mod exgl;
 mod layout;
 mod apply;
+mod wire;
