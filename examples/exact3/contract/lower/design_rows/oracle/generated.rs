@@ -317,6 +317,50 @@ fn sample(
     }
 }
 
+// Rust string arguments are already valid UTF-8. Exercise the wire
+// validation that precedes the typed operations against std::str too.
+fn wire(seed: u32, ordinal: u32) -> bool {
+    let bytes = seed.to_le_bytes();
+    let raw = &bytes[..(ordinal % 5) as usize];
+    let valid = std::str::from_utf8(raw).is_ok();
+    let end = count(raw.len());
+    let tag = u32::from(bytes[0]);
+    let status =
+        k::cl_control_roles_all(raw, &[0, end, 0, 1, 0], &[tag, 0, end], &[], 0, 1, &mut [0])
+            .unwrap();
+    assert_eq!(
+        status,
+        if valid && tag <= 5 { 1 } else { u32::MAX - 1 },
+        "attribute input {raw:?}, tag {tag}"
+    );
+    let status = k::cl_rows_select(
+        raw,
+        &[end],
+        1,
+        0,
+        false,
+        &[],
+        &[],
+        &mut [0],
+        &mut [0],
+        &mut [],
+        &mut [],
+    )
+    .unwrap();
+    assert_eq!(
+        status,
+        if valid { 0 } else { u32::MAX },
+        "selection input {raw:?}"
+    );
+    let status = k::cl_theme_inherit(&[], &[], true, raw, &[], &mut [0; 3]).unwrap();
+    assert_eq!(
+        status,
+        if valid { 0 } else { 5 },
+        "inheritance input {raw:?}"
+    );
+    !valid
+}
+
 #[test]
 fn text_inputs() {
     let mut file=contract_syntax::parse("style A\n  role=\"switch\"\nstyle B\n  appearance=\"none\"\ncomponent App\n  view\n    input\n").unwrap();
@@ -326,9 +370,13 @@ fn text_inputs() {
     let declared = Arc::new(Declared::default());
     let mut seed = 71u32;
     let mut tested = 0;
+    let mut invalid = 0u32;
+    let mut tags = [false; 256];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            invalid += u32::from(wire(seed, i));
+            tags[seed.to_le_bytes()[0] as usize] = true;
             sample(i, seed, &mut file, &mut cx, &declared)
         })) {
             eprintln!(
@@ -339,5 +387,8 @@ fn text_inputs() {
         }
         tested += 1;
     }
-    println!("design_rows generated {tested} seed 71");
+    let tags = tags.iter().filter(|v| **v).count();
+    assert_eq!(tags, 256);
+    assert!(invalid > 0 && invalid < tested);
+    println!("design_rows generated {tested} seed 71 invalid {invalid} tags {tags}");
 }

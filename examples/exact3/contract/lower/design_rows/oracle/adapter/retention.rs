@@ -5,6 +5,11 @@ fn word(n: usize) -> u32 {
     n.try_into().unwrap()
 }
 
+// The ABI packs two independent u32 words into one u64 result.
+fn low_word(pair: u64) -> u32 {
+    u32::try_from(pair & u64::from(u32::MAX)).unwrap()
+}
+
 impl Place {
     /// A direct literal at one source span.
     pub fn plain(span: Span) -> Self {
@@ -241,7 +246,7 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
     let mut calls = vec![0; 10 * nodes.len()];
     let result = k::cl_rows_calls(&kinds, &mut code, &mut calls).unwrap();
     assert_ne!(result, u64::MAX);
-    let count = result as u32 as usize;
+    let count = low_word(result) as usize;
     let mut scopes = vec![None; count + 1];
     let mut types: Vec<Option<Ty>> = vec![None; count + 1];
     scopes[0] = Some(typing.clone());
@@ -312,6 +317,7 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
             &mut ids,
         )
         .unwrap();
+        assert_ne!(n, u32::MAX, "invalid occurrence projection");
         data.text(&a.name);
         let name = data.finish();
         data.put(s.fonts.is_some() as _);
@@ -378,6 +384,7 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
         &mut places,
     )
     .unwrap();
+    assert_ne!(n, u32::MAX, "invalid row capture");
     rows[..n as usize * 6]
         .chunks_exact(6)
         .map(|r| {

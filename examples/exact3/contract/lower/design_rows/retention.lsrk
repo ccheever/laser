@@ -8,8 +8,17 @@ fn cl_rows_typing_pushed(old: ClTyping,scope: u32) -> ClTyping:
 pub fn cl_rows_typing_eq(scope,shapes,other_scope,other_shapes: u32) -> bool:
   return scope==other_scope and shapes==other_shapes
 
-fn cl_rows_declared_new(fonts,files: u32) -> ClDesignDeclared:
-  return ClDesignDeclared(fonts:,files:)
+// A packet descriptor contains flags, style end and literal end.
+// Query exactly the first captured font snapshot, even if its file
+// list is empty. Later snapshots must not influence the stale flag.
+@export_abi
+pub fn cl_rows_snapshot(meta: Slice[u32]) -> u32:
+  if meta.len%3!=0: return CL_NONE-1
+  for i in 0..<meta.len/3:
+    let flags=meta[i*3]
+    if flags>7: return CL_NONE-1
+    if (flags&1)!=0: return i
+  return CL_NONE
 
 // Each observation has resolved path ID, byte length, optional time ID.
 // A failed canonicalization or metadata call has no resolved path.

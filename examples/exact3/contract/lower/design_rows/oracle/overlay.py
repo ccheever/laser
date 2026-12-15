@@ -172,7 +172,7 @@ def generated(run,work,target,tree):
     log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib',
             '--config','profile.dev.package.contract-lower.opt-level=1',
             '--','theme::rows::dr_generated::text_inputs','--exact','--nocapture',cwd=folder)
-    match=re.search(r'design_rows generated (\d+) seed (\d+)',log)
+    match=re.search(r'design_rows generated (\d+) seed (\d+) invalid (\d+) tags (\d+)',log)
     assert match and '1 passed' in log and int(match[1])>=1_000_000
     print(match[0],flush=True)
-    return dict(inputs=int(match[1]),seed=int(match[2]))
+    return dict(inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))

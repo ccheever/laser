@@ -62,7 +62,7 @@ fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
         }
         return (
             n >> 32 != 0,
-            ids[..n as u32 as usize]
+            ids[..low_word(n) as usize]
                 .iter()
                 .map(|&i| values[i as usize])
                 .collect(),
@@ -389,10 +389,6 @@ fn query(
     params: &[crate::params::ParamToken],
 ) -> Option<Vec<Broken>> {
     let mut packet = Packet::new(touched, folded);
-    let stale = rows
-        .iter()
-        .find_map(|r| r.fonts.as_ref())
-        .is_some_and(|f| f.declared.stale());
     let mut spans = vec![];
     let mut places = vec![];
     for (i, r) in rows.iter().enumerate() {
@@ -411,6 +407,15 @@ fn query(
             ]);
         }
     }
+    let first_fonts = k::cl_rows_snapshot(&packet.meta).unwrap();
+    assert_ne!(first_fonts, u32::MAX - 1);
+    let stale = first_fonts != u32::MAX
+        && rows[first_fonts as usize]
+            .fonts
+            .as_ref()
+            .unwrap()
+            .declared
+            .stale();
     let ids = packet.select(stale);
     let first = before.is_none();
     if k::cl_rows_request(first, stale, word(ids.len()), &[]).unwrap() == 0 {
@@ -453,7 +458,7 @@ fn query(
         .flat_map(|s| [s.source_id, s.line, s.col, s.end_col])
         .collect::<Vec<_>>();
     let mut dst = vec![0; 2 * (places.len() / 7)];
-    let count = match request as u32 {
+    let count = match low_word(request) {
         2 => {
             let prior = before.unwrap()()?;
             let ids = &previous[..(request >> 32) as usize];
@@ -469,6 +474,7 @@ fn query(
         3 => k::cl_rows_first_failing(&after, &places, &coords, stale, &mut dst).unwrap(),
         _ => return None,
     };
+    assert_ne!(count, u32::MAX, "invalid failure projection");
     Some(
         dst[..count as usize * 2]
             .chunks_exact(2)

@@ -2,6 +2,13 @@ use super::dr_view::View;
 use crate::{LowerError, cx::LowerCx, dr_ffi as k};
 use contract_syntax::{Attr, Node, StyleDecl};
 
+fn grow(size: usize) -> usize {
+    let n = u32::try_from(size).expect("control output exceeds ABI limit");
+    let next = n.saturating_mul(2);
+    assert!(next > n, "control output exceeds ABI limit");
+    next as usize
+}
+
 pub(crate) struct Rows<'a>(Vec<&'a Attr>);
 impl<'a> Rows<'a> {
     pub(crate) fn all(&self) -> impl Iterator<Item = &'a Attr> + '_ {
@@ -23,9 +30,10 @@ impl<'a> Rows<'a> {
             )
             .unwrap();
             if n == u32::MAX {
-                ids.resize(ids.len() * 2, 0);
+                ids.resize(grow(ids.len()), 0);
                 continue;
             }
+            assert_ne!(n, u32::MAX - 1, "invalid control attribute projection");
             return Self(
                 ids[..n as usize]
                     .iter()
@@ -71,10 +79,11 @@ pub(crate) fn unreachable(
         )
         .unwrap();
         if n == u32::MAX {
-            bytes.resize(bytes.len() * 2, 0);
-            rows.resize(rows.len() * 2, 0);
+            bytes.resize(grow(bytes.len()), 0);
+            rows.resize(grow(rows.len()), 0);
             continue;
         }
+        assert_ne!(n, u32::MAX - 1, "invalid control view");
         let mut start = 0;
         for r in rows[..n as usize * 3].chunks_exact(3) {
             let end = r[2] as usize;

@@ -21,6 +21,7 @@ cl_rows_request
 cl_rows_review
 cl_rows_select
 cl_rows_service
+cl_rows_snapshot
 cl_rows_typed
 cl_rows_typing_eq
 cl_theme_inherit
