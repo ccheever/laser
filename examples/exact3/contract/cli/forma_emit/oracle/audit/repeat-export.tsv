@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+export.lsrk	9	1	and	or	refused	21	if s.len>0 and s[0]==47: last=1
+export.lsrk	36	1	not	(removed)	refused	19	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2

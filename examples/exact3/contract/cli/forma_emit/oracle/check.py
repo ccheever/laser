@@ -1,5 +1,5 @@
 from pathlib import Path
-import type_replay,vectors
+import type_replay,vectors,guards
 import deps,stage,sweep,integration
 import json,os,platform,shlex,shutil,re,subprocess,sys
 
@@ -75,6 +75,10 @@ def all_tests():
 def persist():
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
+if mode==['guards']:
+    guards.verify(work,laser,run,src,report)
+    (work/'guards.json').write_text(json.dumps(report,indent=2))
+    sys.exit()
 if mode==['types']:
     type_replay.verify(work,laser,run)
     sys.exit()
@@ -83,7 +87,7 @@ if mode==['names']:
     run(2,test)
     sys.exit()
 if mode[0]=='replay':
-    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
+    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+Path('oracle/guards.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
     run(2,test)
     sys.exit()
 run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
@@ -152,6 +156,7 @@ for file,before,after,case in [
     assert 'FAIL test_cli_fe_'+case in out
     report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
 type_replay.verify(work,laser,run)
+guards.verify(work,laser,run,src,report)
 if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()

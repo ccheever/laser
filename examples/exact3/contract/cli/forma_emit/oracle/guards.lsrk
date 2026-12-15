@@ -1,0 +1,18 @@
+pub fn test_cli_fe_no_fallback() -> bool:
+	facets fuel
+	// A platform colour whose vocabulary has no fallback keeps its CSS.
+	let s=b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x24\x00\x00\x00\x24\x00\x00\x00\x24\x00\x00\x00\x24\x00\x00\x00redP"
+	var dst: FixedArray[u8,3]=fixed_new()
+	if not cli_fe_valid(s): return false
+	if cli_fe_standalone(s:, i: 0, edit dst: dst.as_mut_slice(), pos: 0)!=3: return false
+	return dst.as_slice().eq_at(0,b"red")
+
+pub fn test_cli_fe_full_table() -> bool:
+	facets fuel
+	// Exercise exhaustion on a smaller loan than the parser reserves.
+	var slots: Arena[u32]=arena_new(0)
+	var rows: Arena[CliFeWinner]=arena_new(0)
+	if not slots.push(0): return false
+	if not cli_fe_consider(s: b"ab", start: 0, len: 1, field: 2, rank: 1, dark: false, edit rows:, edit slots:): return false
+	if cli_fe_consider(s: b"ab", start: 1, len: 1, field: 3, rank: 1, dark: false, edit rows:, edit slots:): return false
+	return rows.len==1 and slots.at(0)==1

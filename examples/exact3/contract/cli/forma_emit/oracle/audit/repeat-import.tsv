@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+import.lsrk	67	1	>	>=	refused	24	if count>(n-i-4)/2: return -2
+import.lsrk	162	1	tag==7	false	refused	26	else if tag==7:

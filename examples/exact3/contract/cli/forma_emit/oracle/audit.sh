@@ -16,7 +16,7 @@ if [ "${1:-names}" = names ]; then
 fi
 while read -r file group; do
     if [ -n "${1:-}" ] && [ "$1" != "$file" ]; then continue; fi
-    kmutate "$file.lsrk" --root . --seed 1 --max 5 --run \
+    kmutate "$file.lsrk" --root . --seed 1 --max "${FE_SAMPLE:-5}" --run \
       "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay $group" \
       --out "$TMPDIR/$file.tsv" || status=1
 done <<'CASES'

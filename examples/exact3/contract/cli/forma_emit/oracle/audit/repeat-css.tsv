@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+css.lsrk	64	1	base_validate(s)!=as_u64(s.len)	false	refused	31	if base_validate(s)!=as_u64(s.len): return -2
+css.lsrk	125	1	switched	true	refused	37	if switched:
