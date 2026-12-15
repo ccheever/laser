@@ -18,3 +18,21 @@ Rust owns directory enumeration, descriptor and lease lifetimes,
 inventory storage, speculative creation, file requests, retry loops,
 callbacks, filesystem effects, error payloads and native dispatch.
 The complete disk surface depends on the volume implementation.
+## Checks
+
+Run `./check.sh` in this directory. The shared runner records the Rust
+fragments in oracle/adapter/cases.py, replaces them in a scratch copy,
+and checks the file-host and SQLite suites. Read coverage.csv for the
+scope of each claim. The other groups retain their Rust implementations
+during this check.
+
+* Lean approved 5 sites and retained 3 checks.
+* All three arms replayed 541 fixed and seeded vectors and 75 distinct observations. The generated comparison ran 1,000,000 inputs.
+* The check rejected 20 targeted changes and 7 skipped calls.
+* The independent kmutate sweep rejected 74 of 75 changes.
+* File-host passed 1007 tests and SQLite passed 56.
+  Together they skipped 124 by default.
+
+## For the lead
+
+No change to the frozen shared declarations.

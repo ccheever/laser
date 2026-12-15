@@ -1,15 +1,15 @@
 # File-host integration
 
-Results recorded for core, identity, disk, handles, log. Next in dependency order is segments. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
+Results recorded for core, identity, disk, handles, log, segments. Next in dependency order is recovery. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
 The table counts whole Rust files including the full length of partial files.
 Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 91 | 42,868 |
+| 0 | 88 | 41,837 |
 | 1 | 0 | 0 |
-| 2 | 2 | 1,171 |
-| 3 | 17 | 6,413 |
+| 2 | 2 | 901 |
+| 3 | 20 | 7,714 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -70,7 +70,8 @@ free-space multiplication at the u64 maximum.
 Rust owns directory enumeration, descriptor and lease lifetimes,
 inventory storage, speculative creation, file requests, retry loops,
 callbacks, filesystem effects, error payloads and native dispatch.
-The complete disk surface depends on the volume implementation.## Handles
+The complete disk surface depends on the volume implementation.
+## Handles
 
 K checks device and inode identity before a reopen, includes both
 permanent descriptors in the total and detects the first use since
@@ -113,7 +114,25 @@ into the resulting operation traces.
 Rust retains web Group encoding and replay, image allocation and copy,
 repair vectors, file and stream identity, floor payloads and the
 remaining methods. The combined build checks K declarations. The
-integrated group uses the Rust web stream.## Core integration
+integrated group uses the Rust web stream.## Segments
+
+K rejects invalid physical extents and end bounds before the file read.
+It compares the number of discovered segments against the root's named
+count after the caller compares the identity tuples. The only permitted
+surplus is one segment after a root naming just one. A shared frozen
+frame adds two units to the covered prefix. A prior chain or a sync
+through that prefix avoids a redundant barrier.
+
+The replacement decisions include the ordinary and forced thresholds,
+an empty live segment, the barrier on the old file, allocation rounded
+to one MiB with two units reserved and compaction at idle. K preserves
+the early return when flushing a frozen segment or freezing a live one.
+
+Rust owns the segment and file maps, tuple comparisons, web chain
+decoder, staged allocations and buffers, layout and root publication,
+barrier execution and original error payloads. K consumes scalar
+observations of these objects. The generated Rust code leaves the
+original errors at each rejected branch.## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
