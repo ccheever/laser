@@ -80,7 +80,11 @@ def attach(source):
 
     f=source/'mod.rs'
     text=splice(f.read_text(),'fn frames_to_steps','impl DevStyleSnapshot',snippet('frames'))
-    text=splice(text,'fn decode_tuple_modes','impl<const DATA:',snippet('modes'))
+    text=splice(text,'        // Map committed root slots','        let mut resources = Vec::with_capacity(authored.resources.len())',snippet('committed'))
+    text=splice(text,'        // Also populate local slots','        let mut builder = Builder::new(&authored_arc',snippet('overlay'))
+    text=splice(text,'    for &(name, ref val) in slot_overrides','    let mut builder = Builder::new(plan, index',snippet('overrides'))
+    text+=snippet('slot_names')
+    text=splice(text,'fn decode_tuple_modes' ,'impl<const DATA:',snippet('modes'))
     text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
     text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
     text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
@@ -100,6 +104,7 @@ def attach(source):
     text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
                 let idx = snapshot_abi::builder::ce_snapshot_arm(1,tag).unwrap() as usize;
                 ''')
+    text=splice(text,'                    if let Some(pos) = slot_links.iter().rposition','                        if let Some(slot_arm)',snippet('link'))
     text=splice(text,'let (idx, bound) = match subject','if let Some(arm)', '''let (tag, bound) = match subject {
                     Value::Option(Some(v)) => (3,Some((*v).clone())),
                     Value::Option(None) => (4,None),
