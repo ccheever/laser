@@ -55,7 +55,9 @@ The lead accounts for 652 lines in four Rust source files and 102 in
 refusal_tests.rs. The two refusal tests run against the original runner
 and provide inputs at the classifier and census boundaries. lib.rs stays
 with compare. The generator and observation driver have separate owners.
-The [handoff snapshot](aggregate.csv) retains the other 36 files at zero.
+The [handoff snapshot](aggregate.csv) also includes the five files in
+[compare](compare/research.md). Its status follows the separate ledger
+for each writer.
 
 The capture module compiles the original bodies with test-only callers.
 For the embedded case modules it records arguments, calls Rust and runs
@@ -76,14 +78,16 @@ checks also run under the sanitizers, Pilot and Wasm.
 | census | 104 reasons and 13 observations | 16 | 11 |
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
-All 131 tests passed on each of four targets. The combined library has
-414 Lean-approved and 425 residual sites. Totals for isolated libraries
+All 131 lead tests passed on each of four targets. The lead and
+comparison build has 822 Lean-approved and 683 residual sites.
+The 42 cross-module record tests also passed on each target, covering
+all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
 faults failed a replay. The harness also exercised four slice guards and
 rejected early returns in all 15 adapter entry points. The integration
 build records the first completed call to each binding in a process.
 No return switch is present in that build. The crate exercised all 18
-exports.
+lead exports. The compare checks track additional bindings.
 
 The wider [fault samples](oracle/mutations.tsv) cover all 65 available
 RNG changes and 40 per other file. Seed 1 was used throughout. The final
@@ -133,8 +137,8 @@ For an extra comparison the two 105-test library executables ran with
 [The separate results](oracle/ignored.json) show the four differences
 between the 61 plan opcodes and 54 Lean opcodes, plus the timer test's
 two receipts where zero were expected. The opt-in state-path test passed.
-It also runs independently in the standard check. The other nine opt-in
-tests are supplementary and excluded from the default suite totals.
+It runs independently in the standard check, as does the fresh-Lean
+gate refusal test. Opt-in tests are excluded from default suite totals.
 
 The adapter converts values and owns physical Vec backing in the Rust
 test process. No Rust map or set feeds the next census calculation.

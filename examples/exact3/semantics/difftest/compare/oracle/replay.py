@@ -60,6 +60,34 @@ def property_corpus():
         tests.append(f'pub fn test_dt_sidecar_{i}() -> u32:\n\treturn {call}')
     return '\n'.join(tests)
 
+def gate():
+    tests = [Path('oracle/gate_replay.lsrk').read_text()]
+    for i,raw in enumerate(Path('oracle/gate.hex').read_text().splitlines()):
+        kind,*fields=raw.split('\t')
+        def val(s):
+            return literal(bytes.fromhex(s))
+        if kind in ('P','I'):
+            index,path=fields
+            call=f'dt_gate_test_path(index: {index}, program: {str(kind=="P").lower()}, path: {val(path)})'
+        elif kind=='H':
+            data,checksum=fields
+            call=f'dt_gate_test_digest(data: {val(data)}, want: {literal(checksum.encode())})'
+        elif kind=='O':
+            names,want=fields
+            items=[bytes.fromhex(k) for k in names.split(':')[1:]]
+            packed=literal(b''.join(items))
+            sizes=literal(bytes(map(len,items)))
+            call=f'dt_gate_test_order(names: {packed}, sizes: {sizes}, want: {val(want[1:])})'
+        elif kind=='F':
+            name,data,present,want=fields
+            call=f'dt_gate_test_frame(name: {val(name)}, data: {val(data)}, present: {str(present=="1").lower()}, want: {val(want)})'
+        else:
+            assert kind=='M'
+            argc,arg,mode=fields
+            call=f'dt_gate_mode(argc: {argc}, arg: {val(arg)})^{mode}'
+        tests.append(f'pub fn test_dt_gate_{i}() -> u32:\n\treturn {call}')
+    return '\n'.join(tests)
+
 if __name__=='__main__':
     from stage import production
     name = sys.argv[1]

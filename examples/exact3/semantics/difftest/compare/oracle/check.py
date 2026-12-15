@@ -63,6 +63,24 @@ faults = {
         ('if count<values.len','if true'),
         ('next<0: break','next<=0: break'),
     ],
+    'gate':[
+        ('argc!=1','argc==1'),
+        ('b"--record"','b"--recOrd"'),
+        ('b"trace/tasks.contract"','b"trace/task.contract"'),
+        ('(index-6)/2','(index-5)/2'),
+        ('index%2!=0','index%2==0'),
+        ('n-9: dst','n-10: dst'),
+        ('order==0 and a<b','order==0 and a>b'),
+        ('if present: n+=','if not present: n+='),
+        ('dst[flag]=1','dst[flag]=0'),
+        ('(8*i)','(7*i)'),
+        ('if newline: dst[64]=10','if newline: dst[64]=13'),
+        ('n==expected.len and','n!=expected.len and'),
+        ('left.len==right.len','left.len!=right.len'),
+        ('mode==2 and completed<4','mode==2 and completed<=4'),
+        ('return index<2','return index<=2'),
+        ('dst.len>=name.len','dst.len>name.len'),
+    ],
 }
 
 def check(build, unit, portable):

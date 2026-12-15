@@ -108,7 +108,7 @@
           "compare"
         ]
       },
-      "vector_sha256": "6389a83b90968b5ec51b94d8b42f2a9558e08db1a149dff84d532675f925c5d5",
+      "vector_sha256": "42f5deafa63d1d7f671f690e84ebd76edadc3e9e9314b97b1b9bfcd3e80cdca4",
       "tests": 84,
       "arms": [
         "native-o3",
@@ -176,6 +176,195 @@
         [
           "bytes.len>=suffix.len",
           "true"
+        ]
+      ]
+    },
+    "property_corpus": {
+      "source_sha256": "c34cf3aa520ce643a0d9466e1a6bd15ed69bcb81ec0b00bb398b7466195b8332",
+      "approved": 102,
+      "residual": 90,
+      "oracle": {
+        "paths": 1000000,
+        "directives": 1000000,
+        "workflow_pairs": 1000000,
+        "bypasses": [
+          "companion",
+          "load",
+          "cases",
+          "check",
+          "directive"
+        ]
+      },
+      "vector_sha256": "13c9856a36bbe25f58d296a3e31af3f9d0c4499aea461587aef3bcb38b27526d",
+      "tests": 78,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 78,
+      "refused": [
+        [
+          "end-start==6",
+          "end-start==7"
+        ],
+        [
+          "file[start]==46",
+          "file[start]==45"
+        ],
+        [
+          "if file[i]==46",
+          "if file[i]==45"
+        ],
+        [
+          "stem==1 or file[stem-2]==47",
+          "stem==1"
+        ],
+        [
+          "if exists: return 2",
+          "if exists: return 0"
+        ],
+        [
+          "return 4\n\treturn 3",
+          "return 3\n\treturn 3"
+        ],
+        [
+          "line[line.len-1]!=34",
+          "line[line.len-1]==34"
+        ],
+        [
+          "source[end-1]==13",
+          "source[end-1]==12"
+        ],
+        [
+          "start: 0)>=0: return i",
+          "start: 0)>0: return i"
+        ],
+        [
+          "completed<count",
+          "completed<=count"
+        ],
+        [
+          "if announce: detail",
+          "if not announce: detail"
+        ],
+        [
+          "if hit==0xffffffff",
+          "if hit!=0xffffffff"
+        ],
+        [
+          "n<=as_u64(path.len)",
+          "n<as_u64(path.len)"
+        ],
+        [
+          "if count<values.len",
+          "if count<=values.len"
+        ],
+        [
+          "if count<values.len",
+          "if true"
+        ],
+        [
+          "next<0: break",
+          "next<=0: break"
+        ]
+      ]
+    },
+    "gate": {
+      "source_sha256": "fe28562fd1936e2c75ff5aa8e350f34697083e80fc30d02b6eac341bae657d1c",
+      "approved": 312,
+      "residual": 158,
+      "oracle": {
+        "hashes": 1000000,
+        "frames": 1000000,
+        "orders": 1000000,
+        "bypasses": [
+          "mode",
+          "programs",
+          "hash",
+          "digest",
+          "order",
+          "frame",
+          "inputs",
+          "check_checksum",
+          "publish",
+          "write_record",
+          "verify_derivation"
+        ],
+        "inputs": "885f1cf1f97f4ef239379b28e20e237350f390ed307cecb64ae717cd7f3322ed"
+      },
+      "vector_sha256": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
+      "tests": 98,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 98,
+      "refused": [
+        [
+          "argc!=1",
+          "argc==1"
+        ],
+        [
+          "b\"--record\"",
+          "b\"--recOrd\""
+        ],
+        [
+          "b\"trace/tasks.contract\"",
+          "b\"trace/task.contract\""
+        ],
+        [
+          "(index-6)/2",
+          "(index-5)/2"
+        ],
+        [
+          "index%2!=0",
+          "index%2==0"
+        ],
+        [
+          "n-9: dst",
+          "n-10: dst"
+        ],
+        [
+          "order==0 and a<b",
+          "order==0 and a>b"
+        ],
+        [
+          "if present: n+=",
+          "if not present: n+="
+        ],
+        [
+          "dst[flag]=1",
+          "dst[flag]=0"
+        ],
+        [
+          "(8*i)",
+          "(7*i)"
+        ],
+        [
+          "if newline: dst[64]=10",
+          "if newline: dst[64]=13"
+        ],
+        [
+          "n==expected.len and",
+          "n!=expected.len and"
+        ],
+        [
+          "left.len==right.len",
+          "left.len!=right.len"
+        ],
+        [
+          "mode==2 and completed<4",
+          "mode==2 and completed<=4"
+        ],
+        [
+          "return index<2",
+          "return index<=2"
+        ],
+        [
+          "dst.len>=name.len",
+          "dst.len>name.len"
         ]
       ]
     }

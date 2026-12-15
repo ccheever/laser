@@ -76,6 +76,8 @@ mod dt_columns;
                 case_module('state_path','item_cases'))
         (src/(unit+'.rs')).write_text(body)
     if adapter:
+        from compare.oracle import gate_overlay
+        (src/'gate.rs').write_text(gate_overlay.adapted((original/'gate.rs').read_text()))
         shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'property_corpus.rs')
         (src/'dt_ffi.rs').write_text(calls((src/'dt.rs').read_text()))
         lib=lib.replace('use dt_bindings::ffi as dt_ffi;', 'mod dt_ffi;')

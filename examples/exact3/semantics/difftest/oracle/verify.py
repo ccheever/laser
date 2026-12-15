@@ -66,7 +66,9 @@ def integrated(run,build):
             os.sched_setaffinity(0,cpus[:2])
     results={'ok':True, 'adapter':{}, 'stock':{}}
     def suite(package, arm, extra=()):
-        key=package if not extra else package+'-lean-paths'
+        key=package
+        if extra:
+            key+='-lean-gate' if extra[-1].startswith('gate::') else '-lean-paths'
         print('Running',arm,key,flush=True)
         track=build/('calls-'+arm+'-'+key)
         track.mkdir()
@@ -78,6 +80,11 @@ def integrated(run,build):
         for i,k in enumerate(['passed','failed','ignored']):
             data[k]=sum(int(row[i]) for row in rows)
         data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
+        if package=='contract-difftest' and not extra:
+            data['recorded_gate']=bool(re.search(
+                r'^test recorded_gate_agrees_with_the_lean_observations \.\.\. ok$',text,re.M))
+            if not data['recorded_gate']:
+                results['ok']=False
         if arm=='adapter':
             data['calls']=sorted(p.name for p in track.iterdir())
         if out.returncode:
@@ -94,6 +101,8 @@ def integrated(run,build):
     # Include the upstream opt-in test of the state paths on live Lean.
     checks.append((packages[0],('--lib','--','--ignored','--exact',
                                'observe_tests::state_paths_match_on_runner_and_lean_observations')))
+    checks.append((packages[0],('--lib','--','--ignored','--exact',
+                               'gate::tests::hourly_refuses_edited_expectations_without_writing')))
     failed=[]
     for p,args in checks:
         data=suite(p,'adapter',args)
@@ -107,7 +116,9 @@ def integrated(run,build):
               'dt_mirror_apply','dt_mirror_test_id','dt_mirror_preorder',
               'dt_shrink','dt_shrink_groups','dt_compare','dt_compare_flatten',
               'dt_seed_of','dt_omitted_at','dt_compare_suffix','dt_chunks',
-              'dt_sidecar_path','dt_sidecar_load'}
+              'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
+              'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
+              'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:

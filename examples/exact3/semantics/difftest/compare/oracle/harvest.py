@@ -111,3 +111,45 @@ def property_corpus(build,rounds):
         fault=sp.run([build/'sidecar','20',str(i)],cwd=build,capture_output=True)
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass))
+
+def gate(build,rounds):
+    import json
+    manifest=(src/'gate.rs').read_text()
+    def block(start,end):
+        lo=manifest.index(start)
+        return manifest[lo:manifest.index(end,lo)]
+    head='use crate::leanrun;\nuse std::path::Path;\n'+block('const REFRESH:', 'fn record_path(')
+    mode=('fn mode(args:&[String])->Result<(bool,bool),String>{\n'+
+          block('    let (derive, refresh) = match args','    let scripts = scripts()?;')+'Ok((derive,refresh))\n}\n')
+    body=(head+'use sha2::{Digest,Sha256};\n'+mode+block('const PROGRAMS:', 'const REFRESH:')+
+          block('fn hash(', 'fn lines(')+block('fn read_record(', 'fn decode_record(')+
+          block('fn verify_derivation(', '#[cfg(test)]'))
+    (build/'original.rs').write_text(body.replace('const PROGRAMS:', 'pub const PROGRAMS:').replace('\nfn ','\npub fn '))
+    body=head+block('fn read_record(', 'fn check_checksum(')+Path('oracle/gate_adapter.rs').read_text()
+    bypass={'mode':'Ok((false,false))','programs':'vec![]','hash':'String::new()','digest':'vec![]',
+            'order':'vec![]','frame':'()','inputs':'Ok(String::new())','check_checksum':'Ok(())',
+            'publish':'Ok(())','write_record':'Ok(())','verify_derivation':'Ok(())'}
+    for i,(name,answer) in enumerate(bypass.items()):
+        branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
+        body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
+        assert n==1
+    (build/'adapted.rs').write_text(body.replace('\nfn ','\npub fn '))
+    pack=Path('oracle/verdict.rs').read_text()
+    (build/'main.rs').write_text(Path('oracle/gate.rs').read_text()+
+                                 pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')])
+    artifacts=sp.check_output(['cargo','build','--offline','--locked','--profile','host-dev',
+                               '--message-format','json','-p','sha2@0.10.9'],cwd=os.environ['RUST_TREE'])
+    libs=[Path(f) for record in map(json.loads,artifacts.splitlines()) if record['reason']=='compiler-artifact'
+          for f in record['filenames'] if f.endswith('.rlib')]
+    sha,=[lib for lib in libs if lib.name.startswith('libsha2')]
+    flags=[arg for d in sorted(set(lib.parent for lib in libs)) for arg in ['-L',f'dependency={d}']]
+    sp.run(['rustc','--edition=2021','-O','-Cpanic=abort','-Adead_code',build/'main.rs',*flags,'--extern',f'sha2={sha}',
+            '-L',build,'-l','static=gate','-o',build/'gates'],check=True)
+    r=sp.run([build/'gates',str(rounds)],cwd=build,capture_output=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    for i,entry in enumerate(bypass):
+        fault=sp.run([build/'gates','8',str(i)],cwd=build,capture_output=True)
+        assert fault.returncode and b'panicked' in fault.stderr, entry
+    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),
+                         inputs=r.stderr.decode().split()[-1])

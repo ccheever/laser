@@ -74,3 +74,24 @@ script. dt_sidecar_report receives failure names in observation order
 and produces an ordered prefix of announcement indices. Only that prefix
 is published. Detail cell 1 indexes a missing directive on status 1 or
 an unanticipated failure on status 2. Status 0 ends a successful check.
+
+## Recorded semantic gate
+
+dt_gate_mode selects the recorded, re-derived or refresh path.
+dt_gate_program and dt_gate_input enumerate the fixed table and the
+digest inputs. The first call with no capacity returns the size and
+zero ends enumeration. dt_gate_walk requests a directory listing.
+The host supplies the relative names. Keep the name table until
+dt_gate_order's entire permutation has been consumed. For each read,
+dt_gate_frame writes the exact length-prefixed name, presence byte and
+optional length-prefixed contents. dt_gate_hash returns lower-case SHA-256
+with an optional final newline. The caller releases the accumulated
+frames after hashing. Do not retain slices across the next file operation.
+
+dt_gate_checksum checks the exact checksum file. dt_gate_same compares
+a fresh derivation with recorded bytes. Call dt_gate_publish with the
+mode and number of successful operations. Codes 1 through 4 request
+directory creation, a temporary write, rename and checksum write. Codes
+5 and 6 request comparison with the record and checksum validation.
+Zero ends publication. Stop on the first failure. A successful rename
+remains visible even if the checksum write failed.

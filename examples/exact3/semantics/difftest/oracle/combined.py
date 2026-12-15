@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -45,6 +46,8 @@ def units(group):
 def stage(dest, rows, result):
     lead = ['rng','state_path','census','mirror']
     source = assemble(dest,lead)
+    for module in Path('vendor/base').glob('*.lsrk'):
+        shutil.copyfile(module,dest/module.name)
     order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
     bodies = [source]

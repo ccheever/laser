@@ -7,4 +7,5 @@ if [[ ${1:-} != k ]]; then
 fi
 export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
 mkdir -p "$TMPDIR"
+ulimit -c 0
 exec python3 -B oracle/check.py "$@"

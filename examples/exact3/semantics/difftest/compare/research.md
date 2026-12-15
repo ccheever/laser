@@ -95,3 +95,40 @@ parser, compiler, observer and evaluator. Eight had successful companion
 results. The harness compared 32 observation checks with and without
 announcements, including empty traces. The other file outcomes were
 also compared, including absent files and errors.
+
+## Gate inputs
+
+The check links the exact Rust sha2 0.10.9 dependency built by Cargo
+offline with the host-dev profile. The filenames come from Cargo's JSON
+output. Its abort panic strategy must match the standalone rustc crate.
+The original selection table, argument match, hashing, input scan,
+checksum, recorded-file and publication functions supply the oracle.
+Both sides also read the actual pinned project. Only a disposable record
+under the temporary build directory is written during these checks.
+
+The K gate imports digest and codec unchanged from base snapshot 006.
+It orders variable-length UTF-8 filenames with an indexed heap, breaking
+ties by original position. A missing file and a present empty one have
+different frames. The K digest currently needs one contiguous u32-sized
+byte loan for the ordered frames, where Rust can stream. This and the
+remaining Rust directory traversal, JSON processing, diagnostics and
+execution of case preparation and Lean keep gate.rs partial. No shipping
+gate or recorded answer is changed.
+
+One million hashes, input frames and sort orders matched Rust on the
+native binding. The fixture digest matched over the original tree and
+eleven independent early returns failed. The 40-site gate mutation
+sample rejected 39. The exact-fit name test targets its remaining
+boundary. A separate selected fault shifted length bytes by seven
+bits. A new vector encodes a 257-byte payload to exercise the carry.
+
+All four default Rust gate unit tests, the recorded gate integration
+test and the explicit fresh-Lean refusal test passed with the K
+adapter. The latter confirms the file remained unmodified. Keep the
+pinned source tree intact. Only the sibling dt_impl in the scratch
+workspace contains the substituted functions.
+
+The final isolated gate run passed 98 replay tests on each of four
+targets and rejected all 16 selected faults including both boundary
+cases. The combined command regenerates these same results in
+compare/evidence.json.

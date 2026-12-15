@@ -3,6 +3,9 @@ import shutil
 
 def production(unit,build):
     source = Path(unit+'.lsrk').read_text()
+    if unit=='gate':
+        for name in ['text.lsrk','digest.lsrk','codec.lsrk']:
+            shutil.copyfile(Path('../vendor/base')/name,build/name)
     if unit in ('compare','property_corpus'):
         shutil.copyfile('../vendor/base/text.lsrk',build/'text.lsrk')
         if unit=='property_corpus': return source
