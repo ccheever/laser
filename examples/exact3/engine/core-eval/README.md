@@ -32,8 +32,8 @@ keep the driver's required test_ prefix.
 | lists.JoinError, join_into, concat, slice, position, index_of, flat_len, flat, sum, sort_by | ce_join status, ce_list_concat, ce_list_slice, ce_find with SameValueZero or strict equality, ce_flat_len, ce_flat, ce_sum, ce_sort. K owns child indices and sort buffers. |
 
 Portable indices are u32. Numeric payloads and byte budgets use u64.
-The caller lends input and destination slices. K allocates temporary storage
-and releases it on return. Only a successful return publishes output unless
+The caller lends input, scratch and destination slices. K owns the
+layout and lifetime of entries in those slices. Only a successful return publishes output unless
 the operation explicitly reports partial progress. Discard scratch and assume
 unknown charge after a runtime trap. Rust stays in production. Files under
 oracle/ are test scaffolding and do not implement evaluator behavior.
@@ -42,9 +42,8 @@ oracle/ are test scaffolding and do not implement evaluator behavior.
 
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
 and `RUSTUP_TOOLCHAIN=1.100.1`. For oracle runs also set `RUST_TREE` to
-the Exact3 checkout at fa6a2bcc. The build reads the compiler commit
-with Git in the compiler's directory. For a detached executable, set
-`LASER_SOURCE` to the checkout that produced it. Installations need
+the Exact3 checkout at fa6a2bcc. Export `K_PIN` or `LASER_PIN`
+with the full commit of the installed K compiler. Installations need
 Bash, Git, Python 3, Node, Clang, Cargo, rustc, the Wasm linker and the
 pinned Cargo dependencies available offline.
 
@@ -55,11 +54,19 @@ pinned Cargo dependencies available offline.
 
 The script joins the K sources in `modules` order, verifies with Lean
 and runs both Wasm modules. It regenerates the reference corpus and
-checks it against `oracle/vectors.gz`. For the remainder operation only,
-all NaN results compare equal. It runs the native differential, replays
-the corpus under `laser test`, checks the deliberate faults in
-`oracle/mutate.py`, runs the original tests through the Rust adapter
-and compares every observation from a second execution through K.
+checks it against `oracle/vectors.gz`. Floating NaN results compare
+by class, including nested results. Inputs and all other results retain
+their bits. The native differential includes seeded million-input sweeps
+and all Unicode scalars. The check replays the corpus under `laser test`,
+checks deliberate faults in `oracle/mutate.py` and `oracle/guards.py`,
+requires failure of a facade with disabled K bindings, then regenerates
+the real facade for the original tests and runtime replay.
+
+`oracle/base.py` compares each vendored base file with the latest
+published snapshot in a checkout. An extracted crate can instead use
+the committed SHA-256 hashes from that snapshot. The full check also
+rebuilds the diagnostic escape ranges with the pinned rustc and compares
+them byte for byte. See [the audit response](AUDIT-RESPONSE.md).
 
 The final step writes `$CARGO_TARGET_DIR/ce-check/work/evidence.json`.
 The checked-in report is a snapshot of a successful run. Binaries,
@@ -68,14 +75,18 @@ Expected panic-hook messages in harvest.log come from the deliberately
 unchecked string lookup. Its test catches and counts them.
 
 To repeat the independent seed sample, run `bash oracle/campaign.sh`
-with `kmutate` on PATH. The script runs seed 1 with up to eight faults
+with `kmutate` on PATH. The script runs seed 1 with up to twelve faults
 per local implementation file and the modified route codec, using
 three workers. `KMUTATE_MAX` and `KMUTATE_JOBS` override these values.
 For each copy, `oracle/km.py` compiles the joined code in that copy
 and runs the embedded K tests. The evaluator also replays every
 committed reference row. The independent redirect module has its
 own embedded plan and expected URLs. See `mutation-results.tsv` for
-the counts and `mutation-survivors.tsv` for equivalence arguments.
+one-based source positions, JSON-encoded edits and results, and
+`mutation-survivors.tsv` for equivalence arguments. After sourcing
+`oracle/env.sh` from the crate root, run `python3 oracle/recheck.py`
+to repeat all initial survivors, or add `--all` for the entire sample.
+The runner rejects build errors and timeouts as evidence of test failures.
 The detailed reports are under `$CARGO_TARGET_DIR/ce-check/work/campaign`.
 
 `./check.sh bench` runs only the named UTF-16 comparison workload after
@@ -127,6 +138,12 @@ recorded run. Use a separate target directory for concurrent jobs.
   Earlier effects have already completed. The heap is append-only and
   restoring the cursor discards unpublished bytes.
 
+For value validation and untyped serialization, retry CE_WORDS with a
+larger word loan. The 64-level budget applies to measured values in
+the evaluator. Serialization and type validation use growable scratch.
+For a nonfinite source argument the trap leaf uses code 25 for an absent
+PC and code 21 for a present PC with low and high halves in words 1 and 2.
+
 ## Accounting
 
 All 11 source files (4,575 lines) have K counterparts. The three Rust
@@ -139,8 +156,8 @@ unmodified dependency. The evaluator adapter forwards operations to
 K and provides Rust symbols for existing linked literals. The shim
 owns borrowed buffers, values and the host’s Scope implementations.
 
-The oracle has 1,455 script, source and manifest lines. The adapter
-has 1,810 lines, including supplemental tests. check.sh adds 27 lines.
+The oracle has 2,089 script, source and manifest lines. The adapter
+has 2,048 lines, including supplemental tests. check.sh adds 32 lines.
 The two lockfiles add 1,608 and 1,627 lines. These `wc -l` counts exclude
-the 274,786-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
+the 275,521-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
 is excluded from the ported source count.
