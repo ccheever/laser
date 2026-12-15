@@ -97,3 +97,33 @@ E0308, incompatible function lifetimes in the template dispatch. Calling
 each target in its own match arm fixed it. The isolated adapter run
 passed both original column cases and the three related state cases.
 The ten-group build still needs the provider declarations in NOTES.md.
+
+## Admission order and applied ownership
+
+cp_links_admission first asks admission to filter carried keys, then
+scans for an authored column. It requests deferred panels only if the
+scan succeeded. A tab link charges that count before removing the
+missing entry, then charges unwrapped panels under a different key.
+The low word is the next operation, the high word its count. A malformed
+reply requests no more work. The Rust code passes the requests to the
+existing Admission maps. The plan adapter also dispatches through K on
+every IntoPlan call. Copy, allocation, retain and final release still
+use the Rust types required by the trait.
+
+One integration run failed with `error: linking with cc failed: exit
+status: 1`. The archive exported _laser_cp_column but the link lacked
+the library. The cached build script outputs had only the original
+schema directives. Both copies shared the package identity and the
+target directory. The adapter now builds in its own target directory
+under the run's scratch root.
+
+## Mutation audit
+
+An early sweep allowed a float TabIndex to imply focus. A forged set
+now distinguishes that type from an integer. The same change is a
+permanent gate. The next sweep of that source refused 37 of 40 and
+left three equivalent endpoint comparisons. Adding panel requests
+changed the sample. The final sample refused all 40 in columns, all
+40 in links, all 40 in regions and 39 in catalogue. No timeout. The
+only survivor in the final sample tests for an empty property name.
+The three earlier endpoint equivalences remain documented too.

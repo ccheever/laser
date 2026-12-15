@@ -172,26 +172,34 @@ pub fn needs_columns(p: &Plan) -> bool {
     scan(p, false)
 }
 
+fn admission(p: &Plan, a: &mut Admission, tabbed: bool) {
+    let mut last = 0;
+    let mut reply = 0;
+    loop {
+        let request = k::cp_links_admission(tabbed, last, reply).unwrap();
+        last = request as u32;
+        let count = (request >> 32) as usize;
+        reply = 0;
+        match last {
+            0 => return,
+            1 => a.missing.retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
+            2 => reply = authored_columns(p) as u32,
+            3 => reply = panels::deferred(p).try_into().unwrap(),
+            4 => a.count("navigation.tab-panel".into(), count, false),
+            5 => {
+                a.missing.remove("navigation.tab-panel");
+            }
+            6 => reply = crate::tabs::unwrapped_panels(p).try_into().unwrap(),
+            7 => a.count("navigation.tab-panel-role".into(), count, false),
+            _ => unreachable!(),
+        }
+    }
+}
+
 fn admit(p: &Plan, a: &mut Admission) {
-    a.missing
-        .retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap());
-    let authored = authored_columns(p);
-    let count = if authored { panels::deferred(p) } else { 0 };
-    let counts = k::cp_links_admit(false, authored, count.try_into().unwrap(), 0).unwrap();
-    a.count("navigation.tab-panel".into(), counts as u32 as usize, false);
+    admission(p, a, false)
 }
 
 fn admit_tabbed(p: &Plan, a: &mut Admission) {
-    admit(p, a);
-    let key = "navigation.tab-panel";
-    if k::cp_links_remove(key.as_bytes(), true).unwrap() {
-        a.missing.remove(key);
-    }
-    let n = crate::tabs::unwrapped_panels(p);
-    let counts = k::cp_links_admit(true, false, 0, n.try_into().unwrap()).unwrap();
-    a.count(
-        "navigation.tab-panel-role".into(),
-        (counts >> 32) as usize,
-        false,
-    );
+    admission(p, a, true)
 }

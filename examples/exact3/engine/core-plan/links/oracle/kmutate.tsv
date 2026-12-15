@@ -39,46 +39,46 @@ catalogue.lsrk	39	1	key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take
 catalogue.lsrk	39	1	==	!=	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
 catalogue.lsrk	39	2	-	+	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
 catalogue.lsrk	40	1	false	true	refused	2	return false
-columns.lsrk	44	1	>=	>	refused	4	if (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
+columns.lsrk	15	1	terminal	true	refused	4	if terminal: return 1
+columns.lsrk	24	1	or	and	refused	5	return windowed or authored or range_control
+columns.lsrk	32	1	tabbed	false	refused	3	if tabbed: n=n|(as_u64(unwrapped)<<32)
 columns.lsrk	48	1	or	and	refused	4	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
-columns.lsrk	62	1	at<s.len and not cp_links_sep(s[at])	false	refused	4	while at<s.len and not cp_links_sep(s[at]):
-columns.lsrk	67	1	>=	>	refused	5	if bits==0 or bits>=0x80000000: return 0
-columns.lsrk	79	1	inner==0 or inner>6	false	refused	4	if inner==0 or inner>6: return 255
-columns.lsrk	82	1	outer>6	false	refused	3	if outer>6: return 255
-columns.lsrk	90	1	>	>=	refused	3	if dst.len<4 or operand>4 or column>65535: return 1
-columns.lsrk	95	1	and	or	refused	4	if operand==3 and base_validate(text)!=as_u64(text.len): return 1
-columns.lsrk	100	1	size!=0	true	refused	3	if size!=0:
-columns.lsrk	111	1	>=	>	refused	3	if value>=1.0 and base_trunc(bits)==bits:
-columns.lsrk	114	1	<	<=	SURVIVED	4	if integer<1024: a=as_u32(integer)
-columns.lsrk	140	1	==	!=	refused	3	if tag==2 and prop==26: return 4096
+columns.lsrk	48	1	==	!=	refused	4	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+columns.lsrk	62	1	at<s.len and not cp_links_sep(s[at])	false	refused	5	while at<s.len and not cp_links_sep(s[at]):
+columns.lsrk	65	1	bits==0xffffffff	false	refused	6	if bits==0xffffffff: return 0
+columns.lsrk	67	1	or	and	refused	4	if bits==0 or bits>=0x80000000: return 0
+columns.lsrk	111	1	and	or	refused	4	if value>=1.0 and base_trunc(bits)==bits:
+columns.lsrk	111	1	value>=1.0 and base_trunc(bits)==bits	false	refused	4	if value>=1.0 and base_trunc(bits)==bits:
+columns.lsrk	114	1	integer<1024	false	refused	3	if integer<1024: a=as_u32(integer)
+columns.lsrk	118	1	and	or	refused	5	if command==4 and integer>=0:
+columns.lsrk	121	1	command==3 and integer>0	true	refused	5	if command==3 and integer>0:
+columns.lsrk	131	1	==	!=	refused	4	return text.len==word.len and text.eq_at(0,word)
+columns.lsrk	138	1	prop==31	true	refused	4	if prop==31: return 16
+columns.lsrk	140	1	==	!=	refused	4	if tag==2 and prop==26: return 4096
+columns.lsrk	140	1	tag==2 and prop==26	true	refused	4	if tag==2 and prop==26: return 4096
 columns.lsrk	141	1	tag==3	false	refused	4	if tag==3:
-columns.lsrk	142	1	prop==224 and cp_links_word(text:, word: b"true")	false	refused	4	if prop==224 and cp_links_word(text:, word: b"true"): return 4
-columns.lsrk	145	1	prop==73 and cp_links_word(text:, word: b"vertical")	true	refused	4	if prop==73 and cp_links_word(text:, word: b"vertical"): return 8192
-columns.lsrk	146	1	prop==28	false	refused	3	if prop==28:
-columns.lsrk	158	1	==	!=	refused	3	if as_u32(scalar)==0xffffffff: return 0xffffffff
-columns.lsrk	159	1	not base_whitespace(as_u32(scalar))	false	refused	4	if not base_whitespace(as_u32(scalar)):
-columns.lsrk	169	1	minimum!=0xffffffff	false	refused	4	if minimum!=0xffffffff: low=f32_from_bits(minimum)
-columns.lsrk	173	1	<	<=	SURVIVED	4	if value<low: value=low
-columns.lsrk	174	1	>	>=	SURVIVED	4	if value>high: value=high
-columns.lsrk	184	1	==	!=	refused	4	if off==1: result_flags=result_flags|disabled
-columns.lsrk	217	1	kind==1	false	refused	4	else if kind==1:
-columns.lsrk	218	1	>	>=	refused	4	if at>=data.len or data[at]>1: return 1
+columns.lsrk	147	1	cp_links_word(text:, word: b"polite")	true	refused	3	if cp_links_word(text:, word: b"polite"): return 128
+columns.lsrk	160	1	==	!=	refused	4	if lo==text.len: lo=at
+columns.lsrk	169	1	!=	==	refused	4	if minimum!=0xffffffff: low=f32_from_bits(minimum)
+columns.lsrk	183	1	focus==2	true	refused	5	if focus==2: result_flags=result_flags&(~focusable)
+columns.lsrk	203	1	data.len-at<3	true	refused	4	if data.len-at<3: return 1
 columns.lsrk	222	1	kind>3 or data.len-at<8	false	refused	5	if kind>3 or data.len-at<8: return 1
-columns.lsrk	223	1	kind==2	true	refused	4	if kind==2: tag=4
-columns.lsrk	229	1	prop==13	true	refused	3	if prop==13: index_tag=tag
-columns.lsrk	235	1	prop==257	true	refused	3	if prop==257: minimum=cp_links_trim(text)
-columns.lsrk	254	1	and	or	refused	3	if step>5 or (reply>1 and (step!=3 or reply!=2)): return 6
-columns.lsrk	256	1	step==1 or i!=0 or reply!=0	false	refused	4	if step==1 or i!=0 or reply!=0: return 6
-columns.lsrk	261	1	or	and	refused	5	if authored_only or i!=0: return 6
-columns.lsrk	262	1	==	!=	refused	4	if cp_links_needs_columns(windowed: reply==1, authored: false, range_control: false): return 1
-columns.lsrk	263	1	or	and	refused	3	if step==3 or step==4:
-columns.lsrk	264	1	i>=bindings	true	refused	4	if i>=bindings: return 6
-columns.lsrk	268	1	!=	==	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
-columns.lsrk	268	1	cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1)	false	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+columns.lsrk	228	1	==	!=	refused	4	if prop==5: off=tag
+columns.lsrk	229	1	prop==13	false	refused	5	if prop==13: index_tag=tag
+columns.lsrk	232	1	prop==256	true	refused	4	if prop==256:
+columns.lsrk	235	1	prop==257	false	refused	4	if prop==257: minimum=cp_links_trim(text)
+columns.lsrk	255	1	<	<=	refused	4	if step<2:
+columns.lsrk	256	1	or	and	refused	5	if step==1 or i!=0 or reply!=0: return 6
+columns.lsrk	261	1	authored_only or i!=0	true	refused	4	if authored_only or i!=0: return 6
 columns.lsrk	268	1	==	!=	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
-columns.lsrk	270	1	!=	==	refused	3	if step!=5:
-columns.lsrk	271	1	i<bindings	false	refused	4	if i<bindings:
-columns.lsrk	278	1	authored_only or i>=nodes	false	refused	4	if authored_only or i>=nodes: return 6
+columns.lsrk	278	1	or	and	refused	3	if authored_only or i>=nodes: return 6
+columns.lsrk	293	1	last==1 and reply==0	true	refused	6	if last==1 and reply==0: return 2
+columns.lsrk	294	1	last==2	false	refused	4	if last==2:
+columns.lsrk	297	1	last==3	false	refused	4	if last==3:
+columns.lsrk	298	1	true	false	refused	5	let n=cp_links_admit(tabbed:, authored: true, deferred: reply, unwrapped: 0)
+columns.lsrk	300	1	last==4 and reply==0	false	refused	4	if last==4 and reply==0:
+columns.lsrk	304	1	==	!=	refused	4	if last==5 and reply==0: return 6
+columns.lsrk	304	1	and	or	refused	6	if last==5 and reply==0: return 6
 links.lsrk	14	1	preset!=0	false	refused	2	if preset!=0: v.sends=1
 links.lsrk	15	1	or	and	refused	2	if preset==1 or preset==3: v.calls=1
 links.lsrk	24	1	==	!=	refused	3	if op==2:

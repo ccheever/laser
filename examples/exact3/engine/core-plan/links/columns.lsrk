@@ -282,3 +282,28 @@ pub fn cp_links_scan(authored_only: bool, bindings, nodes, reply: u32, edit curs
 	cursor[0]=5
 	cursor[1]=i
 	return 5
+
+// A request occupies the low word. The high word is the count to
+// charge. Resume with the last request and its reply. A normal link
+// stops after charging deferred panels. A tab link keeps that charge
+// in used, removes it from missing, then counts unwrapped panels.
+@export_abi
+pub fn cp_links_admission(tabbed: bool, last, reply: u32) -> u64:
+	if last==0 and reply==0: return 1
+	if last==1 and reply==0: return 2
+	if last==2:
+		if reply==1: return 3
+		if reply==0: return 4
+	if last==3:
+		let n=cp_links_admit(tabbed:, authored: true, deferred: reply, unwrapped: 0)
+		return (n<<32)|4
+	if last==4 and reply==0:
+		if tabbed: return 5
+		return 0
+	if tabbed:
+		if last==5 and reply==0: return 6
+		if last==6:
+			let n=cp_links_admit(tabbed:, authored: false, deferred: 0, unwrapped: reply)
+			return n|7
+		if last==7 and reply==0: return 0
+	return 8

@@ -24,6 +24,7 @@ mutations=[
     ("columns","if step!=5:","if step==5:"),
     ("columns","kind<4","kind<3"),
     ("columns","if supported: return 0","if supported: return 2"),
+    ("columns","if tabbed: return 5","if not tabbed: return 5"),
     ("columns","if authored: n=","if not authored: n="),
     ("columns","windowed or authored","windowed and authored"),
     ("columns","if inner>=5","if inner>5"),
