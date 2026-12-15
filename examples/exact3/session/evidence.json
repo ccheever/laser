@@ -17,6 +17,7 @@
       "state": "lead",
       "files": 5,
       "lines": 1127,
+      "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
         "sha256": "ab7376546766fceb29e979cda8e60b28e60aafa7b16877b5a60474bde049e29e",
@@ -256,7 +257,7 @@
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "5a36f842aa79cb4a51022c78597604f6c09378aa23eae2af766d6fc0073cc38a",
+    "sha256": "f674ef4626adc01ac576ea99b6cad1308e22ca4a93f7618516d7a927caa87d05",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
