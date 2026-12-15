@@ -47,7 +47,11 @@ impl Dirty {
 ''')
     for f in oracle.glob('*.rs'):
         shutil.copy(f,work)
-    run('rustc',*flags,work/'reference.rs','-o',work/'reference',cwd=game)
+    fixture=(source.parent/'tests/unit/span_bounds.rs').read_text()
+    (work/'span_bounds.rs').write_text(fixture+'\npub(super) fn fixture(n:u32, seed:bool)->List{list(n,seed)}\n')
+    original=(source/'order.rs').read_text().replace('../tests/unit/span_bounds.rs','span_bounds.rs')
+    (work/'order.rs').write_text(original+(oracle/'queries.inc').read_text())
+    run('rustc',*flags,'-C','debug-assertions=yes','--cfg','test',work/'reference.rs','-o',work/'reference',cwd=game)
     results=collections.defaultdict(list)
     for row in run('./reference').splitlines():
         case,data=row.split(' ',1)

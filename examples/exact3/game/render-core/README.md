@@ -45,8 +45,16 @@ external Rust callers constructing their own constants cannot use them
 in constant expressions. The phases overlay lends storage and groups
 each fitted pass's builder calls into rc_fitted_pass. Rust still orders
 the passes, decides which tiles clear, and handles frame and target
-lifetimes. All other source rows remain Rust. Passing a surrounding
-suite gives no coverage credit to those rows.
+lifetimes.
+
+The lead also owns [storage](storage/README.md). K owns mirror growth
+requests, fill, edits, dirty interval merging, replay, upload and retry.
+The caller supplies backing buffers, transports callbacks and releases
+the backing at drop. The current slice limit is u32::MAX bytes. The
+order cursor asks Rust for individual immutable keys and directory
+bounds. K chooses every probe and returns physical spans and prefixes.
+Rust retains the order mutations and the rest of the renderer. Passing
+a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
 
@@ -61,7 +69,7 @@ bindings. Cargo runs locked and offline.
 | Command | Work |
 |---|---|
 | `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
-| `./check.sh` | Regenerate Rust answers, compare committed vectors, verify, replay, seed mutations and run the adapter suites. Write evidence.json on success |
+| `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
 | `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames |
 
@@ -69,8 +77,9 @@ The public oracle links the stock crate. The private oracle compiles
 the two unchanged source modules with a minimal Pass and PipelineId
 carrier and a refusal sink. It extracts fixture constants from
 lit_scheduled.rs. The integrated test uses the actual surrounding
-types and checks all four unmodified cases in that file. The other
-test rows belong to their groups. See [research](research.md) for
+types and checks all four unmodified cases in that file plus the three
+post_baseline cases with real Metal readback. The storage harness uses
+the original private modules and span_bounds fixture. See [research](research.md) for
 the performance gaps, scope of the measurements and proposal.
 
 | Scaffolding excluded from coverage | Physical lines |
@@ -78,11 +87,13 @@ the performance gaps, scope of the measurements and proposal.
 | Rust oracle, reference.rs, private.rs and depth.rs | 513 |
 | K replay, excluding generated data | 228 |
 | Runtime Rust adapters | 400 |
-| Python overlay | 126 |
+| Python overlay | 147 |
 | Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 344 |
+| Shell, Python driver, profiling script and Wasm runner | 364 |
+| Native import and join drivers | 191 |
+| Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
-The 303 implementation lines and frozen 699-line schema are separate
+The 303 schedule implementation lines and frozen 699-line schema are separate
 from these counts. Raw vectors, samples, provider copies and generated
 bindings earn no ported lines.
 

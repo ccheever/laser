@@ -161,3 +161,70 @@ pub fn test_rc_storage_loans() -> bool:
 	if rc_mirror_commit(edit m:, edit runs: runs.as_mut_slice().take_mut(0), ticket: RcDirtyRun(first: 0, end: 1))!=-2: return false
 	if not rc_mirror_uploaded(edit m:): return false
 	return m.dirty==0 and data[8]==97
+
+// Resolve the unmodified span_bounds fixture's immutable keys on demand.
+// No 8192-row copy is needed to replay an individual seek.
+fn rc_fixture_key(size, i: u32, prefixes: bool) -> u64:
+	facets no_gc
+	if not prefixes: return as_u64(i/2)
+	if i==0: return 0
+	var prefix: u64=7
+	if i>=512:
+		prefix=134217728
+		if size>0 and i==size-1: prefix=0xffffffff
+	return (prefix<<32)|as_u64(i)
+
+fn rc_check_query(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if row.len<168: return false
+	let size=row.read_u32_le(0)
+	let forced=row[4]==1
+	let prefixes=row[8]==1
+	let low=row.read_u64_le(12)
+	let high=row.read_u64_le(20)
+	var s: FixedArray[u64,20]=fixed_new()
+	var action=rc_list_query(edit s: s.as_mut_slice(), chunks: size/512, low:, high:, prefixes:, force: forced)
+	var emitted: u32=0
+	for turn in 0..<512:
+		if action==0: break
+		if action>=7: return false
+		let chunk=as_u32(s[1])
+		let item=as_u32(s[2])
+		if chunk>=size/512 or item>=512: return false
+		let base=chunk<<9
+		let first=rc_fixture_key(size:, i: base, prefixes:)
+		let last=rc_fixture_key(size:, i: base|511, prefixes:)
+		let key=rc_fixture_key(size:, i: base|item, prefixes:)
+		if action==4 or action==6:
+			if emitted>=16: return false
+			if s[18]!=as_u64(row.read_u32_le(40+emitted*8)): return false
+			if s[19]!=as_u64(row.read_u32_le(44+emitted*8)): return false
+			emitted+=1
+		action=rc_list_answer(edit s: s.as_mut_slice(), id: chunk, count: 512, first:, last:, key:)
+	if action!=0 or emitted!=row.read_u32_le(36): return false
+	if s[8]!=as_u64(row.read_u32_le(28)): return false
+	if s[9]!=as_u64(row.read_u32_le(32)): return false
+	return true
+
+fn rc_replay_query(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		if not rc_check_query(v.tail(i)): return false
+		i+=168
+	return true
+
+pub fn test_rc_query_refusals() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,20]=fixed_new()
+	if rc_list_query(edit s: s.as_mut_slice().take_mut(19), chunks: 1, low: 0, high: 2, prefixes: false, force: false)!=7: return false
+	if rc_list_query(edit s: s.as_mut_slice(), chunks: 1, low: 0, high: 2, prefixes: false, force: false)!=1: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 0, last: 0, key: 0)!=2: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 0, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 513, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 3, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 8388607, count: 1, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 17, count: 3, first: 0, last: 1, key: 0)!=4: return false
+	if s[18]!=8704 or s[19]!=8707: return false
+	s[0]=77
+	return rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 0, last: 0, key: 0)==7

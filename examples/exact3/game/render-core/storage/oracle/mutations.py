@@ -34,3 +34,19 @@ edits = [
  ('mark_all','if n==0xffffffff: return false','if n==0xffffffff: return true'),
  ('size','if stride==0 or size%stride!=0: return -1','if stride==0 or size%stride!=0: return 0'),
 ]
+edits += [
+    ('directory','let less=last<s[5]', 'let less=last<=s[5]'),
+    ('empty_query','if s[4]==0:\n\t\ts[0]=0', 'if s[4]==1:\n\t\ts[0]=0'),
+    ('partition','if before: s[3]=rc_query_add(a: s[3], b: half)','if not before: s[3]=rc_query_add(a: s[3], b: half)'),
+    ('count_probe','s[9]=rc_query_add(a: s[9], b: 1)','s[9]=rc_query_add(a: s[9], b: 2)'),
+    ('endpoint','s[11]==0 and s[14]>=key','s[11]==0 and s[14]>key'),
+    ('prefix_last','if s[18]>=0xffffffff:', 'if s[18]>=7:'),
+    ('prefix_seek','s[5]=(rc_query_add(a: s[18], b: 1))<<32','s[5]=(rc_query_add(a: s[18], b: 8))<<32'),
+    ('limit','if first>=s[6]:','if first>s[6]:'),
+    ('physical','let base=s[13]<<9','let base=s[13]<<8'),
+    ('bad_id','id>=8388607','id>8388607'),
+    ('bad_count','count>512','count>513'),
+    ('no_rows','count==0 or count>512','count==1 or count>512'),
+    ('reversed','or first>last: return 7','or first==last: return 7'),
+    ('unknown','return rc_query_directory(edit s:)\n\treturn 7','return rc_query_directory(edit s:)\n\treturn 0'),
+]

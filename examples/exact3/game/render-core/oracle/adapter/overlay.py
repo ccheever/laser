@@ -89,6 +89,12 @@ def prepare(run, work, rust, target, laser):
     if joined:
         shutil.copyfile(here.parents[1]/'storage/oracle/adapter/mirror.rs',
                         overlay/'game/render-core/src/mirror.rs')
+        order=overlay/'game/render-core/src/order.rs'
+        before=order.read_text()
+        start=before.index('    #[inline]\n    fn first_chunk')
+        end=before.index('\n}\n\n#[cfg(test)]',start)
+        body=(here.parents[1]/'storage/oracle/adapter/query.rs').read_text()
+        order.write_text(before[:start]+body+before[end:])
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
@@ -120,6 +126,8 @@ def integrate(run, work, rust, target, laser):
     assert 'test result: ok. 1 passed' in extra
     seen = re.findall(r'test lit_scheduled::(\w+) \.\.\. ok',log)
     assert len(seen)==4,seen
+    spans=re.findall(r'test order::tests::(\w+) \.\.\. ok',log)
+    assert len(spans)==3,spans
     # Cargo runs each package's test binaries after its unit tests. Parse
     # those boundaries and the two separately reported doctest programs.
     by_package = {p: {'passed': 0, 'ignored': 0} for p in ['exact_game_render_core','exact_game_2d']}
@@ -134,6 +142,6 @@ def integrate(run, work, rust, target, laser):
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
     return dict(files=['schedule.rs','depth_fit.rs','mirror.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,post_baseline_readback=3,exact_game_post_selected=1,packages=by_package,
+                lit_scheduled=seen,post_baseline_readback=3,order_queries=spans,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

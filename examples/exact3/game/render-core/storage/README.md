@@ -34,3 +34,20 @@ set and commit paths return −1 for an invalid range and −2 when the
 dirty log needs space. The frame owner grows storage and K publishes
 the visible prefix. Use rc_mirror_drain before upload, then either
 retry the same prefix or clear the cursor with rc_mirror_uploaded.
+
+## Draw order queries
+
+rc_list_query starts a cursor over immutable chunks. rc_list_answer
+returns a directory probe (1), a chunk header request (2), a key
+request (3), a physical span (4), a prefix source request (5) or a
+prefix (6). Zero marks completion and seven refuses an invalid loan
+or response. The caller owns the 20-word backing and provides answers
+at the selected chunk and slot. K owns both partition searches, the
+endpoint shortcuts and work counts. The Rust fixture supplies actual
+size and keys. The replay also checks the seed that forces a search
+of every full chunk. Insert, removal, rekeying and chunk allocation
+remain Rust until replaced.
+
+Scaffolding counts exclude program sources and vectors. The Rust
+oracle and fixture accessors use 212 lines, K replay 230, Rust
+adapters 224, Rust benchmark 127 and scripts 205.

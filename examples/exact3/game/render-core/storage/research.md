@@ -73,3 +73,12 @@ different test job on a shared host.
 [inferred] Keep shipping Rust. Run contiguous writes in K when the
 chunk writer joins, then profile and repeat the integrated comparison.
 The lane brief prohibits review, leaving Astra 6.3, Fable and Neon open.
+
+## Query boundaries
+
+[observed] K selects directory probes, full-chunk shortcuts, physical
+spans and successive prefixes over immutable Rust rows. The initial
+67 vectors matched including exact work counts. The mutation of the
+exclusive upper bound from >= to > survived. Added queries ending at
+zero and exactly at the second chunk's first key for both forced and
+ordinary searches. Run the full three-arm and mutation suite again.
