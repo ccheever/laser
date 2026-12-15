@@ -1,7 +1,7 @@
 # exact-layout-grid in Laser K
 
 The combined native test uses K for named lines, style, repeat plans,
-track calculations, sizing, placement, grid lanes, incremental updates, simple inline support and
+track calculations, sizing, placement, grid lanes, incremental updates, simple inline support,
 simple grid repairs and seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
@@ -20,6 +20,7 @@ constructors and bounded tree walk have standalone checks.
 The [incremental lanes interface](lane_updates/README.md) describes the cold,
 append and checkpoint paths and the typed API loans they use.
 The [patch interface](patch/README.md) covers dense and sparse repairs.
+The [position interface](position/README.md) covers out-of-flow items.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
