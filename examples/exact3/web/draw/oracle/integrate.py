@@ -141,7 +141,7 @@ def expected_cases():
 def verify_trace(stage):
     names=expected_cases()
     entries=set('web_draw_'+name for name in
-                'admits any_surface can_share_data children codes enabled file module on_route request runtime select_calls selected turn'.split())
+                'admits any_surface can_share_data children codes enabled file manifest module on_route request runtime scope select_calls selected turn'.split())
     entries.update(('web_drawing_emit','web_layout_rust'))
     def check(calls):
         seen={entry for row in calls.values() for entry,count in row.items() if count}

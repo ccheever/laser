@@ -203,3 +203,15 @@ pub fn test_web_draw_named_args() -> bool:
 	if info[0]!=5 or not dst.as_slice().eq_at(0,b"Drawer x: use positional surface arguments"): return false
 	if web_draw_select_calls(s: missing,chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
 	return info[0]==5 and dst.as_slice().eq_at(0,b"Drawer x: missing a checked Contract signature")
+
+pub fn test_web_draw_manifest() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	let row=b"\x04\x00\x00\x00wasm\x01\x01\x00\x00\x00a\x04\x00\x00\x00args\x00\x0c\x00\x00\x00memory_pages\x02\x01\x00\x00\x00\x02\x00\x00\x00"
+	if web_draw_manifest(fields: row,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=97 or info[0]!=3 or info[1]!=1 or info[2]!=2: return false
+	let bad=b"\x04\x00\x00\x00wasm\x00\x0c\x00\x00\x00memory_pages\x01\x01\x00\x00\x001"
+	if web_draw_manifest(fields: bad,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if info[0]!=0 or info[1]!=0 or info[2]!=0: return false
+	if web_draw_scope(site: 54321,edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(0,b"node:54321")

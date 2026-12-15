@@ -93,3 +93,10 @@ pub fn web_draw_request(name,detail: Slice[u8],step: u32,flags: u32,pages: u64,e
 	else:
 		if not web_draw_put(edit buf:, s: detail): return -1
 	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+@export_abi
+pub fn web_draw_scope(site: u64,edit dst: Slice[u8]) -> i64:
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf:,s: b"node:"): return -1
+	if not web_draw_num(edit buf:,x: site): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)

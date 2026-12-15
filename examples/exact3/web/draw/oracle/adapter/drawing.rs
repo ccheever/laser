@@ -48,9 +48,24 @@ fn file(
     app: &Path,
     resolve: &mut crate::ResolveInput<'_>,
 ) -> Result<(String, Vec<u8>, u64), String> {
-    let path = row["wasm"].as_str();
-    let mut flags = row.get("args").is_some() as u32 | ((path.is_some() as u32) << 1);
-    let pages = row["memory_pages"].as_u64().unwrap_or_default();
+    let mut fields = Vec::new();
+    if let Some(object) = row.as_object() {
+        for (key, value) in object {
+            wire::bytes(&mut fields, key.as_bytes());
+            if let Some(string) = value.as_str() {
+                fields.push(1);
+                wire::bytes(&mut fields, string.as_bytes());
+            } else if let Some(number) = value.as_u64() {
+                fields.push(2);
+                fields.extend(number.to_le_bytes());
+            } else {
+                fields.push(0);
+            }
+        }
+    }
+    let (path, [mut flags, lo, hi]) = result(|info, dst| k::web_draw_manifest(&fields, info, dst));
+    let path = text(path);
+    let pages = u64::from(lo) | (u64::from(hi) << 32);
     let mut job = [1, slot as u64, 0, 0];
     let mut request = [0; 6];
     let mut progress = [0; 5];
@@ -96,7 +111,7 @@ fn file(
         assert_eq!(payload, slot as u64);
         reply = [serial, epoch, 0, handle, 1, 0, payload];
         let effect = match op {
-            1 => resolve(&app.join(path.unwrap())).map(|path| {
+            1 => resolve(&app.join(&path)).map(|path| {
                 flags = (path.starts_with(app) as u32) << 1;
                 resolved = Some(path);
             }),
@@ -268,12 +283,11 @@ pub(crate) fn children(
         return crate::world::children(plan, node, site, scope, census, children);
     }
     let mut args = Vec::new();
+    let label = text(result(|_, dst| k::web_draw_scope(site as u64, dst)).0);
     for code in codes(plan, node) {
         wire::bytes(
             &mut args,
-            census
-                .expression(plan, code, scope, &format!("node:{site}"))
-                .as_bytes(),
+            census.expression(plan, code, scope, &label).as_bytes(),
         );
     }
     text(
