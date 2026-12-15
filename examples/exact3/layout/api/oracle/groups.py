@@ -10,7 +10,7 @@ import subprocess
 import shutil
 import sys
 import tempfile
-from run import API, OUT, SOURCES, build, check_pin, provenance, verify
+from run import API, OUT, SOURCES, build, check_pin, provenance, source as read_source, verify
 
 
 SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk")
@@ -68,7 +68,7 @@ def names(sources):
     declarations={}
     calls=set()
     for path in sources:
-        src=re.sub(r"//[^\n]*","",Path(path).read_text())
+        src=re.sub(r"//[^\n]*","",read_source(path))
         for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
             if symbol in declarations:
                 raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
@@ -219,7 +219,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
-    joined.write_text("\n".join(Path(src).read_text() for src in sources))
+    joined.write_text("\n".join(read_source(src) for src in sources))
     result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
     result["commands"]=[
         "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
@@ -228,15 +228,13 @@ def combined(evidence, check_groups=True, checkpoint=None):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    # Fail closed if the standalone join acquires any runtime imports.
+    # Load the linked module with no runtime and exercise its wide multiply.
     module=OUT/"combined.wasm"
-    js="""const mod=new WebAssembly.Module(require('node:fs').readFileSync(process.argv[1]))
-const imports=WebAssembly.Module.imports(mod)
-if(imports.length) throw new Error(JSON.stringify(imports))
-console.log(WebAssembly.Module.exports(mod).length)"""
-    exports=int(subprocess.check_output(["node","-e",js,module],text=True))
-    result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
-    result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
+    probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
+    print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
+    result["commands"].append("node oracle/product.mjs combined.wasm")
+    result["unit_product"]="core/product.lsrk"
+    result["wasm"]={**probe,"bytes":module.stat().st_size,
                     "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
     if checkpoint:
         checkpoint(evidence)

@@ -614,3 +614,23 @@ and la_obs_put for overlays. Pass the full directory to begin. See
 the README for loans, retry, cursor and retirement. The private
 LaSessionBookmark preserves the u64 range. LaBookmark remains the
 completion flag. No change to a shared type or the group manifests.
+
+## LLVM 22 on Wasm at aa1a78cb3
+
+### Layout unit, lengths and consumers of the unit snapshot
+
+All twelve __multi3 relocations come from lu_product after inlining.
+Keep the percentage and ratio operations unchanged. In lu_product
+replace the line computing t with these two lines.
+
+```
+	let carry=((lo*%(x>>16))+%((lo*%(x&65535))>>16))>>16
+	let t=(hi*%x)+%carry
+```
+
+The root joins use core/product.lsrk in place of that one function
+from the unchanged layout/unit snapshot. The compiler repro is in
+../../feedback/layout-api. A standalone join reading raw unit source
+on LLVM 22 also needs the replacement. Use oracle/run.py's source
+from the API root. The unit owner should publish the equivalent fix
+so all consumers can take an unchanged snapshot again.
