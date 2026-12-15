@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events/player.lsrk	16	1	<	<=	refused	0	for i in 0..<n:
+events/player.lsrk	18	1	not	(removed)	refused	1	if not gc_events_take(src: edges, edit r:, n: 1): return false
+events/player.lsrk	19	1	not	(removed)	refused	1	if not gc_events_blob(src: edges, edit r:, text: true): return false
+events/player.lsrk	19	1	not gc_events_blob(src: edges, edit r:, text: true)	false	refused	1	if not gc_events_blob(src: edges, edit r:, text: true): return false
+events/player.lsrk	19	1	false	true	refused	1	if not gc_events_blob(src: edges, edit r:, text: true): return false
+events/player.lsrk	20	1	edges[at]==player and gc_events_same(src: edges, p: at+1, name:)	true	refused	1	if edges[at]==player and gc_events_same(src: edges, p: at+1, name:): return true
+events/player.lsrk	33	1	not	(removed)	refused	2	if not gd_utf8(name): return GC_EVENTS_BAD
+events/player.lsrk	35	1	<	<=	refused	1	if edges.len<4 or edges.len>dst.len or dst.len-edges.len<5 or name.len>dst.len-edges.len-5: return GC_EVENTS_BAD
+events/player.lsrk	35	1	<	<=	refused	1	if edges.len<4 or edges.len>dst.len or dst.len-edges.len<5 or name.len>dst.len-edges.len-5: return GC_EVENTS_BAD
+events/player.lsrk	47	1	ticks>GC_PLAYER_INPUT_MAX_WINDOW	true	refused	1	if ticks>GC_PLAYER_INPUT_MAX_WINDOW: return 2
+events/player.lsrk	47	1	ticks>GC_PLAYER_INPUT_MAX_WINDOW	false	refused	1	if ticks>GC_PLAYER_INPUT_MAX_WINDOW: return 2
+events/player.lsrk	47	1	>	>=	refused	1	if ticks>GC_PLAYER_INPUT_MAX_WINDOW: return 2
+events/player.lsrk	53	1	not gc_events_take(src: presses, edit r:, n: 1)	true	refused	1	if not gc_events_take(src: presses, edit r:, n: 1): return 3
+events/player.lsrk	55	1	not gc_events_take(src: presses, edit r:, n: 8)	false	refused	1	if not gc_events_take(src: presses, edit r:, n: 8): return 3
+events/player.lsrk	57	1	and	or	refused	1	if presses[p]==player and at<=now and now-at<=as_u64(ticks) and gc_events_same(src: presses, p: p+1, name:): return 1
+events/player.lsrk	57	1	<=	<	refused	1	if presses[p]==player and at<=now and now-at<=as_u64(ticks) and gc_events_same(src: presses, p: p+1, name:): return 1
+events/player.lsrk	58	1	or	and	refused	1	if r.error!=0 or r.pos!=presses.len: return 3
+events/player.lsrk	58	1	r.error!=0 or r.pos!=presses.len	false	refused	1	if r.error!=0 or r.pos!=presses.len: return 3
+events/player.lsrk	58	1	!=	==	refused	1	if r.error!=0 or r.pos!=presses.len: return 3
+events/player.lsrk	67	1	dst.len<4	true	refused	1	if dst.len<4: return GC_EVENTS_BAD
+events/player.lsrk	67	1	dst.len<4	false	refused	1	if dst.len<4: return GC_EVENTS_BAD
+events/player.lsrk	70	1	not gc_events_take(src: presses, edit r:, n: 1)	false	refused	1	if not gc_events_take(src: presses, edit r:, n: 1): return GC_EVENTS_BAD
+events/player.lsrk	71	1	not gc_events_blob(src: presses, edit r:, text: true)	true	refused	1	if not gc_events_blob(src: presses, edit r:, text: true): return GC_EVENTS_BAD
+events/player.lsrk	74	1	not gc_events_take(src: presses, edit r:, n: 8)	false	refused	1	if not gc_events_take(src: presses, edit r:, n: 8): return GC_EVENTS_BAD
+events/player.lsrk	75	1	gc_events_edge(edges: consumed, player: presses[p], name:)	false	refused	1	if gc_events_edge(edges: consumed, player: presses[p], name:): continue
+events/player.lsrk	75	1	gc_events_edge(edges: consumed, player: presses[p], name:)	true	refused	1	if gc_events_edge(edges: consumed, player: presses[p], name:): continue
+events/player.lsrk	87	1	not gc_events_take(src:, edit r:, n: 1)	true	refused	1	if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+events/player.lsrk	87	1	not	(removed)	refused	1	if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+events/player.lsrk	94	1	and	or	refused	1	if k==1 and not gc_events_take(src:, edit r:, n: 8): return GC_EVENTS_BAD
+events/player.lsrk	95	1	==	!=	refused	1	if (k==1)==axis and src[at]==player and gc_events_same(src:, p:, name:): return end
+events/player.lsrk	95	1	and	or	refused	1	if (k==1)==axis and src[at]==player and gc_events_same(src:, p:, name:): return end
+events/player.lsrk	95	1	==	!=	refused	2	if (k==1)==axis and src[at]==player and gc_events_same(src:, p:, name:): return end
+events/player.lsrk	100	1	!=	==	refused	1	return gc_events_state(src:, player:, name:, axis: false)!=GC_EVENTS_BAD
+events/player.lsrk	100	1	false	true	refused	1	return gc_events_state(src:, player:, name:, axis: false)!=GC_EVENTS_BAD
+events/player.lsrk	105	1	==	!=	refused	1	if at==GC_EVENTS_BAD: return 0
+events/player.lsrk	114	1	==	!=	refused	1	return owner==player
+events/player.lsrk	118	1	==	!=	refused	1	return slots and owner==player
+events/player.lsrk	128	1	not gc_events_blob(src:, edit r:, text: true)	false	refused	0	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+events/player.lsrk	130	1	!=	==	refused	1	if not gc_events_blob(src:, edit r:, text: false) or r.pos!=src.len: return GC_EVENTS_BAD
+events/player.lsrk	130	1	not gc_events_blob(src:, edit r:, text: false) or r.pos!=src.len	true	refused	1	if not gc_events_blob(src:, edit r:, text: false) or r.pos!=src.len: return GC_EVENTS_BAD

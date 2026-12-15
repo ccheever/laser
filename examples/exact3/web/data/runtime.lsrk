@@ -1,0 +1,146 @@
+// Negative lengths propagate without publishing a partially built module.
+fn web_data_emit(edit dst: Slice[u8], at: i64, part: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if at<0: return at
+	let n=as_u32(at)
+	if part.len>dst.len-n: return -1
+	return as_i64(web_data_copy(edit dst:, at: n, src: part))
+
+// JSON escaping precedes inline-script escaping. The extra slash is only
+// used for the absolute URL passed to import().
+fn web_data_quote(edit dst: Slice[u8], at: i64, text: Slice[u8], slash: bool) -> i64:
+	facets no_gc, fuel
+	var pos=web_data_emit(edit dst:, at:, part: b"\x22")
+	if slash: pos=web_data_emit(edit dst:, at: pos, part: b"/")
+	var i: u32=0
+	while i<text.len:
+		if pos<0: return pos
+		let step=base_scalar(s: text, at: i)
+		let c=as_u32(step)
+		if c==0xffffffff: return -2
+		if c==60: pos=web_data_emit(edit dst:, at: pos, part: b"\\u003c")
+		else if c==62 and i>=2 and text[i-1]==45 and text[i-2]==45: pos=web_data_emit(edit dst:, at: pos, part: b"\\u003e")
+		else if c==8232: pos=web_data_emit(edit dst:, at: pos, part: b"\\u2028")
+		else if c==8233: pos=web_data_emit(edit dst:, at: pos, part: b"\\u2029")
+		else: pos=base_escape(edit dst:, at: as_u32(pos), x: c)
+		i=as_u32(step>>32)
+	return web_data_emit(edit dst:, at: pos, part: b"\x22")
+
+// Provider names arrive in export order as name, extension, operation
+// triples. Each pair in spans points into the same UTF-8 store.
+fn web_data_providers(edit dst: Slice[u8], at: i64, store: Slice[u8], spans: Slice[u32], mixed: bool) -> i64:
+	facets no_gc, fuel
+	if spans.len==0: return at
+	if spans.len%6!=0: return -3
+	var p=web_data_emit(edit dst:, at:, part: b"function answer(v){if(typeof v?.error==='string')throw Error(v.error);return v}const $packageCalls={")
+	for i in 0..<spans.len/2:
+		let start=spans[2*i]
+		let len=spans[2*i+1]
+		if start>store.len or len>store.len-start: return -3
+		if i!=0 and i%3!=1: p=web_data_emit(edit dst:, at: p, part: b",")
+		if i%3==0: p=web_data_emit(edit dst:, at: p, part: b"[")
+		if i%3==1: p=web_data_emit(edit dst:, at: p, part: b"]:(...a)=>$modHost.call(")
+		p=web_data_quote(edit dst:, at: p, text: store.tail(start).take(len), slash: false)
+		if i%3==2: p=web_data_emit(edit dst:, at: p, part: b",a).then(answer)")
+	p=web_data_emit(edit dst:, at: p, part: b"};")
+	if mixed: p=web_data_emit(edit dst:, at: p, part: b"function $appLoad(name,live){return Object.hasOwn($packageCalls,name)?$modReady.then(()=>$packageCalls):$loadLocal(name,live);}")
+	return p
+
+fn web_data_loader(edit dst: Slice[u8], at: i64, path: Slice[u8], provider, local: bool) -> i64:
+	facets no_gc, fuel
+	var p=at
+	if local: p=web_data_emit(edit dst:, at: p, part: b"const $appScopes=new Map();async ")
+	p=web_data_emit(edit dst:, at: p, part: b"function ")
+	if provider and path.len>0: p=web_data_emit(edit dst:, at: p, part: b"$loadLocal")
+	else: p=web_data_emit(edit dst:, at: p, part: b"$appLoad")
+	if local: p=web_data_emit(edit dst:, at: p, part: b"(_name,live){const m=$appMod??await ($appModP??=")
+	else: p=web_data_emit(edit dst:, at: p, part: b"(){return $appMod?Promise.resolve($appMod):($appModP??=")
+	if provider and path.len==0: p=web_data_emit(edit dst:, at: p, part: b"$modReady.then(()=>$packageCalls)")
+	else:
+		p=web_data_emit(edit dst:, at: p, part: b"import(")
+		p=web_data_quote(edit dst:, at: p, text: path, slash: true)
+		p=web_data_emit(edit dst:, at: p, part: b")")
+	if local:
+		p=web_data_emit(edit dst:, at: p, part: b".then(v=>($appMod=v)).catch(e=>{$appModP=null;throw e;}));const lease=new AbortController();if(live){if(hidden||!live())throw Error('retired');$appScopes.set(lease,live);}")
+		return web_data_emit(edit dst:, at: p, part: b"return m.bind((pkg,op,args)=>$modReady.then(h=>{if(lease.signal.aborted||(live&&(hidden||!live())))throw Error('retired');return h.call(pkg,op,[args],lease.signal);}));}")
+	return web_data_emit(edit dst:, at: p, part: b".then(m=>($appMod=m)).catch(e=>{$appModP=null;throw e;}));}")
+
+@export_abi
+pub fn web_data_runtime(path, store: Slice[u8], spans: Slice[u32], exports: u32, local, keyed, pages, page_calls: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_data_enabled(path: path.len, exports:): return 0
+	let provider=spans.len!=0
+	let guarded=pages or provider or local
+	var p: i64=0
+	p=web_data_emit(edit dst:, at: p, part: b"function $appMessage(e){")
+	p=web_data_emit(edit dst:, at: p, part: b"try{")
+	p=web_data_emit(edit dst:, at: p, part: b"return String(e?.message??e)}")
+	p=web_data_emit(edit dst:, at: p, part: b"catch{")
+	p=web_data_emit(edit dst:, at: p, part: b"return 'module failure'}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"let $appMod=null,$appModP=null,$appSeq=0,$appPending=[];")
+	p=web_data_providers(edit dst:, at: p, store:, spans:, mixed: path.len!=0)
+	p=web_data_loader(edit dst:, at: p, path:, provider:, local:)
+	p=web_data_emit(edit dst:, at: p, part: b"function appEsmSync(clear=true")
+	if pages: p=web_data_emit(edit dst:, at: p, part: b",only")
+	p=web_data_emit(edit dst:, at: p, part: b"){")
+	p=web_data_emit(edit dst:, at: p, part: b"if(clear)$appPending=[];let esmChanged=false;for(")
+	if pages: p=web_data_emit(edit dst:, at: p, part: b"const i of only===undefined?resources.keys():[only]")
+	else: p=web_data_emit(edit dst:, at: p, part: b"let i=0;i<resources.length;i++")
+	p=web_data_emit(edit dst:, at: p, part: b"){")
+	p=web_data_emit(edit dst:, at: p, part: b"const row=resources[i];if(!row.appEsm)continue;const enabled=row.gate();if(!enabled){")
+	p=web_data_emit(edit dst:, at: p, part: b"if(row.enabled||row.pending||row.failed)esmChanged=true;row.enabled=false;row.pending=false;row.failed=false;row.failure=null;row.lastKey=null;row.seq=++$appSeq;continue;}")
+	p=web_data_emit(edit dst:, at: p, part: b"const args=row.args(),key=JSON.stringify(args);if(row.enabled&&!forced.has(i)&&row.lastKey===key)continue;esmChanged=true;row.enabled=true;row.lastKey=key;const seq=row.seq=++$appSeq,fnName=row.appEsm;if(")
+	if local: p=web_data_emit(edit dst:, at: p, part: b"false")
+	else if guarded: p=web_data_emit(edit dst:, at: p, part: b"$appMod&&!row.afterPages")
+	else: p=web_data_emit(edit dst:, at: p, part: b"$appMod")
+	p=web_data_emit(edit dst:, at: p, part: b"){")
+	p=web_data_emit(edit dst:, at: p, part: b"try{")
+	p=web_data_emit(edit dst:, at: p, part: b"const fn=$appMod[fnName];if(typeof fn!=='function')throw Error('missing export '+fnName);const out=fn(...args);if(out&&typeof out.then==='function'){")
+	p=web_data_emit(edit dst:, at: p, part: b"row.pending=true;row.failed=false;row.failure=null;$appPending.push([i,seq,fnName,null,out]);}")
+	p=web_data_emit(edit dst:, at: p, part: b"else{")
+	p=web_data_emit(edit dst:, at: p, part: b"try{")
+	p=web_data_emit(edit dst:, at: p, part: b"row.value=row.decode(out);row.pending=false;row.failed=false;row.failure=null;}")
+	p=web_data_emit(edit dst:, at: p, part: b"catch(de){")
+	p=web_data_emit(edit dst:, at: p, part: b"row.pending=false;row.failed=true;row.failure=['shape',fnName+': '+$appMessage(de),''];}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"catch(e){")
+	p=web_data_emit(edit dst:, at: p, part: b"row.pending=false;row.failed=true;row.failure=['error',fnName+': '+$appMessage(e),''];}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"else{")
+	p=web_data_emit(edit dst:, at: p, part: b"row.pending=true;row.failed=false;row.failure=null;$appPending.push([i,seq,fnName,args,null]);}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"return esmChanged;}")
+	p=web_data_emit(edit dst:, at: p, part: b"function appEsmRelease(){")
+	if local: p=web_data_emit(edit dst:, at: p, part: b"for(const [lease,live]of $appScopes)if(hidden||!live()){$appScopes.delete(lease);lease.abort();}")
+	p=web_data_emit(edit dst:, at: p, part: b"const jobs=$appPending;$appPending=[];")
+	if page_calls: p=web_data_emit(edit dst:, at: p, part: b"const byIndex=new Map(jobs.map(job=>[job[0],job]));for(const [i,row]of resources.entries()){const entry=row.active;if(row.pageLimit&&entry?.request.pageArgs&&!entry.started)releasePageApp(entry);const job=byIndex.get(i);if(!job)continue;const [,seq,fnName,args,prom]=job;")
+	else: p=web_data_emit(edit dst:, at: p, part: b"for(const [i,seq,fnName,args,prom]of jobs){")
+	if guarded: p=web_data_emit(edit dst:, at: p, part: b"if(!prom&&(hidden||resources[i]?.seq!==seq))continue;")
+	p=web_data_emit(edit dst:, at: p, part: b"const settle=(ok,val)=>{")
+	p=web_data_emit(edit dst:, at: p, part: b"const cur=resources[i];if(hidden||!cur||cur.seq!==seq)return;const verdict=turn(()=>{")
+	p=web_data_emit(edit dst:, at: p, part: b"cur.pending=false;if(ok){")
+	p=web_data_emit(edit dst:, at: p, part: b"try{")
+	p=web_data_emit(edit dst:, at: p, part: b"cur.value=cur.decode(val);cur.failed=false;cur.failure=null;}")
+	p=web_data_emit(edit dst:, at: p, part: b"catch(e){")
+	p=web_data_emit(edit dst:, at: p, part: b"cur.failed=true;cur.failure=['shape',fnName+': '+$appMessage(e),''];}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b"else{")
+	p=web_data_emit(edit dst:, at: p, part: b"cur.failed=true;cur.failure=['error',fnName+': '+$appMessage(val),''];}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b");const row=resources[i];if(verdict==='CommitRefused'&&!hidden&&row?.seq===seq){")
+	p=web_data_emit(edit dst:, at: p, part: b"row.pending=false;row.failed=true;row.failure=['error',$appMessage(turn.error),''];")
+	if keyed: p=web_data_emit(edit dst:, at: p, part: b"familyRows(resources[row.family]);")
+	p=web_data_emit(edit dst:, at: p, part: b"turn(()=>{")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b");}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	p=web_data_emit(edit dst:, at: p, part: b";(prom||$appLoad(fnName")
+	if local: p=web_data_emit(edit dst:, at: p, part: b",()=>resources[i]?.seq===seq&&resources[i].pending")
+	p=web_data_emit(edit dst:, at: p, part: b").then(m=>{")
+	if guarded: p=web_data_emit(edit dst:, at: p, part: b"if(hidden||resources[i]?.seq!==seq)return;")
+	p=web_data_emit(edit dst:, at: p, part: b"const fn=m[fnName];if(typeof fn!=='function')throw Error('missing export '+fnName);return fn(...args);}")
+	p=web_data_emit(edit dst:, at: p, part: b")).then(v=>settle(true,v),e=>settle(false,e));}")
+	p=web_data_emit(edit dst:, at: p, part: b"}")
+	return p

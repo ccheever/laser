@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+registry.lsrk	9	1	>=	>	refused	3	if i>=WEB_STYLES_ROWS.len: return 256
+registry.lsrk	9	1	i>=WEB_STYLES_ROWS.len	true	refused	3	if i>=WEB_STYLES_ROWS.len: return 256
+registry.lsrk	9	1	i>=WEB_STYLES_ROWS.len	false	refused	4	if i>=WEB_STYLES_ROWS.len: return 256
+registry.lsrk	9	3	256	257	refused	4	if i>=WEB_STYLES_ROWS.len: return 256
+registry.lsrk	9	3	256	255	refused	4	if i>=WEB_STYLES_ROWS.len: return 256
+registry.lsrk	14	1	id>=256	false	refused	3	if id>=256: return 65535
+registry.lsrk	14	1	id>=256	true	refused	4	if id>=256: return 65535
+registry.lsrk	14	1	>=	>	refused	3	if id>=256: return 65535
+registry.lsrk	14	3	256	257	refused	5	if id>=256: return 65535
+registry.lsrk	14	3	65535	65534	refused	4	if id>=256: return 65535
+registry.lsrk	14	3	256	255	refused	6	if id>=256: return 65535
+registry.lsrk	14	3	65535	65536	refused	5	if id>=256: return 65535
+registry.lsrk	15	3	6	5	refused	5	return WEB_STYLES_REGISTRY.read_u16_le(id*6)
+registry.lsrk	15	3	6	7	refused	5	return WEB_STYLES_REGISTRY.read_u16_le(id*6)
+registry.lsrk	19	1	>=	>	refused	3	if id>=256: return -3
+registry.lsrk	19	1	id>=256	false	refused	3	if id>=256: return -3
+registry.lsrk	19	1	id>=256	true	refused	4	if id>=256: return -3
+registry.lsrk	19	2	-	+	refused	0	if id>=256: return -3
+registry.lsrk	19	3	3	4	refused	4	if id>=256: return -3
+registry.lsrk	19	3	256	255	refused	5	if id>=256: return -3
+registry.lsrk	19	3	256	257	refused	5	if id>=256: return -3
+registry.lsrk	19	3	3	2	refused	3	if id>=256: return -3
+registry.lsrk	20	3	6	7	refused	3	let at=id*6
+registry.lsrk	20	3	6	5	refused	4	let at=id*6
+registry.lsrk	21	2	+	-	refused	4	var start=WEB_STYLES_REGISTRY.read_u16_le(at+2)
+registry.lsrk	21	3	2	1	refused	4	var start=WEB_STYLES_REGISTRY.read_u16_le(at+2)
+registry.lsrk	21	3	2	3	refused	4	var start=WEB_STYLES_REGISTRY.read_u16_le(at+2)
+registry.lsrk	22	2	+	-	refused	3	var end=WEB_STYLES_REGISTRY.read_u16_le(at+4)
+registry.lsrk	22	3	4	5	refused	4	var end=WEB_STYLES_REGISTRY.read_u16_le(at+4)
+registry.lsrk	22	3	4	3	refused	5	var end=WEB_STYLES_REGISTRY.read_u16_le(at+4)
+registry.lsrk	23	1	property	true	refused	4	if property:
+registry.lsrk	23	1	property	false	refused	3	if property:
+registry.lsrk	25	2	+	-	refused	3	end=WEB_STYLES_REGISTRY.read_u16_le(at+8)
+registry.lsrk	25	3	8	9	refused	4	end=WEB_STYLES_REGISTRY.read_u16_le(at+8)
+registry.lsrk	25	3	8	7	refused	6	end=WEB_STYLES_REGISTRY.read_u16_le(at+8)
+registry.lsrk	26	2	-	+	refused	4	return web_styles_put(edit dst:, pos:, s: WEB_STYLES_NAMES.tail(start).take(end-start))
+registry.lsrk	31	3	0	1	refused	5	return web_styles_label(id:, property:, pos: 0, edit dst:)
+registry.lsrk	36	3	0	1	refused	4	let n=web_styles_put(edit dst:, pos: 0, s: b"The web publisher cannot emit the ")
+registry.lsrk	37	1	false	true	refused	3	let m=web_styles_label(id:, property: false, pos: n, edit dst:)

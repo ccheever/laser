@@ -20,3 +20,7 @@ K detects an overflow before writing. For a refusal the adapter raises the corre
 - The five rows remain at rung 2. The library returns to complete after the profile comparisons. No Rust package depends on this crate at the reference pin. The separate Bun consumer test exercises reload. The engine supplies the saved-component schema, host and window operations. The adapter has no serde derive.
 
 Run `./check.sh` with the pinned offline dependencies, including ab_glyph 0.2.32, which the Linux auditor lacked. The standalone `./check.sh k-only` needs no Exact3 tree. It can use rustc’s bundled wasm-ld. This rerun used compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64.
+
+## Rerun after merging `origin/port/exact3` at `49a000de2`
+
+The vendored `2d`, `core`, `render-core`, `scenario` and `web` files were refreshed to equal their upstream copies. The whole check and the K-only check were rerun, and the vectors, K hash and test counts were unchanged. During the rerun, the game/dev reload step failed for a reason outside the port. Bun prints a shorter report, without passing test names, when the environment marks an agent harness (`CLAUDECODE=1`). The driver confirms that its filter selected the real case by finding `exact-game-starter-2d` in Bun's report, so this check failed while Bun reported `1 pass`. `oracle/reference.py` now clears `CLAUDECODE`, `AGENT` and `REPL_ID` for that one Bun run, and the guard is unchanged.

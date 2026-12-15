@@ -1,0 +1,93 @@
+// A definite basis permits a cheap upper bound. A container that
+// exceeds the basis must fall back to the full intrinsic job.
+@export_abi
+fn fx_p_min(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=14 and q.len>=5
+	for i in 0..<5: q[i]=0
+	if d[0]==1: return
+	let leaf=d[10]!=0
+	if d[12]==0:
+		if leaf:
+			q[0]=2
+			if d[8]!=0:
+				q[2]=1
+				q[3]=as_u32(fx_s_content(v: d[9], edge: d[3]))
+		else:
+			q[0]=3
+			q[4]=d[11]
+		return
+	if d[12]!=1: return
+	var raw=as_i32(d[13])
+	if leaf: raw=lu_add(a: raw, b: as_i32(d[2]))
+	if d[4]!=0: raw=fx_smaller(a: raw, b: as_i32(d[5]))
+	if d[6]!=0: raw=fx_smaller(a: raw, b: as_i32(d[7]))
+	let v=fx_s_content(v: as_u32(raw), edge: d[2])
+	if leaf:
+		q[1]=as_u32(v)
+	else if v>as_i32(d[1]): return
+	q[0]=1
+
+fn fx_p_width_start(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets fuel
+	for i in 0..<6: q[i]=0
+	if d[102]==0: return
+	let rows=d.tail(103)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis:, table: fx_table(d:, calc: rows), rows:)
+	if pad.diagnostic!=0: return
+	let pair=lu_add(a: pad.values.left, b: pad.values.right)
+	let edge=lu_add(a: lu_add(a: pair, b: as_i32(d[19])), b: as_i32(d[17]))
+	q[3]=as_u32(edge)
+	if d[64]!=LA_LENGTH_VALUE_AUTO:
+		let w=fx_s_width_border(d:, i: 64, edge:, rows:)
+		if w.ok and w.value.present:
+			q[0]=1
+			q[1]=as_u32(w.value.raw)
+			return
+	if d[100]==0:
+		if d[101]!=0:
+			q[0]=2
+		else:
+			q[0]=1
+			q[1]=q[3]
+		return
+	if d[3]==LA_DISPLAY_BLOCK or (d[3]==LA_DISPLAY_FLEX and d[4]==LA_FLEX_DIRECTION_COLUMN): q[0]=3
+
+@export_abi
+fn fx_p_width(d, child: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=103 and child.len>=21 and q.len>=6
+	let phase=q[0]
+	if phase==0:
+		let _=fx_p_width_start(d:, edit q:)
+		return
+	q[0]=0
+	if phase==2 or phase==4:
+		if child[19]==0: return
+		if phase==2:
+			q[0]=1
+			q[1]=as_u32(lu_add(a: as_i32(child[20]), b: as_i32(q[3])))
+			return
+		let outer=lu_add(a: as_i32(child[20]), b: as_i32(q[5]))
+		q[4]=as_u32(fx_larger(a: outer, b: as_i32(q[4])))
+	else if child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE:
+		for i in 0..<4:
+			if child[3+4*i]==LA_LENGTH_VALUE_AUTO: return
+		let rows=d.tail(103)
+		let none=LaOptionalUnit(present: false, raw: 0)
+		// This probe uses resolve_lengths. A percentage Calc with
+		// no basis stays unresolved even when it contains pixels.
+		var mx: i32=0
+		for side in 0..<4:
+			let v=la_resolve_length(value: fx_length_value(d: child, at: 3+side*4), basis: none, table: fx_table(d:, calc: rows), rows:)
+			if not v.ok: return
+			if side==1 or side==3: mx=lu_add(a: mx, b: v.value.raw)
+		q[5]=as_u32(mx)
+		q[0]=4
+		return
+	q[2]=q[2]+1
+	q[0]=3
+	if q[2]==d[100]:
+		q[0]=1
+		q[1]=as_u32(lu_add(a: as_i32(q[4]), b: as_i32(q[3])))

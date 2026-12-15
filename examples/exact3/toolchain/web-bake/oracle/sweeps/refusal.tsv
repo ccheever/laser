@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	3	1	base_validate(s)!=as_u64(s.len)	false	refused	13	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+refusal.lsrk	11	1	==	!=	refused	26	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	11	1	cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13	false	refused	5	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	11	1	or	and	refused	30	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	11	1	==	!=	refused	4	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	11	1	or	and	refused	20	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	11	1	or	and	refused	6	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	12	1	n>dst.len or dst.len-n<2	true	refused	10	if n>dst.len or dst.len-n<2: return 0xffffffff
+refusal.lsrk	12	1	n>dst.len or dst.len-n<2	false	refused	23	if n>dst.len or dst.len-n<2: return 0xffffffff
+refusal.lsrk	15	1	cp==0	true	refused	13	if cp==0: code=48
+refusal.lsrk	17	1	cp==10	false	refused	33	if cp==10: code=110
+refusal.lsrk	18	1	==	!=	refused	6	if cp==13: code=114
+refusal.lsrk	25	1	<	<=	refused	0	for j in 0..<6:
+refusal.lsrk	27	1	==	!=	refused	8	if digit!=0 or j==5: seen=true
+refusal.lsrk	27	1	digit!=0 or j==5	false	refused	24	if digit!=0 or j==5: seen=true
+refusal.lsrk	27	1	true	false	refused	19	if digit!=0 or j==5: seen=true
+refusal.lsrk	28	1	seen	true	refused	22	if seen:
+refusal.lsrk	28	1	seen	false	refused	8	if seen:
+refusal.lsrk	29	1	>=	>	refused	10	if n>=dst.len: return 0xffffffff
+refusal.lsrk	45	1	n>rest.len	true	refused	22	if n>rest.len: return 0xffffffff
+refusal.lsrk	48	1	<	<=	SURVIVED	5	if size<0: return 0xffffffff
+refusal.lsrk	48	1	size<0	false	refused	5	if size<0: return 0xffffffff
+refusal.lsrk	55	1	false	true	refused	6	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+refusal.lsrk	55	1	or	and	refused	5	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+refusal.lsrk	55	1	!=	==	refused	16	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+refusal.lsrk	55	1	base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len)	false	refused	5	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+refusal.lsrk	55	1	base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len)	true	refused	9	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+refusal.lsrk	65	1	or	and	refused	9	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+refusal.lsrk	65	1	fields.len!=4 or base_validate(source)!=as_u64(source.len)	true	refused	19	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+refusal.lsrk	65	1	false	true	refused	5	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+refusal.lsrk	65	1	!=	==	refused	30	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+refusal.lsrk	76	1	debug	false	refused	22	if debug:
+refusal.lsrk	86	1	debug	true	refused	7	if debug:
+refusal.lsrk	88	1	present	false	refused	4	if present:
+refusal.lsrk	95	1	present	true	refused	6	if present:
+refusal.lsrk	99	1	mode==2	false	refused	13	if mode==2: n=wb_put(edit dst:, at: n, s: b",\"source\":null")
+refusal.lsrk	106	1	fields.len<3	false	refused	18	if fields.len<3: return 0
+refusal.lsrk	106	1	<	<=	refused	5	if fields.len<3: return 0
+refusal.lsrk	109	1	not	(removed)	refused	16	if not present: return 2
+refusal.lsrk	109	1	not present	false	refused	12	if not present: return 2

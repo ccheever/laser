@@ -1383,3 +1383,144 @@ targeted runner initially matched nine names including printed_type.
 All eight new mutations, printed_type and the older body_empty
 selector with additional context were rejected. Both targets approved
 1,878 of 3,043 sites with 1,165 residual.
+
+## Publishing named declarations and partial files
+
+K selects the original row on duplicate names, including the single
+members slot, and decides whether to keep the file after recovery.
+Normalization and the launch selector callback still belong to their
+respective groups. The installed parser matched the 140 declaration
+captures and 128 deferred-call captures. Wasm covered 128 conflict
+probes with prefixes, case and multibyte names and 24 publication
+choices. All 84 parity checks, eight new mutations and 168 integrations
+passed. Both targets approved 1,882 of 3,052 sites with 1,170 residual.
+
+## Joined function and action signatures
+
+cs_p_typed_header joins cursor, decl and expr directly. The first
+verify reported LSR0105 at line 16149 because the compiler required
+a return after an unconditional loop. The first focused run passed
+two of three tests. Correcting the expected upper word of binary64
+negative one to 0xbff00000 fixed the success probe. The joined module
+then verified 6,926 of 10,901 sites with 3,975 residual. All 14 joint
+tests and the eight new mutation checks passed. The cases include
+typed and bare parameters, action and function bodies, refinements,
+duplicate name and type errors, and short loans for rows, parameter
+pairs, bounds and error messages.
+
+## Twentieth merge
+
+The expression group supplied its audit response and evidence at
+49a000de2. It reports 329 parity tests, 22 targeted mutations, 32
+sampled mutations and 168 integrations. The new group evidence covers
+the ternary percent, adjacency, template rollback and retired else
+cases. The lead checked the published base and ledger again. The
+group's production K is unchanged from the prior join. Three parser
+rows covering 2,293 normalized lines returned to complete at rung 3.
+
+## Cursor mutation audit at f5cb858a3
+
+Used kmutate with seed 1, max 5 and jobs 1. Each generated source
+ran the focused cursor check over the committed vector fragments.
+All five signature mutations and all five node mutations failed the
+tests. Two statement and four branch mutations were refused. One
+surviving statement change and one surviving branch change cannot
+alter a result. The inner statement parser never returns the depth
+error, and the branch fold always receives a valid index and four
+cells at that call. See mutation-survivors.tsv. Two malformed
+statement windows and one short match slot loan needed more tests.
+
+Both forms of the 105-source twentieth join approved 6,926 of
+10,901 sites on native64 and wasm32. The 3,975 residual sites retain
+checks. The 115 statement traces matched, all 14 parity tests passed
+and all 37 joint mutations were refused. The passing tree, members,
+walk and cursor runs in the earlier base 006 check remain scoped to
+39a698bc3. The nineteenth tree, members and walk runs are separate.
+
+## Mutation selection before compilation
+
+The runner now checks uniqueness for the whole sweep and the matching
+test family before the first compile. It reuses each family's source
+for all its mutations. Compared the generated programs byte for byte
+with the prior selection algorithm on the 420 cursor mutations and
+37 joint mutations. All matched. An invalid second selector stopped
+preparation before compilation.
+
+### Expression effects and adversarial windows
+
+The expression owner advances counters while it parses. Its side
+record tags are local to expr. Copying that log into the cursor
+unchanged would treat a deferred call as a binding. cs_p_expr_effects
+splits one suffix into map entries, pending calls with their block
+context and repair text handles. Publish the three lengths together.
+On retry discard all words beyond the old lengths. The 88 cursor
+tests passed in the three execution modes. Wasm matched 12 effects
+in the two contexts and six capacity refusals. All eight new
+effect mutations failed their assigned tests.
+
+At f5cb858a3 a sample of five mutations in each of signatures,
+nodes, assembly, statements, branches, matches and side produced
+29 refusals, six survivors and no timeouts. Two are equivalent
+on reachable requests (see mutation-survivors.tsv). New tests
+exercise both disjunctions in the token window, early EOF,
+short pattern storage and an invalid map tag. The original
+scratch selector matched existing window tests too and failed
+its count assertion. Select the five cases by full name.
+
+### Joining authored list bounds and retired default arms
+
+A parsed numeric value loses the distinction between 3 and 3.0.
+The type grammar needs the spelling. The declaration token loan
+copies number bytes from their raw offsets and keeps the decoded
+text of other tokens. A joint test parses limits 64 and 4294967295,
+rejects zero, decimal and overflowing bounds, and forces a text
+capacity error. Another test starts with the bytes of an else arm
+and checks both text ranges after the cursor imports the expression
+log. All 16 joint tests passed across the three builds. The three
+new route mutations were rejected. Standalone verification approved
+6,971 of 10,979 sites with 4,008 residual.
+
+The five targeted window mutations failed on both the 87-test
+snapshot and the 88-test one. The five bound mutations failed
+on the 16-test join. Preparation resolved all 433 cursor and 45
+joint selectors. The cursor slice with expression effects approved
+1,915/3,106 sites, leaving 1,191 checked at runtime. See
+lead-evidence.json for the program hashes and selected failures.
+
+## Twenty-first join at a8f5b5be5
+
+The 15:38 UTC merge at 49a000de2 had no changes. Standalone and
+imported forms built for both targets with identical approval counts
+of 6,971/10,979. The increase of 33 residual checks since 5ac49c619
+accompanies the additional text and token copies and side record
+writes. All 115 native and Wasm traces matched, all 16 joint tests
+passed and 45 mutations were rejected. The older base 006 check at
+39a698bc3 passed expr, then decl. Decl reported 2,115 parity tests,
+52 rejected mutations, 168 integrations and one million generated
+inputs for each of 20 parser entries. Expr reported 316 parity tests
+and one million generated inputs per entry across 38 methods plus
+one million byte inputs. The updated lead evidence records these
+as older group stages.
+
+The twentieth tree comparison repeated the 28 passing tests and the
+same three stock and installed failures. Retired that superseded
+aggregate after tree finished with exit 0 as the shared disk approached
+capacity. The same upstream is in the twenty-first run.
+
+## Replaying sampled changes at 306ec141c
+
+Across the initial seed 1 samples in the lead revisions, kmutate
+tried five changes in each of 27 production files. The generated
+debug_ranges table had no candidate. Of 135 changes, 111 failed
+a test on the first attempt and 24 passed. Four were equivalent
+on reachable inputs. See mutation-survivors.tsv.
+
+Ran oracle/audit.py over the current lexer and cursor, then again
+after each of the other 20 changes in an isolated copy. The former
+local ASCII whitespace predicate now calls the base. Simulated the
+same loss of codes 9 through 13 at that call site. Tried changing
+each of the two disjunctions on the statement window line separately,
+bringing the replay to 21 runs. All 21 failed a named test. The two
+unchanged programs passed 62 and 88 tests respectively. The list
+of failing tests is in lead-evidence.json. This bounded sample leaves
+other possible mutations untested.

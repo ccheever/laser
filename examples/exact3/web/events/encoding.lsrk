@@ -1,0 +1,49 @@
+from "json.lsrk" import base_quote, base_unquote
+
+fn web_events_dec(n: u32, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var i: u32=10
+	var x=n
+	while i>0:
+		i-=1
+		digits[i]=as_u8(48+x%10)
+		x=x/10
+		if x==0: break
+	return web_events_put(edit dst:, edit pos:, s: digits.as_slice().tail(i))
+
+// Inline HTML escaping is needed after JSON quoting. Split only at
+// ASCII or complete scalar boundaries so base_quote sees valid spans.
+fn web_events_quote(s: Slice[u8], edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	if pos<0: return false
+	if base_validate(s)!=as_u64(s.len):
+		pos=-2
+		return false
+	let _=web_events_put(edit dst:, edit pos:, s: b"\x22")
+	var i: u32=0
+	var start: u32=0
+	while i<s.len:
+		let c=s[i]
+		let close=c==62 and i>=2 and s.eq_at(i-2,b"--")
+		let sep=c==226 and s.len-i>=3 and s[i+1]==128 and (s[i+2]==168 or s[i+2]==169)
+		if c<32 or c==34 or c==92 or c==60 or close or sep:
+			if not web_events_put(edit dst:, edit pos:, s: s.tail(start).take(i-start)): return false
+			if sep:
+				if s[i+2]==168:
+					let _=web_events_put(edit dst:, edit pos:, s: b"\\u2028")
+				else:
+					let _=web_events_put(edit dst:, edit pos:, s: b"\\u2029")
+				i+=2
+			else if close:
+				let _=web_events_put(edit dst:, edit pos:, s: b"\\u003e")
+			else if c==60:
+				let _=web_events_put(edit dst:, edit pos:, s: b"\\u003c")
+			else:
+				var buf: FixedArray[u8, 8]=fixed_new()
+				let used=base_quote(s: s.tail(i).take(1), edit dst: buf.as_mut_slice())
+				let _=web_events_put(edit dst:, edit pos:, s: buf.as_slice().tail(1).take(as_u32(used)-2))
+			start=i+1
+		i+=1
+	let _=web_events_put(edit dst:, edit pos:, s: s.tail(start))
+	return web_events_put(edit dst:, edit pos:, s: b"\x22")

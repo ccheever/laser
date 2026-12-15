@@ -1,0 +1,105 @@
+// Fields are length-prefixed UTF-8. Only input names and read lists from
+// the plan reader are already JSON. Lowered expressions are JS source.
+fn web_records_piece(src: Slice[u8], quote: bool, edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let span=web_records_field_span(src:,edit r:)
+	let value=src.tail(span.start).take(span.count)
+	if not dg_utf(value): r.bad=true
+	if quote: web_records_quote(edit w:,edit dst:,s: value)
+	else: web_records_put(edit w:,edit dst:,s: value)
+
+@export_abi
+pub fn web_records_expression(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0,failed: false)
+	var r=HostReader(pos: 0,bad: false)
+	web_records_put(edit w:,edit dst:,s: b"JSON.stringify({")
+	while r.pos<src.len:
+		if r.pos!=0: web_records_put(edit w:,edit dst:,s: b",")
+		web_records_piece(src:,quote: true,edit r:,edit w:,edit dst:)
+		web_records_put(edit w:,edit dst:,s: b":{winner:")
+		web_records_piece(src:,quote: false,edit r:,edit w:,edit dst:)
+		web_records_put(edit w:,edit dst:,s: b",inputs:[")
+		let count=host_count(src:,edit r:)
+		if r.bad: return -3
+		for i in 0..<count:
+			if i!=0: web_records_put(edit w:,edit dst:,s: b",")
+			let span=web_records_field_span(src:,edit r:)
+			let name=src.tail(span.start).take(span.count)
+			if not dg_utf(name): return -2
+			if web_records_eq(a: name,b: b"null"): web_records_put(edit w:,edit dst:,s: b"{kind:\"condition\",name:")
+			else: web_records_put(edit w:,edit dst:,s: b"{kind:\"state\",name:")
+			web_records_put(edit w:,edit dst:,s: name)
+			web_records_put(edit w:,edit dst:,s: b",value:")
+			web_records_piece(src:,quote: false,edit r:,edit w:,edit dst:)
+			web_records_put(edit w:,edit dst:,s: b",reads:")
+			web_records_piece(src:,quote: false,edit r:,edit w:,edit dst:)
+			if r.bad: return -3
+			web_records_put(edit w:,edit dst:,s: b"}")
+		web_records_put(edit w:,edit dst:,s: b"],guards:[")
+		let guards=host_count(src:,edit r:)
+		if r.bad: return -3
+		for j in 0..<guards:
+			if j!=0: web_records_put(edit w:,edit dst:,s: b",")
+			web_records_piece(src:,quote: false,edit r:,edit w:,edit dst:)
+			if r.bad: return -3
+		web_records_put(edit w:,edit dst:,s: b"]}")
+	web_records_put(edit w:,edit dst:,s: b"})")
+	return host_result(w)
+
+@export_abi
+pub fn web_records_site_css(bit: u32) -> bool:
+	return bit==57 or bit==166
+
+// The selection table provides locations as canonical JSON fragments.
+// An empty slice means there is no location for the requested role.
+@export_abi
+pub fn web_records_origin(authored, shared, applying, fallback: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(authored) or not dg_utf(shared) or not dg_utf(applying) or not dg_utf(fallback): return -2
+	var w=HostWriter(at: 0,failed: false)
+	if authored.len!=0:
+		web_records_put(edit w:,edit dst:,s: b"{\"kind\":\"authored\",\"range\":")
+		web_records_put(edit w:,edit dst:,s: authored)
+	else if shared.len!=0:
+		if applying.len==0: return -3
+		web_records_put(edit w:,edit dst:,s: b"{\"applying\":")
+		web_records_put(edit w:,edit dst:,s: applying)
+		web_records_put(edit w:,edit dst:,s: b",\"declaration\":")
+		web_records_put(edit w:,edit dst:,s: shared)
+		web_records_put(edit w:,edit dst:,s: b",\"kind\":\"shared\"")
+	else if fallback.len!=0:
+		web_records_put(edit w:,edit dst:,s: b"{\"kind\":\"component_default\",\"range\":")
+		web_records_put(edit w:,edit dst:,s: fallback)
+	else: return 0
+	web_records_put(edit w:,edit dst:,s: b"}")
+	return host_result(w)
+
+// One node at its publication ordinal, with the plan's origin and CSS maps.
+@export_abi
+pub fn web_records_sites(baked, session: bool, id: u32, file, position, origins, css: Slice[u8], start, end: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not baked: return host_copy(s: b"null",edit dst:)
+	if not dg_utf(file) or not dg_utf(position) or not dg_utf(origins) or not dg_utf(css): return -2
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:,edit dst:,s: b"{\"file\":")
+	web_records_quote(edit w:,edit dst:,s: file)
+	web_records_put(edit w:,edit dst:,s: b",\"origins\":")
+	web_records_put(edit w:,edit dst:,s: origins)
+	web_records_put(edit w:,edit dst:,s: b",\"position\":")
+	web_records_put(edit w:,edit dst:,s: position)
+	web_records_put(edit w:,edit dst:,s: b",\"site\":{")
+	if session:
+		web_records_put(edit w:,edit dst:,s: b"\"declaration\":")
+		web_records_dec(edit w:,edit dst:,x: as_u64(id))
+		web_records_put(edit w:,edit dst:,s: b",")
+	web_records_put(edit w:,edit dst:,s: b"\"source\":{\"end\":")
+	web_records_dec(edit w:,edit dst:,x: end)
+	web_records_put(edit w:,edit dst:,s: b",\"file\":0,\"start\":")
+	web_records_dec(edit w:,edit dst:,x: start)
+	web_records_put(edit w:,edit dst:,s: b"},\"tokens\":[]}")
+	if css.len!=0 and not web_records_eq(a: css,b: b"{}"):
+		web_records_put(edit w:,edit dst:,s: b",\"style_css\":")
+		web_records_put(edit w:,edit dst:,s: css)
+	web_records_put(edit w:,edit dst:,s: b"}")
+	return host_result(w)

@@ -64,3 +64,28 @@ pub fn test_ao_optional() -> bool:
 	if ao_image(arena: b"a\xff", start: 1, count: 1): return false
 	if not ao_image(arena: b"ab", start: 1, count: 1): return false
 	return ao_image(arena: b"a", start: 1, count: 0)
+
+pub fn test_ao_view() -> bool:
+	if ao_view(operation: 1, present: false, nonempty: true)!=3: return false
+	if ao_view(operation: 1, present: true, nonempty: false)!=1: return false
+	if ao_view(operation: 2, present: false, nonempty: true)!=0: return false
+	if ao_view(operation: 2, present: true, nonempty: true)!=1: return false
+	if ao_view(operation: 3, present: true, nonempty: false)!=2: return false
+	if ao_view(operation: 3, present: false, nonempty: true)!=2: return false
+	if ao_view(operation: 3, present: true, nonempty: true)!=1: return false
+	if ao_view(operation: 4, present: false, nonempty: true)!=0: return false
+	if ao_view(operation: 4, present: true, nonempty: true)!=4: return false
+	if ao_view(operation: 4, present: true, nonempty: false)!=5: return false
+	if ao_view(operation: 5, present: true, nonempty: false)!=0: return false
+	return ao_view(operation: 5, present: true, nonempty: true)==1
+
+pub fn test_ao_accept() -> bool:
+	for code in 0..<22:
+		if ao_accept(operation: 0, verdict: code) or ao_accept(operation: 11, verdict: code): return false
+		for op in 1..<11:
+			var expected=code==0
+			if op==2 or op==3 or op==4: expected=code==1
+			if op==1 and code==2: expected=true
+			if (op==5 or op==10) and (code==2 or code==4): expected=true
+			if ao_accept(operation: op, verdict: code)!=expected: return false
+	return true

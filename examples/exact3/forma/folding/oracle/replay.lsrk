@@ -1,0 +1,110 @@
+fn forma_folding_join(s,x: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	var scratch: FixedArray[u8,8192]=fixed_new()
+	let n=x.read_u32_le(0)
+	for j in 0..<n:
+		work[j]=x.read_u32_le(4+j*4)
+	let at=4+n*4
+	let len=x.read_u32_le(at)
+	let meta=forma_combine(s:,checked: x.tail(at+4).take(len),icons: x.tail(at+4+len),kinds: work.take(n),edit dst: scratch.as_mut_slice())
+	let size=as_u32(meta)
+	if size==FORMA_SHORT: return size
+	let raw=scratch.as_slice().take(size)
+	if (meta>>32)==0: return forma_add(edit dst:,pos: 0,s: raw)
+	var offset: u32=0
+	var needed: u32=0
+	while offset<raw.len:
+		offset=forma_diag_next(s: raw,i: offset)
+		needed+=2
+	if needed!=0 and forma_order_errors(s: raw,edit work: work.take_mut(needed-1),edit dst:)!=FORMA_SHORT: return 0
+	return forma_order_errors(s: raw,edit work: work.take_mut(needed),edit dst:)
+
+fn forma_folding_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var work: FixedArray[u32,2048]=fixed_new()
+	if op==0: return forma_bounded_words(s:,edit dst:)
+	if op==1:
+		let n=s.read_u32_le(8)
+		return forma_diagnostic_fmt(line: s.read_u32_le(0),col: s.read_u32_le(4),id: s.tail(12).take(n),message: s.tail(16+n),edit dst:)
+	if op==2:
+		dst[0]=0
+		if forma_within_bounds(s): dst[0]=1
+		return 1+forma_over_name(s:,edit dst: dst.tail_mut(1))
+	if op==3: return forma_vocab_named_lengths(s:,edit dst:)
+	if op==4 or op==5:
+		let n=x.read_u32_le(0)
+		dst[0]=0
+		if forma_exports_names(line: s,name: x.tail(4).take(n),role: x.tail(4+n),present: op==5): dst[0]=1
+		return 1
+	if op==6: return forma_real(edit dst:,pos: 0,x: f64_from_bits(forma_ratio(fg: s,bg: x)))
+	if op==7:
+		if forma_fallback(s:,value: x,edit dst: dst.take_mut(3))!=FORMA_SHORT: return 1
+		return forma_fallback(s:,value: x,edit dst:)
+	if op==8:
+		let words=6*forma_count(s:,field: 52)+3
+		if words>3:
+			let t=forma_entry(s:,field: 52,i: 0)
+			if forma_pair_fallback(s:,t:,edit dst: dst.take_mut(3),pos: 0)!=FORMA_SHORT: return 0
+		if forma_publish(s:,edit tab: work.as_mut_slice().take_mut(words-1),edit dst:)!=FORMA_SHORT: return 0
+		return forma_publish(s:,edit tab: work.as_mut_slice().take_mut(words),edit dst:)
+	if op==9:
+		var need: u32=0
+		let tokens=forma_count(s:,field: 52)
+		for i in 0..<tokens:
+			let t=forma_entry(s:,field: 52,i:)
+			let n=2*forma_count(s:,field: t+16)
+			if n>need: need=n
+		if need!=0:
+			if forma_folding_ir(s:,edit work: work.as_mut_slice().take_mut(need-1),edit dst:)!=FORMA_SHORT: return 0
+		if forma_folding_ir(s:,edit work: work.as_mut_slice(),edit dst: dst.take_mut(0))!=FORMA_SHORT: return 0
+		return forma_folding_ir(s:,edit work: work.as_mut_slice().take_mut(need),edit dst:)
+	if op==10: return forma_real(edit dst:,pos: 0,x: f64_from_bits(forma_white_over(s:,role: x)))
+	if op==11: return forma_write(edit dst:,pos: 0,v: forma_folding_value(s:,name: x.tail(8),tuple: x.read_u64_le(0)))
+	if op==12:
+		let bits=forma_folding_tuple(s)
+		let p=forma_write(edit dst:,pos: 0,v: as_u32(bits))
+		return forma_write(edit dst:,pos: p,v: as_u32(bits>>32))
+	if op==13: return forma_strip_icons(s:,edit dst:)
+	if op==14: return forma_folding_join(s:,x:,edit work: work.as_mut_slice(),edit dst:)
+	return forma_dial_text(tag: op-15,value: s,edit dst:)
+
+fn forma_folding_replay(data: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		if size!=0 and (op==0 or op==1 or op==3 or op==7 or op==8 or op==9 or op==13 or op>=15):
+			if forma_folding_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size-1))!=FORMA_SHORT: return false
+			if forma_folding_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size))!=size: return false
+		let used=forma_folding_probe(op:,s:,x:,edit dst: dst.as_mut_slice())
+		if used!=size: return false
+		for j in 0..<size:
+			if data[i+j]!=dst[j]: return false
+		i+=size
+	return true
+
+@export_abi
+pub fn test_forma_folding_stages() -> bool:
+	if forma_check(false)!=0 or forma_check(true)!=1: return false
+	if forma_check_design_cached(true) or not forma_check_design_cached(false): return false
+	for i in 0..<5:
+		if forma_check_design(phase: i,refusals: 0)!=i+1: return false
+		if i==1 or i==4:
+			if forma_check_design(phase: i,refusals: 1)!=0: return false
+		else if forma_check_design(phase: i,refusals: 1)!=i+1: return false
+	return true
+
+@export_abi
+pub fn test_forma_ir_short_escape() -> bool:
+	var buf: FixedArray[u8,8]=fixed_new()
+	for i in 0..<8:
+		if forma_quote(s: b"\x01",edit dst: buf.as_mut_slice().take_mut(i),pos: 0)!=FORMA_SHORT: return false
+	let n=forma_quote(s: b"\x01",edit dst: buf.as_mut_slice(),pos: 0)
+	return n==8 and buf.as_slice().eq_at(0,b"\"\\u0001\"")

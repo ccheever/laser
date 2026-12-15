@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/condition.rs,182,src,partial,1,condition.lsrk,Presentation only
-session/src/condition_tests.rs,69,test,untouched,0,,Oracle pending
-session/src/observed.rs,167,src,untouched,0,,Interface only
-session/src/observed_tests.rs,153,test,untouched,0,,Oracle pending
-session/tests/wait_conditions.rs,238,test,untouched,0,,Includes ignored browser and simulator cases
+session/src/condition.rs,182,src,partial,2,condition.lsrk compile.lsrk snapshot.lsrk,K requests and checks reads and freezes the observation. Host reads file. Rust Contract frontend still needed at 16-17 31 53
+session/src/condition_tests.rs,69,test,replayed,2,condition.lsrk compile.lsrk snapshot.lsrk,All four cases through K including stale state and applied without presentation
+session/src/observed.rs,167,src,complete,2,observed.lsrk schedule.lsrk,K owns paths Plan decode dense scope indices route creation and evaluation. Rust lends typed backing pools and projects results
+session/src/observed_tests.rs,153,test,replayed,2,observed.lsrk schedule.lsrk vendor/observe/codec.lsrk,Six cases including native cursor limits and read counts through K. Large decoder limits only run natively
+session/tests/wait_conditions.rs,238,test,partial,0,condition.lsrk compile.lsrk observed.lsrk schedule.lsrk,Three engine and two hourly browser cases exercised. Dedicated simulator unavailable for iOS wrapper lines 161-165

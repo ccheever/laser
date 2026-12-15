@@ -1,0 +1,124 @@
+# GPU device audit response
+
+The independent review covered 29 Rust files and identified seven issues.
+[Coverage](coverage.csv) lists 11 complete implementations, 16 replayed
+test files and two partial implementations. [Evidence](evidence.json)
+records the comparison made by [check.sh](check.sh).
+
+## F1. Ownership of the Rust interfaces
+
+The lib.rs row is partial. K owns the concrete recorder, its transaction
+and reply queue, and the checked ID increment. Device and dispatch to an
+arbitrary implementor stay in Rust, including the call inside
+Submissions::submit. The two lifecycle test rows are replayed. The adapter
+runs the original tests against the K lifecycle. The pacing row remains
+partial. FrameExecutor, synchronization and callback delivery stay in Rust.
+The integrated standalone validator imports a Rust table. The caller still
+uses Rust commit, attach, detach and reset there. The K table performs these
+operations in standalone K tests, and K commits recorder transactions.
+
+The integrated tests cover substitution at the Rust API boundary. Fault
+injection still uses Rust test branches. The host calls native validation
+closures, projects borrowed data and reconstructs ResourceChanges. The
+recorder adapter grows storage and materializes a typed frames slice.
+The [interface table](README.md) distinguishes these responsibilities.
+
+## F2. Checkout and reference provenance
+
+All five shell entry points use inherited tools and paths. check.sh
+resolves the input and output roots before moving to its own directory.
+The K build uses committed schema data and vendored source. Run
+`env -u RUST_TREE ./check.sh build` to exercise this path. Full runs use
+`RUST_TREE/gpu/device`, require rustc 1.100.1, verify the compiler revision
+and tool hashes at exit, and write all generated files under the configured
+build and cache roots. The published evidence is copied from that output.
+The first 63,595 vectors regenerated with the pinned compiler had the same
+SHA-256 as the pre-audit corpus before appending new probes.
+
+## F3. Refusals, boundaries and mutations
+
+[refusals.tsv](oracle/refusals.tsv) gives a zero-based vector ID for each
+of 109 public paths. The native harness plays each complete packet through
+K, checks the exact Rust outcome, and records the first observed nonzero
+error register. The runner compares this index with the committed file.
+Code 1 requires overflow in the 32-bit web address model. Code 31 requires
+an inconsistent private draw context. test_gd_private_refusals checks both
+numeric codes and full messages directly. The new Rust inputs live in
+[boundary.rs](oracle/boundary.rs). Answers come from the stock debug
+library, including the native validator for baked shader inputs.
+
+[mutate.py](oracle/mutate.py) repeats the original 28 probes and the 13
+audit edits individually. A compilation failure aborts that check.
+The following cases guard the reviewer's examples.
+
+| Edits | Witness |
+|---|---|
+| M1, M12 | Buffer usage 128 and texture usage 64 |
+| M2 | Readback of zero bytes from an existing buffer |
+| M3, M11 | Equal viewport depths and a single empty scissor dimension |
+| M4, M8 | Completed-image release ordering and overflow in a region end |
+| M5 | 32 mip levels with a dimension of 2³¹ |
+| M6 | The fourth blend constant |
+| M7 | test_gd_wrap signals at the largest epoch |
+| M9, M10 | test_gd_table_boundaries detaches an interior surface, resets and rejects an old handle |
+| M13 | Dispatch count 65,536 in each dimension |
+
+## F4. Large cases
+
+The original 600-second timeout on 37209 stopped the old batch. Each of
+the 16 original packets still runs in full with native K, forced-check
+ASan/UBSan and Wasm. [reduce.rs](oracle/reduce.rs) produces a separate
+small packet for each three-arm job. It checks the original decision
+and refusal text and recomputes counters and indices with Rust.
+
+| Original IDs | Retained behavior |
+|---|---|
+| 37209 | Initial bind and draw followed by the first reuse |
+| 57154–57159 | Two indexed bindings including the reversed order or bad entry, filler and sampled reads, repeated draw and second-pass refusal where present |
+| 57187–57190 | Two retained buffers and the additional draw resources |
+| 57202–57206 | One writable buffer and one other buffer, retired when the input destroys the other entries |
+
+The large-case evidence names every packet and reports the sizes.
+No large trace earns a full-size Pilot pass. These smaller jobs check
+control flow, leaving original-scale work and capacity unproved on Pilot.
+
+## F5. Storage after polling
+
+Before changing the recorder, test_gd_reclaim failed with
+`FAIL test_gd_reclaim: pilot=Ok(0)` and 11/12 passed. The same test
+passed after the change. Pending replies occupy a contiguous area at the
+high end of the loan. The queue stores record lengths and reconstructs
+indices when polled. A short output retains all replies. A larger loan
+moves the queue before allocation. A successful poll releases the entire
+area, including refusals between accepted frames. The temporary duplicate
+surface map also rewinds.
+
+[stress.rs](oracle/stress.rs) compares every poll with the original
+recorder through 50,000 refusals in 16 MiB. No words remain allocated
+for these submissions. A second sequence mixes 300 accepted and refused
+submissions, forces storage and output retries, and compares final usage
+with a recorder that received only the 60 accepted frames. Accepted
+history, descriptors, retired entries and removed attachment storage
+can still cost more than their Rust equivalents.
+
+## F6. Unused declarations
+
+The unused request and wait declarations were removed. test_gd_reflection
+constructs and reads all three bundle record types. They are data only.
+test_gd_reclaim and test_gd_reply_loans exercise gd_submit_next, including
+ID exhaustion and failure without consumption. test_gd_table_boundaries
+checks detach and reset. test_gd_change_counts and
+test_gd_descriptor_equality check private comparisons, differing counts,
+generation, auxiliary data, keys, retirement and short descriptor loans.
+
+## F7. Verification and retry behavior
+
+The replay and session readers check the packet cursor explicitly.
+The compiler rollout rejected the old loop syntax with
+`[LSR0102] unknown K function 'invariant'`. The port now uses executable
+stack guards, explicit cursor checks and the unsigned index type for
+nonnegativity. The evidence check rejects LEAN_CUTPOINT_FAIL.
+Each large job runs independently. A timeout is a failure, later jobs
+still run, and the next invocation retries failed jobs. Only successful
+results are cached. The historical decode measurement in research.md was
+taken before these changes and has no current performance claim.

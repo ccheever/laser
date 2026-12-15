@@ -1,0 +1,23 @@
+orientation_box	boxed: i<until	boxed: false
+orientation_set	(lock&mask)!=0	(lock&mask)==0
+terminal_tag	code==1 or code==2	code==1 and code==2
+terminal_cell	ks_style_cells_parse(word)!=0xffffffff	ks_style_cells_parse(word)==0xffffffff
+terminal_number	f64_from_bits(bits)!=0.0	f64_from_bits(bits)==0.0
+terminal_attr	code==0xffffffff: return cli_terminal_refuse	code==1: return cli_terminal_refuse
+picker_dynamic	!=CLI_PR_STR or cli_pr_same	==CLI_PR_STR or cli_pr_same
+picker_mime	if t.len<=6: return false	if t.len<=10: return false
+picker_accept	and not cli_picker_known(t:, names:)	and cli_picker_known(t:, names:)
+picker_route	if cli_share_parts(	if not cli_share_parts(
+picker_hint	if again==1:	if again==0:
+watch_image	text.eq_at(0,b"symbol:")	text.eq_at(0,b"syMbol:")
+watch_class	parent: owner_tag, key:)==s.len	parent: owner_tag, key:)!=s.len
+watch_scroll	b"scroll|auto"	b"scroll|autom"
+watch_tabs	if first:	if not first:
+watch_calc	needle: b"calc("	needle: b"CalC("
+watch_state	b":disabled|:checked"	b":XXXXbled|:checked"
+watch_duplicates	if same: return p	if not same: return p
+columns_terminal	as_u32(CLI_TERMINAL[row])	0
+columns_watch	as_u32(CLI_WATCH_STYLE[row])	0
+columns_prop	as_u32(CLI_WATCH_PROP[row])	0
+compile_cancel	history[p+4]==5	history[p+4]==4
+compile_admit	request[5]=1	request[5]=0

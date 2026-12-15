@@ -1,0 +1,66 @@
+// The bake has no published surface records. Walk missing fields in
+// schema order, retaining the path for the first excessive nesting.
+fn cli_fact_missing(s: Slice[u8], id: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var path: FixedArray[u32,33]=fixed_new()
+	var left: FixedArray[u32,33]=fixed_new()
+	var depth: u32=0
+	var current=id
+	var p: u32=1
+	d[0]=1
+	while true:
+		if depth>32:
+			d[0]=3
+			var q=cli_bake_add(edit d:, p: 1, text: b"record")
+			for i in 0..<33:
+				q=cli_bake_add(edit d:, p: q, text: b".")
+				let f=pa_row(s:, t: 3, i: path[i]-1)
+				q=cli_bake_name(s:, id: s.read_u32_le(f), edit d:, p: q)
+			q=cli_bake_add(edit d:, p: q, text: b": shape exceeds depth 32")
+			return cli_bake_finish(p: q, size: d.len)
+		let ty=pa_row(s:, t: 2, i: current)
+		let kind=s.read_u32_le(ty)
+		if kind==6:
+			let count=s.read_u32_le(ty+12)
+			p=pa_byte(edit d:, p:, v: 7)
+			p=pa_word(edit d:, p:, v: count)
+			path[depth]=s.read_u32_le(ty+8)
+			left[depth]=count
+			depth+=1
+		else:
+			p=pa_default(s:, r: ty, kind:, edit d:, p:)
+		if p==PA_FULL: return -1
+		while depth>0 and left[depth-1]==0: depth-=1
+		if depth==0: return as_i64(p)
+		let parent=depth-1
+		let field=pa_row(s:, t: 3, i: path[parent])
+		current=s.read_u32_le(field+4)
+		path[parent]+=1
+		left[parent]-=1
+	return -2
+
+fn cli_fact_surface(s: Slice[u8], r, id: u32, canvas: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if d.len==0: return -1
+	if canvas:
+		d[0]=3
+		let err=pa_canvas(s:, id:, edit d: d.tail_mut(1))
+		if err==PA_FULL: return -1
+		if err!=0: return as_i64(err)+1
+	for t in 5..<18:
+		if t>6 and t!=17: continue
+		let start=s.read_u32_le(t*4)
+		if start>s.len-4 or pa_count(s:, t:)>(s.len-start-4)/as_u32(PA_WIDTH[t]): return -2
+	let size=pa_count(s:, t: 17)
+	for t in 5..<7:
+		let n=pa_count(s:, t:)
+		for i in 0..<n:
+			let row=pa_row(s:, t:, i:)
+			let off=s.read_u32_le(row)
+			if off>size or s.read_u32_le(row+4)>size-off: return -2
+	if s.read_u32_le(r+12)==1 and s.read_u32_le(r+8)>=pa_count(s:, t: 5): return -2
+	if pa_surface_name(s:, r:)==PA_FULL:
+		return cli_fact_error(tag: 2, a: b"exactSurface takes exactly one string-literal surface name", b: b"", c: b"", edit d:)
+	if s.read_u32_le(pa_row(s:, t: 2, i: id))!=6:
+		return cli_fact_error(tag: 3, a: b"expected a record shape", b: b"", c: b"", edit d:)
+	return cli_fact_missing(s:, id:, edit d:)

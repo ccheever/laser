@@ -2,6 +2,9 @@
 use exact_apple_auth::{answer, exact_apple_auth_sheet_scheme, read_answer, SheetEnd};
 use exact_auth_oauth::AuthError;
 use exact_secrets::SecretError;
+#[path = "../tests/support/mod.rs"]
+mod support;
+use exact_apple_auth::KeychainBackend;
 include!(env!("AA_BINDING"));
 
 struct Rand(u64);
@@ -24,7 +27,51 @@ fn main() {
     let mut temp = vec![0; 4096];
     let mut seen_read = [0usize; 2];
     let mut seen_answer = [0usize; 3];
+    let mut seen_ns = [0usize; 3];
+    let mut seen_name = [0usize; 2];
+    let mut ns_rng = Rand(0x103ea);
+    let ops = support::Double::default();
     for i in 0..1_000_000 {
+        let mut name = "x".repeat([0, 1, 2, 63, 64, 65, ns_rng.next() % 77][i % 7]);
+        if !name.is_empty() {
+            let p = ns_rng.next() % name.len();
+            name.replace_range(
+                p..p + 1,
+                ns_rng.pick(&[".", "-", "_", "0", "a", "Z", "/", "é", "\0", " "]),
+            );
+        }
+        let app = format!(
+            "{}{}",
+            ns_rng.pick(&["", ".", "id", "💡", "app/", "a\0"]),
+            ns_rng.pick(&["", "x", "auth.app", "a/b"])
+        );
+        let expected = match KeychainBackend::in_directory(
+            ops.clone(),
+            &app,
+            &name,
+            std::path::Path::new("."),
+        ) {
+            Ok(_) => 20,
+            Err(SecretError::InvalidName(s)) if s == "name the app by its bundle identifier" => 30,
+            Err(SecretError::InvalidName(_)) => 26,
+            Err(e) => panic!("{e:?}"),
+        };
+        let code = ffi::aa_namespace(app.as_bytes(), name.as_bytes(), true).unwrap();
+        assert_eq!(code, expected, "namespace {i} {app:?} {name:?}");
+        seen_ns[match code {
+            20 => 0,
+            26 => 1,
+            30 => 2,
+            _ => unreachable!(),
+        }] += 1;
+        let valid = exact_secrets::check_name(&name).is_ok();
+        let request = ffi::aa_record_step(0, 0, true, 0, name.as_bytes()).unwrap();
+        assert_eq!(
+            request,
+            if valid { 3 } else { 26 },
+            "record name {i} {name:?}"
+        );
+        seen_name[valid as usize] += 1;
         let scheme = r.pick(&[
             "notes", "App+v.1", "x", "HTTPS", "z", "abc", "a-b", "a", "", "x", "a9", "sms",
         ]);
@@ -173,5 +220,5 @@ fn main() {
         );
         seen_read[(read == 20) as usize] += 1;
     }
-    println!("{{\"sheet\":{seen:?},\"answer\":{seen_answer:?},\"read\":{seen_read:?}}}");
+    println!("{{\"sheet\":{seen:?},\"answer\":{seen_answer:?},\"read\":{seen_read:?},\"namespace\":{seen_ns:?},\"name\":{seen_name:?}}}");
 }

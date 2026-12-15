@@ -11,32 +11,56 @@
       "$LASER build $TMPDIR/webstyles.lsrk --lean --release --target=wasm32 -o $TMPDIR/webstyles.wasm"
     ],
     "native64": {
-      "approved": 19,
-      "residual": 7
+      "approved": 958,
+      "residual": 621
     },
     "wasm32": {
-      "approved": 19,
-      "residual": 7
+      "approved": 958,
+      "residual": 621
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "4130c2bf33c598c6e45e135cc753d0926c899fc4eb84b285c7273deef043f724",
   "rung2": {
     "commands": [
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/compare",
       "$TMPDIR/compare",
+      "rustc --edition=2021 -O oracle/seeds.rs -o $TMPDIR/seeds",
+      "$TMPDIR/seeds",
+      "$TMPDIR/seeds 'position:relative;display:flex;clip-path:inset(50% 50% 50% 50% round 0px);' 'animation:1s linear 0s 1 normal none paused probe;' 'position:relative;display:flex;rotate:x 30deg;' 'position:relative;display:flex;rotate:unset;' 'filter:blur(2px);' 'position:relative;display:flex;background-image:radial-gradient(circle farthest-corner at 50% 50%, #ffffffff 1px, #00000000 1px);' 'cx:12px;' 'position:relative;display:flex;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;' 'position:relative;display:flex;text-box-edge:cap alphabetic;' 'position:relative;display:flex;background-color:#ff0000ff;' 'position:relative;display:flex;border-top-width:1.5px;border-top-style:solid;' 'position:relative;display:flex;border-top-left-radius:12px;' 'justify-content:center;position:relative;display:flex;'",
       "node oracle/wasm.mjs $TMPDIR/webstyles.wasm",
       "cargo test --offline --locked -p exact-static-web --lib harvest_styles_vectors",
+      "cargo test --offline --locked -p exact-static-web --lib styles_cases_for_the_browser -- --include-ignored",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "kmutate escape.lsrk --root . --max 40 --seed 1055 --out escape.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'"
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm",
+      "kmutate escape.lsrk --root . --max 40 --seed 1055 --out escape.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate option_color.lsrk --root . --max 40 --seed 1055 --out option_color.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate keyframes.lsrk --root . --max 40 --seed 1055 --out keyframes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate registry.lsrk --root . --max 40 --seed 1055 --out registry.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate layout.lsrk --root . --max 40 --seed 1055 --out layout.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate styles.lsrk --root . --max 40 --seed 1055 --out styles.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate projection.lsrk --root . --max 40 --seed 1055 --out projection.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate lengths.lsrk --root . --max 40 --seed 1055 --out lengths.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
+      "kmutate validation.lsrk --root . --max 40 --seed 1055 --out validation.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'"
     ],
     "generated": 3000000,
+    "seeds.jsonl": {
+      "count": 165,
+      "sha256": "ef8f5f371dd362e8dfa2c8ad7ab46129cf5455033ceea359eae23ca6333d967d"
+    },
     "wasm": {
       "calls": 4170,
-      "bytes": 119395
+      "bytes": 217104
     },
+    "stock_browser_sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
     "vectors.jsonl": {
       "count": 2085,
       "sha256": "6f76cb61816d39f5dc407c57f7d43243d84c1ff7e18cfa53dd5837f311ae7dac"
@@ -45,7 +69,39 @@
       "count": 256,
       "sha256": "8cc9e7cef8fcb9dce585681953ff27deb1a3ce6bde1c59832d95e91d2c5c41c1"
     },
-    "passed": 46,
+    "options.jsonl": {
+      "count": 102,
+      "sha256": "b3393e414e77f9c382754bf387752f4a2c8dc61d49988ffb1d17965d7b2a4df6"
+    },
+    "frames.jsonl": {
+      "count": 20,
+      "sha256": "15c25f6477f53969984c241761e9e561720c53873487132653aff14e9490367e"
+    },
+    "styles.jsonl": {
+      "count": 1159,
+      "sha256": "726bf4909e4e3a59659d545afb35b0544e21712b8b0278da3f04f04133194628"
+    },
+    "layout.jsonl": {
+      "count": 512,
+      "sha256": "75c88e8574f086fba6ed7b1d7314cf6ab899a22c971ef9f05514189f8a48be19"
+    },
+    "aux.jsonl": {
+      "count": 267,
+      "sha256": "aa52c450f8cf4fea3208990d01aa901bc78b7ae4791a0ad252accaac12386843"
+    },
+    "lengths.jsonl": {
+      "count": 67,
+      "sha256": "59488d01ad201f95f97f6aaea92aeddb764622517b6be77d70fe5cc49ed570bb"
+    },
+    "fonts.jsonl": {
+      "count": 6,
+      "sha256": "f49f42801a8c6048a97471c099a58665ec1f82325ec6f383315e99a4b654d10b"
+    },
+    "controls.jsonl": {
+      "count": 6,
+      "sha256": "1163fe4d7640fb2b8e8cb98c8d32a054b77dfbdb91bf42c5987456f72b05a798"
+    },
+    "passed": 141,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -54,11 +110,112 @@
     "refused": [
       "&amp;",
       "context>2",
+      "b\"@keyframes \"",
+      "kind==1 and id==111",
+      "op==5 and after==1",
+      "restored[mid]==id: return -2",
       "s.len>dst.len-at"
     ],
     "escape.lsrk": {
       "refused": 39,
-      "SURVIVED": 1
+      "SURVIVED": 1,
+      "source_sha256": "fa25c385641e1901f8f2f8d23c6c18a9a41be34866e9f389133c87a527334be6",
+      "log": "oracle/mutations/escape.lsrk.tsv"
+    },
+    "option_color.lsrk": {
+      "refused": 40,
+      "source_sha256": "2fd4a6af3c8b8c242fa336b5004b40ffabc5013160bfdb68547d780f58c11ff1",
+      "log": "oracle/mutations/option_color.lsrk.tsv"
+    },
+    "keyframes.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2,
+      "source_sha256": "97b997eba564d8a8c734d47e3b53101ab64f0adad8d08f0e1f460effeb727baa",
+      "log": "oracle/mutations/keyframes.lsrk.tsv"
+    },
+    "registry.lsrk": {
+      "refused": 39,
+      "source_sha256": "11c1b17ecdb9067a03bf3472980436a8e74e5bec4ae5b1436fd015110f7a628d",
+      "log": "oracle/mutations/registry.lsrk.tsv"
+    },
+    "layout.lsrk": {
+      "refused": 40,
+      "source_sha256": "8676da9076fd0c93927b5892d6e643b5b9e5b5ab6b8a53e721fd6790618eee8d",
+      "log": "oracle/mutations/layout.lsrk.tsv"
+    },
+    "styles.lsrk": {
+      "refused": 40,
+      "source_sha256": "38d4eaabfeb9257eea2a4e4bcea383655bfff32de8a368697dfd48cff4cd5089",
+      "log": "oracle/mutations/styles.lsrk.tsv"
+    },
+    "projection.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2,
+      "source_sha256": "df8cd9f992ce29a5bdf62fd6fc693661b700803a2875f70f899afb9a0507c4f7",
+      "log": "oracle/mutations/projection.lsrk.tsv"
+    },
+    "lengths.lsrk": {
+      "refused": 40,
+      "source_sha256": "9281add59cbd72801ae94bd58ace6167cb250506fbbeba857e2be811e94113ef",
+      "log": "oracle/mutations/lengths.lsrk.tsv"
+    },
+    "validation.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1,
+      "source_sha256": "266970c320a1973e7c779363cddf72c04538bfc7a5a59f8fbe1bc9316ce5fff9",
+      "log": "oracle/mutations/validation.lsrk.tsv"
+    },
+    "wasm_replay": {
+      "calls": 4170,
+      "bytes": 469655,
+      "tests": 141
     }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-static-web --lib styles_cases_for_the_browser -- --include-ignored",
+      "rustc --edition=2021 -O --crate-name webstyles_k --crate-type=rlib $TMPDIR/webstyles.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/libwebstyles_k.rlib",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib styles_tests:: -- --include-ignored",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test dimensions --test inherited_dials --test value_projections",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    ],
+    "stock_browser_sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
+    "styles-tests": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "browser_fixture": {
+      "sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
+      "stock_match": true,
+      "cases": 1166,
+      "seeds": 13,
+      "unprinted": 53
+    },
+    "scoped": {
+      "passed": 23,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "log": "oracle/failures/scoped.txt"
+    },
+    "stock_dimension_maps_equal": true,
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "log": "oracle/failures/exact-web-routes-check.txt"
+    },
+    "exact-static-web": {
+      "passed": 1034,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "log": "oracle/failures/exact-static-web.txt"
+    },
+    "passed": false
   }
 }

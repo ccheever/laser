@@ -1,0 +1,6 @@
+// The quoted root fits but would leave one byte too few for the JSON suffix.
+pub fn test_fixture_suffix_capacity() -> bool:
+	var short: FixedArray[u8,193]=fixed_new()
+	var full: FixedArray[u8,194]=fixed_new()
+	if at_bootstrap_json(root: b"",edit dst: short.as_mut_slice())!= -1: return false
+	return at_bootstrap_json(root: b"",edit dst: full.as_mut_slice())==194

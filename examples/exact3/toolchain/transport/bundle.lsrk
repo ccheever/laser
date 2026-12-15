@@ -1,0 +1,69 @@
+// The reader borrows a path. Only op 1 acquires a handle. Every
+// successful open is paired with op 6, even after cancellation.
+fn xtc_bundle_close(edit job: Slice[u64], tag: u64) -> u32:
+	job[2]=tag
+	return xtc_http_request(edit job:,op: 6)
+
+fn xtc_bundle_read(edit job: Slice[u64]) -> u32:
+	if job[3]>4194304: return xtc_bundle_close(edit job:,tag: 3)
+	job[4]=4194305-job[3]
+	if job[4]>65536: job[4]=65536
+	return xtc_http_request(edit job:,op: 2)
+
+@export_abi
+pub fn xtc_bundle_step(action: u32, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<6: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		return xtc_http_request(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>6: return 255
+	if action==2:
+		if op==1: return xtc_http_done(edit job:,tag: 99)
+		if op==6:
+			if job[2]==0: job[2]=99
+			return 6
+		return xtc_bundle_close(edit job:,tag: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	let state=reply[1]
+	if op==1:
+		if state==1: return xtc_http_done(edit job:,tag: 1)
+		if state!=0: return 255
+		return xtc_bundle_read(edit job:)
+	if op==2:
+		if state==1: return xtc_bundle_close(edit job:,tag: 2)
+		if state==2: return xtc_http_request(edit job:,op: 2)
+		if state==3: return xtc_http_request(edit job:,op: 3)
+		if state!=0 or reply[2]>job[4]: return 255
+		if reply[2]==0: return xtc_http_request(edit job:,op: 5)
+		job[3]+=reply[2]
+		return xtc_bundle_read(edit job:)
+	if op==3:
+		if state==1: return xtc_bundle_close(edit job:,tag: 4)
+		if state!=0: return 255
+		job[4]=reply[2]
+		if job[4]>5000000: job[4]=5000000
+		return xtc_http_request(edit job:,op: 4)
+	if op==5:
+		if state>1: return 255
+		if state==1: return xtc_bundle_close(edit job:,tag: 5)
+		return xtc_bundle_close(edit job:,tag: 0)
+	if state!=0: return 255
+	if op==4: return xtc_bundle_read(edit job:)
+	if job[2]==0: job[5]=1
+	job[0]=0
+	return 0
+
+@export_abi
+pub fn xtc_bundle_reason(tag: u64, object, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=xtc_wire_add(edit dst:,p: 0,s: object)
+	p=xtc_wire_add(edit dst:,p:,s: b": ")
+	if tag==3: return xtc_wire_add(edit dst:,p:,s: b"it is larger than 4194304 bytes")
+	if tag==5: return xtc_wire_add(edit dst:,p:,s: detail)
+	if tag==1: p=xtc_wire_add(edit dst:,p:,s: b"cannot open it (")
+	else if tag==2: p=xtc_wire_add(edit dst:,p:,s: b"cannot read it (")
+	else: return 0
+	p=xtc_wire_add(edit dst:,p:,s: detail)
+	return xtc_wire_add(edit dst:,p:,s: b")")

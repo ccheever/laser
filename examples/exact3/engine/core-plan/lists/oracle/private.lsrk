@@ -1,0 +1,213 @@
+@export_abi
+pub fn test_cp_lists_dispatch() -> u32:
+	var p:FixedArray[u32,6]=fixed_new()
+	var nodes:FixedArray[u32,3]=fixed_new()
+	var dst:FixedArray[u32,48]=fixed_new()
+	if cp_cells_dispatch(program:p.as_slice(),request:0)!=0: return 1
+	p[0]=1
+	p[2]=f32_to_bits(12.5)
+	p[3]=2
+	p[4]=15
+	p[5]=4
+	if cp_cells_dispatch(program:p.as_slice(),request:1)!=0: return 2
+	if cp_cells_dispatch(program:p.as_slice(),request:0)!=2: return 3
+	p[1]=1
+	if cp_cells_dispatch(program:p.as_slice(),request:1)!=1: return 4
+	if cp_cells_dispatch(program:p.as_slice(),request:2)!=1: return 5
+	if cp_cells_dispatch(program:p.as_slice(),request:3)!=2: return 6
+	if cp_cells_dispatch(program:p.as_slice(),request:4)!=0: return 7
+	nodes[1]=1
+	nodes[2]=2
+	if cp_cells_apply(program:p.as_slice(),nodes:nodes.as_slice(),edit dst:dst.as_mut_slice().take_mut(47))!=2: return 8
+	if cp_cells_apply(program:p.as_slice(),nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())!=0: return 9
+	if dst[0]!=13 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0 or dst[4]!=31 or dst[8]!=29 or dst[12]!=12 or dst[13]!=2: return 10
+	if dst[16]!=0 or dst[20]!=0 or dst[24]!=29 or dst[25]!=1 or dst[26]!=0 or dst[27]!=0x40290000 or dst[28]!=0: return 11
+	for i in 32..<48:
+		if dst[i]!=0: return 12
+	p[4]=16
+	if cp_cells_apply(program:p.as_slice(),nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())!=1: return 13
+	p[4]=2
+	p[2]=CP_LISTS_VIEW
+	if cp_cells_apply(program:p.as_slice(),nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())!=1: return 14
+	p[1]=2
+	if cp_cells_authored(p.as_slice()): return 15
+	if cp_cells_apply(program:p.as_slice(),nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())!=1: return 16
+	p[1]=1
+	p[3]=3
+	if cp_cells_authored(p.as_slice()): return 17
+	if cp_cells_authored(p.as_slice().take(3)): return 18
+	if cp_lists_predicate(event:0,accepted:true)!=2 or cp_lists_predicate(event:0,accepted:false)!=3: return 19
+	for i in 1..<3:
+		if cp_lists_predicate(event:i,accepted:true)!=1 or cp_lists_predicate(event:i,accepted:false)!=0: return 20
+	return 0
+
+@export_abi
+pub fn test_cp_lists_query_guards() -> u32:
+	var d:FixedArray[u32,45]=fixed_new()
+	var dst:FixedArray[u32,32]=fixed_new()
+	d[0]=1
+	d[1]=1
+	d[18]=4
+	d[19]=CP_LISTS_VIEW
+	d[20]=CP_LISTS_VIEW
+	d[21]=CP_LISTS_VIEW
+	d[22]=CP_LISTS_VIEW
+	d[24]=1
+	d[28]=CP_LISTS_VIRTUALIZED
+	d[30]=40
+	d[37]=40
+	d[40]=3
+	d[41]=1
+	if cp_lists_query(d:d.as_slice(),s:b"",op:1,id:0,arg:0,edit dst:dst.as_mut_slice())!=1 or dst[0]!=1: return 1
+	if cp_lists_query(d:d.as_slice(),s:b"",op:0,id:0,arg:0,edit dst:dst.as_mut_slice())!=0: return 2
+	if cp_lists_query(d:d.as_slice(),s:b"",op:11,id:0,arg:0,edit dst:dst.as_mut_slice())!=0: return 3
+	if cp_lists_query(d:d.as_slice(),s:b"",op:2,id:1,arg:0,edit dst:dst.as_mut_slice())!=0: return 4
+	if cp_lists_query(d:d.as_slice(),s:b"",op:10,id:2,arg:0,edit dst:dst.as_mut_slice())!=0: return 5
+	if cp_lists_query(d:d.as_slice(),s:b"",op:10,id:1,arg:0,edit dst:dst.as_mut_slice())!=1 or dst[0]!=0: return 6
+	if cp_lists_query(d:d.as_slice(),s:b"",op:5,id:0,arg:0,edit dst:dst.as_mut_slice().take_mut(10))!=CP_LISTS_VIEW: return 7
+	if cp_lists_query(d:d.as_slice(),s:b"",op:5,id:0,arg:0,edit dst:dst.as_mut_slice().take_mut(11))!=11: return 8
+	if cp_lists_valid(d:d.as_slice().take(17),s:b""): return 9
+	if cp_lists_valid(d:d.as_slice().take(44),s:b""): return 10
+	d[22]=0
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 11
+	d[22]=CP_LISTS_VIEW
+	d[41]=2
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 12
+	d[40]=2
+	d[41]=0
+	d[42]=1
+	if cp_lists_valid(d:d.as_slice(),s:b"\xff"): return 13
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 14
+	if not cp_lists_valid(d:d.as_slice(),s:b"x"): return 15
+	d[29]=2
+	if cp_lists_valid(d:d.as_slice(),s:b"x"): return 16
+	d[29]=1
+	d[0]=4294967295
+	if cp_lists_valid(d:d.as_slice(),s:b"x"): return 17
+	return 0
+
+@export_abi
+pub fn test_cp_lists_empty_length() -> u32:
+	var value:FixedArray[u32,5]=fixed_new()
+	value[0]=2
+	if cp_lists_height_value(d:value.as_slice(),s:b"",v:0,parent:CP_LISTS_VIEW): return 1
+	return 0
+
+@export_abi
+pub fn test_cp_lists_tables() -> u32:
+	var d:FixedArray[u32,37]=fixed_new()
+	d[1]=1
+	d[20]=30
+	d[27]=30
+	d[28]=35
+	d[29]=1
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 1
+	d[35]=256
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 2
+	d[35]=6
+	d[36]=32
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 3
+	d[1]=0
+	d[3]=1
+	d[5]=1
+	d[6]=1
+	d[18]=0
+	d[19]=0
+	d[20]=0
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 4
+	for i in 18..<21:
+		d[i]=1
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 5
+		d[i]=0
+	return 0
+
+@export_abi
+pub fn test_cp_lists_request_boundaries() -> u32:
+	var d:FixedArray[u32,46]=fixed_new()
+	var dst:FixedArray[u32,64]=fixed_new()
+	d[0]=1
+	d[1]=1
+	d[18]=4
+	for i in 19..<23: d[i]=CP_LISTS_VIEW
+	d[24]=1
+	d[25]=45
+	d[26]=1
+	d[28]=CP_LISTS_VIRTUALIZED
+	d[30]=40
+	d[37]=40
+	d[40]=3
+	d[41]=1
+	d[45]=18
+	for i in 1..<11:
+		if cp_lists_query(d:d.as_slice(),s:b"",op:i,id:0,arg:0,edit dst:dst.as_mut_slice().take_mut(0))!=CP_LISTS_VIEW: return i
+	if cp_lists_query(d:d.as_slice(),s:b"",op:9,id:0,arg:0,edit dst:dst.as_mut_slice())!=4: return 11
+	if dst[0]!=1 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return 12
+	d[18]=0
+	if cp_lists_query(d:d.as_slice(),s:b"",op:9,id:0,arg:0,edit dst:dst.as_mut_slice())!=7: return 13
+	if dst[0]!=2 or dst[1]!=30 or dst[2]!=1 or dst[3]!=0 or dst[4]!=24 or dst[5]!=0 or dst[6]!=0: return 14
+	for i in 7..<10:
+		d[i]=2
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 15
+		d[i]=0
+	for i in 13..<18:
+		d[i]=2
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 16
+		d[i]=0
+	for i in 19..<23:
+		d[i]=1
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 17
+		d[i]=CP_LISTS_VIEW
+	for i in 23..<28:
+		let old=d[i]
+		d[i]=CP_LISTS_VIEW
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 18
+		d[i]=old
+	d[28]=131072
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 19
+	d[28]=0
+	for i in 30..<38:
+		let old=d[i]
+		d[i]=47
+		if i!=31 and i!=33 and i!=35 and i!=36 and cp_lists_valid(d:d.as_slice(),s:b""): return 20
+		d[i]=old
+	d[38]=46
+	d[39]=1
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 21
+	d[0]=0
+	d[1]=0
+	d[2]=1
+	d[3]=1
+	d[4]=1
+	d[18]=CP_LISTS_VIEW
+	d[19]=0
+	d[20]=2
+	d[21]=0
+	d[22]=1
+	d[23]=CP_LISTS_VIEW
+	d[24]=0
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 22
+	for i in 18..<25:
+		let old=d[i]
+		d[i]=3
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 23
+		d[i]=old
+	return 0
+
+@export_abi
+pub fn test_cp_lists_slice_needles() -> u32:
+	var value:FixedArray[u32,5]=fixed_new()
+	value[0]=2
+	value[1]=1
+	value[2]=5
+	let pool:Slice[u8]=b":block!"
+	let key=pool.tail(1).take(5)
+	if not cp_lists_equal(s:b"block",t:key): return 1
+	if cp_lists_equal(s:b"black",t:key) or cp_lists_equal(s:b"bloc",t:key): return 2
+	if not cp_lists_word(d:value.as_slice(),s:pool,v:0,t:key): return 3
+	if cp_lists_word(d:value.as_slice(),s:b":black!",v:0,t:key): return 4
+	if cp_lists_word(d:value.as_slice(),s:pool,v:0,t:pool): return 5
+	let last=key.tail(3)
+	if not cp_lists_contains(d:value.as_slice(),s:pool,v:0,t:last): return 6
+	if cp_lists_contains(d:value.as_slice(),s:b":block!",v:0,t:pool.tail(5)): return 7
+	if cp_lists_contains(d:value.as_slice(),s:pool,v:0,t:pool): return 8
+	return 0

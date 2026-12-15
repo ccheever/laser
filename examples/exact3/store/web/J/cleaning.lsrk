@@ -93,3 +93,40 @@ pub fn sw_clean_peak(edit held: Slice[u64], rows, bytes: u64) -> bool:
 	if held[0]<rows: held[0]=rows
 	if held[1]<bytes: held[1]=bytes
 	return true
+
+// An unfinished job can still have a victim, even when it no
+// longer wins the sparsity comparison. Read the selected charge.
+@export_abi
+pub fn sw_clean_bytes(s: Slice[u64]) -> u64:
+	if s.len!=7 or s[2]==0: return 0
+	return s[4]
+
+// A table read checks every page before testing membership. A
+// bad child after the first match still invalidates the operation.
+// Hosts may pass consecutive chunks of file numbers.
+@export_abi
+pub fn sw_clean_reaches(files: Slice[u32], target: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<files.len:
+		if sw_tree_visit_file(moving: as_u64(target), file: files[i])==1: return true
+	return false
+
+// Build the replacement handle list in bounded windows. Keep the
+// input when the copy map has no entry. A part shared by runs takes
+// the same output handle in every rewritten run.
+@export_abi
+pub fn sw_clean_places(state: Slice[u32], pins, sources: Slice[u64], edit handles: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if sources.len%2!=0 or sources.len/2!=handles.len: return false
+	for i in 0..<handles.len:
+		let at=i*2
+		let id=sw_job_lookup(state:, pins:, file: as_u32(sources[at]), offset: sources[at+1])
+		handles[i]=id
+	return true
+
+// The active victim remains observable between slices. A parts-
+// only job keeps table pages where they are even if they name it.
+@export_abi
+pub fn sw_clean_moving(victim: u64, parts_only: bool) -> u64:
+	if parts_only: return 0
+	return victim
