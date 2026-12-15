@@ -198,6 +198,11 @@ if mode!="harvest":
     assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport motion publication cache overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
+    from floats import compare
+    floating=compare(crate,work,run)
+    assert not (floating.keys() & evidence["generated"].keys())
+    evidence["generated"].update(floating)
+    print(floating,flush=True)
     if mode=="generated": sys.exit()
 # Compile a carrier fixture in the existing sibling Cargo package. The
 # terminal package and its dependency graph are left unchanged.
