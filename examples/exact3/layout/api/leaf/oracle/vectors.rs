@@ -53,7 +53,12 @@ fn main() {
             Some(f64::NAN),
             Some(f64::INFINITY),
             Some(1.43),
-            Some(a as f64 / b as f64),
+            // Make the invalid input portable even when 0/0 folds differently.
+            Some(if a == 0 && b == 0 {
+                f64::from_bits(0xfff8_0000_0000_0000)
+            } else {
+                a as f64 / b as f64
+            }),
             Some(f64::MIN_POSITIVE),
         ] {
             m.ratio = r;

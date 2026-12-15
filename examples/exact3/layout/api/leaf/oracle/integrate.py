@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from workspace import mirror, method, RUST, OUT as ROOT
 from run import run
-from witness import instrument, witnessed, SkippedK
+from witness import instrument, witnessed, SkippedK, ENTRIES, OPS
 HERE=Path(__file__).resolve().parent
 OUT=ROOT.parent/"leaf"
 
@@ -72,6 +72,16 @@ def integrated():
     bounds = witnessed(OUT, work, "exact-layout", "--lib", "leaf_boundaries::", env=env, label="boundaries")
     expected = re.findall(r"#\[test\]", (HERE/"refusals.rs").read_text())
     assert bounds["passed"] == len(expected) and not bounds["ignored"]
+    # Flex reaches style admission. The API and boundary suites must also
+    # exercise the solver and all the adapter's other entry points.
+    assert "la_leaf_replaced_tag" in results[1]["k_entries"]
+    assert {"frame", "measure", "post"} <= set(results[0]["k_calls"])
+    assert "cache" in bounds["k_calls"]
+    visits = results + [bounds]
+    entries = set().union(*(s["k_entries"] for s in visits))
+    calls = set().union(*(s["k_calls"] for s in visits))
+    assert entries == set(ENTRIES), set(ENTRIES) - entries
+    assert calls == set(OPS.values()), set(OPS.values()) - calls
     # Seed the audit bypass in the disposable workspace. The original Rust
     # should still pass its own tests and fail only the K execution check.
     path = work / "layout/api/src/leaf.rs"
@@ -87,4 +97,4 @@ def integrated():
         raise AssertionError("Rust-only adapter passed the K execution check")
     finally:
         path.write_bytes(adapter)
-    return dict(suites=results + [bounds], adapter="oracle/integrate.py", bypass=bypass)
+    return dict(suites=visits, adapter="oracle/integrate.py", bypass=bypass)

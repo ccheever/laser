@@ -32,7 +32,7 @@ def compiler_commit():
 def library(src):
     path = OUT / "leaf.lsrk"
     path.write_text(src)
-    counts = {}
+    counts = {"joined_sha256": hashlib.sha256(src.encode()).hexdigest()}
     for target in TARGETS:
         counts[target] = verify(path, target)
         args = (["--emit-abi", OUT, "--static-lib", OUT / "libleaf.a"]

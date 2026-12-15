@@ -53,6 +53,29 @@ mod leaf_boundaries {
         }
     }
 
+    #[test]
+    fn sizing_tags_and_repeat_cache_hit() {
+        assert!(
+            LeafSizing::Replaced {
+                ratio_from_host: false
+            }
+            .is_replaced()
+        );
+        assert!(!LeafSizing::Button.is_replaced());
+        let mut tree = SimpleTree::default();
+        let node = tree.insert(None, BoxStyle::default());
+        let u = U::from_raw;
+        let mut source = LeafMetrics::fixed([u(19), u(7)]);
+        source.contributions[0].min_content = u(3);
+        let mut cache = Pages::default();
+        for _ in 0..2 {
+            assert_eq!(
+                measure_leaf_cached(&tree, node, &source, EnvRevision(1), [None; 2], &mut cache),
+                Some((u(3), u(19), u(7), None)),
+            );
+        }
+    }
+
     fn step(complex: bool, posted: bool) -> FrameStep {
         let mut tree = SimpleTree::default();
         let mut style = BoxStyle::default();

@@ -85,7 +85,7 @@ The updated compiler diagnosed an unresolved graph dependency as
 `LSR0102 unknown K function la_constraint_space_normalize_for`. Joining
 lists in the shared order resolved it. A later tree manifest removed
 the base text validator. The lead reported `unknown K function base_validate`.
-The group join now takes that provider from tree's vendor directory
+The group join then took that provider from tree's vendor directory
 before tree. The full crate takes the same provider from text. The
 group's approval totals include this larger dependency set.
 
@@ -103,8 +103,8 @@ It translates the missing-node, missing-key and empty-restore refusals
 back to panics. The same private Rust tests run against the original
 module and the adapter. The ordinary suites run first without these
 tests. Enabling debug assertions in the separate boundary run also
-exercises the identity query on an empty tree. The retention count
-arrives as u64 and is checked against the u32 loan limit. The frame
+exercises the identity query on an empty tree. That version incorrectly
+limited a u64 retention threshold to the u32 loan range. The frame
 decoder rejects any prefix beyond its three available replies.
 
 The private checks hold multiple bad service answers at once, remove
@@ -144,7 +144,7 @@ final baseline. Private check 95 distinguishes the extra host read
 under a min-content offer with fixed height. All 40 frame changes
 were then rejected on a clean repeat. The focused replays use the
 same seeded edits with the extended tests.
-[The two equivalent changes](mutation-survivors.tsv) affect a guard
+Two [equivalent changes](mutation-survivors.tsv) in that run affected a guard
 with no reachable failure and a field overwritten before use. The
 automatic campaign treats unsuccessful compilation or execution as
 a refusal. The separate 71 selected changes must compile and yield a

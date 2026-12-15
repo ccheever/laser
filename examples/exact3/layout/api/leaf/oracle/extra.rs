@@ -90,7 +90,7 @@ mod more_frames {
         use LengthValue::{Keyword, Percent, Px};
         use SizeKeyword::{Content, FitContent, MaxContent, MinContent, Stretch};
         let u = U::from_raw;
-        for i in 0..95 {
+        for i in 0..106 {
             let mut s = BoxStyle::default();
             let mut space = ConstraintSpace::default();
             space.available = [Available::Definite(u(1200)), Available::Definite(u(600))];
@@ -483,6 +483,36 @@ mod more_frames {
                         max_content: u(101),
                     };
                     intrinsic = true;
+                }
+                95..=98 => {
+                    // With a preferred ratio and a known block size, transfer
+                    // wins over the positioned inline offer.
+                    s.position = Position::Absolute;
+                    s.inset = [Px(1.); 4];
+                    if i & 1 == 0 {
+                        s.size[1] = Px(3.);
+                    }
+                    if i <= 96 {
+                        s.aspect_ratio = Some(AspectRatio::new(3., 2.));
+                    }
+                }
+                99..=102 => {
+                    s.aspect_ratio = Some(AspectRatio::new(3., 2.));
+                    s.aspect_ratio_content_box = i & 1 == 0;
+                    if i > 100 {
+                        s.box_sizing = BoxSizing::BorderBox;
+                    }
+                    s.size[0] = Px(12.);
+                    s.padding = [Px(1.); 4];
+                }
+                103..=105 => {
+                    // Non-replaced content skips keyword resolution.
+                    match i {
+                        103 => s.size[0] = Keyword(MinContent),
+                        104 => s.min_size[0] = Keyword(FitContent),
+                        _ => s.max_size[0] = Keyword(FitContent),
+                    }
+                    space.available[0] = Available::Definite(u(300));
                 }
                 43 => {
                     space.available[0] = Available::MinContent;

@@ -23,7 +23,7 @@ ENTRIES = ("la_leaf_call", "la_leaf_table_edit", "la_simple_tree_measured_leaf",
            "la_leaf_post_guard", "la_leaf_frame_intrinsic", "la_leaf_replaced_tag",
            "la_leaf_default_final")
 OPS = {1: "measure", 2: "fixed", 3: "valid", 5: "post", 6: "offer",
-       7: "cache", 8: "frame", 9: "intrinsic", 11: "local"}
+       7: "cache", 8: "frame", 9: "intrinsic"}
 
 
 def instrument(folder):
