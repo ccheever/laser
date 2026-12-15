@@ -4,7 +4,14 @@ fn fonts() {
     use MathOp::*;
     use ViewportAxis::{Height, Width};
     let measure = |ops: &[MathOp], root: u16, viewport: [f32; 2]| {
-        let src = font_words(ops, root, viewport, 17.25, 19.);
+        let mut src = font_words(ops, root, viewport, 17.25, 19.);
+        // Only mixed zero pairs can distinguish target min/max rules.
+        if viewport[0] != 0.0
+            || viewport[1] != 0.0
+            || viewport[0].to_bits() == viewport[1].to_bits()
+        {
+            src[0] = root as u32;
+        }
         let dst = eval_font_ops(ops, root, viewport, 17.25, 19.).map_or([0; 3], |f| {
             [
                 1,

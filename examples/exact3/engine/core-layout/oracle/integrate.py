@@ -34,7 +34,9 @@ def substitute(text,start,end,body):
 from adapter.driver import install
 install(source, save, substitute, digest)
 t=source("templates.rs")
-t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
+tracks=(adapter/"tracks.rs").read_text()
+tracks=substitute(tracks,"pub fn k_tracks(","fn decode_tracks(","")
+t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",tracks.replace("pub fn ","fn "))
 save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())

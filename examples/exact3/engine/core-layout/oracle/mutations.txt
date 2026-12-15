@@ -143,8 +143,8 @@ high clamp | if base>h: frame[4]=frame[3] | if base>h: frame[4]=0
 invalid frame | if h<0: return false | if h>0: return false
 # 17
 shift | if (policy&32)!=0 | if (policy&16)!=0
-keyboard gap | as_i64(height)-y-as_i64(box_height) | as_i64(height)-y
-keyboard clamp | if gap<=0: return units | if gap<=0: return 0
+keyboard gap | as_i64(height)-as_i64(box_height) | as_i64(height)
+keyboard clamp | if y>=bottom: return units | if y>=bottom: return 0
 # 18
 unmeasured | kind!=1 and kind!=4 | kind!=1 and kind!=5
 unchanged | if equal: return 0 | if equal: return 1
@@ -238,3 +238,17 @@ edit caption | live and not caption and eligible | live and eligible
 edit final copy | if done: return 5 | if done: return 3
 edit stale | if key: return 7 | if key: return 6
 edit loop | if left!=0: return 1 | if left==0: return 1
+# 8
+audit M2 signed zero | first=(f64_to_bits(a)>>63)!=0 | first=(f64_to_bits(b)>>63)!=0
+audit M11 font cap | v>33554432.0 | v>33554428.0
+basis right tie | if second_tie: return height | if second_tie: return width
+basis IEEE | greater: axis==3 | greater: axis==2
+# 9
+audit M9 triangular | mid+1)<=as_u64(bytes) | mid+1)<as_u64(bytes)
+empty grid | if start==value.len: | if start==value.len and state[4]!=0:
+# 19
+audit M12 width | widest>2147481087 | widest>2147481085
+# 21
+audit M14 absent | title!=0 or reserved!=0 | title!=0
+# 7
+audit M13 huge | ratio>=4503599627370496.0 | ratio>=18446744073709551616.0
