@@ -345,3 +345,52 @@ Replacing all adapter outcomes with the observed stock results fails
 the guard. Individual missing markers are checked separately. This
 confirms invocation for the required set. It cannot establish that a
 partially ported module performs all of its work in K.
+
+### Current differential and integrated results
+
+The audit rerun verified 2,186 of 4,382 sites with Lean. The remaining
+2,196 checks run at runtime. The joined library contains 396 declarations
+and eight literal eq_at needles. The largest fixed-array total within a
+function is 22,576 bytes. The test graph has 697 declarations, 20 literal
+needles and a maximum of 694,336 bytes of fixed arrays per function.
+The explicit Wasm stack is 4 MiB.
+
+All 93 public vectors, 158 internal vectors, 19 private-state and misuse
+cases and 24 edge cases passed native O3, forced ASan/UBSan, Pilot and
+Wasm. The two regenerated snapshots matched. The million-case generator
+accepted 436,640 schedules, and 428,877 generated TOML lookups returned
+a field value. K agreed with Rust in all generated comparisons. The
+targeted suite required actual test failures for 103 edits. The
+independent sample tried eight faults in each of seven files and refused
+all 56. Two of these edits made an invalid range. The K response cases
+for the nine former survivors are listed in AUDIT-RESPONSE.md.
+
+The instrumented Cargo adapter returned from 58 different K exports.
+The guard required 42 named exports and rejected the Rust-only control.
+Both Cargo runs exited 101 with 95 passes, six failures and one ignored
+case. Sorted test outcomes and the six captured diagnostics matched.
+The script correctly returned 1. No suite was filtered or patched.
+
+The refreshed policy benchmark is in oracle/benchmark-2f0700f0.txt.
+Ten alternating pairs gave medians of 6.49 ms for Rust, 7.21 ms for K
+and 6.49 ms for the Rust control, with combined peak RSS of 2,504 KiB.
+K includes the ABI crossing. It was about 11 percent slower on this
+workload. A single shared-machine microbenchmark cannot attribute
+memory cost or predict performance of live comparisons.
+
+### Remaining work after the audit
+
+The merged K providers still lack all five operations in the table
+above. A second inventory scan and the five negative probes confirmed
+the missing names on the current compiler. The compiler now supports
+cross-module records on Wasm. The absent operations are provider gaps.
+A change of syntax or a more capable module linker cannot supply the
+underlying engine or Contract compiler.
+
+The fourteen test rows without full replay include mixed engine and
+compiler probes, source inventory checks, record-only cases and Rust
+helpers without standalone inputs. They remain unmodified. The native
+integration also retains the stock reader ignore. Exercising a subset
+of a file through the adapter earns no replay status. There is still no
+dependent package and the Rust bridge still owns typed construction,
+engine calls, turn traversal and public result materialization.

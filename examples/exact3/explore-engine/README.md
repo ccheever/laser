@@ -62,7 +62,8 @@ K_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. LASER_PIN, when supplied,
 must match K_PIN. Use Rust 1.100.1 with its offline Cargo cache, Clang,
 wasm-ld, Python 3, kmutate and Node. The driver reads library locations
 from Cargo JSON. It checks shared files against base snapshot 006 and
-its committed digests. A standalone export uses the digests alone. The K library consists of the files in oracle/order
+its committed digests. A standalone export uses the digests alone.
+The K library consists of the files in oracle/order
 joined once, with imports resolved inside the graph. Its build needs
 no Rust source. To prepare just this input, run the following at the
 crate root with a writable scratch directory in TMPDIR.
@@ -100,3 +101,12 @@ by class. All other floating-point results compare by bits, including
 signed zero. oracle/edges.lsrk runs in the main three-arm replay and
 Wasm as well as the mutation subsets. See [the audit response](AUDIT-RESPONSE.md)
 for individual findings and [research.md](research.md) for limitations.
+
+On compiler 2f0700f0, Lean approved 2,186 sites and retained 2,196
+runtime checks. All 294 cases passed across three native arms and
+Wasm. All 103 targeted changes produced test failures. The independent
+sample refused 56 of 56, including two syntax rejections. The adapter
+and stock Cargo runs each passed 95, failed the same six census tests
+and ignored one reader test. There is no dependent in Cargo metadata.
+Five production files remain partial at rung 2. Five test files have
+complete native adapter input replay and fourteen have no such claim.
