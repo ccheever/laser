@@ -3,10 +3,12 @@ import json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
 from audit import audit
 here=Path.cwd()
-name=here.name
-game=Path(os.environ['RUST_TREE'],'game')
+name='foresight'
+game=Path(os.environ['RUST_TREE'],'game') if os.environ.get('RUST_TREE') else None
 s=Path(os.environ['S'])
-laser=os.environ['LASER']
+import shutil
+laser=shutil.which(os.environ['LASER'])
+assert laser, 'LASER must identify the compiler executable'
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
 def pin(file,env):
     root=os.environ.get('KPORT')
@@ -24,6 +26,15 @@ def run(*args,cwd=here,negative=False):
         print(result.stdout[-3000:])
         raise SystemExit(result.returncode)
     return result.stdout
+def compiler_commit():
+    # The compiler can be built outside the port checkout. Query its repository,
+    # falling back to the supplied compiler pin for a standalone binary.
+    parent=Path(laser).resolve().parent
+    for root in (parent,*parent.parents):
+        if (root/'.git').exists() and (root/'crates/laser-cli').is_dir():
+            return run('git','rev-parse','HEAD',cwd=root).strip()
+    return pin('compiler-pin','K_PIN')
+
 def rust(source,link=False):
     os.environ["CARGO_PKG_NAME"]="exact-game-foresight"
     cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
@@ -42,15 +53,21 @@ def make_suite(vectors):
         suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
     suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
     for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
+    private=re.findall(r'^pub fn (test_\w+)\(\) -> bool:',Path('oracle/replay.lsrk').read_text(),re.M)
+    for i,fn in enumerate(private,len(vectors)+1):suite+=f'\tif not {fn}(): return {i}\n'
     suite+='\treturn 0\n'
     return suite
-if sys.argv[1:]==['replay']:
+if sys.argv[1:] in (['replay'],['wasm-replay']):
     vectors=Path('oracle/vectors.txt').read_text().splitlines()
     assert vectors
     suite=make_suite(vectors)
     audit(body+'\n'+suite)
     tests=s/'suite.lsrk'
     tests.write_text(body+'\n'+suite)
+    if sys.argv[1:]==['wasm-replay']:
+        run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+        run('node','oracle/wasm.mjs')
+        sys.exit()
     r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=s))
     assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
     print(r)
@@ -58,14 +75,15 @@ if sys.argv[1:]==['replay']:
     run('node','oracle/wasm.mjs')
     sys.exit()
 if sys.argv[1:]!=['build']:
-    e['rust']=pin('exact3-pin','EXACT3_PIN')
-    e['laser']=pin('compiler-pin','K_PIN')
+    e['rust']=run('git','rev-parse','HEAD',cwd=game).strip() if (game.parent/'.git').exists() else pin('exact3-pin','EXACT3_PIN')
+    e['laser']=compiler_commit()
     e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     e['rustc']=run('rustc','--version',cwd=game).strip()
 src=s/'port.lsrk'
 src.write_text(body)
 for target in ['native64','wasm32']:
     report=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
+    assert report['ok'] and report['certify_ok'],report['certification_errors']
     e[target]={k:report[k] for k in ('lean_approved_sites','lean_total_sites')}
     e[target]['residual']=report['lean_total_sites']-report['lean_approved_sites']
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
@@ -76,9 +94,16 @@ if sys.argv[1:]==['build']:
 run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-math','-p','exact-game-data',cwd=game)
 if sys.argv[1:]==['bench']:
     rust('bench',True)
-    samples=run('/usr/bin/time','-l',s/'bench')
+    # wait4 reports the measured child only. Darwin uses bytes, Linux KiB.
+    with (s/'sample-output').open('w') as stream:
+        proc=subprocess.Popen([s/'bench'],stdout=stream)
+        _,status,usage=os.wait4(proc.pid,0)
+        proc.returncode=os.waitstatus_to_exitcode(status)
+        if proc.returncode: raise SystemExit(proc.returncode)
+    peak=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+    samples=(s/'sample-output').read_text()+f'{peak} maximum resident set size (bytes)\n'
     print(samples)
-    Path('oracle/bench.txt').write_text(samples)
+    (s/'bench.txt').write_text(samples)
     sys.exit()
 if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
@@ -86,7 +111,7 @@ vectors=run(s/'vectors').splitlines()
 assert vectors
 vector_path=Path('oracle/vectors.txt')
 if sys.argv[1:]==['harvest']:
-    vector_path.write_text('\n'.join(vectors)+'\n')
+    (s/'vectors.txt').write_text('\n'.join(vectors)+'\n')
     sys.exit()
 assert vector_path.read_text().splitlines()==vectors,'Rust output differs from committed vectors'
 e['vectors']=len(vectors)
@@ -106,6 +131,7 @@ e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
 e['wasm_passed']=len(vectors)
+e['wasm_total_passed']=r['passed']
 e['mutations']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
@@ -118,9 +144,9 @@ if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
-assert e['laser']==pin('compiler-pin','K_PIN')
+assert e['laser']==compiler_commit()
 assert e['compiler_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 report=json.dumps(e,indent=2)
 for value,label in [(s,'$S'),(here,'$PWD'),(dep.parent,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
     report=report.replace(str(value),label)
-Path('evidence.json').write_text(report+'\n')
+(s/'evidence.json').write_text(report+'\n')

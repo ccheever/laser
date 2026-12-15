@@ -387,3 +387,23 @@ pub fn test_id_ipv6_boundary() -> bool:
 	if id_ipv6(s: b"[1:2:3:4:5:6:7:1.2.3.4]", start: 0, edit dst: d.as_mut_slice())!=0: return false
 	if id_ipv6(s: b"[1:2:3:4:5:6:10.20.30.40]", start: 0, edit dst: d.as_mut_slice())!=22: return false
 	return d.as_slice().eq_at(0,b"[1:2:3:4:5:6:a14:1e28]")
+
+pub fn test_id_deadline_order() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var db: FixedArray[u8, 128]=fixed_new()
+	if id_register(edit cfg: db.as_mut_slice(), p: 123, tag: 1, value: b"")!=128: return false
+	if id_register(edit cfg: db.as_mut_slice(), p: 122, tag: 1, value: b"x")!=128: return false
+	if not id_restore(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 1, issued: 7, key: b"a", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if not id_restore(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 1, issued: 4, key: b"z", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if db[20]!=122 or db[57]!=97: return false
+	if id_prune(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), now: 5, scan: false)!=1: return false
+	return m[5]==37 and db[20]==97
+
+pub fn test_id_read_method_delimiter() -> bool:
+	return id_test_bad(b"GET@/ HTTP/1.1\x0d\x0a\x0d\x0a")
+
+pub fn test_id_scheme_syntax() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let cfg=b"\x01\x00\x00\x00\x00\x04\x04\x00\x00\x001bad"
+	if id_redirect(uri: b"1bad:/", cfg:, edit dst: dst.as_mut_slice())!=0: return false
+	return id_redirect(uri: b"notes", cfg: cfg.take(5), edit dst: dst.as_mut_slice())==0

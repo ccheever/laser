@@ -37,16 +37,16 @@ struct Trace {
 }
 impl Trace {
     fn item(&mut self, data: &[u8]) {
-        self.wire.extend((data.len() as u32).to_le_bytes());
+        self.wire.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
         self.wire.extend(data);
     }
     fn finish(&mut self, steps: u64) {
         self.wire.extend(steps.to_le_bytes());
         self.wire.extend(self.state.digest.to_le_bytes());
         self.wire
-            .extend((self.state.messages.len() as u32).to_le_bytes());
+            .extend(u32::try_from(self.state.messages.len()).unwrap().to_le_bytes());
         self.wire
-            .extend((self.state.cues.len() as u32).to_le_bytes());
+            .extend(u32::try_from(self.state.cues.len()).unwrap().to_le_bytes());
     }
     fn cue(&mut self, tick: u64, kind: u64, source: Option<Entity>, bytes: &[u8], mode: u8) {
         let mut steps = 0;
@@ -195,6 +195,8 @@ fn values() {
                 at,
                 match what {
                     "a bool" => 1,
+                    "a length within the bytes" => 2,
+                    "a count within the bytes" => 3,
                     "UTF-8" => 4,
                     "the end of the value" => 5,
                     _ => panic!("{what}"),
@@ -222,6 +224,18 @@ fn values() {
         })),
         0,
     );
+
+    check::<Vec<u8>>(7, &[2, 0, 0, 0, 1], 0);
+    check::<Vec<u32>>(8, &[1, 0, 0, 0, 42], 0);
+    check::<[bool; 3]>(9, &[2], 0);
+    check::<Vec<[bool; 2]>>(10, &[1, 0, 0, 0, 3], 0);
+    check::<Option<Vec<bool>>>(11, &[1, 2, 0, 0, 0, 1, 0], 0);
+    check::<String>(12, &[2, 0, 0, 0, 255], 0);
+    check::<Option<u64>>(13, &[2, 1], 0);
+    check::<[(); 5]>(14, &[], 0);
+    check::<f64>(15, &0x7ff0000000000011u64.to_le_bytes(), 0x7ff0000000000011);
+    check::<Vec<u8>>(16, &[255, 255, 255, 255], 0);
+    check::<[bool; 0]>(17, &[1], 0);
 
     let mut t = Trace::default();
     t.msg(1, "one", &[3]);

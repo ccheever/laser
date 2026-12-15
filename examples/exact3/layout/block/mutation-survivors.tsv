@@ -1,0 +1,4 @@
+file	line	was	became	reason
+bands/project.lsrk	14	<	<=	Only left equal to zero enters the new branch. It stores zero, preserving left.
+bands/project.lsrk	14	0	1	The threshold left < 1 adds only integer zero. The assignment leaves it at zero.
+bands/project.lsrk	16	>	>=	Only right equal to width enters the new branch. It stores width, preserving right.

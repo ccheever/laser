@@ -174,3 +174,60 @@ pub fn test_core_table_budget() -> bool:
 	if refused!=CORE_ALLOCATION_REFUSED or delta.len!=1 or delta.at(0)!=9: return false
 	let ok=core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"b", edit dst: delta)
 	return ok==0 and delta.len==5 and delta.at(1)==1 and delta.at(2)==2 and delta.at(3)==0 and delta.at(4)==98
+
+fn core_table_desc_ok(tag, key_size, row_size, row_align: u32) -> bool:
+	facets no_gc
+	let desc=CoreTableDesc(tag:, key_size:, row_size:, row_align:)
+	let table=core_byte_table_new(desc:, seed: 0, debug: false)
+	return table.status==0
+
+pub fn test_core_table_desc_limits() -> bool:
+	facets no_gc
+	if not core_table_desc_ok(tag: 65535, key_size: 65535, row_size: 65535, row_align: 32768): return false
+	if core_table_desc_ok(tag: 65536, key_size: 1, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 0, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 65536, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 0, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 65536, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 1, row_align: 0): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 1, row_align: 65536): return false
+	let desc=CoreTableDesc(tag: 0, key_size: 1, row_size: 65535, row_align: 32768)
+	let table=core_byte_table_new(desc:, seed: 0, debug: false)
+	return table.status==0 and table.stride==65536
+
+pub fn test_core_table_invalid_ops() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var rows: Arena[u8]=arena_new(0)
+	var free: Arena[u32]=arena_new(0)
+	var delta: Arena[u8]=arena_new(0)
+	var desc=CoreTableDesc(tag: 0, key_size: 1, row_size: 1, row_align: 0)
+	var bad=core_byte_table_new(desc:, seed: 1, debug: true)
+	let miss=core_byte_table_lookup(edit table: bad, nodes:, links:, entries:, keys:, key: b"x")
+	if miss.present or miss.value!=0: return false
+	let never=core_byte_table_insert(edit table: bad, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"y")
+	if never!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_erase(edit table: bad, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x")!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_encode_delta(edit table: bad, nodes:, links:, entries:, keys:, rows:, key: b"x", edit dst: delta)!=CORE_MALFORMED_RECORD: return false
+	if core_keyed_index_operations(bad.index)!=0: return false
+	desc.row_align=1
+	var table=core_byte_table_new(desc:, seed: 1, debug: true)
+	let short=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"", bytes: b"y")
+	if short!=CORE_MALFORMED_RECORD: return false
+	let long=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"yz")
+	if long!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"ab", edit dst: delta)!=CORE_MALFORMED_RECORD: return false
+	if core_keyed_index_operations(table.index)!=0: return false
+	if core_byte_table_update(edit table:, nodes:, links:, entries:, keys:, edit rows:, key: b"x", bytes: b"y")!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_erase(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x")!=CORE_MALFORMED_RECORD: return false
+	if rows.len!=0 or free.len!=0 or delta.len!=0 or keys.len!=0 or entries.len!=0: return false
+	// Force the same end-offset overflow as a final row near four GiB.
+	// The guard must refuse before forming the checked u32 sum.
+	if not rows.push(17): return false
+	table.stride=4294967295
+	let full=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"y")
+	return full==CORE_ALLOCATION_REFUSED and rows.len==1 and rows.at(0)==17 and free.len==0 and keys.len==0

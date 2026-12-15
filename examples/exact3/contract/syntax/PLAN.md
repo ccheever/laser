@@ -80,9 +80,14 @@ against constructed rows, spans, tokens and range loans while waiting
 for other implementations. Do not copy production definitions into
 a second group. Keep private fixtures under oracle/ and out of the join.
 A group supplies a check.sh and a sources.txt with one relative production
-.lsrk file per line in order. The lead joins base text and number, then
+.lsrk file per line in order. The lead joins base fields, text, radix and number, then
 shared.lsrk and each group's production files in GROUPS.tsv order.
-Use a prefix specific to the group for private names. Send shared
+Use the unchanged snapshot 004 files under vendor/base. For a
+standalone target the scratch join makes the base fields private
+and omits the corresponding import in number. The shared declaration
+names and layouts stay fixed. Groups can select lex plus their own
+directory with oracle/join.py. Use a prefix specific to the group
+for private names. Send shared
 schema requests in the group's NOTES.md under “For the lead”.
 
 ## Work in dependency order

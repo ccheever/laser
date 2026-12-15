@@ -264,14 +264,14 @@ fn events() {
         bindings: Default::default(),
         handlers: HandlersRange {
             start: 0,
-            len: kinds.len() as u32,
+            len: u32::try_from(kinds.len()).unwrap(),
         },
         surface: None,
     });
     for (i, event) in kinds.into_iter().enumerate() {
         p.handlers.push(HandlersRow {
             event,
-            action: ActionsId(i as u32),
+            action: ActionsId(u32::try_from(i).unwrap()),
             args: Default::default(),
         });
         p.actions.push(ActionsRow {
@@ -312,7 +312,7 @@ fn events() {
     ] {
         let target = SlotId::initial(slot);
         let text = lit(s.as_bytes());
-        let control = StrId(p.strings.len() as u32);
+        let control = StrId(u32::try_from(p.strings.len()).unwrap());
         p.strings.push(s);
         sites.mount(&p, target, NodesId(0), Some(control)).unwrap();
         let result = sites.invocation(
@@ -551,7 +551,7 @@ fn gates() {
             node_type: 0,
             arm: Some(ArmsId(0)),
             parent: parent.map(NodesId),
-            order: i as u32,
+            order: u32::try_from(i).unwrap(),
             bindings: Default::default(),
             handlers: Default::default(),
             surface: None,
@@ -807,9 +807,41 @@ fn landings() {
         println!("pub fn test_cr_landing_{n}() -> bool:");
         array("runs", &runs);
         array("places", &places);
-        let answers: Vec<_> = result.keyed.iter().map(|(i, _)| *i as u8).collect();
+        let answers: Vec<_> = result.keyed.iter().map(|(i, _)| u8::try_from(*i).unwrap()).collect();
         println!("\tif not cr_landing_case(runs: runs_view, places: places_view, keys: b\"{keys}\", success: {}, answers: {}): return false\n\treturn true",result.runs.is_some(),lit(&answers));
     }
+    // Observe the original debug overflow and its short-circuit order.
+    // Keep stderr out of the generated stream while catching this panic.
+    println!("pub fn test_cr_run_overflow() -> bool:");
+    for (a,b,len) in [
+        (f64::INFINITY, 0., 1.), (0., f64::INFINITY, 1.),
+        (5., f64::INFINITY, 1.), (f64::INFINITY, f64::INFINITY, 0.),
+        (0., 0., 4.), (0., 0., 5.), (0., 0., f64::NAN), (0., 0., 4.75),
+        (1., 0., f64::INFINITY), (-1., f64::NAN, 4.),
+    ] {
+        let items = Value::list("abcd".chars().map(|c| Value::str(&c.to_string())).collect());
+        let record = Value::record(vec![
+            items.clone(), nums(&[]), Value::Unit, Value::Unit,
+            Value::list(vec![Value::Number(a), Value::Number(b), Value::Number(len)]),
+        ]);
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            f.delivered(0, &p, &mut Landing { items, record }, &Old, |_, _| Some(0))
+        }));
+        std::panic::set_hook(hook);
+        let tag = match outcome {
+            Ok(r) => u32::from(r.unwrap().runs.is_some()),
+            Err(e) => {
+                let msg = e.downcast_ref::<&str>().copied()
+                    .or_else(|| e.downcast_ref::<String>().map(String::as_str));
+                assert_eq!(msg, Some("attempt to add with overflow"));
+                2
+            }
+        };
+        println!("\tif cr_run_piece(old: 4, size: 4, from_bits: {}, to_bits: {}, len_bits: {})!={tag}: return false",a.to_bits(),b.to_bits(),len.to_bits());
+    }
+    println!("\treturn true");
 }
 
 fn named() {
@@ -826,11 +858,11 @@ fn named() {
         surface: None,
     });
     for (i, name) in ["ping", "海"].into_iter().enumerate() {
-        let index = i as u32;
+        let index = u32::try_from(i).unwrap();
         p.strings.push(format!("exact:event:{name}"));
         p.code.to_mut().extend([
             Opcode::Str as u8,
-            index as u8,
+            u8::try_from(index).unwrap(),
             0,
             0,
             0,

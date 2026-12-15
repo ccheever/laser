@@ -43,16 +43,16 @@ impl NavigationPolicy {
         bytes
     }
     fn check(policy: &[u8], raw: &str) -> ViewResult<String> {
-        let mut dst = vec![0; 4200];
+        let mut dst = loan(4200);
         let n = wv_navigate(policy[0] != 0, &policy[1..], raw.as_bytes(), &mut dst).unwrap();
         assert_ne!(n, -1);
         if n < 0 {
-            dst.truncate((-1 - n) as usize);
+            dst.truncate(usize::try_from(-1 - n).unwrap());
             Err(WebViewError::NavigationBlocked(
                 String::from_utf8(dst).unwrap(),
             ))
         } else {
-            dst.truncate(n as usize);
+            dst.truncate(usize::try_from(n).unwrap());
             Ok(String::from_utf8(dst).unwrap())
         }
     }
@@ -65,12 +65,12 @@ impl NavigationPolicy {
 struct Rows(Vec<u8>);
 impl Rows {
     fn edit(&mut self, op: u32, id: u64, payload: &[u8]) -> Option<(u64, Vec<u8>)> {
-        let mut dst = vec![0; self.0.len() + 12 + payload.len()];
+        let mut dst = loan(self.0.len() + 12 + payload.len());
         let r = wv_queue(&self.0, op, id, payload, &mut dst).unwrap();
         assert_ne!(r, u64::MAX);
-        dst.truncate(r as u32 as usize);
+        dst.truncate(low_word(r) as usize);
         let old = std::mem::replace(&mut self.0, dst);
-        let p = ((r >> 32) as usize).checked_sub(1)?;
+        let p = usize::try_from(r >> 32).unwrap().checked_sub(1)?;
         let key = u64::from_le_bytes(old[p..p + 8].try_into().unwrap());
         Some((key, frame(&mut &old[p + 8..]).into()))
     }
@@ -92,10 +92,10 @@ pub struct NativeWebViewHost {
 }
 type Outcome = Result<Json, DoorError>;
 fn diagnostic(code: u32, s: &str) -> String {
-    let mut dst = vec![0; 64 + 10 * s.len()];
+    let mut dst = loan(64 + 10 * s.len());
     let n = wv_admin_error(code, s.as_bytes(), &mut dst).unwrap();
     assert!(n > 0);
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 impl NativeWebViewHost {
@@ -226,10 +226,10 @@ impl NativeWebViewHost {
             6 => {
                 let list = self.store.list_partitions(app, g, app).map_err(admin)?;
                 let durable = serde_json::to_vec(&json!({"partitions":list})).unwrap();
-                let mut dst = vec![0; durable.len() * 18 + 256];
+                let mut dst = loan(durable.len() * 18 + 256);
                 let r = wv_reduce(true, false, op.as_bytes(), b"{}", &durable, &mut dst).unwrap();
                 assert_eq!(r >> 32, 1);
-                Ok(serde_json::from_slice(&dst[..r as u32 as usize]).unwrap())
+                Ok(serde_json::from_slice(&dst[..low_word(r) as usize]).unwrap())
             }
             7 => {
                 let p = wv_partition(args).unwrap() as usize;

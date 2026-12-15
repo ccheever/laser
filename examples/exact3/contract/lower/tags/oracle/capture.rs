@@ -14,7 +14,7 @@ mod values {
     include!("numbers.rs");
 }
 mod private {
-    use contract_lower::tags::Tag;
+    use contract_lower::tags::{Tag, tag};
     use exact_kernel_style::StyleId;
     include!("private.rs");
 }
@@ -106,7 +106,18 @@ fn valued(name: &str, kind: u8, text: &str) {
         hex(&rows)
     );
 }
+use contract_lower::tags::Tag;
+mod attrs;
+include!("validators.rs");
+include!("trees.rs");
 fn main() {
+    trees();
+    for kind in ["tag","attr","rename"] {
+        for key in ["feMorpholo","divi","rowheader","mar","form"] {
+            emit(kind,key);
+        }
+    }
+    validators();
     let mut seed = 0x5eed_1081u32;
     for line in include_str!("keys.tsv").lines() {
         let (kind, key) = line.split_once('\t').unwrap();

@@ -66,7 +66,8 @@ matrix_n=int(re.search(r'3-arm parity test [^\n]+: (\d+)/', matrix)[1])
 assert matrix_n==int(re.search(r'(\d+) Wasm tests passed',matrix)[1])
 assert matrix_n==read('matrix.lsrk').count('pub fn test_ea_')
 choices = {cfg:int(re.search('^'+cfg+r' (\d+) rows and one drawing selection',matrix,re.M)[1]) for cfg in cfgs}
-assert matrix_n==sum(choices.values())+len(cfgs)
+matrix_vectors=sum(choices.values())+len(cfgs)
+assert matrix_n==matrix_vectors+Path('oracle/matrix-limits.lsrk').read_text().count('pub fn test_ea_')
 matrix_mutations=matrix.count('FAIL test_ea_')
 assert matrix_mutations==3
 matrix_lean=re.search(r'LEAN (\d+)/(\d+)',matrix)
@@ -101,7 +102,7 @@ rungs = {
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','python3 oracle/mutate.py'],
              harvest={cfg:tests(cfg+'.harvest') for cfg in cfgs},
-             harvested_calls=call_count, vectors=dict(answers), total=sum(answers.values())+matrix_n,
+             harvested_calls=call_count, vectors=dict(answers), total=sum(answers.values())+matrix_vectors,
              receiver_completions_by_method=methods,
              matrix=dict(rows=choices,drawing_selections=len(choices),passed=matrix_n,mutations_refused=matrix_mutations),
              supplementary=sum(answers.values())-call_count, chunks=chunks,
@@ -122,4 +123,4 @@ results = dict(**versions,
                    observed=re.findall(r'^\[\(.*$',read('ignored.stock'),re.M)),
                rows_by_rung=dict(Counter(r['rung'] for r in rows)))
 (scratch/'evidence.json').write_text(json.dumps(results,indent=2)+'\n')
-print('K checks',passed+matrix_n,'vectors',sum(answers.values())+matrix_n,'mutations refused',mutations+matrix_mutations,'Lean',proofs)
+print('K checks',passed+matrix_n,'vectors',sum(answers.values())+matrix_vectors,'mutations refused',mutations+matrix_mutations,'Lean',proofs)

@@ -44,3 +44,37 @@ pub fn gs_take_moves(rows: Slice[u64], at: u32) -> u32:
 	let j=at*%2
 	if at+1<n and rows[j]==rows[j+2]: return 2
 	return 1
+
+// The opaque payloads stay borrowed until publication. K owns the complete
+// order of the live list and the order of released tokens. An incoming event
+// has token n. Missing tokens from a successful hold are retired. No token
+// is published on capacity failure. All input tokens fit below 2^31.
+const GS_MOVES_INVALID: u32=4294967295
+
+@export_abi
+pub fn gs_store_move(rows: Slice[u64], key, pos, anchor: u64, anchored, latest_only: u32, edit order: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%2!=0: return GS_MOVES_INVALID
+	let n=rows.len/2
+	let edit_plan=gs_hold(rows:, key:, pos:, anchor:, anchored:, latest_only:)
+	let at=as_u32(edit_plan)
+	let removed=as_u32(edit_plan>>32)
+	let count=n+1-removed
+	if count>order.len: return GS_MOVES_INVALID
+	for i in 0..<at: order[i]=i
+	order[at]=n
+	let after=at+1
+	for i in after..<count: order[i]=i-1+removed
+	return count
+
+@export_abi
+pub fn gs_release_move(rows: Slice[u64], at: u32, edit order: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+	let released=gs_take_moves(rows:, at:)
+	let kept=n-released
+	for i in 0..<at: order[i]=i
+	for i in at..<kept: order[i]=i+released
+	for i in 0..<released: order[kept+i]=at+i
+	return kept

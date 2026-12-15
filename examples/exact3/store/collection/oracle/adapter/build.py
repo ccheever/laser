@@ -1,3 +1,4 @@
+import os
 import re,shutil
 from pathlib import Path
 
@@ -53,7 +54,7 @@ path="lib.rs"
         replace(p/(file+'.rs'),name,f'let mut dst=vec![0;{size}]; let n=col_boundary::col_{fn}({args},&mut dst).unwrap(); assert_ne!(n,0); dst.truncate(n as usize); dst')
     replace(p/'storage.rs','named_record_key','let mut dst=[0;1024];let n=col_boundary::col_record_key(source,name,true,&mut dst).unwrap(); if n==0{return Err(Refusal::WrongKey)} Ok(dst[..n as usize].to_vec())')
     for f in (manifest.parent/'tests').rglob('*.rs'):
-        assert f.read_bytes()==(root.parent.parent/'rust'/f.relative_to(root)).read_bytes()
+        assert f.read_bytes()==(Path(os.environ.get('RUST_TREE',root.parent.parent/'rust'))/f.relative_to(root)).read_bytes()
     cov=p/'coverage.rs'
     replace(cov,'decode','''let mut v=[0];
         match col_boundary::col_cover_read(bytes,&mut v).unwrap() {
@@ -371,3 +372,20 @@ path="lib.rs"
     path.write_text(path.read_text().split('fn read_run(')[0].replace('    bool,\n    &[Vec<u8>],','    u32,\n    &Locators,')+Path('oracle/adapter/project.rs').read_text())
     path=p/'storage.rs'
     path.write_text(path.read_text().replace('fn invalid_status(', 'pub(crate) fn invalid_status(').replace('fn spec(c:', 'pub(crate) fn spec(c:').replace('fn values(&mut self, values:', 'pub(crate) fn values(&mut self, values:'))
+    segment('origin/records','/// What a point','pub(crate) fn check_primary',Path('oracle/adapter/origin_loan.rs').read_text()+Path('oracle/adapter/stage.rs').read_text())
+    path=p/'storage.rs'
+    path.write_text(path.read_text().replace('9 => Invalid::Shape,','').replace('10 => Invalid::Projection,','9 => Invalid::Shape,10 => Invalid::Projection,'))
+    segment('origin/records','let start = family_key(collection.id, 1, false);','    let mut checked = Ok(());','''let (tag,pos)=match from{Cut::Low=>(0,None),Cut::High=>(3,None),Cut::Before(p)=>(1,Some(p)),Cut::After(p)=>(2,Some(p))};
+    let encode=|v:&[Value]|crate::storage::primary_key(collection,v).map_err(|_| Damaged);
+    let (order,key)=match pos{Some(p)=>(encode(&p.order)?,encode(&p.key)?),None=>(vec![],vec![])};
+    let mut a=[0;1024];let mut b=[0;1024];let mut sizes=[0;2];
+    let mode=col_boundary::col_origin_range(collection.id,tag,reverse,&order,&key,&mut a,&mut b,&mut sizes).unwrap();
+    let start=&a[..sizes[0] as usize];let end=&b[..sizes[1] as usize];
+    let lo=if mode==2{Bound::Excluded(start)}else{Bound::Included(start)};
+    let hi=if mode==3{Bound::Included(end)}else{Bound::Excluded(end)};
+''')
+    replace(p/'origin/records.rs','check_primary','''let mut loan=RecordLoan::default();
+        loan.values(&row.identity.key);
+        loan.values(&row.position.key);
+        let mut h=vec![0;32+loan.meta.len()*4+loan.bytes.len()/8];
+        col_boundary::col_origin_identity(row.generation,row.stamp,seq,&loan.meta,&loan.bytes,&mut h).unwrap().then_some(()).ok_or(OriginRefusal::Damaged)''')

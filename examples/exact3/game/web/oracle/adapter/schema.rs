@@ -2,7 +2,7 @@
 mod page;
 use crate::k;
 use exact_game_core::{data::Shape, Data, Game, Publication};
-use page::{export, reflect, render_page, shape};
+use page::{export, part, reflect, render_page, shape};
 
 /// Renders the JavaScript schema module expected by `game/web/build.mjs`:
 /// `developmentCommands`, `input`, `argumentsShape`, `tickRate`, `seed`, and `names`.
@@ -59,29 +59,39 @@ impl<'a> Bridge<'a> {
 
     /// Render the complete module. The build splits off the final `names` export.
     pub fn render<G: Game>(&self, seed: u64) -> Result<String, String> {
-        check("actions", self.actions.iter().copied())?;
         let mut module = String::new();
-        for (slot, (table, rows)) in [
-            ("publications", &self.publications),
-            ("messagesIn", &self.messages_in),
-            ("messagesOut", &self.messages_out),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            check(table, rows.iter().map(|row| row.0))?;
-            let mut entries = Vec::with_capacity(rows.len());
-            for (name, payload) in rows {
-                let value =
-                    reflect(payload, true).map_err(|status| reason(status + 5, table, name))?;
-                entries.push(format!("{name:?}:{value}"));
+        let mut entries = String::new();
+        let rows = [&self.publications, &self.messages_in, &self.messages_out];
+        for step in 0.. {
+            let req = k::gw_table(step).unwrap();
+            let slot = req >> 8;
+            match req & 255 {
+                0 => break,
+                1 if slot == 0 => check(slot, self.actions.iter().copied())?,
+                1 => check(slot, rows[slot as usize - 1].iter().map(|r| r.0))?,
+                2 => {
+                    entries.clear();
+                    for (name, payload) in rows[slot as usize - 1] {
+                        let value = reflect(payload, true).map_err(|status| {
+                            reason(k::gw_payload_reason(status).unwrap(), slot, name)
+                        })?;
+                        entries.push_str(&part(5, entries.is_empty(), name, &value));
+                    }
+                }
+                3 => module.push_str(&export(slot, &entries, 0)),
+                4 => module.push_str(&export(slot, &shape(&Vec::<crate::HostRecord>::shape()), 0)),
+                5 => {
+                    let mut list = part(1, true, "", "");
+                    for (i, key) in self.actions.iter().enumerate() {
+                        list.push_str(&part(2, i == 0, key, ""));
+                    }
+                    list.push_str(&part(3, true, "", ""));
+                    module.push_str(&export(slot, &list, 0));
+                }
+                6 => module.push_str(&render::<G>(seed)?),
+                _ => unreachable!(),
             }
-            let entries = entries.join(",");
-            module.push_str(&export(slot as u32 + 1, &entries, 0));
         }
-        module.push_str(&export(4, &shape(&Vec::<crate::HostRecord>::shape()), 0));
-        module.push_str(&export(0, &format!("{:?}", self.actions), 0));
-        module.push_str(&render::<G>(seed)?);
         Ok(module)
     }
 
@@ -95,32 +105,26 @@ impl<'a> Bridge<'a> {
     }
 }
 
-fn check<'a>(table: &str, names: impl Iterator<Item = &'a str>) -> Result<(), String> {
-    let slot = match table {
-        "actions" => 0,
-        "publications" => 1,
-        "messagesIn" => 2,
-        _ => 3,
-    };
+fn check<'a>(slot: u32, names: impl Iterator<Item = &'a str>) -> Result<(), String> {
     let mut keys = vec![];
     let mut ends = vec![0];
-    let mut sorted = vec![];
     for name in names {
-        let n = sorted.len() as u32;
         keys.extend(name.as_bytes());
         ends.push(keys.len().try_into().unwrap());
-        sorted.push(0);
-        let duplicate = k::gw_index(&keys, &ends, &mut sorted, n, n + 1).unwrap() != u32::MAX;
-        let code = k::gw_name(slot, name.as_bytes(), duplicate).unwrap();
-        if code != 0 {
-            return Err(reason(code, table, name));
-        }
     }
-    Ok(())
+    let status = k::gw_validate(slot, &keys, &ends, &mut vec![0; ends.len() - 1]).unwrap();
+    if status == 0 {
+        return Ok(());
+    }
+    let i = (status >> 32) as usize;
+    let name = std::str::from_utf8(&keys[ends[i] as usize..ends[i + 1] as usize]).unwrap();
+    Err(reason(status as u32, slot, name))
 }
-
-fn reason(code: u32, table: &str, name: &str) -> String {
-    let label = format!("{name:?}");
+fn reason(code: u32, slot: u32, name: &str) -> String {
+    let mut text = [0; 12];
+    let len = k::gw_namespace(&mut text, slot).unwrap();
+    let table = std::str::from_utf8(&text[..len as usize]).unwrap();
+    let label = part(0, true, name, "");
     let mut dst = vec![0; 128 + table.len() + label.len()];
     let n = k::gw_reason(
         &mut dst,

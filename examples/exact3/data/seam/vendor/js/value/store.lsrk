@@ -160,15 +160,13 @@ fn jv_sort(edit t: Arena[JvNode], pool: Arena[u8], id: u32) -> bool:
 	return true
 
 fn jv_uint(edit buf: Arena[u8], x: u64) -> bool:
-	var scale: u64=1
-	for i in 0..<19:
-		if scale>x/10: break
-		scale=scale*10
-	for i in 0..<20:
-		if not buf.push(as_u8(48+((x/scale)%10))): return false
-		if scale==1: return true
-		scale=scale/10
-	return false
+	var text: FixedArray[u8, 20]=fixed_new()
+	let size=base_digits(bits: x, is_signed: false, edit dst: text.as_mut_slice())
+	if size<0: return false
+	let n=as_u32(size)
+	for i in 0..<n:
+		if not buf.push(text[i]): return false
+	return true
 
 fn jv_flush(buf: Arena[u8], edit dst: Slice[u8]) -> u32:
 	if buf.len>dst.len: return JV_END

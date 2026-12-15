@@ -42,7 +42,7 @@ fn intl_interpolate(data, value, rules, rendered: Slice[u8], edit dst: Slice[u8]
 	return intl_pattern(pattern: data.tail(at).take(n), value: rendered, sign: b"", double: false, edit dst:)
 
 @export_abi
-pub fn intl_relative(data, rules, symbols, digits: Slice[u8], bits: u64, auto: bool, edit dst: Slice[u8]) -> i64:
+pub fn intl_relative(data, rules, symbols, digits: Slice[u8], bits: u64, auto: bool, edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var ascii: FixedArray[u8, 660]=fixed_new()
 	let negative=(bits>>63)!=0
@@ -67,9 +67,8 @@ pub fn intl_relative(data, rules, symbols, digits: Slice[u8], bits: u64, auto: b
 	let future=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return -2
 	let value=ascii.as_slice().take(as_u32(n))
-	var buf: FixedArray[u8, 4096]=fixed_new()
-	let len=intl_decimal(symbols:, digits:, value:, grouping: true, compact: false, negative: false, edit dst: buf.as_mut_slice())
+	let len=intl_decimal(symbols:, digits:, value:, grouping: true, compact: false, negative: false, edit dst: buf)
 	if len<0: return len
-	let rendered=buf.as_slice().take(as_u32(len))
+	let rendered=buf.take(as_u32(len))
 	if negative: return intl_interpolate(data: data.tail(past).take(stop-past), value:, rules:, rendered:, edit dst:)
 	return intl_interpolate(data: data.tail(future).take(c.at-future), value:, rules:, rendered:, edit dst:)
