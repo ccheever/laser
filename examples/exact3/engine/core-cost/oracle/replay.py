@@ -144,3 +144,27 @@ for i,line in enumerate(Path('oracle/build.trace').read_text().splitlines()+['do
     else:assert line=='done'; spec=0
     print(f'\tif not cc_build_probe(cursor: {i}, spec: {spec+(len(path)<<24)}, name: b"{path}"): return false')
 print('\treturn cc_build_probe(cursor: 45, spec: 4294967295, name: b"")')
+print("""fn cc_launch_probe(arg: Slice[u8], ins: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8, 96]=fixed_new()
+	if cc_launch_request(step: 0, arg:, success: true)!=1: return false
+	let measure=cc_launch_request(step: 1, arg:, success: true)
+	if want.len==0: return measure==0
+	if measure!=2 or cc_launch_request(step: 2, arg:, success: true)!=3: return false
+	if cc_report(instructions: ins, ns: 1122334455, edit dst: d.as_mut_slice().take_mut(want.len-1))!=EC_SHORT: return false
+	let n=cc_report(instructions: ins, ns: 1122334455, edit dst: d.as_mut_slice().take_mut(want.len))
+	if n!=want.len or not d.as_slice().eq_at(0, want): return false
+	if cc_launch_request(step: 3, arg:, success: true)!=4: return false
+	return cc_launch_request(step: 4, arg:, success: true)==0
+
+pub fn test_cc_launch_trace() -> bool:
+	facets fuel
+	if cc_launch_request(step: 5, arg: b"", success: true)!=EC_SHORT: return false
+	for i in 0..<5:
+		if cc_launch_request(step: i, arg: b"", success: false)!=EC_SHORT: return false""")
+for line in Path('oracle/launch.trace').read_text().splitlines():
+    arg,ins,record=line.split('\t')
+    record=record.removeprefix("RECORD")
+    assert not record or record.startswith('open{')
+    print(f'\tif not cc_launch_probe(arg: {lit(arg.encode())}, ins: {ins}, want: {lit(record[4:].encode())}): return false')
+print('\treturn true')

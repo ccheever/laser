@@ -27,17 +27,3 @@ pub fn cc_example(which, step: u32, success: bool) -> u32:
 		return 9
 	if step>=9: return 0
 	return step+1
-
-@export_abi
-pub fn cc_launch(arg: Slice[u8]) -> bool:
-	facets fuel
-	return base_compare(a: arg, b: b"baseline")!=0
-
-@export_abi
-pub fn cc_report(instructions, ns: u64, edit dst: Slice[u8]) -> u32:
-	facets fuel
-	var p=ec_put(edit dst:, pos: 0, s: b"{\x22engine_instructions\x22:")
-	p=ec_uint(edit dst:, pos: p, x: instructions)
-	p=ec_put(edit dst:, pos: p, s: b",\x22main_to_frame_ns\x22:")
-	p=ec_uint(edit dst:, pos: p, x: ns)
-	return ec_put(edit dst:, pos: p, s: b"}")
