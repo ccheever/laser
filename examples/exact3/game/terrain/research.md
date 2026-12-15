@@ -9,12 +9,16 @@ observers. Geometry checks include normals, triangle order and little-endian
 positions via FNV over each complete mesh. The largest test is 625 vertices.
 The original shader version test checks all four cascade counts. K tests the
 producer request flags and narrow count failures. Hash comparison alone can
-miss collisions. No pixel result was obtained.
+miss collisions.
 
-The terrain and foliage tests fail creating WGPU at terrain.rs:173 and
-foliage.rs:140. Stock terrain also fails there. See evidence.json for output.
-The GPU checks stay enabled and check.sh exits with a failure. The original
-test still covers shader validation and frame recording before the device call.
+The initial renderer run stopped at device creation on stock Rust and both
+overlays. The host lacks a system Vulkan loader. An existing Playwright
+Chromium installation supplies SwiftShader. With its loader and ICD, stock
+Terrain and Foliage passed four tests each and both overlays passed the
+same tests. The unmodified cases require GPU command submission and texture
+readback, including the road pixel and golden wheat region. The driver
+runs on the CPU. Its hashes are in evidence.json. This result gives no
+hardware performance evidence.
 
 Game math supplies normalization, sine, cosine and exp from unchanged vendor
 files. The 3D dependency supplies packed cloud and shadow receiver inputs.
@@ -32,17 +36,18 @@ The narrowed edit now changes only the nonfinite height refusal. The measured
 rendering and producer traffic. See oracle/bench.csv for raw samples including
 process RSS. Keep the existing renderer.
 
-The separate kmutate run tried 40 road, 40 terrain and all 28 shader
-changes. It first rejected 36, 35 and 28 respectively. New short-loan
-cases pass independently too few heights, bytes or indices, a short patch
-and a short registration array. Another case passes the widest segment
-count to the mesh function to distinguish its native error. Reapplying
-the five affected changes after those tests rejected all five, including
-both possible sites on the line with two disjunctions. The four remaining
-changes preserve the exact result. See mutation-survivors.tsv and the
-per-edit record in oracle/km.tsv. The extra shader test checks the required
-size and full byte digest with small dependency fragments. Stock Foliage
-independently gave the same adapter error as the overlay.
+The current kmutate run refused 37 of 40 road edits, 39 of 40 terrain
+edits and 28 of 28 shader edits. All four remaining edits preserve the result
+as described in mutation-survivors.tsv. The tests cover individual buffer
+shortages, registration capacity, narrow counts, an exact shader byte digest
+and a same-length mismatch for the depth pass name.
+
+There are no duplicate declarations, unresolved names, arenas or signed
+i64 slices in the joined library. The single eq_at call checks the length
+before comparing a literal. The largest sum of fixed locals in any test
+function is 31,324 bytes. Wasm replay links a two MiB stack. The arithmetic
+with decimal constants in the game-math reduction kernels is binary64.
+The road calculations bind binary32 coefficients to typed locals.
 
 ## Baseline and evidence
 
