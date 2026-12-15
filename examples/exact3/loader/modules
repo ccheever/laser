@@ -17,3 +17,6 @@ cache.lsrk
 payload.lsrk
 core.lsrk
 plan.lsrk
+query.lsrk
+terms.lsrk
+derive.lsrk

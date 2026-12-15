@@ -14,3 +14,4 @@ def source(root):
 faults=[("width<=maximum","width<maximum"),("enabled and w!=0","enabled or w!=0"),
         ("source==0","source==1"),("misses[0]>4","misses[0]>=4"),
         ("if not console","if console"),("host and main","host or main")]
+faults += [("if host: state[1]=1", "if host: state[1]=2")]

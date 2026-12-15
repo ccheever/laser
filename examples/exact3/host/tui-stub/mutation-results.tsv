@@ -1,4 +1,44 @@
 file	line	class	was	became	result
+surface/frames.lsrk	4	1	>	>=	SURVIVED
+surface/frames.lsrk	4	1	not (n>0.0)	true	refused
+surface/frames.lsrk	5	1	pixels and n>=4294967295.0	false	refused
+surface/frames.lsrk	6	1	>=	>	SURVIVED
+surface/frames.lsrk	6	1	n>=18446744073709551616.0	true	refused
+surface/frames.lsrk	6	1	n>=18446744073709551616.0	false	SURVIVED
+surface/frames.lsrk	12	1	value.len==0 or not (n>=0.0) or (f64_to_bits(n)>>52)==2047	false	refused
+surface/frames.lsrk	12	1	>=	>	refused
+surface/frames.lsrk	13	1	false	true	refused
+surface/frames.lsrk	14	1	true	false	refused
+surface/frames.lsrk	18	1	>=	>	SURVIVED
+surface/frames.lsrk	18	1	prefix.len>=dst.len or value.len>=dst.len-prefix.len	false	refused
+surface/frames.lsrk	31	1	and	or	refused
+surface/frames.lsrk	31	1	>	>=	refused
+surface/frames.lsrk	31	1	or	and	refused
+surface/frames.lsrk	31	1	<	<=	refused
+surface/frames.lsrk	31	1	or	and	refused
+surface/frames.lsrk	31	1	!=	==	refused
+surface/frames.lsrk	32	1	==	!=	refused
+surface/frames.lsrk	39	1	pixels	false	refused
+surface/frames.lsrk	39	1	pixels	true	refused
+surface/frames.lsrk	40	1	(mask&1)!=0	true	refused
+surface/frames.lsrk	41	1	base_validate(fmt)!=as_u64(fmt.len)	true	refused
+surface/frames.lsrk	41	1	!=	==	refused
+surface/frames.lsrk	41	1	base_validate(fmt)!=as_u64(fmt.len)	false	refused
+surface/frames.lsrk	43	1	==	!=	refused
+surface/frames.lsrk	43	1	f==0	true	refused
+surface/frames.lsrk	44	1	!=	==	refused
+surface/frames.lsrk	44	1	(mask&2)!=0	true	refused
+surface/frames.lsrk	44	1	(mask&2)!=0	false	refused
+surface/frames.lsrk	45	1	!=	==	refused
+surface/frames.lsrk	45	1	base_validate(raster)!=as_u64(raster.len)	false	refused
+surface/frames.lsrk	47	1	==	!=	refused
+surface/frames.lsrk	48	1	!=	==	refused
+surface/frames.lsrk	49	1	base_validate(fit)!=as_u64(fit.len)	false	refused
+surface/frames.lsrk	49	1	!=	==	refused
+surface/frames.lsrk	51	1	s==0	true	refused
+surface/frames.lsrk	51	1	s==0	false	refused
+surface/frames.lsrk	51	1	==	!=	refused
+surface/frames.lsrk	55	1	err!=0	true	refused
 reload/hot.lsrk	9	1	op==7	false	refused
 reload/hot.lsrk	10	1	op==8	false	refused
 reload/hot.lsrk	15	1	s.len<5	true	refused
@@ -239,6 +279,46 @@ reload/shape.lsrk	73	1	code==36	false	refused
 reload/shape.lsrk	74	1	code==37	false	refused
 reload/shape.lsrk	75	1	code==38	false	refused
 reload/shape.lsrk	76	1	==	!=	refused
+surface/signature.lsrk	10	1	!=	==	refused
+surface/signature.lsrk	10	1	or	and	refused
+surface/signature.lsrk	10	1	rows.len%4!=0 or base_validate(key)!=as_u64(key.len)	true	refused
+surface/signature.lsrk	10	1	rows.len%4!=0 or base_validate(key)!=as_u64(key.len)	false	refused
+surface/signature.lsrk	10	1	!=	==	refused
+surface/signature.lsrk	12	1	<	<=	refused
+surface/signature.lsrk	15	1	or	and	refused
+surface/signature.lsrk	15	1	end<start or end>names.len	false	refused
+surface/signature.lsrk	15	1	end<start or end>names.len	true	refused
+surface/signature.lsrk	15	1	<	<=	refused
+surface/signature.lsrk	15	1	>	>=	refused
+surface/signature.lsrk	16	2	-	+	refused
+surface/signature.lsrk	17	1	base_validate(name)!=as_u64(name.len)	false	refused
+surface/signature.lsrk	17	1	!=	==	refused
+surface/signature.lsrk	17	1	base_validate(name)!=as_u64(name.len)	true	refused
+surface/signature.lsrk	18	1	and	or	refused
+surface/signature.lsrk	18	1	==	!=	refused
+surface/signature.lsrk	18	1	name.len==key.len and name.eq_at(0,key)	false	refused
+surface/signature.lsrk	18	1	name.len==key.len and name.eq_at(0,key)	true	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	2	+	-	refused
+surface/signature.lsrk	19	3	3	2	refused
+surface/signature.lsrk	19	3	3	4	refused
+surface/signature.lsrk	20	1	sig.first_param>params.len	false	refused
+surface/signature.lsrk	20	1	sig.first_param>params.len	true	refused
+surface/signature.lsrk	20	1	>	>=	refused
+surface/signature.lsrk	21	1	>	>=	refused
+surface/signature.lsrk	21	1	sig.param_count>params.len-sig.first_param	true	refused
+surface/signature.lsrk	21	1	sig.param_count>params.len-sig.first_param	false	refused
+surface/signature.lsrk	21	2	-	+	refused
+surface/signature.lsrk	22	1	sig.param_count>=dst.len	true	refused
+surface/signature.lsrk	22	1	sig.param_count>=dst.len	false	refused
+surface/signature.lsrk	22	1	>=	>	refused
+surface/signature.lsrk	22	3	0xffffffff	0x100000000	refused
+surface/signature.lsrk	22	3	0xffffffff	0xfffffffe	refused
+surface/signature.lsrk	24	1	<	<=	refused
+surface/signature.lsrk	24	2	+	-	refused
+surface/signature.lsrk	24	2	+	-	refused
+surface/signature.lsrk	25	2	+	-	refused
 reload/status.lsrk	8	1	!=	==	refused
 reload/status.lsrk	9	1	op==0	false	refused
 reload/status.lsrk	10	1	>	>=	refused

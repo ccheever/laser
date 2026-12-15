@@ -22,14 +22,21 @@ and check tags and ranges on admission. Keep representations with private
 invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
-Build scalar/slice interfaces as sibling modules on native and wasm32.
-The current compiler also accepts flat imported records as arguments.
-Use the scalar and slice boundary for the generated Rust ABI. For
-private helpers sharing
-sum values, nested state, edit loans to arenas or an owner body, join
-in scratch. Emit the shared declarations once, each unchanged vendor
-dependency once, then groups in manifest order, then tests. Remove
-imports satisfied by the join. Keep local helpers uniquely prefixed.
+The cross-module probe passes all 31 records as typed arguments
+between two siblings. Each consumer imports the names it uses directly
+from the unchanged types.lsrk. Keep scalar and slice exports for the Rust
+ABI. All four sums fail as imports with LSR0203. For a graph using a
+sum, join its consumers with the original declarations once in scratch.
+Other graphs import only their records. Public record layouts and names
+remain frozen. The private scene helpers require a join with their users.
+The compiler also rejects unused imports as a library re-export, so a
+single archive joins group bodies in GROUPS.tsv order. Use join.txt in
+a group for explicit release inputs, one relative path per line. The
+fallback is sorted top-level K files excluding tests. Coalesce imports
+satisfied by the join, include each provider once and keep tests separate.
+The root check runs landed group checks in that same order. See
+[LEAD-NOTES.md](LEAD-NOTES.md) for integration decisions.
+
 Supply host operations as values so a callback never needs a loan into
 a paused owner. See LLP 0041, Parallel handoff and Module graph targets.
 

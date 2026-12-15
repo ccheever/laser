@@ -455,3 +455,12 @@ separate transaction comparison. The compiler pin is 2f0700f0. K
 checks the previous fragment before borrowing its space. The lead
 reserved position in 7b638aec9 after the 05:49 fetch confirmed no
 directory upstream. It and simple each supply the frame.
+
+### Position and sparse layout
+
+Position passed its 216 direct and forwarded comparisons and the
+native grid and block suites. All 24 samples now fail after adding
+separate checks for each missing inset and safe flex-start alignment.
+The 05:58 Pacific merge brought no new requests. At 06:02 the fetched
+tree still lacked simple, so the lead reserved it in 319e54eca. Frame
+is open. The shared records retain their original layout.

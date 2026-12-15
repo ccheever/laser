@@ -120,14 +120,11 @@ def install(package):
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
+                 Path('oracle/adapter/resources.rs').read_text() + '\n' +
                  Path('oracle/adapter/launch.rs').read_text() + '\n')
     src = splice(src, '        let routed = ROUTES && self.plan.router.is_some();',
                  '    fn record_with_arrival(', Path('oracle/adapter/open.rs').read_text() + '\n')
-    src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', '''
-    fn open_kept(&mut self, url: &str, kept: &[u8]) -> Result<String, Refusal> {
-        self.ce_boot(url, None, kept)
-    }
-
+    src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', Path('oracle/adapter/open_kept.rs').read_text() + '''
     fn take_kept(&mut self) -> Option<Vec<u8>> {
         let mut dirty = [u8::from(self.kept.as_ref().is_some_and(|store| store.dirty))];
         match ce_bindings::ce_take_kept(DATA, self.kept.is_some(), &mut dirty).unwrap() {

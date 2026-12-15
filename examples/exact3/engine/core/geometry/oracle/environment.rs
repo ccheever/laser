@@ -1,6 +1,6 @@
 use exact_core::layout_seam::{
     driver::{OwnerBlock, ScrollBounds},
-    LayoutEnv, SegmentRect, ViewportFold,
+    LayoutEnv, LayoutRegions, SegmentRect, ViewportFold,
 };
 const MESSAGES: [&str; 12] = [
     "viewport fold posture must be 0 (continuous) or 1 (folded)",
@@ -185,4 +185,45 @@ pub fn collect() {
         }
     }
     std::fs::write("owner.bin", bytes).unwrap();
+}
+
+pub fn regions() {
+    let mut data = Vec::new();
+    let safe = [1., 2., 3., 4.];
+    for i in 0..6 {
+        let mut r = LayoutRegions::some(core::array::from_fn(|a| {
+            core::array::from_fn(|b| (a * 4 + b) as f32 + 0.125)
+        }));
+        match i {
+            0 => r = LayoutRegions::none(),
+            1 => r.edges[4][3] = -1.,
+            2 => r.edges[0][0] = f32::INFINITY,
+            3 => r.edges[2][2] = 33554432.,
+            4 => r.edges[0][2] = -0.,
+            _ => (),
+        }
+        let mut f = ViewportFold::continuous();
+        f.cols = i;
+        data.extend([
+            f.is_vertical_split() as u8,
+            r.present as u8,
+            r.units().is_some() as u8,
+        ]);
+        for v in r.edges.into_iter().flatten() {
+            data.extend(v.to_bits().to_le_bytes());
+        }
+        for v in r.units().unwrap_or_default().into_iter().flatten() {
+            data.extend(v.to_le_bytes());
+        }
+        for region in 0..7 {
+            for edge in 0..6 {
+                data.extend(
+                    r.inset_or(region, edge, safe)
+                        .map_or(1u64 << 32, |v| v.to_bits() as u64)
+                        .to_le_bytes(),
+                );
+            }
+        }
+    }
+    std::fs::write("regions.bin", data).unwrap();
 }

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	9	1	>	>=	refused	4	if state[1]>swapped.len: return 0
+publish.lsrk	11	1	or	and	refused	4	if completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0: return 0
+publish.lsrk	11	1	completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0	true	refused	4	if completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0: return 0
+publish.lsrk	13	1	state[0]==1	false	refused	3	else if state[0]==1:
+publish.lsrk	14	1	==	!=	refused	4	if completion==0 or state[1]>=swapped.len or state[3]!=1+as_u32(swapped[state[1]]): return 0
+publish.lsrk	20	1	==	!=	refused	5	if completion==0 or state[1]==0 or state[3]!=3+as_u32(swapped[state[1]-1]): return 0
+publish.lsrk	26	1	==	!=	refused	4	if state[1]==swapped.len:
+publish.lsrk	32	1	state[1]==0	false	refused	4	if state[1]==0:
