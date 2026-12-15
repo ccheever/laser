@@ -7,12 +7,15 @@ game=Path(os.environ['RUST_TREE'])/'game'
 laser=os.environ['LASER']
 pin=Path(os.environ.get('KPORT','.' ))/'compiler-pin'
 report=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=pin.read_text().strip() if pin.exists() else 'dc92ac9bdf9c69cb80b57c2959c232341494323a',
+    compiler_pin=pin.read_text().strip() if pin.exists() else '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform())
 def run(*args,cwd=work,reject=False,binary=False,record=None):
     cmd=shlex.join(list(map(str,args)))
     for x,y in [(laser,'$LASER'),(root,'$FX'),(work,'$TMPDIR'),(target,'$CARGO_TARGET_DIR'),(game,'$RUST_TREE/game')]:
         cmd=cmd.replace(str(x),y)
+    if '--target=wasm32' in args:
+        args=(*args,'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+        cmd+=' --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576'
     print(cmd[:140],flush=True,file=sys.stderr)
     (section if record is None else record).setdefault('commands',[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -38,7 +41,12 @@ def join(paths):
 (work/'expand.lsrk').write_text(join(order[:6]))
 run(laser,'build','expand.lsrk','--lean','--release','--target=wasm32','-o','expand.wasm')
 run('node',root/'shaders/expand.mjs')
+assert Path('definition.lsrk').read_bytes()==(work/'part3.lsrk').read_bytes()
+def unique(text):
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',text,re.M)
+    assert len(set(names))==len(names),[n for n in set(names) if names.count(n)>1]
 src=join(order)
+unique(src)
 from owner import build as build_store
 build_store(run,laser,work,src)
 (work/'fx.lsrk').write_text(src)
@@ -69,6 +77,7 @@ if sys.argv[1:]==['integration']:
     integrated(run,root,game,work,section)
     sys.exit()
 section=report['rung2']={}
+report['rustc']=run('rustc','--version',cwd=game).strip()
 h=hashlib.sha256()
 for path in sorted((game/'fx').rglob('*.rs')):
     h.update(str(path.relative_to(game)).encode()+b'\0'+path.read_bytes())
@@ -118,6 +127,13 @@ assert run('node',root/'oracle/reading.mjs')==values
 section['reading_native_wasm']=values.splitlines()
 from source import source_tests
 tests+=source_tests(work,literal,values)
+gold=Path('oracle/vectors')
+assert data==(gold/'div.bin').read_bytes() and values==(gold/'values.txt').read_text()
+for f in gold.iterdir():
+    if f.name not in ('div.bin','values.txt'): assert (work/f.name).read_bytes()==f.read_bytes(),f.name
+for f in sorted(Path('oracle').glob('probe*.lsrk')):
+    tests+='\n'+f.read_text()
+unique(src+tests)
 replay(src)
 names=re.findall(r'pub fn (test_fx_\w+)\(',tests)
 (work/'mut.lsrk').write_text(src+tests.replace('pub fn test_fx_','@export_abi\npub fn test_fx_'))

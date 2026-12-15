@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/fx/examples/reading.rs,21,example,complete,2,reading.lsrk,Native and Wasm digest plus four frames. Two small frames on all three arms
 game/fx/examples/reading_wasm.rs,11,example,complete,2,reading.lsrk,Native and Wasm digest plus four frames. Two small frames on all three arms
-game/fx/src/definition.rs,302,src,complete,3,shaders/definition.def,All 21 scalar functions via K shader expansion and runtime ABI
+game/fx/src/definition.rs,302,src,complete,3,definition.lsrk shaders/definition.def,All 21 scalar functions via K shader expansion and runtime ABI
 game/fx/src/effect.rs,751,src,partial,3,effect.lsrk builders.lsrk owner.lsrk,K arena and validation and payloads. Rust declares macros and traverses const arrays. Compiled reach and payload runtime only
 game/fx/src/frames.rs,92,src,partial,3,frames.lsrk shaders/vertex shaders/picture,K checks tags and patches runs. Host iterates typed frames and invokes the resolver
 game/fx/src/history.rs,479,src,complete,3,history.lsrk commands.lsrk admission.lsrk types.lsrk owner.lsrk,Native K arena and portable layout. Rust supplies read views and private fault injection
