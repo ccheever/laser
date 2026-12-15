@@ -130,3 +130,16 @@ same-language runs in adjacent pairs gives absolute differences of 5.30
 to 69.68 ms in Rust and 1.61 to 9.36 ms in K. Neither speed parity nor
 an allocation advantage is established. The baseline covers tick
 conversion only. It says nothing about end-to-end frame latency.
+
+## Counter discovery
+
+The SDK reports support, an optional set list, each successive handle
+and native name equality. K chooses which operation comes next and when
+to stop. The original Rust lookup logged the request order for absent
+support, no list and every bit pattern of matches in lists of zero to
+five entries. The 65 traces check early exit as well as the selected
+result. The descriptor failure path yielded five exact error strings,
+including Unicode and an embedded NUL. K calculates the output length
+and writes the message only when the loan is large enough. SDK descriptor
+writes, NSError localization and encoder attachment remain native.
+No shipping error is synthesized by the fixtures.

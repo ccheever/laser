@@ -98,6 +98,10 @@ def harvest():
     (src / "gm_reference.rs").write_text((src / "timestamps.rs").read_text() + Path("oracle/observe.rs").read_text())
     add_module(tree, "gm_oracle_counter", "oracle/counter.rs")
     host = (src / "ffi/timestamps.rs").read_text()
+    add_module(tree, "gm_oracle_probe", "oracle/probe.rs")
+    lookup = host[host.index("pub(crate) fn timestamp_counter_set("):host.index("pub(crate) fn sample_timestamps(")]
+    allocate = host[host.index("pub(crate) fn counter_sample_buffer("):host.index("pub(crate) fn attach_pass_timestamps(")]
+    (src / "gm_probe_reference.rs").write_text("use super::*;\n" + lookup + allocate)
     begin = host.index("pub(crate) fn resolve_timestamps(")
     (src / "gm_resolve.rs").write_text("use super::*;\n"+host[begin:])
     from integration import link
@@ -115,7 +119,7 @@ def harvest():
     lock.write_text(prefix + 'name = "exact-gpu-metal"' + suffix.replace(' "objc2",', ' "libm",\n "objc2",', 1))
     result = run(cargo(tree, "--lib", "gm_oracle", "--", "--nocapture"), "harvest.log")
     assert "test gm_oracle::ticks ... ok" in result
-    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv", "sampling.tsv", "reuse.tsv", "counter.tsv"]:
+    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv", "sampling.tsv", "reuse.tsv", "counter.tsv", "probe.tsv", "errors.tsv"]:
         if mode in ("record","harvest"):
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
@@ -136,7 +140,7 @@ def stage():
 
 def build(files):
     result = {}
-    for name in ("sampling","feedback","memory","counter"):
+    for name in ("sampling","feedback","memory","counter","probe"):
         assert name+".lsrk" in files
         text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
                     "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
@@ -169,6 +173,9 @@ def mutations():
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
+        ("probe", "if observed: return 4", "if observed: return 2"),
+        ("probe", "if output.len<n", "if output.len<=n"),
+        ("probe", "prefix.len+i", "prefix.len+0"),
         ("counter", "count!=0", "count==0"),
         ("counter", "count<=available", "count<available"),
         ("counter", "count)*8", "count)*7"),

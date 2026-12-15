@@ -86,6 +86,24 @@ def generate(target, focus):
             body += [f"pub fn test_gm_counter_{i}() -> bool:", "\tfacets fuel",
                      f"\treturn gm_counter_trace({v})"]
         counts["counter"] = len(rows)
+    if focus in ("", "probe"):
+        prelude = Path("oracle/probe_replay.lsrk").read_text().splitlines()
+        imports.append(prelude[0])
+        body.extend(prelude[1:])
+        rows = cases("probe")
+        for i in range(0, len(rows), 10):
+            body += [f"pub fn test_gm_probe_{i}() -> bool:", "\tfacets fuel"]
+            for row in rows[i:i+10]:
+                body += [f"\tif not gm_probe_trace({packed(row)}): return false"]
+            body += ["\treturn true"]
+        errors = cases("errors")
+        def literal(bs):
+            return 'b"' + ''.join(f'\\x{b:02x}' for b in bs) + '"'
+        for i,(length, size, *bs) in enumerate(errors):
+            assert length + size == len(bs)
+            body += [f"pub fn test_gm_probe_message_{i}() -> bool:", "\tfacets fuel",
+                     f"\treturn gm_probe_text(detail: {literal(bs[:length])}, expected: {literal(bs[length:])})"]
+        counts.update(probe_traces=len(rows), probe_errors=len(errors))
     assert counts
     target.write_text("\n".join(imports + body) + "\n")
     return counts

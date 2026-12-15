@@ -51,15 +51,60 @@ its underlying native token until release.
 | FrameExecutor::wait, updates, poll_by, expires, visible, rate, register | gm_executor_ prefix | Executor selects deadlines, retains forecast through wakes and consumes one update per binding. |
 | end_generation, close_retained_generation, recover | gm_executor_ prefix | Executor closes old generation and waits for retired links before replacement. |
 
-## Checks and boundary
+## Reports and host boundary
+
+The reports group uses call-local loans. The device keeps byte storage
+and native handles alive. Only K changes the logical state in the loans.
+A completion is synchronous and belongs to the caller holding the loan.
+The operation numbers below are local to their entry points. No callback
+retains a slice. See [research.md](research.md) for limitations and measurements.
+
+| K source | K owns | Host supplies |
+|---|---|---|
+| feedback and duration | Five receipt slots in 38 words, keys, cancellation, callback order, nanosecond rounding, expiry, eviction and publication | Lock, weak callback, monotonic clock and typed reply conversion |
+| sampling and ticks | Buffer sizes, first-fit reuse, three free slots, page growth, sample pairs, calibration and ordered replies | Retained SDK objects, page loans, GPU effects and publication into the Rust reply queue |
+| memory | Request order, iterator termination, object classification and eight totals | Borrowed table iterators, native byte counts, transfer and indirect pool subtotals |
+| probe and counter | First matching counter set, allocation error message, query bounds, empty range handling, payload validation and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
+
+Memory starts at request 1. Requests 1, 4, 5 and 6 take the next live
+object, flight, retired object and layer respectively. A missing element
+ends that iterator. Requests 0, 2, 3 and 7 read device bytes, belt bytes,
+indirect bytes and zero-buffer bytes. Result 8 publishes the report and
+9 rejects the completion. Probe requests 0 through 3 read support, fetch
+the list, advance and compare a name. Results 4 and 5 select or refuse.
+A timestamp attachment returns a pair of 16-bit indices, u32 MAX for an
+unsampled pass or a nonzero page size in the high word. On a size request
+the low bit selects a new page over growth. The caller retries the same
+pass. Only the first page can sample. A counter query is bounded by 4,096
+samples in the production path. Apple targets use little-endian words.
+
+## Running the checks
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. Use `./check.sh bench`
-for the paired baseline. The host continues to own Apple SDK objects,
-synchronization and physical effects. Tests and harnesses are scaffolding.
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
+the pinned Exact3 root. Use its pinned toolchain and the locked offline
+GPU workspace. Only scratch copies receive the test sibling, generated
+bindings and adapter. The original crate and all upstream test files
+stay unchanged. The script checks the file inventory and the 41 vendored
+blobs. It records the host, pins, commands, counts, Lean results and
+negative controls in [evidence.json](evidence.json) after success.
 
-The initial oracle has 60 Rust lines plus 146 Python driver lines and no
-adapter. It adds a test sibling to a scratch copy, preserving Rust bodies.
-The release K build uses direct imports of shared calibration records and
-the unchanged base 005 integral provider. The first comparison covers
-gm_convert_ticks only. Build K independently with `./check.sh build`.
+* `./check.sh build` builds the release libraries with Lean and no Rust
+  sources. K directly imports the frozen integer records and the unchanged
+  base 005 integral provider.
+* `./check.sh replay` runs committed vectors on optimized native, sanitizer
+  and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
+  sweep. The default check also seeds faults in staged source.
+* On macOS the default check harvests the original Rust observations,
+  compares them byte for byte, then runs Metal and exact-gpu-painter with
+  the selected bodies replaced. It also requires named Rust tests to
+  fail when the corresponding calls are bypassed. Other hosts explicitly
+  skip the Apple-only steps. Metal has no wasm target.
+* `./check.sh bench` prints raw paired optimized conversion samples and
+  peak process RSS. `./check.sh harvest` replaces the saved observations
+  on macOS. Use it only when intentionally refreshing the fixtures.
+
+The test harness has 1046 lines of Rust, including the benchmark, and 422
+lines of handwritten Rust adapters. A further 509 Python lines, 258 K replay
+lines and 22 shell lines drive the checks. These totals exclude generated
+bindings and vector data. None count toward the port.
