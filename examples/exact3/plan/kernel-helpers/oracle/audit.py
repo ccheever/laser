@@ -9,6 +9,8 @@ def answers(tree):
     target=work/tree/'plan/kernel-helpers/examples/audit'
     target.mkdir(exist_ok=True)
     shutil.copyfile(fixtures/'main.rs',target/'main.rs')
+    for f in ('pack.rs','analysis.rs'):
+        shutil.copyfile(Path('oracle/adapter')/f,target/f)
     return run('cargo','run','--offline','--locked','-q','-p','exact-plan-kernel-helpers',
                '--example','audit',cwd=work/tree)
 

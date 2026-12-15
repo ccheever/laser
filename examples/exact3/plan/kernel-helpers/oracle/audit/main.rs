@@ -50,4 +50,25 @@ fn main() {
     let mut out = (answer.len() as u32).to_le_bytes().to_vec();
     out.extend(answer.as_bytes());
     emit("paint", &wire, 0, &out);
+    // A length declaration named "red" must not shadow the CSS color.
+    let mut b = exact_plan::builder::PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+    b.theme_token("red", "", "15px", 1, &[]);
+    let p = b.plan();
+    let input = r#"[{"color":"red"}]"#;
+    let result = atom_face_paint(p, PropId::AtomFaces, input.into(), &mut refused);
+    assert!(refused.is_empty());
+    let mut w = pack::Wire::default();
+    w.blob(input.as_bytes());
+    w.0.extend(pack::plan(p, &[]));
+    let mut out = pack::Wire::default();
+    out.blob(result.as_str().unwrap().as_bytes());
+    emit("paint", &w.0, 0, &out.0);
+}
+#[allow(dead_code)]
+mod analysis;
+#[allow(dead_code)]
+mod pack;
+fn put(b: &mut Vec<u8>, s: &str) {
+    b.extend(pack::word(s.len()).to_le_bytes());
+    b.extend(s.as_bytes());
 }
