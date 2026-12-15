@@ -48,3 +48,76 @@ pub fn test_del_retained_set() -> bool:
   if del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: true)!=1: return false
   hash[31]=8
   return del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: false)==0
+
+@export_abi
+pub fn test_del_directory_protocol() -> bool:
+  facets no_gc, fuel
+  if del_dir_flags(kind: 1,write: false)!=28 or del_dir_flags(kind: 2,write: false)!=28: return false
+  if del_dir_flags(kind: 3,write: false)!=114688 or del_dir_flags(kind: 5,write: true)!=98521: return false
+  if del_dir_flags(kind: 4,write: true)!=58 or del_dir_flags(kind: 4,write: false)!=56: return false
+  if del_dir_flags(kind: 6,write: false)!=0 or del_invalid()!=2: return false
+  for i in 1..<10:
+    if del_dir_request(kind: i,done: 0,status: 0,unix: true)!=i: return false
+    var first: u32=16
+    if i==1: first=1
+    if del_dir_request(kind: i,done: 0,status: 0,unix: false)!=first: return false
+    var second=i
+    if i==6: second=17
+    if del_dir_request(kind: i,done: 16,status: 0,unix: false)!=second: return false
+    if del_dir_request(kind: i,done: 17,status: 0,unix: false)!=i: return false
+    if del_dir_request(kind: i,done: 16,status: 1,unix: false)!=12: return false
+    if del_dir_request(kind: i,done: 17,status: 3,unix: false)!=12: return false
+    if del_dir_request(kind: i,done: i,status: 0,unix: true)!=10: return false
+    if del_dir_request(kind: i,done: i+1,status: 0,unix: true)!=15: return false
+    for s in 1..<4:
+      var code: u32=12
+      if i==2 and s==1: code=11
+      if i<3 and s==2: code=14
+      if del_dir_request(kind: i,done: i,status: s,unix: false)!=code: return false
+      if i==8: code=13
+      if del_dir_request(kind: i,done: i,status: s,unix: true)!=code: return false
+  for i in 0..<4:
+    if del_ancestor(i)!=i+1: return false
+  if del_dir_request(kind: 0,done: 0,status: 0,unix: true)!=15: return false
+  return del_dir_request(kind: 10,done: 0,status: 0,unix: true)==15
+
+@export_abi
+pub fn test_del_entries() -> bool:
+  facets no_gc
+  var small: FixedArray[u32,1]=fixed_new()
+  var j: FixedArray[u32,2]=fixed_new()
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=1: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=2: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"..")!=2: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b".a")!=3: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=2: return false
+  if j[1]!=1 or del_names(edit j: j.as_mut_slice(),status: 1,name: b"")!=4: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=6: return false
+  if del_names(edit j: small.as_mut_slice(),status: 0,name: b"")!=6: return false
+  j[0]=1
+  if del_names(edit j: j.as_mut_slice(),status: 2,name: b"")!=5: return false
+  j[0]=2
+  return del_names(edit j: j.as_mut_slice(),status: 2,name: b"") ==5
+
+@export_abi
+pub fn test_del_clear_errors() -> bool:
+  facets no_gc, fuel
+  var small: FixedArray[u32,2]=fixed_new()
+  var j: FixedArray[u32,3]=fixed_new()
+  if del_clear(edit j: j.as_mut_slice(),done: 1,status: 0,n: 1)!=12: return false
+  if del_clear(edit j: small.as_mut_slice(),done: 0,status: 0,n: 1)!=12: return false
+  j[0]=7
+  if del_clear(edit j: j.as_mut_slice(),done: 7,status: 0,n: 1)!=12: return false
+  j[0]=1
+  if del_clear(edit j: j.as_mut_slice(),done: 1,status: 0,n: 0)!=10: return false
+  for i in 1..<7:
+    j[0]=i
+    j[1]=0
+    j[2]=1
+    if del_clear(edit j: j.as_mut_slice(),done: i,status: 3,n: 1)!=11: return false
+    if j[0]!=11: return false
+  if not del_leaf(not_dir: false,invalid: false,looped: true): return false
+  if del_regular(done: 0,status: 0)!=1 or del_ensure(done: 0,status: 0)!=1: return false
+  if del_regular(done: 1,status: 2)!=6 or del_regular(done: 2,status: 2)!=6: return false
+  if del_ensure(done: 1,status: 2)!=5 or del_ensure(done: 1,status: 3)!=5: return false
+  return del_entry(b"a.") and del_entry(b"b") and del_entry(b"...") and del_entry(b"")

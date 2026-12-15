@@ -53,4 +53,29 @@ pub fn directory(){
     for e in [std::io::ErrorKind::NotADirectory,std::io::ErrorKind::InvalidData,std::io::ErrorKind::Other]{
         println!("del_leaf(not_dir: {},invalid: {},looped: false)=={}",e==std::io::ErrorKind::NotADirectory,e==std::io::ErrorKind::InvalidData,original::is_leaf(&e.into()));
     }
+    for name in ["sub","absent","first"] {
+        let (status,result)=match dir.child(name) {
+            Ok(Some(_))=>(0,10),Ok(None)=>(1,11),
+            Err(exact_delivery::Error::Io(e)) if e.kind()==std::io::ErrorKind::NotADirectory=>(3,12),
+            _=>panic!()
+        };
+        println!("del_dir_request(kind: 2,done: 2,status: {status},unix: true)=={result}");
+    }
+    for (name,kind,status,ok) in [
+        ("other",3,0,dir.create("other").is_ok()),("other",3,3,dir.create("other").is_ok()),
+        ("file",5,0,dir.create_file("file").is_ok()),("file",5,3,dir.create_file("file").is_ok()),
+        ("file",6,0,dir.rename("file",&dir,"renamed").is_ok()),
+        ("file",6,1,dir.rename("file",&dir,"renamed").is_ok()),
+        ("renamed",7,0,dir.unlink_file("renamed".as_ref()).is_ok()),
+        ("renamed",7,1,dir.unlink_file("renamed".as_ref()).is_ok()),
+        ("",8,0,dir.sync().is_ok()),
+        ("other",9,0,dir.remove_empty("other".as_ref()).is_ok()),
+        ("other",9,1,dir.remove_empty("other".as_ref()).is_ok()),
+    ]{
+        assert_eq!(ok,status==0,"{name}");
+        println!("del_dir_request(kind: {kind},done: {kind},status: {status},unix: true)=={}",if ok {10} else {12});
+    }
+    let invalid=original::invalid("diagnostic");
+    let code=match invalid{exact_delivery::Error::Io(e) if e.kind()==std::io::ErrorKind::InvalidData=>2,_=>panic!()};
+    println!("del_invalid()=={code}");
 }

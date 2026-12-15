@@ -3,7 +3,7 @@ delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,Cu
 delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk,Launch suspension lease and rollback transitions. Rust holds locks and record projections.
 delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
 delivery/src/collection.rs,180,src,partial,2,collection.lsrk manifest.lsrk,K sweep root ordering and retained set. Rust traverses roots and stores names.
-delivery/src/directory.rs,214,src,partial,2,directory.lsrk,K clear ensure directory entries and regular checks. Host implements descriptor operations.
+delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests and completions for every operation. OS handles and syscall translation in the shim. Unix integrated. Path fallback K protocol tested.
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
 delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
