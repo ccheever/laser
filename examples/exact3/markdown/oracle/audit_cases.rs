@@ -89,4 +89,22 @@ fn second_audit() {
         embed(&s);
         segments(&s, 0);
     }
+    for cell in [r"right\|", r"right|", r"\|", "|", r"right\\|"] {
+        let s = format!("a|b\n-|-\nx|{cell}");
+        segments(&s, 0);
+        segments_with_fences(&s, 1);
+    }
+    for s in [
+        "![x]za)",
+        "![x](a)",
+        "![x])",
+        "![x] (a)",
+        "[x]zhttps://youtu.be/a)",
+    ] {
+        segments(s, 0);
+        style(s, None);
+    }
+    for n in 1..=6 {
+        pieces(&format!("{} text \x60code\x60", "#".repeat(n)));
+    }
 }

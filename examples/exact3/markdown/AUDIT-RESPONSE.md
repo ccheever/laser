@@ -173,6 +173,22 @@ to the corrected source. The [replay list](oracle/mutation-tests.tsv)
 includes 54 of these faults and 12 from the first reviewer. The equivalence ledger
 accounts for the other 19 and m08. Sampling leaves untested fault sites.
 
+The [second sweep](oracle/mutation-counts-2.tsv) used a frozen archive of
+bd00545a4, seed 5, a 160-second timeout and four jobs. Each of the same
+21 files was tested with up to ten faults, increased to 24 for entry,
+base and inline. Of 233 seeded changes, 213 failed immediately. None
+timed out. Eight results were equivalent, including one already in the
+ledger. The remaining twelve edits are in the replay list. They cover
+
+* different workspace classes, the atom replacement code and raw
+  selection versus configured wire selection
+* prefix, whitespace and reference bounds
+* malformed figure destinations and escaped final table pipes
+* level-four heading scales, with and without code.
+
+The full regression list now contains 80 edits. The ledger gives 27
+distinct equivalence arguments across both sweeps and the reviews.
+
 ## Additional checks from the updated Rust guidance
 
 The full check also runs [a million-input comparison](oracle/million.rs)

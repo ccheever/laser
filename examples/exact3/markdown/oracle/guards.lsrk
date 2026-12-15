@@ -379,3 +379,41 @@ pub fn test_md_workspace_classes() -> bool:
 	if md_init(op: 6, s: b"a\nb", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4151: return false
 	if md_init(op: 1, s: b"a\nb", arg: b"", edit w: buf.as_mut_slice())!=1 or buf[0]!=4265: return false
 	return md_init(op: 12, s: b"12345678", arg: b"", edit w: buf.as_mut_slice())==1 and buf[0]==4104
+
+pub fn test_md_atom_replacement() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	if md_init(op: 1, s: b"ab", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	let r=buf[MD_COL_R]+MD_TEXT
+	buf[r]=6
+	buf[r+1]=7
+	let _=md_found(a: MD_TEXT, b: MD_TEXT+2, k: 0, h: 0, l: 0, f: 0, edit w: buf.as_mut_slice())
+	return buf[r]==6 and buf[r+1]==0
+
+pub fn test_md_prefix_stop() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	if md_init(op: 1, s: b"  -", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	let p=buf[MD_BLOCK]
+	let _=md_prefix(a: MD_TEXT, b: MD_TEXT+2, p:, mark: false, edit w: buf.as_mut_slice())
+	if buf[p+2]!=0: return false
+	let _=md_prefix(a: MD_TEXT, b: MD_TEXT+3, p:, mark: false, edit w: buf.as_mut_slice())
+	return buf[p+2]==2
+
+pub fn test_md_skip_end() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	if md_init(op: 1, s: b"  a", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	if md_skip(a: MD_TEXT, b: MD_TEXT+1, w: buf.as_slice())!=MD_TEXT+1: return false
+	return md_skip(a: MD_TEXT, b: MD_TEXT+3, w: buf.as_slice())==MD_TEXT+2
+
+pub fn test_md_bracket_window() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	if md_init(op: 1, s: b"[^x]a", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	let _=md_index(a: MD_TEXT, b: MD_TEXT+5, edit w: buf.as_mut_slice())
+	if md_bracket(i: MD_TEXT, b: MD_TEXT+3, img: false, edit w: buf.as_mut_slice()): return false
+	if not md_bracket(i: MD_TEXT, b: MD_TEXT+4, img: false, edit w: buf.as_mut_slice()): return false
+	buf[MD_FN]=0
+	if not md_bracket(i: MD_TEXT, b: MD_TEXT+5, img: false, edit w: buf.as_mut_slice()): return false
+	return buf[MD_FN]==1

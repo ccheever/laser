@@ -170,6 +170,8 @@ kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
 The runner joins the source in the working copy, calls the Lean-checked
 Wasm build and compares the stored vectors and private guard tests.
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
+[Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
+for entry, base and inline, and up to ten elsewhere.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains
@@ -182,9 +184,9 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 3,206 lines (3,185 under oracle
-excluding adapter and data, plus 21 in check.sh). The adapter occupies
-807 lines including installation and integration scripts. The two root
+The oracle and check harness occupy 3,434 lines (3,412 under oracle
+excluding adapter and data, plus 22 in check.sh). The adapter occupies
+826 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the
 compressed corpus and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the
