@@ -37,7 +37,9 @@ pub fn ao_grants(s: Slice[u8],secret,scopes: u64,edit grants: Slice[u64]) -> i64
 	facets no_gc, fuel
 	var pos=as_u32(scopes>>32)
 	var count: u32=0
-	while true:
+	// At least one byte per explicit grant, plus an implicit final grant.
+	// The six mandatory fields guarantee room for that final iteration.
+	for turn in 0..<s.len:
 		var item=secret
 		let implicit=pos==s.len
 		if not implicit:
@@ -63,8 +65,8 @@ pub fn ao_grants(s: Slice[u8],secret,scopes: u64,edit grants: Slice[u64]) -> i64
 			if count>=grants.len: return -10
 			grants[count]=item
 			count+=1
-		if implicit: break
-	return as_i64(count)
+		if implicit: return as_i64(count)
+	return -10
 
 // The host lends one contiguous byte bank. Ends describe six fields,
 // then scopes, then grants. Empty scopes still require the seventh line.
