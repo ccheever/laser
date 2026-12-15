@@ -5,7 +5,7 @@ sources::Sources	storage	contract/cli/src/forma_contract.rs,contract/cli/src/lea
 CompileSession	object	contract/cli/src/forma_contract.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs,contract/cli/tests/it/forma_set_param.rs	3476	published
 SourceGraph	object	contract/cli/src/forma_contract.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs,contract/cli/tests/it/forma_set_param.rs	3476	published
 bake::layout::Frame	payload	contract/cli/src/bake/layout.rs,contract/cli/src/bake/mod.rs	2054	published
-BakeEval	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
+BakeEval	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 BakeFrame	payload	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
 TreeBuilder	object	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
 TreeBuilder::sites	map	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open

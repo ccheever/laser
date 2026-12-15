@@ -122,3 +122,20 @@ Each component of a frame is a u32 carrying the exact f32 bits.
 | `cli_view_frame_at` | Read a valid row by index. |
 | `cli_view_frame_get` | Look up a view ID, defaulting to a zero box. |
 | `cli_view_frame_clear` | Clear the projection and return the previous view count. |
+
+## Bake evaluation
+
+[bake_eval.lsrk](shared/bake_eval.lsrk) uses `CliResult` from shared.lsrk.
+The VM owns the code and values. The evaluation owns two ordered arenas
+of u32 fields and pins the referenced objects for the entire evaluation.
+
+| Record or operation | Contract |
+| --- | --- |
+| `CliBakeResource` | Optional value, optional failure triple, pending and current flags. |
+| `CliBakeDerive` | Optional component owner, optional step sequence, optional cached value. |
+| `cli_bake_resource_empty`, `cli_bake_resource_at` | Missing reads yield absent value and failure, with both flags clear. |
+| `cli_bake_resource_put` | Replace one resource or append at the next index. Reject gaps. |
+| `cli_bake_derive_add` | Append one derive without a cache entry. |
+| `cli_bake_derive_request` | After component-property lookup, return cached value (0), malformed (1), required steps (4), or depth exhaustion (7). |
+| `cli_bake_derive_save` | Save a successful evaluation only for an unowned derive. |
+| `cli_bake_derive_reset` | Drop cached answers and report their count. |

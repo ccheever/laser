@@ -201,6 +201,18 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+In `src/bake/mod.rs` import `shared/bake_eval.lsrk`. Replace reads and
+writes of the four parallel resource vectors with
+`cli_bake_resource_at` and `cli_bake_resource_put`. Pass the flags and
+failure tuple to the existing `cli_bake_read`. Initialize derives in
+plan order with `cli_bake_derive_add`. For `BakeEval::eval_derive` and
+the derive path reached by `src/bake/tree.rs`, call
+`cli_bake_derive_request` after the component check. Run the returned
+steps only on status 4. On success call `cli_bake_derive_save`. Refresh
+with `cli_bake_derive_reset`. Component-owned results remain local to
+their invocation. The VM, typed value producer and resource callbacks
+are still dependencies.
+
 Stage `shared/layout_frames.lsrk` and import `CliLayoutFrame` directly
 from `shared.lsrk`. In `src/bake/layout.rs::walk_fragments`, retain
 the root offsets and call `cli_layout_child` on each edge after the
@@ -260,3 +272,6 @@ Pilot and Wasm. Eight f32 bit patterns matched the original fragment
 walk and frame lookup on preconverted units. The sample rejected 23
 of 24 mutations. The remaining out-of-range index still traps at
 the checked read and does not change any admitted input.
+
+Bake resource and derive storage joined on 335a4d45. All 21 native
+and Wasm tests passed, with 40 of 40 evaluation mutations refused.
