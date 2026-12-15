@@ -10,10 +10,11 @@
       "$LASER verify clipboard.lsrk --lean --json",
       "$LASER build clipboard.lsrk --target=wasm32 --lean --release -o clipboard.wasm"
     ],
-    "source_sha256": "d2e565ac1b51f84462dc864a9dd9d8c7c33545c5cc7a6098d92e20d3f6ac9467",
+    "joined_names": 137,
+    "source_sha256": "b9d32a4b0ffc68fbd67689982b40b35ceda09c787fd0c2dfb33a8b0eece6400e",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 377,
-    "residual": 236
+    "approved": 569,
+    "residual": 319
   },
   "rung2": {
     "commands": [
@@ -58,17 +59,26 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json"
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "cargo rustc --offline --locked -p exact-pkg-clipboard --release --example generated -- -Lnative=$WORK -lstatic=clipboard",
+      "$CARGO_TARGET_DIR/release/examples/generated"
     ],
-    "vectors": 274,
-    "private": 10,
-    "vectors_sha256": "05d129d1257f01b2e3949075923ee9096895f0624553dbdd75b8713346f0cca4",
+    "vectors": 305,
+    "private": 23,
+    "vectors_sha256": "462d9cdfa66d3b5fb27fe02e7a66b8b862ebe15e5953b69fbf10f8b032a4f1e3",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 284,
+    "passed": 328,
     "refused": {
       "castagnoli: false": 20,
       "size>chunk.len-12": 20,
@@ -78,22 +88,22 @@
       "@exact/clipboard": 1,
       "size<=CLIP_LIMIT": 1,
       "ClipboardText": 1,
-      "depth>=CLIP_DEPTH": 1,
-      "if not safe: return true": 22,
-      "v>0x10ffff": 1,
-      "tag.href==0": 9,
-      "n>0 and dst[n-1]!=10": 29,
+      "depth>=CLIP_DEPTH": 2,
+      "if not safe: return true": 27,
+      "v>0x10ffff": 2,
+      "tag.href==0": 11,
+      "n>0 and dst[n-1]!=10": 31,
       "b\"<!--\"": 1,
       "0x900000000": 4,
-      "state[3]+=1": 7,
-      "request!=state[4]": 13,
+      "state[3]+=1": 8,
+      "request!=state[4]": 14,
       "text or size==0": 1,
       "index==11": 3,
       "not input and size!=0": 2,
-      "rows[at+1]<=time": 2,
+      "rows[at+1]<=time": 3,
       "rows[at+1]=time": 1,
-      "if op<=1: return op": 4,
-      "if not array: return 6": 1,
+      "if op<=1: return op": 6,
+      "if not array: return 6": 2,
       "\\x22session\\x22": 1,
       "generation!=current": 2,
       "expected!=actual": 3,
@@ -107,17 +117,37 @@
       "hello exact": 1,
       "capacity>0x7fffffff": 1,
       "fields[2]=2": 2,
-      "if take: counts[i]=0": 1
+      "if take: counts[i]=0": 1,
+      "if phase==0 and java": 1,
+      "if variant<8": 1,
+      "if op==4: packet.expiry=expires": 1,
+      "b\"spill open: \"": 1,
+      "if kind==3: return true": 1,
+      "s.len-p<4: break": 1,
+      "if slot!=0: dst[slot]+=1": 2
     },
-    "wasm_passed": 284,
+    "wasm_passed": 328,
+    "generated": {
+      "crc": 1000000,
+      "html": 1000000,
+      "invalid_utf8": 1000000,
+      "plain": 1000000,
+      "png": 1000000,
+      "png_accepted": 280885,
+      "png_refused": 719115,
+      "seed": 509644593720
+    },
     "kmutate": {
       "command": "python3 -B oracle/mutate.py",
       "seed": 1,
-      "max_per_file": 4,
-      "refused": 55,
+      "max_per_file": 40,
+      "refused": 496,
+      "equivalent": 6,
+      "seeded": 502,
       "files": [
         "apple_writer.lsrk",
         "crc.lsrk",
+        "declaration.lsrk",
         "entities.lsrk",
         "ffi.lsrk",
         "html.lsrk",
@@ -141,7 +171,10 @@
       "cargo test --offline --locked -p exact-pkg-clipboard -- --test-threads=1",
       "cargo test --offline --locked -p exact-module-registry",
       "cargo run --offline --locked -p exact-pkg-clipboard -q --example vectors",
-      "cargo test --offline --locked -p exact-pkg-clipboard --lib --features jni -- --test-threads=1"
+      "cargo test --offline --locked -p exact-pkg-clipboard --lib --features jni -- --test-threads=1",
+      "cargo test --offline --locked -p exact-pkg-clipboard --lib --features jni --no-run --message-format=json",
+      "cargo rustc --release --offline --locked -p exact-pkg-clipboard --example public -- -Lnative=$WORK -lstatic=clipboard",
+      "$CARGO_TARGET_DIR/release/examples/public"
     ],
     "test_sha256": {
       "apple_writer_tests.rs": "13e77f97c7c7d3e4b6c89445c75ef230ceda6c4d753625e4583028e78521a4b4",
@@ -195,7 +228,242 @@
       "passed": 42,
       "ignored": 23
     },
-    "adapter_vectors": 274,
-    "jni_feature_host_tests": 33
+    "adapter_vectors": 305,
+    "jni_feature_host_tests": 33,
+    "skip_audit": {
+      "command": "python3 -B oracle/boundary.py",
+      "refused": {
+        "clip_admit": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_apple": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "missing completion"
+        },
+        "clip_apple_target": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "missing completion"
+        },
+        "clip_arg": {
+          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
+          "reason": "missing completion"
+        },
+        "clip_begin": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "missing completion"
+        },
+        "clip_bridge": {
+          "case": "ffi::bridge_requests",
+          "reason": "assertion"
+        },
+        "clip_buffer": {
+          "case": "tests::c_abi_refuses_null_arguments_and_names_every_status",
+          "reason": "assertion"
+        },
+        "clip_close_writer": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "missing completion"
+        },
+        "clip_code": {
+          "case": "native_tests::write_png_runs_through_the_door_and_spills_a_sanitized_file",
+          "reason": "assertion"
+        },
+        "clip_count": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_crc": {
+          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
+          "reason": "missing completion"
+        },
+        "clip_declaration": {
+          "case": "tests::read_text_returns_clipboard_text_record_shape",
+          "reason": "assertion"
+        },
+        "clip_destroy": {
+          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
+          "reason": "assertion"
+        },
+        "clip_edge": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_exception": {
+          "case": "ffi::bridge_requests",
+          "reason": "assertion"
+        },
+        "clip_filename": {
+          "case": "native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied",
+          "reason": "missing completion"
+        },
+        "clip_finish": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "missing completion"
+        },
+        "clip_grow": {
+          "case": "tests::deep_nesting_is_capped_and_closed",
+          "reason": "assertion"
+        },
+        "clip_host": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_html": {
+          "case": "tests::deep_nesting_is_capped_and_closed",
+          "reason": "assertion"
+        },
+        "clip_identity": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_initial": {
+          "case": "tests::reducer_reads_only_the_current_clipboard_item",
+          "reason": "assertion"
+        },
+        "clip_limit": {
+          "case": "tests::html_sanitizer_refuses_input_over_the_cap",
+          "reason": "missing completion"
+        },
+        "clip_message": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_op": {
+          "case": "tests::reducer_reads_only_the_current_clipboard_item",
+          "reason": "assertion"
+        },
+        "clip_packet": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_plain": {
+          "case": "native_tests::queued_calls_wait_for_the_lease_and_run_when_woken",
+          "reason": "assertion"
+        },
+        "clip_png": {
+          "case": "ffi::bridge_requests",
+          "reason": "assertion"
+        },
+        "clip_publish": {
+          "case": "tests::reducer_reads_only_the_current_clipboard_item",
+          "reason": "assertion"
+        },
+        "clip_queue": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "assertion"
+        },
+        "clip_reduce": {
+          "case": "tests::reducer_reads_only_the_current_clipboard_item",
+          "reason": "assertion"
+        },
+        "clip_reserve": {
+          "case": "tests::deep_nesting_is_capped_and_closed",
+          "reason": "missing completion"
+        },
+        "clip_scenario": {
+          "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
+          "reason": "assertion"
+        },
+        "clip_scenario_result": {
+          "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
+          "reason": "missing completion"
+        },
+        "clip_schema": {
+          "case": "tests::read_text_returns_clipboard_text_record_shape",
+          "reason": "assertion"
+        },
+        "clip_session": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "missing completion"
+        },
+        "clip_spill": {
+          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
+          "reason": "assertion"
+        },
+        "clip_status": {
+          "case": "ffi::bridge_requests",
+          "reason": "assertion"
+        },
+        "clip_text_action": {
+          "case": "tests::reducer_reads_only_the_current_clipboard_item",
+          "reason": "missing completion"
+        },
+        "clip_tracker": {
+          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
+          "reason": "missing completion"
+        },
+        "clip_transfer": {
+          "case": "native_tests::a_late_wake_cannot_overwrite_a_newer_copy",
+          "reason": "missing completion"
+        },
+        "clip_utf8_window": {
+          "case": "ffi::invalid_utf8_precedes_the_cap",
+          "reason": "assertion"
+        },
+        "clip_visible": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "missing completion"
+        },
+        "clip_wake": {
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "missing completion"
+        },
+        "clip_writer_open": {
+          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+          "reason": "assertion"
+        }
+      },
+      "original_cases_calling_k": [
+        "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
+        "native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied",
+        "native_tests::a_late_wake_cannot_overwrite_a_newer_copy",
+        "native_tests::a_png_at_the_cap_reaches_its_spill_through_the_door",
+        "native_tests::a_png_reply_the_door_refuses_keeps_no_spill",
+        "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+        "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
+        "native_tests::native_reads_only_the_current_clipboard_item",
+        "native_tests::oversized_reads_and_writes_are_refused_and_change_nothing",
+        "native_tests::png_door_arguments_carry_none_of_the_bytes",
+        "native_tests::queued_calls_wait_for_the_lease_and_run_when_woken",
+        "native_tests::seeded_clipboard_refuses_missing_grants_activation_and_tvos_target",
+        "native_tests::seeded_copy_before_the_length_check_is_refused",
+        "native_tests::seeded_early_replies_leave_the_clipboard_write_queued_until_granted",
+        "native_tests::seeded_overwriting_spills_are_refused_by_the_shared_directory_check",
+        "native_tests::seeded_png_expanded_to_a_json_array_fails_the_argument_check",
+        "native_tests::seeded_spill_kept_after_a_refused_reply_is_refused",
+        "native_tests::sessions_are_isolated_and_destroy_refuses_later_calls",
+        "native_tests::two_sessions_sharing_a_spill_directory_keep_their_own_files",
+        "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
+        "native_tests::write_png_runs_through_the_door_and_spills_a_sanitized_file",
+        "tests::c_abi_refuses_null_arguments_and_names_every_status",
+        "tests::c_abi_runs_the_same_sanitizer_on_every_vector",
+        "tests::deep_nesting_is_capped_and_closed",
+        "tests::every_sanitized_vector_passes_the_independent_markup_check",
+        "tests::html_sanitizer_refuses_input_over_the_cap",
+        "tests::read_text_returns_clipboard_text_record_shape",
+        "tests::reducer_reads_only_the_current_clipboard_item",
+        "tests::rust_sanitizers_answer_every_shared_vector",
+        "tests::seeded_bare_option_read_text_is_detected",
+        "tests::seeded_temp_file_tracker_removes_files_on_ttl_and_destroy",
+        "tests::seeded_wrong_vector_expectations_are_refused"
+      ],
+      "original_controls_without_calls": [
+        "tests::seeded_unsafe_markup_is_refused_by_the_markup_check"
+      ],
+      "markup_inputs_replayed": 4,
+      "additional_probes": [
+        "ffi::bridge_requests",
+        "ffi::invalid_utf8_precedes_the_cap"
+      ]
+    },
+    "byte_c_and_vm_dispatch": {
+      "html": 1000000,
+      "invalid_utf8": 1000000,
+      "png": 1000000,
+      "seed": 509644593720,
+      "writer": 1000000,
+      "writer_invalid_utf8": 1000000
+    }
   }
 }

@@ -34,12 +34,13 @@ a trap. A synchronous host request has exactly one completion.
 
 The standalone source order is [order](order). It joins the local files with
 unchanged Base 005 checksum, text, radix, ASCII and JSON reader, and the module schema
-wire writer. The private tag record contains a bool and stays local to the
+wire writer. Private records for tag offsets and queued packet fields stay local to the
 joined compilation unit. No Exact3 source is needed to build the K library.
 The vendored Door and Doubles files document the adjacent interfaces. The
 Rust tests supply a live ModuleDoor and the traits from those dependencies.
 K requests array conversion, dispatch, publication and exception creation.
-The shim performs only pointer, storage and VM operations for these requests.
+The JNI shim transports arrays and exceptions. The C shim holds allocations
+and lends raw input to the library for the duration of a call.
 
 A sanitizer returns a u64. The high word is zero on success or a wire status
 from 1 through 10. Internal status 11 asks for a larger output loan. The low
@@ -60,26 +61,42 @@ the Rust enums and JSON values. See [research.md](research.md) for limits.
 
 ## Reproduction
 
-Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR,
-LASER_CACHE_DIR and the pinned Rust toolchain. Use a populated Cargo cache,
-Python 3, Node, clang, wasm-ld and kmutate. The lane environment also supports
-the default Rust tree under LANE_ROOT. All Cargo commands are offline and
-locked. The only tree receiving an overlay is a fresh scratch copy.
+Use the pinned compiler, Lean checker and Rust toolchain. Supply `LASER`,
+`LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN` and a populated Cargo cache.
+The driver needs Python 3, Node, clang, wasm-ld and kmutate. Set
+`RUST_TREE` to the pinned Exact3 checkout. It defaults to the lane's Rust
+tree if present, then `EXACT3_BASE`. For isolated builds supply a private
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR`. They default to temporary
+storage. Cargo runs offline and locked. Only the disposable tree under
+the target directory receives the overlay. Run modes sequentially.
 
-* `./check.sh build` builds and verifies just the library for native and wasm32.
-* `./check.sh` checks the committed vectors against stock Rust, runs three-arm
-  differential tests plus Wasm, exercises named mutations and a separate
-  kmutate sample, then runs the unchanged package and registry suites through
-  the adapter. It also compares the adapter vector stream with stock Rust and
-  reruns the host suite with the JNI feature. The three package runs use one
-  test thread because two original tests share and remove the same directory.
-  The registry keeps its normal scheduling. A successful run writes
+* `./check.sh build` builds the native static library and wasm32 and runs
+  Lean without reading the reference sources.
+* `./check.sh` compares stock Rust with the committed vectors before
+  running the K replays under native O3, forced-check ASan/UBSan, Pilot
+  and Node wasm32. Each named fault must fail a test. The seeded Rust
+  driver compares generated HTML, plain text, malformed UTF-8, PNG and
+  checksums in process. The public driver repeats the byte corpus through
+  the adapter, C ABI and JNI dispatch up to the VM request. It also checks
+  valid and malformed serial writes against Rust UTF-8 conversion and the
+  original writer.
+* The full run also executes the original package tests on stock Rust and
+  the adapter, the registry against the adapter, the adapter vector stream
+  and the JNI-enabled package tests. Package tests use one thread because
+  two original fixtures remove the same directory. Registry scheduling is
+  unchanged. A separate instrumented build skips the first call to each K
+  clipboard entry in turn. An assertion failure or a missing completion
+  must expose each skip. Only a successful full run writes
   [evidence.json](evidence.json).
-* `./check.sh mutate` repeats the independent sample with the committed vectors.
-  `./check.sh integrate` repeats the paired stock and adapter package runs and
-  the adapter registry run. Use these diagnostic modes sequentially.
-* `./check.sh capture` explicitly refreshes the stock vectors. The ordinary
-  check compares them byte for byte without refreshing the expected output.
+* `./check.sh mutate` repeats the independent kmutate sample on all local
+  implementation files with seed 1, up to 40 candidates per file and two
+  workers. Each copy joins the implementation with the committed corpus
+  and private tests, builds with `--lean --dev --target=wasm32` and runs
+  in Node. Build failures also count as refusals in this sample. See the
+  [raw outcomes](oracle/kmutate.tsv) and [equivalence arguments](mutation-survivors.tsv).
+* `./check.sh integrate` repeats the paired stock and adapter package runs
+  and the adapter registry run. `./check.sh capture` refreshes stock vectors.
+  Ordinary checks leave expected results unchanged.
 
 ## Baseline
 
@@ -90,8 +107,9 @@ baseline. The oracle and adapter are scaffolding and receive no port credit.
 
 ## Source accounting
 
-The local implementation has 754 K lines. Unchanged vendor snapshots add
-1,278 lines. Excluded adapter scaffolding comprises 1,091 Rust and 26 Python
-lines. The remaining oracle comprises 558 Rust, 380 Python, 146 private K
-test, 12 JavaScript and 9 shell lines plus the 9-line check.sh. Counts
-exclude data, generated bindings and the stock conditional JNI module.
+The local implementation has 928 K lines. Thirteen unchanged vendor files
+add 1,541 lines. The excluded adapter has 1,394 Rust and 23 Python lines.
+The remaining oracle has 946 Rust, 584 Python, 356 private K test, 12
+JavaScript and 9 shell lines. The launcher adds 14 shell lines. These
+counts exclude data, generated bindings and the three-line standalone
+[arena compiler probe](repro/owned.lsrk).
