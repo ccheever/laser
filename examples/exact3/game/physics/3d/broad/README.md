@@ -32,3 +32,12 @@ nodes, leaf mappings, free slots, moves and pairs after every operation.
 The replay suspends every three results. The native projection uses
 larger batches to check independence from suspension points. The
 original Rust tests receive the same test-only switches as before.
+
+The initial tree-only replay at ef4499e35 recorded the suites in
+tree-integration.json. The broader projection installs the body and
+geometry adapters in the same scratch workspace. It compares the
+resting and endpoint bounds, swept motion envelope or first refusal,
+both collision masks, canonical cold bounds, candidate admission and
+the held predicate for target-only rows. World reads and transaction
+publication still use the original Derived implementation. Restore
+tests use the module name restore_contract at this pin.

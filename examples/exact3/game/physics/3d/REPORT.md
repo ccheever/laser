@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 7 | 3,237 |
+| 1, partial source | 8 | 4,329 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 9 | 2,306 |
-| 0, remaining and unclaimed | 83 | 26,215 |
+| 1, replayed test files | 10 | 2,522 |
+| 0, remaining and unclaimed | 81 | 24,907 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -151,4 +151,20 @@ histories on the three arms and WebAssembly. Lean approved 2,789
 sites and retained 1,160 checks on each target. Native replay also
 matched. Skipping removal changed 79 histories. Skipping insertion,
 query or overlap enumeration changed all 85 in each run. The full
-checks and broad-phase prediction port are still in progress.
+checks were still in progress at this checkpoint.
+
+The tree projection at ef4499e35 passed 11 original overlap tests, six
+refresh tests and ten topology tests. Physics-hulls passed four and
+ignored one. The 16,000-box case enumerates 127,992,000 masked pairs.
+The projection is archived in broad/tree-integration.json. The current
+projection also uses K body motion and placement. World mark recovery
+and index publication remain with the client.
+
+After adding prediction, filtering and motion limits, the combined
+broad-phase replay matched 349 Rust observations on all three arms,
+WebAssembly and the native adapter. This includes 85 tree histories,
+132 predicted bounds and 132 candidate, held and cold-bound checks.
+Lean approved 2,856 sites with 1,160 residual checks on each target.
+All eleven native bypasses changed observations. The checked-in
+evidence records the verification stage. Full mutation and Cargo
+replays of this combined projection remain pending.

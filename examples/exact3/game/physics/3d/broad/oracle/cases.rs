@@ -80,4 +80,115 @@ pub(super) fn run(){
         events.extend([see,list]);
         trace(if seed%3==0{Some((seed%7) as usize)}else{None},false,&events);
     }
+    predictions();
+}
+use exact_game_core::{Game,Identity,Registration,Sim,Input};
+struct Scene;
+impl Game for Scene{
+    type Args=();
+    fn registration()->Registration{register(Registration::new())}
+    fn setup(w:&mut World,_:&()){initialize(w,None);}
+    fn tick(_: &mut World,_:&Input,_:&()){}
+}
+fn emit(name:&str,data:Vec<u32>){
+    print!("{name} ");
+    for word in data{for byte in word.to_le_bytes(){print!("{byte:02x}");}}
+    println!();
+}
+fn v(words:&mut Vec<u32>,p:V){words.extend([p.x,p.y,p.z].map(f32::to_bits));}
+fn q(words:&mut Vec<u32>,r:Quat){words.extend([r.x,r.y,r.z,r.w].map(f32::to_bits));}
+fn pose(words:&mut Vec<u32>,p:Pose){v(words,p.translation);q(words,p.rotation);v(words,p.scale);}
+fn mass(words:&mut Vec<u32>,m:MassProps3D){
+    words.extend(m.local_centre.map(f32::to_bits));words.push(m.inv_mass.to_bits());
+    words.extend(m.inv_inertia.map(f32::to_bits));
+}
+fn predictions(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        for i in 0..132{
+            let h=[0.125f32,0.01,1.,4.][(i/3)%4];
+            let g=V::new(0.25,-9.,0.5);
+            let x=(i as f32-64.)/16.;
+            let mut b=Body::default();
+            b.pose=Pose{translation:V::new(-0.,x,1.),rotation:Quat::from_axis_angle(V::Z,x),scale:V::ONE};
+            b.rigid.motion_kind=(i%3) as u8;
+            b.rigid.gravity_scale=x;
+            b.mass.inv_mass=0.5;
+            b.mass.inv_inertia=if i%2==0{[1.,2.,3.,0.25,0.,0.]}else{[1.,1.,1.,0.,0.,0.]};
+            b.mass.local_centre=[0.125,0.25,-0.75];
+            b.saved.linear=[x,-1.,0.25];
+            b.saved.angular=[0.5,x,-0.125];
+            b.saved.flags=((i/3)%2) as u16;
+            if i%4==0{b.force.force=[-1.,0.5,x];b.force.torque=[x,0.5,-1.];}
+            if i==11 || i==131{b.saved.linear[1]=f32::MAX;}
+            if i==35{b.force.force[0]=f32::MAX;}
+            let mut t=KinematicTarget::default();
+            if i%3==1{
+                t.active=1;
+                t.pose=b.pose;
+                t.pose.translation=V::new(-x,0.5,x+1.);
+                t.pose.rotation=Quat::from_axis_angle(V::Y,0.25*x);
+            }
+            let e=w.spawn((Transform(b.pose),));
+            set(w,e,b.rigid);set(w,e,b.saved);set(w,e,b.mass);set(w,e,b.force);w.insert(e,t);
+            b.id=EntityKey::from_entity(e);
+            let mut row=vec![9,1,0,h.to_bits()];
+            v(&mut row,g);pose(&mut row,b.pose);pose(&mut row,t.pose);
+            let r=b.rigid;
+            row.extend([t.active,r.motion_kind as _,r.ccd_mode as _,u16::from_le_bytes(r.reserved) as _]);
+            row.extend([r.gravity_scale,r.linear_damping,r.angular_damping].map(f32::to_bits));
+            mass(&mut row,b.mass);
+            for y in [b.force.force,b.force.torque,b.saved.linear,b.saved.angular]{row.extend(y.map(f32::to_bits));}
+            row.extend([b.saved.flags as u32,b.saved.quiet_ticks as u32,b.id.index,b.id.generation]);
+            let mut body=Body::read(w,e,h).unwrap();
+            body.wake=i%5==0 || i==131;
+            body.endpoint_moves=i%2==0;
+            body.radius=if i==83 || i==128{f32::MAX}else{x.abs()+0.25};
+            let c=PhysicsConfig{dt:h,slop:0.03125,..PhysicsConfig::default()};
+            let present=i%7!=0;
+            let (tag,radius,half,shape)=if i%4<2{
+                let half=V::new(0.25,0.5,0.75);
+                (2,0f32,half,Shape::Box{half})
+            }else{(1,0.25,V::Y*0.5,Shape::Capsule{radius:0.25,half_height:0.5})};
+            let collider=Collider{offset:V::new(1.,-0.5,x),on:(i%4) as _,touches:2,..Collider::new(shape)};
+            row.extend([body.wake as _,body.endpoint_moves as _,body.radius.to_bits(),c.slop.to_bits(),present as _,tag,radius.to_bits()]);
+            v(&mut row,half);v(&mut row,collider.offset);
+            let parts=Geometry::from_shape(collider,None,None,b.rigid.motion_kind).unwrap();
+            let placed=parts.placed(&body);
+            let inputs=inputs::Inputs{mass:Some(b.mass),shape:None,pose:Some(b.pose),relative:Pose::default()};
+            let proxy=Proxy{id:b.id,body,parts,placed,inputs,collider:present.then_some(collider),
+                material:Material::default(),rolling:0.,core_reach:0.,bound:area(0.,0.,0.,1.)};
+            let other=Proxy{collider:Some(Collider{on:2,touches:(i%5) as _,..collider}),..proxy.clone()};
+            row.extend([collider.on,collider.touches,2,(i%5) as _,proxy.allows(&other) as _]);
+            put(&mut row,proxy.resting_bound(c.slop));
+            put(&mut row,proxy.endpoint_bound(t.pose,c.slop));
+            match proxy.predict(c,g){
+                Ok(bounds)=>{row.push(0);put(&mut row,bounds);}
+                Err(StepError::Invalid("nonfinite scalar"))=>row.push(1),
+                Err(e)=>panic!("{e:?}"),
+            }
+            emit("predict",row.clone());
+            row[0]=10;
+            // Give each candidate its own entity. In one third of the
+            // rows it is another part of the same body.
+            let mut neighbor=other.clone();
+            neighbor.id.index=b.id.index+1;
+            if i%3!=0{neighbor.body.id=neighbor.id;}
+            if i%5==1{neighbor.bound=area(8.,1.,0.,0.5);}
+            let mut index=Derived::default();
+            index.settings=Some((c,Gravity3D::default()));
+            index.target_only=vec![b.id.index+2,b.id.index+3];
+            if i%4!=0{index.target_only.insert(0,b.id.index);}
+            index.slots.resize(neighbor.id.index as usize+1,None);
+            index.slots[neighbor.id.index as usize]=Some(neighbor.clone());
+            row.push((i%3==0) as u32);
+            put(&mut row,proxy.bound);put(&mut row,neighbor.bound);
+            row.push(index.candidate(&proxy,neighbor.id.index,proxy.bound).is_some() as u32);
+            row.push(index.target_only.len() as u32);row.extend(&index.target_only);
+            row.push(index.held(&body) as u32);
+            put(&mut row,index.cold_bound(&proxy));
+            emit("candidate",row);
+        }
+    });
 }

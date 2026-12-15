@@ -1,17 +1,80 @@
 from pathlib import Path
-faults=("remove","update","query","overlapping")
+from importlib.util import module_from_spec,spec_from_file_location
+projections=("bodies","geometry","mesh","convex")
+extra=("held","candidate","cold_bound")
+faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
+    spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
+    bodies=module_from_spec(spec)
+    spec.loader.exec_module(bodies)
+    bodies.install(src)
+    body=src/"body.rs"
+    body.write_text(body.read_text().replace("    fn loan(","    pub(super) fn loan("))
     tree=src/"tree.rs"
     s=tree.read_text()
     tests=s[s.index('#[cfg(test)]\n#[path = "../tests/unit/overlaps.rs"]'):]
-    code=Path(__file__).with_name("adapter").joinpath("tree.rs").read_text()
+    adapter=Path(__file__).with_name("adapter")
+    code=(adapter/"tree.rs").read_text()
+    proxy=(adapter/"proxy.rs").read_text()
     if skip:
+        responses={"predict":"Err(StepError::Invalid(\"nonfinite scalar\"))","allows":"false",
+                   "resting_bound":"self.bound","endpoint_bound":"self.bound"}
         for name in faults:
-            at=code.index("{",code.index("pub fn "+name+"("))+1
-            code=code[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return;}'+code[at:]
+            if name in extra: continue
+            snippet='if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+responses.get(name,"")+';}'
+            if name in responses:
+                at=proxy.index("{",proxy.index("fn "+name+"("))+1
+                proxy=proxy[:at]+snippet+proxy[at:]
+            else:
+                at=code.index("{",code.index("pub fn "+name+"("))+1
+                code=code[:at]+snippet+code[at:]
     tree.write_text(code+"\n"+tests)
+    phase=src/"broadphase.rs"
+    s=phase.read_text()
+    start=s.index("pub(crate) fn minv")
+    record=s.index("#[derive(Clone)]",start)
+    functions=s.index("    pub fn allows(",record)
+    read=s.index("    fn read(",functions)
+    moves=s.index("        if let Some(target) = body",read)
+    post=s.index("#[derive(Clone, Default)]",moves)
+    s=s[:start]+proxy+s[record:functions]+s[read:moves]+"""
+        proxy.body.endpoint_moves=kp::p3_endpoint_moves(&body.loan(),
+            &geometry::k_frame(&proxy.parts),&geometry::k_frame(&proxy.placed),
+            geometry::k_store(&proxy.parts),collider.is_some()).unwrap();
+        Ok(proxy)
+    }
+}
+"""+s[post:]
+    old="(p.body.id != q.body.id && bound.intersects(&q.bound) && p.allows(q))"
+    assert s.count(old)==1
+    s=s.replace(old,"""kp::p3_candidate(k_filter(p.collider),k_filter(q.collider),pack_key(p.body.id),
+            pack_key(q.body.id),&to_box(bound),&to_box(q.bound)).unwrap()""")
+    a=s.index("    pub fn held(")
+    b=s.index("    pub fn update_bound(",a)
+    s=s[:a]+"""
+    pub fn held(&self,b:&Body)->bool{
+        #[cfg(test)]
+        let wake=self.wake_holds;
+        #[cfg(not(test))]
+        let wake=false;
+        kp::p3_target_held(&b.loan(),&self.target_only,wake).unwrap()
+    }
+"""+s[b:]
+    a=s.index("    pub fn cold_bound(")
+    b=s.index("    /// The cursor's low",a)
+    s=s[:a]+"""
+    pub fn cold_bound(&self,p:&Proxy)->Aabb{
+        from_box(kp::p3_cold_bound(&p.body.loan(),&to_box(p.bound),&geometry::k_frame(&p.placed),
+            geometry::k_store(&p.placed),p.collider.is_some(),self.settings.map_or(0.,|s|s.0.slop)).unwrap())
+    }
+"""+s[b:]
+    if skip:
+        for name,reply in [("held","false"),("candidate","None"),("cold_bound","p.bound")]:
+            at=s.index("{",s.index("pub fn "+name+"("))+1
+            s=s[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+s[at:]
+    phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
-    ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_tests::","broadphase::"]),
+    ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_contract::","broadphase::"]),
     ("topology","3d",["--test","topology","--","--include-ignored","--test-threads=1"]),
     ("hulls","hulls",["--","--test-threads=1"])]

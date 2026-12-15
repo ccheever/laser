@@ -99,9 +99,59 @@ fn p3_tb_run(d: Slice[u8], edit s: Slice[u32]) -> u32:
 	if p*4!=d.len: return 103
 	return 0
 
+fn p3_tb_box(d: Slice[u8], i: u32, a: P3Box) -> bool:
+	return p3_bt_vec(d:, i:, v: a.lo) and p3_bt_vec(d:, i: i+3, v: a.hi)
+
+fn p3_tb_predict(d: Slice[u8]) -> u32:
+	facets fuel
+	let f=p3_bt_input(d)
+	let dt=p3_bt_f(d:, i: 3)
+	let input=p3_body_read(rows: p3_body_unwrap(f), present: true, parent: false, reserved: f.reserved, active: f.active, dt:)
+	if input.status!=0: return 200
+	var b=input.body
+	b.wake=p3_bt_u(d:, i: 60)!=0
+	b.endpoint_moves=p3_bt_u(d:, i: 61)!=0
+	b.radius=p3_bt_f(d:, i: 62)
+	let slop=p3_bt_f(d:, i: 63)
+	let present=p3_bt_u(d:, i: 64)!=0
+	let frame=P3ConvexFrame(tag: p3_bt_u(d:, i: 65), radius: p3_bt_f(d:, i: 66), half: p3_bt_v(d:, i: 67), centre: p3_bt_v(d:, i: 70), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	let placed=p3_geo_place(frame:, origin: b.pose.t, q: b.angular.rot)
+	let left=P3Filter(present:, on: p3_bt_u(d:, i: 73), touches: p3_bt_u(d:, i: 74))
+	let right=P3Filter(present: true, on: p3_bt_u(d:, i: 75), touches: p3_bt_u(d:, i: 76))
+	let allowed=p3_bt_u(d:, i: 77)!=0
+	if p3_allows(a: left, b: right)!=allowed: return 201
+	var store: FixedArray[u32, 1]=fixed_new()
+	let s=store.as_slice().take(0)
+	let rest=p3_resting_bound(placed:, s:, present:, p: b.p, slop:)
+	if not p3_tb_box(d:, i: 78, a: rest): return 202
+	let end=p3_endpoint_bound(frame:, s:, pose: f.target, slop:)
+	if not p3_tb_box(d:, i: 84, a: end): return 203
+	let predicted=p3_predict(f: p3_body_wrap(b), frame:, placed:, s:, present:, dt:, slop:, g: p3_bt_v(d:, i: 4))
+	if predicted.status!=p3_bt_u(d:, i: 90): return 204
+	if predicted.status==0 and not p3_tb_box(d:, i: 91, a: predicted.area): return 205
+	if p3_tb_read(d:, i: 0)==9: return 0
+	var at: u32=91
+	if predicted.status==0: at=97
+	let stored=P3Box(lo: p3_bt_v(d:, i: at+1), hi: p3_bt_v(d:, i: at+4))
+	let other=P3Box(lo: p3_bt_v(d:, i: at+7), hi: p3_bt_v(d:, i: at+10))
+	let candidate=p3_candidate(a: left, b: right, root_a: 1, root_b: as_u64(p3_bt_u(d:, i: at)), left: stored, right: other)
+	if candidate!=(p3_bt_u(d:, i: at+13)!=0): return 206
+	let count=p3_bt_u(d:, i: at+14)
+	var targets: FixedArray[u32, 3]=fixed_new()
+	for j in 0..<count: targets[j]=p3_bt_u(d:, i: at+15+j)
+	let keys=targets.as_slice().take(count)
+	let frame_in=p3_body_wrap(b)
+	if p3_target_held(f: frame_in, targets: keys, wake_holds: false)!=(p3_bt_u(d:, i: at+15+count)!=0): return 207
+	if p3_target_held(f: frame_in, targets: keys, wake_holds: true): return 208
+	let cold=p3_cold_bound(f: frame_in, stored:, placed:, s:, present:, slop:)
+	if not p3_tb_box(d:, i: at+16+count, a: cold): return 209
+	if d.len!=4*(at+22+count): return 210
+	return 0
+
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
 	var words: FixedArray[u32, 600]=fixed_new()
 	if p3_tree_words(0xffffffff)!=0xffffffff: return 104
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())

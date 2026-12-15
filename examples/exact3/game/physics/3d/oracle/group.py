@@ -40,6 +40,12 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="broad":
+        phase=src/"broadphase.rs"
+        source=phase.read_text()
+        for method in ("endpoint_bound","predict"):
+            source=source.replace("    fn "+method+"(", "    pub(super) fn "+method+"(")
+        phase.write_text(source)
     if name=="broad" and not adapter:
         # Enable only the tree's own test counters, stale seed and pair
         # budget. The Cargo suites compile the original cfg(test) paths.
@@ -126,6 +132,9 @@ def check():
     from collections import Counter
     assert sys.argv[2:] in ([],["audit"],["cases"],["verify"])
     probe=(harness/"replay.lsrk").read_text()
+    if name=="broad":
+        helper=Path("bodies/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("@export_abi")]+probe
