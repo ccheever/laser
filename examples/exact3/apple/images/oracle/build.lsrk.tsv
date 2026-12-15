@@ -1,51 +1,51 @@
 file	line	class	was	became	result	seconds	source
-build.lsrk	6	1	>	>=	refused	1	if not ok or done>9: return 255
-build.lsrk	6	1	not ok or done>9	true	refused	1	if not ok or done>9: return 255
-build.lsrk	6	1	or	and	refused	1	if not ok or done>9: return 255
-build.lsrk	6	1	not ok or done>9	false	refused	1	if not ok or done>9: return 255
+build.lsrk	6	1	>	>=	refused	2	if not ok or done>9: return 255
+build.lsrk	6	1	not ok or done>9	true	refused	2	if not ok or done>9: return 255
+build.lsrk	6	1	or	and	refused	3	if not ok or done>9: return 255
+build.lsrk	6	1	not ok or done>9	false	refused	2	if not ok or done>9: return 255
 build.lsrk	6	1	not	(removed)	refused	1	if not ok or done>9: return 255
 build.lsrk	6	3	9	8	refused	1	if not ok or done>9: return 255
-build.lsrk	6	3	255	256	refused	1	if not ok or done>9: return 255
+build.lsrk	6	3	255	256	refused	2	if not ok or done>9: return 255
 build.lsrk	6	3	255	254	refused	1	if not ok or done>9: return 255
 build.lsrk	6	3	9	10	refused	1	if not ok or done>9: return 255
-build.lsrk	7	1	done==9	true	refused	1	if done==9: return 0
-build.lsrk	7	1	==	!=	refused	1	if done==9: return 0
-build.lsrk	7	1	done==9	false	refused	1	if done==9: return 0
+build.lsrk	7	1	done==9	true	refused	2	if done==9: return 0
+build.lsrk	7	1	==	!=	refused	2	if done==9: return 0
+build.lsrk	7	1	done==9	false	refused	2	if done==9: return 0
 build.lsrk	7	3	9	10	refused	1	if done==9: return 0
-build.lsrk	7	3	9	8	refused	1	if done==9: return 0
+build.lsrk	7	3	9	8	refused	2	if done==9: return 0
 build.lsrk	7	3	0	1	refused	1	if done==9: return 0
 build.lsrk	8	3	3	4	refused	1	let phase=done%3
 build.lsrk	8	3	3	2	refused	1	let phase=done%3
 build.lsrk	9	3	0	1	refused	1	var pos: u64=0
-build.lsrk	10	1	phase==0	true	refused	1	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
-build.lsrk	10	1	==	!=	refused	1	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
-build.lsrk	10	1	phase==0	false	refused	1	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
+build.lsrk	10	1	phase==0	true	refused	2	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
+build.lsrk	10	1	==	!=	refused	2	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
+build.lsrk	10	1	phase==0	false	refused	2	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
 build.lsrk	10	3	0	1	refused	1	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
-build.lsrk	11	1	phase!=2	false	refused	1	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
-build.lsrk	11	1	phase!=2	true	refused	1	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
+build.lsrk	11	1	phase!=2	false	refused	2	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
+build.lsrk	11	1	phase!=2	true	refused	2	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
 build.lsrk	11	1	!=	==	refused	1	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
-build.lsrk	11	3	2	3	refused	1	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
+build.lsrk	11	3	2	3	refused	2	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
 build.lsrk	11	3	2	1	refused	1	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
-build.lsrk	12	3	3	2	refused	1	let file=done/3
-build.lsrk	12	3	3	4	refused	1	let file=done/3
-build.lsrk	13	1	file==0	true	refused	1	if file==0:
+build.lsrk	12	3	3	2	refused	3	let file=done/3
+build.lsrk	12	3	3	4	refused	2	let file=done/3
+build.lsrk	13	1	file==0	true	refused	2	if file==0:
 build.lsrk	13	1	==	!=	refused	2	if file==0:
 build.lsrk	13	1	file==0	false	refused	1	if file==0:
-build.lsrk	13	3	0	1	refused	1	if file==0:
-build.lsrk	15	1	file==1	false	refused	1	else if file==1:
-build.lsrk	15	1	file==1	true	refused	1	else if file==1:
+build.lsrk	13	3	0	1	refused	2	if file==0:
+build.lsrk	15	1	file==1	false	refused	2	else if file==1:
+build.lsrk	15	1	file==1	true	refused	2	else if file==1:
 build.lsrk	15	1	==	!=	refused	1	else if file==1:
-build.lsrk	15	3	1	2	refused	1	else if file==1:
+build.lsrk	15	3	1	2	refused	4	else if file==1:
 build.lsrk	15	3	1	0	refused	1	else if file==1:
-build.lsrk	19	1	pos>as_u64(path.len)	false	refused	1	if pos>as_u64(path.len): return 254
-build.lsrk	19	1	pos>as_u64(path.len)	true	refused	1	if pos>as_u64(path.len): return 254
-build.lsrk	19	1	>	>=	refused	1	if pos>as_u64(path.len): return 254
-build.lsrk	19	3	254	253	refused	1	if pos>as_u64(path.len): return 254
+build.lsrk	19	1	pos>as_u64(path.len)	false	refused	2	if pos>as_u64(path.len): return 254
+build.lsrk	19	1	pos>as_u64(path.len)	true	refused	2	if pos>as_u64(path.len): return 254
+build.lsrk	19	1	>	>=	refused	2	if pos>as_u64(path.len): return 254
+build.lsrk	19	3	254	253	refused	2	if pos>as_u64(path.len): return 254
 build.lsrk	19	3	254	255	refused	1	if pos>as_u64(path.len): return 254
-build.lsrk	20	2	<<	>>	refused	1	return (as_u32(pos)<<8)|(phase+1)
-build.lsrk	20	2	+	-	refused	1	return (as_u32(pos)<<8)|(phase+1)
-build.lsrk	20	2	|	&	refused	1	return (as_u32(pos)<<8)|(phase+1)
-build.lsrk	20	3	1	0	refused	1	return (as_u32(pos)<<8)|(phase+1)
+build.lsrk	20	2	<<	>>	refused	2	return (as_u32(pos)<<8)|(phase+1)
+build.lsrk	20	2	+	-	refused	2	return (as_u32(pos)<<8)|(phase+1)
+build.lsrk	20	2	|	&	refused	2	return (as_u32(pos)<<8)|(phase+1)
+build.lsrk	20	3	1	0	refused	3	return (as_u32(pos)<<8)|(phase+1)
 build.lsrk	20	3	8	9	refused	1	return (as_u32(pos)<<8)|(phase+1)
 build.lsrk	20	3	8	7	refused	1	return (as_u32(pos)<<8)|(phase+1)
-build.lsrk	20	3	1	2	refused	1	return (as_u32(pos)<<8)|(phase+1)
+build.lsrk	20	3	1	2	refused	3	return (as_u32(pos)<<8)|(phase+1)
