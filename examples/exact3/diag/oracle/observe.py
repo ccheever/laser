@@ -5,7 +5,7 @@ import sys
 
 src, dst = map(Path, sys.argv[1:])
 text = src.read_text()
-ops = ({'dg_run': 'op', 'dg_in_text': '40'} if 'pub fn dg_run(' in text
+ops = ({'dg_run': 'op', 'dg_compile': 'op', 'dg_in_text': '40'} if 'pub fn dg_run(' in text
        else {'pt_run': 'op', 'pt_counted': '5', 'pt_lines': '6'})
 for fn, op in ops.items():
     pattern = rf'(let st = unsafe \{{ laser_{fn}\(.*\n    LaserError::from_status\(st\)\?;)'

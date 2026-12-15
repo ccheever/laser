@@ -31,7 +31,16 @@ pub use revision::revision;
 pub fn render(d:&Diagnostic)->String{crate::string(3,&crate::encode(d),&[])}
 pub fn render_argv(a:&[String])->String{crate::string(2,&crate::encode(a),&[])}
 '''+tests('render.rs'))
-(d/'diag/build.rs').write_text(Path('oracle/adapter/build.rs').read_text())
+build = Path('oracle/adapter/build.rs').read_text().replace('fn main() {', 'fn adapter_build() {')
+(d/'diag/build.rs').write_text(build + '''
+fn main() {
+    adapter_build();
+    let actual = k::take_calls();
+    for op in [21, 24, 25, 26, 27, 28] {
+        assert_ne!(actual & (1u64 << op), 0, "K bypassed in diagnostic build operation {op}");
+    }
+}
+''')
 (src/'abi.rs').write_text(Path('oracle/adapter/abi.rs').read_text())
 (src/'bounds.rs').write_text(Path('oracle/bounds.rs').read_text())
 with (src/'lib.rs').open('a') as lib_out:
