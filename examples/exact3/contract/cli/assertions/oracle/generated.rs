@@ -338,6 +338,24 @@ fn generated(count:usize) {
         let expected=contract::previews_json(&pv).to_string();
         check_text(k::cli_previews_json(&rows,&text,&mut stack,&mut dst).unwrap(),&dst,&expected,"preview",i,&rows);
         let c=&mut graph.components[0];
+        let label=if i%3==0 {"pages"} else {&s};
+        let external=r&1!=0;
+        let mut attributes=Vec::new();
+        let mut labels=String::new();
+        let mut pure=Vec::new();
+        let mut last=None;
+        for (row,key,external) in [(0,label,external),(0,"pages",false),(1,s.as_str(),false),(2,"pages",external)] {
+            if key=="pages" && last!=Some(row) {
+                last=Some(row);
+                if !external {pure.push((attributes.len()/4) as u32);}
+            }
+            attributes.extend([row,labels.len() as u32,key.len() as u32,u32::from(external)]);
+            labels.push_str(key);
+        }
+        let mut selected=[0;4];
+        let n=k::cl_compile_route_pages_plan(labels.as_bytes(),&attributes,&mut selected).unwrap();
+        assert_eq!(n as usize,pure.len(),"attributes {labels:?} {attributes:?}");
+        assert_eq!(&selected[..n as usize],pure.as_slice(),"selection {labels:?} {attributes:?}");
         let mode=(i%3) as u32;
         let owner=format!("C{}",r%313);
         let query=match i%5 {

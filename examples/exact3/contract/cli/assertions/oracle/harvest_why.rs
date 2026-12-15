@@ -58,7 +58,7 @@ fn name_vectors() {
             println!("select\t{mode}\t{}\t{}\t{}\t{}",hex(owner.as_bytes()),hex(name.as_bytes()),hex(q.as_bytes()),yes as u32);
         }
     }
-    let emit=|expr:&Expr|println!("refs\t{}\t{}",hex(&reference_events(expr)),hex(&expected_refs(expr)));
+    let emit=|expr:&Expr|println!("refs\t{}\t{}\t{}",hex(&reference_events(expr)),hex(&expected_refs(expr)),expected_refs(expr).len());
     for c in &f.components {
         for d in &c.derives {emit(&d.expr);}
     }

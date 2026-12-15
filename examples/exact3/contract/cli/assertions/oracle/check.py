@@ -43,11 +43,11 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
     if mutant:
         ok=not ok and 'FAIL test_cli_' in s
         entry['refused']=ok
-    if name.startswith('skip_cli_'):
+    if name.startswith(('skip_cli_','skip_cl_')):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
         entry['refused']=ok
-    if name.startswith('omit_cli_'):
+    if name.startswith(('omit_cli_','omit_cl_')):
         skipped=name[len('omit_'):]
         ok=(p.returncode!=0 and 'omitted '+skipped+'\n' in s
             and 'test result: FAILED.' in s and 'running 1 test' in s)
@@ -69,7 +69,7 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
-    for p in ('matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -236,6 +236,7 @@ def differential(source):
     for name,before,after in mutations:
         match=[m for m in modules if '/' not in m and before in (root/m).read_text()]
         if name=='preview': match=['previews.lsrk']
+        if name=='lower_select': match=['vendor/lower/asserts.lsrk']
         assert len(match)==1,(name,match)
         module=match[0]
         body=(root/module).read_text()
@@ -247,7 +248,7 @@ def differential(source):
             (work/module).write_text(body)
 
 def wasm(source):
-    exports=re.findall(r'@export_abi\npub fn (cli_\w+)\(',source)
+    exports=re.findall(r'@export_abi\npub fn (cli?_\w+)\(',source)
     flags=[arg for name in exports for arg in ('--wasm-export','laser_'+name)]
     (work/'assertions.wasm').unlink(missing_ok=True)
     run(1,'wasm',[laser,'build','assertions.lsrk','--target=wasm32','--release','--lean',

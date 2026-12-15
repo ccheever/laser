@@ -6,7 +6,7 @@ import os, re, shutil
 CASES = {
     'pages': ('tests/it/main.rs',
               'static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch',
-              ['cli_pages_step','cli_pages_diagnostic']),
+              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic']),
     'snapshot': ('unittests src/lib.rs',
                  'assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes',
                  ['cli_scenario_begin','cli_scenario_read','cli_scenario_store','cli_scenario_resume']),
@@ -42,7 +42,7 @@ def link_source(work,bindings):
             std::fs::create_dir_all(std::path::Path::new(&dir).join("NAME")).unwrap();
         }
     });'''.replace('NAME',name)
-    traced=re.sub(r'^(pub fn (cli_\w+)\([^\n]*?\{)((?:\n    [^\n]*)*?\n    LaserError::from_status\(st\)\?;)',add_probe,source,flags=re.M)
+    traced=re.sub(r'^(pub fn (cli?_\w+)\([^\n]*?\{)((?:\n    [^\n]*)*?\n    LaserError::from_status\(st\)\?;)',add_probe,source,flags=re.M)
     assert names==bindings,(set(bindings)-set(names),'unobserved FFI wrappers')
     (work/'suite_bindings.rs').write_text(traced)
 

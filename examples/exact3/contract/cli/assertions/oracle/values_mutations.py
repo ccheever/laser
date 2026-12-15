@@ -53,3 +53,4 @@ mutations += [
     ('refs_unique','b: row)==0: continue','b: row)==1: continue'),
     ('refs_tag','events[p]>2','events[p]>=2'),
 ]
+mutations.append(('lower_select','if fields[at+3]==0:', 'if fields[at+3]!=0:'))

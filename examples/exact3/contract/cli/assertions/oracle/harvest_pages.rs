@@ -163,3 +163,26 @@ fn pass_vectors() {
         println!("pagepass\t{}\t{idx}\t{}\t\t\t\t{}",20+i,hex(name.as_bytes()),hex(expected.as_bytes()));
     }
 }
+
+// Projection of the pure_rows filter in contract/lower/src/asserts.rs.
+// Keep each attribute's original ordinal, including ignored attributes.
+fn selection_vectors() {
+    for rows in [
+        vec![],vec![(0,"pages",false)],vec![(0,"pages",true)],
+        vec![(0,"other",false),(1,"pages",true),(1,"pages",false),(2,"pages",false)],
+        vec![(0,"pages",false),(0,"pages",true),(1,"Pages",false),(2,"pages",false),(3,"pages",false)],
+        vec![(0,"",false),(1,"π",false),(1,"pages",false),(2,"pAges",false)],
+    ] {
+        let mut names=String::new();
+        let mut fields=Vec::<u32>::new();
+        let mut answer=Vec::new();
+        let mut seen=BTreeSet::new();
+        for (i,(row,name,external)) in rows.into_iter().enumerate() {
+            fields.extend([row,names.len() as u32,name.len() as u32,u32::from(external)]);
+            names.push_str(name);
+            if name=="pages" && seen.insert(row) && !external {answer.push(i as u32);}
+        }
+        let bytes=|xs:&[u32]|hex(&xs.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>());
+        println!("selection\t{}\t{}\t{}\t{}",hex(names.as_bytes()),bytes(&fields),bytes(&answer),answer.len());
+    }
+}
