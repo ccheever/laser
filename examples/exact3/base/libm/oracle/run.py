@@ -203,8 +203,11 @@ elif mode=='sample':
 else:
     commands=[]
     evidence['rung2']=dict(commands=commands)
+    exhaustive=run(binary,'sqrt-all','sqrtf')
+    assert exhaustive.strip()=='sqrtf 4294967296'
     for j in range(0,len(enabled),12):
         replay(enabled[j:j+12],names,signature,source,run,work,binary,laser,evidence['rung2'])
+    evidence['rung2']['sqrtf']['optimized_all_bits'] = 1 << 32
     integration()
     assert all(evidence['rung2'][n]['refused'] and evidence['rung2'][n]['wasm'] for n in names)
     assert all(r['status']=='complete' and r['rung']==('3' if r['rust_path'].startswith('libm::') else '2') for r in rows)

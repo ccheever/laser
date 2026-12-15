@@ -33,6 +33,7 @@
   },
   "rung2": {
     "commands": [
+      "$WORK/driver sqrt-all sqrtf",
       "$WORK/driver vectors hypot",
       "$WORK/driver vectors hypotf",
       "$WORK/driver vectors sqrt",
@@ -164,7 +165,8 @@
       "tests": 3,
       "mutation": "f32_sqrt(f32_from_bits(x)) -> f32_from_bits(x)",
       "refused": true,
-      "wasm": true
+      "wasm": true,
+      "optimized_all_bits": 4294967296
     },
     "cbrt": {
       "vectors": 322,

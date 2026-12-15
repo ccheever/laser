@@ -172,6 +172,15 @@ fn main() {
         }
     };
     match args[1].as_str() {
+        "sqrt-all" => {
+            assert_eq!(NAMES[id], "sqrtf");
+            for bits in 0..=u32::MAX {
+                let want = libm::sqrtf(f32::from_bits(bits)).to_bits();
+                let got = kernel(id, [bits as u64, 0, 0]) as u32;
+                assert_eq!(want, got, "sqrtf({bits:08x})");
+            }
+            println!("sqrtf 4294967296");
+        }
         "edges" => replay(&mut |a| {
             let want = reference(id, a);
             let got = kernel(id, a);
