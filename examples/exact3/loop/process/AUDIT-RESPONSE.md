@@ -84,3 +84,40 @@ listed in oracle/audit/recheck.json. The added cases cover exact and
 short output loans, failed growth and digest replies, parent traversal,
 typed map values, invalid text recovery, PID digits and overlong replies.
 The sample does not exhaust the program.
+
+## Clean checkout results
+
+The clean runs at 9348a218f and ede97c054 passed 60 tests per arm
+and compared 399 Rust vectors. The recorded replay and mutation
+results were identical after the destructor fix. The three arms agreed on each failing value below. The two
+fixed-refusal rows added after the initial red run shifted subsequent
+vector numbers by two. See the final one-based indices in
+[oracle/vectors.json](oracle/vectors.json) and the recorded
+[results](evidence.json).
+
+| Mutation | Evidence of refusal |
+|---|---|
+| m1 | UTF-8 tail rows 233 and 242 |
+| m2 | Environment row 86 |
+| m3 | Stop reason row 210 |
+| m4 | Dot-file path row 283 and complete lease row 306 |
+| m5 | Expiry threshold case 4 and complete lease row 306 |
+| m6 | Multiline lease diagnostic case 4 |
+| m7 | First out-of-range PID at row 273, with the auditor's input at 274 |
+| m8 | Last whole second of the reaping deadline |
+| m9 | Fractional second rejection in step reentry case 1 |
+
+All 27 named edits were refused. The 96 sampled edits are a separate
+experiment and can overlap the named edits.
+
+## Cleanup after the bypass check
+
+The first clean run reached all nine edits, then reported
+`inconclusive bypass failure_text`. Skipping the formatter made the
+test panic. The lease destructor tried to render the prior expiry
+again during unwinding and the process aborted. After the last cleanup
+completion the driver now returns directly for Drop. The witness still
+requires the original expiry and missing-parent texts. A repeat of
+`bash check.sh bypass` refused all 23 entries with ordinary test
+failures. The gate still requires the selected skip marker and a failed
+test. Aborts do not count.

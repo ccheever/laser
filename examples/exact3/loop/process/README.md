@@ -72,7 +72,7 @@ bindings never enter production order. See research.md for harness size,
 sample scope, benchmarks and remaining failures.
 
 The oracle harness has 1,242 lines in its Python, JavaScript and Rust
-sources, including the mutation recheck. There are 667 lines in adapter.py,
+sources, including the mutation recheck. There are 670 lines in adapter.py,
 commands.py and adapter/*.rs, 1,062 lines of K tests, 67 in the K fixture
 module, 22 in check.sh and 37 source lines in repro/. None of these
 counts enter the production totals. Generated bindings stay in scratch.

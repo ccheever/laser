@@ -162,8 +162,7 @@ equality mutation alive. Moving the final replacement to the end caught
 it. Run `python3 -B oracle/recheck.py steer` to repeat this earlier sample. Its
 report includes two trials for the two occurrences of or on reap.lsrk:171
 because the original log identifies only the line. The 24 refused trials
-therefore represent 23 original survivor records. These are sampled
-checkpoints, not 210 distinct mutations of a single tree.
+therefore represent 23 original survivor records. The two historical samples may overlap.
 
 ## Reproductions and benchmark
 
@@ -237,3 +236,16 @@ One new test initially expected a 255-byte loan to grow to 256 bytes.
 The four-way layout doubles a 63-byte region to 126 bytes. The test
 now starts with four 32-byte regions and checks 255 and 256 bytes on
 return. No production capacity check changed.
+
+[observed] The 60-test control also rejected the non-equivalent edits
+in the older steer recheck, including both candidate positions on
+reap.lsrk line 171. The script uses the unique original line when a
+source edit has shifted the corresponding line number. Its archived
+49-test results remain as the earlier checkpoint.
+
+[observed] The first full check in the fresh checkout stopped during
+the failure_text bypass. The adapter attempted to render the check's
+error again inside Drop, causing a second panic on unwind. The corrected
+driver still performs all cleanup requests. It skips the obsolete error
+conversion only after the last release completion. Rerunning the bypass
+test in isolation then rejected all 23 entries, including failure_text.
