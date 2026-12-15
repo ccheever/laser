@@ -23,8 +23,8 @@
         "./check.sh"
       ],
       "exit": 0,
-      "tests": 121,
-      "faults": 40
+      "tests": 261,
+      "faults": 69
     }
   },
   "shared": {
@@ -69,6 +69,10 @@
       "parse/output.lsrk",
       "parse/refusals.lsrk",
       "parse/parse.lsrk",
+      "admission/atomic.lsrk",
+      "admission/fmt.lsrk",
+      "admission/check.lsrk",
+      "admission/overlays.lsrk",
       "catalog/version.lsrk",
       "catalog/help.lsrk",
       "catalog/input.lsrk",
@@ -101,12 +105,13 @@
       "fix/vendor/op/records.lsrk",
       "fix/schedule.lsrk",
       "fix/read.lsrk",
-      "fix/records.lsrk"
+      "fix/records.lsrk",
+      "fix/decode.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 4118,
-      "residual": 2556,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",
@@ -121,8 +126,8 @@
       ]
     },
     "wasm32": {
-      "approved": 4118,
-      "residual": 2556,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",

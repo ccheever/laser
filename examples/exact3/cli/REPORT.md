@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and check input in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 43 | 15,156 | 24 source files and 19 Rust test files |
+| 0 | 41 | 14,702 | 22 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 20 | 3,560 | Eleven complete sources, four partial sources and five replayed test files |
+| 2 | 22 | 4,014 | Eleven complete sources, six partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -134,6 +134,14 @@ individual groups include the previously recorded runs.
   checked 9,097 calls. All 24 directed changes were detected. Neither
   checking nor replacing established parity. Contract still supplies
   the formatter itself. See admission/research.md.
+* The editor input checks reproduced 126 Rust answers and one million
+  generated buffer and path cases. All 156 replays passed on three arms
+  and caught 24 directed changes. The formatter and editor suite passed
+  all 275 tests and 9,775 Wasm calls, with 4,329 sites approved and
+  2,615 residual on native and Wasm. See admission/editor-comparison.json.
+  The first harness splice reported E0425 for check::run. Narrowing the
+  source match restored the entry point. The adapter still uses Rust for
+  serde errors, compilation and the Contract session.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -182,7 +190,13 @@ byte-identical to the originals. All 200 named outcomes agreed.
        left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
        right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
 
-Two intermediate failures occurred while extending the integration.
+In a subsequent run the adapter timed out in cli/tests/fix_scenario.rs
+at line 80. The test reported “exact fix records.json --dry-run --json”
+was still running after 5 s. A direct repeat of the same test binary
+passed the complete scenario in 5.41 s with the original per-command
+limit. See scratch/reprobe10.log. The timeout remains a failed run.
+
+Two earlier failures occurred while extending the integration.
 The joined Wasm build failed with “stack frame size (65808) exceeds
 limit (65536) in 'laser_xcli_explain'”. It passed with the catalog
 stack setting and the updated diagnostic reader. The first model
@@ -231,7 +245,8 @@ a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
 The lead took admission after the 10:33 Pacific fetch of 513a16a27.
-The remaining admission work covers check and module. Dev, feedback,
+The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
+work covers target diagnostics, compilation and module. Dev, feedback,
 release, launch and process
 were absent. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable

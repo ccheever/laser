@@ -462,3 +462,21 @@ the workspace or binary between these commands. The comparison now
 holds one advisory lock across all four, starting before workspace
 creation and ending after the named outcomes are read. The compiler
 work and private group workspaces remain independent.
+
+## Editor input and overlays
+
+[observed] The bounded reader, flag precedence, diagnostic name and
+buffer installation tests are in [admission](admission/research.md).
+The local reader reuses base_validate and the original edit command's
+path functions. The JSON decoder uses base_pull and base_unquote.
+Contract's session still supplies canonical path lookup and storage.
+Its errors on invalid serialized input are supplied by Rust serde.
+The editor and formatter replays together passed all 275 cases on
+three builds and 9,775 Wasm calls. The typed buffer comparison and
+mutation names are in [editor evidence](admission/editor-comparison.json).
+
+[inferred] The two calls around each duplicate check let K decide
+whether a host write can proceed. A future K session can take the
+same tentative overlay and publish only on final success. Measuring
+an isolated read cannot establish command parity. That comparison
+also needs compilation, diagnostics and the session lifetime.

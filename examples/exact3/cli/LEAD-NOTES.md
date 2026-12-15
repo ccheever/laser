@@ -61,3 +61,8 @@ flag conflicting vendor paths here via the group's NOTES.md.
 At 10:33 Pacific there were no CLI group requests or new group
 directories at 513a16a27. The lead claimed admission separately in
 3a1be77da. The published path assignments are unchanged.
+
+The 11:13 Pacific merge brought in 7ed7c602a, including the new
+filesystem notes on directory streams. No new CLI groups or requests
+were present. The lead added stdin and overlay checking without
+changing any imported record. The compiler is still 91ed8193.
