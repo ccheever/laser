@@ -91,3 +91,10 @@ The JVM and structural checks in predictive_back and the tab_bar
 session tests remain outside complete per-file replay. The incoming
 and tab_back files each have one test. Their direct calls are recorded
 and the latter runs with the feature both off and on.
+
+Both archived mechanical samples now refuse 64 edits out of 64.
+These are samples. They do not exhaust the possible edits. The
+navigation-only graph has 337 Lean approvals among 610 sites for
+both targets. The other 273 checks remain live at runtime. The
+joined graph, including both field and navigation code, has 507
+approvals and 345 residual sites on each target.
