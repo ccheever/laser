@@ -768,3 +768,13 @@ Rust test run passed nine tests with the original ignore. K matched
 tests and 19 rejected edits. The two new edits substitute the old
 type or a different next value. The coverage publisher waits for
 a full receipt with both this trace and all scratch edge cases.
+
+## Whole-game results of staging
+
+The five stock and seeded controls passed, with 2,164 unchanged
+events in five traces. The separate replay now matches all six
+Sim hashes and two 524-byte saves in the two original cases that
+use them. One native three-arm test and Wasm matched 2,456 trace
+bytes. All ten targeted edits reached the expected rejection.
+The receipt generator checks the frame digest, hash list and each
+edit before publishing the expanded replay.

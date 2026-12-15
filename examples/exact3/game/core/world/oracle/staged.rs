@@ -170,3 +170,19 @@ fn seeded() {
         });
     }
 }
+
+fn observed_hash(sim: &Sim) -> u64 {
+    let hash = sim.hash();
+    let mut trace = std::fs::OpenOptions::new().create(true).append(true)
+        .open("stage_hashes.txt").unwrap();
+    writeln!(trace, "{} {}", sim.tick().0, hash).unwrap();
+    hash
+}
+
+fn observed_save(sim: &Sim) -> Vec<u8> {
+    let bytes = sim.save();
+    let mut trace = std::fs::OpenOptions::new().create(true).append(true)
+        .open("stage_frames").unwrap();
+    trace.write_all(&bytes).unwrap();
+    bytes
+}

@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The oracle links Cargo-produced rlibs in separate rustc invocations.
+export CARGO_PROFILE_RELEASE_LTO=false
 # The unmodified game registration test checks its Bun version.
 if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
     export PATH="$HOME/.bun-1.4.5/bin:$PATH"
@@ -24,6 +26,7 @@ pin() {
 }
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
+bash "$here/oracle/stage_frames/check.sh" "$out"
 bash "$here/oracle/generated/check.sh" "$out"
 bash "$here/oracle/transform/check.sh" "$out"
 bash "$here/oracle/dense/check.sh" "$out"

@@ -143,6 +143,18 @@ assert f'Wasm matched {history_total} example restore bytes' in (history/'wasm.l
 history_edits = [line.split()[1] for line in (history/'mutations.log').read_text().splitlines()
                  if line.startswith('rejected ')]
 assert len(set(history_edits)) == len(history_edits) == 10
+stage_dir = Path('stage_frames_check')
+stage_rows = Path('stage_hashes.txt').read_text().splitlines()
+assert len(stage_rows) == 6 and stage_rows == (root/'oracle/stage_frames/stage_hashes.txt').read_text().splitlines()
+assert digest('stage_frames') == (root/'oracle/stage_frames/frames.sha256').read_text().split()[0]
+stage_bytes = Path('stage_frames').stat().st_size
+stage_count, remainder = divmod(stage_bytes, 524)
+assert stage_count == 2 and remainder == 0
+stage_size = (stage_dir/'stage.bin').stat().st_size
+assert stage_size == 2456 and f'Wasm matched {stage_size} staging bytes' in (stage_dir/'wasm.log').read_text()
+stage_edits = [line.split()[1] for line in (stage_dir/'mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(stage_edits)) == len(stage_edits) == 10
 edge_dir = Path('scratch_edges')
 assert '2 passed; 0 failed' in (edge_dir/'record.log').read_text()
 edge_rows = (edge_dir/'edges.txt').read_text().splitlines()
@@ -350,6 +362,7 @@ mutations += [f'change_{name}' for name in change_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
 mutations += [f'entity_{name}' for name in entity_edits]
+mutations += [f'stage_frames_{name}' for name in stage_edits]
 mutations += [f'scratch_edges_{name}' for name in edge_edits]
 mutations += [f'scratch_restore_{name}' for name in history_edits]
 mutations += [f'games_{name}' for name in game_edits]
@@ -379,7 +392,7 @@ assert tests and tests[1] == tests[2]
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
-             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
+             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
@@ -431,6 +444,8 @@ evidence = {
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
               'proof': proof, 'computed_scratch_hashes': sum(proof[k] for k in ('kept', 'loaded', 'opened')),
               'proof_vectors_sha256': digest('proof.bin'),
+              'stage_frames': {'hashes': len(stage_rows), 'frames': stage_count, 'bytes': stage_bytes,
+                               'sha256': digest('stage_frames_check/stage.bin')},
               'scratch_edges': {'events': len(edge_rows), 'frames': len(edge_frames),
                                 'sha256': digest('scratch_edges/edges.bin')},
               'scratch_restore': {'save_bytes': history_bytes, 'hashes': len(history_rows)*3,
@@ -467,7 +482,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -503,6 +518,7 @@ evidence = {
                            'python3 oracle/mutate.py proof', 'laser test games_test.lsrk --target=native64',
                            'laser build games_driver.lsrk --lean --release --target=wasm32 -o games.wasm',
                            'python3 oracle/mutate.py games', 'bash oracle/scratch_restore/check.sh $out', 'bash oracle/scratch_edges/check.sh $out',
+                           'bash oracle/stage_frames/check.sh $out',
                            'bash oracle/transform/check.sh $out', 'laser test transform_tests.lsrk --target=native64',
                            'laser build transform_driver.lsrk --lean --release --target=wasm32 -o transform.wasm',
                            'node oracle/transform/wasm.mjs', 'python3 oracle/mutate.py transform',

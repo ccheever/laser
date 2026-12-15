@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 10,780 lines of oracle code include the Rust observers, K replay driver,
+Its 11,021 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -639,3 +639,15 @@ unwinding caught inside an edit.
 After each caught panic the next tick borrows a Buffer alongside the
 returned Panics slot. The trace compares its lengths before and after
 the push, the new value and the change in the clear counter.
+
+## Whole-game results of staging
+
+The [frame replay](oracle/stage_frames/replay.lsrk) continues the
+same World loan across transactions. At the six calls to Sim::hash
+in the original tests it folds generations, liveness and the ten
+canonical Transform words in K. The initial game has a unit
+argument, empty mail and no resources. After a successful commit
+it compares with both the actual staged hash and a second world
+built with ordinary spawns. The two saves bracketing the dropped
+staging are written with Saves and checked byte for byte. The
+original Rust tests also run independently against the adapter.

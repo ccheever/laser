@@ -100,6 +100,9 @@ if 'scratch_restore' in proof['2']:
     paths, notes = changes['tests/scratch.rs']
     changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
         notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
+if 'stage_frames' in proof['2']:
+    changes['tests/staged.rs'] = ('oracle/columns/replay.lsrk oracle/stage_frames/replay.lsrk oracle/stage_frames/digest.lsrk oracle/stage_frames/frame.lsrk',
+        'Four original cases including the panic. K compares all six hashes and both saves after real staging, cancellation and independent spawns.')
 if 'scratch_edges' in proof['2']:
     changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
         'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
