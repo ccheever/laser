@@ -61,11 +61,11 @@ from parse and format calls. Duplicate projections share a test. The
 389 distinct oracle answers include 24 axis decisions, 17 reach inputs,
 nine held-carrier combinations and 70 work-bound samples. The latter
 use the original two bound functions on normal and perturbed counters.
-Ten more samples capture overflow decisions. Nineteen private tests
+Ten more samples capture overflow decisions. Thirty-two private tests
 exercise stale completions, late cancellation, retries, malformed
 events, output capacity and cache hits.
-All 408 passed on all three arms and on Wasm. Lean approved 1,014 of
-1,577 library sites and 2,131 of 2,796 Wasm suite sites. Runtime checks
+All 421 passed on all three arms and on Wasm. Lean approved 1,051 of
+1,659 library sites and 2,409 of 3,132 Wasm suite sites. Runtime checks
 remain at the other sites. The library counts include the shared prefix.
 
 The hosted test driver leaves the Cargo tests intact, replacing the
@@ -91,7 +91,7 @@ with several inputs may hit K for only some of them.
 ### Dependencies and ownership
 
 The join uses the lead's frozen schemas, diagnostic writer and base
-005 modules, including number for float parsing. It also uses the
+006 modules, including number for float parsing. It also uses the
 earlier locales group's CSS grammar and ASCII whitespace helper.
 No duplicate schema or vendored base copy is needed in this group.
 The native library imports ClDiagnostic and ClOperand from the
@@ -177,23 +177,36 @@ zero, both infinities and the clamp endpoints. The reference returns
 positive zero for NaN and for a small negative value rounded to zero.
 Both require an exact zero result. No test pins NaN payload bits.
 
+### Indexed drafts and read spans
+
+K keeps the packed field vectors and their TypesId in one arena.
+A separate open-addressed index maps each hash to a candidate offset.
+The equality check includes field zero and rejects hash collisions.
+The index grows geometrically at half occupancy. On a retry with a
+fresh index, K reinserts the existing offsets without copying keys.
+A draft hit costs expected O(k) for k field numbers. Geometric growth
+amortizes index allocation. Probing can still approach the number of
+entries when hashes cluster. The read index uses all four coordinates,
+keeps the most recent equal span and is built once per generation.
+
+The Rust harness compares one million operations on each index with
+HashMap and HashSet. The first uses variable widths, repeated keys,
+collisions and growth retries. The second checks returned bytecode and
+that misses leave the result untouched. The stress run inserts
+three-field keys, then checks every ID in reverse order. See
+draft_insert_ns in evidence.json. The measurements include the ABI
+and per-insertion assertions. The rate depends on machine load.
+
 ### Fault detection and limitations
 
-All 45 hand-seeded mutants yielded a named K test failure. The separate
-[kmutate sample](oracle/mutations.tsv) tried 40 faults per production
-file. Of 280 samples, 274 were refused. The six remaining changes
-preserve the results. See [mutation-survivors.tsv](mutation-survivors.tsv)
-for the redundant guards, unreachable equality and alternate lookup
-strategies. The first samples also exposed missing checks for a span
-coordinate mismatch, non-set key packing, short-buffer precedence,
-column bounds and prefix comparisons across adjacent decoded paths.
-Each affected module was sampled again with its new tests.
-The first work run exposed a missing oversized-input case and an infinite
-probe after removing the capacity guard. A full table now bounds that
-loop. Another run exposed untested vertical and horizontal gap guards.
-The new cases reject those changes. No final mutant timed out.
-A focused mutation may be rejected before the test runs. Only the
-explicit seeds require a failing named test.
+All 50 explicit mutations must produce a named failure. Five of these
+reproduce the independent reviewer's examples. The replay now checks
+the exact 127-token boundary, both end-column comparisons, infinity
+and the first word of colliding draft keys. See AUDIT-RESPONSE.md.
+The separate kmutate run uses seed 13 to sample 40 changes in each
+file. The focused command can also reject invalid programs before
+executing tests. See [the receipts](oracle/mutations.tsv) and
+[the equivalence arguments](mutation-survivors.tsv).
 
 The binding check instruments successful native returns. A baseline
 run must record every binding. A second run selects one test per
@@ -205,8 +218,7 @@ The stronger gate uses a test with an observable result from the same
 entry, including separate refusal and output cases. These extra probes
 do not count as upstream tests.
 
-The draft-cache search is linear. The borrowed non-dense field mapping
-can also require repeated scans. The normal adapter uses dense field
+The borrowed non-dense field mapping can still require repeated scans. The normal adapter uses dense field
 ordinals. The performance sample excludes input generation, expression
 compilation, admission and the account callback. The bridge shares
 action projection code with the differential harness, so the upstream
@@ -245,7 +257,7 @@ compiler measured medians of 14.458 ms in Rust and 32.847 ms through K
 for 50,000 calls. Joint peak RSS was 3,840 KiB. K took longer in all
 nine pairs. Shared machine load changed the absolute times.
 
-[The archive run](oracle/bench-audit.txt) measured medians of 3.571 ms
+[The pre-audit archive run](oracle/bench-audit.txt) measured medians of 3.571 ms
 in Rust and 7.955 ms through K per 50,000 calls. K took longer in
 all nine pairs. The portable child resource measurement recorded
 11,520 KiB peak RSS. The measurement includes process startup and

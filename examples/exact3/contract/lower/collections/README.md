@@ -135,8 +135,8 @@ and private tests. The ordinary parity test includes the whole join.
 
 The seven production K files total 1,362 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 1,886 lines. The remaining oracle programs and check scripts
-total 2,664 lines including 1,144 in the K replay. The reproducers add
+contains 1,893 lines. The remaining oracle programs and check scripts
+total 2,671 lines including 1,151 in the K replay. The reproducers add
 71 lines. Counts exclude data, generated bindings and reports.
 Only production K counts toward the port. The four Rust integration
 files and the original work test module run from the reference tree.
