@@ -86,3 +86,13 @@ image_edges|if op==1:|if op==0:
 465|if not (cap>=WV_MIN_HEIGHT)|if cap>=WV_MIN_HEIGHT
 467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110
 470|if obj[p]!=125:|if obj[p]==125:
+capacity|bytes<as_u64(DB_FULL)|bytes<=as_u64(DB_FULL)
+capacity|length<=2147483623|length<2147483623
+exhaustion|if count==4294967295: return -4|if count==4294967295: return -1
+exhaustion|if serial==18446744073709551615: return -4|if serial==18446744073709551615: return -1
+refusal_order|if count!=0: return 27|if count==1: return 27
+478|if id==0 or id>as_u64|if id==0 or id>=as_u64
+494|if code==1:|if code==2:
+505|if not gesture: return 8|if not gesture: return 9
+507|if not wv_member|if wv_member
+509|if a.scheme!=8|if a.scheme==8

@@ -148,14 +148,14 @@ fn push(
 }
 fn record(id: u64, item: &[u8]) -> Vec<u8> {
     let mut row = id.to_le_bytes().to_vec();
-    row.extend((item.len() as u32).to_le_bytes());
+    row.extend(u32::try_from(item.len()).unwrap().to_le_bytes());
     row.extend(item);
     row
 }
 fn fields(data: &[&str]) -> Vec<u8> {
     let mut bytes = vec![];
     for s in data {
-        bytes.extend((s.len() as u32).to_le_bytes());
+        bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
         bytes.extend(s.as_bytes())
     }
     bytes
@@ -344,11 +344,24 @@ pub fn diagnostic() {
     let mut coords = HostCoordinatorRegistry::default();
     let mut h = NativeWebViewHost::new("app.shop", 51, 1, Target::Ios, std::env::temp_dir());
     // The door admits this call, but the execution grants are empty.
-    let result = h.call_through_door(&mut d, &mut coords, &SessionGrants::default(),
-                                     "listPartitions", BTreeMap::new(), 1, CallOrigin::App);
+    let result = h.call_through_door(
+        &mut d,
+        &mut coords,
+        &SessionGrants::default(),
+        "listPartitions",
+        BTreeMap::new(),
+        1,
+        CallOrigin::App,
+    );
     let Err(DoorError::Custom { code, message }) = result else {
         panic!("{result:?}")
     };
     assert_eq!(code, GRANT_ADMIN);
-    eq_buf(format!("wv_admin_error(code: 1, detail: {}, edit dst: dst.as_mut_slice())", lit(GRANT_ADMIN)), &message);
+    eq_buf(
+        format!(
+            "wv_admin_error(code: 1, detail: {}, edit dst: dst.as_mut_slice())",
+            lit(GRANT_ADMIN)
+        ),
+        &message,
+    );
 }

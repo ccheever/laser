@@ -2046,3 +2046,67 @@ pub fn test_wv_494() -> bool:
   var dst: FixedArray[u8, 38]=fixed_new()
   let n=wv_admin_error(code: 1, detail: b"webview.partition.admin", edit dst: dst.as_mut_slice())
   return n==38 and dst.as_slice().eq_at(0,b"GrantDenied(\x22webview.partition.admin\x22)")
+pub fn test_wv_495() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 2,ephemeral: true,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==1
+pub fn test_wv_496() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 3,ephemeral: true,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==1
+pub fn test_wv_497() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 0,ephemeral: false,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==2
+pub fn test_wv_498() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 1,ephemeral: false,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==2
+pub fn test_wv_499() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 2,ephemeral: false,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==2
+pub fn test_wv_500() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 3,ephemeral: false,caller: b"other",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==2
+pub fn test_wv_501() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 0,ephemeral: false,caller: b".",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==3
+pub fn test_wv_502() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 1,ephemeral: false,caller: b".",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==4
+pub fn test_wv_503() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 2,ephemeral: false,caller: b".",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==4
+pub fn test_wv_504() -> bool:
+  facets fuel
+  var b: FixedArray[u8, 1]=fixed_new()
+  return wv_store(op: 3,ephemeral: false,caller: b".",app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())==4
+pub fn test_wv_505() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x03\x00\x00\x00\x79\x65\x73", action: b"no", bytes: 4097, gesture: false, count: 4294967295)==8
+pub fn test_wv_506() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x03\x00\x00\x00\x79\x65\x73", action: b"no", bytes: 4097, gesture: true, count: 4294967295)==9
+pub fn test_wv_507() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x03\x00\x00\x00\x79\x65\x73", action: b"no", bytes: 4096, gesture: true, count: 4294967295)==11
+pub fn test_wv_508() -> bool:
+  facets fuel
+  return wv_event(actions: b"\x03\x00\x00\x00\x79\x65\x73", action: b"yes", bytes: 4096, gesture: true, count: 4294967295)==10
+pub fn test_wv_509() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://a",sandbox: b"invalid",attr: b"",referrer: b"",allow: b"",csp: b"")==1
+pub fn test_wv_510() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://a",sandbox: b"https://a",attr: b"",referrer: b"",allow: b"",csp: b"")==2
+pub fn test_wv_511() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://a",sandbox: b"https://b",attr: b"",referrer: b"",allow: b"",csp: b"")==3
+pub fn test_wv_512() -> bool:
+  facets fuel
+  return wv_iframe(parent: b"https://a",sandbox: b"https://c",attr: b"allow-scripts",referrer: b"",allow: b"",csp: b"")==17

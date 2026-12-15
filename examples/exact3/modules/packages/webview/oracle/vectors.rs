@@ -85,11 +85,12 @@ fn main() {
     generated_inputs();
     handle_updates();
     native_cases::diagnostic();
+    refusals();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
     for r in rows {
-        data.extend((r.len() as u32).to_le_bytes());
+        data.extend(u32::try_from(r.len()).unwrap().to_le_bytes());
         data.extend(r.as_bytes());
     }
     bytes(&data)
@@ -1028,8 +1029,23 @@ fn handle_updates() {
     use DelegatedPermission::*;
     let mut s = WebViewSession::new("a", 11, 22);
     let (live, _) = s.create_ephemeral("x").unwrap();
-    for h in [live, WebViewHandle { view_id: u64::MAX, ..live }] {
-        for (op, value) in [(3, 0), (3, 25), (3, 500), (3, u32::MAX), (4, 0), (4, 1), (4, 2), (4, 3)] {
+    for h in [
+        live,
+        WebViewHandle {
+            view_id: u64::MAX,
+            ..live
+        },
+    ] {
+        for (op, value) in [
+            (3, 0),
+            (3, 25),
+            (3, 500),
+            (3, u32::MAX),
+            (4, 0),
+            (4, 1),
+            (4, 2),
+            (4, 3),
+        ] {
             let result = if op == 3 {
                 s.set_zoom(h, value)
             } else {
@@ -1041,11 +1057,111 @@ fn handle_updates() {
                 Err(WebViewError::UnknownHandle(bad)) if bad == h => -5,
                 other => panic!("{other:?}"),
             };
-            check(format!(r#"var a: FixedArray[u8, 80]=fixed_new()
+            check(format!(
+                r#"var a: FixedArray[u8, 80]=fixed_new()
 	var b: FixedArray[u8, 80]=fixed_new()
 	let n=wv_init(sid: 11,generation: 22,web: false,app: b"a",edit dst: a.as_mut_slice())
 	let r=wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"",edit dst: b.as_mut_slice())
-	return r==74 and wv_update(state: b.as_slice().take(74),sid: 11,generation: 22,id: {},op: {op},value: {value},origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())=={expected}"#,h.view_id));
+	return r==74 and wv_update(state: b.as_slice().take(74),sid: 11,generation: 22,id: {},op: {op},value: {value},origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())=={expected}"#,
+                h.view_id
+            ));
         }
+    }
+}
+
+// Put several invalid inputs in the same request. Derive which reason
+// wins from Rust, independently of the private ABI capacity tests.
+fn refusals() {
+    use WebViewError::*;
+    let store = PartitionStore::new(std::env::temp_dir());
+    let none = SessionGrants::default();
+    let bad = PartitionKey {
+        app_id: ".".into(),
+        partition_id: "..".into(),
+    };
+    let persistent = PartitionKind::Persistent(bad.clone());
+    let ephemeral = PartitionKind::Ephemeral {
+        session_id: 1,
+        ephemeral_id: 2,
+    };
+    for (caller, part) in [
+        ("other", &ephemeral),
+        ("other", &persistent),
+        (".", &persistent),
+    ] {
+        let ep = matches!(part, PartitionKind::Ephemeral { .. });
+        for op in 0..4 {
+            if ep && op < 2 {
+                continue;
+            }
+            let error = match op {
+                0 => store
+                    .ensure_persistent_for_attach(caller, &none, &bad)
+                    .unwrap_err(),
+                1 => store.list_partitions(caller, &none, ".").unwrap_err(),
+                2 => store.clear_partition_data(caller, &none, part).unwrap_err(),
+                _ => store.delete_partition(caller, &none, part).unwrap_err(),
+            };
+            let code = match error {
+                EphemeralAdminRefused => 1,
+                CrossAppPartitionRefused {
+                    caller_app,
+                    target_app,
+                } if caller_app == caller && target_app == "." => 2,
+                GrantDenied(GRANT_ATTACH) => 3,
+                GrantDenied(GRANT_ADMIN) => 4,
+                e => panic!("{e:?}"),
+            };
+            check(format!(
+                r#"var b: FixedArray[u8, 1]=fixed_new()
+	return wv_store(op: {op},ephemeral: {ep},caller: {},app: b".",key: b"..",grants: b"",edit path: b.as_mut_slice())=={code}"#,
+                lit(caller)
+            ));
+        }
+    }
+    let mut c = ArtifactSessionController::new(500., vec!["yes".into()]);
+    c.events_in_window = u32::MAX;
+    for (gesture, len, name) in [
+        (false, 4097, "no"),
+        (true, 4097, "no"),
+        (true, 4096, "no"),
+        (true, 4096, "yes"),
+    ] {
+        use ArtifactJailError::*;
+        let tag = match c
+            .receive_widget_event(name, &"a".repeat(len), gesture)
+            .unwrap_err()
+        {
+            MissingUserGesture => 8,
+            PayloadTooLarge => 9,
+            DisallowedAction(a) if a == name => 11,
+            RateLimited => 10,
+            e => panic!("{e:?}"),
+        };
+        assert_eq!(c.events_in_window, u32::MAX);
+        check(format!("return wv_event(actions: {}, action: {}, bytes: {len}, gesture: {gesture}, count: {})=={tag}",packed(&["yes"]),lit(name),c.events_in_window));
+    }
+    let mut j = WebIframeJailConfig::hardened("https://a", "https://b").unwrap();
+    j.referrer_policy.clear();
+    j.sandbox_attr.clear();
+    j.csp.clear();
+    for sandbox in ["invalid", "https://a", "https://b", "https://c"] {
+        j.sandbox_origin = sandbox.to_owned();
+        if sandbox == "https://c" {
+            j.sandbox_attr = "allow-scripts".into();
+        }
+        use ArtifactJailError::*;
+        let code = match j.validate().unwrap_err() {
+            InvalidSandboxOrigin => 1,
+            SameOriginRefused => 2,
+            ForbiddenSandboxToken(x) if x.is_empty() => 3,
+            ForbiddenSandboxToken(x) if x == "referrerpolicy/allow" => 17,
+            e => panic!("{e:?}"),
+        };
+        check(format!(
+            r#"return wv_iframe(parent: b"https://a",sandbox: {},attr: {},referrer: b"",allow: b"",csp: b"")=={code}"#,
+            lit(sandbox),
+            lit(&j.sandbox_attr)
+        ));
     }
 }

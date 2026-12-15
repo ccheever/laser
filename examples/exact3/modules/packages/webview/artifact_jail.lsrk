@@ -147,10 +147,16 @@ pub fn wv_source(matches: bool) -> u32:
 	if not matches: return 7
 	return 0
 
+// The high word of a successful signed result holds the length of
+// "https://w-" + nonce + ".exact.invalid". Reserve the sign bit.
+fn wv_origin_fits(length: u32) -> bool:
+	return length<=2147483623
+
 @export_abi
 pub fn wv_android(nonce: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if nonce.len==0: return -1
+	if not wv_origin_fits(nonce.len): return -2
 	for i in 0..<nonce.len:
 		if not wv_alnum(nonce[i]) and nonce[i]!=45: return -1
 	var n: u32=0
