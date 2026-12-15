@@ -416,17 +416,37 @@ pub fn clock(plan: &exact_plan::Plan) -> bool {
 }
 
 pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
-    let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
-    let t = at_views::bytecode::Tables::new(&plan);
-    let mut out = Vec::new();
+    let mut work=Vec::new();
+    let mut out=vec![0;9];
     loop {
-        let n = crate::at_bridge::at_selection_app_sources(&t.p, &t.text, &mut out).expect("K app sources");
-        if n < 0 {
-            out.resize((-n).try_into().unwrap(), 0);
-            continue;
+        let status=crate::at_bridge::at_selection_wire_sources(bytes,&mut work,&mut out)
+            .expect("K plan and sources");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"source scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"source count exceeds u32")? as usize;
+                assert!(need>work.len() || rows>out.len());
+                work.resize(need.max(work.len()),0);
+                out.resize(rows.max(out.len()),0);
+            }
+            0=>return Ok(out[1..][..out[0] as usize].iter().map(|&word|{
+                let at=word as u32 as usize;
+                std::str::from_utf8(&bytes[at..at+(word>>32) as usize]).unwrap().to_owned()
+            }).collect()),
+            tag=>{
+                let mut text=Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
         }
-        return Ok(out.iter().skip(1).take(n as usize).map(|id|
-            plan.str(exact_plan::StrId((*id).try_into().unwrap())).to_owned()).collect());
     }
 }
 

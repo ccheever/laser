@@ -89,3 +89,6 @@ selection/handles.lsrk	7	2	3	The height word requires its setter. The next initi
 selection/handles.lsrk	8	3	2	The photo word requires its setter. Height is initialized before any bindings.
 selection/handles.lsrk	8	3	4	The photo word requires its setter. The presence flags overwrite column four before the provider runs.
 selection/handles.lsrk	42	2	1	Selection boundaries 1 and 2 pass the row validator. The handle query makes no other read of column five.
+selection/rulings.lsrk	47	2	3	The extra bit tests for a gesture. For id 83 the preceding gesture-carried branch already accepted that case.
+selection/hints.lsrk	17	id!=KH_StyleId_BackgroundImage	false	The layer reader sees one validated key. Only background image sets bit 1. The earlier continue only saves the other lookups.
+selection/hints.lsrk	19	2	3	The reader sees only id 141 here. The extra bit is set only for id 57. A valid row cannot exhaust the one-entry animation buffer.

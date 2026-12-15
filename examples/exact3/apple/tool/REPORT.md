@@ -33,6 +33,18 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
+The 180-source archive now decodes app_sources directly in K. I compared
+14 valid images, including one with 13 source names, and 91 rejections
+across nine error categories. The first Wasm run stopped at
+laser_test_at_selection_952 because heap growth detached the runner's
+memory view. A fresh view after every call passed on the same binary
+and in a full rebuild. The first bypass run stopped on an unexpected
+success in unwrap_err. Reporting the bad answer before the assertion
+lets the probe verify the mismatch and the exact assertion failure.
+The Rust harvest matched again. All 97 bypasses were rejected.
+The separate 151-source merge build passed all four build commands.
+npm run check passed 22 tests and the issue and reference checks.
+
 On 91ed8193 the fresh Rust harvest matched 3,825 selection vectors.
 The 3,830 checks per arm, 96 refused bypasses and four Rust filters
 passed. Both tool binaries kept the same SHA-256 throughout that
@@ -228,13 +240,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 151-file joined archive had 5,328
-  approved and 3,153 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 180-file joined archive had 6,203
+  approved and 3,616 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,825 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 2526 with 2292 residual in the
-  library and 69,680 with 16,020 residual in the Wasm tests. All 96 adapter
+* Selection passed 3,931 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 4468 with 2842 residual in the
+  library and 72,000 with 16,587 residual in the Wasm tests. All 97 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

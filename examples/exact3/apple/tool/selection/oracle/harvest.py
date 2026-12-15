@@ -11,6 +11,8 @@ def harvest(work, root):
     subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
     import scene_tables
     scene_tables.validate(tree)
+    import wire_labels
+    wire_labels.validate(tree)
     app = tree / "apple/tool"
     source = (app / "src/selection_tests.rs").read_text()
     start = source.index("    let field =", source.index("fn field_submit_is_selected_only"))

@@ -1,0 +1,56 @@
+"""Exercise the byte entry point independently of the typed column adapter."""
+
+def test_lines(i,r,literal):
+    cap=max(9,r["capacity"])
+    size=r["scratch"]
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel",
+           f"\tlet data={literal(r['wire'])}",
+           f"\tvar scratch: FixedArray[u32, {size}]=fixed_new()",
+           f"\tvar dst: FixedArray[u64, {cap}]=fixed_new()",
+           "\tlet tag=at_selection_wire_sources(data:, edit work: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())"]
+    if "sources" in r:
+        lines.append(f"\tif tag!=0 or dst[0]!={len(r['sources'])}: return false")
+        for j,name in enumerate(r["sources"],1):
+            lines.append(f"\tif (dst[{j}]>>32)!={len(name.encode())} or not data.eq_at(as_u32(dst[{j}]),{literal(name.encode().hex())}): return false")
+        lines.append("\treturn true\n")
+    else:
+        b=r["diagnostic"].encode()
+        lines.extend(["\tif tag==0 or tag==PLAN_NONE: return false",
+                      f"\tvar error: FixedArray[u8, {len(b)}]=fixed_new()",
+                      "\tlet n=at_selection_wire_diagnostic(data:, tag:, detail: dst.as_slice(), edit output: error.as_mut_slice())",
+                      f"\treturn n=={len(b)} and error.as_slice().eq_at(0,{literal(b.hex())})\n"])
+    return "\n".join(lines)
+
+def comparison(r):
+    def lit(b):
+        return '"'+''.join(f'\\x{v:02x}' for v in b)+'"'
+    cap=max(9,r["capacity"])
+    size=r["scratch"]
+    data=bytes.fromhex(r["wire"])
+    lines=["{",f"LaserSliceU8 data={{(const uint8_t*){lit(data)},{len(data)}}};",
+           f"uint32_t temp[{size+1}],tag;uint64_t dst[{cap+1}];",
+           f"temp[{size}]=31;dst[{cap}]=33;"]
+    def call(n,rows):
+        return f"laser_at_selection_wire_sources(data,(LaserMutSliceU32){{temp,{n}}},(LaserMutSliceU64){{dst,{rows}}},&tag)"
+    lines.append(f"if({call(size,8)}||tag!=37)return 1;")
+    if "sources" in r:
+        lines.append(f"if({call(0,cap)}||tag!=UINT32_MAX||!dst[0]||dst[0]>{size})return 1;")
+        if cap>9:
+            lines.append(f"if({call(size,cap-1)}||tag!=UINT32_MAX||dst[1]!={cap})return 1;")
+    lines.append(f"if({call(size,cap)}||temp[{size}]!=31||dst[{cap}]!=33)return 1;")
+    if "sources" in r:
+        lines.append(f"if(tag||dst[0]!={len(r['sources'])})return 1;")
+        for j,name in enumerate(r["sources"],1):
+            b=name.encode()
+            lines.append(f"if((dst[{j}]>>32)!={len(b)}||(uint32_t)dst[{j}]>data.len-{len(b)}||memcmp(data.ptr+(uint32_t)dst[{j}],{lit(b)},{len(b)}))return 1;")
+    else:
+        b=r["diagnostic"].encode()
+        n=len(b)
+        lines.append(f"uint8_t message[{n+1}]={{67}};message[{n}]=73;uint32_t bytes;")
+        def show(tag,detail,count):
+            return f"laser_at_selection_wire_diagnostic(data,{tag},(LaserSliceU64){{dst,{detail}}},(LaserMutSliceU8){{message,{count}}},&bytes)"
+        for code,detail in [('0',cap),('36',cap),('tag',8)]:
+            lines.append(f"if({show(code,detail,n)}||bytes!=UINT32_MAX)return 1;")
+        lines.extend([f"if(!tag||{show('tag',cap,n-1)}||bytes!={n}||message[0]!=67)return 1;",
+                      f"if({show('tag',cap,n)}||bytes!={n}||message[{n}]!=73||memcmp(message,{lit(b)},{n}))return 1;"])
+    return lines+["}"]

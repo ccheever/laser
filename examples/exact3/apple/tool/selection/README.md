@@ -227,6 +227,29 @@ loan of the projection length plus the code byte count and a u64 loan
 of twice that size plus eight. Status 2 asks the caller to double the
 loans and retry. Zero and one denote false and true.
 
+### Sources from encoded bytes
+
+at_selection_wire_sources accepts an immutable Format 7 image, u32
+scratch and at least nine u64 result words. Start with no scratch and
+nine result words. On PLAN_NONE grow both loans to at least the sizes
+in result words zero and one and retry with the same bytes. Validation
+and table projection can each require a retry. Keep the larger size
+from earlier attempts. A size above the u32 ABI limit cannot be lent.
+
+On success the status is zero. Word zero counts the selected names.
+Each following word packs the start in its low 32 bits and the byte
+length in its high 32 bits. Copy those ranges from the original input
+before releasing it. Names retain source order. Neither the plan nor
+a pointer to its private arenas escapes.
+
+On a plan error keep the status, the first nine result words and the
+original input together. Pass them to at_selection_wire_diagnostic.
+It returns the required byte count and writes the complete UTF-8 message
+when the caller provides enough space. PLAN_NONE rejects an invalid
+error descriptor. The first nine words follow the plan codec's error
+projection in table, row, field, x, y, code tag, PC, code name and
+code value order. Only use descriptors returned by the decoder.
+
 ## UIKit kind refusals
 
 kind_refusals borrows the same columns as native view selection, a

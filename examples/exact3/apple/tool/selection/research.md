@@ -285,8 +285,8 @@ Four cases required a clock and 45 selected press feedback. All 1,518
 replays passed on native and Wasm. The adapter rejected 67 bypasses.
 The suspension registry expectation remains ignored in the Rust suite.
 The provider uses the existing 64-word header, code-unit order and
-string indices. The byte-level Rust adapter retains Plan::decode and
-its diagnostics. K owns source filtering and order on a valid plan.
+string indices. That first byte adapter retained Rust decoding and
+its diagnostics. The whole-plan source query below replaces both.
 
 The first build omitted cp_guard_call and the mutable modifier on the
 second workspace. Including flow.lsrk and spelling out both edit
@@ -886,3 +886,60 @@ the 23 missed changes on 91ed8193. Testing both possible token
 positions on two ambiguous lines gave 25 comparisons. Seventeen
 differed. The other eight are in mutation-survivors.tsv. These retries
 are separate from the counts of each compiler's automatic sweep.
+
+## Whole-plan source query
+
+The encoded entry point calls the plan group's plan_decode_admitted
+with the full table mask, GUI mode and ordinary rows. The decoder
+borrows strings from one input and validates all references before
+exposing source columns. K builds the string, source, module and fetch
+columns used by cp_app_source_names. It can reuse the validation loan
+because the subsequent query reads the validated tables and cells.
+Only the count and source byte ranges survive the call. The scratch
+adapter handles storage growth and converts successful ranges to
+owned Rust strings.
+
+The production plan decoder and formatter are unchanged. The order
+file includes the shared typed accessors and 28 additional provider
+files. The CODEC list in ../oracle/projections.py selects complete
+declarations from those files. The public row iterator now uses the
+latest upstream schema/rows.lsrk. The decoder still checks entire rows.
+The local table and field vocabulary follows plan/codec/oracle/names.py
+including its two virtual tables and the additional resource_pages
+and list_maxima diagnostics. oracle/wire_labels.py checks every name
+against format.json during the harvest. The K formatter uses the
+plan group's templates and string quoting.
+
+The native comparison checks 14 valid images, including 13 independent
+sources in one plan. A second fixture set exercises 91 Rust refusals.
+It has 50 truncations, 16 bad references, eight digest mismatches,
+four unsupported versions, four bad magic values, three unknown enum
+values, three UTF-8 errors, two bad counts and one trailing suffix.
+The comparison includes every diagnostic byte and the source order.
+The C checks also exercise undersized scratch, result and message
+buffers and canaries after the loans.
+
+The first portable run failed at laser_test_at_selection_952. The
+export returned status zero and wrote one, but the original JavaScript
+view was detached. The memory grew from 4,325,376 to 4,390,912 bytes
+and the prior view had length zero. Reserving a page for the return
+slot and reacquiring the view after each call matched all 3,936 cases
+on the identical module. The rebuilt file uses the same checks.
+
+The first probe correctly failed when an injected bypass accepted a
+bad image. It panicked in unwrap_err before reporting the wrong value.
+Now the probe records the answer before the original equality assertion.
+Only an assertion at the expected fixture with that specific bad value,
+a changed output row and a missing K call counts as a detected bypass.
+The clean run made 147 wire source calls and 182 diagnostic calls.
+All 97 bypasses were rejected.
+
+The first automatic style-row sweep reported 273 of 284 rejections.
+One of the other changes replaced k+=1 with k+=0 and stalled. The
+boundary checker now starts with an unsupported style in a two-word
+loan. That change must hit capacity on its second visit. I replayed
+all eleven changes. Ten now fail a comparison, including the formerly
+stalled cursor. The wider reorder mask is equivalent for touch action.
+The native hint sweep rejected 50 of 54. Adjacent property and style
+rows catch two further changes. The other two preserve the result for
+every validated binding. See mutation-survivors.tsv.

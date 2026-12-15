@@ -37,7 +37,9 @@ The same archive selects hidden containers, inline paragraphs, alerts,
 prompt adoption, header search, pinned headers, viewport preferences, fold geometry and
 SDUI. The style iterator yields original code ranges and strings.
 The clock, app source and press queries consume the core-plan bytecode
-projection. K also groups unpresented UIKit kinds and writes the full
+projection. The byte entry point for app sources validates the whole
+plan, filters its sources and renders rejection messages in K.
+K also groups unpresented UIKit kinds and writes the full
 refusal text and site lists. K excludes accepted SVG subtrees before
 it returns ordered Tier 2 promotion records. Admission excludes every
 authored SVG subtree and tracks conflicts above and below text promotions. It checks translations,
@@ -51,7 +53,8 @@ K applies the stamp and core-plan predicates to each UIKit style and
 writes the complete ordered product-specific refusal list. K resolves theme declarations,
 Web metrics, presentation policies and foreground filters. K computes
 UIKit catalogue flags from the scene lists and kernel schema. The Rust vector
-provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
+provider still lowers SVG roots. Link and registry byte entry points
+still use Rust decoding. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
 worker error, K selects the ordered drawers, per-site refusals, single
@@ -94,9 +97,9 @@ forwards collection decisions and the two registration suffixes. Its
 caller retains the plan and resolves static names by ID.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,246 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,030 Rust lines, 1,323 Rust adapter
-lines and 2,723 Python lines including adapter tools. Counts cover both
+lines and 1,285 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 3,060 Rust lines, 1,343 Rust adapter
+lines and 2,852 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

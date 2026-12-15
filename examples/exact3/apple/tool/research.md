@@ -370,3 +370,12 @@ On 0b618a2e6 both group checkers detect the macOS 26 SDK for native
 Laser tests. Setting SDKROOT on the entire child process also changed
 the SDK used by Swift in a dependent test. The root passes the SDK
 location in AT_SDKROOT and leaves the toolchain default alone.
+
+The wire source query uses the ordinary GUI entry point from the
+upstream K codec. All vendor/plan files match the plan checkout at
+0b618a2e6, including the refreshed schema/rows.lsrk. The call-local
+source projection reuses decoder scratch and the existing core-plan
+query. K resolves the table vocabulary from pinned Format 7 spellings
+until the plan group exports field name lookup. Its own K display
+templates handle plan and code errors. See selection/research.md
+for the provider order, borrowed storage and Wasm growth checks.

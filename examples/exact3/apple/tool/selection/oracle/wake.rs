@@ -5,7 +5,13 @@ fn wake_record(p:&Plan,encoded:bool) {
     if !encoded {hint_record(p);}
     let v=views::project(p);
     let t=views::bytecode::Tables::new(p);
-    let sources=encoded.then(|| app_sources(&p.encode()).unwrap());
+    let sources=encoded.then(|| {
+        let data=p.encode();
+        let names=app_sources(&data).unwrap();
+        println!("{}",json!({"wire":hex(&data),"sources":names,"scratch":t.p.len(),
+            "capacity":1+p.sources.len()}));
+        names
+    });
     println!("{}",json!({"wake_rows":t.p,"names":hex(&t.text),"nodes":hex(&v.nodes),
         "bindings":hex(&v.bindings),"derives":v.derives,"code":hex(&p.code),
         "spans":hex(&v.spans),"text":hex(&v.text),"clock":selection::clock(p),
@@ -43,6 +49,30 @@ fn wake_cases(bound:&Plan) {
     }
     let sources="component App\n  resource x = one() as shape number\n  resource y = two() as shape number\n  view\n    text \"test\"\n";
     wake_record(&contract::compile(sources).unwrap(),true);
+    let many=format!("component App\n{}  view\n    text \"many\"\n",
+        (0..13).map(|i|format!("  resource x{i} = query{i}() as shape number\n")).collect::<String>());
+    wake_record(&contract::compile(&many).unwrap(),true);
+    let example=contract::compile(sources).unwrap().encode();
+    let mut damaged=std::collections::BTreeSet::<Vec<u8>>::new();
+    for n in (0..25).chain((25..example.len()).step_by(37)).chain(example.len()-12..example.len()){
+        damaged.insert(example[..n].to_vec());
+    }
+    for i in (0..24).chain((24..example.len()).step_by(17)){
+        let mut bad=example.clone();
+        bad[i]^=0x80;
+        damaged.insert(bad);
+    }
+    damaged.insert([example.as_slice(),b"tail"].concat());
+    for data in damaged {
+        if let Err(error)=Plan::decode(&data) {
+            let actual=match app_sources(&data) {
+                Ok(names)=>format!("unexpected acceptance {names:?}"),
+                Err(e)=>e.to_string()
+            };
+            println!("{}",json!({"wire":hex(&data),"diagnostic":actual,"scratch":256,"capacity":9}));
+            assert_eq!(actual,error.to_string());
+        }
+    }
     // Exercise both neighbors of the four-word source table.
     let mut music=String::from("component App\n  state playing = false\n");
     for i in 0..4 {
