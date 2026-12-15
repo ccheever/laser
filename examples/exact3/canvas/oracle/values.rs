@@ -5,23 +5,24 @@ fn doubles(values: &[f64]) -> Vec<u8> {
 fn values() {
     for i in 0..=255 {
         let c = Causes(i);
-        let other = Causes(i.rotate_left(1));
-        let mut a = vec![
-            c.is_empty() as u8,
-            c.has(other) as u8,
-            c.with(other).0,
-            exact_canvas::composite_clips_extent(i as usize) as u8,
-        ];
-        blob(&mut a, c.primary().as_bytes());
-        blob(&mut a, c.names().join(",").as_bytes());
-        blob(
-            &mut a,
-            exact_canvas::COMPOSITE
-                .get(i as usize)
-                .unwrap_or(&"")
-                .as_bytes(),
-        );
-        emit("causes", &[i, other.0], &a);
+        for other in [Causes(i.rotate_left(1)), Causes(1)] {
+            let mut a = vec![
+                c.is_empty() as u8,
+                c.has(other) as u8,
+                c.with(other).0,
+                exact_canvas::composite_clips_extent(i as usize) as u8,
+            ];
+            blob(&mut a, c.primary().as_bytes());
+            blob(&mut a, c.names().join(",").as_bytes());
+            blob(
+                &mut a,
+                exact_canvas::COMPOSITE
+                    .get(i as usize)
+                    .unwrap_or(&"")
+                    .as_bytes(),
+            );
+            emit("causes", &[i, other.0], &a);
+        }
     }
     for (name, message) in [
         ("", ""),

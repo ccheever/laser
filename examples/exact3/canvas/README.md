@@ -379,3 +379,14 @@ means the remaining bytes are the Rust error string. Tag 0 precedes frame,
 optional error (u32 length, all ones for absent), then lists and notes
 (u32 count and u32 length before each item). Integers are little endian.
 canvas_base64_decode uses the same tag and then the raw bytes or diagnostic.
+
+## Value operations
+
+canvas_matrix_then, apply and invert take detached values and leave the
+destination untouched for a singular inverse. canvas_causes_names writes
+a comma-separated list or a primary name. canvas_error renders either
+DrawError case. canvas_image_size checks direct and IDL dimensions before
+canvas_image_new writes transparent RGBA. Pass the allocation byte limit
+for the target. canvas_metrics reads eleven raw values and writes twelve
+TextMetrics fields in declaration order. canvas_text_run writes measured
+width followed by positioned text operands using the Estimate engine.

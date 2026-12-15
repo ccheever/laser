@@ -8,3 +8,12 @@ surrogate	return 65533	return 63
 pair	lo>=56320	lo>=57344
 array	write+=4+size	write+=4
 frame	frame=1	frame=0
+causes	c&other	c|other
+composite	k==9	k==8
+message	dst[pos]=58	dst[pos]=59
+matrix	t.c*m.f	t.c*m.e
+inverse	1.0/canvas_matrix_det	2.0/canvas_matrix_det
+baseline	(raw[7]-raw[8])	(raw[7]+raw[8])
+estimate	n*size*0.5	n*size*0.25
+squeeze	scale=max_width/width	scale=width/max_width
+pixels	pixels*4	pixels*3

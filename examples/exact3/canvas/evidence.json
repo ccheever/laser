@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 682,
-          "residual": 170
+          "approved": 1484,
+          "residual": 268
         },
         "wasm32": {
-          "approved": 682,
-          "residual": 170
+          "approved": 1484,
+          "residual": 268
         }
       }
     },
@@ -31,15 +31,21 @@
         "laser test mutant.lsrk --target=native64"
       ],
       "vectors": {
+        "causes": 512,
+        "error": 4,
+        "matrix": 70,
+        "metrics": 70,
+        "image": 12,
+        "text": 25,
         "list": 246,
         "write": 55,
         "reply": 63,
         "base64": 10,
         "scan": 99
       },
-      "vectors_sha256": "f9ee985cecc4e723d68a34d9bd6a757a312b9ef0f66556d2c4105791a64db10e",
-      "three_arm_tests": 43,
-      "wasm_tests": 43,
+      "vectors_sha256": "458cb0d3aeacb831753b3152da7f51c9b517846b22afd61e07520e25727dfc04",
+      "three_arm_tests": 101,
+      "wasm_tests": 101,
       "native_differential": [
         "4096 text scans"
       ],
@@ -53,7 +59,16 @@
         "surrogate",
         "pair",
         "array",
-        "frame"
+        "frame",
+        "causes",
+        "composite",
+        "message",
+        "matrix",
+        "inverse",
+        "baseline",
+        "estimate",
+        "squeeze",
+        "pixels"
       ]
     },
     "3": {
