@@ -396,20 +396,16 @@ def apply(src):
         })''')
     region('rollback','    fn catch_up(', '    fn paused_behind(',shim('attempt'))
     region('codec','    pub(crate) fn parts(&self)', '    pub fn encode(&self)', '}\n'+shim('parts')+'impl Capsule {\n')
-    region('codec','    let ordinal = r.u64()', '    let mut events = Vec::with_capacity(count);','''    let trust=false;
+    region('codec','    let mut r = Reader::new(bytes);\n    let ordinal = r.u64()', '\n}\n\nimpl Capsule {', """    let trust=false;
     #[cfg(debug_assertions)]
     let trust=trust||_options.trust_counts;
     let f=grbindings::ffi::gr_frame_open(bytes,trust).unwrap();
-    let ordinal=f.ordinal;
-    let count=f.events as usize;
-    match f.code{
-        901=>return Err(malformed(data::DecodeError::End{at:f.at as usize})),
-        929=>return Err(refusal::count(count,f.at as usize,bytes.len()-12)),
-        0=>{},
-        _=>unreachable!()
+    if f.code==929 {
+        return Err(refusal::count(f.events as usize,f.at as usize,bytes.len()-12));
     }
-    r.take(12).map_err(malformed)?;
-''')
+    frame_body(bytes,f).map_err(malformed)""")
+    with (src/'codec.rs').open('a') as f:
+        f.write('\n'+shim('payload'))
     swap('codec','if all.last().map(|p| p.tag) != Some(255) && !crate::fault!(_options, TrailingParts) {',
         'if grbindings::ffi::gr_wire_end(all.last().map_or(0,|p|p.tag as u32),crate::fault!(_options,TrailingParts)).unwrap()!=0 {')
     region('codec','        data::shared_sort_by(&mut checkpoints', '        let header = Header {','''        let ticks:Vec<_>=checkpoints.iter().map(|(t,_)|t.0).collect();
