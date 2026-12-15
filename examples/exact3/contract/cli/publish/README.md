@@ -74,7 +74,7 @@ data. No scaffolding contributes to the port totals.
 | Rust observation, generation, controls and timing programs | 592 |
 | Python harness outside the adapter | 413 |
 | JavaScript Wasm runner and shell entry | 25 |
-| Private K protocol tests | 262 |
+| Private K protocol tests | 264 |
 | Rust adapter including constant writer | 748 |
 | Python adapter assembly and suite runner | 172 |
 | Additional host fragment assembled from publication.rs, including replacements | 319 |

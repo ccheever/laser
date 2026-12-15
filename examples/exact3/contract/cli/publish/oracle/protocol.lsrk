@@ -253,6 +253,7 @@ pub fn test_cli_publish_scan_envelope() -> bool:
 	c[2]=1
 	if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())!=0: return false
 	c[3]=44
+	rep[2]=c[2]
 	if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice().take(8),edit request: next_request.as_mut_slice())!=6: return false
 	for i in 0..<3:
 		for j in 0..<3: rep[j]=c[j]
