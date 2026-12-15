@@ -86,3 +86,5 @@ maximum signed zero	k>=2 and v>=old	k>=2 and v>old
 physical marks	if paired and not gt_changed	if paired and gt_changed
 candidate heap	gt_swap(edit keys:,i: 0,j: n-i)	gt_swap(edit keys:,i: 0,j: 0)
 probe charge	probes+=1	probes+=2
+standalone flags	as_u32(src[2])<<16	as_u32(src[2])<<15
+canonical values	cells[i]=rows[at+2+i]	cells[i]=rows[at+1+i]

@@ -5,6 +5,8 @@ mod k {
 mod kept;
 mod picture;
 mod query;
+mod schema;
+mod wire;
 use exact_game_core::{components, data, Data, PagedMap, PagedResource};
 pub use kept::*;
 pub use picture::*;
@@ -15,7 +17,7 @@ pub const ONE_WAY: u8 = 2;
 pub const FLIP_X: u8 = 4;
 pub const FLIP_Y: u8 = 8;
 pub const CHUNK: i32 = 8;
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cell {
     pub tile: u16,
     pub flags: u8,
@@ -81,24 +83,13 @@ impl Data for Store {
         }
     }
     fn decode(r: &mut data::Reader) -> Result<Self, data::DecodeError> {
+        let rows = wire::rows(r)?;
         let mut wire = Map::new();
-        let mut rows = Vec::new();
-        for _ in 0..r.count()? {
-            let at = r.position();
-            let key = r.take(8)?;
-            if !k::gt_admit(&rows, key).unwrap() {
-                return Err(data::DecodeError::Invalid {
-                    at,
-                    what: "paged keys must be unique and ascending; save the map in key order",
-                });
-            }
-            let mut row = [0; 66];
-            assert!(k::gt_decode(key, r.take(192)?, &mut row).unwrap());
+        for row in rows.chunks_exact(66) {
             wire.insert(
                 [row[0], row[1]],
                 std::array::from_fn(|i| Cell::unpack(row[i + 2])),
             );
-            rows.extend_from_slice(&row);
         }
         Ok(Self {
             wire,
@@ -110,7 +101,7 @@ impl Data for Store {
         Map::shape()
     }
     fn skip(r: &mut data::Reader) -> Result<(), data::DecodeError> {
-        Map::skip(r)
+        wire::rows(r).map(drop)
     }
     fn about() -> data::About {
         Map::about()
@@ -127,7 +118,7 @@ impl PartialEq for Store {
         .unwrap()
     }
 }
-#[derive(Clone, Default, PartialEq, Data)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Layer {
     chunks: Store,
 }
@@ -140,8 +131,8 @@ impl PagedResource for Layer {
             .then(|| {
                 exact_game_core::PagedDifference::keyed(
                     vec![0],
-                    (&key, self.chunk_map().get(&key)),
-                    (&key, other.chunk_map().get(&key)),
+                    (&key, self.difference_row(key).as_ref()),
+                    (&key, other.difference_row(key).as_ref()),
                 )
             })
     }
@@ -173,6 +164,12 @@ fn book(legend: &[(char, Cell)]) -> Vec<u32> {
         .collect()
 }
 impl Layer {
+    fn difference_row(&self, [x, y]: [i32; 2]) -> Option<[Cell; 64]> {
+        let mut cells = [0; 64];
+        k::gt_difference_row(self.rows(), x, y, &mut cells)
+            .unwrap()
+            .then(|| cells.map(Cell::unpack))
+    }
     fn rows(&self) -> &[i32] {
         &self.chunks.rows
     }
@@ -198,12 +195,15 @@ impl Layer {
         let (mut current, mut old, mut keys) = (Vec::new(), Vec::new(), Vec::new());
         for at in (0..self.chunks().max(b.chunks())).step_by(span) {
             let at = u32::try_from(at).unwrap();
-            if now.tile_shared(before, at) { continue; }
+            if now.tile_shared(before, at) {
+                continue;
+            }
             now.tile_keys(at, &mut current);
             before.tile_keys(at, &mut old);
             let start = keys.len();
             keys.resize(start + current.len() + old.len(), 0);
-            let written = k::gt_page(self.rows(), b.rows(), &current, &old, &mut keys[start..]).unwrap();
+            let written =
+                k::gt_page(self.rows(), b.rows(), &current, &old, &mut keys[start..]).unwrap();
             keys.truncate(start + usize::try_from(written).unwrap());
             #[cfg(debug_assertions)]
             now.tile_probes((current.len().max(old.len()) / 2) as u64);
@@ -212,7 +212,7 @@ impl Layer {
         #[cfg(debug_assertions)]
         now.tile_probes(result >> 32);
         for pair in keys[..result as u32 as usize].chunks_exact(2) {
-            visit([pair[0],pair[1]]);
+            visit([pair[0], pair[1]]);
         }
     }
     pub fn get(&self, [x, y]: [i32; 2]) -> Cell {

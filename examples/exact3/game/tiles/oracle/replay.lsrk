@@ -553,3 +553,30 @@ pub fn test_physical_slots() -> bool:
 	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice().take(0),was: was.as_slice(),edit dst: keys.as_mut_slice())!=6: return false
 	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice().take(0),edit dst: keys.as_mut_slice())!=6: return false
 	return gt_resolve(a: a.as_slice(),b: b.as_slice(),edit keys: keys.as_mut_slice().take_mut(0))==0
+
+pub fn test_cell_codec() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if gt_cell_to(cell: 0,edit dst: buf.as_mut_slice().take_mut(2)): return false
+	if gt_cell_to(cell: 0,edit dst: buf.as_mut_slice()): return false
+	if gt_cell_to(cell: -1,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if gt_cell_to(cell: 16777216,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if not gt_cell_to(cell: 16777215,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if gt_cell_from(b"ab")!= -1 or gt_cell_from(b"abcd")!= -1: return false
+	if gt_cell_from(buf.as_slice().take(3))!=16777215: return false
+	if not gt_cell_to(cell: 0,edit dst: buf.as_mut_slice().take_mut(3)) or gt_cell_from(buf.as_slice().take(3))!=0: return false
+	if not gt_cell_to(cell: 0x843201,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if not buf.as_slice().eq_at(0,b"\x01\x32\x84"): return false
+	return gt_cell_from(b"\x01\x32\x84")==0x843201
+
+pub fn test_difference_row() -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	var cells: FixedArray[i32,65]=fixed_new()
+	rows[0]= -3
+	rows[1]=7
+	rows[2]=3
+	rows[65]=0xff0012
+	if gt_difference_row(rows: rows.as_slice(),x: 0,y: 7,edit cells: cells.as_mut_slice().take_mut(64)): return false
+	if gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice().take_mut(63)): return false
+	if gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice()): return false
+	if not gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice().take_mut(64)): return false
+	return cells[0]==3 and cells[63]==0xff0012
