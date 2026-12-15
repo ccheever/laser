@@ -1794,3 +1794,13 @@ probe failed with `Error: no test exports` because its name lacked
 the `test_ct_` prefix the Node runner selects. Using that prefix,
 one test passed on each arm and Wasm. Lean approved four of four
 sites on both targets. No production K source changed in that probe.
+
+The [catalog rerun](oracle/catalog-joined.json) at `0688b4e4c9`
+passed on a single Update 7 compiler. Lean approved 8,395 sites
+and retained 7,392 on both targets. The runner checked 50,570
+Wasm vectors, 337 surface answers, 14 directed type faults and
+one million generated inputs per entry. Every one of 49 skipped
+calls and both substituted types changed the result. The Cargo
+suites passed 78 types, two analyzer and 205 lower cases, with
+the same three lower ignores. The replay ledger includes 29
+scope and three page cases.
