@@ -405,3 +405,18 @@ sequence number. A short loan leaves the log intact. A failed
 production can drop its mark without calling finish. The full K
 parser reads the same column at stride eleven and writes directly
 into the event log.
+
+## Joining an action body
+
+Call cs_p_action_head at a statement boundary with trusted tokens.
+It gets write lookahead from decl. After a Let or Assign request,
+pass the same parser and the expression owner's CsEx state to
+cs_p_value_statement. The caller retains its token stream, decoded
+bytes, shared document, expression effects, stack and diagnostics.
+Keep maps and logs separate from side and x.logs. Assignment uses
+the view owner's last significant token to record the extent before
+checking the terminator. Both statement variants use the target
+token for their span. On CS_EX_FULL discard uncommitted bytes and
+repeat from the accepted head. On a syntax error preserve the
+returned cursor, expression diagnostics, completed events and
+maps for recovery. Only success produces a checked Stmt row.

@@ -82,3 +82,38 @@ fn cs_p_if_row(tokens: Slice[u32], edit t: CsTree, edit rows: Slice[u32], edit c
       if tail==CS_NONE: return CS_NONE
   t=work
   return item[0]
+
+// Collection writes have their own production. Consult the declaration
+// owner before treating the first identifier as an assignment target.
+fn cs_p_action_head(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let write=cs_p_at_write(p:, tokens:, text:)
+  return cs_p_stmt_head(edit p:, tokens:, text:, collection: write)
+
+// Complete a let or assignment directly in the expression owner's tree.
+// The two four-word logs have independent tag spaces. On CS_EX_FULL the
+// caller can retry from the accepted head with a longer scratch loan.
+fn cs_p_value_statement(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: CsResult, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit maps: Slice[u32], edit logs: u32) -> CsResult:
+  if head.status>CS_ST_ASSIGN or p.stmt_depth==0 or x.status!=0: return CsResult(status: CS_NONE, value: p.pos)
+  let full=CsResult(status: CS_EX_FULL, value: p.pos)
+  var work=x
+  var q=p
+  var count=logs
+  let expr=cs_p_expr(edit p: q, tokens:, text:, edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  if work.status==CS_EX_FULL: return full
+  if expr.status==0 and head.status==CS_ST_ASSIGN:
+    let last=cs_p_record_extent(p: q, tokens:)
+    if not cs_p_side_insert(edit p: q, edit side: maps, edit logs: count, kind: CS_SIDE_EXTENT, owner: head.value, first: head.value, last:): return full
+  let end=cs_p_stmt_end(edit p: q, tokens:, text:, request: head, child: expr)
+  if end.status!=0:
+    p=q
+    x=work
+    logs=count
+    return end
+  let key=cs_ex_name(tokens:, text:, edit x: work, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head.value)
+  let span=cs_ex_pos(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head.value))
+  let id=cs_ex_row(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 51, tag: head.status, n: 3, a: key, b: expr.value, c: span, d: 0, e: 0, g: 0)
+  if id==CS_NONE: return full
+  p=q
+  x=work
+  logs=count
+  return CsResult(status: CS_OK, value: id)

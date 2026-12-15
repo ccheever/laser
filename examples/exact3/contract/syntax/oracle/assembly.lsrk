@@ -27,11 +27,11 @@ fn cs_joint_match(src: Slice[u8], want_multi: bool, expect_arms: u32) -> bool:
   let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
   if request.status!=CS_ST_MATCH: return false
   let keyword=cs_p_next(edit p:, tokens:)
-  let ident=cs_p_next(edit p:, tokens:)
   var x=cs_ex_new()
-  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), i: 1)
-  let subject=cs_ex_node(edit x:, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), tag: 7, a: name, b: 0, c: 0, d: 0, at: ident.span)
-  if x.status!=0: return false
+  var effects: FixedArray[u32, 64]=fixed_new()
+  let parsed=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: effects.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice())
+  if parsed.status!=0 or x.logs==0: return false
+  let subject=parsed.value
   let multi=cs_p_is_enum_match_ahead(p:, tokens:, text:)
   if multi!=want_multi: return false
   if not cs_p_match_init(edit slots: slots.as_mut_slice()): return false
@@ -144,3 +144,71 @@ pub fn test_cs_joint_fold() -> bool:
   let inner_span=cs_ex_site(rows: rows.as_slice(), cells: cells.as_slice(), id: child)
   let outer_span=cs_ex_site(rows: rows.as_slice(), cells: cells.as_slice(), id:)
   return inner_span.line==12 and outer_span.line==7
+
+// Use actual children and keep the expression and name logs disjoint.
+fn cs_joint_value(src: Slice[u8], tag, failure: u32) -> bool:
+  var raw: FixedArray[u32, 500]=fixed_new()
+  var toks: FixedArray[u32, 700]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 400]=fixed_new()
+  var input: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 420]=fixed_new()
+  var events: FixedArray[u32, 48]=fixed_new()
+  var maps: FixedArray[u32, 4]=fixed_new()
+  var side: FixedArray[u32, 120]=fixed_new()
+  var rows: FixedArray[u32, 160]=fixed_new()
+  var cells: FixedArray[u64, 190]=fixed_new()
+  var ranges: FixedArray[u32, 128]=fixed_new()
+  var kinds: FixedArray[u8, 64]=fixed_new()
+  var edges: FixedArray[u32, 96]=fixed_new()
+  var buf: FixedArray[u8, 200]=fixed_new()
+  let r=cs_lex(src:, line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: input.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0: return false
+  let text=input.as_slice().take(r.bytes)
+  let tokens=toks.as_slice().take(r.count*11)
+  var p=cs_p_init(r.count)
+  p.cst=0
+  let head=cs_p_action_head(edit p:, tokens:, text:)
+  if head.status!=tag or p.stmt_depth!=1: return false
+  if tag==CS_ST_WRITE: return p.pos==0
+  var x=cs_ex_new()
+  var logs: u32=0
+  if tag==CS_ST_ASSIGN and failure==0:
+    let at=p.pos
+    let short=cs_p_value_statement(edit p:, tokens:, text:, head:, edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(3), edit logs:)
+    let t=x.tree
+    let doc=t.doc
+    if short.status!=CS_EX_FULL or p.pos!=at or p.stmt_depth!=1 or p.cst!=0 or logs!=0 or x.logs!=0 or doc.rows!=0: return false
+  let result=cs_p_value_statement(edit p:, tokens:, text:, head:, edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice(), edit maps: maps.as_mut_slice(), edit logs:)
+  if p.stmt_depth!=0: return false
+  if failure==1: return result.status!=0 and result.status!=CS_EX_FULL and x.status==result.status and x.size>0 and logs==0
+  if tag==CS_ST_ASSIGN:
+    if logs!=1 or maps[0]!=5 or maps[1]!=0 or maps[2]!=0: return false
+    if failure==2: return result.status==CS_ST_NEWLINE and p.pos==3 and maps[3]==2
+    if maps[3]!=4: return false
+  else if logs!=0: return false
+  if result.status!=0 or x.status!=0 or x.logs==0 or p.expression_ranges==0: return false
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_EOF: return false
+  let id=result.value
+  let row=cs_tree_read(id:, rows: rows.as_slice())
+  if row.type_id!=51 or row.variant!=tag: return false
+  let key=cs_tree_cell(id:, field: 0, rows: rows.as_slice(), cells: cells.as_slice())
+  if not cs_ex_equals(ranges: ranges.as_slice(), buf: buf.as_slice(), id: key, word: b"score"): return false
+  let expr=cs_tree_cell(id:, field: 1, rows: rows.as_slice(), cells: cells.as_slice())
+  let child=cs_tree_read(id: expr, rows: rows.as_slice())
+  if child.type_id!=58 or child.variant!=13: return false
+  let span=cs_ex_site(rows: rows.as_slice(), cells: cells.as_slice(), id:)
+  if span.line!=1 or span.source_id!=97: return false
+  if tag==CS_ST_LET: return span.col==5
+  return span.col==1
+
+pub fn test_cs_joint_values() -> bool:
+  if not cs_joint_value(src: b"let score = 1 + 2\n", tag: 0, failure: 0): return false
+  return cs_joint_value(src: b"score = answer * 3\n", tag: 1, failure: 0)
+
+pub fn test_cs_joint_refusal() -> bool:
+  if not cs_joint_value(src: b"score = )\n", tag: 1, failure: 1): return false
+  return cs_joint_value(src: b"score = 1 2\n", tag: 1, failure: 2)
+
+pub fn test_cs_joint_write() -> bool:
+  return cs_joint_value(src: b"write result = add item\n", tag: 11, failure: 0)

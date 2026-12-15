@@ -848,3 +848,13 @@ syntax tests and one validation regression with the recursive
 stmt_if_kw removed. The compiler reported two unused lookahead
 methods after the replacement. Those methods were only needed
 by the original Rust conditional parser.
+
+## Statement assembly with the eleventh merge
+
+The combined statement path uses collection write detection from
+decl, cs_p_expr from expr, cs_p_record_extent from view and the tree
+owner's row checks. The three original joint tests now parse the
+match subject. Three more tests cover actual let and assignment
+expressions, short extent storage and retry, missing expressions,
+trailing tokens and collection write dispatch. All six passed under
+native, sanitized and Pilot execution.
