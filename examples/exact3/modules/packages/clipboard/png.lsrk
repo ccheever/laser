@@ -19,7 +19,7 @@ fn clip_keep(kind: u32) -> bool:
 pub fn clip_png(s: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets fuel
 	if not clip_limit(as_u64(s.len)): return 0x100000000
-	if s.len<8 or not s.eq_at(0, CLIP_SIGNATURE): return 0x200000000
+	if s.len<8 or base_compare(a: s.take(8), b: CLIP_SIGNATURE)!=0: return 0x200000000
 	var n: u32=0
 	if not ms_put(edit dst:, edit n:, v: CLIP_SIGNATURE): return CLIP_SHORT
 	var p: u32=8
