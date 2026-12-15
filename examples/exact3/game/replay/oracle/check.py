@@ -112,24 +112,14 @@ def main():
     evidence['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/'libgr.a')
-    keeper=Path("keeper.lsrk").read_text()
-    owner=s/'pins.lsrk'
-    owner.write_text(Path('types.lsrk').read_text()+keeper+Path('owner.lsrk').read_text())
-    evidence['keeper_sha256']=hashlib.sha256(owner.read_bytes()).hexdigest()
-    evidence['audit']['owner']=scan(owner.read_text())
-    info=json.loads(run(laser,'verify',owner,'--lean','--json'))
-    approved=info['lean_approved_sites']
-    verified['owner']=dict(approved=approved,residual=info['lean_total_sites']-approved)
-    run(laser,'build',owner,'--owner','GrKeeper','--lean','--release','--emit-abi',s/'ka','--static-lib',s/'libpins.a')
     if "build" in sys.argv: return
     tests=generate()
     if bench: return
     replay=Path('oracle/replay.lsrk').read_text()
     suite=s/'suite.lsrk'
-    portable=body+replay+''.join(v for k,v in tests.items() if k not in ('pins','slots'))
-    body+=keeper
     replay+=Path('oracle/pins.lsrk').read_text()
-    suite.write_text(body+replay+''.join(tests.values()))
+    portable=body+replay+''.join(tests.values())
+    suite.write_text(portable)
     evidence['audit']['tests']=scan(suite.read_text())
     evidence['audit']['portable']=scan(portable)
     result=run(laser,'test',suite)
@@ -137,7 +127,7 @@ def main():
     assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result
     suite=s/'portable.lsrk'
     suite.write_text(portable)
-    run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
+    run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     print(wasm)
     killed=[]

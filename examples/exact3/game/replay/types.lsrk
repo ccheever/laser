@@ -6,6 +6,11 @@ record GrKeeperState:
 	start: u64
 	spacing: u64
 	cap: u32
+	size: u32
+	allocated: u32
+	need: u32
+	assigned: u32
+	thins: u32
 
 // Request 1 compares the initial saves, 2 and 3 compare boundary chains,
 // 4 loads the predecessor pair, 5 folds, 6 compares post-tick saves.

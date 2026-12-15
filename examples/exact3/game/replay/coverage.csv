@@ -5,7 +5,7 @@ game/replay/src/cause.rs,186,src,partial,2,cause.lsrk,K maps load and call and i
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Part grammar and envelope. Rust materializes fields and saves
 game/replay/src/events.rs,463,src,partial,2,events.lsrk,Canonical event walk and category. Metadata and text pending
 game/replay/src/history.rs,372,src,partial,2,history.lsrk,K spill charges and sink read. Rust owns archive and Sim
-game/replay/src/keeper.rs,61,src,partial,3,types.lsrk keeper.lsrk owner.lsrk,K allocates slots and owns directory and release sequence. Rust holds opaque core payloads
+game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required
 game/replay/src/recorder.rs,546,src,partial,2,recorder.lsrk,K growth and observe gates. Rust owns publication and queue
 game/replay/src/refusal.rs,142,src,partial,3,refusal.lsrk,K declares typed slots and renders 119 rows. Host transports Fragment

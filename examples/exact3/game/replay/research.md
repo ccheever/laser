@@ -230,3 +230,15 @@ arithmetic. All remaining f32 declarations were fields of frozen records.
 The preflight now checks the joins and runs negative controls on each
 build. Its explicit builtin and container method list was checked against
 the compiler registry and lowering code.
+
+## Keeper on both targets
+
+Replaced the native arena session with a portable four-operation
+directory over borrowed u64 storage. Three words per pin hold the active
+tick, paired live and recycled handles and the retired tick. The K state
+selects every assigned slot and the number of words needed to retry a
+full store. An unsuccessful loan leaves the prior pin sequence visible.
+The adapter supplies space, moves opaque game/core objects into selected
+slots and drops the exact range K retired. Both keeper vector families
+now run in the portable suite. The former arena lowering failure no
+longer blocks the module.
