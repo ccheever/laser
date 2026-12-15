@@ -4,8 +4,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/web_audit"
-mkdir -p "$TMPDIR"
-if [ "$#" = 0 ]; then set -- *.lsrk; fi
+mkdir -p "$TMPDIR/oracle"
+if [ "$#" = 0 ]; then set -- *.lsrk oracle/format.lsrk; fi
 for f in "$@"; do
     echo "$f"
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi;'

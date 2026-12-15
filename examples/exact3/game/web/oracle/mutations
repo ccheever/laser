@@ -19,8 +19,8 @@ dispatch queue|state[1]+1|state[1]+0
 dispatch queue|if paused|if not paused
 dispatch flush|if k==0: return 0|if k==0: return 1
 waiting lifecycle|and not paused|and paused
-stage stage|tag<=8|tag<8
-stage stage|tag==40|tag==41
+stage stage|tag<=gd_Command_CreateRenderPipeline|tag<gd_Command_CreateRenderPipeline
+stage stage|tag==gd_Command_CreateAnisotropicSampler|tag==41
 word word_166|8*i|7*i
 size size_4|<<32|<<31
 turn turn_70|flags+2|flags+1
@@ -89,3 +89,8 @@ canvas walk_edges|return 60|return 61
 replay replay_272|score|coins
 num word_bounds|width=16|width=1
 consume consume|pending[0]=0x7ff8000000000000|pending[0]=0
+reason reason_275|invalid|broken
+reason diagnostics|65506|65505
+clash clash_273|different shapes|similar shapes
+clash diagnostics|code==1|code==3
+turn word_bounds|dst.len<9|false

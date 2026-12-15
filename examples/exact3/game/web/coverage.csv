@@ -1,24 +1,24 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/examples/canvas2d/game.rs,65,example,partial,0,canvas.lsrk,sprite transition pending evidence
-game/web/examples/canvas2d/schema.rs,52,example,partial,0,canvas.lsrk,replay JSON pending evidence
-game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,pending
-game/web/src/bridge.rs,320,src,partial,0,bridge.lsrk,packet writer and held map awaiting vectors
-game/web/src/devices.rs,344,src,partial,0,devices.lsrk,controls and binding scanner pending evidence
-game/web/src/exports.rs,142,src,partial,0,session.lsrk,visibility and release policies awaiting vectors
-game/web/src/lib.rs,700,src,partial,2,stamp.lsrk session.lsrk bytes.lsrk,stamp normalization verified and queue integration pending vectors
-game/web/src/panic.rs,114,src,partial,0,panic.lsrk,receipt stream awaiting vectors
-game/web/src/reload.rs,187,src,partial,0,reload.lsrk,adoption and reconciliation pending evidence
-game/web/src/schema.rs,151,src,partial,0,schema.lsrk,validation and table generation pending evidence
-game/web/src/schema/names.rs,100,src,partial,0,names.lsrk,key scopes and sorted index pending evidence
-game/web/src/schema/page.rs,104,src,partial,0,schema.lsrk,shape and export writer pending evidence
-game/web/tests/capabilities.rs,129,test,untouched,0,,pending
-game/web/tests/deferred/mod.rs,216,test,untouched,0,,pending
-game/web/tests/embed_packets.rs,108,test,untouched,0,,pending
-game/web/tests/float_format.rs,381,test,untouched,0,,pending
-game/web/tests/guard.rs,146,test,untouched,0,,pending
-game/web/tests/publication_room.rs,143,test,untouched,0,,pending
-game/web/tests/publication_wire.rs,44,test,untouched,0,,pending
-game/web/tests/schema.rs,300,test,untouched,0,,pending
-game/web/tests/supplied.rs,110,test,untouched,0,,pending
-game/web/tests/timestamp_placement.rs,357,test,untouched,0,,pending
-game/web/tests/unit/panic.rs,134,test,untouched,0,,pending
+game/web/examples/canvas2d/game.rs,65,example,partial,3,canvas.lsrk,Sprite tick and game constants in K. Registration resources publication and callbacks in Rust
+game/web/examples/canvas2d/schema.rs,52,example,partial,3,canvas.lsrk schema.lsrk,Replay JSON and export tokens in K. Sim playback and CLI in Rust
+game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,Platform macro invocation. Stock and linked release modules exercised under Node
+game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,Credit map omissions packets epoch and retry policy. Rust retains readers pending rows deferred strings and message enumeration
+game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,Binding scanner pad bits wheel and control admission. Rust constructs typed events and calls Bindings and Session
+game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibility release and claim policy. Macro expansion and pointer lifetimes in Rust
+game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp queue timing reset stage status and byte writers. Rust owns typed session callbacks allocations and dependency effects
+game/web/src/panic.rs,114,src,partial,3,panic.lsrk,Admission and bounded typed or text receipt in K. Rust hook lock atomic globals downcast and Refusal visitor
+game/web/src/reload.rs,187,src,partial,3,reload.lsrk session.lsrk,Header refusal JSON budgets actions reset. Staged game content and fork calls in Rust
+game/web/src/schema.rs,151,src,partial,3,schema.lsrk names.lsrk diagnostics.lsrk,Validation table slots payloads and diagnostics in K. Typed builder and assembly in Rust
+game/web/src/schema/names.rs,100,src,partial,3,names.lsrk diagnostics.lsrk,Scoped paths index and collision policy in K. Registration walk shape storage and equality in Rust
+game/web/src/schema/page.rs,104,src,partial,3,schema.lsrk names.lsrk,Shape tokens export lines and compact inclusion in K. Rust reflection traversal Debug labels and joins
+game/web/tests/capabilities.rs,129,test,replayed,3,session.lsrk,Default and overridden renderer creation. GPU capability forwarding remains a dependency
+game/web/tests/deferred/mod.rs,216,test,replayed,3,bridge.lsrk,Unchanged internal tests including storage and stale payload seeds
+game/web/tests/embed_packets.rs,108,test,replayed,3,bridge.lsrk,Snapshot draining and aggregate credit
+game/web/tests/float_format.rs,381,test,replayed,2,oracle/format.lsrk vendor/base/number.lsrk vendor/base/digest.lsrk,Separate native replay of all pairs and standard SHA vector. Named subset on three arms. Original test has no web calls
+game/web/tests/guard.rs,146,test,replayed,3,session.lsrk,Panic poison propagation through exported calls
+game/web/tests/publication_room.rs,143,test,replayed,3,bridge.lsrk,Withdrawals smaller updates reoffers and omissions
+game/web/tests/publication_wire.rs,44,test,replayed,2,bytes.lsrk,All 18 canonical rows replayed separately. Original calls only core data
+game/web/tests/schema.rs,300,test,replayed,3,schema.lsrk names.lsrk diagnostics.lsrk,Bridge declarations sidecar payloads and name refusals
+game/web/tests/supplied.rs,110,test,replayed,3,session.lsrk bytes.lsrk,Content make and load
+game/web/tests/timestamp_placement.rs,357,test,replayed,3,stamp.lsrk session.lsrk devices.lsrk,Plain and device input including clamp pause and recoverable refusal
+game/web/tests/unit/panic.rs,134,test,replayed,3,panic.lsrk,Receipt truncation typed overflow exact bits and shared payload hook

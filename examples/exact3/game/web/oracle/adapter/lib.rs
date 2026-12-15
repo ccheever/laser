@@ -1,6 +1,7 @@
 //! The browser's shell over one session (LLP 1183 D10, D11): bytes in and out,
 //! refusal codes, the wasm panic receipt and the one session an instance admits.
 //! The world, its renderer, its views and its clock are the session's.
+#![deny(unsafe_code)]
 #[allow(unsafe_code)]
 mod bindings {
     include!(env!("WEB_ABI"));
@@ -493,20 +494,48 @@ impl Session {
             .commands
             .iter()
             .map(|cmd| match cmd {
-                CreateBuffer(..) => 0,
-                CreateTexture(..) => 1,
-                CreateTextureView(..) => 2,
-                CreateSampler(..) => 3,
-                CreateShaderModule(..) => 4,
-                CreateBindGroupLayout(..) => 5,
+                CreateBuffer { .. } => 0,
+                CreateTexture { .. } => 1,
+                CreateTextureView { .. } => 2,
+                CreateSampler { .. } => 3,
+                CreateShaderModule { .. } => 4,
+                CreateBindGroupLayout { .. } => 5,
                 CreateBindGroup { .. } => 6,
-                CreatePipelineLayout(..) => 7,
-                CreateRenderPipeline(..) => 8,
-                CreateMipTexture(..) => 26,
-                CreateComputePipeline(..) => 31,
+                CreatePipelineLayout { .. } => 7,
+                CreateRenderPipeline { .. } => 8,
+                Destroy { .. } => 9,
+                WriteBuffer { .. } => 10,
+                WriteTexture { .. } => 11,
+                BeginRenderPass { .. } => 12,
+                SetPipeline { .. } => 13,
+                SetBindGroup { .. } => 14,
+                SetVertexBuffer { .. } => 15,
+                SetIndexBuffer { .. } => 16,
+                SetViewport { .. } => 17,
+                SetScissor { .. } => 18,
+                Draw { .. } => 19,
+                DrawIndexed { .. } => 20,
+                DrawIndirect { .. } => 21,
+                DrawIndexedIndirect { .. } => 22,
+                EndRenderPass { .. } => 23,
+                ReadTexture { .. } => 24,
+                Present { .. } => 25,
+                CreateMipTexture { .. } => 26,
+                WriteTextureMip { .. } => 27,
+                #[cfg(not(target_arch = "wasm32"))]
+                CreateBakedShaderModule { .. } => 28,
+                SetBlendConstant { .. } => 29,
+                CopyTexture { .. } => 30,
+                CreateComputePipeline { .. } => 31,
+                BeginComputePass { .. } => 32,
+                SetComputePipeline { .. } => 33,
+                SetComputeBindGroup { .. } => 34,
+                DispatchWorkgroups { .. } => 35,
+                DispatchWorkgroupsIndirect { .. } => 36,
+                EndComputePass { .. } => 37,
+                ReadBuffer { .. } => 38,
                 CreateTextureViewMip { .. } => 39,
-                CreateAnisotropicSampler(..) => 40,
-                _ => 255,
+                CreateAnisotropicSampler { .. } => 40,
             })
             .collect();
         self.staged = k::gw_stage(&tags).unwrap();

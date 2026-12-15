@@ -234,7 +234,9 @@ pub fn test_word_bounds() -> bool:
 	if gw_word(edit dst: buf.as_mut_slice(), pos: 10, width: 0, bits: 0)!=10: return false
 	if gw_word(edit dst: buf.as_mut_slice(), pos: 2, width: 8, bits: 1)!=10: return false
 	if gw_num(edit dst: buf.as_mut_slice(), pos: 0, x: 1, hex: true)!=GW_BAD: return false
+	buf[0]=255
 	if gw_turn(edit dst: buf.as_mut_slice().take_mut(8), draw: false, rest: false, phase: 0, ticks: 0)!=GW_BAD: return false
+	if buf[0]!=255: return false
 	if gw_turn(edit dst: buf.as_mut_slice().take_mut(9), draw: true, rest: true, phase: 42, ticks: 8)!=9: return false
 	if buf[0]!=3 or buf[1]!=42 or buf[5]!=8: return false
 	var text: FixedArray[u8, 128]=fixed_new()
@@ -294,3 +296,17 @@ pub fn test_shape_edges() -> bool:
 	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 0, ordinal: 0, caps: true, label: b"\xff")!=GW_BAD: return false
 	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: 5, ordinal: 0, caps: true, label: b"")!=7 or not b.as_slice().eq_at(0,b"{str:5}"): return false
 	return gw_export(edit dst: b.as_mut_slice(), slot: 1, value: b"\xff", number: 0)==GW_BAD
+
+pub fn test_diagnostics() -> bool:
+	var b: FixedArray[u8, 160]=fixed_new()
+	if gw_reason(edit dst: b.as_mut_slice(), code: 2, table: b"t", label: b"x", size: 65507)==GW_BAD or not b.as_slice().eq_at(0,b"t: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 5, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: duplicate x; fix: declare the name once in this table"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 6, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: x; fix: use an enum for nested options because both absent cases decode as null"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 7, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: x; fix: rename the variant field `name` because it holds the variant discriminator"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 8, table: b"t", label: b"x", size: 0)!=GW_BAD: return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 1, table: b"\xff", label: b"x", size: 0)!=GW_BAD: return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 1, table: b"t", label: b"\xff", size: 0)!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"\xff", name: b"n", key: b"k")!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"\xff", key: b"k")!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"n", key: b"\xff")!=GW_BAD: return false
+	return gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"n", key: b"k")!=GW_BAD and b.as_slice().eq_at(0,b"`h` and `n` have one id, k; fix:")

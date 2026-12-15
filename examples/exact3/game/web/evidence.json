@@ -1,31 +1,235 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "binary": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
-  "commands": [
-    {
-      "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example stamp",
-      "status": 0
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "cmd": "rustc --version",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser verify web.lsrk --lean --json",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser verify web.lsrk --lean --json --target=wasm32",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser build web.lsrk --lean --release --emit-abi abi --static-lib libweb.a",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "clang -std=c11 -O3 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c abi/web.c -o wasm/web.o",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "llvm-ar rcs wasm/libweb.a wasm/web.o",
+          "cwd": ".",
+          "status": 0
+        }
+      ],
+      "source_sha256": "d417dabbbaccd0dbad7062630f6866bcc639722c82b9d1ca46175b6e3b14eef2",
+      "native": {
+        "approved": 334,
+        "residual": 105,
+        "functions": 79
+      },
+      "wasm32": {
+        "approved": 334,
+        "residual": 105,
+        "functions": 79
+      }
     },
-    {
-      "cmd": "laser verify web.lsrk --lean --json",
-      "status": 0
+    "2": {
+      "commands": [
+        {
+          "cmd": "cargo test --offline --locked -p exact-game-web -p exact-game-bridge -p exact-game-web-fixture",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example stamp -- ../..",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example trace",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example canvas2d_schema -- --replay",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example canvas2d_schema",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "laser test suite.lsrk",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser test negative.lsrk",
+          "cwd": ".",
+          "status": 1
+        },
+        {
+          "cmd": "laser build suite.lsrk --release --lean --target=wasm32 [--wasm-export laser_test_* for each suite test] -o suite.wasm",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "node oracle/wasm.mjs 381",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser test named.lsrk",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "laser test badfmt.lsrk",
+          "cwd": ".",
+          "status": 1
+        },
+        {
+          "cmd": "laser build fmt.lsrk --release --lean --static-lib libfloats.a --emit-abi floatabi",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "rustc --edition 2021 --test -O -L native=. -l static=floats floats.rs -o floats",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "./floats --nocapture k_bulk",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "cargo build --offline --locked --target wasm32-unknown-unknown --release -p exact-game-web --example canvas2d_wasm",
+          "cwd": "stock/game",
+          "status": 0
+        }
+      ],
+      "stock_tests": 52,
+      "trace_rows": 865,
+      "differential": 350,
+      "three_arm": 381,
+      "mutations_refused": 96,
+      "wasm32": 381,
+      "float_three_arm": 87,
+      "float_mutations_refused": 1,
+      "native_float_pairs": 214336
     },
-    {
-      "cmd": "laser test suite.lsrk",
-      "status": 0
-    },
-    {
-      "cmd": "laser test bad.lsrk",
-      "status": 1
+    "3": {
+      "commands": [
+        {
+          "cmd": "cargo test --offline --locked -p exact-game-web -p exact-game-bridge -p exact-game-web-fixture",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example trace",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example canvas2d_schema -- --replay",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example canvas2d_schema",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo build --offline --locked --target wasm32-unknown-unknown --release -p exact-game-web --example canvas2d_wasm",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "node oracle/browser.mjs",
+          "cwd": ".",
+          "status": 0
+        }
+      ],
+      "tests": 52,
+      "names": [
+        "a_bridge_adds_the_host_imports_before_the_page_sidecar",
+        "a_changed_refusal_replaces_the_bound_refused_value",
+        "a_panic_poison_refuses_later_exports",
+        "a_tick_emits_edits_in_the_order_the_inputs_arrived",
+        "aggregate_limit_is_encoded_bytes_before_transfer",
+        "an_identity_that_panics_poisons_the_making",
+        "an_inspection_that_panics_poisons_the_session_and_every_export_refuses",
+        "bridge::deferred_tests::deferred_storage_is_bounded_by_names_at_eightfold_sizes",
+        "bridge::deferred_tests::retries_read_growth_shrink_and_withdrawal_after_room_appears",
+        "bridge::deferred_tests::seeded_captured_payload_is_refused_through_the_bridge",
+        "bridge::deferred_tests::seeded_outgoing_names_must_fit_the_packet_refusal",
+        "bridge::packet_tests::aggregate_is_checked_before_transfer_and_later_smaller_values_cross",
+        "bridge::packet_tests::seeded_packet_limit_checked_after_transfer_is_refused",
+        "bridge::packet_tests::split_packets_and_the_lost_tail_seed",
+        "bridge::packet_tests::whole_packet_crosses_at_its_limit_and_is_refused_one_byte_over",
+        "bridge_payloads_keep_nested_caps_in_each_direction",
+        "canonical_bridge_fixtures",
+        "content_passed_to_make_starts_the_world_and_a_load_resolves_it",
+        "deferred_payloads_keep_clock_order_until_a_successful_load",
+        "device_events_place_across_multi_tick_frame_and_clamp_late_inputs",
+        "each_paged_map_is_named_by_its_owner_and_an_unrelated_entry_is_refused",
+        "empty_snapshot_ends_and_large_snapshot_loses_no_publication",
+        "float_fixture_matches_compiler",
+        "frames_validate_and_a_stale_generation_is_refused",
+        "invalid_input_is_refused_before_the_world_changes",
+        "native_script_matches_the_pin",
+        "omitted_plain_form_holds_no_room_and_refuses_the_counted_seed",
+        "one_stamped_tap_collects_one_coin_and_advances_one_sprite_cell",
+        "panic::tests::f64_argument_encodes_exact_bits_with_tag_7",
+        "panic::tests::panic_hook_keeps_shared_refusal_payload",
+        "panic::tests::receipt_keeps_short_messages_and_marks_truncation_at_utf8_boundary",
+        "panic::tests::seeded_e0001_fallback_for_typed_overflow_is_refused",
+        "panic::tests::seeded_silent_truncation_is_refused",
+        "panic::tests::typed_refusal_fits_or_reports_overflow_code_distinct_from_e0001",
+        "paused_messages_wait_until_a_tick_consumes_them",
+        "plain_input_places_across_multi_tick_frame_and_clamps_late_inputs",
+        "recoverable_refusal_requeues_remaining_queued_device_events_in_live_and_flush",
+        "render_accepts_multiple_paged_maps_and_rejects_seeded_collision",
+        "resizing_twice_and_reattaching_preserves_the_world_and_validates",
+        "seeded_ambiguous_bridge_declarations_fail_before_output",
+        "seeded_an_inspection_outside_the_guard_is_refused",
+        "seeded_byte_order_mark_cannot_alias_another_host_name",
+        "seeded_payloads_that_lose_information_in_javascript_are_refused",
+        "seeded_unstamped_live_input_misplaces_second_tick_and_is_refused",
+        "seeded_wrong_tick_is_refused_by_the_pin",
+        "set_capabilities_threads_into_default_overridden_and_core_sessions",
+        "sha256_matches_standard_vector",
+        "tests::every_registered_name_a_delivery_erases_has_an_entry_by_its_id",
+        "tests::seeded_a_writer_of_saved_shapes_alone_is_refused",
+        "tests::seeded_a_writer_that_keeps_both_is_refused",
+        "tests::two_names_or_two_shapes_under_one_id_are_refused_where_the_sidecar_is_written",
+        "withdrawal_and_shrink_reoffer_refused_names_and_refuse_the_hole_seed"
+      ],
+      "trace_rows": 865,
+      "canvas_replay": 1,
+      "canvas_schema": 1,
+      "browser_calls": 16
     }
-  ],
-  "lean": {
-    "approved": 0,
-    "residual": 0,
-    "functions": 1
   },
-  "replayed": 54,
-  "mutations": 1
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
