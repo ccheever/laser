@@ -1080,3 +1080,26 @@ a lane flip. The added assertions cover both no motion and a vertical
 move with no lane change. All four faults then failed the replay. These
 extra assertions also exercise the original K picker. They changed no
 production source or published trace.
+
+### Eight-group verification
+
+[observed] The 05:01 Pacific merge check found no updates beyond
+aa1a78cb3. The [clean archive check](evidence.json) at d77d595b7
+built all eight groups on 2f0700f0. The joined archive had 2,550
+Lean approvals and 1,191 residual sites. Both the joined archive
+and the standalone incremental library also built with RUST_TREE
+pointing to a nonexistent directory.
+
+Across eight groups, the optimized build, sanitizer build and Pilot
+each passed 1,220 tests. The checks rejected 334 fixed changes.
+The lead samples covered 54 K files with 211 rejections and five
+documented equivalents. All 65 grid and 192 enabled block tests
+passed. The [separate handoffs](oracle/handoffs.json) matched the
+same integration manifest and the previous ignored-test results.
+The block failure at uncached seed 1 remains open in both arms.
+
+After adding the same-lane movement assertions in eb8f00125, the
+standalone incremental check again passed 159 tests on all three
+arms, 2,437 rows and 31 traces on Wasm, and rejected 50 fixed faults.
+Its evidence file matched the clean archive byte for byte. The
+coverage audit matched the source digests and the fixed 22 paths.
