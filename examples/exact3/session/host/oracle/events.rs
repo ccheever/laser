@@ -3,12 +3,27 @@ use exact_engine_api::Mounted;
 use exact_session_host::*;
 use selection::*;
 fn output(name: &str, call: &str, want: &str) {
-    case(name,&format!("var buf: FixedArray[u8, 512]=fixed_new()\nlet n={call}, edit dst: buf.as_mut_slice())\nlet view=buf.as_slice()\nreturn n=={} and base_compare(a: view.take({}), b: {})==0",want.len(),want.len(),b(want)));
+    case(
+        name,
+        &format!(
+            "var buf: FixedArray[u8, 512]=fixed_new()\nlet n={call}, edit dst: buf.as_mut_slice())\nlet view=buf.as_slice()\nreturn n=={} and base_compare(a: view.take({}), b: {})==0",
+            want.len(),
+            want.len(),
+            b(want)
+        ),
+    );
 }
 pub fn events() {
     for (i, v) in Verdict::ALL.iter().enumerate() {
         let a = Answered::Replied(*v);
-        case(&format!("reply_{i}"),&format!("return host_verdict(tag: 1, verdict: {i})=={} and host_admits(tag: 1, verdict: {i}, opened: false)=={}",a.reply_verdict().unwrap() as u32,a.admits_event()));
+        case(
+            &format!("reply_{i}"),
+            &format!(
+                "return host_verdict(tag: 1, verdict: {i})=={} and host_admits(tag: 1, verdict: {i}, opened: false)=={}",
+                a.reply_verdict().unwrap() as u32,
+                a.admits_event()
+            ),
+        );
     }
     for (i, (prev, chunk)) in [
         (0, "a\nb"),
@@ -153,7 +168,16 @@ pub fn events() {
         if i == 2 {
             other.forced = true
         }
-        case(&format!("request_{i}"),&format!("return host_same_request(a_target: b\"t\", a_method: b\"GET\", a_url: b\"u\", a_headers: b\"\", a_body: {}, a_forced: false, b_target: b\"t\", b_method: b\"GET\", b_url: b\"u\", b_headers: b\"\", b_body: {}, b_forced: {})=={}",b(&work.body),b(&other.body),other.forced,same_request(&work,&other)));
+        case(
+            &format!("request_{i}"),
+            &format!(
+                "return host_same_request(a_target: b\"t\", a_method: b\"GET\", a_url: b\"u\", a_headers: b\"\", a_body: {}, a_forced: false, b_target: b\"t\", b_method: b\"GET\", b_url: b\"u\", b_headers: b\"\", b_body: {}, b_forced: {})=={}",
+                b(&work.body),
+                b(&other.body),
+                other.forced,
+                same_request(&work, &other)
+            ),
+        );
     }
     let place = Place {
         file: "a".into(),
@@ -190,7 +214,15 @@ pub fn events() {
                 Some(None) => 1,
                 _ => 2,
             };
-            case(&format!("query_{i}_{j}"),&format!("return host_candidate(query: {i}, held: {})=={candidate} and host_change(query: {i}, found: {}, held: {}, identity: b\"a\", current: b\"a\")=={change}",held.is_some(),incoming.is_some(),held.is_some()));
+            case(
+                &format!("query_{i}_{j}"),
+                &format!(
+                    "return host_candidate(query: {i}, held: {})=={candidate} and host_change(query: {i}, found: {}, held: {}, identity: b\"a\", current: b\"a\")=={change}",
+                    held.is_some(),
+                    incoming.is_some(),
+                    held.is_some()
+                ),
+            );
         }
     }
     for component in [false, true] {
@@ -199,7 +231,13 @@ pub fn events() {
         } else {
             StaleSelection::new(&identity, "new")
         };
-        output(&format!("stale_{component}"),&format!("host_stale(component: {component}, file: b\"a\", before: b\"old\", after: b\"new\""),&stale.message());
+        output(
+            &format!("stale_{component}"),
+            &format!(
+                "host_stale(component: {component}, file: b\"a\", before: b\"old\", after: b\"new\""
+            ),
+            &stale.message(),
+        );
     }
     for i in 0..4 {
         let node = Mounted {
@@ -222,7 +260,17 @@ pub fn events() {
             presented_revision: 0,
             source_revision: s.clone(),
         };
-        case(&format!("mounted_{i}"),&format!("let a={}\nlet k={}\nif host_matches(expected: 12, site: 12, number: 1, node: 1, has_node: a, has_keys: k, keys: b\"\", mounted: b\"\")!={}: return false\nif host_target(tag: 1, number: 1, node: 1, has_node: a, has_id: true, id: b\"\", mounted: b\"id\")!={}: return false\nreturn (host_presented(has_node: a, has_keys: k)==0)=={}",node.node.is_some(),node.keys.is_some(),presented.matches(&node),Target::Node(1).matches(&node),selected.presented_node().is_ok()));
+        case(
+            &format!("mounted_{i}"),
+            &format!(
+                "let a={}\nlet k={}\nif host_matches(expected: 12, site: 12, number: 1, node: 1, has_node: a, has_keys: k, keys: b\"\", mounted: b\"\")!={}: return false\nif host_target(tag: 1, number: 1, node: 1, has_node: a, has_id: true, id: b\"\", mounted: b\"id\")!={}: return false\nreturn (host_presented(has_node: a, has_keys: k)==0)=={}",
+                node.node.is_some(),
+                node.keys.is_some(),
+                presented.matches(&node),
+                Target::Node(1).matches(&node),
+                selected.presented_node().is_ok()
+            ),
+        );
     }
     files();
 }
@@ -252,9 +300,24 @@ fn files() {
         "host_stage_path(name: b\"app\", temp: false",
         path.file_name().unwrap().to_str().unwrap(),
     );
+    stage::advance(&app, "published").unwrap();
+    assert_eq!(stage::read(&app).unwrap().name, "published");
+    let own = path.with_extension("next");
+    std::fs::create_dir(&own).unwrap();
+    assert!(stage::write(&app, "refused").is_err());
+    assert_eq!(stage::read(&app).unwrap().name, "published");
+    std::fs::remove_dir(&own).unwrap();
+    output(
+        "temp_path",
+        "host_stage_path(name: b\"app\", temp: true",
+        own.file_name().unwrap().to_str().unwrap(),
+    );
     stage::remove(&app);
     assert!(!path.exists());
-    case("stage_advance","return host_stage(op: 3, previous: 0, ok: true)==1 and host_stage(op: 3, previous: 1, ok: false)==0 and host_stage(op: 0, previous: 3, ok: false)==7 and host_stage(op: 0, previous: 3, ok: true)==4");
+    case(
+        "stage_advance",
+        "return host_stage(op: 3, previous: 0, ok: true)==1 and host_stage(op: 3, previous: 1, ok: false)==0 and host_stage(op: 0, previous: 3, ok: false)==7 and host_stage(op: 0, previous: 3, ok: true)==4",
+    );
     let holder = lease::Holder::current("abc", &app).unwrap();
     let reg = lease::Registry::at(dir.clone());
     let mut first = reg.claim("resource", holder.clone(), Some(0)).unwrap();
@@ -274,7 +337,13 @@ fn files() {
     second.release().unwrap();
     second.release().unwrap();
     assert!(reg.list().unwrap().is_empty());
-    case("leases",&format!("if host_lease_key(b\"resource\")!={k}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: true, expires: 10, now: 10)==1)!={}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: false, expires: 0, now: 10)==3)!={blocked}: return false\nreturn host_release(released: false, exists: true, token: b\"a\", stored: b\"b\", attempted: false, removed: false)==0 and host_release(released: false, exists: true, token: b\"b\", stored: b\"b\", attempted: false, removed: false)=={still}",second.reclaimed));
+    case(
+        "leases",
+        &format!(
+            "if host_lease_key(b\"resource\")!={k}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: true, expires: 10, now: 10)==1)!={}: return false\nif (host_claim(exists: true, old: b\"resource\", resource: b\"resource\", alive: true, timed: false, expires: 0, now: 10)==3)!={blocked}: return false\nreturn host_release(released: false, exists: true, token: b\"a\", stored: b\"b\", attempted: false, removed: false)==0 and host_release(released: false, exists: true, token: b\"b\", stored: b\"b\", attempted: false, removed: false)=={still}",
+            second.reclaimed
+        ),
+    );
     let lease = lease::Lease {
         resource: "r".into(),
         holder: lease::Holder {
@@ -287,10 +356,18 @@ fn files() {
         expires_at_ms: None,
         alive: true,
     };
-    output("contention","host_contention(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, timed: false, expires: 0, now: 0",&lease.contention());
+    output(
+        "contention",
+        "host_contention(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, timed: false, expires: 0, now: 0",
+        &lease.contention(),
+    );
+    enabled(&dir);
     std::fs::remove_dir_all(dir).unwrap();
     assert!(edit_timing::start().is_none());
-    case("disabled","return host_timing(enabled: false, previous: 0, ok: true)==0 and host_timing(enabled: true, previous: 5, ok: false)==7");
+    case(
+        "disabled",
+        "return host_timing(enabled: false, previous: 0, ok: true)==0 and host_timing(enabled: true, previous: 5, ok: false)==7",
+    );
     let row = serde_json::json!({"stage":"compile","ms":0.5*1000.,"work":{"n":1},"end":2.0*1000.0});
     output(
         "timing_json",
@@ -322,10 +399,21 @@ pub fn builds(mut record: BuildRecord) {
     .iter()
     .enumerate()
     {
-        let mut body=format!("var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",b(text));
-        match serde_json::from_str::<stage::Stage>(text){
-            Ok(v)=>body+=&format!("let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",v.name.len(),v.started_at_ms,v.name.len(),b(v.name)),
-            Err(_)=>body+="return n==-2",
+        let mut body = format!(
+            "var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",
+            b(text)
+        );
+        match serde_json::from_str::<stage::Stage>(text) {
+            Ok(v) => {
+                body += &format!(
+                    "let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",
+                    v.name.len(),
+                    v.started_at_ms,
+                    v.name.len(),
+                    b(v.name)
+                )
+            }
+            Err(_) => body += "return n==-2",
         }
         case(&format!("stage_read_{i}"), &body);
     }
@@ -376,5 +464,65 @@ pub fn builds(mut record: BuildRecord) {
                 &want.to_string(),
             );
         }
+    }
+}
+
+mod value {
+    include!(concat!(
+        env!("LANE_ROOT"),
+        "/laser/examples/exact3/session/host/oracle/adapter/value.rs"
+    ));
+}
+fn nested() -> serde_json::Value {
+    serde_json::json!({"array":[null,false,true,{"é":"\n\""},[],{}],
+        "signed":i64::MIN,"unsigned":u64::MAX,"ratio":-0.125})
+}
+pub fn child() {
+    for stage in ["prep", "finish\né"] {
+        let start = edit_timing::start();
+        assert!(start.is_some());
+        edit_timing::finish(start, stage, nested());
+    }
+}
+fn enabled(dir: &std::path::Path) {
+    let file = dir.join("times");
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("timing")
+        .env("EXACT_WEB_EDIT_TIMING", &file)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let data = std::fs::read_to_string(file).unwrap();
+    assert!(data.ends_with('\n'));
+    let rows: Vec<serde_json::Value> = data
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["stage"], "prep");
+    assert_eq!(rows[1]["stage"], "finish\né");
+    for (i, row) in rows.iter().enumerate() {
+        assert!(row["ms"].as_f64().unwrap() >= 0.);
+        assert!(row["end"].as_f64().unwrap() > 0.);
+        assert_eq!(row["work"], nested());
+        let mut binary = vec![];
+        value::pack(&mut binary, &row["work"]);
+        output(
+            &format!("work_{i}"),
+            &format!("host_work(src: {}", b(binary)),
+            &row["work"].to_string(),
+        );
+        let stage = row["stage"].as_str().unwrap();
+        let expected =
+            serde_json::json!({"end":2000.0,"ms":500.0,"stage":stage,"work":row["work"]});
+        output(
+            &format!("enabled_{i}"),
+            &format!(
+                "host_timing_json(stage: {}, work: {}, elapsed: 0.5, epoch: 2.0",
+                b(stage),
+                b(row["work"].to_string())
+            ),
+            &format!("{expected}\n"),
+        );
     }
 }

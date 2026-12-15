@@ -26,3 +26,23 @@ pub fn test_host_edit_sentinel() -> bool:
 	if at[0]!=0 or at[1]!=0: return false
 	if not host_reload(style: true, token: false, applied: 7, presented: 5, edit at: at.as_mut_slice()): return false
 	return at[0]==7 and at[1]==5
+
+pub fn test_host_work_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if host_work(src: b"\x01", edit dst: dst.as_mut_slice())!=-1: return false
+	if host_work(src: b"\x05", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x07\x0a", edit dst: dst.as_mut_slice())!=-2: return false
+	return host_work(src: b"\x02", edit dst: dst.as_mut_slice())==4
+
+pub fn test_host_io_trace() -> bool:
+	if host_stage(op: 3, previous: 1, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 0, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 8, ok: true)!=2: return false
+	if host_stage(op: 0, previous: 2, ok: true)!=3: return false
+	if host_stage(op: 0, previous: 4, ok: true)!=0: return false
+	if host_stage(op: 2, previous: 6, ok: false)!=0: return false
+	for i in 0..<6:
+		if host_timing(enabled: true, previous: i, ok: true)!=i+1: return false
+		if host_timing(enabled: true, previous: i, ok: false)!=7: return false
+	return host_timing(enabled: true, previous: 6, ok: true)==0

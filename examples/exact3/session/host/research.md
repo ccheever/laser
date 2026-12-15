@@ -39,3 +39,15 @@ line and column diagnostics. The second run of the Rust vector generator
 through the overlay produced identical text for all 132 vectors. Several
 requests are still tested only as private transitions, including failed
 unlink and immutable output on a refused revision change.
+
+[observed] The stage adapter now performs requests from host_stage.
+A directory at the temporary path forces write failure. The live name
+still reads back as published. The timing adapter passes raw Value
+tags to K. A child process with timing enabled appends two rows,
+including nested maps, arrays, escaping, signed minimum, unsigned
+maximum and a negative fraction. The harness checks elapsed and epoch
+ranges on the live rows, then replays fixed seconds for byte equality.
+The base reader limits nesting to 127 containers. The adapter keeps
+the original panic boundary and provides borrowed buffers, process
+handles, file handles and clock readings. The earlier 132-vector
+run grew to 137 vectors with seven private tests and 45 refused edits.

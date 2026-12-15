@@ -136,6 +136,16 @@ def lib(s):
 
 
 def lease(s):
+    start=s.index("    let text = String::from_utf8(out.stdout)")
+    s=s[:start]+"""
+    let mut bounds=[0;2];
+    match crate::k::host_process(out.status.code().unwrap_or(-1) as u32,&out.stdout,&mut bounds).unwrap(){
+        0=>Ok(None),
+        1=>Ok(Some(std::str::from_utf8(&out.stdout[bounds[0] as usize..bounds[1] as usize]).unwrap().into())),
+        2=>Err("cannot inspect lease holder; check ps".into()),
+        _=>Err(String::from_utf8(out.stdout).unwrap_err().to_string()),
+    }
+"""+s[s.index("\n}",start):]
     start=s.index("        let key = resource.bytes()")
     s=s[:start]+"        let key=crate::k::host_lease_key(resource.as_bytes()).unwrap();\n"+s[s.index("        self.0.join(",start):]
     s=replace(s,"contention(","""
@@ -151,41 +161,30 @@ def lease(s):
             if action==2 {""")
     s=s.replace("old.alive && old.expires_at_ms.is_none_or(|t| t > now_ms())","action==3")
     s=s.replace("taken_at_ms.saturating_add(t)","crate::k::host_expiry(taken_at_ms,t).unwrap()")
-    return s.replace("Registry::read(&path)?.token == self.lease.token","crate::k::host_release(false,true,self.lease.token.as_bytes(),Registry::read(&path)?.token.as_bytes(),false,false).unwrap()==1")
+    return replace(s,"release(","""
+        let token=self.lease.token.as_bytes();
+        if !self.released{
+            let _lock=self.registry.lock().map_err(|e|e.to_string())?;
+            let path=self.registry.path(self.resource());
+            let exists=path.exists();
+            let stored=if exists {Registry::read(&path)?.token}else{String::new()};
+            let decide=|attempted,ok|crate::k::host_release(false,exists,token,stored.as_bytes(),attempted,ok).unwrap();
+            if decide(false,false)==1{
+                let removed=fs::remove_file(path);
+                if decide(true,removed.is_ok())==2 {return Err(removed.unwrap_err().to_string())}
+            }
+            self.released=true;
+        }
+        Ok(())""")
 
 
 def stage(s):
-    s=replace(s,"read(","""
-        let src=fs::read(path(dir)).map_err(|e|e.to_string())?;
-        let mut name=vec![0;src.len()];
-        let mut clock=[0];
-        let n=crate::k::host_stage_read(&src,&mut name,&mut clock).unwrap();
-        if n<0{return Err("invalid stage JSON".into())}
-        name.truncate(n as usize);
-        Ok(Stage{name:String::from_utf8(name).unwrap(),started_at_ms:clock[0]})""")
-    s=s.replace('dir.with_file_name(format!("{name}.open-stage.json"))','''let mut dst=vec![0;name.len()+32];
-    let n=crate::k::host_stage_path(name.as_bytes(),false,&mut dst).unwrap();
-    dir.with_file_name(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
-    s=s.replace("serde_json::to_vec(&stage).map_err(|e| e.to_string())?",'''{
-        let mut dst=vec![0;stage.name.len()*6+96];
-        let n=crate::k::host_stage_json(stage.name.as_bytes(),stage.started_at_ms,&mut dst).unwrap();
-        assert!(n>=0);
-        dst.truncate(n as usize);
-        dst
-    }''')
-    return s.replace("if path(dir).exists()", "if crate::k::host_stage(3,1,path(dir).exists()).unwrap()==2")
+    return s[:s.index("fn path(")]+Path("oracle/adapter/stage.rs").read_text()
 
 
 def edit_timing(s):
-    s=s.replace('std::env::var_os("EXACT_WEB_EDIT_TIMING").map(|_| Instant::now())','(crate::k::host_timing(std::env::var_os("EXACT_WEB_EDIT_TIMING").is_some(),0,true).unwrap()==1).then(Instant::now)')
-    start=s.index("    let row =")
-    s=s[:start]+'''    let work=serde_json::to_vec(&work).unwrap();
-    let mut buf=vec![0;work.len()+stage.len()*6+200];
-    let n=crate::k::host_timing_json(stage.as_bytes(),&work,elapsed_ms/1000.0,
-        std::time::SystemTime::UNIX_EPOCH.elapsed().expect("system clock").as_secs_f64(),&mut buf).unwrap();
-    let row=std::str::from_utf8(&buf[..n as usize]).unwrap();
-'''+s[s.index("    let mut file ="):]
-    return s.replace('writeln!(file,','write!(file,').replace("as_secs_f64() * 1000.0","as_secs_f64()").replace("elapsed_ms/1000.0","elapsed_ms")
+    os.environ["HOST_VALUE"]=str(Path("oracle/adapter/value.rs").resolve())
+    return Path("oracle/adapter/timing.rs").read_text()
 
 
 def integrate(cargo,workspace,lane,crate,dest,report):
