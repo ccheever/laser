@@ -399,3 +399,16 @@ The two global symbol lists then had no intersection and
 succeeded. Use this flag on the projection in pages/oracle/store.sh.
 The emitted bindings select the new names. The isolated link check
 does not establish either Rust test result.
+
+The final error from that run appeared at 12:41 UTC in
+`pages/oracle/evidence.py` line 57.
+
+```text
+    assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+All 54 standalone cases were present. The debug adapter log contained
+zero linked results because linking failed. Keep this assertion and
+stop before gathering evidence if either Cargo link fails. Print the
+first linker error so the combined log shows the cause.
