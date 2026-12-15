@@ -13,7 +13,7 @@ fn walk_rows(){
         ("d","number","x"),("e","color"," z"),("f","number","y "),("g","color","-exact-fg"),("h","length","hairline"),
         ("hairline","length","2px"),("i","length","space.md"),("space.md","length","3px"),("motion.k","duration","motion.v"),
         ("motion.v","duration","1s"),("zero","number","1"),("1","number","1"),("eq","color","z()"),("z()","color","red"),
-        ("hh","color","#aaa"),("#aaa","color","blue"),("multi","color","z z"),("z z","color","blue")
+        ("nnn","number","1234"),("1234","number","3"),("again","color","x 12345678901"),("x 12345678901","color","blue"),("hh","color","#aaa"),("#aaa","color","blue"),("multi","color","z z"),("z z","color","blue")
     ].into_iter().enumerate(){
         d.tokens.push(reg_token(i as u32+1,key,Some(k),val))
     }
@@ -39,12 +39,12 @@ fn walk_rows(){
     let when=|i:u32,a:&str,b:&str,value:&str|When{line:i,col:3,conds:vec![(a.into(),b.into())],value:At{line:i,col:11,value:value.into()}};
     d.axes=vec![axis("m",&["a","b","c"])];
     d.tokens=vec![reg_token(3,"a1",Some("number"),"1"),reg_token(4,"a2",Some("number"),"a1"),reg_token(5,"a3",Some("number"),"a2")];
-    d.tokens[1].whens=vec![when(6,"m","a","12"),when(7,"m","b","a1"),when(8,"m","a","a3"),when(9,"m","z","a3")];
+    d.tokens[1].whens=vec![when(6,"m","a","12"),when(7,"m","b","a1"),when(8,"m","a","a3"),when(9,"m","z","a3"),when(10,"m","b","4")];
     run(&d,13,true);run(&d,13,false);
     d.tokens[1].whens=(0..64).map(|i|when(10+i,"m",&format!("v{i}"),"1")).collect();
     d.axes[0].values=vec!["v31".into(),"v32".into(),"v63".into()];
     run(&d,13,true);
-    for (a,b) in [("red","blue"),("red","light-dark(red,blue)"),("light-dark(red,blue)","light-dark(red,green)"),("blue","light-dark(red,green)"),("Canvas","blue"),("red","Canvas"),("Canvas","LinkText"),("1","blue"),("red","1px"),("red","50%"),("'text'","red"),("1 2","red"),("red","bad("),("red","\"text\""),("unknown","red"),("round(0)","red"),("red","clamp(0,1,2)"),("rgb(0 0 0)","#fff"),("oklch(50% 0.1 90)","light-dark(white,black)") ]{
+    for (a,b) in [("red","blue"),("red","light-dark(red,blue)"),("light-dark(red,blue)","light-dark(red,green)"),("blue","light-dark(red,green)"),("Canvas","blue"),("red","Canvas"),("Canvas","LinkText"),("1","blue"),("red","1px"),("red","50%"),("'text'","red"),("1 2","red"),("red red","red"),("red",""),("red","bad("),("red","\"text\""),("unknown","red"),("round(0)","red"),("red","clamp(0,1,2)"),("rgb(0 0 0)","#fff"),("oklch(50% 0.1 90)","light-dark(white,black)") ]{
         let mut d=Design::default();
         let mut t=reg_token(10,"ink",Some("color"),a);
         t.whens=vec![when(11,"tone","night",b)];

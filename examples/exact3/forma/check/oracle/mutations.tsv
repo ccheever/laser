@@ -112,7 +112,7 @@ walk	hidden_memo	if g[top+2]==0:	if g[top+2]!=0:
 walk	trace_chosen	g[c+4]=chosen	g[c+4]=0
 walk	hidden_skip	if forma_was_selected(g:,v:,chosen:):	if not forma_was_selected(g:,v:,chosen:):
 operand	inherit_kind	if actual==kind:	if actual!=kind:
-operand	inherit_failed	if actual==10:	if actual==11:
+operand	inherit_failed	if actual==10: return as_u64(10)	if actual==10: return as_u64(9)
 operand	inherit_shape	if tab[4]!=0:	if tab[4]==0:
 operand	ignore_failed	if id.len==0: return 0	if id.len!=0: return 0
 operand	format_inherited	use it directly in a	use it only in a
@@ -123,3 +123,35 @@ operand	split_keep	let keep=light.tail(4)	let keep=dark.tail(4)
 operand	split_side	value: dark,dark: true	value: dark,dark: false
 operand	split_role	if light.read_u32_le(0)>=3	if light.read_u32_le(0)>3
 operand	split_match	and not forma_half_same	and forma_half_same
+reach	reverse_head	g[head]=free	g[head]=0
+reach	baseline_copy	g[c+5]=g[c]	g[c+5]=1
+reach	skip_read	if g[seen]!=mark:	if g[seen]==mark:
+reach	sort_reach	while at>1:	while at>2:
+reach	restore_reach	if restore!=0: next=g[c+5]	if restore==0: next=g[c+5]
+reach	tuple_index	as_u64(at%g[2])	as_u64(0)
+reach	solo_refused	if tab[forma_token_at(tab:,i:)+1]!=0: return 0	if tab[forma_token_at(tab:,i:)+1]==0: return 0
+probes	across	0.29	0.28
+probes	legacy_tint	0xc81e5a	0xc91e5a
+probes	wide_probe	alpha: 0.8	alpha: 0.7
+probes	dial_skip	if value==f64_from_bits	if value!=f64_from_bits
+probes	color_skip	if forma_trial_equals	if not forma_trial_equals
+probes	inherit_default	var value=1.0	var value=0.0
+probes	inert_dial	g[slot+1]=1	g[slot+1]=0
+probes	value_compare	and forma_numeric_equal(a: x,b: y)	or forma_numeric_equal(a: x,b: y)
+probes	probe_refusal	if b.len==0: return 0	if b.len==99: return 0
+schedule	early_kind	deep==0 and tuples	deep==1 and tuples
+schedule	early_tuple	tuples!=FORMA_SHORT	tuples==FORMA_SHORT
+schedule	declared_icon	if tab[slot+5]!=0	if tab[slot+5]==0
+schedule	export_role	forma_role_id(s:,key:,bare: true)	forma_role_id(s:,key:,bare: false)
+schedule	emit_original	if r==0: return p	if p!=0: return p
+schedule	memo_pass	if g[13]<g[2]:	if g[13]+1<g[2]:
+schedule	last_hidden	if which<=whens:	if which<whens:
+schedule	refused_pass	if tab[forma_token_at(tab:,i:)+1]!=0	if tab[forma_token_at(tab:,i:)+1]==0
+schedule	skip_judgment	errors==0 and p==0	errors!=0 and p==0
+schedule	probe_order	reply[1]=g[17]	reply[1]=g[17]+1
+schedule	accept_errors	if errors!=0: return false	if errors==0: return false
+finish	sort_loc	if x!=y: return x<y	if x!=y: return x>y
+finish	sort_ids	return s[a+12+j]<s[b+12+j]	return s[a+12+j]>s[b+12+j]
+finish	sort_stable	if j>=y: return false	if j>=y: return true
+finish	dedup	if i!=0 and forma_equal	if i==0 and forma_equal
+finish	work_capacity	if n>=work.len/2	if n+1>=work.len/2

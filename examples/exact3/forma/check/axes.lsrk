@@ -85,8 +85,12 @@ pub fn forma_axes(s: Slice[u8],edit table: Slice[u32],edit dst: Slice[u8]) -> u6
 				p=forma_diag(s:,loc: axis+4,edit dst:,pos: p,id: b"forma-duplicate",a: b"`",b: key,c: b"` lists `",d: v,e: b"` twice")
 		if forma_axis_id(s:,key:,limit: i)!=FORMA_SHORT:
 			p=forma_diag(s:,loc: axis+4,edit dst:,pos: p,id: b"forma-duplicate",a: b"a second axis `",b: key,c: b"`",d: b"",e: b"")
-		if n!=0 and product>0xffffffffffffffff/as_u64(n): product=0xffffffffffffffff
-		else: product=product*as_u64(n)
+		// The saturating multiply must also link on wasm32. Split the
+		// 64-bit accumulator into two 32-bit limbs before multiplying.
+		let high=(product>>32)*%as_u64(n)
+		let low=(product&4294967295)*%as_u64(n)
+		if high+(low>>32)>4294967295: product=0xffffffffffffffff
+		else: product=(high<<32)+%low
 	if product>as_u64(FORMA_TUPLES):
 		p=forma_many_tuples(s:,tuples: product,edit dst:,pos: p)
 		return 0xffffffff00000000|as_u64(p)

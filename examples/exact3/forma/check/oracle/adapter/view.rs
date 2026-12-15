@@ -9,7 +9,7 @@ impl<'a> View<'a>{
     }
     pub(crate) fn text(&mut self)->String{self.borrow().to_owned()}
     pub(crate) fn id(&mut self)->&'static str{
-        const IDS:&[&str]=&["forma-value-size","forma-value-depth","forma-reference-depth","forma-axes","forma-whens"];
+        const IDS:&[&str]=&["", "forma-axes", "forma-axis-host", "forma-base-expression", "forma-cycle", "forma-dial", "forma-dial-inert", "forma-dial-range", "forma-duplicate", "forma-export", "forma-icon-axis", "forma-icon-name", "forma-indent", "forma-kind", "forma-length-size", "forma-motion-axis", "forma-motion-name", "forma-name-reserved", "forma-pair", "forma-reference-depth", "forma-residual", "forma-scheme-fixed", "forma-syntax", "forma-tuples", "forma-under-kind", "forma-under-light", "forma-under-role", "forma-unknown-axis", "forma-unknown-role", "forma-unknown-token", "forma-value-depth", "forma-value-size", "forma-var", "forma-when-ambiguous", "forma-whens", "forma.inherit-computed"];
         let want=self.borrow();IDS.iter().copied().find(|v|*v==want).unwrap_or_else(||panic!("unknown diagnostic {want}"))
     }
     pub(crate) fn diagnostic(&mut self)->crate::Diagnostic{

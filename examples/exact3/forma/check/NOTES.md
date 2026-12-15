@@ -2,7 +2,7 @@
 
 Use `./check/check.sh harvest` to record the Rust probes and
 `./check/check.sh audit` for the independent K mutation sample.
-The group check is under construction.
+Use ./check/check.sh for the complete build, replay and adapter suites.
 
 The design packet carries every field of Design and Vocab. Objects
 are addressed by byte offset, with zero for absent optional fields.
@@ -40,3 +40,35 @@ a final token. The last case reports the first excess token. Pair
 metadata resolves to unique row spellings in first-use order. Scheme
 checks compare unquantized alpha and linear sRGB, including values at
 the exact tolerance.
+The checker schedules a declaration, each of its tuple values, hidden
+lines and the metadata pass in that order. The token graph owns a cell
+per token and tuple, with separate handles for a refusal, a miss and a
+typed value. A value loan lives until the checker publishes its output
+or releases the probe that created it. Scope requests record a direct
+edge before looking up that operand. A hidden line contributes edges
+to the token and leaves the visible tuple reading alone. Alias walks
+use a K frame for each level. The host holds each requested guard until
+K unwinds the entire chain.
+
+A successful baseline freezes the reverse edges. K traces the readers
+of each dial, sorts the reached subset and schedules a refold of that
+subset in source order. It discards refusals for the purpose of movement.
+The original values are restored at the end of every dial. The reference
+probe logs each trial, visited cell and typed operand reply inside the
+stock influence loop. The replay takes the initial reads and the reply
+stream as inputs and compares trial bytes, visits, movement and inert
+dial diagnostics. The Rust suite also switches to every-token scans
+with its original test hook. Numeric comparison for movement follows
+PartialEq, so opposite zero signs agree and NaN never agrees. Numeric
+vector payloads themselves preserve the original bits.
+
+The integration replaces the implementation of all eight source files
+in a scratch crate. The Rust boundary holds typed values and storage
+for the packet, graph and work buffers, forwards callbacks into the
+earlier K providers and converts the requested fields back to Rust.
+The projection of a structured value carries all of its discriminants,
+strings, integer fields and floating fields. K compares both loans.
+The replay example exposes private methods and records calls only in
+its own copy. The integrated crate retains the original test modules.
+The unchanged tests remain the end-to-end comparison for complete
+designs, including the count and depth limits.

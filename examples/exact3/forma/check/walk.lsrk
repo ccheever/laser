@@ -8,17 +8,15 @@ fn forma_cycle(s: Slice[u8],g: Slice[u32],i,start: u32,edit dst: Slice[u8]) -> u
 	var p=forma_write(edit dst:,pos: size,v: 0)
 	p=forma_add(edit dst:,pos: p,s: b"a cycle: ")
 	let n=g[4]-start+1
-	var j: u32=0
-	while j<n:
+	for j in 0..<n:
+		if n>12 and j>6 and j<n-6: continue
 		if j>0: p=forma_add(edit dst:,pos: p,s: b" \xe2\x86\x92 ")
 		if n>12 and j==6:
 			p=forma_add(edit dst:,pos: p,s: b"\xe2\x80\xa6")
-			j=n-6
 			continue
 		var v=row
 		if j+1<n: v=forma_entry(s:,field: 12,i: g[forma_frame(g:,level: start+j)])
 		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))
-		j+=1
 	return forma_diag_close(edit dst:,size:,pos: p)
 
 @export_abi

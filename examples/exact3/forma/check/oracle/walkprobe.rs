@@ -8,6 +8,9 @@
             u(&mut out,c.alias(i,&t.value.value).map_or(0,|j|j as u32+1));
         }else if op==11{
             let kind=c.kinds[i];
+            let parsed=css::parse(&t.value.value);
+            let ask=c.inherited&&matches!(parsed.as_deref(),Ok([css::Item::Ident(_)]));
+            u(&mut out,if ask{9}else{kind as u32});
             u(&mut out,match c.inherited_value(0,&t.value,kind){
                 None=>kind as u32,Some(None)=>10,Some(Some(Value::Inherited(k)))=>{assert_eq!(k,kind);9}
                 _=>unreachable!()
@@ -21,12 +24,15 @@
                     _=>unreachable!()
                 }
             }
-            c.unselected(i);
+            HIDDEN.take();c.unselected(i);
+            let mut hidden=HIDDEN.take().into_iter();
             for which in std::iter::once(None).chain((0..t.whens.len()).map(Some)){
-                u(&mut out,c.selected[i].contains(&which) as u32)
+                if c.selected[i].contains(&which){u(&mut out,1)}else{u(&mut out,0);u(&mut out,hidden.next().unwrap() as u32)}
             }
             graph_packet(&c,i,tuples,&mut out)
         }
     }
     (out,c.errors)
 }
+
+thread_local!{static HIDDEN:std::cell::RefCell<Vec<usize>>=const{std::cell::RefCell::new(vec![])};}

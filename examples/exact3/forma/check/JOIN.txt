@@ -9,3 +9,7 @@ graph.lsrk
 scope.lsrk
 walk.lsrk
 operand.lsrk
+reach.lsrk
+probes.lsrk
+schedule.lsrk
+finish.lsrk

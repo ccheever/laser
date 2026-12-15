@@ -5,3 +5,5 @@ check/axes.lsrk	151	false	true	Line numbers are u32 extended to u64. No such inp
 check/infer.lsrk	91	<	<=	The four-word lookup returns an index from 0 through 3 or PLAN_NONE (u32::MAX). Four cannot be returned.
 check/infer.lsrk	146	depth[0]==tab[t+9]+1	false	The outer closing marker is the last item of a single parsed expression. Falling through decrements the depth, then returns 2 at end of input. The caller restores the saved depth in either case.
 check/pairs.lsrk	79	<=	<	The last empty substring after a trailing delimiter is skipped by lo==hi. The preceding shape pass already diagnosed every empty list member.
+check/probes.lsrk	34	value.read_u32_le(0)!=1	false	An accepted authored color dial holds one half or a pair. A pair also fails the numeric suffix length check (88 bytes versus 32). Host colors are refused in the dial stage.
+check/probes.lsrk	58	<	<=	Tag 4 returns the inherited color earlier in the same function. Changing the comparison for the numeric dial branch has no effect.
