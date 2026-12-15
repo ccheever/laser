@@ -76,3 +76,30 @@ pub fn test_sa_large_copy() -> bool:
 		if data.at(7+n/2)!=61 or data.at(6+n)!=251: return false
 		left=left-n
 	return left==0
+
+pub fn test_sa_provider_contract() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 7]=fixed_new()
+	words[0]=31
+	words[1]=17
+	for i in 1..<14:
+		let req=sa_request(op: i, words: words.as_slice())
+		if req.token!=31 or req.argument!=17: return false
+		if sa_reader(req)!=(i>=8 and i<=12): return false
+	if sa_admit(edit words: words.as_mut_slice(), decision: SA_ACCEPT): return false
+	words[3]=1
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_REJECT): return false
+	words[3]=2
+	if sa_admit(edit words: words.as_mut_slice(), decision: 3): return false
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_COMMIT): return false
+	return words.at(4)==2
+
+pub fn test_sa_owner_sizes() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 3]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	meta[0]=7
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 100, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=114: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4194304, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=4194304: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4294967296, edit sizes: sizes.as_mut_slice())!=SA_BATCH: return false
+	return sa_plan(meta: meta.as_slice(), op: 0, x: 4294967296, y: 1, edit sizes: sizes.as_mut_slice())==SA_KEY

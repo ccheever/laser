@@ -14,6 +14,21 @@ S="$CARGO_TARGET_DIR/exact3-$id"
 mkdir -p "$S"
 export TMPDIR="$S"
 cd "$S"
+# Older ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Look for
+# a compatible installed CLT SDK through the package receipt. Explicit
+# SDK settings always win.
+if [ "$(uname)" = Darwin ] && [ -z "${SDKROOT:-}" ] && command -v pkgutil >/dev/null; then
+    receipt=com.apple.pkg.CLTools_macOS_SDK
+    volume=$(pkgutil --pkg-info "$receipt" 2>/dev/null | awk '/^volume: / {print $2}' || true)
+    sdk_dir=$(pkgutil --files "$receipt" 2>/dev/null | awk '/CommandLineTools\/SDKs$/ {print}' || true)
+    if [ -n "$volume" ] && [ -n "$sdk_dir" ]; then
+        for sdk in "$volume$sdk_dir"/MacOSX26.*.sdk; do
+            if [ -d "$sdk" ]; then
+                export SDKROOT="$sdk" MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-26.0}"
+            fi
+        done
+    fi
+fi
 source "$common/run.sh"
 if [ "$id" = gd ]; then
     (source "$dir/oracle/names.sh") | tee "$id-names.log"

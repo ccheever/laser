@@ -27,6 +27,7 @@ else
 fi
 clang -std=c11 -O3 -ffp-contract=off -c "$id/$id.c" -o "$id.o"
 ar rcs "lib$id.a" "$id.o"
+if [ "$id" != sfl ]; then source "$common/adapter/backing.sh"; fi
 if [ "$mode" = k ]; then exit 0; fi
 source "$common/setup.sh"
 cat "$dir/oracle/compare.rs" > "$id.rs"

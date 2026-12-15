@@ -18,9 +18,8 @@ extern "C" {
 
 #[derive(Default)]
 struct Storage {
-    state: [u64; 4],
-    db: Vec<u8>,
-    leases: Vec<u64>,
+    state: [u64; 5],
+    backing: Backing,
 }
 #[derive(Default, Clone)]
 pub struct Directories(Rc<RefCell<Storage>>);
@@ -41,24 +40,12 @@ fn batch_bytes(batch: &Batch) -> Vec<u8> {
 impl Directories {
     fn call(&self, op: u32, a: &mut Args, x: &[u8], y: &[u8]) -> Result<Vec<u8>, Refusal> {
         let mut owner = self.0.borrow_mut();
-        let Storage { state, db, leases } = &mut *owner;
-        // Provision a disjoint loan large enough even if every row is new.
-        let bound = state[0] as usize + x.len() + y.len() + 24;
-        if matches!(op, 1..=3 | 6 | 7) && db.len() < bound {
-            db.resize(bound, 0);
-        }
-        if matches!(op, 1..=3 | 6) {
-            leases.resize((state[3] as usize).max(5), 0);
-        }
-        let size = match op {
-            1..=3 => 32,
-            6 | 7 => bound.max(32),
-            8 | 11 => db.len() + 4,
-            9 => x.len().saturating_mul(db.len() + 4).min(65536),
-            _ => 0,
-        };
-        let mut dst = vec![0; size];
+        let Storage { state, backing } = &mut *owner;
         loop {
+            backing
+                .prepare(state, op, x.len(), y.len())
+                .map_err(|_| Refusal::Full)?;
+            let (db, leases, dst) = backing.loans();
             let mut code = 0;
             assert_eq!(
                 unsafe {
@@ -70,7 +57,7 @@ impl Directories {
                         op,
                         input(x),
                         input(y),
-                        loan(&mut dst),
+                        loan(dst),
                         &mut code,
                     )
                 },
@@ -79,9 +66,9 @@ impl Directories {
             match code {
                 0 => {
                     if matches!(op, 8 | 9 | 11) {
-                        dst.truncate(a[1] as usize);
+                        return Ok(dst[..a[1] as usize].to_vec());
                     }
-                    return Ok(dst);
+                    return Ok(Vec::new());
                 }
                 1 => {
                     return Err(Refusal::KeyOutOfBounds {
@@ -96,9 +83,7 @@ impl Directories {
                     })
                 }
                 5 => return Err(Refusal::Busy),
-                6 if op == 9 && dst.len() < u32::MAX as usize => {
-                    dst.resize((dst.len() * 2).min(u32::MAX as usize), 0)
-                }
+                14 => continue, // K requested a larger read buffer before publication.
                 6 => return Err(Refusal::Full),
                 13 => {
                     return Err(Refusal::CannotRecover(
@@ -162,8 +147,8 @@ impl StoreDirectory for Directories {
                 OpenDecision::Commit(b) => (2, batch_bytes(&b)),
             };
             a[4] = tag;
-            reader.token = 0;
             self.call(6, &mut a, dir, &bytes)?;
+            reader.token = 0;
         }
         Ok((a[0] != 0).then(|| (self.handle(a[0]), a[1])))
     }
@@ -238,6 +223,12 @@ impl Store for Memory {
     fn get_many(&self, keys: &[&[u8]]) -> Result<Vec<Option<Value>>, Refusal> {
         let mut packed = Vec::new();
         for k in keys {
+            if k.len() > u32::MAX as usize {
+                return Err(Refusal::KeyOutOfBounds { bytes: k.len() });
+            }
+            if packed.len() as u64 + 4 + k.len() as u64 > u32::MAX as u64 {
+                return Err(Refusal::Full);
+            }
             packed.extend((k.len() as u32).to_le_bytes());
             packed.extend(*k);
         }

@@ -53,6 +53,10 @@ report=dict(crate='/'.join(d.parts[-2:]),rust_pin=os.environ.get('EXACT3_PIN','f
         '2':diff,
         '3':dict(commands=[line for line in (d/'oracle/adapter/run.sh').read_text().splitlines() if line.startswith('cargo ')],
                  passed=sum(r['passed'] for r in results),ignored=sum(r['ignored'] for r in results),suites=results)})
+if id!='sfl':
+    owner = d.parents[1]/'store/api/native/backing.lsrk'
+    report['rungs']['1']['commands'].append('laser build store/api/native/backing.lsrk --release --lean --owner SaBacking --emit-abi backing')
+    report['owner_sha256']=hashlib.sha256(owner.read_bytes()).hexdigest()
 if wasm: assert diff['native']==diff['wasm32']
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['crate'],'rung 3',tests['passed'],'K tests',len(mutations),'refused',report['rungs']['3']['passed'],'integrated')

@@ -20,7 +20,11 @@ fn sm_read_rows(rows, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SaR
 			let t=keys.tail(i)
 			let row=sa_find(data: rows, used: rows.len, key: t.take(n))
 			let length=row.next-row.value
-			if as_u64(dst.len-p)<4+as_u64(length): return sa_result(SA_FULL)
+			if as_u64(dst.len-p)<4+as_u64(length):
+				let required=as_u64(p)+4+as_u64(length)
+				var ask=as_u64(dst.len)*2
+				if ask<required or ask>4294967295: ask=required
+				return SaResult(status: SA_FULL, detail: ask, recorded: 0)
 			if pass==1:
 				var code=length
 				if row.deleted: code=4294967295

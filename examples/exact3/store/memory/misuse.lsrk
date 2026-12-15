@@ -58,3 +58,20 @@ pub fn test_sm_nested_opens() -> bool:
 	if nested.status!=SA_BUSY: return false
 	let done=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", pending:, decision: SA_ACCEPT, batch: sa_batch(), changes: b"", edit stage: stage.as_mut_slice())
 	return done.status==0 and done.epoch==2 and sm_close(edit leases: slots.as_mut_slice(), token: done.token)==0
+
+pub fn test_sm_growth() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 5]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	if sm_plan(meta: meta.as_slice(), op: 1, x: 1, y: 0, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes.at(0)!=25 or sizes.at(1)!=5 or sizes.at(2)!=32: return false
+	meta[0]=25
+	meta[3]=10
+	if sm_plan(meta: meta.as_slice(), op: 6, x: 1, y: 70, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes.at(0)!=120 or sizes.at(1)!=10 or sizes.at(2)!=120: return false
+	meta[0]=4294967271
+	if sm_plan(meta: meta.as_slice(), op: 1, x: 1, y: 0, edit sizes: sizes.as_mut_slice())!=SA_FULL: return false
+	meta[0]=4294967295
+	if sm_plan(meta: meta.as_slice(), op: 7, x: 0, y: 1, edit sizes: sizes.as_mut_slice())!=SA_FULL: return false
+	meta[4]=4294967296
+	return sm_plan(meta: meta.as_slice(), op: 9, x: 8, y: 0, edit sizes: sizes.as_mut_slice())==SA_FULL

@@ -308,3 +308,53 @@ fn sa_utf8(text: Slice[u8]) -> bool:
 		if c==240: low=144
 		if c==244: high=143
 	return left==0
+
+// Plan the storage of a new batch row before converting to slice lengths.
+// Keep validation order in sa_submit for representable inputs.
+@export_abi
+fn sa_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
+	if x==0 or x>SA_MAX_KEY_BYTES: return SA_KEY
+	if y>4294967295: return SA_BATCH
+	let bytes=meta[0]+SA_ENTRY_HEADER_BYTES+x+y
+	var cap=bytes
+	if cap>SA_MAX_BATCH_BYTES: cap=SA_MAX_BATCH_BYTES
+	sizes[0]=as_u32(cap)
+	return 0
+
+// Synchronous store protocol. A provider consumes a command, seven
+// in/out words and separate byte slices. No implementation pointer or
+// provider-private handle type crosses the boundary.
+const SA_OPEN: u32=1
+const SA_NEXT_WRITER: u32=2
+const SA_BEGIN: u32=3
+const SA_DESTROY: u32=4
+const SA_CLOSE: u32=5
+const SA_FINISH: u32=6
+const SA_WRITE: u32=7
+const SA_GET: u32=8
+const SA_MANY: u32=9
+const SA_VISIT: u32=10
+const SA_ADVANCE: u32=11
+const SA_END: u32=12
+const SA_INFO: u32=13
+
+record SaRequest:
+	op: u32
+	token: u64
+	argument: u64
+
+fn sa_request(op: u32, words: Slice[u64]) -> SaRequest:
+	return SaRequest(op:, token: words[0], argument: words[1])
+
+// StoreRead is a restricted projection. A Store receives the very same
+// get, get_many and visitor commands, including cursor advancement.
+fn sa_reader(req: SaRequest) -> bool:
+	return req.op>=SA_GET and req.op<=SA_END
+
+// Phase 1 admits against EmptyStore. Phase 2 owns a provisional lease.
+// The provider consumes a validated batch beside the words for Commit.
+fn sa_admit(edit words: Slice[u64], decision: u32) -> bool:
+	if words[3]!=1 and words[3]!=2: return false
+	if decision>SA_COMMIT: return false
+	words[4]=as_u64(decision)
+	return true
