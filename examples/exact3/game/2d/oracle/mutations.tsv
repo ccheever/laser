@@ -240,3 +240,9 @@ wait	count==1: return actions|12	count==2: return actions|12
 wait	if removed: actions=1	if removed: actions=0
 encode	w>0xffffffff-x	w>=0xffffffff-x
 encode	h>0xffffffff-y	h>=0xffffffff-y
+view	if seed: depth=z	if seed: depth=x
+view	if snap: snapping=1	if snap: snapping=0
+shader	plan: u32=0x0b0a	plan: u32=0x0a0b
+shader	plan=plan|0x40000	plan=plan|0x50000
+layout	if py<top: top=py	if true: top=py
+layout	if left<prev or	if left<=prev or

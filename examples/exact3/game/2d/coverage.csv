@@ -17,10 +17,10 @@ game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placemen
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. Rust owns particle evaluation and projection
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
-game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Parallax lookup and refusal. Rust owns table storage, view and projection"
+game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Camera bytes, parallax lookup and refusal. Rust owns table storage, view and projection"
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
 game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds, tint, digest. Rust owns projection and publication"
-game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,Source and patches. Rust orders extension calls and supplies the output allocation
+game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,"Assembly order, source and patches. Rust executes callbacks and allocates output"
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
 game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,Order faults and glyph reuse and digest. Rust owns cache storage and record updates

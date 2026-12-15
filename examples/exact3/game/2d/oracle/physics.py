@@ -8,6 +8,9 @@ def fragments(crate):
     budgets=re.search(r'for budget in (\[[0-9, ]+\])',(crate/'tests/particle_admission.rs').read_text())[1]
     pixels=re.findall(r'\.parallax\((-?\d+), (-?[\d.]+)\)',(crate/'tests/pixel_art.rs').read_text())
     return '''
+impl CameraProbe {
+'''+block('pixel','fn write_view(view:', '\n}\n\nimpl Kind2d').replace('ViewMath','CameraProbe').replace('#[cfg(debug_assertions)]','')+'''
+}
 fn budget_cases()->[u32;3]{'''+budgets+'''}
 fn factors()->Vec<(i16,f32)>{vec!['''+','.join('('+l+','+x+')' for l,x in pixels)+''']}
 fn spend(mut remaining:u32,mut rings:u32,mut fits:bool,slots:u32,entries:u32)->[u32;3]{

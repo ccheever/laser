@@ -42,10 +42,6 @@ pub(crate) fn patch_text(source: String) -> String {
 pub(crate) fn patch_pixel(source: String, snapping: bool) -> String {
     patch(source, 2 + snapping as u32)
 }
-#[cfg(all(debug_assertions, not(exact_baked_shaders)))]
-pub(crate) fn seed_depth(source: String, seed: crate::LayerDepthSeed) -> String {
-    patch(source, 5 + seed as u32)
-}
 #[cfg(not(exact_baked_shaders))]
 pub(crate) fn assemble(
     parts: Parts,
@@ -54,13 +50,21 @@ pub(crate) fn assemble(
     extras: impl FnOnce(String) -> String,
     layers: impl FnOnce(String) -> String,
 ) -> String {
-    let mut wgsl = layers(extras(source(parts)));
-    if cutout {
-        wgsl = patch(wgsl, 4);
-    }
     #[cfg(debug_assertions)]
-    if let Some(s) = seed {
-        wgsl = seed_depth(wgsl, s);
+    let depth = seed.map_or(0, |s| 5 + s as u32);
+    #[cfg(not(debug_assertions))]
+    let depth = 0;
+    let mut plan = crate::g2::g2_assembly(cutout, depth).unwrap();
+    assert_ne!(plan, 0);
+    let (mut extra, mut layer) = (Some(extras), Some(layers));
+    let mut wgsl = source(parts);
+    while plan != 0 {
+        wgsl = match plan & 255 {
+            10 => extra.take().unwrap()(wgsl),
+            11 => layer.take().unwrap()(wgsl),
+            op => patch(wgsl, op),
+        };
+        plan >>= 8;
     }
     wgsl
 }

@@ -152,3 +152,47 @@ fn physics(seed: &mut u32) {
         );
     }
 }
+
+struct CameraProbe {
+    camera: math::Vec3,
+    snap: bool,
+}
+impl CameraProbe {
+    fn camera_translation(&self) -> math::Vec3 {
+        self.camera
+    }
+    fn snapping(&self) -> bool {
+        self.snap
+    }
+}
+fn view_cases() {
+    for bits in [
+        [0, 0x80000000, 0x3f800000],
+        [0x42708023, 0xc1100000, 0x83a25fa1],
+        [0x7fcabcde, 1, 0x7f800000],
+    ] {
+        let [x, y, z] = bits.map(f32::from_bits);
+        for snap in [false, true] {
+            for seed in [false, true] {
+                let view = CameraProbe {
+                    camera: math::Vec3::new(x, y, z),
+                    snap,
+                };
+                let mut bytes = [33; 16];
+                if seed {
+                    CameraProbe::write_view_z(&view, &mut bytes)
+                } else {
+                    CameraProbe::write_view(&view, &mut bytes)
+                }
+                let mut words = bits.to_vec();
+                words.extend([snap as u32, seed as u32]);
+                words.extend(
+                    bytes
+                        .chunks_exact(4)
+                        .map(|b| u32::from_le_bytes(b.try_into().unwrap())),
+                );
+                row("view", &words);
+            }
+        }
+    }
+}

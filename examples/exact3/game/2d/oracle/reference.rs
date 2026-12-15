@@ -55,6 +55,7 @@ fn main() {
     examples();
     report::checks();
     generations();
+    view_cases();
     wait_probe::cases();
     clip_cases();
     set_cases();
@@ -293,7 +294,21 @@ fn glyph_words(v: &mut Vec<u32>, g: &Glyph) {
 
 fn layouts() {
     let prepared = text::prepare(&[font::ascii_set(), custom_set()]);
-    for (idx, set) in prepared.sets.iter().enumerate() {
+    let mut changed = custom_set();
+    changed.glyphs[1].offset.y = 2.0;
+    changed.kerning.insert(0, (('A', 'A'), 1.5));
+    let extra = text::prepare(&[font::ascii_set(), changed]);
+    for (idx, set) in prepared
+        .sets
+        .iter()
+        .chain(extra.sets.iter().skip(1))
+        .enumerate()
+    {
+        let sets = if idx == 2 {
+            &extra.sets
+        } else {
+            &prepared.sets
+        };
         for align in [Alignment::Start, Alignment::Center, Alignment::End] {
             for input in [
                 "",
@@ -303,13 +318,14 @@ fn layouts() {
                 "Aλ🚀V\n",
                 "0123456789ABCDEF",
                 "AVAVA",
+                "AAV",
                 " AV\n\nV",
             ] {
                 let value = Text::new(input, 7.25, [255; 4])
                     .alignment(align)
                     .line_gap(1.5)
                     .set(set.id);
-                let layout = text::layout(&value, &prepared.sets);
+                let layout = text::layout(&value, sets);
                 let mut words = vec![idx as u32, align as u32, input.len() as u32];
                 words.extend(layout.rect.map(f32::to_bits));
                 words.extend([

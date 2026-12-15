@@ -92,3 +92,39 @@ pub fn test_g2_bad_atlas() -> bool:
 	if g2_flat(cell: 1, columns: 0, colours: b"1234", edit rgba: b.as_mut_slice()): return false
 	if g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"1234", edit dst: a.as_mut_slice().take_mut(4))!=1: return false
 	return g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"123", edit dst: a.as_mut_slice())==200
+
+@export_abi
+pub fn test_g2_bad_label() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 20]=fixed_new()
+	var pairs: FixedArray[u32, 1]=fixed_new()
+	if g2_validate_text(size: 0, gap: 0)!=281: return false
+	if g2_validate_text(size: 1, gap: 0xbf800000)!=282: return false
+	if g2_validate_text(size: 1, gap: 0x7f800000)!=282: return false
+	if g2_validate_set(w: 1, h: 1, bytes: 4, line: 1, base: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice())!=1: return false
+	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 1, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(text: b"\xff", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==0
+
+@export_abi
+pub fn test_g2_blit_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32768]=fixed_new()
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 1, h: 1, image: b"x", edit atlas: dst.as_mut_slice()): return false
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 1, h: 1, image: b"abcd", edit atlas: dst.as_mut_slice().take_mut(3)): return false
+	if not g2_blit_set(x: 8191, y: 0, width: 8192, w: 1, h: 1, image: b"abcd", edit atlas: dst.as_mut_slice()): return false
+	if dst[32767]!=100: return false
+	if not g2_blit_set(x: 0, y: 8191, width: 1, w: 1, h: 1, image: b"efgh", edit atlas: dst.as_mut_slice()): return false
+	if dst[32767]!=104: return false
+	return g2_blit_set(x: 0, y: 0, width: 1, w: 0, h: 8192, image: b"", edit atlas: dst.as_mut_slice())
+
+@export_abi
+pub fn test_g2_report_windows() -> bool:
+	var a: FixedArray[u32, 24]=fixed_new()
+	var b: FixedArray[u32, 3]=fixed_new()
+	if g2_fixture(edit glyphs: a.as_mut_slice().take_mut(23), edit pairs: b.as_mut_slice()): return false
+	if g2_fixture(edit glyphs: a.as_mut_slice(), edit pairs: b.as_mut_slice().take_mut(2)): return false
+	if not g2_describe_text(producer: b"sprites", counts: 0x030201, meta: 10, edit data: b.as_mut_slice()): return false
+	return b[0]==1 and b[1]==2 and b[2]==3

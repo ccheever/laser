@@ -47,17 +47,26 @@ fn main() {
             9 => Some(PastPlane),
             _ => None,
         };
+        let calls = std::cell::Cell::new(0u32);
+        let mark = |n: u32| calls.set((calls.get() << 8) | n);
         let text = shader::assemble(
             a,
             op == 4,
             seed,
-            |s| match op {
-                1 => shader::patch_text(s),
-                2 | 3 => shader::patch_pixel(s, op == 3),
-                _ => s,
+            |s| {
+                mark(10);
+                match op {
+                    1 => shader::patch_text(s),
+                    2 | 3 => shader::patch_pixel(s, op == 3),
+                    _ => s,
+                }
             },
-            |s| s,
+            |s| {
+                mark(11);
+                s
+            },
         );
+        assert_eq!(calls.get(), 0x0a0b);
         let h = text
             .bytes()
             .fold(0u64, |h, c| (h ^ u64::from(c)).wrapping_mul(0x100000001b3));
