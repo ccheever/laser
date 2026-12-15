@@ -13,6 +13,9 @@ fn vectors() {
     )
     .unwrap();
     for (i, url) in [
+        "https://e\u{301}xample.com",
+        "https://xn--example-tge.com",
+        "https://éxample.com",
         first,
         second,
         "https://api.example.com",
@@ -38,6 +41,6 @@ fn vectors() {
         let key = parse_actor_origin(url)
             .map(|v| format!("{}://{}:{}", v.scheme, v.host, v.port))
             .unwrap_or_default();
-        writeln!(f,"@export_abi\npub fn test_ibx_origin_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar host: FixedArray[u8, 256]=fixed_new()\n\tvar key: FixedArray[u8, 270]=fixed_new()\n\tvar keys: FixedArray[u8, 200]=fixed_new()\n\tlet a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b\"https://api.example.com:443\")\n\tlet b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b\"ws://[::1]:8080\")\n\tif b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b\"ws://[::1]:8080\")!=b: return false\n\tlet n=ibx_origin(raw: b{url:?}, edit host: host.as_mut_slice(), edit key: key.as_mut_slice())\n\tif n!={} or not gr_eq(a: key.as_slice().take(n),b: b{key:?}): return false\n\treturn ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))=={expected}",key.len()).unwrap();
+        writeln!(f,"@export_abi\npub fn test_ibx_origin_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar host: FixedArray[u8, 256]=fixed_new()\n\tvar key: FixedArray[u8, 270]=fixed_new()\n\tvar keys: FixedArray[u8, 200]=fixed_new()\n\tlet a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b\"https://api.example.com:443\")\n\tlet b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b\"ws://[::1]:8080\")\n\tif b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b\"ws://[::1]:8080\")!=b: return false\n\tlet n=ibx_origin(raw: b\"{raw}\", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())\n\tif n!={} or not gr_eq(a: key.as_slice().take(n),b: b{key:?}): return false\n\treturn ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))=={expected}",key.len(),raw=url.as_bytes().iter().map(|b|format!("\\x{b:02x}")).collect::<String>()).unwrap();
     }
 }

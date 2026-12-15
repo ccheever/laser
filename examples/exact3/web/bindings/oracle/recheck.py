@@ -12,6 +12,7 @@ def recheck(root):
     p=run(root)
     if p.returncode: raise RuntimeError(p.stderr[-2000:])
     report=[]
+    seen=set()
     for path in sorted(Path('oracle/audits').glob('*.tsv')):
         for row in rows(path):
             if row['result']!='SURVIVED': continue
@@ -31,6 +32,9 @@ def recheck(root):
             locations=list(re.finditer(pattern,original))
             assert locations,row
             for hit in locations:
+                key=(src,line,hit.start(),old,new)
+                if key in seen: continue
+                seen.add(key)
                 lines[line]=original[:hit.start()]+new+original[hit.end():]
                 (root/src).write_text(''.join(lines))
                 p=run(root)

@@ -1,0 +1,135 @@
+// Header, indexed snapshot rows, previous live IDs, changed IDs,
+// removed (table,id), projected (id,mask) and child IDs. Work starts
+// with one state word per row, then visit stamps, stack and merge loan.
+// State bits are live, upsert and removal. Commit the live bit only on
+// success, including success with no tail.
+fn ah_media_mark(x: Slice[u32],n: u32,rows: u64,whole,transform,vector: bool,edit work: Slice[u32]) -> u32:
+	facets fuel
+	var a=as_u32(rows)
+	if not whole:
+		for i in 0..<x[7]:
+			let j=ah_media_lookup(x:,id:x[a+i])
+			if j==n: return SC_NONE
+			work[j]=1
+		a+=x[7]
+		for i in 0..<x[8]:
+			let j=ah_media_lookup(x:,id:x[a+i])
+			if j==n: continue
+			let p=12+18*j
+			if vector:
+				let root=ah_svg_ancestor(x:,start:j,scheme:false)
+				if root<n and x[12+18*root+7]!=0: work[root]=3
+			else if x[p+7]!=0:
+				work[j]=3
+				if transform and not ah_media_visible(x:,p:): work[j]=2
+		a+=x[8]
+		for i in 0..<x[9]:
+			let table=x[a+i*2]
+			if table!=x[4] and table!=x[5]: continue
+			let j=ah_media_lookup(x:,id:x[a+i*2+1])
+			if j==n: continue
+			if (work[j]&1)!=0 and x[12+18*j+7]==0:
+				work[j]=4
+			else if vector and table==x[4]:
+				let root=ah_svg_ancestor(x:,start:j,scheme:false)
+				if root<n and x[12+18*root+7]!=0: work[root]=3
+		a+=2*x[9]
+	else:
+		a+=x[7]+x[8]+2*x[9]
+	for i in 0..<x[10]:
+		let j=ah_media_lookup(x:,id:x[a+2*i])
+		if j==n or (work[j]&2)!=0: continue
+		let p=12+18*j
+		if x[p+7]==0: continue
+		let mask=x[a+2*i+1]
+		if transform:
+			if (mask==255 or work[j]!=1) and ah_media_visible(x:,p:): work[j]=3
+		else if x[p+1]==x[3]:
+			if work[j]!=1 or (vector and (mask&2)!=0): work[j]=3
+	return 0
+
+fn ah_media_write(x: Slice[u32],src: Slice[u8],n,start,flags: u32,video,vector: bool,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var at=start
+	for i in 0..<n:
+		if (work[i]&2)==0: continue
+		let p=12+18*i
+		if vector:
+			at=ah_svg_write(x:,root:i,pos:at,edit work:,edit dst:)
+			if at>=SC_SHORT: return at
+		else if video:
+			let lo=x[p+10]
+			let len=x[p+11]
+			if lo>src.len or len>src.len-lo: return SC_NONE
+			if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
+			scene_put32(edit dst:,i:at,v:x[p])
+			scene_put32(edit dst:,i:at+4,v:x[p+8])
+			dst[at+8]=as_u8(x[p+9])
+			scene_put32(edit dst:,i:at+9,v:len)
+			at+=13
+			for j in 0..<len: dst[at+j]=src[lo+j]
+			at+=len
+		else:
+			if dst.len-at<24: return SC_SHORT
+			scene_put32(edit dst:,i:at,v:x[p])
+			for j in 0..<5: scene_put32(edit dst:,i:at+4+j*4,v:x[p+8+j])
+			at+=24
+			if flags>=2:
+				if dst.len-at<4: return SC_SHORT
+				scene_put32(edit dst:,i:at,v:ah_media_angle(x:,p:))
+				at+=4
+	return at
+
+fn ah_media_frame(x: Slice[u32],src: Slice[u8],magic: u32,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if x.len<12 or x[0]>1 or x[1]>1: return SC_NONE
+	let n=x[6]
+	let rows=12+as_u64(n)*18
+	let events=as_u64(x[7])+as_u64(x[8])+as_u64(x[9])*2+as_u64(x[10])*2
+	if rows+events+as_u64(x[11])!=as_u64(x.len): return SC_NONE
+	if as_u64(work.len)<as_u64(n)*4+as_u64(x[11])+1: return SC_SHORT
+	let video=magic==AH_VIDEO_TAIL_MAGIC
+	let vector=magic==AH_VECTOR_TAIL_MAGIC
+	let transform=magic==AH_TRANSFORM_TAIL_MAGIC
+	let whole=x[0]!=0
+	for i in 0..<n:
+		if i!=0 and x[12+18*i]<=x[12+18*i-18]: return SC_NONE
+		work[i]=0
+		work[n+i]=0
+	if ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE: return SC_NONE
+	var removed: u32=0
+	var added: u32=0
+	var flags=x[0]
+	for i in 0..<n:
+		if work[i]==4: removed+=1
+		if (work[i]&2)!=0:
+			added+=1
+			if transform and (ah_media_angle(x:,p:12+18*i)&0x7fffffff)!=0: flags=flags|2
+	if added==0 and removed==0: return 0
+	if dst.len<13+4*removed: return SC_SHORT
+	scene_put32(edit dst:,i:0,v:magic)
+	dst[4]=as_u8(flags)
+	scene_put32(edit dst:,i:5,v:removed)
+	var at: u32=9
+	for i in 0..<n:
+		if work[i]==4:
+			scene_put32(edit dst:,i:at,v:x[12+18*i])
+			at+=4
+	scene_put32(edit dst:,i:at,v:added)
+	at+=4
+	return ah_media_write(x:,src:,n:,start:at,flags:,video:,vector:,edit work:,edit dst:)
+
+@export_abi
+pub fn ah_video_encode_video_tail(x: Slice[u32],src: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return ah_media_frame(x:,src:,magic:AH_VIDEO_TAIL_MAGIC,edit work:,edit dst:)
+
+@export_abi
+pub fn ah_vectors_encode_vector_tail(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return ah_media_frame(x:,src:b"",magic:AH_VECTOR_TAIL_MAGIC,edit work:,edit dst:)
+
+@export_abi
+pub fn ah_transforms_encode_transform_tail(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return ah_media_frame(x:,src:b"",magic:AH_TRANSFORM_TAIL_MAGIC,edit work:,edit dst:)

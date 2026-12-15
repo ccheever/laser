@@ -143,3 +143,29 @@ def retry_docs(work,clean):
         print(output[-380:],flush=True)
     (work/'doc-retry.json').write_text(json.dumps(results,indent=2)+'\n')
     if any(v['exit'] for v in results.values()): raise RuntimeError('rustdoc retry failed')
+
+def retry_storage(work,clean):
+    """Keep the original totals. Rerun whole test targets after scratch filled."""
+    results={}
+    raw=(work/'exact-static-web.log').read_text(errors='replace')
+    runner=[sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
+    for part in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',raw):
+        match=re.match(r' +Running tests/([\w-]+)\.rs \(',part)
+        if not match or 'No space left on device' not in part: continue
+        name=match[1]
+        trace=work/('retry-'+name+'.calls')
+        trace.write_text('')
+        env=dict(os.environ,IMAGE_WORK=str(work),IMAGE_TRACE=str(trace),
+                 NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve()))
+        cmd=runner+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',
+                    str(work/'checkout/Cargo.toml'),'-p','exact-static-web','--test',name]
+        label=clean(shlex.join(cmd))
+        print(label,flush=True)
+        p=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        dst=Path('oracle/failures','retry-'+name+'.txt')
+        output=p.stdout[p.stdout.index('     Running tests/'):] if '     Running tests/' in p.stdout else p.stdout
+        dst.write_text('\n'.join(line.rstrip() for line in clean(output).rstrip().splitlines())+'\n')
+        results[name]=dict(command=label,exit=p.returncode,output=str(dst),original=target_counts(part),
+                           retry=target_counts(output),calls=len(trace.read_text().splitlines()))
+        print(name,results[name],flush=True)
+    (work/'storage-retry.json').write_text(json.dumps(results,indent=2)+'\n')

@@ -349,3 +349,166 @@ fn cl_expressions_picture_check(name, want: Slice[u8], expected: u32) -> bool:
   if got!=expected: return false
   nodes[3]=1
   return cl_expressions_share_pictures(text: buf.as_slice().take(end), nodes: nodes.as_slice(), attrs: attrs.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())==0
+
+pub fn test_cl_expressions_statement_boundary() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,15]=fixed_new()
+  var edges: FixedArray[u32,2]=fixed_new()
+  var body: FixedArray[u8,8]=fixed_new()
+  rows[0]=24
+  rows[5]=32
+  rows[7]=1
+  rows[10]=42
+  rows[11]=1
+  rows[12]=1
+  edges[1]=1
+  let expression=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 0, scope: 0)
+  if expression!=CL_NONE: return false
+  let single=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 1, scope: 0)
+  if single!=3 or body[0]!=4 or body[1]!=37: return false
+  let block=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 2, scope: 0)
+  return block==4 and body[2]==39
+
+pub fn test_cl_expressions_assert_commit() -> bool:
+  var flags: FixedArray[u32,1]=fixed_new()
+  flags[0]=1
+  var c: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,3]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 0, value: 0, locale: false, format_ready: false)!=0x100000000: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 7, locale: false, format_ready: false)!=0x200000000: return false
+  let short=cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice().take_mut(2), edit errors: errors.as_mut_slice(), reply: 1, value: 8, locale: true, format_ready: false)
+  if short!=0x7ffffffff or c[2]!=7 or c[3]!=0: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 8, locale: false, format_ready: true)!=0x300000000: return false
+  if items[0]!=0 or items[1]!=7 or items[2]!=8 or c[3]!=1: return false
+  return cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 9, locale: false, format_ready: false)==0x7ffffffff
+
+pub fn test_cl_expressions_shape_guards() -> bool:
+  facets fuel
+  var pair: FixedArray[u32,2]=fixed_new()
+  var module: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  let empty=pair.as_slice().take(0)
+  for i in 0..<6:
+    if cl_declare_shapes(text: b"", shapes: empty, modules: module.as_slice().take(i+1), platforms: empty, enums: 0, edit requests: dst.as_mut_slice())!=CL_NONE and i<5: return false
+  for i in 0..<6:
+    module[i]=2
+    if cl_declare_shapes(text: b"x", shapes: empty, modules: module.as_slice(), platforms: empty, enums: 0, edit requests: dst.as_mut_slice())!=CL_NONE: return false
+    module[i]=0
+  if cl_declare_shapes(text: b"x", shapes: empty, modules: empty, platforms: empty, enums: CL_NONE, edit requests: dst.as_mut_slice())!=CL_NONE: return false
+  dst[0]=99
+  if cl_declare_shapes(text: b"x", shapes: pair.as_slice(), modules: empty, platforms: empty, enums: CL_NONE-1, edit requests: dst.as_mut_slice())!=CL_NONE: return false
+  if dst[0]!=99: return false
+  if cl_declare_shapes(text: b"x", shapes: empty, modules: empty, platforms: empty, enums: 4, edit requests: dst.as_mut_slice())!=4: return false
+  return dst[0]==0 and dst[1]==1 and dst[2]==2 and dst[3]==3
+
+pub fn test_cl_expressions_shape_ranges() -> bool:
+  facets fuel
+  var row: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  let empty=b""
+  for i in 0..<3:
+    row[0]=0
+    row[1]=i
+    let ok=cl_declare_shapes(text: b"x", shapes: row.as_slice(), modules: row.as_slice().take(0), platforms: row.as_slice(), enums: 1, edit requests: dst.as_mut_slice())
+    if i<2 and (ok!=2 or dst[0]!=0 or dst[1]!=1): return false
+    if i==2 and ok!=CL_NONE: return false
+  row[1]=1
+  if cl_declare_shapes(text: empty, shapes: row.as_slice(), modules: row.as_slice().take(0), platforms: row.as_slice().take(0), enums: 0, edit requests: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_shapes(text: empty, shapes: row.as_slice().take(0), modules: row.as_slice().take(0), platforms: row.as_slice(), enums: 0, edit requests: dst.as_mut_slice())!=CL_NONE: return false
+  row[0]=1
+  row[1]=0
+  return cl_declare_shapes(text: b"x", shapes: row.as_slice(), modules: row.as_slice().take(0), platforms: row.as_slice().take(0), enums: 0, edit requests: dst.as_mut_slice())==1
+
+pub fn test_cl_expressions_static_order() -> bool:
+  facets fuel
+  var types: FixedArray[u32,6]=fixed_new()
+  var ops: FixedArray[u64,18]=fixed_new()
+  var text: FixedArray[u8,8]=fixed_new()
+  types[0]=3
+  types[1]=1
+  types[2]=1
+  types[3]=4
+  let data=b"\x07\x01\x00\x00\x00\x07\x00\x00\x00\x00"
+  let prepare=cl_expr_static_program(mode: 0x1ffffffff, data:, types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())
+  if prepare!=18 or ops[0]!=62 or ops[2]!=61 or ops[3]!=0 or ops[4]!=61 or ops[5]!=1: return false
+  if ops[6]!=13 or ops[7]!=4 or ops[8]!=13 or ops[9]!=2: return false
+  if ops[10]!=63 or ops[12]!=64 or ops[14]!=65 or ops[16]!=66: return false
+  for i in 0..<18:
+    if cl_expr_static_program(mode: 0x1ffffffff, data:, types: types.as_slice(), edit ops: ops.as_mut_slice().take_mut(i), edit text: text.as_mut_slice())!=0x200000000: return false
+  types[5]=2
+  let bad=cl_expr_static_program(mode: 0x1ffffffff, data:, types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())
+  if bad!=8 or ops[0]!=62 or ops[2]!=61 or ops[4]!=61 or ops[6]!=67 or ops[7]!=0x400000001: return false
+  types[3]=2
+  let inline=cl_expr_static_program(mode: 0xffffffff, data:, types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())
+  if inline!=4 or ops[0]!=61 or ops[2]!=67 or ops[3]!=0x300000001: return false
+  let hit=cl_expr_static_program(mode: 0x200000007, data: b"", types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())
+  return hit==2 and ops[0]==66 and ops[1]==7
+
+fn cl_expressions_message_is(kind: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  return cl_expressions_message_equal(kind:, name: b"T", reason: b"BadUtf8", expected:)
+
+fn cl_expressions_message_equal(kind: u32, name, reason, expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_expr_static_message(kind:, name:, reason:, edit dst: dst.as_mut_slice())
+  if n!=expected.len: return false
+  if cl_expr_static_message(kind:, name:, reason:, edit dst: dst.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+  return cl_same(a: dst.as_slice().take(n), b: expected)
+
+pub fn test_cl_expressions_data_messages() -> bool:
+  facets fuel
+  if not cl_expressions_message_is(kind: 0, expected: b"unknown name `T`"): return false
+  if not cl_expressions_message_is(kind: 1, expected: b"failed to decode validated static data `T`: BadUtf8"): return false
+  if not cl_expressions_message_is(kind: 3, expected: b"cannot emit static data value of type `T`"): return false
+  if not cl_expressions_message_is(kind: 4, expected: b"static data record field count mismatch for `T`"): return false
+  if not cl_expressions_message_is(kind: 5, expected: b"static data tagged enum field count mismatch for `T`"): return false
+  return cl_expressions_message_is(kind: 6, expected: b"static data list exceeds u32::MAX elements")
+
+pub fn test_cl_expressions_static_emit() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,9]=fixed_new()
+  for op in 0..<68:
+    let size=cl_expr_static_emit(op:, value: 1, edit code: dst.as_mut_slice())
+    var expected=CL_NONE
+    if op==0: expected=9
+    if op==1: expected=2
+    if op==2 or op==13 or op==14 or op==66: expected=5
+    if op==3 or op==4 or op==5: expected=1
+    if size!=expected: return false
+    if size!=CL_NONE:
+      if op==66:
+        if dst[0]!=7: return false
+      else if as_u32(dst[0])!=op: return false
+      if size>1 and dst[1]!=1: return false
+      if cl_expr_static_emit(op:, value: 1, edit code: dst.as_mut_slice().take_mut(size-1))!=CL_NONE: return false
+  return cl_expr_static_emit(op: 1, value: 2, edit code: dst.as_mut_slice())==CL_NONE
+
+fn cl_expressions_guard_check(args, field, steps: u32, converted: bool, word: u64, width: u32) -> bool:
+  facets fuel
+  var state: FixedArray[u32,3]=fixed_new()
+  state[0]=1
+  state[2]=steps-1
+  if cl_expr_budget(edit counters: state.as_mut_slice(), event: 0)!=0 or state[2]!=steps: return false
+  if cl_expr_budget(edit counters: state.as_mut_slice(), event: 0)!=1: return false
+  if cl_expr_coerce_id(have: 1, want: 2, same_entity: true)!=converted: return false
+  if cl_expressions_write_pc(action: 7, pc: 13)!=word: return false
+  return cl_expressions_arguments(65535)==args and cl_expr_field_operand(65535)==field and field+1==width
+
+pub fn test_cl_expressions_static_fragments() -> bool:
+  facets fuel
+  let state=plan_asm_new()
+  var dst: Arena[u8]=arena_new(0)
+  if not cl_expr_constant(state:, edit dst:, tag: 6, lo: 0, hi: 0, n: 1): return false
+  if not cl_expr_constant(state:, edit dst:, tag: 24, lo: 0, hi: 0, n: 0): return false
+  if not cl_expr_constant(state:, edit dst:, tag: 25, lo: 9, hi: 2, n: 2): return false
+  if cl_expr_constant(state:, edit dst:, tag: 25, lo: 9, hi: 3, n: 2): return false
+  if dst.len!=7 or dst.at(0)!=5 or dst.at(1)!=4 or dst.at(2)!=13 or dst.at(3)!=9: return false
+  var types: FixedArray[u32,3]=fixed_new()
+  var ops: FixedArray[u64,8]=fixed_new()
+  var text: FixedArray[u8,1]=fixed_new()
+  types[0]=1
+  types[1]=1
+  types[2]=1
+  return cl_expr_static_data(data: b"\x05\x04", types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())==0x500000000

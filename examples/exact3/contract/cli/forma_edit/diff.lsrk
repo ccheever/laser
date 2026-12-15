@@ -42,7 +42,7 @@ pub fn cli_file_diff(path,a,b: Slice[u8], edit dst: Slice[u8]) -> i64:
 	while start<a.len and start<b.len:
 		let x=cli_fe_next_line(s: a, at: start)
 		let y=cli_fe_next_line(s: b, at: start)
-		if x!=y or not a.eq_at(start,b.tail(start).take(y-start)): break
+		if x!=y or not cli_fe_window(s: a, offset: start, needle: b.tail(start).take(y-start)): break
 		head+=1
 		start=x
 	var ae=a.len
@@ -50,7 +50,7 @@ pub fn cli_file_diff(path,a,b: Slice[u8], edit dst: Slice[u8]) -> i64:
 	while ae>start and be>start:
 		let x=cli_fe_last_line(s: a, end: ae)
 		let y=cli_fe_last_line(s: b, end: be)
-		if ae-x!=be-y or not a.eq_at(x,b.tail(y).take(be-y)): break
+		if ae-x!=be-y or not cli_fe_window(s: a, offset: x, needle: b.tail(y).take(be-y)): break
 		ae=x
 		be=y
 	let old=a.tail(start).take(ae-start)

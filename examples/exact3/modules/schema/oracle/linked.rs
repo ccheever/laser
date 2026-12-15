@@ -9,6 +9,9 @@ fn main() {
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let (name, data, ok, text): (String, Vec<u8>, Option<bool>, String) =
             serde_json::from_str(&line.unwrap()).unwrap();
+        let text = if name == "materialize" {
+            (0..text.len()).step_by(2).map(|i|u8::from_str_radix(&text[i..i+2],16).unwrap()).collect::<Vec<_>>()
+        } else { text.into_bytes() };
         let s = data.as_slice();
         let mut capacity = s.len().max(128);
         loop {
@@ -28,7 +31,7 @@ fn main() {
             let n = i64::try_from(text.len()).unwrap();
             let expected = match ok { Some(true) => n, Some(false) => -3-n, None => -2 };
             assert_eq!(result, expected, "{i} {name}");
-            assert_eq!(&dst[..text.len()], text.as_bytes(), "{i} {name}");
+            assert_eq!(&dst[..text.len()], text.as_slice(), "{i} {name}");
             *counts.entry(name).or_default() += 1;
             break;
         }

@@ -7,6 +7,7 @@ import platform
 import re
 import runpy
 import struct
+import shutil
 import subprocess
 import sys
 import check as c
@@ -73,15 +74,21 @@ def harvest():
 def replay():
     raw = bytearray()
     tags = Counter()
-    for row in vectors.read_text().splitlines():
+    lines = vectors.read_text().splitlines()
+    body = (oracle/"replay.lsrk").read_text()
+    release = program
+    if mode=="mutant" and len(sys.argv)>3:
+        focus = runpy.run_path(str(oracle/"setup.py"))["focus"]
+        release,body,lines = focus(sys.argv[3],release,body,lines,root)
+        shutil.copyfile(c.ROOT/"vendor/base/text.lsrk",work/"text.lsrk")
+    for row in lines:
         tag,a,b = row.split()
         x,y = c.unhex(a),c.unhex(b)
         raw.extend(struct.pack("<3I",int(tag),len(x),len(y))+x+y)
         tags[tag]+=1
     assert raw
-    body = (oracle/"replay.lsrk").read_text()
     driver = (c.ROOT/"oracle/group.lsrk").read_text().replace("GROUP",name)
-    src = program+c.literal("TRACES",raw)+body+"\n"+driver
+    src = release+"\n"+c.literal("TRACES",raw)+body+"\n"+driver
     (work/"cases.lsrk").write_text(src)
     if mode=="mutant":
         # Run every exported test, including the complete captured trace.
