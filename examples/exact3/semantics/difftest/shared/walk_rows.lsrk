@@ -78,3 +78,27 @@ pub fn dt_walk_row_set(edit rows: Arena[DtWalk], id: u32, value: DtWalk) -> bool
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// settle::MutationClock. Resume the device clock at the last request count using the full counter width.
+pub record DtMutationClock:
+	cursor: u64
+
+pub fn dt_clock_row_find(rows: Arena[DtMutationClock], cursor: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.cursor==cursor: return i
+	return 0xffffffff
+
+pub fn dt_clock_row_add(edit rows: Arena[DtMutationClock], value: DtMutationClock, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_clock_row_set(edit rows: Arena[DtMutationClock], id: u32, value: DtMutationClock) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

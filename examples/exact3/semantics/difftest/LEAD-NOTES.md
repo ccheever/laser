@@ -94,6 +94,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `script.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 * For `script.rs`, `settle.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 * For `script.rs`, `settle.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
+* For `settle.rs`, replace `settle::MutationClock` with `DtMutationClock` via `shared/walk_rows.lsrk`. Use `dt_clock_row_` with add, find, set. Resume the device clock at the last request count using the full counter width.
 
 ### properties
 
@@ -207,6 +208,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `shrink::runner.predicate` with `DtPredicate (v1)` via `shared/visitors.lsrk`. Use `dt_holds_` with test. Match a property and line exactly, or match the refusal class with an optional action.
 * For `verify.rs`, replace `verify::Found` with `DtFound` via `shared/receipts.lsrk`. Use `dt_found_row_` with add, find, set. Attach observations and predicate to the located script, preserving store-only findings.
 * For `verify.rs`, replace `verify::Located` with `DtLocated` via `shared/receipts.lsrk`. Use `dt_located_row_` with add, find, set. Retain path and span pairs for each delivered step.
+* For `walk.rs`, replace `settle::MutationClock` with `DtMutationClock` via `shared/walk_rows.lsrk`. Use `dt_clock_row_` with add, find, set. Resume the device clock at the last request count using the full counter width.
 
 ### commands
 
