@@ -95,7 +95,7 @@ contract/lower/src/sites.rs,484,src,untouched,0,,sites
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
 contract/lower/src/sounds.rs,229,src,untouched,0,,assets
 contract/lower/src/spelling.rs,86,src,complete,3,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
-contract/lower/src/states.rs,807,src,partial,1,styles/states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
+contract/lower/src/states.rs,807,src,partial,2,styles/states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
 contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
 contract/lower/src/strings.rs,138,src,untouched,0,,locales
