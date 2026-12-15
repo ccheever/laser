@@ -1,0 +1,3 @@
+file	line	change	reason
+cache.lsrk	9	> to >=	Returning 2 for input 2 equals returning the unmodified size.
+cache.lsrk	36	<= to <	Shifting equal u64 words before inserting an identical word leaves every bit unchanged.

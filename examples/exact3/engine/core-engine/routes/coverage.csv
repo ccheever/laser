@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/covered.rs,402,src,partial,1,covered.lsrk,Live entry selector only. Cache and reader integration outstanding
-engine/core-engine/src/dialogs.rs,366,src,untouched,0,,Pending
-engine/core-engine/src/routing.rs,883,src,untouched,0,,Pending
+engine/core-engine/src/covered.rs,402,src,partial,1,covered.lsrk cache.lsrk,K holds entry selection and cache decisions. Rust reader loans under test
+engine/core-engine/src/dialogs.rs,366,src,partial,1,dialogs.lsrk guards.lsrk,K resolves commands and guards. Testing native bridge
+engine/core-engine/src/routing.rs,883,src,partial,1,routing.lsrk navigation.lsrk,K projection and turn decisions with vendored route. Testing integration
 engine/core-engine/src/routing_tests.rs,1468,test,untouched,0,,Pending
 engine/core-engine/src/routing_tests/heading.rs,99,src,untouched,0,,Native test module classified as src in brief
 engine/core-engine/tests/declarative_scene_1209.rs,1474,test,untouched,0,,Pending

@@ -34,14 +34,14 @@ def observe(rust,tree):
     code=path.read_text()+P('oracle/trace.rs').read_text()
     code=code.replace('entries.rows.insert(item.visit_id,', '''{
             #[cfg(exact_native)]
-            let (tab,pushed)=(selected.is_some(),entries.pushed.contains(&item.visit_id));
+            let (tab,pushed,stack)=(selected.is_some(),entries.pushed.contains(&item.visit_id),row.presented_stack);
             #[cfg(not(exact_native))]
-            let (tab,pushed)=(false,false);
-            routes_trace(format!("entry [{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
-                cfg!(exact_native) as u32,tab as u32,order,item.presentation as u32,
+            let (tab,pushed,stack)=(false,false,0);
+            routes_trace(format!("entry [{:?},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                entries.rows.values().map(|(e,_)|e.modal_group).collect::<Vec<_>>(),cfg!(exact_native) as u32,tab as u32,order,item.presentation as u32,
                 item.modal_group.is_some() as u32,item.modal_group.unwrap_or_default(),
                 item.order,item.presented_stack,item.visit_id,
-                row.order,row.presentation,row.modal_group,row.presented_stack,pushed as u32));
+                row.order,row.presentation,row.modal_group,stack,pushed as u32));
         }
         entries.rows.insert(item.visit_id,''')
     code=code.replace('let ok = spelling.is_some_and(|spelling| spelling.is_some());','''let state=match &spelling {None=>0,Some(None)=>1,_=>2};
@@ -77,3 +77,15 @@ def harvest(rust,tree,stage):
         print(name,len(path.read_text().splitlines()),flush=True)
 if __name__=='__main__':
     harvest(P(os.environ['RUST_TREE']),P(os.environ['TMPDIR']).resolve()/'tree',{})
+
+def captured(tree):
+    import collections,json
+    result={}
+    for name in ['portable','native']:
+        path=tree.parent/(name+'.tsv')
+        cases=collections.defaultdict(collections.Counter)
+        for line in path.read_text().splitlines():
+            case,record=line.split('\t',1)
+            cases[case][record]+=1
+        result[name]=cases
+    return json.dumps(result,sort_keys=True,indent=2)+'\n'

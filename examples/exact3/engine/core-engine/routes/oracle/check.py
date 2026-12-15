@@ -1,3 +1,5 @@
+import cases as trace_cases
+import providers
 import hashlib, json, os, platform, re, struct, subprocess, sys
 from pathlib import Path as P
 
@@ -20,7 +22,7 @@ def run(*cmd,cwd=work):
     return p.stdout
 
 def source():
-    return '\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())+'\n'
+    return providers.deps().replace('  ','\t')+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())+'\n'
 
 def build():
     global stage
@@ -57,7 +59,8 @@ def replay():
     for line in P('oracle/coverage.jsonl').read_text().splitlines():
         t,a,b,rows,result=json.loads(line)
         cases.append(f'ce_routes_check_coverage(tabs: {str(bool(t)).lower()}, start: {a}, end: {b}, data: {words(rows)}, expected: {words(result)})')
-    body=P('oracle/replay.lsrk').read_text()
+    cases.extend(trace_cases.expressions(words))
+    body=P('oracle/replay.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
     for i in range(0,len(cases),8):
         body+=f'\npub fn test_ce_routes_rows_{i}() -> bool:\n'
         for case in cases[i:i+8]:
