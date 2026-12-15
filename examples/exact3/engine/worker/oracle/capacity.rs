@@ -1,7 +1,7 @@
-use std::time::Duration;
 use exact_engine_api::*;
 use exact_engine_worker::*;
 use std::sync::mpsc::{self, channel, Receiver};
+use std::time::Duration;
 
 include!("probe.inc");
 

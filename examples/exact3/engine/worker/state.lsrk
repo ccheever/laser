@@ -186,7 +186,6 @@ fn ew_pop(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 	y[2]=s[p+2]
 	s[EW_HEAD]=s[p]
 	s[EW_COUNT]-=1
-	s[EW_ENDS]-=s[p+3]
 	if s[EW_HEAD]==0: s[EW_TAIL]=0
 	s[p]=s[EW_FREE]
 	s[EW_FREE]=slot
@@ -205,6 +204,8 @@ fn ew_next(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 	s[EW_ACTIVE]=y[1]
 	s[EW_RUNNING]=y[2]
 	let p=ew_row(y[0])
+	// Terminal transfer detaches the queue without reopening its credits.
+	s[EW_ENDS]-=s[p+3]
 	for i in 0..<7:
 		s[EW_MOTION+i]=s[p+4+i]
 	return action

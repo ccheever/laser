@@ -49,11 +49,23 @@ pub fn ew_replay(data: Slice[u8], edit s: Slice[u64]) -> u32:
 		if as_u64(status)!=row[10]: return n+1
 		if status==EW_PUSH or status==EW_REPLACE or status==EW_CALL or status==EW_RELEASE:
 			if y[1]!=row[11]: return n+2
+		if (op==21 or op==22 or op==28) and y[0]!=row[11]: return n+7
 		if op==19 and (y[0]!=row[11] or y[1]!=row[12]): return n+3
 		if op==20 and (y[0]!=row[11] or y[2]!=row[12]): return n+4
 		if op==23 and (y[5]!=row[11] or y[2]!=row[12]): return n+5
+		if status==EW_RELEASE and (y[4]!=0)!=(row[11]!=0): return n+8
 		if op==30 and status==0 and (y[0]!=row[11] or y[3]!=row[12]): return n+6
 		if length==30:
 			for j in 0..<16:
 				if s[j]!=row[13+j]: return n+10+j
 	return 0
+
+fn ew_restore(src: Slice[u8], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=src.len/8
+	for i in 0..<n:
+		var word: u64=0
+		for j in 0..<8:
+			word=word|(as_u64(src[(i*8)+j])<<(j*8))
+		s[i]=word
+	return true

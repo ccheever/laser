@@ -91,9 +91,8 @@ fn ew_read(edit s: Slice[u64], op: u32, edit y: Slice[u64]) -> u32:
 		s[EW_CANCEL]=0
 	if op==23:
 		y[5]=s[EW_NOTES]
-		s[EW_NOTES]=0
 		s[EW_LATCH]=0
-		s[EW_THROUGH]=0
+		return ew_empty(edit fields: s.tail_mut(EW_FRAME))
 	return EA_ACCEPTED
 
 fn ew_stop(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
@@ -109,10 +108,12 @@ fn ew_finish(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	s[EW_STOP]=1
 	if s[EW_ACTIVE]!=0:
 		y[1]=s[EW_ACTIVE]
+		y[4]=1
 		s[EW_ACTIVE]=0
 		return EW_RELEASE
 	if s[EW_COUNT]!=0:
 		let popped=ew_pop(edit s:, edit y:)
+		if y[1]!=0: y[4]=1
 		return EW_RELEASE
 	s[EW_NOTES]+=1
 	y[2]=3
@@ -152,3 +153,12 @@ pub fn ew_step(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	if op==29: return ew_stop(edit s:, x:, edit y:)
 	if op==30: return ew_finish(edit s:, x:, edit y:)
 	return EA_APP_REFUSED
+
+// Resume after each engine call. Never hold the mailbox lock across a
+// request. Omitted revision takes still have to collect work and output.
+@export_abi
+pub fn ew_effect(previous, take: u32) -> u32:
+	facets no_gc
+	if previous==0 and take==0: return 2
+	if previous==5: return 0
+	return previous+1

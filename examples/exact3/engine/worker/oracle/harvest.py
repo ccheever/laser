@@ -28,15 +28,20 @@ def instrument(stock):
     sub(503,'|_| Verdict::AppRefused','|_| {s.log_step(&x,16,0,0); Verdict::AppRefused}')
     sub(510,'return Ok(*seq);','let seq=*seq;s.log_step(&x,36,seq,0);return Ok(seq);')
     insert(517,'s.log_step(&x,35,sequence,0);')
+    insert(164,'state.log_step(&[21],0,(!state.stopping) as _,0);')
+    sub(171,'!s.stopping','let settled=!s.stopping')
+    insert(178,';s.log_step(&[22],0,settled as _,0);settled')
+    insert(347-1,'s.log_step(&[18],32,0,0);')
+    insert(555,'s.log_step(&[17,pending.len() as _],17,0,0);')
+    insert(558,'s.log_step(&[17,pending.len() as _],20,0,0);')
     for key, text in [
-        ('if !state.stopping {', 'state.trace.write(&[21]);'),
-        ('let s = self.shared.state.lock().unwrap();','s.trace.write(&[22]);'),
         ('let published = std::mem::take(&mut s.published);','s.log_step(&[23],0,published.notifications.len() as _,published.revision_through);'),
         ('let revision = std::mem::replace(&mut s.published.revision, Ok(None));','s.log_step(&[24],0,0,0);'),
     ]:
         insert(next(i+1 for i,line in enumerate(lines) if line.strip()==key),text)
     for n,op,expr in [(196,28,'s.url.clone()'),(216,26,'std::mem::take(&mut s.published.work)'),(219,27,'std::mem::take(&mut s.published.cancelled)')]:
         lines[n-1]=f'let mut s=self.shared.state.lock().unwrap(); let result={expr}; s.log_step(&[{op}],0,0,0); result'
+    lines[195]=lines[195].replace('let mut s','let s').replace('[28],0,0,0','[28],0,result.is_some() as _,0')
     insert(209, 'state.trace.write(&[25]);')
     for n in (652,664):
         lines[n-1]='{let mut s=self.mailbox.shared.state.lock().unwrap();s.stopping=true;s.log_step(&[29],0,0,0);}'
