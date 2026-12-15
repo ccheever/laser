@@ -171,10 +171,10 @@ The original benchmark workload allocates a returned string for each of 100,000
 checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
-output bytes and alternates execution order. The median took
-13.261 ms in Rust and 7.623 ms in K. The median paired change was
--43.8%, ranging from -50.2% to -32.3%.
-Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
+output bytes and alternates execution order. On compiler 91ed8193 the median took
+14.727 ms in Rust and 8.653 ms in K. The median paired change was
+-40.8%, ranging from -51.1% to -25.2%.
+Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 Measurements on this shared machine varied across runs.
 Neither this noisy microbenchmark nor the correctness runs establish
