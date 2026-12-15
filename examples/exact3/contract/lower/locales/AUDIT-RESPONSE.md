@@ -69,3 +69,20 @@ formats lines 45 and 106, direction lines 29 and 104, and intersect
 line 36. Each has a reason in mutation-survivors.tsv. The extra
 projection entry records a previous sample. This sweep did not sample
 that edit. The static data modules have no executable branches.
+
+## Full check from the archive
+
+I ran `./check.sh`, `env -u RUST_TREE ./check.sh k-only` and
+`./check.sh bench` in a git archive of 0b10b07c1 on Linux x86-64.
+LANE and LANE_ROOT were unset. All 55 archived files kept their
+original hashes. The native and Wasm builds passed without Rust.
+I verified the source, compiler and vector hashes in the regenerated
+evidence against the working checkout. The joined K digest starts
+with `c01464f42709`.
+
+The adapter matched 819 vectors and detected all 19 omitted calls.
+All 19 million generated entry comparisons and one million projection
+checks passed. The full check detected all 23 targeted edits. The
+unmodified suites passed 205 lower and 177 dependent tests, then all
+three operand-limit and both origin-model tests. No result or coverage
+discrepancy remains from the review. macOS arm64 was not run here.

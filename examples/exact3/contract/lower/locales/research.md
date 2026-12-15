@@ -330,3 +330,10 @@ mutations. The latest eight-file sweep recorded 38 refusals each in
 formats and direction, 39 in intersect and 40 each in live_time,
 frames, projection, strings and media. Both kmutate invocations
 exited 1 for the five documented equivalents. No run timed out.
+
+The archive rerun passed the full 387-test integration gate. I checked
+the original 16 lower and 34 dependent test files and the embedded
+format test against the scratch copy. All matched. All 55 archived
+group files kept their checksums. The current evidence includes the
+shared snapshot matches. The source, compiler and vector digests
+matched a separate calculation from the working checkout.
