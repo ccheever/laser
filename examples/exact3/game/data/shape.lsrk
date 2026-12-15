@@ -226,6 +226,7 @@ pub fn gd_skip_value(nodes: Slice[u64], src: Slice[u8], fault: u32) -> GDReader:
 // schema. The caller supplied the subtree boundaries, parents and caps.
 @export_abi
 pub fn gd_measure(edit nodes: Slice[u64]) -> u64:
+	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return 0
 	let n=as_u32(nodes[4])/8
 	if n==0: return 0
 	for j in 0..<n:
