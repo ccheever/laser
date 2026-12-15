@@ -319,6 +319,70 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
       "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
     }
   ],
   "vectors": {
@@ -330,21 +394,22 @@
     "reduce": 44,
     "plane": 44,
     "hull": 36,
-    "sat": 44
+    "sat": 44,
+    "rounded": 72
   },
-  "sha256": "7a113267d39328e8669809cd633e2f92b1611b0753badd8950856e9fc948f597",
-  "vectors_sha256": "deaf0010e117cb072ff69f853c804ee37b8a1cc49099ad6f1ea49bcdb746b1f2",
-  "wasm_vectors": 354,
-  "three_arm_tests": 354,
+  "sha256": "975891fdbfce6a872924619cbe9e6ca5d4aef9a586cef2dd33a1344ca00e69b2",
+  "vectors_sha256": "fb9e923b0eabf69fa07a3d9b11e05e9ef48c966b33bbbec0ba197eea1d30d7cf",
+  "wasm_vectors": 426,
+  "three_arm_tests": 426,
   "native64": {
-    "approved": 531,
-    "residual": 209
+    "approved": 715,
+    "residual": 223
   },
   "wasm32": {
-    "approved": 531,
-    "residual": 209
+    "approved": 715,
+    "residual": 223
   },
-  "rust_vectors": 354,
+  "rust_vectors": 426,
   "rejected": [
     "clip",
     "span",
@@ -377,6 +442,14 @@
     "sat_axis",
     "sat_edge",
     "edge_normal",
-    "manifold"
+    "manifold",
+    "affine",
+    "simplex",
+    "separation",
+    "limit",
+    "degradation",
+    "near",
+    "round_edge",
+    "round_feature"
   ]
 }

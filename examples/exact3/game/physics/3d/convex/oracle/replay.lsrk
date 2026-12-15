@@ -95,6 +95,11 @@ fn p3_ct_sat(data: Slice[u8]) -> u32:
 		src[30]=2
 		src[31]=3
 		if p3_hull_seal(src: src.as_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 20
+	if data.read_u32_le(0)==9:
+		let ball=P3Geometry(kind: P3Kind.Round, radius: 0.25, half: a.half, ordinal: 0, centre: a.centre, x: a.x, y: a.y, z: a.z)
+		let contact=p3_convex_against(a: ball, b:, s: store.as_slice(), cap: data.read_u32_le(128))
+		if not p3_ct_patch(data:, i: 33, p: contact): return 23
+		return 0
 	var poly: FixedArray[u32, 48]=fixed_new()
 	var buffer: FixedArray[u32, 48]=fixed_new()
 	var hits: FixedArray[u32, 128]=fixed_new()
@@ -107,7 +112,7 @@ fn p3_ct_sat(data: Slice[u8]) -> u32:
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
-	if tag==8: return p3_ct_sat(data)
+	if tag==8 or tag==9: return p3_ct_sat(data)
 	if tag==7: return p3_ct_hull(data)
 	if tag>=4: return p3_ct_clip(data:, tag:)
 	if tag==0:

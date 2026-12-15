@@ -5,7 +5,7 @@ projection	if t>1.0: return 1.0	if t>1.0: return 0.0
 segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
 previous	return last	return gm_v3_x()
 paired	hi-lo>1.0e-5	hi-lo<1.0e-5
-feature	0x40000000|end	0x40000000
+feature	feature: 0x40000000|end	feature: 0x40000000
 crossing	(now<0.0)!=(before<0.0)	(now<0.0)==(before<0.0)
 edge	now>=0.0	now>0.0
 normal_bit	1<<(face/2)	2<<(face/2)
@@ -27,6 +27,14 @@ z_top	vertices=0x6754	vertices=0x7654
 projection_tie	if d.x>0.0: id=1	if d.x<0.0: id=1
 incident	if key<best:	if key>best:
 sat_axis	if score>best.score:	if score<best.score:
-sat_edge	if gap>0.0: return gap	if gap>0.0: return -gap
+sat_edge	if gap>0.0 and not handicap: return gap	if gap>0.0 and not handicap: return -gap
 edge_normal	if len2<=1.0e-12: continue	if len2>1.0e-12: continue
 manifold	p3_convex_flip(contact.patch)	contact.patch
+affine	if n==2:	if n!=2:
+simplex	if (mask&(1<<i))!=0:	if (mask&(1<<i))==0:
+separation	patch.lower=lower-r	patch.lower=lower+r
+limit	for step in 0..<cap:	for step in 0..<0:
+degradation	result.degraded=hull	result.degraded=not hull
+near	if gm_v3_eq(a: near, b: v):	if not gm_v3_eq(a: near, b: v):
+round_edge	if separation>best and	if separation<best and
+round_feature	i: 0x40000000|end, j: p3_clip_feature	i: end, j: p3_clip_feature

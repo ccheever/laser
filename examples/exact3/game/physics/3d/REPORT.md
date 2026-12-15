@@ -87,8 +87,9 @@ selected unit tests and 10 integration cases with four ignored. The
 broader query mutation audit found four survivors and six timeouts.
 Additional boundary probes and a bounded walk are in progress.
 
-Convex sealing, clipping, contact reduction, segment queries and capsule
-pairs have 310 cases. Directed hull edges are ordered in K. Contact axes,
-hull-against-capsule handling, save support and integration are being
-extended. Mesh contact and sweep callbacks still depend on clipping,
-geometry and terrain. No whole-group convex or mesh pass is claimed.
+Convex sealing, clipping, contact reduction, segment queries, SAT,
+simplex distance and fallback have 426 cases and 40 refused mutations.
+The native projection reproduced all rows. A bypass changed 72 of them.
+Standalone clip helpers for mesh still use Rust in this adapter. Hull
+save support and terrain facets are outstanding. No whole-group
+convex or mesh pass is claimed.

@@ -10,7 +10,7 @@ vectors=harness/"vectors.txt"
 name=group.name
 entry="p3_probe_"+name
 
-def sample():
+def sample(adapter=None,skip=False):
     scratch=build/"observer"
     if scratch.exists(): shutil.rmtree(scratch)
     src=scratch/"3d/src"
@@ -34,13 +34,34 @@ def sample():
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if adapter: adapter.install(src,skip)
     cmd=rust(True)
+    if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
     (build/"record.rs").write_text("fn main() { observed::run_observer() }\n")
     run(*cmd,"--extern","observed=libobserved.rlib","record.rs","-o","record")
     return run("./record")
 
+def project():
+    sys.path.insert(0,str(harness.resolve()))
+    import project as adapter
+    expected=vectors.read_text()
+    actual=sample(adapter)
+    if actual!=expected:
+        (build/"native.txt").write_text(actual)
+        diff=next((i for i,(a,b) in enumerate(zip(actual.splitlines(),expected.splitlines())) if a!=b),None)
+        raise AssertionError(("native mismatch",diff))
+    skipped=sample(adapter,True)
+    assert len(skipped.splitlines())==len(expected.splitlines())
+    caught=sum(a!=b for a,b in zip(skipped.splitlines(),expected.splitlines()))
+    assert caught>0
+    evidence["native_adapter"]=dict(rows=len(actual.splitlines()),bypass_differences=caught)
+    print("native adapter",evidence["native_adapter"],flush=True)
+
 def start():
+    if sys.argv[2:]==["project"]:
+        project()
+        return
     if sys.argv[2:]==["sample"]:
         result=sample()
         if vectors.exists():
@@ -100,6 +121,7 @@ def check():
         "-L.","-lstatic=group","-o","libgroup_bridge.rlib")
     assert sample()==vectors.read_text()
     evidence["rust_vectors"]=len(lines)
+    if (harness/"project.py").exists(): project()
     evidence["rejected"]=[]
     for row in (harness/"mutations.tsv").read_text().splitlines():
         label,before,after=row.split("\t")

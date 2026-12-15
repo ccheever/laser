@@ -168,6 +168,29 @@ pub(super) fn run() {
             sat_row(id,a,b);
         }
     }
+    for id in [0u32,2] {
+        let mut b=cube(z,0.,0.);
+        if id==2 {
+            b.kind=Kind::Hull(Shared::new(ConvexHull3D::seal(tetra.clone(),faces.clone()).unwrap()));
+        }
+        for (i,p) in [V::ZERO,V::X,V::ONE,V::new(1.,0.2,0.2),V::new(0.3,0.3,-0.1),
+                      V::new(-0.125,0.25,0.125),V::new(0.,-1.,0.),V::new(0.,1.,1.),point(),point(),point(),point()].into_iter().enumerate() {
+            for cap in [0usize,1,24] {
+                let axis=if i%2==0 {V::Y} else {V::new(0.,1.,0.05).normalize_or_zero()};
+                let half=if i%3==0 {0.} else {0.375};
+                let a=capsule(p,axis,0.25,half);
+                let mut row=vec![9,id];
+                put(&mut row,p);put(&mut row,V::Y*half);
+                for v in a.axes {put(&mut row,v);}
+                put(&mut row,b.centre);
+                put(&mut row,V::ONE*0.5);
+                for v in b.axes {put(&mut row,v);}
+                row.push(cap as u32);
+                put_patch(&mut row,rounded::against(&a,&b,cap));
+                emit("rounded",row);
+            }
+        }
+    }
 }
 
 fn sat_row(mode:u32,a:Geometry,b:Geometry) {
