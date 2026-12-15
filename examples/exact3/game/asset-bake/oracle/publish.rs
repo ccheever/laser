@@ -71,6 +71,7 @@ pub fn variants(){
         let mut records=Vec::new();
         let mut joint=Vec::new();
         let encs=settings::manifest(&text).unwrap().model_pictures.resolved();
+        println!("dispatch {} {} {} {}",encs.len(),baked.work.hashed,baked.work.decoded,baked.work.made);
         for &enc in &encs{
             let raw=model_picture::bake_encoded(&png,true,enc,Seeds::default()).unwrap();
             let digest=baked.records.iter().find(|(_,r)|**r==raw[..]).unwrap().0;

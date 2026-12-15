@@ -213,7 +213,12 @@ fn ab_budget_case(src: Slice[u8], nodes, base, limit, used, family: u64, code: u
 	var text: FixedArray[u8,512]=fixed_new()
 	var state: FixedArray[u64,7]=fixed_new()
 	var label: FixedArray[u8,96]=fixed_new()
-	state[0]=base
+	if not ab_open_budget(base:, edit state:state.as_mut_slice()): return false
+	if state[0]!=base or state[1]!=134217728 or state[2]!=0: return false
+	var cap: FixedArray[u64,2]=fixed_new()
+	cap[0]=3
+	cap[1]=2
+	if ab_meter(prior:7, bytes:10, descriptors:2, curve_width:24, key_width:56, capacity:cap.as_slice())!=345: return false
 	state[1]=limit
 	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
 	let result=ab_preflight(t:t.as_slice(), text:text.as_slice(), bin:b"", nodes:, edit state:state.as_mut_slice())
@@ -1158,6 +1163,8 @@ fn ab_animation_case(code: u32, wire,src,bin,expected: Slice[u8]) -> bool:
 	var t: FixedArray[u32,768]=fixed_new()
 	var text: FixedArray[u8,768]=fixed_new()
 	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
+	if ab_animation_count(t:t.as_slice(), text:text.as_slice(), hz:12)!=1: return false
+	if ab_animation_count(t:t.as_slice(), text:text.as_slice(), hz:0)!=GA_NONE-1: return false
 	var ids: FixedArray[u64,1]=fixed_new()
 	var s: FixedArray[u32,16]=fixed_new()
 	var sources: FixedArray[u32,1]=fixed_new()
@@ -1180,7 +1187,7 @@ fn ab_animation_case(code: u32, wire,src,bin,expected: Slice[u8]) -> bool:
 		else if status==252: c=s[5]
 		else:
 			if status!=code: return false
-			if code!=0: return true
+			if code!=0: return ab_error_case(code:, s:s.as_slice(), wire:)
 			var dst: FixedArray[u8,256]=fixed_new()
 			let n=ab_motion_clip(text:text.as_slice(), s:s.as_slice(), keys:keys.as_slice().tail(56-b), markers:markers.as_slice().tail(8-c*2), times:times.as_slice().tail(4-c), order:order.as_slice().tail(4-c), edit dst:dst.as_mut_slice())
 			if n!=as_u64(wire.len) or not dst.as_slice().eq_at(0,wire): return false
@@ -1312,5 +1319,81 @@ fn ab_fact_error_case(code,bits: u32, src,why,fix: Slice[u8]) -> bool:
 	var msg: FixedArray[u8,256]=fixed_new()
 	var advice: FixedArray[u8,96]=fixed_new()
 	var end: FixedArray[u32,2]=fixed_new()
+	if ab_fact_error(code:, bits:, src:, edit dst:msg.as_mut_slice().tail_mut(1), edit fix:advice.as_mut_slice(), edit ends:end.as_mut_slice()): return false
+	if ab_fact_error(code:, bits:, src:, edit dst:msg.as_mut_slice(), edit fix:advice.as_mut_slice().tail_mut(1), edit ends:end.as_mut_slice()): return false
+	if ab_fact_error(code:, bits:, src:, edit dst:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:end.as_mut_slice().tail_mut(1)): return false
 	if not ab_fact_error(code:, bits:, src:, edit dst:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:end.as_mut_slice()): return false
 	return end[0]==why.len and end[1]==fix.len and msg.as_slice().eq_at(0,why) and advice.as_slice().eq_at(0,fix)
+
+fn ab_error_case(code: u32, s: Slice[u32], wire: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,384]=fixed_new()
+	let status=ab_animation_error(index:0, code:, s:, fallback:b"index past its array", edit dst:msg.as_mut_slice())
+	return as_u32(status)==wire.len and msg.as_slice().eq_at(0,wire)
+
+// A cold textured model must open one geometry job and reuse one
+// decoded pyramid. The stock Work fields include the geometry job.
+fn ab_dispatch_case(variants: u32, hashed,decoded,made: u64) -> bool:
+	var kinds: FixedArray[u32,2]=fixed_new()
+	kinds[1]=5
+	var jobs: FixedArray[u32,5]=fixed_new()
+	var counters: FixedArray[u64,3]=fixed_new()
+	var produced: FixedArray[u64,5]=fixed_new()
+	var ready=false
+	var scanned=false
+	for step in 0..<16:
+		let action=ab_next_job(kinds:kinds.as_slice(), pictures:1, variants:, refused:false, failed:false, edit s:jobs.as_mut_slice())
+		if action==1:
+			if scanned or jobs[4]!=1: return false
+			scanned=true
+		else if action==2:
+			if not scanned: return false
+		else if action==4 or action==7:
+			let op=ab_work(hit:false, texture:action==7, sidecar:false, ready:, edit counters:counters.as_mut_slice())
+			if action==4 and (op!=1 or not scanned or jobs[4]!=1): return false
+			if action==7:
+				if (op==3)==ready or op<3: return false
+				ready=true
+			if not ab_produced(digest:as_u64(step), edit counters:counters.as_mut_slice(), edit made:produced.as_mut_slice()): return false
+		else if action==9:
+			return counters[0]==hashed and counters[1]==decoded and counters[2]==made and ab_refused_jobs()
+		else if action!=5 and action!=6 and action!=10: return false
+	return false
+
+fn ab_refused_jobs() -> bool:
+	var kinds: FixedArray[u32,1]=fixed_new()
+	var s: FixedArray[u32,5]=fixed_new()
+	if ab_next_job(kinds:kinds.as_slice(), pictures:0, variants:0, refused:true, failed:false, edit s:s.as_mut_slice())!=8: return false
+	s[0]=1
+	if ab_next_job(kinds:kinds.as_slice(), pictures:0, variants:0, refused:true, failed:false, edit s:s.as_mut_slice())!=8: return false
+	s[0]=4
+	s[2]=1
+	s[3]=1
+	if ab_next_job(kinds:kinds.as_slice(), pictures:1, variants:3, refused:true, failed:true, edit s:s.as_mut_slice())!=10: return false
+	if ab_next_job(kinds:kinds.as_slice(), pictures:1, variants:3, refused:true, failed:false, edit s:s.as_mut_slice())!=8: return false
+	return ab_next_job(kinds:kinds.as_slice(), pictures:1, variants:3, refused:false, failed:false, edit s:s.as_mut_slice())==8
+
+fn ab_layout_case(header,names,rects,why,fix: Slice[u8]) -> bool:
+	var h: FixedArray[u32,10]=fixed_new()
+	var cells: FixedArray[u32,30]=fixed_new()
+	var extent: FixedArray[u64,3]=fixed_new()
+	if ab_fill_u32(raw:header, edit buf:h.as_mut_slice())!=6: return false
+	let base=30-rects.len/4
+	if ab_fill_u32(raw:rects, edit buf:cells.as_mut_slice().tail_mut(base))!=30-base: return false
+	let code=ab_plan(edit h:h.as_mut_slice(), names:, edit cells:cells.as_mut_slice().tail_mut(base), edit extent:extent.as_mut_slice())
+	var a: u32=0
+	var b: u32=0
+	if code==2:
+		a=rects.read_u32_le(40*h[9])
+		b=rects.read_u32_le(40*h[9]+4)
+	var msg: FixedArray[u8,256]=fixed_new()
+	var advice: FixedArray[u8,96]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if not ab_layout_error(code:, name:names.tail(a).take(b-a), h:h.as_slice(), ext:extent.as_slice(), edit dst:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice()): return false
+	return ends[0]==why.len and ends[1]==fix.len and msg.as_slice().eq_at(0,why) and advice.as_slice().eq_at(0,fix)
+
+fn ab_bundle_text_case(stage,code: u32, why,fix: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,192]=fixed_new()
+	var advice: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if ab_bundle_error(stage:, code:, digest:0, edit msg:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice())!=1: return false
+	return ends[0]==why.len and ends[1]==fix.len and msg.as_slice().eq_at(0,why) and advice.as_slice().eq_at(0,fix)

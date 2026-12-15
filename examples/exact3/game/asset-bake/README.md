@@ -120,4 +120,4 @@ the common layer key and variant trailer rows. ab_commit_memo chooses
 the successful update for each memo slot. The public Rust container
 still holds the record loans and the bake driver dispatches subcalls.
 
-Scaffolding includes 2195 lines under oracle/adapter and 4413 lines directly under oracle.
+Scaffolding includes 2245 lines under oracle/adapter and 4513 lines directly under oracle.

@@ -90,6 +90,8 @@ def replay(line):
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
     if kind=="bind":
         return f'return ab_bind_case(why:{raw(args[5])}, src:{raw(args[0])}, names:{raw(args[1])}, offsets:{raw(args[2])}, code:{args[3]}, expected:{raw(args[4])})'
+    if kind=="dispatch":
+        return f'return ab_dispatch_case(variants:{args[0]}, hashed:{args[1]}, decoded:{args[2]}, made:{args[3]})'
     if kind=="variants":
         return f'return ab_variants_case(name:{raw(args[0])}, records:{raw(args[1])}, joint:{raw(args[2])}, trailer:{raw(args[3])})'
     if kind=="publish":
@@ -180,6 +182,10 @@ def replay(line):
         return f'return ab_makepcm_case(packed:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="makesheet":
         return f'return ab_makesheet_case(code:{args[0]}, header:{raw(args[1])}, names:{raw(args[2])}, rects:{raw(args[3])}, src:{raw(args[4])}, expected:{raw(args[5])})'
+    if kind=="bundlefault":
+        return f'return ab_bundle_text_case(stage:{args[0]}, code:{args[1]}, why:{raw(args[2])}, fix:{raw(args[3])})'
+    if kind=="layoutfault":
+        return f'return ab_layout_case(header:{raw(args[0])}, names:{raw(args[1])}, rects:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="sheet":
         return 'return ab_sheet_case('+', '.join(f'{key}:{raw(v)}' for key,v in zip(('header','names','rects','src','result','pixels'),args))+')'
     if kind=="directory":
@@ -502,6 +508,9 @@ for group, before, after in [
         ("simulation","if row[1]==2:","if row[1]==1:"),
         ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("bundlefault","invalid baked catalogue: E","bad catalogue: E"),
+        ("layoutfault","larger than a layer of ","larger than a page of "),
+        ("dispatch","if kinds[i]==5: return 4","if kinds[i]==5: return 3"),
         ("variants","trailer[p+2]=records[3*i+2]","trailer[p+2]=records[3*i+1]"),
         ("variants","keys[order[i]]==keys[order[i+1]]","keys[order[i]]!=keys[order[i+1]]"),
         ("factcheck","return mask|2","return mask|1"),
@@ -533,6 +542,7 @@ for group, before, after in [
         ("fittext","if index==0: sizes[1]","if index==5: sizes[1]"),
         ("places4","if rem>half or","if rem>=half or"),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
+        ("animation","marker time is outside the clip","marker time is inside the clip"),
         ("animation","if track>2: return 7+track","if track>2: return 6+track"),
         ("sources","if kind!=0: assets[used-1]=item","if kind==0: assets[used-1]=item"),
         ("makepcm","if packed: delta=1","if packed: delta=0"),
@@ -549,6 +559,7 @@ for group, before, after in [
         ("ktx","if vk==145 or vk==146: enc=3","if vk==172 or vk==146: enc=3"),
         ("transcode","edit info:info.as_mut_slice())!=0: return -1","edit info:info.as_mut_slice())!=0: return -2"),
         ("z1digest","rgba[p]=200","rgba[p]=201"),
+        ("budget","seen+=capacity[i]*as_u64(key_width)","seen+=capacity[i]+as_u64(key_width)"),
         ("budget","state[6]=1","state[6]=2"),
         ("access","if t[list]!=5: return 47","if t[list]!=5: return 50"),
         ("json","if b==110:", "if b==111:"),
@@ -568,7 +579,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees

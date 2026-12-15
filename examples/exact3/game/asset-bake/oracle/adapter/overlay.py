@@ -103,7 +103,7 @@ shutil.copy(here/'json.rs',src/'gltf_json.rs')
 shutil.copy(here/'accessor.rs',src/'gltf_accessor.rs')
 replace('settings.rs','#[derive(Clone, Debug, PartialEq)]\nenum Tok',None,(here/'settings.rs').read_text())
 replace('gltf_animation_budget.rs','use crate::gltf_accessor::Accessor;', 'use crate::gltf_json::Json;', '')
-replace('gltf_animation_budget.rs','    fn charge(',None,(here/'budget.rs').read_text())
+replace('gltf_animation_budget.rs','    pub fn new(',None,(here/'budget.rs').read_text())
 replace('model_picture.rs','pub fn transcode_record_to_astc4x4','/// Builds a deduplicated',(here/'transcode.rs').read_text())
 replace('compress.rs','/// ASTC 2D LDR block','/// KTX2 12-byte','')
 replace('compress.rs','const VK_FORMAT_BC7_UNORM_BLOCK',None,(here/'blocks.rs').read_text()+(here/'ktx.rs').read_text())
@@ -197,7 +197,7 @@ replace('lib.rs','        return self.0 == Some(_seed);','    }\n}', '''
         let selected=0;
         ab_bridge::ab_seeded(selected,_seed as u32+1).unwrap()
 ''')
-replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', 'fn output_kind(', (here/'read_animation.rs').read_text())
+replace('gltf_animation.rs','    let rows = json', 'fn output_kind(', (here/'read_animation.rs').read_text())
 replace('gltf_animation.rs','fn output_kind(', '#[cfg(all(test, debug_assertions))]', '')
 with (src/'gltf_animation.rs').open('a') as f:
     f.write('''
@@ -384,3 +384,81 @@ substitute('    let count=held.len();','''
     let n=ab_bridge::ab_commit_memo(&memo_ids,&mut selection,&mut vec![0;updates.len()]).unwrap();
     let memo_out=Memo(selection[..n as usize].iter().map(|&i|updates[i as usize].clone()).collect());
     let count=held.len();''')
+
+# K determines the next job, including the two refusal barriers.
+replace('bake.rs','    if !refused.is_empty() {','    let mut ranges=', '''
+    let mut job=[0;5];
+    if !refused.is_empty(){
+        assert_eq!(ab_bridge::ab_next_job(&[],0,0,true,false,&mut job).unwrap(),8);
+        return Err(refused);
+    }''')
+replace('bake.rs','    for path in named','        let refs = crate::gltf::references', '''
+    let kinds=named.iter().map(|p|assets.get(p).map_or(0,|a|a.0 as u32)).collect::<Vec<_>>();
+    let next=|job:&mut [u32],pictures:usize,variants:usize,refused:bool,failed:bool|
+        ab_bridge::ab_next_job(&kinds,pictures as u32,variants as u32,refused,failed,job).unwrap();
+    loop{
+        match next(&mut job,0,0,!refused.is_empty(),false){
+            1=>{},
+            2=>break,
+            8=>return Err(refused),
+            _=>unreachable!(),
+        }
+        let path=&named[job[4]as usize];''')
+replace('bake.rs','    if !refused.is_empty() {','    let images=image_order','')
+replace('bake.rs','    for p in &named {','        let (s, _) = set.get(p)', '''
+    loop{
+        let op=next(&mut job,0,0,!refused.is_empty(),false);
+        if op==5{break}
+        assert!(matches!(op,3|4));
+        let p=&named[job[4]as usize];
+        let &(kind,bytes)=assets.get(p).unwrap();''')
+substitute('let made = if kind == Kind::Model {','let made = if op==4 {')
+substitute('    for picture in &images {','''
+    let picture_job=|job:&mut[u32],refused,failed|next(job,images.len(),picture_encodings.len(),refused,failed);
+    loop{
+        match picture_job(&mut job,!refused.is_empty(),false){
+            6=>{},
+            8=>return Err(refused),
+            9=>break,
+            _=>unreachable!(),
+        }
+        let picture=images[job[4]as usize];''')
+substitute('        for &enc in &picture_encodings {','''
+        loop{
+            match picture_job(&mut job,!refused.is_empty(),failed){
+                7=>{},
+                10=>break,
+                _=>unreachable!(),
+            }
+            let enc=picture_encodings[job[4]as usize];''')
+for pad in [36,28]:
+    substitute('failed = true;\n'+' '*pad+'break;', 'failed = true;\n'+' '*pad+'continue;')
+replace('bake.rs','    if !refused.is_empty() {','    let memo_ids=','')
+
+# Remove the source imports whose users have been replaced in the
+# scratch crate. Keep the unmodified original modules in the oracle.
+replace('aseprite/timing.rs','use exact_game_clips::','#[derive(Clone, Copy','use exact_game_clips::Clip;')
+replace('bake.rs','use crate::layout::','use std::rc::Rc;', '''use crate::layout;
+use crate::settings::{self,Manifest,Settings};
+use crate::{nearest,Fault,Refusal,Seed,Seeds};
+use exact_game_asset::record::Sampling;
+use exact_game_asset::{Kind,FACT_NAMES};
+use exact_game_core::authoring::Asset;
+use std::collections::BTreeMap;''')
+replace('bake.rs',"/// The layout's own version",'/// What a bake reads.', '')
+substitute('fn fnv1a(bytes:&[u8])->u64{ab_bridge::gd_fnv1a(bytes).unwrap()}','')
+substitute('let mut clips=crate::aseprite::clips(', 'let clips=crate::aseprite::clips(')
+replace('gltf.rs','use crate::gltf_accessor::Accessor;', '/// A flattened model', '''use crate::gltf_json::{Json,Result};
+use crate::Fault;
+use exact_game_asset::model::{Material,Node};''')
+replace('gltf.rs','const IDENTITY:', 'pub(crate) type Hierarchy','')
+replace('gltf_animation.rs','use crate::gltf_accessor::Accessor;', '#[path = "gltf_animation_budget.rs"]','''use crate::gltf_json::Json;
+use crate::Fault;
+use exact_game_asset::animation::{CurveKey,RigNode};
+use exact_game_clips::Clip;''')
+replace('gltf_animation_budget.rs','use exact_game_asset::model::MAX_BYTES;', 'pub(crate) struct Budget', '')
+replace('gltf_motion.rs','use crate::gltf_accessor::Accessor;', 'use exact_game_core::math::','''use crate::gltf_json::Json;
+use crate::Fault;
+use exact_game_asset::animation::RigNode;''')
+replace('model_picture.rs','use exact_game_asset::model_picture::','use exact_game_asset::AssetBundle;', 'use exact_game_asset::model_picture::Encoding;')
+replace('layout.rs','fn settings_fault(', 'fn flags(', '')

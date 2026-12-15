@@ -429,3 +429,16 @@ normalization error uses base_display from the unchanged snapshot.
 The tagged clip writer compares each step and track as encoded by
 the Rust Clip writer. The new K memo projection keeps the last update
 for each key. The adapter now supplies Rc and public map storage.
+
+### Dispatch and physical allocation
+
+The source and image loops now consume requests from ab_next_job. A
+model-reference failure ends that phase only after the remaining
+models have been inspected. Variant failure skips the rest of one
+picture, preserving errors for the next picture. A new set of 56
+focused comparisons passed across the three builds. The next 172
+comparisons include these plus the failure text for sheet layout,
+bundle checks and facts. kmutate found a short-buffer return in
+ab_fact_error could change to true undetected. The helper now probes
+each of its three short loans independently. The animation debug
+meter charges the capacity that the host actually obtained.
