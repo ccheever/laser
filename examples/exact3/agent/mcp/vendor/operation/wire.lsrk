@@ -1,0 +1,150 @@
+// Refusal words use low byte Kind, index+1, Limit, bound/expected,
+// and high 32 bits found. Zero index byte denotes a header error.
+fn op_limit(what, found, bound: u32) -> u64:
+	return 6|(as_u64(what)<<16)|(as_u64(bound)<<20)|(as_u64(found)<<32)
+
+fn op_operand(expected, found: u32) -> u64:
+	return 18|(as_u64(expected)<<20)|(as_u64(found)<<32)
+
+fn op_utf8(data: Slice[u8], start, n: u32) -> bool:
+	facets no_gc, fuel
+	if start>data.len: return false
+	if n>data.len-start: return false
+	var left: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	for i in 0..<n:
+		let c=data[start+i]
+		if left!=0:
+			if c<lo or c>hi: return false
+			left-=1
+			lo=128
+			hi=191
+			continue
+		if c<128: continue
+		if c<194 or c>244: return false
+		left=1
+		if c>=224: left=2
+		if c>=240: left=3
+		if c==224: lo=160
+		if c==237: hi=159
+		if c==240: lo=144
+		if c==244: hi=143
+	return left==0
+
+fn op_field(data: Slice[u8], p, i: u32) -> u32:
+	return data.read_u32_le(p+5+4*i)
+
+fn op_u16(data: Slice[u8], p: u32) -> u32:
+	return as_u32(data[p])|(as_u32(data[p+1])<<8)
+
+fn op_width(tag, n: u32) -> u32:
+	if tag==OP_TAG_FIELD: return OP_SIZE_FIELD
+	if tag==OP_TAG_TEXT: return OP_SIZE_TEXT+n
+	if tag==OP_TAG_INT: return OP_SIZE_INT
+	if tag==OP_TAG_KEY: return OP_SIZE_KEY
+	if tag==OP_TAG_SET: return OP_SIZE_SET+4*n
+	if tag==OP_TAG_PARAM: return OP_SIZE_PARAM
+	if tag==OP_TAG_BOOL: return OP_SIZE_BOOL
+	if tag==OP_TAG_COMPARE: return OP_SIZE_COMPARE
+	if tag==OP_TAG_REQUIRE: return OP_SIZE_REQUIRE
+	if tag==OP_TAG_AND: return OP_SIZE_AND
+	if tag==OP_TAG_OR: return OP_SIZE_OR
+	if tag==OP_TAG_NOT: return OP_SIZE_NOT
+	return OP_SIZE_BYTES
+
+fn op_instruction(data: Slice[u8], p: u32, edit width: u32) -> u64:
+	facets no_gc, fuel
+	if p>=data.len: return 4
+	let tag=as_u32(data[p])
+	if tag>OP_TAG_SET: return 4
+	var n: u32=0
+	if tag==OP_TAG_TEXT:
+		if data.len-p<3: return 4
+		n=op_u16(data:, p: p+1)
+		if n>OP_MAX_LITERAL_BYTES: return op_limit(what: 8, found: n, bound: OP_MAX_LITERAL_BYTES)
+		if not op_utf8(data:, start: p+3, n:): return 4
+	if tag==OP_TAG_SET:
+		if data.len-p<5: return 4
+		n=as_u32(data[p+4])
+		if n>OP_MAX_FIELDS: return op_limit(what: 7, found: n, bound: OP_MAX_FIELDS)
+	width=op_width(tag:, n:)
+	if width>data.len-p: return 4
+	if tag==OP_TAG_FIELD:
+		if data[p+6]<1 or data[p+6]>3: return 4
+	if tag==OP_TAG_BOOL:
+		if data[p+1]>1: return 4
+	if tag==OP_TAG_COMPARE:
+		if data[p+1]>5: return 4
+	return 0
+
+fn op_put(edit buf: Slice[u8], p: u32, v: u64, n: u32) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		buf[p+i]=as_u8(v>>as_u64(i*8))
+
+// Builder keeps its cursor at the first free byte. No push error advances it.
+pub fn op_begin(params: Slice[u8], codes: u8, edit buf: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if params.len>OP_MAX_PARAMS: return op_limit(what: 1, found: params.len, bound: OP_MAX_PARAMS)
+	if buf.len<16+params.len: return 19
+	for i in 0..<params.len:
+		if params[i]<1 or params[i]>3: return 3
+	let magic=op_put(edit buf:, p: 0, v: 0x504f5845, n: 4)
+	let digest=op_put(edit buf:, p: 4, v: OP_DIGEST, n: 8)
+	buf[12]=as_u8(params.len)
+	for i in 0..<params.len:
+		buf[13+i]=params[i]
+	buf[13+params.len]=codes
+	buf[14+params.len]=0
+	buf[15+params.len]=0
+	return 0
+
+fn op_push(edit buf: Slice[u8], edit p: u32, tag, a, b, c, d: u32, bits: u64, text: Slice[u8], fields: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if buf.len<16: return 3
+	let at=14+as_u32(buf[12])
+	if at+2>p or p>buf.len: return 3
+	let count=op_u16(data: buf, p: at)
+	let index=as_u64(count+1)<<8
+	if count>=OP_MAX_INSTRUCTIONS: return index|op_limit(what: 2, found: count+1, bound: OP_MAX_INSTRUCTIONS)
+	if tag>OP_TAG_SET: return index|4
+	var n: u32=0
+	if tag==OP_TAG_TEXT:
+		n=text.len
+		if n>OP_MAX_LITERAL_BYTES: return index|op_limit(what: 8, found: n, bound: OP_MAX_LITERAL_BYTES)
+		if not op_utf8(data: text, start: 0, n:): return index|4
+	if tag==OP_TAG_SET:
+		n=fields.len
+		if n>OP_MAX_FIELDS: return index|op_limit(what: 7, found: n, bound: OP_MAX_FIELDS)
+	let width=op_width(tag:, n:)
+	if width>buf.len-p: return index|19
+	if width==2 and a>255: return index|4
+	if tag==OP_TAG_FIELD and (a>255 or c<1 or c>3): return index|4
+	if tag>=OP_TAG_KEY and (a>65535 or b>255 or c>255 or d>255): return index|4
+	buf[p]=as_u8(tag)
+	if width==2: buf[p+1]=as_u8(a)
+	if tag==OP_TAG_FIELD:
+		buf[p+1]=as_u8(a)
+		let number=op_put(edit buf:, p: p+2, v: as_u64(b), n: 4)
+		buf[p+6]=as_u8(c)
+	if tag==OP_TAG_TEXT:
+		let length=op_put(edit buf:, p: p+1, v: as_u64(n), n: 2)
+		for i in 0..<n:
+			buf[p+3+i]=text[i]
+	if tag==OP_TAG_INT:
+		let word=op_put(edit buf:, p: p+1, v: bits, n: 8)
+	if tag==OP_TAG_KEY or tag==OP_TAG_SET:
+		let collection=op_put(edit buf:, p: p+1, v: as_u64(a), n: 2)
+		buf[p+3]=as_u8(b)
+		if tag==OP_TAG_KEY:
+			buf[p+4]=as_u8(c)
+			buf[p+5]=as_u8(d)
+		else:
+			buf[p+4]=as_u8(n)
+			for i in 0..<n:
+				let field=op_put(edit buf:, p: p+5+4*i, v: as_u64(fields[i]), n: 4)
+	buf[at]=as_u8(count+1)
+	p+=width
+	return 0

@@ -8,6 +8,7 @@ laser = os.environ['LASER']
 e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
+os.environ['S']=str(work)
 def save():
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 
@@ -28,13 +29,19 @@ def run(level,*cmd,cwd=work,mutation=False):
     return p.stdout
 
 def join():
-    return '\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
+    sources=[Path(x+'.lsrk').read_text() for x in Path('order').read_text().split()]
+    # Do not export duplicate copies of the operation ABI when linked together.
+    return '\n'.join(line.replace('pub fn op_', 'fn op_') for src in sources
+                     for line in src.splitlines() if not line.startswith('from '))+'\n'
 
 body=join()
 (work/'mcp.lsrk').write_text(body)
 v=json.loads(run(1,laser,'verify','mcp.lsrk','--lean','--json'))
 e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
 run(1,laser,'build','mcp.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libmcp.a')
+if 'k' in sys.argv:
+    run(1,laser,'build','mcp.lsrk','--release','--lean','--target=wasm32','-o','mcp.wasm')
+    sys.exit()
 artifacts=run(2,'cargo','build','--offline','--locked','--lib','-p','exact-agent-mcp','--message-format=json',cwd=rust)
 libs={}
 for row in map(json.loads,artifacts.splitlines()):

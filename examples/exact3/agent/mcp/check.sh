@@ -5,7 +5,7 @@ if [[ -n "${LANE_ROOT:-}" ]]; then
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 cd "$(dirname "$0")"
-export TMPDIR="$CARGO_TARGET_DIR/mcp_thin"
+export TMPDIR="$CARGO_TARGET_DIR/mcp"
 mkdir -p "$TMPDIR"
 if ! command -v wasm-ld >/dev/null; then
     export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/gcc-ld:$PATH"

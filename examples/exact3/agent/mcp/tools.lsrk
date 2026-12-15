@@ -1,0 +1,259 @@
+fn mcp_url(s: Slice[u8], reg, args: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let route=mcp_get(s:, p: reg, key: b"route")
+	if not mcp_present(s:, p: route): return mcp_put(edit dst:, at:, text: b"null")
+	let params=mcp_get(s:, p: reg, key: b"params")
+	let end=mcp_end(s:, p: route)-1
+	var pos=route+1
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"\"")
+	while pos<end:
+		if s[pos]==47:
+			n=mcp_put(edit dst:, at: n, text: b"/")
+			pos+=1
+			continue
+		let hi=mcp_seg_end(s:, pos:, end:)
+		if s[pos]!=58:
+			n=mcp_put(edit dst:, at: n, text: s.tail(pos).take(hi-pos))
+			pos=hi
+			continue
+		let k=mcp_param(s:, params:, lo: pos+1, hi:)
+		let v=mcp_find(s:, p: args, key: k)
+		if v==0: return mcp_put(edit dst:, at:, text: b"null")
+		if mcp_tag(s:, p: v)!=34:
+			n=mcp_copy(edit dst:, at: n, s:, p: v)
+			pos=hi
+			continue
+		if mcp_is(s:, p: v, word: b".") or mcp_is(s:, p: v, word: b"..") or not mcp_clean(s:, p: v, limit: 0xffffffff, empty: false): return mcp_put(edit dst:, at:, text: b"null")
+		var i=v+1
+		while i<s.len and s[i]!=34:
+			var b=s[i]
+			if b==92:
+				i+=1
+				b=s[i]
+			i+=1
+			if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==95 or b==126:
+				if n<dst.len: dst[n]=b
+				n+=1
+			else:
+				if n+2<dst.len:
+					dst[n]=37
+					dst[n+1]=base_hex_digit(n: as_u32(b)>>4, upper: true)
+					dst[n+2]=base_hex_digit(n: as_u32(b)&15, upper: true)
+				n+=3
+		pos=hi
+	n=mcp_put(edit dst:, at: n, text: b"\"")
+	return n
+
+fn mcp_refusal(s: Slice[u8], reg, code: u32, edit dst: Slice[u8], at: u32) -> u32:
+	if not mcp_present(s:, p: code): return mcp_put(edit dst:, at:, text: b"null")
+	let codes=mcp_get(s:, p: reg, key: b"codes")
+	let index=as_u32(mcp_uint(s:, p: code))
+	let name=mcp_item(s:, p: codes, index:)
+	var n=at
+	if name!=0:
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"\"CODE_")
+		n=mcp_copy(edit dst:, at: n, s:, p: code)
+		n=mcp_put(edit dst:, at: n, text: b"\"")
+	return n
+
+fn mcp_denial(s: Slice[u8], reg, denial: u32, epoch: u64, edit dst: Slice[u8], at: u32) -> u32:
+	let kind=mcp_begin(s:, p: denial)
+	let a=mcp_next(s:, p: kind)
+	let b=mcp_next(s:, p: a)
+	let f=mcp_next(s:, p: b)
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"\"denial\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: kind)
+	n=mcp_put(edit dst:, at: n, text: b",\"detail\":{")
+	if mcp_is(s:, p: kind, word: b"receipt_drifted"):
+		let v=mcp_begin(s:, p: a)
+		let code=mcp_next(s:, p: v)
+		n=mcp_put(edit dst:, at: n, text: b"\"actual_changed_fields\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: f)
+		n=mcp_put(edit dst:, at: n, text: b",\"actual_changed_rows\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: b)
+		n=mcp_put(edit dst:, at: n, text: b",\"actual_refusal_code\":")
+		n=mcp_refusal(s:, reg:, code:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"actual_verdict\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: v)
+		n=mcp_put(edit dst:, at: n, text: b",\"commit_epoch\":")
+		n=mcp_num(edit dst:, at: n, v: epoch)
+		n=mcp_put(edit dst:, at: n, text: b",\"next_action\":\"")
+		if mcp_is(s:, p: v, word: b"refused") or mcp_is(s:, p: v, word: b"arguments"):
+			n=mcp_put(edit dst:, at: n, text: b"adjust_args\"")
+		else:
+			n=mcp_put(edit dst:, at: n, text: b"re_run_dry_run\"")
+	if mcp_is(s:, p: kind, word: b"collection_not_allowed"):
+		n=mcp_put(edit dst:, at: n, text: b"\"collection\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: a)
+	if mcp_is(s:, p: kind, word: b"row_budget_exceeded"):
+		n=mcp_put(edit dst:, at: n, text: b"\"changed_rows\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: a)
+		n=mcp_put(edit dst:, at: n, text: b",\"limit\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: b)
+	if mcp_is(s:, p: kind, word: b"field_budget_exceeded"):
+		n=mcp_put(edit dst:, at: n, text: b"\"changed_fields\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: a)
+		n=mcp_put(edit dst:, at: n, text: b",\"limit\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: b)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_request(s: Slice[u8], name, reg, args, receipt: u32, epoch: u64, edit dst: Slice[u8], at: u32) -> u32:
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_named(s:, reg:, args:, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_copy(edit dst:, at: n, s:, p: receipt)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_num(edit dst:, at: n, v: epoch)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+fn mcp_affordance(s: Slice[u8], name, reg, args, event: u32, epoch: u64, edit dst: Slice[u8], at: u32) -> u32:
+	let err=mcp_get(s:, p: event, key: b"err")
+	let denial=mcp_get(s:, p: event, key: b"denial")
+	let v=mcp_get(s:, p: event, key: b"v")
+	var n=at
+	if err!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{\"message\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: err)
+		n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"status\":\"read_error\"}")
+		return n
+	if denial!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{")
+		n=mcp_denial(s:, reg:, denial:, epoch:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"status\":\"denied\"}")
+		return n
+	if mcp_is(s:, p: v, word: b"ready"):
+		let rows=mcp_get(s:, p: event, key: b"rows")
+		let fields=mcp_get(s:, p: event, key: b"fields")
+		let changes=mcp_get(s:, p: event, key: b"changes")
+		let effect=mcp_get(s:, p: event, key: b"effect")
+		let hex=mcp_get(s:, p: event, key: b"receipt")
+		n=mcp_put(edit dst:, at: n, text: b"{\"changed_fields\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: fields)
+		n=mcp_put(edit dst:, at: n, text: b",\"changed_rows\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: rows)
+		n=mcp_put(edit dst:, at: n, text: b",\"changes\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: changes)
+		n=mcp_put(edit dst:, at: n, text: b",\"effect\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: effect)
+		n=mcp_put(edit dst:, at: n, text: b",\"handoff_url\":")
+		n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"receipt\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: hex)
+		n=mcp_put(edit dst:, at: n, text: b",\"status\":\"ready\"}")
+		return n
+	if mcp_is(s:, p: v, word: b"refused"):
+		let code=mcp_get(s:, p: event, key: b"code")
+		n=mcp_put(edit dst:, at: n, text: b"{\"code\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: code)
+		n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"refusal_code\":")
+		n=mcp_refusal(s:, reg:, code:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"status\":\"refused\"}")
+		return n
+	if mcp_is(s:, p: v, word: b"stored_mismatch"):
+		let slot=mcp_get(s:, p: event, key: b"slot")
+		let field=mcp_get(s:, p: event, key: b"field")
+		n=mcp_put(edit dst:, at: n, text: b"{\"field\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: field)
+		n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"slot\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: slot)
+		n=mcp_put(edit dst:, at: n, text: b",\"status\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: v)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return n
+	n=mcp_put(edit dst:, at: n, text: b"{\"operation\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"status\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: v)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_probe(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let a=c.args
+	let key=mcp_extra(s:, obj: a, keys: b"candidates")
+	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)
+	let list=mcp_get(s:, p: a, key: b"candidates")
+	if mcp_tag(s:, p: list)!=91: return mcp_bad(edit dst:, text: b"probe requires array `candidates`")
+	if mcp_count(s:, p: list)>MCP_MAX_PROBE_CANDIDATES: return mcp_bad(edit dst:, text: b"probe accepts at most 32 candidates")
+	let ops=mcp_get(s:, p: c.cfg, key: b"o")
+	let events=mcp_begin(s:, p: c.events)
+	var n: u32=0
+	if events==0:
+		n=mcp_put(edit dst:, at: n, text: b"[")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"{\"results\":[")
+	var e=mcp_begin(s:, p: events)
+	var p=mcp_begin(s:, p: list)
+	var names: FixedArray[u32, 32]=fixed_new()
+	var denied: FixedArray[u32, 32]=fixed_new()
+	var audits: u32=0
+	while p!=0:
+		if mcp_tag(s:, p:)!=123: return mcp_bad(edit dst:, text: b"each probe candidate must be an object")
+		let extra=mcp_extra(s:, obj: p, keys: b"operation args")
+		if extra!=0: return mcp_unknown(s:, edit dst:, key: extra, dev: false)
+		let name=mcp_get(s:, p:, key: b"operation")
+		let args=mcp_get(s:, p:, key: b"args")
+		if mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b"probe candidate requires string `operation`")
+		if mcp_tag(s:, p: args)!=123: return mcp_bad(edit dst:, text: b"probe candidate requires object `args`")
+		let reg=mcp_lookup(s:, p: ops, name:)
+		let status=mcp_params(s:, reg:, args:)
+		if events==0:
+			if reg!=0 and status==0:
+				if n>1:
+					n=mcp_put(edit dst:, at: n, text: b",")
+				n=mcp_request(s:, name:, reg:, args:, receipt: 0, epoch: c.epoch, edit dst:, at: n)
+		else:
+			if p!=mcp_begin(s:, p: list):
+				n=mcp_put(edit dst:, at: n, text: b",")
+			if reg==0:
+				n=mcp_put(edit dst:, at: n, text: b"{\"operation\":")
+				n=mcp_copy(edit dst:, at: n, s:, p: name)
+				n=mcp_put(edit dst:, at: n, text: b",\"status\":\"unknown_operation\"}")
+			else:
+				if status!=0:
+					n=mcp_put(edit dst:, at: n, text: b"{\"message\":\"")
+					n=mcp_reason(s:, status:, edit dst:, at: n)
+					n=mcp_put(edit dst:, at: n, text: b"\",\"operation\":")
+					n=mcp_copy(edit dst:, at: n, s:, p: name)
+					n=mcp_put(edit dst:, at: n, text: b",\"status\":\"invalid_arguments\"}")
+				else:
+					n=mcp_affordance(s:, name:, reg:, args:, event: e, epoch: c.epoch, edit dst:, at: n)
+					let d=mcp_get(s:, p: e, key: b"denial")
+					if d!=0:
+						names[audits]=name
+						denied[audits]=mcp_begin(s:, p: d)
+						audits+=1
+					e=mcp_next(s:, p: e)
+		p=mcp_next(s:, p:)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	if events==0: return mcp_done(tag: 13, n:)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	let end=audits
+	for i in 0..<end:
+		let label=names[i]
+		let outcome=denied[i]
+		n=mcp_put(edit dst:, at: n, text: b"\n[")
+		n=mcp_copy(edit dst:, at: n, s:, p: label)
+		n=mcp_put(edit dst:, at: n, text: b",\"probe\",")
+		n=mcp_copy(edit dst:, at: n, s:, p: outcome)
+		n=mcp_put(edit dst:, at: n, text: b",false,null,0,0,0,null]")
+	return mcp_done(tag: 2, n:)
