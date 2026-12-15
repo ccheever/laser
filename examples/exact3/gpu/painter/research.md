@@ -294,3 +294,12 @@ The final adapter passed 46 regular tests plus seven ignored tests run
 explicitly and 51 dependent tests. All six remaining failures have the
 stock adapter discovery diagnostic above. The wire comparison matched
 763,664 bytes across 72 frames. No rung 3 claim.
+
+## Compiler update 2
+
+The scanner used an earlier revision of the painter. The checked-out ramp,
+partial area and miter already bound the constants locally. Make the
+rounding points explicit too. Two private ramp comparisons retained from
+the Rust implementation distinguish 0x3f3d2391 from 0x3f3d2390 in the
+quotient and 0x3f206781 from 0x3f206780 for the signed partial. Both
+passed the three arms on 378c10b8. No extra storage crosses the ABI.
