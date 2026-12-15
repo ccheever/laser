@@ -41,6 +41,13 @@ def overlay():
     producers(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
+    # Link only the typed producer handlers each binary can request.
+    for tag,name in enumerate(("no_leaf","seeded_leaf_storage","with_leaf")):
+        body=(folder/"main.rs").read_text().replace("PRODUCT",str(tag))
+        for expected,kind in [(1,"seed"),(2,"measured")]:
+            if tag!=expected:
+                body=re.sub(rf"(?s)// begin {kind}.*?// end {kind}", "", body)
+        (examples/(name+".rs")).write_text(body)
     path=src/"incremental.rs"
     s=path.read_text().replace("use alloc::collections::BinaryHeap;",(folder/"heap.rs").read_text())
     s=s.replace("BinaryHeap<(usize, NodeKey)>","KHeap").replace("BinaryHeap::new()","KHeap::default()")
@@ -155,4 +162,10 @@ def integrate():
             result["failure"]=data[-1400:].replace(str(work),"$MIRROR").replace(str(out),"$OUT")
         print(result["command"],result["passed"],"passed",flush=True)
         suites.append(result)
-    return suites
+    from products import compare
+    import json
+    cmd=["cargo","build","--offline","--locked","--release","-p","exact-layout","--examples","--message-format=json"]
+    artifacts=run(*cmd,cwd=work,env=env,capture=True)
+    bins={r["target"]["name"]:r["executable"] for r in map(json.loads,artifacts.splitlines()) if r.get("executable")}
+    compared=compare(bins)
+    return suites,dict(command=" ".join(cmd),paired_outputs=compared)
