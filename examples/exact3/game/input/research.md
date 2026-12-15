@@ -13,3 +13,12 @@ name, supplied locally by oracle/env.sh. Timing is reserved for the hub.
 numbers and a separately sorted byte index for exact matching. The K
 test rejected an inserted plus in each of the 150 names. Suggestions use
 one edit-distance row and three scores, including lexical rank.
+
+[observed] The merged rules put vectors first. oracle/record.rs wraps
+the unmodified Rust crate at test time. All 78 integration cases ran through
+the recorder. Their initial standalone build needed CARGO_PKG_NAME for
+the core components macro. The unit module uses private helpers. Additional
+public probes harvest those inputs and fragment faults separately. The
+million-byte case is run by the original test and its vector records the
+byte count and exact bounded sentence. Identical owner histories share
+a replay function. The manifest maps every recorded owner to it.
