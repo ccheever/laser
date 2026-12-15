@@ -729,3 +729,13 @@ entire sorted key sequence and declaration identity. Missing targets
 leave any earlier alias intact. Unknown sources see the global table
 only if no scopes exist. The adapter still serializes the selected
 table and borrows the stored rows.
+
+The binding oracle runs the pinned method with an empty table and
+a recording typed-code service. 120 vectors check tag refusal,
+wrong and missing record types, each compilation failure, published
+code ranges and authored flags. All 43 focused three-arm tests passed.
+A supplemental adapter probe compiles a labelled field with one scoped
+alias. The stock compiler produces props 277 and 278, with written
+flags true and false, and a table containing TextColor 75 and
+TextDecorationLine 71. Require both the prop sequence and exact
+serialized table, and trace the K calls after the stock suites finish.

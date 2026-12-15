@@ -25,6 +25,7 @@ mod spelling;
 mod declaration_cases;
 mod paint_cases;
 mod scope_cases;
+mod decor_bind_cases;
 use declaration_cases::{fields,lint};
 mod tags {
     pub(crate) use crate::spelling::similar_attr;
@@ -129,6 +130,7 @@ fn main() {
     declaration_cases::indices();
     paint_cases::run();
     scope_cases::run();
+    decor_bind_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

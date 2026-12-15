@@ -584,3 +584,20 @@ output words. Each pair selects a name by byte offset and a declaration
 by zero-based index. Read offsets in the alias buffer when scoped,
 otherwise in the declaration buffer. Consume both before releasing
 the borrowed generation. CL_NONE rejects malformed input or capacity.
+
+### TextDecorations bindings
+
+cl_styles_decor_bind takes a tag, a record name (empty for nonrecord
+types), the authored flag, a reply and a borrowed Plan code range.
+Start with reply 0. Operation 1 requests compilation of the field
+expression. Supply reply 1 and its type and code. Operation 2 emits
+the authored prop row and requests compilation of the visible table.
+Reply 2 gives the second code range. Operation 3 emits the implied
+table prop and finishes. If compilation fails, reply 3 produces
+operation 4 to propagate the original refusal. Retain any earlier row.
+
+Use a five-word row as for type bindings. The operation occupies the
+high word of the result. The low word counts new bindings, except on
+operation 5 when it counts diagnostic bytes (ID, NUL, message at the
+field span). Supply 160 message bytes and release both buffers on
+return. The all-ones result indicates unavailable space or bad input.

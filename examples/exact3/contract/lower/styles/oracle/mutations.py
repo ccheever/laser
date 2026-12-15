@@ -467,3 +467,14 @@ seeds += [
     ('decor_table','if match_id==0: continue','if match_id==0: return used'),
     ('decor_table','index: match_id-1, used:', 'index: match_id, used:'),
 ]
+seeds += [
+    ('decor_bind','if cl_same(a: tag, b: b"textarea"): return cl_tags_failure(p: 1','if cl_same(a: tag, b: b"text"): return cl_tags_failure(p: 1'),
+    ('decor_bind','if reply==3: return cl_tags_failure(p: 4, size: 0)\n  if reply==1:', 'if reply==3: return cl_tags_failure(p: 3, size: 0)\n  if reply==1:'),
+    ('decor_bind','if not cl_same(a: record_name, b: b"TextDecorations"):', 'if not cl_same(a: record_name, b: b"Decorations"):'),
+    ('decor_bind','id: 277, offset:, length:, written:,','id: 278, offset:, length:, written:,'),
+    ('decor_bind','id: 277, offset:, length:, written:,','id: 277, offset:, length:, written: false,'),
+    ('decor_bind','id: 278, offset:, length:, written: false,','id: 278, offset:, length:, written:,'),
+    ('decor_bind','id: 278, offset:, length:, written: false,','id: 277, offset:, length:, written: false,'),
+    ('decor_bind','takes a `TextDecorations` record','takes a decoration record'),
+    ('decor_bind','if reply!=2: return CL_TAGS_BAD\n  if not cl_type_publish', 'if reply==2: return CL_TAGS_BAD\n  if not cl_type_publish'),
+]

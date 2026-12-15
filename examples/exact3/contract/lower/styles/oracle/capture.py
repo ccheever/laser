@@ -28,6 +28,9 @@ def prepare(work):
     (work/'decor_body.rs').write_text("{\n"+table+"        table\n}\n")
     (work/'decor_input.rs').write_text((here/'adapter/decor_table.rs').read_text().split("pub fn table(")[0])
     shutil.copyfile(here/'scope_cases.rs',work/'scope_cases.rs')
+    binding=section('decorations','    pub(super) fn bind_decorations(', "/// What CSS's")
+    (work/'decor_bind_body.rs').write_text("impl Lowerer<'_> {\n"+binding)
+    shutil.copyfile(here/'decor_bind_cases.rs',work/'decor_bind_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),

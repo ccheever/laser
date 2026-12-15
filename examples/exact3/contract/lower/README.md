@@ -415,12 +415,12 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 834 | 220 | 36 | 23 |
-| oracle/adapter | 212 | 124 | 0 | 0 | 0 |
+| oracle | 824 | 837 | 220 | 36 | 23 |
+| oracle/adapter | 212 | 127 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 4,443 | 1,034 | 957 | 13 | 27 |
-| styles/oracle/adapter | 1,974 | 348 | 0 | 0 | 0 |
+| styles/oracle | 4,551 | 1,051 | 987 | 13 | 27 |
+| styles/oracle/adapter | 2,084 | 345 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

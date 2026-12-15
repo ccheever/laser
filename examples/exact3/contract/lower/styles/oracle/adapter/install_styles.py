@@ -65,11 +65,8 @@ def install_styles(lower, tag_data):
             end=text.index('\n        }\n        Ok(())',start)
             text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), Value::Array(rows)).is_some();
             crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
-            start=text.index('        let mut table = Map::new();')
-            end=text.index('        let value = Expr::Str',start)
-            text=text[:start]+"""        let table=crate::lower_decor_k::table(&self.decorations,&self.decoration_scopes,attr.span.source_id);
-"""+text[end:]
-            text=text[:text.index("/// What CSS's")]
+            start=text.index('    pub(super) fn bind_decorations(')
+            text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')

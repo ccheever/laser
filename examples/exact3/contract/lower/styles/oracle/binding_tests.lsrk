@@ -42,3 +42,33 @@ pub fn test_cl_styles_type_binding_boundary() -> bool:
   if cl_styles_type_bindings(kind: 8, selected: true, written: true, rows: b"", reply: 1, offset: 0, length: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_type_bindings(kind: 7, selected: true, written: true, rows: b"123456", reply: 0, offset: 0, length: 0, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_type_bindings(kind: 8, selected: true, written: false, rows: b"", reply: 3, offset: 0, length: 0, edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_decor_bind(tag, input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  var message: FixedArray[u8,160]=fixed_new()
+  var reply: u32=0
+  var calls: u32=0
+  var count: u32=0
+  var pos: u32=2
+  for i in 0..<3:
+    let code=cl_styles_decor_bind(tag:, record_name: input.tail(2), written: input[0]!=0, reply:, offset: calls*100, length: 10+calls, edit row: row.as_mut_slice(), edit message: message.as_mut_slice())
+    let op=code>>32
+    let size=as_u32(code)
+    if op==2 or op==3:
+      if size!=1 or expected.len-pos<11: return false
+      if row[0]!=0 or row[1]!=expected.read_u16_le(pos): return false
+      if row[2]!=expected.read_u32_le(pos+2) or row[3]!=expected.read_u32_le(pos+6): return false
+      if row[4]!=as_u32(expected[pos+10]): return false
+      pos+=11
+      count+=1
+    if op==1 or op==2:
+      calls+=1
+      if calls!=as_u32(op): return false
+      reply=calls
+      if calls==as_u32(input[1]): reply=3
+    else:
+      if op!=status or calls!=as_u32(expected[0]) or count!=as_u32(expected[1]): return false
+      if op!=5: return pos==expected.len
+      return size==expected.len-pos and message.as_slice().eq_at(0,expected.tail(pos))
+  return false

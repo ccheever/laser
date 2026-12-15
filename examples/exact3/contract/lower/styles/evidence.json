@@ -3409,5 +3409,22 @@
     "vectors": {
       "decor_table": 200
     }
+  },
+  "dfield": {
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "416961657a085ad4f102483008c0ac8d59c387349e74336eff2e3b324ba6a7e8",
+    "vectors_sha256": "ed2ae839b33eac483e9e70f4b4db6597fb1fd4b72cbb2b85cc9fc953953c064b",
+    "approved": 3462,
+    "residual": 2044,
+    "tests": 43,
+    "vectors": {
+      "decor_bind": 120
+    }
   }
 }

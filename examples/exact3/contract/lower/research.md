@@ -627,3 +627,10 @@ the runtime checks enabled. The linked three-module test again
 passed 143 native and 143 Wasm cases over 647 fields. Stop between
 groups if the compiler binary changes during a run, before starting
 another group under the new pin.
+
+The 201-file adapter passed both default and ignored stock suites
+and the spelling probe. No default test reached the new paint call.
+Keep the labelled textarea probe separate from the stock test counts.
+Compiler 9d7587d8 approved 10,835 of 18,185 sites on the 202-file
+scope build and 10,849 of 18,199 after adding decoration bindings.
+The latter passed 1,484 native three-arm style tests on 22,813 answers.
