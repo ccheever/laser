@@ -12,6 +12,8 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_description': (None, 'static FIRST: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(true); if FIRST.swap(false,std::sync::atomic::Ordering::Relaxed) { dst[0]^=1; }'),
+    'gc_saves_label': (None, 'dst[..9].copy_from_slice(b"restarted"); out_ret=9;'),
     'gc_saves_arrange': (CAP_TEST, 'out_ret.ok=false;'),
     'gc_saves_bind': (CAP_TEST, 'if slots.len()>=2 { slots.swap(0,1); }'),
     'gc_saves_content_digest': (CAP_TEST, 'out_ret=false;'),
@@ -109,6 +111,15 @@ def check(out):
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
+        if case is None:
+            args=[str(out/'probe_integrated')]
+            original=(out/'probe_stock.tsv').read_bytes()
+            assert subprocess.check_output(args)==original
+            changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name))
+            expected=b'restored ' if name=='gc_saves_description' else b'restarted '
+            assert original.startswith(b'continued ') and changed.startswith(expected), (name,changed)
+            rejected.append(name)
+            continue
         args=[str(bins['suite.rs']),'--exact',case,'--test-threads=1']
         control=subprocess.run(args,capture_output=True,check=True)
         assert b'1 passed' in control.stdout

@@ -16,6 +16,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    descriptions();
     arrange();
     let mut r = Rng(super::SEED + 2);
     let mut bound = 0;
@@ -97,4 +98,72 @@ fn arrange() {
         trials += 1;
     }
     println!("arrange {trials} {trials} 0");
+}
+
+use exact_game_core::{Description, data::{Data, Reader, Shape, Writer}};
+use k::GcSavesDeclaration;
+fn save_count(n: usize) -> u32 { u32::try_from(n).unwrap() }
+include!("adapter/declaration.rs");
+
+fn sample(r: &mut Rng) -> Shape {
+    fn add(w: &mut Writer, r: &mut Rng, depth: u32) {
+        let kind = r.pick(if depth==0 {12} else {17});
+        w.u8(kind as u8);
+        match kind {
+            12..=14 => {
+                if kind==13 { w.u32(r.next() as u32); }
+                add(w,r,depth-1);
+            }
+            15 | 16 => {
+                w.u64(r.next());
+                let n = r.pick(4);
+                w.u32(n);
+                for i in 0..n {
+                    w.u32(u32::MAX-i);
+                    if kind==16 {
+                        let fields = r.pick(3);
+                        w.u32(fields);
+                        for j in 0..fields {
+                            w.u32(j);
+                            add(w,r,depth-1);
+                        }
+                    } else { add(w,r,depth-1); }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut w=Writer::new();
+    add(&mut w,r,5);
+    Shape::decode(&mut Reader::new(w.as_bytes())).unwrap()
+}
+
+fn descriptions() {
+    let mut r = Rng(super::SEED + 4);
+    let mut trials = 0;
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let d=Description {
+            tick_rate:r.next() as u32, chance:r.next(), arguments:sample(&mut r),
+            columns:(0..r.pick(3)).map(|_| (r.next(),sample(&mut r))).collect(),
+            resources:(0..r.pick(3)).map(|_| (r.next(),sample(&mut r))).collect(),
+            content:(0..r.pick(4)).map(|_| r.next()).collect(),
+            input_shapes:Shape::Bool,
+        };
+        let mut w=Writer::new();
+        w.u32(d.tick_rate);
+        w.u64(d.chance);
+        d.content.encode(&mut w);
+        d.arguments.encode(&mut w);
+        for group in [&d.columns,&d.resources] {
+            w.len(group.len());
+            for (id,s) in group {
+                w.u64(*id);
+                s.encode(&mut w);
+            }
+        }
+        assert_eq!(wire(&d),w.as_bytes(),"seed={seed}");
+        trials+=1;
+    }
+    println!("description {trials} {trials} 0");
 }

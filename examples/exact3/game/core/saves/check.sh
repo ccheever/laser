@@ -78,6 +78,7 @@ rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 -Lnative="$wor
     "${libs[@]}" "$here/oracle/generated.rs" -o generated
 cp "$here/oracle/generated.rs" generated.rs
 cp "$here/oracle/loans.rs" loans.rs
+cp "$here/oracle/adapter/declaration.rs" declaration.rs
 cp "$here/oracle/adapter/display.rs" display.rs
 ./generated | tee generated.log
 python3 "$here/oracle/replay.py" > vectors.lsrk

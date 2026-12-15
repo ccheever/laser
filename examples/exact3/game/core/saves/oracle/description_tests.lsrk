@@ -1,0 +1,53 @@
+fn gc_saves_decl(kind, parent: u32) -> GcSavesDeclaration:
+	return GcSavesDeclaration(kind:, id: 99, count: 1, tag: 7, parent:)
+
+fn gc_saves_desc_test(c, cap, work, first, second, child, leaf: u32) -> u32:
+	var rows: FixedArray[GcSavesDeclaration, 4]=fixed_new()
+	rows[0]=gc_saves_decl(kind: first, parent: GD_NONE)
+	rows[1]=gc_saves_decl(kind: second, parent: GD_NONE)
+	rows[2]=gc_saves_decl(kind: 17, parent: child)
+	rows[3]=gc_saves_decl(kind: leaf, parent: 2)
+	var ids: FixedArray[u64, 1]=fixed_new()
+	ids[0]=42
+	var nodes: FixedArray[u64, 24]=fixed_new()
+	var dst: FixedArray[u8, 67]=fixed_new()
+	let n=gc_saves_description(hz: 60, chance: 23, content: ids.as_slice(), ids: ids.as_slice(), columns: c, rows: rows.as_slice(), edit nodes: nodes.as_mut_slice().take_mut(work), edit dst: dst.as_mut_slice().take_mut(cap))
+	if n==GD_NONE: return GD_NONE
+	if dst[0]!=60 or dst[4]!=23 or dst[12]!=1 or dst[16]!=42 or dst[24]!=3: return 0
+	if as_u32(dst[25])!=c or as_u32(dst[29+34*c])!=1-c: return 0
+	let p=33-4*c
+	if dst[p]!=42 or dst[p+8]!=16 or dst[p+9]!=99 or dst[p+17]!=1: return 0
+	if dst[p+21]!=7 or dst[p+25]!=1 or dst[p+29]!=7 or dst[p+33]!=4: return 0
+	return n
+
+pub fn test_gc_saves_description() -> bool:
+	return gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 16, child: 1, leaf: 4)==67
+
+pub fn test_gc_saves_description_limits() -> bool:
+	if gc_saves_desc_test(c: 0, cap: 67, work: 24, first: 3, second: 16, child: 1, leaf: 4)!=67: return false
+	if gc_saves_desc_test(c: 2, cap: 67, work: 24, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 66, work: 24, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 62, work: 24, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 0, work: 24, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 23, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 0, first: 3, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 17, second: 16, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 17, child: 1, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 16, child: 0, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 16, child: 2, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 16, child: GD_NONE, leaf: 4)!=GD_NONE: return false
+	if gc_saves_desc_test(c: 1, cap: 67, work: 24, first: 3, second: 16, child: 1, leaf: 18)!=GD_NONE: return false
+	return true
+
+pub fn test_gc_saves_missing_shape() -> bool:
+	var short: FixedArray[GcSavesDeclaration, 1]=fixed_new()
+	short[0]=gc_saves_decl(kind: 0, parent: GD_NONE)
+	var rows: FixedArray[GcSavesDeclaration, 2]=fixed_new()
+	rows[0]=gc_saves_decl(kind: 14, parent: GD_NONE)
+	rows[1]=gc_saves_decl(kind: 1, parent: 0)
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	dst[0]=88
+	if gc_saves_description(hz: 60, chance: 23, content: ids.as_slice(), ids: ids.as_slice(), columns: 0, rows: short.as_slice(), edit nodes: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())!=GD_NONE or dst[0]!=88: return false
+	return gc_saves_description(hz: 60, chance: 23, content: ids.as_slice(), ids: ids.as_slice(), columns: 0, rows: rows.as_slice(), edit nodes: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())==GD_NONE
