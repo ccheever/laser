@@ -99,10 +99,9 @@ pub fn test_ch_input_{root}() -> bool:
 		let offset=ch_prepare_input(projected: {projected}, op: {op}, prefix: 11, base: 12, length: {size}, edit staged: staged.as_mut_slice(), edit dst: buf.as_mut_slice())
 		if as_u32(offset!=0)!={reserved}: return false
 		if staged[0]!=offset+{len(initial)}: return false
-		for i in offset..<staged[0]:
-			if buf[i]!=0: return false
-			buf[i]={fill}
 """
+            for i,byte in enumerate(initial):
+                tests+=f"\t\tif buf[offset+{i}]!={byte}: return false\n\t\tbuf[offset+{i}]={fill}\n"
             for code in [first,second]:
                 counter+=1
                 tests+=f"\tif ch_push_input(projected: {projected}, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: {counter}, edit staged: staged.as_mut_slice(), data: buf.as_slice())!={code}: return false\n"
