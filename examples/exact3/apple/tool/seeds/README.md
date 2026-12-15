@@ -18,3 +18,10 @@ Swift compiler and UIKit remain external. The Rust tests remain the oracle.
 Run ./check.sh with the port environment and RUST_TREE set. The benchmark
 will time matched batches of ordered patch replacements, alternating Rust
 and K, checking the same bytes and reporting raw elapsed time and memory.
+
+The benchmark uses Head.swift with All, 40 full owned results per
+sample, two warmups and eleven rotated pairs. Compare median paired
+K/Rust ratios and bootstrap intervals with repeated Rust as a noise
+control. Compare both a prepared Rust registry and the original free
+function including JSON loading. The interval must lie below one on
+every primary workload before claiming a win. Retain shipping Rust.
