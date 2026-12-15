@@ -121,3 +121,22 @@ pub fn test_efs_private_doc_effects() -> bool:
 	if efs_doc_failure(status: 4,detail: b"private",copy: false)!=1: return false
 	if efs_doc_failure(status: 9,detail: b"private",copy: false)!=9: return false
 	return efs_doc_kind(9)==9 and efs_doc_kind(10)==9
+
+pub fn test_efs_private_native_edges() -> bool:
+	facets no_gc, fuel
+	if efs_limit(efs_RESULT_BYTES)!=efs_READ_BYTES: return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	if efs_normalize(s: b"/x",edit dst: dst.as_mut_slice())!=2: return false
+	if efs_dispatch(op: 9,path: b"app:/tmp/f",to: b"app:/tmp/g",has: true,context: 1,rights: 1,other: 2,limit: 100,direct: false)!=0: return false
+	if efs_select(rows: b"\x01\x01\x00\x00\x00/",path: b"/x",family: 1)!=1: return false
+	if efs_select(rows: b"\x01",path: b"/x",family: 1)!=0: return false
+	if efs_link_owner(event: 1,owner: 5,user: 5,access_denied: false)!=4: return false
+	if efs_protected_tail(s: b"/x",edit dst: dst.as_mut_slice())!=1: return false
+	var tail: FixedArray[u8,8]=fixed_new()
+	if efs_protected_tail(s: b"a/b/..",edit dst: tail.as_mut_slice())!=1: return false
+	if efs_protected_tail(s: b"a/..",edit dst: tail.as_mut_slice())!=0: return false
+	if efs_open_policy(ns: 0,rights: 0,context: 0)!=1: return false
+	if efs_perform(op: 1,has: false,locks: false,leaf: true,parent: true)!=2: return false
+	var limits: FixedArray[u64,1]=fixed_new()
+	if efs_budget(edit stack: limits.as_mut_slice(),event: 0,limit: 0)!=efs_RESULT_BYTES: return false
+	return efs_finish(tag: 1,n: efs_READ_BYTES+1,limit: efs_MAX)==12
