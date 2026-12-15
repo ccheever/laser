@@ -25,6 +25,10 @@ accessing that projection.
   The two focused faults force the K lookup to report success or make
   its caller return success on a missing point.
 
+I also tested C81 and C82 in separate aborting processes. Both arms
+printed `a child` before SIGABRT, and each last valid read succeeded.
+The updated mutation sample refused all 55 edits to child_list.lsrk.
+
 The rerun uses the live compiler specified in the updated lead notes,
 91ed8193. The parent and group pins match. The earlier audit ran on
 9d7587d8. The shared table still matches snapshot 006.
