@@ -154,6 +154,10 @@
       "replaced/ratio_minimum.lsrk",
       "replaced/replaced.lsrk",
       "replaced/svg_default.lsrk"
+    ],
+    "equivalence": [
+      "equivalence/every_solver.lsrk",
+      "equivalence/equivalent.lsrk"
     ]
   },
   "checks": {
@@ -170,7 +174,8 @@
     "grid": 0,
     "flex": 0,
     "position": 0,
-    "replaced": 0
+    "replaced": 0,
+    "equivalence": 0
   },
   "mode": [
     "full"
@@ -282,7 +287,7 @@
       "006"
     ]
   },
-  "sha256": "9bd40ade58e14c63b5da94a1748688777d006e233556aa7b4ee571a616ca8a74",
+  "sha256": "4392691ad91c1c95de1b19c5428d17a205d788bc865bf298c7c46f8b90afb92e",
   "shared": {
     "records": [
       "LcSpan",
@@ -328,14 +333,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 7972,
-    "total": 10421,
-    "residual": 2449
+    "approved": 8326,
+    "total": 10996,
+    "residual": 2670
   },
   "wasm32": {
-    "approved": 7972,
-    "total": 10421,
-    "residual": 2449
+    "approved": 8326,
+    "total": 10996,
+    "residual": 2670
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -349,19 +354,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 99,
+    "claimed": 102,
     "rungs": {
       "0": {
-        "files": 4,
-        "lines": 1252
+        "files": 1,
+        "lines": 12
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 98,
-        "lines": 28690
+        "files": 101,
+        "lines": 29930
       },
       "3": {
         "files": 0,
@@ -378,12 +383,8 @@
         "lines": 3838
       },
       "partial": {
-        "files": 80,
-        "lines": 24564
-      },
-      "untouched": {
-        "files": 3,
-        "lines": 1240
+        "files": 83,
+        "lines": 25804
       },
       "replayed": {
         "files": 2,
