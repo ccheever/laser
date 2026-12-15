@@ -10,7 +10,7 @@ for name in ['model','explore']:
 ffi=root/'model-k'
 ffi.mkdir(exist_ok=True)
 (ffi/'Cargo.toml').write_text('[package]\nname="model-k"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="model.rs"\n')
-shutil.copy(s/'abi/model.rs',ffi)
+shutil.copy(s/'packabi/packed.rs',ffi/"model.rs")
 src=root/'model/src'
 manifest=src.parent/'Cargo.toml'
 manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nmodel-k = { path = "../model-k" }'))
@@ -25,3 +25,48 @@ for f in src.glob('tests*.rs'):
     assert f.read_bytes()==(Path(os.environ['R'])/'src'/f.name).read_bytes()
 for f in (root/'explore/src').glob('*.rs'):
     assert f.read_bytes()==(Path(os.environ['R']).parent/'explore/src'/f.name).read_bytes()
+# K supplies all codecs. The Rust types remain the adapter ABI.
+manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nserde_json="1"'))
+(src/'checkpoint.rs').write_text('')
+record=src/'record.rs'
+r=record.read_text()
+record.write_text('use crate::*;\n'+r[r.index('#[derive'):r.index('impl Record')]+r[r.index('#[derive',r.index('impl Record')):r.index('struct Tokens')])
+shutil.copy('oracle/adapter/wire.rs',src)
+lib=src/'lib.rs'
+lib.write_text(lib.read_text().replace('mod checkpoint;','mod wire;\npub use wire::*;'))
+fixtures=src/'fixtures.rs'
+r=fixtures.read_text()
+fixtures.write_text(r[:r.index('    pub fn from_id')]+'}\n'+Path('oracle/adapter/fixture.rs').read_text())
+r=engine.read_text()
+r=r.replace('fn run(data: &str, mode: u32, press: u32, session: u64) -> String {','''pub(crate) fn run(data:&str,mode:u32,press:u32,session:u64)->String {
+    try_run(data,mode,press,session).unwrap()
+}
+pub(crate) fn try_run(data:&str,mode:u32,press:u32,session:u64)->Result<String,String>{''')
+r=r.replace('assert_eq!(r >> 32, 0, "{s} {data}");\n        return s.to_owned();','return if r>>32==0{Ok(s.to_owned())}else{Err(s.to_owned())};')
+r=r[:r.index('        let c = &self',r.index('pub fn capability'))]+'''        let mut rows=crate::wire::Rows::new();
+        rows.caps(26,&self.last.capabilities);
+        rows[43]=ticket;
+        rows.encode(27);
+        if rows[44]==0{return None}
+        let c=rows.get_cap(rows[44] as usize+1).work.identity;
+'''+r[r.index('        Some(Capability {'):]
+engine.write_text(r)
+protocol=src/'protocol.rs'
+r=protocol.read_text()
+r=r[:r.index('    /// Derives a nested')]+Path('oracle/adapter/instance.rs').read_text()+r[r.index('\n}',r.index('pub fn reload_compatible_with_slots')):]
+r=r.replace("    state: &'a State,","    pub(crate) state: &'a State,").replace("    read: State,","    pub(crate) read: State,")
+r=r[:r.index('        let value = self.state')]+'''        let mut m=crate::wire::Rows::new();
+        m.state(25,self.state);
+        m[43]=key as u64;
+        m.encode(26);
+        self.read.extend(m.get_state(46));
+        m[44] as i64
+'''+r[r.index('    }',r.index('        let value = self.state')):]
+r=r[:r.index('    pub const fn delivered')]+'''    pub fn delivered(self)->bool{model_k::model_delivered(self as u32).unwrap()}
+    pub fn fix(self)->&'static str{
+        let text=crate::engine::run("",6,self as u32,0);
+        FIXES.split('|').find(|s| *s==text).unwrap()
+    }
+'''+r[r.index('\n}',r.index('    pub fn fix')):]
+fixes=Path('tags.lsrk').read_text().split('MODEL_FIXES: Slice[u8]=b')[1].splitlines()[0]
+protocol.write_text(r+'\nconst FIXES:&str='+fixes+';\n')

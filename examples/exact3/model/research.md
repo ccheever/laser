@@ -63,3 +63,13 @@ Serializer implementations and arbitrary unknown extension fields are
 outside this concrete interface. The 0042 merge brought no numbered
 base snapshot for the word-region representation. The local integer,
 UTF-8, path, string and hex helpers operate on regions in that store.
+
+The integrated workspace now replaces the original engine, fixtures,
+InstanceKey algorithms and both Rust codec implementations. An ABI
+marshaller only packs typed fields into rows or unpacks K output.
+The 58 tests passed again with all 48 mutant witnesses. Both tests in
+the unchanged dependent exact-explore passed against the clean build.
+The test-only K build exposes a mutation selector. The regular build
+has no selector. The first attempt to add the JSON transport dependency
+failed with "cannot update the lock file ... because --locked was passed".
+The adapter now carries its own offline lock with the pinned versions.
