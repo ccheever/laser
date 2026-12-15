@@ -1,20 +1,21 @@
-import json, os, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 def bench(pkg, target, work):
-    import shutil
     shutil.copyfile(work/'abi/background.rs',pkg/'examples/doors/background.rs')
     (pkg/'examples/bg_bench.rs').write_text('#[allow(dead_code)]\n#[path="doors/background.rs"] mod bg;\n'+Path('oracle/bench.rs').read_text())
     subprocess.run(['cargo','rustc','--offline','--locked','--release','--example','bg_bench','--','-Lnative='+str(work),'-lstatic=bg'],cwd=pkg,check=True)
     def sample(arm):
-        with subprocess.Popen([target/'release/examples/bg_bench',arm],text=True,stdout=subprocess.PIPE) as p:
-            output=p.stdout.read()
-            _,status,usage=os.wait4(p.pid,0)
-            p.returncode=os.waitstatus_to_exitcode(status)
-            if p.returncode:
-                raise subprocess.CalledProcessError(p.returncode,p.args)
-        ns,n = map(int,output.split())
-        kib=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
+        darwin=sys.platform=='darwin'
+        flags=['-l'] if darwin else ['-f','%M']
+        proc=subprocess.run([os.environ.get('TIME_BIN','time'),*flags,target/'release/examples/bg_bench',arm],
+                            text=True,capture_output=True,check=True,env=dict(os.environ,LC_ALL='C'))
+        ns,n=map(int,proc.stdout.split())
+        if darwin:
+            peak=re.search(r'(\d+)\s+maximum resident set size',proc.stderr)
+            kib=int(peak[1])//1024
+        else:
+            kib=int(proc.stderr)
         return [ns,kib,n]
     sample('k')
     sample('rust')

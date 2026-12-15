@@ -21,4 +21,4 @@ for fn in private.split('fn test_')[1:]:
 src+='\treturn 0\n'
 Path('background.lsrk').write_text(src)
 rows=[json.loads(line) for line in Path('oracle/vectors.jsonl').read_text().split('\n') if line]
-replay_wasm(Path.cwd(),rows,wire,pack,os.environ['LASER'],run)
+replay_wasm(Path.cwd(),rows,wire,pack,os.environ['LASER'],run,profile='--dev')
