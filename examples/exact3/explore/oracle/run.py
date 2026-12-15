@@ -52,7 +52,7 @@ def main():
         print(run('/usr/bin/time','-l',work/'bench'))
         return
     rustc('oracle/main.rs',work/'oracle')
-    vectors=run(work/'oracle')
+    vectors=(Path('oracle/replay.lsrk').read_text() if Path('oracle/replay.lsrk').exists() else '')+'\n'+run(work/'oracle')
     snapshot=Path('oracle/vectors.txt')
     if sys.argv[1:]==['record']:
         snapshot.write_text(vectors)
