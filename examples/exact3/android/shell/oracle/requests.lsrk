@@ -356,6 +356,12 @@ pub fn test_ash_inbox_io() -> bool:
 	return ash_haptic(edit ring: h.as_mut_slice().take_mut(98), drain: false, limit: 2, edit cues: c.as_mut_slice())==1
 
 pub fn test_ash_post_growth() -> bool:
+	var over: FixedArray[u64,194]=fixed_new()
+	if ash_post(edit q: over.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post(edit q: over.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: true)!=5 or over[5]!=1: return false
+	if ash_post(edit q: over.as_mut_slice(), op: 0, arg: 1, stamp: 1, rearm: false)!=1 or over[5]!=0: return false
+	if ash_post(edit q: over.as_mut_slice(), op: 6, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post(edit q: over.as_mut_slice(), op: 4, arg: 186, stamp: 0, rearm: true)!=5 or over[5]!=1: return false
 	var q: FixedArray[u64,137]=fixed_new()
 	q[1]=1
 	if ash_post_grow(q.as_slice(),0xfffffff6)!=0xfffffff7: return false
