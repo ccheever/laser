@@ -1,10 +1,10 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 model/src/checkpoint.rs,236,complete,checkpoint.lsrk text.lsrk,oracle/codec.rs,Includes identity validation and UTF-8
-model/src/engine.rs,1158,untouched,,,Rust only
-model/src/fixtures.rs,233,untouched,,,Rust only
-model/src/lib.rs,28,partial,lib.lsrk oracle/join.sh,oracle/codec.rs,No engine yet
-model/src/protocol.rs,545,partial,protocol.lsrk verdict.lsrk tags.lsrk storage.lsrk,oracle/codec.rs,Missing instance keys and session data
+model/src/engine.rs,1158,partial,engine.lsrk step.lsrk recovery.lsrk observe.lsrk,oracle/search.rs,Test fault variants pending
+model/src/fixtures.rs,233,complete,fixtures.lsrk,oracle/search.rs,All ten fixture setups and dispatch
+model/src/lib.rs,28,complete,lib.lsrk oracle/join.sh,oracle/search.rs,Joined K interface
+model/src/protocol.rs,545,partial,protocol.lsrk tags.lsrk verdict.lsrk storage.lsrk observe.lsrk,oracle/search.rs,Instance keys and serde pending
 model/src/record.rs,501,complete,record.lsrk protocol.lsrk schedule.lsrk trace.lsrk text.lsrk,oracle/codec.rs,Version 2 codecs using K rows
-model/src/tests.rs,960,partial,oracle/codec.rs oracle/cases.py,codec.cases,Only codec cases
+model/src/tests.rs,960,partial,oracle/codec.rs oracle/search.rs oracle/cases.py,oracle/search.rs,Direct schedules and mutants pending
 model/src/tests_fix.rs,294,untouched,,,Rust only
 model/src/tests_round2.rs,520,untouched,,,Rust only
