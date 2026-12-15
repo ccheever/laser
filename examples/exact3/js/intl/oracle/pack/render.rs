@@ -618,6 +618,9 @@ fn main() {
         let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
         packed.insert_entry(m, r.metadata.checksum, loc, attr, r.payload.get().to_vec());
     }
+    // The full provider registers this marker even for currencies with
+    // no overrides. Its absence is a different error from a missing ID.
+    packed.register_marker(icu_experimental::dimension::provider::currency::symbols::CurrencyDecimalSymbolsV1::INFO);
     start("cache_dispatch");
     println!("\tlet wire: Slice[u8]={}", lit(&packed.finish().unwrap()));
     println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 256]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()\n\tvar ends: FixedArray[u32, 1]=fixed_new()");

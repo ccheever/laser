@@ -716,22 +716,50 @@ fn audit_cases(raw: &[u8]) {
         "en-5-abc-u-nu-latn",
         "en-6-abc-v-wxyz",
         "en-a-abcdefghi",
-        "en-x-abcdefghi"
+        "en-x-abcdefghi",
     ] {
-        println!("locale {tag:?} {:?} {:?}", cat.validate_locale(tag),cat.to_locale_upper_case(tag,"abc"));
+        println!(
+            "locale {tag:?} {:?} {:?}",
+            cat.validate_locale(tag),
+            cat.to_locale_upper_case(tag, "abc")
+        );
     }
-    let dir=std::path::PathBuf::from(std::env::var("INTL_ASSET").unwrap());
-    for file in ["absent.bin","minimal.bin"] {
-        let data=std::fs::read(dir.with_file_name(file)).unwrap();
+    let dir = std::path::PathBuf::from(std::env::var("INTL_ASSET").unwrap());
+    for file in ["absent.bin", "minimal.bin"] {
+        let data = std::fs::read(dir.with_file_name(file)).unwrap();
         match IntlCatalogue::from_postcard(&data) {
-            Err(err)=>println!("open {file} {err}"),
-            Ok(mut small)=>{
+            Err(err) => println!("open {file} {err}"),
+            Ok(mut small) => {
                 println!("open {file} ok");
-                for tag in ["en-us-x-foo","en-latn-us-u-hc-h12-nu-arab","FR-t-de"] {
-                    for notation in [NumberNotation::Standard,NumberNotation::CompactShort,NumberNotation::CompactLong] {
-                        for style in [NumberStyle::Decimal,NumberStyle::Percent,NumberStyle::Currency{code:"usd".into(),display:CurrencyDisplay::Symbol},NumberStyle::Currency{code:"usd".into(),display:CurrencyDisplay::Code}] {
-                            let opts=NumberOptions{style,notation,..Default::default()};
-                            println!("missing {file} {tag} {:?} {:?} {:?}",opts,small.validate_number_options(tag,&opts),small.format_number(tag,&opts,1.0));
+                for tag in ["en-us-x-foo", "en-latn-us-u-hc-h12-nu-arab", "FR-t-de"] {
+                    for notation in [
+                        NumberNotation::Standard,
+                        NumberNotation::CompactShort,
+                        NumberNotation::CompactLong,
+                    ] {
+                        for style in [
+                            NumberStyle::Decimal,
+                            NumberStyle::Percent,
+                            NumberStyle::Currency {
+                                code: "usd".into(),
+                                display: CurrencyDisplay::Symbol,
+                            },
+                            NumberStyle::Currency {
+                                code: "usd".into(),
+                                display: CurrencyDisplay::Code,
+                            },
+                        ] {
+                            let opts = NumberOptions {
+                                style,
+                                notation,
+                                ..Default::default()
+                            };
+                            println!(
+                                "missing {file} {tag} {:?} {:?} {:?}",
+                                opts,
+                                small.validate_number_options(tag, &opts),
+                                small.format_number(tag, &opts, 1.0)
+                            );
                         }
                     }
                 }
