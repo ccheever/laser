@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
@@ -17,7 +17,7 @@
       "exit": 0
     },
     {
-      "cmd": "rustc ./oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -L $CARGO_TARGET_DIR/release -L $CARGO_TARGET_DIR/release/build/block-buffer/25d73bb42e837f9d/out -L $CARGO_TARGET_DIR/release/build/cfg-if/1cfe308eed12d320/out -L $CARGO_TARGET_DIR/release/build/cpufeatures/64d6e4ff7f28be8f/out -L $CARGO_TARGET_DIR/release/build/crypto-common/9d247f2ef5a99917/out -L $CARGO_TARGET_DIR/release/build/digest/914a08b92a867f94/out -L $CARGO_TARGET_DIR/release/build/exact-diag/0161b7a666275827/out -L $CARGO_TARGET_DIR/release/build/exact-op/c91507d5178762ed/out -L $CARGO_TARGET_DIR/release/build/generic-array/9ee4510c8334ca30/out -L $CARGO_TARGET_DIR/release/build/itoa/b73f12c9e8909226/out -L $CARGO_TARGET_DIR/release/build/memchr/b919310e51b5c7a0/out -L $CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -L $CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -L $CARGO_TARGET_DIR/release/build/serde/8ae9c801741700fa/out -L $CARGO_TARGET_DIR/release/build/serde_core/4ca7b70c8811ec95/out -L $CARGO_TARGET_DIR/release/build/serde_derive/9bee87d722188601/out -L $CARGO_TARGET_DIR/release/build/serde_json/aaa670081a2b3a26/out -L $CARGO_TARGET_DIR/release/build/serde_spanned/d1b8e2457d986b36/out -L $CARGO_TARGET_DIR/release/build/sha2/27119caf46c92f38/out -L $CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -L $CARGO_TARGET_DIR/release/build/toml/dc36af7a227f3c9a/out -L $CARGO_TARGET_DIR/release/build/toml_datetime/6eb50ace49a10e30/out -L $CARGO_TARGET_DIR/release/build/toml_parser/9c54855aad64d775/out -L $CARGO_TARGET_DIR/release/build/toml_writer/debd21a6d2bef70c/out -L $CARGO_TARGET_DIR/release/build/typenum/7e6270e1792c0cdb/out -L $CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -L $CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -L $CARGO_TARGET_DIR/release/build/winnow/6df968144c250a5d/out -L $CARGO_TARGET_DIR/release/build/zmij/6940b10f8c68717f/out --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/aaa670081a2b3a26/out/libserde_json-aaa670081a2b3a26.rlib --extern exact_governs=$CARGO_TARGET_DIR/release/libexact_governs.rlib --extern exact_op=$CARGO_TARGET_DIR/release/build/exact-op/c91507d5178762ed/out/libexact_op-c91507d5178762ed.rlib -o $WORK_DIR/oracle",
+      "cmd": "rustc $WORK_DIR/harvest/harvest.rs --edition=2021 -O -Cpanic=abort -L $CARGO_TARGET_DIR/release -L $CARGO_TARGET_DIR/release/build/block-buffer/5596688646ec2732/out -L $CARGO_TARGET_DIR/release/build/cfg-if/dbbcafb6e8b861cd/out -L $CARGO_TARGET_DIR/release/build/cpufeatures/afc88f211c8a97f4/out -L $CARGO_TARGET_DIR/release/build/crypto-common/a8f7ee1eef358cda/out -L $CARGO_TARGET_DIR/release/build/digest/b99a169792eda02d/out -L $CARGO_TARGET_DIR/release/build/exact-diag/ac352276c0d5669a/out -L $CARGO_TARGET_DIR/release/build/exact-op/604e9822f5ad4361/out -L $CARGO_TARGET_DIR/release/build/generic-array/c57da6de1523c658/out -L $CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -L $CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -L $CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -L $CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -L $CARGO_TARGET_DIR/release/build/serde/fd6c676bcee18ded/out -L $CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -L $CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -L $CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -L $CARGO_TARGET_DIR/release/build/serde_spanned/aec6e726ce659e8c/out -L $CARGO_TARGET_DIR/release/build/sha2/d6200ffcb570f94a/out -L $CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -L $CARGO_TARGET_DIR/release/build/toml/1bd5f485bc2e1ec7/out -L $CARGO_TARGET_DIR/release/build/toml_datetime/2f900bc066729daf/out -L $CARGO_TARGET_DIR/release/build/toml_parser/2b961285fc72d7c3/out -L $CARGO_TARGET_DIR/release/build/toml_writer/1cf04e52e22a026f/out -L $CARGO_TARGET_DIR/release/build/typenum/29d35e79b840952e/out -L $CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -L $CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -L $CARGO_TARGET_DIR/release/build/winnow/1c76cae2c19204be/out -L $CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern serde=$CARGO_TARGET_DIR/release/build/serde/fd6c676bcee18ded/out/libserde-fd6c676bcee18ded.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out/libserde_json-68ab83d8ec2d75d9.rlib --extern toml=$CARGO_TARGET_DIR/release/build/toml/1bd5f485bc2e1ec7/out/libtoml-1bd5f485bc2e1ec7.rlib --extern exact_governs=$CARGO_TARGET_DIR/release/libexact_governs.rlib --extern exact_op=$CARGO_TARGET_DIR/release/build/exact-op/604e9822f5ad4361/out/libexact_op-604e9822f5ad4361.rlib -o $WORK_DIR/oracle",
       "exit": 0
     },
     {
@@ -135,6 +135,59 @@
       "exit": 0
     },
     {
+      "cmd": "GV_R9=1 python3 oracle/adapter/build.py; GV_SKIP=<entry> cargo test -p <package> -- --skip <stock failures>",
+      "entries": 24,
+      "refused": 24
+    },
+    {
+      "cmd": "rustc $WORK_DIR/fuzz/main.rs (oracle/fuzz.rs + unmodified discover.rs, tree.rs) -o $WORK_DIR/fuzz/fuzz",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 cite",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 is_number",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 matches",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 relative",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 record",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 checks",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 copies",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 owners",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 discover_lex",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 ignore",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/fuzz/fuzz --count 1000000 --threads 4 targets",
+      "exit": 0
+    },
+    {
       "cmd": "$LASER build mutant{i}.lsrk --release --lean --target=wasm32 -o mutant{i}.wasm --json && node oracle/wasm.mjs mutant{i}.wasm",
       "count": 38,
       "expected": [
@@ -144,16 +197,74 @@
       "refused": 38
     }
   ],
+  "vendored": {
+    "base/fields.lsrk": [
+      "base/snapshot/003/fields.lsrk",
+      "base/snapshot/004/fields.lsrk",
+      "base/snapshot/005/fields.lsrk",
+      "base/snapshot/006/fields.lsrk",
+      "base/fields.lsrk"
+    ],
+    "base/number.lsrk": [
+      "base/snapshot/006/number.lsrk",
+      "base/number.lsrk"
+    ],
+    "base/radix.lsrk": [
+      "base/snapshot/006/radix.lsrk",
+      "base/radix.lsrk"
+    ],
+    "base/text.lsrk": [
+      "base/snapshot/005/text.lsrk",
+      "base/snapshot/006/text.lsrk",
+      "base/text.lsrk"
+    ],
+    "base/toml/diagnostic.lsrk": [
+      "base/toml/diagnostic.lsrk"
+    ],
+    "base/toml/position.lsrk": [
+      "base/snapshot/005/toml/position.lsrk",
+      "base/snapshot/006/toml/position.lsrk",
+      "base/toml/position.lsrk"
+    ],
+    "base/toml/projection.lsrk": [
+      "base/toml/projection.lsrk"
+    ],
+    "base/toml/reader.lsrk": [
+      "base/toml/reader.lsrk"
+    ],
+    "base/toml/render.lsrk": [
+      "base/toml/render.lsrk"
+    ],
+    "diag/json.lsrk": [
+      "diag/json.lsrk"
+    ],
+    "diag/parse.lsrk": [
+      "diag/parse.lsrk"
+    ],
+    "diag/pool.lsrk": [
+      "diag/pool.lsrk"
+    ],
+    "diag/record.lsrk": [
+      "diag/record.lsrk"
+    ],
+    "diag/text.lsrk": [
+      "diag/text.lsrk"
+    ],
+    "diag/types.lsrk": [
+      "diag/types.lsrk"
+    ]
+  },
   "rung1": {
     "approved": 109,
     "residual": 62,
     "joined": {
-      "approved": 3346,
-      "residual": 1727
+      "approved": 4049,
+      "residual": 2223
     }
   },
+  "vectors_equal_committed": true,
   "rung2": {
-    "vectors": 154,
+    "vectors": 510,
     "result": {
       "ok": true,
       "passed": 1,
@@ -166,7 +277,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 2448.107
+      "elapsed_ms": 2455.629
     },
     "mutations": [
       [
@@ -197,235 +308,235 @@
         "record",
         "seen=seen|bit",
         "seen=0",
-        0
+        7
       ],
       [
         "record",
         "if not gv_path_ok",
         "if gv_path_ok",
-        0
+        7
       ],
       [
         "record",
         "if code!=3",
         "if code!=1",
-        0
+        7
       ],
       [
         "record",
         "if old!=0: parent=0",
         "if old==0: parent=0",
-        0
+        2
       ],
       [
         "record",
         "if other==0: let",
         "if other!=0: let",
-        3
+        31
       ],
       [
         "record",
         "if dir: n-=1",
         "if dir: n-=0",
-        13
+        240
       ],
       [
         "record",
         "if t[stub+2]!=0",
         "if t[stub+2]==0",
-        0
+        7
       ],
       [
         "tree",
         "if size>1:",
         "if size>2:",
-        104
+        331
       ],
       [
         "tree",
         "if not gv_skips",
         "if gv_skips",
-        42
+        269
       ],
       [
         "tree",
         "t[f+9]=1",
         "t[f+9]=0",
-        47
+        274
       ],
       [
         "copied",
         "x: b\".toml\"",
         "x: b\".txt\"",
-        52
+        279
       ],
       [
         "copied",
         "is not UTF-8: byte",
         "is not text: byte",
-        52
+        279
       ],
       [
         "copied",
         "if t[paths]==3:",
         "if t[paths]==1:",
-        97
+        324
       ],
       [
         "copied",
         "missing field",
         "missing column",
-        96
+        323
       ],
       [
         "answer",
         "b\"vendor/\"",
         "b\"vendored/\"",
-        55
+        282
       ],
       [
         "answer",
         "t[sites+2]+1",
         "t[sites+2]+2",
-        92
+        319
       ],
       [
         "answer",
         "if not gv_contains(t:, b:, n: list, a: section)",
         "if gv_contains(t:, b:, n: list, a: section)",
-        92
+        319
       ],
       [
         "answer",
         "t[flag+2]=t[gate+2]",
         "t[flag+2]=0",
-        100
+        327
       ],
       [
         "answer",
         "if scope==1:",
         "if scope==2:",
-        92
+        319
       ],
       [
         "discover",
         "t[event+7]=ignored",
         "t[event+7]=0",
-        56
+        283
       ],
       [
         "discover",
         "t[job+9]<32",
         "t[job+9]<1",
-        56
+        283
       ],
       [
         "discover",
         "x: b\"::test\"",
         "x: b\"::spec\"",
-        56
+        283
       ],
       [
         "discover",
         "enabled=1",
         "enabled=0",
-        56
+        283
       ],
       [
         "checks",
         "if exact: return",
         "if not exact: return",
-        67
+        294
       ],
       [
         "checks",
         "if mode==0 and ignore",
         "if mode==2 and ignore",
-        73
+        300
       ],
       [
         "checks",
         "if piece: return",
         "if not piece: return",
-        79
+        306
       ],
       [
         "checks",
         "the harness names it",
         "the harness selects",
-        69
+        296
       ],
       [
         "checks",
         "v: b\"Cargo.toml\"",
         "v: b\"Other.toml\"",
-        60
+        287
       ],
       [
         "cli",
         "b\"governs.unknown-llp\"",
         "b\"governs.unknown\"",
-        95
+        322
       ],
       [
         "cli",
         "b\"Governed by\"",
         "b\"Owned by\"",
-        92
+        319
       ],
       [
         "cli",
         "b\"also cited here\"",
         "b\"another site\"",
-        100
+        327
       ],
       [
         "cli",
         "b\"no ownership map (owners.toml) yet\"",
         "b\"no owner\"",
-        92
+        319
       ],
       [
         "lib",
         "if op==20:",
         "if op==26:",
-        92
+        319
       ],
       [
         "cli",
         "if entries>=3:",
         "if entries>=4:",
-        100
+        327
       ],
       [
         "lib",
         "if tag==2: word",
         "if tag==8: word",
-        29
+        256
       ],
       [
         "discover",
         "alpha=gv_cp_alpha(cp: cp)",
         "alpha=true",
-        58
+        285
       ],
       [
         "discover",
         "not gv_cp_alnum(cp: cp)",
         "false",
-        58
+        285
       ],
       [
         "discover",
         "not gv_cp_alnum(cp: cp)",
         "not gv_cp_alpha(cp: cp)",
-        58
+        285
       ]
     ],
     "unicode_scalars": 1112064,
     "joined": {
       "ok": true,
-      "passed": 10,
+      "passed": 39,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -435,13 +546,13 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 32144.239
+      "elapsed_ms": 46754.277
     }
   },
   "wasm": {
-    "vectors": 154,
-    "steps": 581,
-    "bytes": 440234
+    "vectors": 510,
+    "steps": 1497,
+    "bytes": 587189
   },
   "indexed_files": 16067,
   "rung3": {
@@ -514,5 +625,110 @@
     "same_repository_output": true,
     "same_failure_output": true,
     "passed": false
+  },
+  "r9": {
+    "reached": {
+      "exact-governs": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "10",
+        "12",
+        "13",
+        "14",
+        "15",
+        "17",
+        "18",
+        "21",
+        "100",
+        "102",
+        "105",
+        "scan",
+        "matches1",
+        "matches2",
+        "matches3"
+      ],
+      "exact-cli": [
+        "1",
+        "2",
+        "19",
+        "20",
+        "103"
+      ]
+    },
+    "refused_by": {
+      "1": "exact-governs",
+      "2": "exact-cli",
+      "3": "exact-governs",
+      "5": "exact-governs",
+      "7": "exact-governs",
+      "9": "exact-governs",
+      "10": "exact-governs",
+      "12": "exact-governs",
+      "13": "exact-governs",
+      "14": "exact-governs",
+      "15": "exact-governs",
+      "17": "exact-governs",
+      "18": "exact-governs",
+      "19": "exact-cli",
+      "20": "exact-cli",
+      "21": "exact-governs",
+      "100": "exact-governs",
+      "102": "exact-governs",
+      "103": "exact-cli",
+      "105": "exact-governs",
+      "scan": "exact-governs",
+      "matches1": "exact-governs",
+      "matches2": "exact-governs",
+      "matches3": "exact-governs"
+    }
+  },
+  "fuzz": {
+    "cite": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "is_number": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "matches": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "relative": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "record": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "checks": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "copies": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "owners": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "discover_lex": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "ignore": {
+      "compared": 1000000,
+      "seed_threads": 4
+    },
+    "targets": {
+      "compared": 1000000,
+      "seed_threads": 4
+    }
   }
 }
