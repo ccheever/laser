@@ -1292,6 +1292,14 @@ Reexports refer to the same entry as the definition.
 
 ## Reproduction
 
+The root command checks each vendored base file against the numbered
+directories under examples/exact3/base/snapshot. For a lane archive
+it reads that directory in the lane checkout. Unknown copies and an
+outdated lead table fail before compilation. Older published group
+copies are reported for the owning writer. See LEAD-NOTES.md for
+the outstanding text refreshes.
+
+
 In a clean checkout use the pinned Laser and Lean binaries, Python 3,
 Clang, llvm-ar, wasm-ld, Node, Bun and the Exact3 Rust toolchain including
 wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
@@ -1422,14 +1430,14 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1547 |
+| oracle/*.py excluding bench.py | 1604 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1793 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1592 |
+| oracle/storage sources | 1596 |
 | core/tests.lsrk | 573 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
-The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements
+The 368 vendored unit lines belong to layout/unit. The 74 table lines come from base snapshot 006. The adapter implements
 transport and request dispatch only. The suite also exercises many Rust
 owners outside this group. The group ledgers record standalone test replay separately.

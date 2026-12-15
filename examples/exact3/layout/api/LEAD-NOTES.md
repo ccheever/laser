@@ -555,3 +555,29 @@ error[E0599]: no method named `leaf_post_input` found for mutable reference `&mu
 Keep 9b3ebe30b. It removes the stray post call from clear_saved in
 leaf/oracle/adapter/table.rs. No further source change requested.
 The earlier run retains its failure.
+
+## 13:06 UTC merge and base snapshot 006
+
+No new group requests at aa1a78cb3. The independent recheck of
+9b3ebe30b at lead revision 92ceb8b84 passed the entire leaf command,
+including 35 K tests, 1,012 Wasm vectors, 71 mutations, 112 layout,
+67 flex and seven leaf boundary tests. Keep that fix.
+
+### Text and tree
+
+R13 in WORKAROUNDS.md requires the newest published base snapshot
+and byte-for-byte checks. The root audit found two old text copies.
+Refresh text/vendor/base/text.lsrk and tree/vendor/base/002/text.lsrk
+from base/snapshot/006/text.lsrk in your respective groups. Both
+currently equal 001 and 002. Keep paths stable for consumers or
+coordinate a new path in NOTES.md before moving a copy. Regenerate
+vectors and evidence and rerun your checks. Preserve the single
+base declaration set supplied by text/SOURCES in the full join.
+
+### Lengths, maps and all other consumers
+
+All six lengths libm files match both 005 and 006. The lead copy
+of table.lsrk now matches 003 through 006. It adds base_bit. Continue
+to supply no other table copy in a joined build. The root check
+reports all matching snapshot numbers, including nested group loans,
+and refuses an edited copy.

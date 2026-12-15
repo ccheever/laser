@@ -290,7 +290,7 @@ when regenerated through the Rust adapter. In the first integration run all
 
 ## Shared collection provider
 
-Use table.lsrk from base snapshot 002 unchanged. The shared build and
+The first map used table.lsrk from base snapshot 002 unchanged. The shared build and
 core include it once. It supplies u64 and byte-key probing, insertion,
 replacement and deletion with u32 values. The crate's public hashbrown
 reexports have a wider generic contract, including keys with caller-defined
@@ -1138,3 +1138,14 @@ to released. The driver now reports stderr when compilation returns
 no JSON. All 33 session cases passed on the three arms and separately
 in Wasm. All twelve new seeded changes failed one or more tests.
 The typed provider, cache and recursive solver remain external.
+
+### Base snapshot 006
+
+R13 prompted a byte comparison with every published snapshot.
+The lead table previously matched 002. Snapshot 006 appends a dense
+membership function, base_bit. It leaves the entire map probe and
+its ABI unchanged. The new table matches 003 through 006. The audit
+also reads nested directories such as lengths/vendor/base/005/libm,
+whose six files all match 006. The two older text copies belong to
+text and tree. The latter is for standalone group builds. Keep the
+combined join's single copy from the text manifest.

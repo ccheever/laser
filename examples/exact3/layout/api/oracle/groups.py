@@ -177,9 +177,11 @@ def check_group(tree,group,entry):
 
 
 def combined(evidence, check_groups=True, checkpoint=None):
+    from vendor import check as vendor_check
     groups = assignments()
     sources = list(SOURCES)
     result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
+    result["base"]=vendor_check()
     result["reported_coverage"]=coverage_summary()
     failures = result["failed_groups"] = []
     for group in groups:

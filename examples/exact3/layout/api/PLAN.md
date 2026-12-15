@@ -13,7 +13,7 @@ Keep evidence separate until an integrated run can demonstrate the handoffs.
 [GROUPS.tsv](GROUPS.tsv) is the launcher's exact ownership list. The lead
 has taken pages and lib into core. The first three files are complete. Pages
 and collections are the next producer because nine groups directly use
-their storage. The existing vendored layout/unit and base snapshot 002 table are included once. Lists
+their storage. The existing vendored layout/unit and base snapshot 006 table are included once. Lists
 also owns space interning, and txn includes the product fixtures. This
 keeps all 12 assignments between 987 and 4,851 Rust lines. The other
 11 groups can start from the frozen contracts. The dependencies below
