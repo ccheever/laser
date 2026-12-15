@@ -5,7 +5,7 @@ fs/src/app_fs_publish.rs,57,src,untouched,0,,Rust reference
 fs/src/app_fs_unix.rs,1131,src,untouched,0,,Rust reference
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Rust reference
 fs/src/documents.rs,417,src,untouched,0,,Rust reference
-fs/src/fs.rs,1023,src,untouched,0,,Rust reference
+fs/src/fs.rs,1023,src,partial,2,fs.lsrk,FsOp required and takes_second_path only
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Rust reference
 fs/src/fs_more.rs,244,src,untouched,0,,Rust reference
 fs/src/fs_roots.rs,466,src,untouched,0,,Rust reference

@@ -1,0 +1,12 @@
+// Rust FsOp discriminants, with distinct source-read and target-write bits.
+pub fn efs_required(op: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if op==8 or op==9: return 3
+	if op==0 or op==4 or op==7 or (op>=10 and op<=13) or op==16: return 1
+	if op<18: return 2
+	return 0
+
+pub fn efs_second(op: u32) -> bool:
+	facets no_gc
+	return op==8 or op==9

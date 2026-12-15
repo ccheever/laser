@@ -1,0 +1,58 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "entry": "./check.sh",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "baseline": {
+    "commands": [
+      "cargo test --offline --locked --release -p exact-fs --message-format=json"
+    ],
+    "passed": 7
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
+    ],
+    "approved": 0,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib -o $LANE_ROOT/scratch/vectors",
+      "$LANE_ROOT/scratch/vectors",
+      "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
+    ],
+    "vectors": 72,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 72,
+    "refused": [
+      "operation mask",
+      "second operand"
+    ]
+  },
+  "wasm": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/efs.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
+    ],
+    "approved": 0,
+    "residual": 0,
+    "passed": 72
+  },
+  "integration": {
+    "commands": [
+      "cargo tree --offline --locked -i exact-fs"
+    ],
+    "tree": "exact-fs v0.1.0 ($LANE_ROOT/rust/fs)",
+    "rung3": false
+  },
+  "source_sha256": "151269225ea6a6c5f352b10ea172b998315b67e0a248316e2186896764f6a211"
+}

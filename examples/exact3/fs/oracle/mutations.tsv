@@ -1,0 +1,2 @@
+operation mask	if op<18: return 2	if op<18: return 1
+second operand	return op==8 or op==9	return op==8
