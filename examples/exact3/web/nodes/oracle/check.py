@@ -60,7 +60,7 @@ def links():
             assert sample['rust']['checksum']==sample['k']['checksum']
             pairs.append(sample)
             print(sample,flush=True)
-        Path('baseline.json').write_text(json.dumps(dict(workload='merge_noopener',host=report['host'],pairs=pairs),indent=2)+'\n')
+        Path('baseline.json').write_text(json.dumps(dict(workload='merge_noopener',host=report['host'],compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=report['rustc'],pairs=pairs),indent=2)+'\n')
         return
     data=run(exe,'vectors')
     vectors=Path('oracle/links.tsv')

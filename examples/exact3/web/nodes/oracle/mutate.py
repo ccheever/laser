@@ -14,12 +14,15 @@ if __name__=='__main__':
         args=['--root','.', '--max',os.environ.get('WEB_NODES_MUTATIONS','1'),
               '--jobs','1','--timeout','3600',
               '--run','if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py replay']
+        # Freeze a source tree for the duration of this pass.
+        copy=work/'frozen'
+        shutil.copytree(root,copy,dirs_exist_ok=True)
         failed=[]
         for path in sorted(root.glob('*.lsrk')):
             report=work/(path.stem+'.tsv')
             cmd=['kmutate',path.name,*args,'--out',str(report)]
             print(' '.join(cmd),flush=True)
-            rc=subprocess.call(cmd,env=env)
+            rc=subprocess.call(cmd,cwd=copy,env=env)
             if rc or (report.exists() and 'SURVIVED' in report.read_text()): failed.append(path.name)
         print('Review',failed)
         sys.exit(bool(failed))

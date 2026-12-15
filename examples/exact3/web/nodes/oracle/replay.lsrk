@@ -236,3 +236,17 @@ fn web_nodes_check_urls(data: Slice[u8]) -> u32:
 		if web_nodes_url(raw: data.tail(i).take(n), sink:)!=expected: return i
 		i+=n
 	return 0
+
+pub fn test_web_nodes_semantic() -> u32:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ns: FixedArray[u8,1]=fixed_new()
+	ns[0]=9
+	if web_nodes_element(kind: 7, control: 0, editable: false, href: false, symbol: false, semantic: true, tag: b"main", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 1
+	if ns[0]!=9: return 2
+	if web_nodes_element(kind: 0, control: 0, editable: false, href: false, symbol: false, semantic: true, tag: b"main", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return 3
+	if ns[0]!=0 or not dst.as_slice().eq_at(0,b"main"): return 4
+	if web_nodes_element(kind: 7, control: 0, editable: false, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return 5
+	if ns[0]!=1 or not dst.as_slice().eq_at(0,b"svg"): return 6
+	if web_nodes_element(kind: 8, control: 3, editable: false, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 7
+	if web_nodes_element(kind: 8, control: 9, editable: true, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 8
+	return 0

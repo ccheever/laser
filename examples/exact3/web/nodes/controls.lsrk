@@ -42,3 +42,36 @@ pub fn web_nodes_page_flags(rows: Slice[u32], split, handlers, resources, timers
 		if (rows[at]&136)!=0: result_bits=result_bits|6
 		if (rows[at]&64)!=0: result_bits=result_bits|4
 	return result_bits
+
+// A row has a property ID and state-read, dependency and bool-only flags.
+// Return offsets, live, presence, image, media, href and scoped-ID facts.
+// Bit 3 of each row indicates lowering to a constant JSON string.
+@export_abi
+pub fn web_nodes_live(rows: Slice[u32], joined, modal, repeated, scoped: bool) -> u32:
+	if rows.len%2!=0: return 4294967295
+	var flags: u32=0
+	for i in 0..<rows.len/2:
+		let id=rows[2*i]
+		let reads=rows[2*i+1]
+		if reads>15 or not web_nodes_known(id): return 4294967295
+		if id==WEB_NODES_P_SCROLLTOP or id==WEB_NODES_P_SCROLLLEFT: flags=flags|3
+		if (id==WEB_NODES_P_EDITABLE or id==WEB_NODES_P_RETAINFOCUS) and (reads&1)!=0: flags=flags|2
+		if id==WEB_NODES_P_DATASET and (reads&2)!=0: flags=flags|2
+		if web_nodes_presence(id) and ((reads&4)==0 or (id==WEB_NODES_P_INERT and joined)): flags=flags|4
+		if id==WEB_NODES_P_NAVIGATIONPRESENTATION and modal: flags=flags|4
+		if (reads&8)==0:
+			if id==WEB_NODES_P_IMAGESOURCE or id==WEB_NODES_P_POSTER: flags=flags|8
+			if id==WEB_NODES_P_SRC: flags=flags|16
+			if id==WEB_NODES_P_HREF: flags=flags|32
+		if repeated and (id==WEB_NODES_P_ALERTPART or (id==WEB_NODES_P_ID and scoped)): flags=flags|64
+	return flags
+
+// A change can arrive from a resource, the router or a slot written by an action.
+@export_abi
+pub fn web_nodes_changing(resource: bool, router: u32, loads, stores: Slice[u32]) -> bool:
+	if resource: return true
+	for i in 0..<loads.len:
+		if router!=0 and router-1==loads[i]: return true
+		for j in 0..<stores.len:
+			if stores[j]==loads[i]: return true
+	return false

@@ -60,3 +60,14 @@ part_colors.rs are copied as K data. Lower has no public dataset helper
 in the landed group sources. Paint validation still belongs to the owner
 of paint_parts.rs. The live writer uses the sanitize group's script
 escaper. Base JSON and number imports are unchanged.
+
+## Mutation finding
+
+The first element namespace mutation survived. The original negative
+case used div, which already failed the semantic-tag allowlist. The
+mutation run returned {"ok":true,"passed":10,"failed":0,"pilot_fuel":50000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[],"elapsed_ms":270724.800}.
+Added main in both HTML and SVG, plus a namespace-output sentinel and
+control refusal checks. Retain div as a distinct invalid semantic tag.
+The normal three-arm replay still runs in full. For individual mutations
+the optimized audit driver calls the same functions in a Lean-built K
+library, including one unchanged control run before fault injection.
