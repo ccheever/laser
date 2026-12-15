@@ -95,10 +95,18 @@ are unchanged. All normal comparisons use committed answers.
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
 | ./check.sh bench | Nine alternating optimized sample pairs and a separate paired-process memory measurement. |
 
-The group has 1,775 lines in sources.txt's production files. Scaffolding
-includes 815 lines of Rust adapters, 767 lines of other oracle Rust,
-1,145 lines of Python, 8 lines of JavaScript, 204 K guard lines and the
-27-line shell entry. The repro directory adds 29 Python lines and 15 K
+The default exits 0 for a clean pass, 1 for discrepancies or a harness
+error and 2 for reproduced baseline failures. The underlying Cargo exits,
+failed test names, status differences and target failures are recorded.
+See AUDIT-RESPONSE.md and mutation-survivors.tsv. The detached group can
+run --k-only with no Rust checkout and no adjacent vendor tree. The
+published base digests live in oracle/base.json. Inside the repository
+the check also compares the latest snapshot byte for byte.
+
+The group has 1,844 lines in sources.txt's production files. Scaffolding
+includes 875 lines of Rust adapters, 853 lines of other oracle Rust,
+1,269 lines of Python, 8 lines of JavaScript, 374 K guard lines and the
+39-line shell entry. The repro directory adds 29 Python lines and 15 K
 lines. Vendored sources account for 490 base, 1,590 syntax and 3,906
 Forma lines. These counts exclude generated bindings, recorded vectors
 and build output. See NOTES.md for the history entry point's spelling.
