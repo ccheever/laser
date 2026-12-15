@@ -112,3 +112,20 @@ pub fn test_db_counter_limit() -> bool:
   if db_add_refused(previous: max, total: max, checked: true): return false
   if not db_add_refused(previous: max, total: gap, checked: true): return false
   return db_add_refused(previous: max-49, total: db_deadline(max-49), checked: true)
+
+pub fn test_db_duplicate_capacity() -> bool:
+  var a: FixedArray[u32, 5]=fixed_new()
+  var t: FixedArray[u64, 1]=fixed_new()
+  if db_row(edit dst: a.as_mut_slice(), p: 6, n: 0, a: 0, b: 0)!=DB_FULL: return false
+  if db_bounded_reorder_schedules(n: 1, bound: 1, checked: true, edit dst: a.as_mut_slice().take_mut(4))!=-1: return false
+  if db_bounded_reorder_schedules(n: 1, bound: 1, checked: true, edit dst: a.as_mut_slice())!=5: return false
+  if db_due(ids: t.as_slice(), times: t.as_slice(), now: 0, edit dst: a.as_mut_slice().take_mut(0))!=-1: return false
+  return db_due(ids: t.as_slice(), times: t.as_slice().take(0), now: 0, edit dst: a.as_mut_slice().take_mut(0))==-2
+
+pub fn test_db_float_equality() -> bool:
+  if not db_reducer_equal(a: b"[-0.0,0.0]", b: b"[0.0,-0.0]"): return false
+  if not db_reducer_equal(a: b"0.0", b: b"-0.0"): return false
+  if not db_reducer_equal(a: b"{\x22a\x22:-0.0}", b: b"{\x22a\x22:0.0}"): return false
+  if db_reducer_equal(a: b"-0.0", b: b"0"): return false
+  if db_reducer_equal(a: b"-0.01", b: b"0.01"): return false
+  return not db_reducer_equal(a: b"\x22\x5c\x22-0.0,\x22", b: b"\x22\x5c\x220.0,\x22")

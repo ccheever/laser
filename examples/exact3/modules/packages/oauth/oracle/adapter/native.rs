@@ -1,11 +1,11 @@
 use crate::{
-    OAuthClient, OAuthError, PACKAGE_ID, ProviderConfig, TokenSet, base64url_encode,
-    validate_endpoint_origin,
+    base64url_encode, validate_endpoint_origin, OAuthClient, OAuthError, ProviderConfig, TokenSet,
+    PACKAGE_ID,
 };
 pub use exact_grants::Origin;
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -62,7 +62,7 @@ impl OAuthCsprng for OsCsprng {
 
 /// Generates a 43-char RFC 7636 base64url token backed by 32 bytes (256 bits) from `rng`.
 pub fn generate_csprng_token(rng: &mut dyn OAuthCsprng) -> Result<String, OAuthError> {
-    let mut bytes = vec![0u8; k::oa_entropy_size().unwrap() as usize];
+    let mut bytes = vec![0u8; usize::try_from(k::oa_entropy_size().unwrap()).unwrap()];
     rng.fill_bytes(&mut bytes)?;
     Ok(base64url_encode(&bytes))
 }

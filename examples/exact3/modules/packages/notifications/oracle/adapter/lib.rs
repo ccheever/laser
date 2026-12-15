@@ -7,7 +7,7 @@ mod tests;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
 
 pub const PACKAGE_ID: &str = "@exact/notifications";
@@ -115,7 +115,7 @@ pub const COOPERATIVE_HOOKS: &[CooperativeDelegateHook] = &[
 pub struct NotificationsReducer;
 mod k;
 mod store;
-use store::{Indexed, Stream, bytes};
+use store::{bytes, Indexed, Stream};
 fn json_bytes(x: &impl Serialize) -> Vec<u8> {
     serde_json::to_vec(x).unwrap()
 }
@@ -354,9 +354,9 @@ impl L1Reducer for NotificationsReducer {
                     if let (Some(arr), Some(id)) =
                         (next.durable["scheduled"].as_array_mut(), args.get("id"))
                     {
-                        let mut index = [0, arr.len() as u64];
+                        let mut index = [0, u64::try_from(arr.len()).unwrap()];
                         let slot = k::nt_fifo(&mut index, 1).unwrap();
-                        arr.insert(slot as usize - 1, id.clone());
+                        arr.insert(usize::try_from(slot).unwrap() - 1, id.clone());
                     }
                     effects.push(ReducerEffect::Reply {
                         request_id: *request_id,
@@ -409,7 +409,7 @@ fn action_record(v: &Json) -> Option<NotificationActionEvent> {
     if !k::nt_payload(
         &tags,
         v.is_array(),
-        v.as_array().map_or(0, |a| a.len() as u64),
+        v.as_array().map_or(0, |a| u64::try_from(a.len()).unwrap()),
     )
     .unwrap()
     {

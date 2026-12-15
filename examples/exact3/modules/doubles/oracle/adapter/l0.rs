@@ -16,16 +16,16 @@ impl<T> Slots<T> {
     fn set(&mut self, key: String, v: T) {
         let id = k::db_slot(&self.keys, key.as_bytes()).unwrap();
         if id < 0 {
-            assert_eq!((-id - 1) as usize, self.payloads.len());
+            assert_eq!(usize::try_from(-id - 1).unwrap(), self.payloads.len());
             put(&mut self.keys, &key);
             self.payloads.push(v);
         } else {
-            self.payloads[id as usize - 1] = v;
+            self.payloads[usize::try_from(id).unwrap() - 1] = v;
         }
     }
     fn get(&self, key: &str) -> Option<&T> {
         let id = k::db_slot(&self.keys, key.as_bytes()).unwrap();
-        (id > 0).then(|| &self.payloads[id as usize - 1])
+        (id > 0).then(|| &self.payloads[usize::try_from(id).unwrap() - 1])
     }
 }
 
@@ -72,7 +72,7 @@ impl L0Interpreter {
             )),
             id => Ok(L0Outcome::Value(default_value_for_type(
                 &self.schema,
-                &self.schema.operations[id as usize - 1].result,
+                &self.schema.operations[usize::try_from(id).unwrap() - 1].result,
             ))),
         }
     }
@@ -86,9 +86,9 @@ impl L0Interpreter {
         let times: Vec<_> = samples.iter().map(|s| s.0).collect();
         let mut dst = vec![0; times.len()];
         let n = k::db_stream(&times, since, now, &mut dst).unwrap();
-        dst[..n as usize]
+        dst[..usize::try_from(n).unwrap()]
             .iter()
-            .map(|i| samples[*i as usize].1.clone())
+            .map(|i| samples[usize::try_from(*i).unwrap()].1.clone())
             .collect()
     }
     pub fn emit_web_l0_module(&self) -> String {

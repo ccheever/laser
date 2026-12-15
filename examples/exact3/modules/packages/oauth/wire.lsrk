@@ -27,11 +27,6 @@ fn oa_is(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
   if at>=s.len: return false
   return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
 
-fn oa_same(s: Slice[u8], a, b: u32) -> bool:
-  facets fuel
-  if b>=s.len: return false
-  return oa_is(s:, at: a, word: s.tail(b+4).take(s.read_u32_le(b)))
-
 fn oa_append(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
   facets fuel
   if p>dst.len or value.len>dst.len-p: return OA_FULL

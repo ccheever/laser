@@ -36,7 +36,7 @@ pub struct LocalReminder {
 }
 use crate::{
     bytes, check, k,
-    store::{Fifo, Indexed, fields},
+    store::{fields, Fifo, Indexed},
 };
 fn list(values: &[String]) -> Vec<u8> {
     let mut data = vec![];

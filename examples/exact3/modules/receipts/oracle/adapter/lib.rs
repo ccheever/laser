@@ -109,7 +109,7 @@ fn fields(mut src: &[u8]) -> impl Iterator<Item = &str> {
         if src.is_empty() {
             return None;
         }
-        let len = u32::from_le_bytes(src[..4].try_into().unwrap()) as usize;
+        let len = usize::try_from(u32::from_le_bytes(src[..4].try_into().unwrap())).unwrap();
         let (field, tail) = src[4..].split_at(len);
         src = tail;
         Some(std::str::from_utf8(field).unwrap())

@@ -18,7 +18,7 @@ pub(crate) fn fields(mut s: &[u8]) -> impl Iterator<Item = &[u8]> {
         if s.is_empty() {
             return None;
         }
-        let n = u32::from_le_bytes(s[..4].try_into().unwrap()) as usize;
+        let n = usize::try_from(u32::from_le_bytes(s[..4].try_into().unwrap())).unwrap();
         let (word, rest) = s[4..].split_at(n);
         s = rest;
         Some(word)
@@ -73,11 +73,11 @@ impl<T> Indexed<T> {
     }
     pub fn get(&self, key: &[u8]) -> Option<&T> {
         let i = self.rank(key);
-        (i > 0).then(|| &self.values[i as usize - 1])
+        (i > 0).then(|| &self.values[usize::try_from(i).unwrap() - 1])
     }
     pub fn put(&mut self, key: &[u8], value: T) -> &T {
         let rank = self.rank(key);
-        let i = rank.unsigned_abs() as usize - 1;
+        let i = usize::try_from(rank.unsigned_abs()).unwrap() - 1;
         if rank > 0 {
             self.values[i] = value;
         } else {
@@ -90,7 +90,7 @@ impl<T> Indexed<T> {
         let i = self.rank(key);
         (i > 0).then(|| {
             self.keys.edit(1, key, &[]);
-            self.values.remove(i as usize - 1)
+            self.values.remove(usize::try_from(i).unwrap() - 1)
         })
     }
     pub fn clear(&mut self) {
@@ -110,12 +110,12 @@ impl Stream {
     pub fn push(&mut self, v: serde_json::Value) {
         let rank = crate::k::nt_batch(&mut self.header, 31).unwrap();
         if rank != 0 {
-            self.values.insert(rank as usize - 1, v);
+            self.values.insert(usize::try_from(rank).unwrap() - 1, v);
         }
     }
     pub fn drain(&mut self) -> Vec<serde_json::Value> {
         let n = crate::k::nt_batch(&mut self.header, 34).unwrap();
-        self.values.drain(..n as usize).collect()
+        self.values.drain(..usize::try_from(n).unwrap()).collect()
     }
     pub fn close(&mut self) {
         crate::k::nt_batch(&mut self.header, 35).unwrap();
@@ -137,20 +137,20 @@ impl<T> Default for Fifo<T> {
 impl<T> Fifo<T> {
     pub fn push(&mut self, value: T) {
         let i = crate::k::nt_fifo(&mut self.header, 1).unwrap();
-        self.values.insert(i as usize - 1, value);
+        self.values.insert(usize::try_from(i).unwrap() - 1, value);
     }
     pub fn pop(&mut self) -> Option<T>
     where
         T: Copy,
     {
         let i = crate::k::nt_fifo(&mut self.header, 2).unwrap();
-        (i != 0).then(|| self.values[i as usize - 1])
+        (i != 0).then(|| self.values[usize::try_from(i).unwrap() - 1])
     }
     pub fn drain(&mut self) -> Vec<T> {
         let n = crate::k::nt_fifo(&mut self.header, 3).unwrap();
-        self.values.drain(..n as usize).collect()
+        self.values.drain(..usize::try_from(n).unwrap()).collect()
     }
     pub fn view(&self) -> &[T] {
-        &self.values[..self.header[1] as usize]
+        &self.values[..usize::try_from(self.header[1]).unwrap()]
     }
 }

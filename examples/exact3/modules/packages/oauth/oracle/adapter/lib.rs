@@ -78,7 +78,7 @@ fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
             -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
             n if n < 0 => return Err(n),
             n => {
-                dst.truncate(n as usize);
+                dst.truncate(usize::try_from(n).unwrap());
                 return Ok(dst);
             }
         }
@@ -124,7 +124,11 @@ pub fn validate_endpoint_origin(
             url.split("://").next().unwrap().to_ascii_lowercase()
         ))),
         n if n < 0 => Err(OAuthError::UngrantedOrigin(url.into())),
-        n => Ok(grants.iter().nth(n as usize).unwrap().clone()),
+        n => Ok(grants
+            .iter()
+            .nth(usize::try_from(n).unwrap())
+            .unwrap()
+            .clone()),
     }
 }
 pub fn validate_id_token_claims(
@@ -202,7 +206,7 @@ fn query(
     })
     .map(text)
     .map_err(|n| {
-        let key = params.keys().nth((-3 - n) as usize).unwrap();
+        let key = params.keys().nth(usize::try_from(-3 - n).unwrap()).unwrap();
         OAuthError::InvalidPkce(format!(
             "extra_params may not override reserved OAuth parameter `{key}`"
         ))

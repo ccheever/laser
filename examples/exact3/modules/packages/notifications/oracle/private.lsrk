@@ -90,3 +90,6 @@ pub fn test_nt_scoped_limits() -> bool:
     if nt_scoped_identifier(session: 1, generation: 1, id: b"x", edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
   let n=nt_scoped_identifier(session: 18446744073709551615, generation: 0, id: b"", edit dst: dst.as_mut_slice())
   return n==29 and base_compare(a: dst.as_slice().take(29), b: b"exact.18446744073709551615.0.")==0
+
+pub fn test_nt_signed_hex() -> bool:
+  return nt_safe_path(b"/%+a") and not nt_safe_path(b"/%+g")

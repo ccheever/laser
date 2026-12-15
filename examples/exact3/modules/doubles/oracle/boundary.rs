@@ -130,3 +130,33 @@ fn schedule_bound_panics_at_usize_overflow() {
     let panic = std::panic::catch_unwind(|| bounded_reorder_schedules(&item, usize::MAX));
     assert_eq!(panic.is_err(), cfg!(debug_assertions));
 }
+
+#[test]
+fn signed_zero_purity() {
+    struct Zero(std::cell::Cell<bool>);
+    impl L1Reducer for Zero {
+        fn initial_state(&self) -> ReducerState {
+            DemoReducer.initial_state()
+        }
+        fn step(
+            &self,
+            state: &ReducerState,
+            _: &ReducerInput,
+            _: &StepEnv,
+        ) -> (ReducerState, Vec<ReducerEffect>) {
+            let mut next = state.clone();
+            let previous = self.0.replace(!self.0.get());
+            next.session = serde_json::json!([if previous { -0.0 } else { 0.0 }]);
+            (next, vec![])
+        }
+    }
+    let env = StepEnv {
+        now_ms: 10,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: BTreeSet::new(),
+        binding: Binding::Double,
+    };
+    let schedule = [(env, ReducerInput::Timer { wake_id: 1 })];
+    assert!(verify_reducer_purity(&Zero(std::cell::Cell::new(false)), &schedule, 0).is_ok());
+}

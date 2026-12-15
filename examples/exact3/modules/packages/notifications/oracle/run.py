@@ -7,7 +7,9 @@ root = Path.cwd()
 k_only=sys.argv[1:]==['k']
 if not k_only:
     rust=Path(os.environ["RUST_TREE"]).resolve()
-scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve().parent
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ["CARGO_TARGET_DIR"]=str(target)
+scratch=target/'exact3-modules'
 scratch.mkdir(exist_ok=True, parents=True)
 lease = (scratch / 'modules.lock').open('a')
 fcntl.flock(lease, fcntl.LOCK_EX)
@@ -163,7 +165,7 @@ def integrate():
     info['tests']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in source.glob('*tests.rs')}
     assert all((rust/rel/'src'/p).read_bytes()==(source/p).read_bytes() for p in info['tests'])
     files=list((oracle/'adapter').glob('*.rs'))
-    info['adapter']={p.name:sha(p.read_text()) for p in files}
+    info['adapter']={p.name:sha(p.read_text()) for p in sorted(files)}
     try:
         for p in files:
             assert 'tests' not in p.name
@@ -218,7 +220,7 @@ fn main(){
     println!("{}",t.elapsed().as_nanos());
 }''')
     cargo('rustc','--release','-p',name,'--example','baseline','--','-Lnative='+str(d),'-lstatic=port')
-    exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
+    exe=target/'release/examples/baseline'
     def sample(arm):
         # wait4 reports this invocation only. Darwin reports bytes and Linux KiB.
         with subprocess.Popen([exe,arm],stdout=subprocess.PIPE,text=True) as process:

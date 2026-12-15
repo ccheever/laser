@@ -18,7 +18,7 @@ pub(crate) fn fields(mut s: &[u8]) -> impl Iterator<Item = &[u8]> {
         if s.is_empty() {
             return None;
         }
-        let n = u32::from_le_bytes(s[..4].try_into().unwrap()) as usize;
+        let n = usize::try_from(u32::from_le_bytes(s[..4].try_into().unwrap())).unwrap();
         let (word, rest) = s[4..].split_at(n);
         s = rest;
         Some(word)
