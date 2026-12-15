@@ -62,7 +62,7 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
-| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
+| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. Check the active pins against the root and separate comparison results. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
 | `./frame/check.sh bench` | Replace the frame and out-of-flow queue together for two 16-child solves. |
 | `./simple/check.sh bench` | Compare fixed and flexible sparse paths. |
@@ -122,7 +122,7 @@ The shell launchers add 170 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1008 | 1736 | 207 | 41 | 217 |
+| oracle | 1008 | 1755 | 207 | 41 | 217 |
 | geometry/oracle | 1806 | 572 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 1949 | 669 | 308 | 59 | 472 |

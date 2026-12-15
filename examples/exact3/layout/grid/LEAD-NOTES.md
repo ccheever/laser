@@ -542,3 +542,18 @@ are unchanged. The lead refreshed the grid base dependency to snapshot
 together. The selected UTF-8 and integer code has the same bytes as
 before. The geometry, tracks and sizing groups still use the pinned
 layout lengths graph described above.
+
+## Compiler 91ed8193
+
+No group requested a schema change. The unchanged 30 public records
+passed all 198 field reads with Update 5. The read-only import recipe
+and the joins in [the plan](PLAN.md) still apply. The native signed
+slice test now passes for ordinary owners. The waterfall picker already
+accepts signed depths. The protocol shared with the session also
+carries identifiers and tags, so its layout stays frozen.
+
+The root audit now compares the active pins with the saved suite and
+checks the seven separately saved results against it. A rollout
+occurred while the earlier suite was running. Its measurements are
+excluded. Refresh the separate runs with the same compiler as the
+combined suite.

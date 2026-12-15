@@ -3,6 +3,7 @@ import csv
 import gzip
 import hashlib
 import json
+import os
 import re
 import struct
 from collections import Counter
@@ -139,9 +140,27 @@ def placement_snapshot(result):
     return snapshot
 
 
+def validate_pins(data):
+    # The compiler can change between a clean suite and its separate comparisons.
+    compiler = os.environ.get('GRID_COMPILER_COMMIT') or os.environ.get('K_PIN')
+    for key, pin in [('compiler', compiler), ('rust', os.environ.get('EXACT3_PIN'))]:
+        if pin and data[key] != pin:
+            raise ValueError(f"evidence.json records {key} {data[key]}, expected {pin}")
+    for path in ('oracle/stress.json', 'oracle/matrix.json', 'oracle/handoffs.json',
+                 'lanes/oracle/mixed.json', 'place/oracle/stress.json',
+                 'place/oracle/stock/evidence.json', 'place/oracle/stock/retirement.json'):
+        result = json.loads(Path(path).read_text())
+        for key in ('rust', 'compiler', 'rustc'):
+            if key == 'rustc' and path in ('oracle/matrix.json', 'lanes/oracle/mixed.json'):
+                continue
+            if result[key] != data[key]:
+                raise ValueError(f"{path} records {key} {result[key]}, expected {data[key]}")
+
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
+    validate_pins(data)
     assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
