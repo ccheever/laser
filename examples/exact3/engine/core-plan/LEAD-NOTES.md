@@ -409,3 +409,20 @@ the new compiler pin.
 The new compiler 9d7587d8 emits positional parameter names and accepts
 the minimal owner with a gen parameter. The separate static site archive
 remains in the combined link to exercise the upstream regions binding.
+
+## Merge at 3b5476346
+
+### display
+
+The three restored claims are present once each at rung 2. The audit
+response records the binding-range regression, separate targets and
+matching census outputs. Keep the four-word header, both component
+modes and the line 47 mutation. The common schema provider stays in
+the parent. No shared layout change is needed.
+
+### paint
+
+The 006 text snapshot belongs to the standalone paint harness. The
+combined build still gets its text helper from the parent. Keep the
+separate targets. The full run already in progress uses the previous
+snapshot, so its paint results will be labeled separately.

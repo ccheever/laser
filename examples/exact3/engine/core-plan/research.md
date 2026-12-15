@@ -933,3 +933,12 @@ The index passed 34/34 and the session 181/181. Both builds kept the
 same approval counts as the native traces, 615/1,229 and 1,344/2,037.
 Each entry runs from the real field initializers to the end of one
 stateful trace. Persistent native host handles have no wasm32 target.
+
+At 3b5476346 the display group restored its three rung 2 claims with
+the audit response and a fresh adapter comparison. The aggregate
+has 26 complete sources, 11 partial sources and one replayed test,
+covering files with 17,404 physical Rust lines. No path is claimed
+twice. The additional core geometry and plan collection sources
+bring the dependency snapshot to 423 K files. All match upstream,
+as do the two mounted regions adapter files. The full combined run
+already started from 5f310b60b uses the preceding dependency set.

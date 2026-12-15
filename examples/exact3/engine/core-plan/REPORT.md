@@ -12,17 +12,17 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,650 and 1,355 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 2cd2451f3. The
+Eight collaborator directories have landed through 3b5476346. The
 lead answered their notes without changing the shared layout. All
-419 vendored K files match upstream.
+423 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 77 | 39,994 | All untouched including 42 tests |
-| 1 | 3 | 1,450 | Three partial display sources after audit |
-| 2 | 35 | 15,954 | 23 complete, 11 partial, one replayed test file |
+| 1 | 0 | 0 | Display restored after audit |
+| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 23 complete files |
+| Total | 115 | 57,398 | 26 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
