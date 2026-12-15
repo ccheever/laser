@@ -467,3 +467,32 @@ allocation proofs. Keeping the exact integral source in the arithmetic
 module and importing only shared.lsrk passes, with 40 of 43 sites
 approved. The joined arithmetic pair approved 56 of 65 on each target.
 The three-module ABI approved 686 of 916. No contract was removed.
+
+### Rerun with base_round
+
+[observed] With the shared math source, all checksums still match.
+The [arithmetic samples](oracle/libm-samples.csv) and
+[geometry samples](oracle/libm-geo-samples.csv) use the same paired
+protocol. The following are percent changes with rank intervals.
+
+| Workload | K versus shipping | K versus matched |
+|---|---:|---:|
+| Prefix | −23.81 [−26.36, −21.70] | +64.33 [63.72, 64.92] |
+| Packing before | +58.46 [51.09, 59.23] | +65.27 [54.50, 65.58] |
+| One credit | +602.43 [588.27, 611.58] | +103.14 [102.85, 105.42] |
+| 64 credits | +413.82 [413.01, 468.78] | +195.92 [192.79, 196.15] |
+| Cross alignment and sides | +216.91 [216.34, 217.34] | — |
+| Construct and place | +348.00 [346.55, 390.30] | — |
+| Source order | +263.08 [201.57, 734.52] | — |
+
+[observed] The [arithmetic example](oracle/libm-edges.csv) changed
+−3.64% [−13.01, 4.78] versus shipping, −10.85% [−23.14, 6.73] versus
+matched. Median peak RSS was 4,112,384 bytes for stock and 4,096,000
+for both alternatives. The [three-module example](oracle/libm-geo-edges.csv)
+changed −1.39% [−28.66, 36.76] versus stock with the duplicate at
++2.68% [−21.42, 35.70]. Median peak RSS was 4,046,848 bytes versus
+4,128,768 stock. The one-credit median was 1.599 ms in K, 0.787 ms
+in matched Rust and 0.230 ms in stock Rust. The 32-row line still
+uses 1,356 bytes versus 1,872 stock. No integrated speedup can be
+inferred. Even the direction of the paired change is unresolved. The
+single-credit regression rules out adoption.
