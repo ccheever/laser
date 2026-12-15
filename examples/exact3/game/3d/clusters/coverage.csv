@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/clusters_wasm.rs,39,example,untouched,0,,Awaiting local light implementation
 game/3d/src/clusters.rs,406,src,complete,3,projection.lsrk grid.lsrk,Light rows and projection plus retained grid updates and stable nearest selection. All 3524 development frames replayed in stock Rust
-game/3d/src/lamps.rs,422,src,partial,1,lamps.lsrk index.lsrk,Constructors and list IDs plus hook choice and atomic validation. Stable keyed slots and compaction on Wasm. Frame orchestration pending
+game/3d/src/lamps.rs,422,src,partial,1,lamps.lsrk index.lsrk frame.lsrk,Admission and retained index plus pose socket and shadow tile decisions. Rust still owns views report shader and work aggregation
 game/3d/src/lamps/illuminance.rs,59,src,complete,3,illuminance.lsrk,Distance window and incidence with cosine and needle cone interpolation
 game/3d/src/lamps/tests.rs,142,test,untouched,0,,Eight cases passed in a separate debug run. Awaiting combined receipt
 game/3d/tests/cluster_bounds.rs,143,test,replayed,3,projection.lsrk grid.lsrk,All 4 development cases entered the K grid. Captured writes and work counts matched Rust

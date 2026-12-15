@@ -47,7 +47,7 @@ def scenes(run,work,game):
 def admission(src,registry):
     file=src/'lamps.rs'
     stock=file.read_text()
-    stock=stock.replace('use exact_game_core::math::{cos, Lerp};','use exact_game_core::math::Lerp;')
+    stock=stock.replace('use exact_game_core::math::{cos, Lerp};','')
     stock=stock.replace('use exact_game_core::{components, Owner, ViewId};','use exact_game_core::{Owner, ViewId};')
     stock=stock[:stock.index('impl Lamp {')]+stock[stock.index('/// An unshadowed spot'):]
     stock=stock[:stock.index('impl Spot {')]+(here/'admit.rs').read_text()+registry+stock[stock.index('pub(crate) const CLASS:'):]
@@ -71,6 +71,31 @@ def admission(src,registry):
                 let row=&self.bank[slot.lamp as usize..];
                 let lamp=&Lamp{colour:[row[0],row[1],row[2]].map(f32::from_bits),intensity:f32::from_bits(row[3]),range:f32::from_bits(row[4])};
                 let cone=&[slot.outer,slot.inner].map(f32::from_bits);
+"""+stock[j:]
+    i=stock.index('macro_rules! frame_light {')
+    j=stock.index('macro_rules! lamp_frame {',i)
+    stock=stock[:i]+(here/'pose.rs').read_text()+'\n'+stock[j:]
+    i=stock.index('            for (i,loan) in self.loans.iter_mut().enumerate()')
+    stock=stock[:i]+"""            let mut tiles=Vec::new();
+            let mut keys=Vec::new();
+            for (key,pair) in &self.shadow_tiles {
+                write_key(key,&mut tiles,&mut keys);
+                tiles.extend(pair.map(f32::to_bits));
+            }
+"""+stock[i:]
+    i=stock.index('                    if before != now')
+    j=stock.index('                    let mut light = frame_light!',i)
+    stock=stock[:i]+"""                    #[cfg(debug_assertions)]
+                    let tick=self.seed==Some(ClusterFault::TickPose);
+                    #[cfg(not(debug_assertions))]
+                    let tick=false;
+                    let pose=interpolate(before,now,at.phase,tick,out);
+"""+stock[j:]
+    i=stock.index('                    if !self.shadow_tiles.is_empty()')
+    j=stock.index('                    lights.push(light);',i)
+    stock=stock[:i]+"""                    let mut words=light.data.map(f32::to_bits);
+                    assert!(g3_native::g3_lamp_tile(&mut self.bank,&mut self.pool,i as u32,&tiles,&keys,&mut words).unwrap());
+                    light.data=words.map(f32::from_bits);
 """+stock[j:]
     stock+=(here/'retain.rs').read_text()
     file.write_text(stock)

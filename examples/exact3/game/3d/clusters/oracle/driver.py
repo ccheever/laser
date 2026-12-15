@@ -25,6 +25,10 @@ def grid_reference(run,work,src,flags,update):
     (work/'original_grid.rs').write_text('#[derive(Clone,Copy,Default)]\n'+counts+'\n'+grid[grid.index('pub(crate) const CELLS'):])
     shutil.copy(base/'project.rs',work)
     shutil.copy(base/'live.rs',work)
+    shutil.copy(base/'poses.rs',work)
+    macro=lamps[lamps.index('macro_rules! frame_light'):lamps.index('// The ordinary frame')]
+    body=lamps[lamps.index('                    if before != now'):lamps.index('                    let mut light = frame_light!')]
+    (work/'original_pose.rs').write_text(macro+'impl Harness {fn interpolate(&self,before:Pose,now:Pose,at:&When,out:&mut Motion)->Pose {\n'+body+'pose }}\n')
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'project.rs','-o','project')
     run('./project')
     rows=(work/'projection.bin').read_bytes()
@@ -32,7 +36,7 @@ def grid_reference(run,work,src,flags,update):
     if update: path.write_text(''.join(rows[i:i+408].hex()+'\n' for i in range(0,len(rows),408)))
     assert rows==bytes.fromhex(path.read_text()),'stock projection drift'
 
-    for name in ['grid','nearest']:
+    for name in ['grid','nearest','poses']:
         rows=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
@@ -80,6 +84,23 @@ pub fn test_g3_projection_{i}() -> bool:
     index=bytes.fromhex((base/'index.hex').read_text())
     info['vectors']['lamp_updates']=int.from_bytes(index[:4],'little')
     code+='\n'+literal('G3_LAMP_INDEX',index)+(base/'index.lsrk').read_text()
+    poses=bytes.fromhex((base/'poses.hex').read_text())
+    count,extra=divmod(len(poses),316)
+    assert count and not extra
+    info['vectors']['lamp_poses']=count
+    tile=bytes.fromhex((base/'tiles.hex').read_text())
+    info['vectors']['tiles']=(len(tile)-32)//8
+    code+='\n'+literal('G3_LAMP_TILES',tile)+(base/'poses.lsrk').read_text()
+    for i in range(0,count,16):
+        name='G3_LAMP_POSE_'+str(i)
+        chunk=poses[316*i:316*(i+16)]
+        code+='\n'+literal(name,chunk)+f"""@export_abi
+pub fn test_g3_pose_{i}() -> bool:
+	facets fuel
+	for j in 0..<{len(chunk)//316}:
+		if not g3_test_lamp_pose({name}.tail(j*316)): return false
+	return true
+"""
     return code
 
 mutations=[
@@ -133,12 +154,20 @@ def batch_reference(run,work,src,flags,update):
     (work/'original_sync.rs').write_text('mod producer {\n'+constants+'\n}\n'+key+'impl Lamps {\n'+sync+'\n}\n')
     shutil.copy(base/'batch.rs',work)
     shutil.copy(base/'index.rs',work)
+    shutil.copy(base/'tiles.rs',work)
+    body=stock[stock.index('                    if !self.shadow_tiles.is_empty()'):stock.index('                    lights.push(light);')]
+    (work/'original_tile.rs').write_text('impl Atlas {fn lookup(&self,scope:&Option<ViewId>,owner:&Owner,part:&u32,light:&mut LitRow){\n'+body+'}}\n')
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'batch.rs','-o','batch')
     run('./batch')
     rows=(work/'batch.bin').read_bytes()
     path=base/'batch.hex'
     if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
     assert rows==bytes.fromhex(path.read_text()),'stock lamp batch drift'
+    rows=(work/'tiles.bin').read_bytes()
+    path=base/'tiles.hex'
+    if update: path.write_text(rows.hex()+'\n')
+    assert rows==bytes.fromhex(path.read_text()),'stock atlas lookup drift'
+
     rows=(work/'index.bin').read_bytes()
     path=base/'index.hex'
     if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
@@ -169,4 +198,13 @@ mutations.extend([
 mutations.extend([
     ('bank[at+2]!=view','bank[at+2]==view'),
     ('(bank[at+13]&0x7fffffff)==0','bank[at+13]==0'),
+])
+
+mutations.extend([
+    ('if t<one:\n\t\tfor i in 0..<10:', 'if t<=one:\n\t\tfor i in 0..<10:'),
+    ('if tick:\n\t\tfor i in 0..<10:', 'if not tick:\n\t\tfor i in 0..<10:'),
+    ('edit dst: end.as_mut_slice())','edit dst: start.as_mut_slice())'),
+    ('if response==1: return 2', 'if response==1: return 1'),
+    ('light[13]=key[8]', 'light[13]=key[9]'),
+    ('if cmp==0: hi=mid', 'if cmp==2: hi=mid'),
 ])

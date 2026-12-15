@@ -131,6 +131,25 @@ fn check_admission() {
     assert_eq!(actions, [2]);
     bank[16] = 1;
     assert_eq!(k::g3_lamp_visit(&bank, 0, 5).unwrap().key, 1);
+    let mut pair = [0; 20];
+    pair[6] = 1f32.to_bits();
+    pair[16] = 1f32.to_bits();
+    pair[10] = 2f32.to_bits();
+    let mut pose = [0; 10];
+    assert_eq!(
+        k::g3_lamp_pose(&pair, 0.5f32.to_bits(), false, &mut pose).unwrap(),
+        2
+    );
+    assert_eq!(pose[0], 1f32.to_bits());
+    let mut light = [0; 16];
+    let matrix = [1., 0., 0., 3., 0., 1., 0., 1., 0., 0., 1., 9f32].map(f32::to_bits);
+    assert_eq!(k::g3_lamp_socket(2, &matrix, &mut light).unwrap(), 1);
+    assert_eq!(light[0], 3f32.to_bits());
+    let mut tile = [0; 10];
+    tile[8] = 4f32.to_bits();
+    tile[9] = 6f32.to_bits();
+    assert!(k::g3_lamp_tile(&mut bank, &mut [], 0, &tile, &[], &mut light).unwrap());
+    assert_eq!(light[13..15], tile[8..10]);
     let record = k::g3_lamp_new(1, 2, 3, 4, 5).unwrap();
     assert_eq!(
         [

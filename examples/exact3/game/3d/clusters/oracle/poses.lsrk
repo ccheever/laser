@@ -1,0 +1,67 @@
+fn g3_test_tile_cases(trace: Slice[u8], edit bank: Slice[u32], edit pool: Slice[u8], edit light: Slice[u32], keys: Slice[u8], tiles: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<9:
+		pool[0]=as_u8(i)
+		light[13]=0
+		light[14]=0
+		if not g3_lamp_tile(edit bank: bank, edit pool: pool, slot: 0, tiles: tiles, keys: keys, edit light: light): return false
+		if light[13]!=trace.read_u32_le(32+i*8) or light[14]!=trace.read_u32_le(36+i*8): return false
+	return true
+
+fn g3_test_shadow_entries(trace: Slice[u8], edit keys: Slice[u8], edit tiles: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<4:
+		let j=i*10
+		keys[i]=as_u8(i*2+1)
+		tiles[j]=1
+		tiles[j+1]=2
+		tiles[j+2]=1
+		tiles[j+4]=0xffffffff
+		tiles[j+5]=i
+		tiles[j+6]=1
+		tiles[j+7]=65533
+		tiles[j+8]=trace.read_u32_le(i*8)
+		tiles[j+9]=trace.read_u32_le(i*8+4)
+	return true
+
+fn g3_test_lamp_pose(trace: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u32, 79]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	var light: FixedArray[u32, 16]=fixed_new()
+	for j in 0..<79:
+		data[j]=trace.read_u32_le(j*4)
+	let status=g3_lamp_pose(pair: data.as_slice().take(20), phase: data[20], tick: data[21]!=0, edit dst: pose.as_mut_slice())
+	if status!=data[22]: return false
+	for j in 0..<10:
+		if pose[j]!=data[23+j]: return false
+	for j in 0..<16:
+		light[j]=data[33+j]
+	if g3_lamp_socket(response: data[49], matrix: data.as_slice().tail(50).take(12), edit light: light.as_mut_slice())!=data[62]: return false
+	for j in 0..<16:
+		if light[j]!=data[63+j]: return false
+	return true
+
+@export_abi
+pub fn test_g3_lamp_atlas() -> bool:
+	facets fuel
+	let trace=G3_LAMP_TILES
+	var bank: FixedArray[u32, 21]=fixed_new()
+	var pool: FixedArray[u8, 1]=fixed_new()
+	var keys: FixedArray[u8, 4]=fixed_new()
+	var tiles: FixedArray[u32, 40]=fixed_new()
+	var light: FixedArray[u32, 16]=fixed_new()
+	if not g3_test_shadow_entries(trace:, edit keys: keys.as_mut_slice(), edit tiles: tiles.as_mut_slice()): return false
+	bank[0]=1
+	bank[3]=1
+	for j in 0..<8:
+		bank[j+4]=tiles[j]
+	if not g3_test_tile_cases(trace:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice(), keys: keys.as_slice(), tiles: tiles.as_slice()): return false
+	if g3_lamp_tile(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), slot: 1, tiles: tiles.as_slice(), keys: keys.as_slice(), edit light: light.as_mut_slice()): return false
+	if g3_lamp_tile(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), slot: 0, tiles: tiles.as_slice().take(39), keys: keys.as_slice(), edit light: light.as_mut_slice()): return false
+	if g3_lamp_tile(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), slot: 0, tiles: tiles.as_slice(), keys: keys.as_slice().take(2), edit light: light.as_mut_slice()): return false
+	if g3_lamp_socket(response: 3, matrix: tiles.as_slice(), edit light: light.as_mut_slice())!=0: return false
+	if g3_lamp_socket(response: 2, matrix: tiles.as_slice().take(11), edit light: light.as_mut_slice())!=0: return false
+	if g3_lamp_socket(response: 0, matrix: tiles.as_slice(), edit light: light.as_mut_slice().take_mut(15))!=0: return false
+	if g3_lamp_pose(pair: tiles.as_slice().take(19), phase: 0, tick: false, edit dst: light.as_mut_slice())!=0: return false
+	return g3_lamp_pose(pair: tiles.as_slice(), phase: 0, tick: false, edit dst: light.as_mut_slice().take_mut(9))==0

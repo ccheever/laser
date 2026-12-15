@@ -77,3 +77,18 @@ The action for each input is zero for a miss, one for removal or two
 for a new or updated draw. On a short loan, discard no previous state
 and apply no action. g3_lamp_visit excludes holes, zero radii and
 other views before requesting a pose.
+
+## Per-view inputs
+
+g3_lamp_pose borrows two ten-word poses in translation, quaternion and
+scale order. It returns a complete pose and requests a moving frame
+when the endpoints differ before phase one. A tick-pose seed changes
+the chosen pose while preserving the notification. g3_lamp_socket
+consumes the unbound, unresolved or matrix response. An unresolved
+socket suppresses the light. A matrix replaces position and direction
+using the asset provider’s point transformation.
+
+g3_lamp_tile borrows the sorted atlas descriptors, each with eight key
+words and two tile words. It selects by scope, owner and part, preserving
+an unshadowed row on a miss. The Rust adapter supplies pose pairs,
+socket matrices and the atlas loans and executes the requested writes.

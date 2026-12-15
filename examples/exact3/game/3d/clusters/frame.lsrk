@@ -12,3 +12,84 @@ pub fn g3_lamp_visit(bank: Slice[u32], slot, view: u32) -> G3LampRow:
 	if bank[at]==0 or (bank[at+13]&0x7fffffff)==0: return g3_lamp_skip()
 	if bank[at+1]!=0 and bank[at+2]!=view: return g3_lamp_skip()
 	return G3LampRow(key: slot+1, lamp: at+9, inner: bank[at+15], outer: bank[at+14], pose_pair: slot)
+
+fn g3_lamp_endpoint(pair: Slice[u32], i: u32) -> GMPose:
+	return GMPose(t: g3_cluster_vec(data: pair, at: i), q: g3_cluster_quat(data: pair, at: i+3), s: g3_cluster_vec(data: pair, at: i+7))
+
+// A successful return of two also requests a moving-frame notification.
+// TickPose is the development seed that replaces interpolation with now.
+@export_abi
+pub fn g3_lamp_pose(pair: Slice[u32], phase: u32, tick: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if pair.len<20 or dst.len<10: return 0
+	let t=f32_from_bits(phase)
+	let one: f32=1.0
+	var result: u32=1
+	if t<one:
+		for i in 0..<10:
+			if f32_from_bits(pair[i])!=f32_from_bits(pair[10+i]): result=2
+	if tick:
+		for i in 0..<10:
+			dst[i]=pair[10+i]
+		return result
+	let a=g3_lamp_endpoint(pair:, i: 0)
+	let b=g3_lamp_endpoint(pair:, i: 10)
+	let p=gm_pose_lerp(a:, b:, phase: t)
+	if not g3_cluster_store(v: p.t, at: 0, edit dst:): return 0
+	dst[3]=f32_to_bits(p.q.x)
+	dst[4]=f32_to_bits(p.q.y)
+	dst[5]=f32_to_bits(p.q.z)
+	dst[6]=f32_to_bits(p.q.w)
+	if not g3_cluster_store(v: p.s, at: 7, edit dst:): return 0
+	return result
+
+// Socket response 0 means no binding. 1 is an unresolved binding,
+// which withholds this light. 2 lends three rows of an affine transform.
+@export_abi
+pub fn g3_lamp_socket(response: u32, matrix: Slice[u32], edit light: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if light.len<16 or response>2: return 0
+	if response==0: return 1
+	if response==1: return 2
+	if matrix.len<12: return 0
+	var a: FixedArray[f32, 12]=fixed_new()
+	var v: FixedArray[f32, 3]=fixed_new()
+	var start: FixedArray[f32, 3]=fixed_new()
+	var end: FixedArray[f32, 3]=fixed_new()
+	for i in 0..<12:
+		a[i]=f32_from_bits(matrix[i])
+	if ga_point(a: a.as_slice(), v: v.as_slice(), edit dst: start.as_mut_slice())!=0: return 0
+	let forward=gm_v3_neg(gm_v3_z())
+	v[0]=forward.x
+	v[1]=forward.y
+	v[2]=forward.z
+	if ga_point(a: a.as_slice(), v: v.as_slice(), edit dst: end.as_mut_slice())!=0: return 0
+	let pos=GMV3(x: start[0], y: start[1], z: start[2])
+	let tip=GMV3(x: end[0], y: end[1], z: end[2])
+	let dir=gm_v3_unit(gm_v3_sub(a: tip, b: pos))
+	if not g3_cluster_store(v: pos, at: 0, edit dst: light): return 0
+	if not g3_cluster_store(v: dir, at: 8, edit dst: light): return 0
+	return 1
+
+// The atlas publishes keys sorted by scope, owner, then component part.
+// The last two words of each ten-word descriptor are base and count.
+@export_abi
+pub fn g3_lamp_tile(edit bank: Slice[u32], edit pool: Slice[u8], slot: u32, tiles: Slice[u32], keys: Slice[u8], edit light: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if bank.len<3 or slot>=bank[0] or slot>=(bank.len-3)/18 or light.len<16 or tiles.len%10!=0: return false
+	let pos=g3_lamp_at(slot)
+	if bank[pos]==0 or bank[pos+6]>pool.len or bank[pos+7]>pool.len-bank[pos+6]: return false
+	var lo: u32=0
+	var hi=tiles.len/10
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let key=tiles.tail(mid*10)
+		if key[5]>keys.len or key[6]>keys.len-key[5]: return false
+		let cmp=g3_lamp_cmp(edit bank:, edit pool:, slot:, key:, bytes: keys)
+		if cmp==1:
+			light[13]=key[8]
+			light[14]=key[9]
+			return true
+		if cmp==0: hi=mid
+		else: lo=mid+1
+	return true

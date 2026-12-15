@@ -49,6 +49,7 @@ def harvest():
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
     if focus in (None,'clusters'):
+        flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')

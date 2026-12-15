@@ -3,3 +3,7 @@
 ../vendor/game/math/scalar.lsrk
 ../vendor/game/math/power.lsrk
 ../vendor/game/math/vector.lsrk
+../vendor/game/asset/skeleton.lsrk
+../vendor/game/math/mix.lsrk
+../vendor/game/math/shaders/definitions.lsrk
+../vendor/game/math/shader_fns.lsrk
