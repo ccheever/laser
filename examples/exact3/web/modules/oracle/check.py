@@ -120,6 +120,11 @@ def main():
         stats['commands'].append(shlex.join(cmd))
         mutations=pool.submit(subprocess.run,cmd)
     if mode=='check':
+        # Cargo uses a different workspace for the dependent's stock control.
+        # Finish linking both native probes before Cargo can replace those rlibs.
+        from generate import compare
+        stats['generated']=compare(run,tmp)
+        stats['origins']=origin_comparison()
         linked=pool.submit(integrate,tmp,True)
     path=tmp/'fault.lsrk'
     path.write_text(body.replace('worldDestroyAll();','worldDestroy();')+'\n'+tests)
@@ -135,11 +140,6 @@ def main():
         P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
     record()
     if mode in ('check','isolated'):
-        if mode=='check':
-            from generate import compare
-            stats['generated']=compare(run,tmp)
-            stats['origins']=origin_comparison()
-            record()
         status=mutations.result().returncode
         stats['rung2']['kmutate']=dict(summarize(tmp),exit=status)
         record()
