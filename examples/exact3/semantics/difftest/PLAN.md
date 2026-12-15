@@ -20,13 +20,13 @@ including every tagged union across groups. Its SHA-256 is
 `39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5`.
 Only the lead changes this contract. No functions in this file. Stage it
 unchanged beside the consumer in scratch. Use direct named imports at
-both ends of a native call that shares a flat public record on 2f0700f0.
+both ends of a native call that shares a flat public record on 9d7587d8.
 Every field is a fixed-width integer. Keep checked constructors, private
 state and specialized scratch inside the implementing group. Use dt_ for
 functions, Dt for types, DT_ for constants and test_dt_ for tests.
 Use the group name after the prefix for private helpers.
 
-### Build recipe on 2f0700f0
+### Build recipe on 9d7587d8
 
 All 42 layouts qualify. The 194 fields survive both parameter and return
 across a sibling module, including the high bits. Run

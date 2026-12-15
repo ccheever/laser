@@ -38,7 +38,7 @@ evidence.json for the pins, commands, actual calls and suite results.
 - The recorded gate passed for 17 programs and 24 cases without changing
   any source digest or recording. All 14 dependent tests passed.
 - The bounded draw workload recorded nine alternating measured pairs of
-  one million calls. Rust took 1.95 ms median, K 4.75 ms. Both reached
+  one million calls. Rust took 2.22 ms median, K 7.28 ms. Both reached
   1,536 KiB peak RSS. The comparison includes the per-draw ABI crossing.
   Keep shipping Rust.
 

@@ -110,7 +110,11 @@ Rust lends physical buffers, packs fields and projects spans, strings
 and sets for Rust consumers. Only K decides membership, order, traversal,
 publication, size requests and refusal. Other files retain their original
 logic, including runner, generation, host, and Lean project management.
-The compare group owns the remaining lib.rs work.
+The [comparison group](compare/README.md) implements shrink.rs,
+case-name seeds, step boundaries, lifted component projection and
+verdict selection. It shares the lead's refusal decoder. Corpus,
+compilation and batch orchestration remain in progress. See
+[comparison coverage](compare/coverage.csv) and [evidence](compare/evidence.json).
 
 ## Reproduction
 

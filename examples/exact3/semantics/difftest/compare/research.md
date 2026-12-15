@@ -56,3 +56,10 @@ exercise those exact cases. Each check now seeds all three survivors.
 A separate selected boundary fault changed <= to < for a moved answer
 at the exact missing-reply position. The added Rust vector places both
 at the beginning of the first step.
+
+The post-fix run rejected twelve shrink and fifteen comparison faults.
+With the two new guards and the equality case, 62 shrink and 84
+comparison tests passed per native arm and in Wasm. One million
+generated jobs, one million observation pairs, one million seeds and
+one million projection inputs matched. Six verdict-adapter bypasses
+and five shrink-adapter bypasses failed the differential comparison.

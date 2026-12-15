@@ -78,7 +78,7 @@ fn main(){
         assert_eq!(projected,adapted::strip_lifted_component_lines(vec![line.clone()]));
         let hash=original::seed_of(&line);
         assert_eq!(hash,adapted::seed_of(&line));
-        if i<projects.len()+7 {println!("P\t{}\t{hash}\t{}",hex(&line),pack(&projected));}
+        if i<projects.len()+7 {println!("P\t{}\t{hash}\tv{}",hex(&line),pack(&projected));}
         let mut make=|n| (0..n).map(|_|words[next(&mut seed,words.len())].to_string()).collect::<Vec<_>>();
         let mut r=make(i%7);
         let mut l=make(i/7%8);

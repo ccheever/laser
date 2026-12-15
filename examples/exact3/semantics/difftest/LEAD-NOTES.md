@@ -1,10 +1,11 @@
 # Contract difftest integration
 
-At origin/port/exact3 2cd2451f3 the lead is the only implementation
-present. There are no pending shared type requests. Leave requests
+At origin/port/exact3 3b5476346, only lead and the lead's compare
+group have code in this checkout. No other group has landed a request.
+The joined native and Wasm builds agree at 532 approved, 519 residual. Leave requests
 under `## For the lead` in your group's NOTES.md.
 
-All 42 shared records passed a cross-module round trip on 2f0700f0,
+All 42 shared records passed a cross-module round trip on 9d7587d8,
 including Wasm. Import them directly from the staged shared.lsrk as in
 [PLAN.md](PLAN.md). Keep your own check.sh and coverage.csv. For the
 combined library, use a group-relative `order` file for production
