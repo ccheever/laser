@@ -23,12 +23,15 @@ impl ClipboardWriter {
         }
         self.bytes(text.as_bytes(), foreground)
     }
+    fn close(&mut self) {
+        clip_close_writer(&mut self.0).unwrap();
+    }
     pub fn finish(&mut self, request: u64, succeeded: bool) -> bool {
         clip_finish(&mut self.0, request, succeeded).unwrap()
     }
 }
 impl Drop for ClipboardWriter {
     fn drop(&mut self) {
-        clip_close_writer(&mut self.0).unwrap();
+        self.close();
     }
 }

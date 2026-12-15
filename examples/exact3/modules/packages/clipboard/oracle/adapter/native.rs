@@ -276,6 +276,14 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
     pub fn pending_count(&self) -> usize {
         clip_count(&self.ids).unwrap() as usize
     }
+    fn retain_resumed(&mut self, replies: Vec<Answer>) {
+        clip_transfer(&mut self.counts, false, replies.len() as u64, false).unwrap();
+        self.resumed.extend(replies);
+    }
+    fn retain_wake(&mut self, wake: Wake) {
+        clip_transfer(&mut self.counts, true, 1, false).unwrap();
+        self.foreign.push(wake);
+    }
     pub fn take_resumed(&mut self) -> Vec<Answer> {
         let n = clip_transfer(&mut self.counts, false, 0, true).unwrap();
         self.resumed.drain(..usize::try_from(n).unwrap()).collect()
@@ -401,8 +409,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
             16 => {
                 let (result, more) = self.execute(d, c, id, op);
                 let replies = self.resume(d, c, more);
-                clip_transfer(&mut self.counts, false, replies.len() as u64, false).unwrap();
-                self.resumed.extend(replies);
+                self.retain_resumed(replies);
                 result.map(HostReply::Done)
             }
             _ => unreachable!(),
@@ -445,8 +452,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
                     continue;
                 }
                 2 => {
-                    clip_transfer(&mut self.counts, true, 1, false).unwrap();
-                    self.foreign.push((id, LeaseId(lease)));
+                    self.retain_wake((id, LeaseId(lease)));
                     continue;
                 }
                 3 => {
