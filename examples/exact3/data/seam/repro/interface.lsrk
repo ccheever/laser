@@ -1,0 +1,2 @@
+pub fn seam_query(api: Fn[u64,u32],source: u64) -> u32:
+	return api(source)

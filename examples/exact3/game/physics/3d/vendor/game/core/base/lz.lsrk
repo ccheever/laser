@@ -1,0 +1,134 @@
+// game/core/src/save/lz.rs. A private block starts with raw length LE32.
+// No frame header or checksum. The last sequence contains only literals.
+const GC_LZ_MIN_BYTES: u32=512
+const GC_LZ_MAX_DECODED: u32=268435456
+const GC_LZ_EMPTY: u32=4294967295
+
+// The Rust interface can receive a slice wider than a wire length.
+// Decide eligibility before converting the host loan to K's u32 length.
+@export_abi
+pub fn gc_lz_candidate(raw_bytes: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return raw_bytes>=as_u64(GC_LZ_MIN_BYTES) and raw_bytes<=4294967295
+
+fn gc_lz_success(length: u32) -> GcBlockResult:
+	facets no_gc
+	return GcBlockResult(status: GC_BLOCK_OK, at: 0, length:)
+
+fn gc_lz_raw() -> GcBlockResult:
+	facets no_gc
+	return GcBlockResult(status: GC_BLOCK_RAW, at: 0, length: 0)
+
+fn gc_lz_invalid(at: u32) -> GcBlockResult:
+	facets no_gc
+	return GcBlockResult(status: GC_BLOCK_INVALID, at:, length: 0)
+
+fn gc_lz_full() -> GcBlockResult:
+	facets no_gc
+	return GcBlockResult(status: GC_BLOCK_FULL, at: 0, length: 0)
+
+fn gc_lz_hash(word: u32) -> u32:
+	facets no_gc
+	return (word*%2654435761)>>20
+
+fn gc_lz_extra(n: u32) -> u32:
+	facets no_gc
+	if n<15: return 0
+	return 1+((n-15)/255)
+
+fn gc_lz_put_length(edit dst: Slice[u8], pos, n: u32) -> u32:
+	facets no_gc
+	if n<15: return pos
+	var p=pos
+	let extra=n-15
+	let repeats=extra/255
+	for j in 0..<repeats:
+		dst[p]=255
+		p+=1
+	dst[p]=as_u8(extra%255)
+	return p+1
+
+// Reserve all bytes for a sequence together. A legal compressed block
+// must be strictly smaller than limit, even on the last literal.
+fn gc_lz_emit(src: Slice[u8], edit dst: Slice[u8], pos, limit, anchor, ip, offset, matched: u32) -> GcBlockResult:
+	facets no_gc
+	let literals=ip-anchor
+	var need=as_u64(literals)+as_u64(gc_lz_extra(literals))+1
+	var run: u32=0
+	if matched!=0:
+		run=matched-4
+		need=need+2+as_u64(gc_lz_extra(run))
+	let end=as_u64(pos)+need
+	if end>=as_u64(limit): return gc_lz_raw()
+	if end>as_u64(dst.len): return gc_lz_full()
+	var hi=literals
+	if hi>15: hi=15
+	var lo=run
+	if lo>15: lo=15
+	dst[pos]=as_u8((hi<<4)|lo)
+	let text=gc_lz_put_length(edit dst:, pos: pos+1, n: literals)
+	for j in 0..<literals:
+		dst[text+j]=src[anchor+j]
+	let after=text+literals
+	if matched==0: return gc_lz_success(after)
+	dst[after]=as_u8(offset)
+	dst[after+1]=as_u8(offset>>8)
+	let next=gc_lz_put_length(edit dst:, pos: after+2, n: run)
+	return gc_lz_success(next)
+
+// The growing skip restarts at each match. Keep the table in the call,
+// so a failed or repeated block cannot pick up a previous candidate.
+@export_abi
+pub fn gc_lz_compress(src: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	facets no_gc, fuel
+	certify no_alloc
+	let size=src.len
+	if not gc_lz_candidate(as_u64(size)): return gc_lz_raw()
+	let limit=size-(size>>3)
+	if dst.len<4: return gc_lz_full()
+	for j in 0..<4:
+		dst[j]=as_u8(size>>(j*8))
+	var table: FixedArray[u32, 4096]=fixed_new()
+	for j in 0..<4096:
+		table[j]=GC_LZ_EMPTY
+	let stop=size-12
+	let match_limit=size-5
+	var pos: u32=4
+	var anchor: u32=0
+	var ip: u32=0
+	while ip<stop:
+		var step_counter: u32=64
+		var candidate=GC_LZ_EMPTY
+		while ip<stop:
+			let word=src.read_u32_le(ip)
+			let h=gc_lz_hash(word)
+			let prev=table.at(h)
+			table[h]=ip
+			if prev<ip:
+				if ip-prev<=65535:
+					if src.read_u32_le(prev)==word:
+						candidate=prev
+						break
+			let step=step_counter>>6
+			if step>=stop-ip: break
+			ip+=step
+			step_counter+=1
+		if candidate==GC_LZ_EMPTY: break
+		while ip>anchor and candidate>0:
+			if src[ip-1]!=src[candidate-1]: break
+			ip-=1
+			candidate-=1
+		var matched: u32=4
+		while matched<match_limit-ip:
+			if src[candidate+matched]!=src[ip+matched]: break
+			matched+=1
+		let result=gc_lz_emit(src:, edit dst:, pos:, limit:, anchor:, ip:, offset: ip-candidate, matched:)
+		if result.status!=GC_BLOCK_OK: return result
+		pos=result.length
+		ip+=matched
+		anchor=ip
+		if ip<stop:
+			let h=gc_lz_hash(src.read_u32_le(ip-2))
+			table[h]=ip-2
+	return gc_lz_emit(src:, edit dst:, pos:, limit:, anchor:, ip: size, offset: 0, matched: 0)

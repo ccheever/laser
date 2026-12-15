@@ -30,8 +30,8 @@ struct Frame {
 
 impl Dash {
     pub fn new(lengths: impl Iterator<Item = f64>) -> Option<Self> {
-        let (unit, status) = accept(lengths);
-        if status == 0 {
+        let (unit, status) = accept(lengths)?;
+        if status == 0 || status == 3 {
             return None;
         }
         assert!(status <= 2);

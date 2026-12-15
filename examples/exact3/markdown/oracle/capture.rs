@@ -125,7 +125,11 @@ fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
             pair(&mut o, *x)
         }
         o.push(';');
-        pair(&mut o, n.definition.unwrap_or_default());
+        if let Some(r) = n.definition {
+            pair(&mut o, r);
+        } else {
+            o.push('-');
+        }
     }
     o.push(';');
     for l in &v.links {
@@ -281,7 +285,11 @@ fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
             val(&mut o, n)
         }
         txt(&mut o, &p.href);
-        pair(&mut o, p.source.unwrap_or_default());
+        if let Some(r) = p.source {
+            pair(&mut o, r);
+        } else {
+            o.push('-');
+        }
         if let Some(t) = &p.atom {
             val(&mut o, t.role as u32);
             for x in [

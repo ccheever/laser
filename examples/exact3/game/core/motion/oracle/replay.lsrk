@@ -53,15 +53,41 @@ fn gc_motion_channel(rows: Slice[u8], first: u32) -> bool:
 		let a=(first+i)>>8
 		let b=(first+i)&255
 		for j in 0..<3:
-			let w=gc_sampling_exact_colour_weight(gc_sampling_f32(j)*f64_to_f32(0.5))
+			let scale: f32=0.5
+			let w=gc_sampling_exact_colour_weight(gc_sampling_f32(j)*scale)
 			if gc_sampling_exact_colour_channel(a:,b:,w:)!=as_u32(rows[i*3+j]): return false
 	return true
 
 fn gc_motion_mix(rows: Slice[u8]) -> bool:
 	facets fuel
 	for i in 0..<1025:
-		let t=gc_sampling_f32(i)/f64_to_f32(1024.0)
+		let scale: f32=1024.0
+		let t=gc_sampling_f32(i)/scale
 		let colour=gc_sampling_exact_colour(a: 0xff80fa03,b: 0xff8107c8,t:)
 		if colour!=rows.read_u32_le(i*8): return false
 		if (colour>>24)!=rows.read_u32_le(i*8+4): return false
 	return true
+
+pub fn test_gc_mix_boundaries() -> bool:
+	let one: f32=1.0
+	let neg: f32=-1.0
+	let zero: f32=0.0
+	let mid: f32=2147483648.0
+	let high: f32=4294967296.0
+	let half: f32=0.5
+	let low: f32=-1.0e38
+	let far: f32=1.0e38
+	let nan=f32_from_bits(2143289344)
+	if gc_sampling_u32(neg)!=0 or gc_sampling_u32(zero)!=0 or gc_sampling_u32(nan)!=0: return false
+	if gc_sampling_u32(mid)!=2147483648 or gc_sampling_u32(high)!=4294967295: return false
+	if gc_sampling_u32(f32_from_bits(1333788671))!=4294967040: return false
+	if gc_sampling_max(a: nan,b: one)!=one or gc_sampling_min(a: nan,b: one)!=one: return false
+	if gc_sampling_max(a: one,b: neg)!=one or gc_sampling_min(a: neg,b: one)!=neg: return false
+	if gc_sampling_exact_lerp(a: low,b: far,t: zero)!=low: return false
+	if gc_sampling_exact_lerp(a: far,b: low,t: one)!=low: return false
+	if gc_sampling_exact_lerp(a: low,b: far,t: half)!=zero: return false
+	if gc_sampling_exact_colour_weight(neg)!=0 or gc_sampling_exact_colour_weight(high)!=256: return false
+	let negzero=f32_from_bits(2147483648)
+	if f32_to_bits(gc_sampling_min(a: zero,b: negzero))!=0: return false
+	if gc_sampling_exact_track_fraction(tick_lo: 4294967295,tick_hi: 0,phase: zero,start_lo: 0,start_hi: 0,start_phase: 1,ticks: 4294967295,curve: 4,full: false)!=zero: return false
+	return f32_to_bits(gc_sampling_exact_track_f32(value: negzero,goal: zero,fraction: zero,curve: 0))==2147483648

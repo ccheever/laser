@@ -1,0 +1,91 @@
+// Hasher.bytes prefixes the UTF-8 byte length as a little-endian u64.
+@export_abi
+pub fn gcx_id(name: Slice[u8]) -> u64:
+	let state=gd_hash_str(v: gd_hasher(), data: name, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)
+
+fn gcx_area(ax, ay, bx, by, cx, cy: f64) -> f64:
+	return (bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
+
+fn gcx_least(a, b, c: f64) -> f64:
+	var v=a
+	if b<v: v=b
+	if c<v: v=c
+	return v
+
+fn gcx_refused_weights(status: u32) -> GcxWeights:
+	return GcxWeights(i: 0, j: 0, k: 0, a: 0.0, b: 0.0, c: 0.0, status:)
+
+// Coordinates are interleaved x,y. Return point ordinals so the same
+// computation supports any backing store for ClipId.
+@export_abi
+pub fn gcx_weights(points: Slice[f32], triangles: Slice[u32], x, y: f32, extrapolate: bool) -> GcxWeights:
+	facets fuel
+	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+	let n=points.len/2
+	if n==0 or points.len%2!=0: return gcx_refused_weights(817)
+	if triangles.len%3!=0: return gcx_refused_weights(820)
+	let px=f32_to_f64(x)
+	let py=f32_to_f64(y)
+	var i: u32=0
+	var j: u32=0
+	var k: u32=0
+	var a: f64=1.0
+	var b: f64=0.0
+	var c: f64=0.0
+	if triangles.len==0:
+		if n>1:
+			var lo: u32=1
+			var hi=n-1
+			while lo<hi:
+				let m=lo+(hi-lo)/2
+				if points[2*m]<=x:
+					lo=m+1
+				else:
+					hi=m
+			i=lo-1
+			j=lo
+			k=lo
+			let left=f32_to_f64(points[2*i])
+			let right=f32_to_f64(points[2*j])
+			b=(px-left)/(right-left)
+			a=1.0-b
+	else:
+		var best=f64_from_bits(0xfff0000000000000)
+		var at: u32=0
+		while at<triangles.len:
+			let p=triangles[at]
+			let q=triangles[at+1]
+			let r=triangles[at+2]
+			if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+			let ax=f32_to_f64(points[2*p])
+			let ay=f32_to_f64(points[2*p+1])
+			let bx=f32_to_f64(points[2*q])
+			let by=f32_to_f64(points[2*q+1])
+			let cx=f32_to_f64(points[2*r])
+			let cy=f32_to_f64(points[2*r+1])
+			let area=gcx_area(ax:, ay:, bx:, by:, cx:, cy:)
+			let lb=gcx_area(ax:, ay:, bx: px, by: py, cx:, cy:)/area
+			let lc=gcx_area(ax:, ay:, bx:, by:, cx: px, cy: py)/area
+			let la=1.0-lb-lc
+			let least=gcx_least(a: la, b: lb, c: lc)
+			if least>best:
+				best=least
+				i=p
+				j=q
+				k=r
+				a=la
+				b=lb
+				c=lc
+			if least>=0.0: break
+			at+=3
+	if not extrapolate:
+		if a<=0.0: a=0.0
+		if b<=0.0: b=0.0
+		if c<=0.0: c=0.0
+		let total=a+b+c
+		if not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000): return gcx_refused_weights(388)
+		a=a/total
+		b=b/total
+		c=c/total
+	return GcxWeights(i:, j:, k:, a: f64_to_f32(a), b: f64_to_f32(b), c: f64_to_f32(c), status: 0)

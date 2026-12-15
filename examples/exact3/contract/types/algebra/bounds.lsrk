@@ -1,3 +1,4 @@
+const CT_AG_LIMIT: u32=64
 // Terminals arrive as syntax tags, followed by record and enum membership.
 // The adapter rebuilds the wrapper sequence around the selected terminal.
 @export_abi
@@ -40,7 +41,7 @@ pub fn ct_ag_depth(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u6
 		if p[i]==7 and i>4 and p[i-1]==7:
 			if p[0]==1: return as_u64(i-3)<<32
 			return ct_ag_msg(code: 1, fmt: b"`$a` holds `option<$b>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<$b>`)", a:, b:, c:, d:, edit dst:)
-	if depth<=64: return 0
+	if depth<=CT_AG_LIMIT: return 0
 	if p[0]==1: return 0x100000000
 	var digits: FixedArray[u8, 10]=fixed_new()
 	let n=base_digits(bits: as_u64(depth), is_signed: false, edit dst: digits.as_mut_slice())

@@ -1,0 +1,60 @@
+// Initial content has a separate fragment renderer. Here 3..7 are
+// admission failures, 8 carries an arbitrary Content reason, 14 and
+// 15 are Shape and Pause. Scratch bytes are private until success.
+fn gc_schema_digits(edit dst: Slice[u8], at: u32, n: u64, hex: bool) -> u32:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var size: u32=0
+	if hex:
+		size=gd_hex16(edit dst: digits.as_mut_slice(), n:)
+	else:
+		size=gd_decimal(edit dst: digits.as_mut_slice(), n:)
+	let bytes=digits.as_slice()
+	return gd_copy(edit dst:, at:, src: bytes.take(size))
+
+@export_abi
+pub fn gc_schema_message(code: u32, name, other: Slice[u8], first, second: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+	var i: u32=0
+	if code==3:
+		i=gd_copy(edit dst:, at: 0, src: b"the list `")
+		i=gd_copy(edit dst:, at: i, src: name)
+		return gd_copy(edit dst:, at: i, src: b"` is registered twice")
+	if code==4:
+		i=gd_copy(edit dst:, at: 0, src: b"`")
+		i=gd_copy(edit dst:, at: i, src: name)
+		i=gd_copy(edit dst:, at: i, src: b"` and `")
+		i=gd_copy(edit dst:, at: i, src: other)
+		return gd_copy(edit dst:, at: i, src: b"` have one id; give one a `#[data(name = \x22\xe2\x80\xa6\x22)]` of its own")
+	if code==5 or code==6:
+		i=gd_copy(edit dst:, at: 0, src: b"the derived component `")
+		i=gd_copy(edit dst:, at: i, src: name)
+		if code==5:
+			return gd_copy(edit dst:, at: i, src: b"` names nothing it reads; list the saved components it is computed from in `Rebuild::READS`")
+		i=gd_copy(edit dst:, at: i, src: b"` reads 0x")
+		i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
+		return gd_copy(edit dst:, at: i, src: b", which is no saved component or resource of this game")
+	if code==7:
+		i=gd_copy(edit dst:, at: 0, src: b"capabilities ")
+		i=gc_schema_digits(edit dst:, at: i, n: first, hex: false)
+		i=gd_copy(edit dst:, at: i, src: b" and ")
+		i=gc_schema_digits(edit dst:, at: i, n: second, hex: false)
+		i=gd_copy(edit dst:, at: i, src: b" of the registration, counted from zero, are both named `")
+		i=gd_copy(edit dst:, at: i, src: name)
+		return gd_copy(edit dst:, at: i, src: b"`; a save finds a capability's state by its name: give each a name of its own")
+	if code==8:
+		i=gd_copy(edit dst:, at: 0, src: b"content resource 0x")
+		i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
+		i=gd_copy(edit dst:, at: i, src: b" ")
+		i=gd_copy(edit dst:, at: i, src: other)
+		return gd_copy(edit dst:, at: i, src: b"; register its list once, then call `Registration::computed` or `supplied` once")
+	if code==14:
+		i=gd_copy(edit dst:, at: 0, src: b"the registration is refused: ")
+		return gd_copy(edit dst:, at: i, src: other)
+	if code==15:
+		i=gd_copy(edit dst:, at: 0, src: b"pause field `")
+		i=gd_copy(edit dst:, at: i, src: name)
+		i=gd_copy(edit dst:, at: i, src: b"`: ")
+		return gd_copy(edit dst:, at: i, src: other)
+	return GD_NONE
