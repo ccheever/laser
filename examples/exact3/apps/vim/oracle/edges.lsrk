@@ -45,3 +45,43 @@ pub fn test_vim_style_and_intent() -> bool:
 	if vim_step(kind: b"paste")!=10 or vim_step(kind: b"redo")!=12: return false
 	if vim_step(kind: b"bogus")!=0: return false
 	return vim_ex(s: b"edit",lines: 1,dirty: false,edit result: v.as_mut_slice())==6
+
+pub fn test_vim_camera_limits() -> bool:
+	var v: FixedArray[u32,10]=fixed_new()
+	v[6]=10
+	v[7]=4
+	v[8]=1
+	if vim_cursor(v: v.as_slice(),mode: b"normal",cmd: b"")!=0x400000000: return false
+	if vim_cursor(v: v.as_slice(),mode: b"search",cmd: b"ab")!=0x300000003: return false
+	v[4]=1
+	if vim_cursor(v: v.as_slice(),mode: b"normal",cmd: b"")!=0xffffffffffffffff: return false
+	if vim_size(width: 0.0,height: 0.0)!=0xa00000004: return false
+	if vim_size(width: 88.0,height: 80.0)!=0xb00000005: return false
+	if vim_top(top: 1,row: 0,rows: 4)!=0 or vim_top(top: 1,row: 2,rows: 4)!=1: return false
+	if vim_top(top: 1,row: 3,rows: 4)!=2: return false
+	if vim_key(seq: 1,last: 1,chord: b"x") or vim_key(seq: 2,last: 1,chord: b""): return false
+	v[7]=3
+	if vim_retained(m: v.as_slice(),h: b"a\xffb")!=2: return false
+	return vim_key(seq: 2,last: 1,chord: b"x")
+
+pub fn test_vim_no_rows() -> bool:
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	if vim_clamp(row: 1,col: 2,lines: 0,len: 0,insert: true)!=0: return false
+	if vim_clamp(row: 0xffffffff,col: 0xffffffff,lines: 2,len: 4,insert: false)!=0x100000003: return false
+	for op in 1..<13:
+		if op==7: continue
+		let ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b"")
+		if ok!=((op>=3 and op<=5) or op>=10): return false
+		if m[0]!=0 or m[1]!=0 or m[6]!=0: return false
+	for i in 0..<3:
+		var op: u32=7
+		if i==1: op=11
+		if i==2: op=12
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+		if i==1:
+			if m[1]!=0: return false
+		else if m[1]!=1 or d[0]!=255: return false
+	return true
