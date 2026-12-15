@@ -687,3 +687,20 @@ Thirteen private tests passed all three arms and direct Wasm. All 30
 seeded changes failed one or more tests with passing controls. The mixed
 case supplies retained provider answers directly. It does not show
 complete transaction integration.
+
+## Consuming map cursors and equality
+
+A borrowed iteration position alone cannot distinguish the start from
+repeated exhaustion. Consuming iteration now carries the remaining
+number of entries in the upper half of the same word as the cursor.
+K determines the token, exhaustion and every remaining size. The
+adapter moves the indicated Rust pair. Map equality issues ordered
+lookups and stops at the first mismatch. Rust supplies generic equality
+on the selected key and value. The K table still uses a different bucket
+order and does not implement all of the public hashbrown API.
+
+The unmodified Rust generator added 126 commands under two hash policies.
+It checks each size hint, a second and third terminal next, overwritten
+and missing keys, deletions and token reuse. All 715 prior streams are
+unchanged. The replay compares an order-independent digest. This cannot
+detect all collisions or show identical traversal cost.
