@@ -95,6 +95,23 @@ def save(name):
     os.replace(f.name,output)
     print("Evidence",output)
 
+def check_base():
+    published=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"), reverse=True)
+    matches={}
+    for file in sorted(Path("vendor/base").rglob("*.lsrk")):
+        name=file.relative_to("vendor/base")
+        data=file.read_bytes()
+        snapshot=next((d.name for d in published
+                       if (d/name).is_file() and (d/name).read_bytes()==data), None)
+        if snapshot is None:
+            raise ValueError(f"{file} matches no published base snapshot")
+        print(f"{file} matches base {snapshot}", flush=True)
+        matches[str(name)]=snapshot
+    if not matches:
+        raise ValueError("Missing vendor/base sources")
+    return matches
+
+report["base_snapshots"]=check_base()
 raw=join()
 src.write_text(raw)
 report["source_sha256"]=digest(raw)
