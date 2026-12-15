@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/normalize_vnext.rs,1376,src,untouched,0,,Interface only
+contract/syntax/src/normalize_vnext/outcome.rs,632,src,untouched,0,,Interface only
+contract/syntax/src/normalize_vnext/view.rs,924,src,untouched,0,,Interface only
