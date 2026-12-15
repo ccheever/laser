@@ -5,6 +5,14 @@ groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
 The lead owns core, including names and faults. The pacing subset is
 integrated. No shared type requests have arrived.
 
+See [core/NOTES.md](core/NOTES.md) for the implemented publication,
+name, fault and accounting interfaces. Use fh_names_state for the first
+error latch. The adapter retains the OS error text indicated by its
+return flags. Use fh_name_class for raw leaf and parent byte slices.
+The native import check exercises every shared record. Keep a single
+types.lsrk and join any functions exchanging those records. The root
+check reads your join.txt and invokes your check.sh in scratch.
+
 ## identity
 
 ## disk

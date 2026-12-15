@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 
-tags = "unit light constant options record admit service".split()
-widths = [1, 3, 2, 2, 3, 10, 38]
+tags = "unit light constant options record admit service match fault tally draw latch publish".split()
+widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17]
 
 
 def encode(n):
@@ -20,10 +20,16 @@ def test(i, data, expr):
 
 
 def tests(rows):
-    code = [Path("oracle/replay.lsrk").read_text()]
+    code = [Path("core/oracle/replay.lsrk").read_text()+"\n"+Path("core/oracle/publication.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()]
     cases = []
     for row in rows:
         name,*words = row.split()
+        if name == "class":
+            leaf, parent, category = words
+            cut = len(leaf)//2
+            check = f"fh_probe_class(data: DATA, cut: {cut}, kind: {category})"
+            code.append(test(len(code),bytes.fromhex(leaf+parent),check))
+            continue
         values = list(map(int,words))
         if name == "measure":
             size,n,*pairs = values

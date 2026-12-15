@@ -1,5 +1,6 @@
-"""Swap only group A in a disposable workspace. Leave all test modules intact."""
+"""Substitute the core methods in a disposable workspace. Leave all test modules intact."""
 import os
+import core
 import re
 import subprocess
 from pathlib import Path
@@ -15,6 +16,7 @@ def bindings(work, run, stage):
 def prepare(work, workspace, run):
     root = work/"integration"
     crate = workspace(root)
+    core.adapt(crate)
     extern = bindings(work, run, "rung3")
     run("rung3", "rustc", "--edition=2021", "-O", *extern,
         Path("oracle/adapter/constants.rs").resolve(), "-o", work/"constants")
@@ -50,3 +52,16 @@ def suite(work, root, dependent, run, info, hourly=False):
     info[key] = dict(passed=sum(int(p) for p,_,_ in results), ignored=sum(int(i) for _,_,i in results))
     print(key, info[key], flush=True)
     info["passed"] += info[key]["passed"]
+
+
+def hourly_errors(work, root, run, info):
+    test = "native::explore_tests::errors_tests::hourly_every_failed_operation_keeps_the_api_promises"
+    log = run("rung3", "cargo", "test", "--offline", "--locked", "--release",
+              "-p", "exact-store-file-host", "--lib", test, "--", "--exact",
+              "--ignored", "--nocapture", cwd=root)
+    (work/"hourly_errors.log").write_text(log)
+    result = re.search(r"error explorer: (\d+) failed operations, (\d+) findings", log)
+    assert result and "1 passed; 0 failed; 0 ignored" in log,log[-2000:]
+    info["hourly_errors"] = dict(passed=1, ignored=0, failed_operations=int(result[1]), findings=int(result[2]))
+    info["passed"] += 1
+    print("hourly_errors",info["hourly_errors"],flush=True)
