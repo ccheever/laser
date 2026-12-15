@@ -5,16 +5,16 @@ The fixed manifest covers all 116 paths once. All eighteen open groups
 can start. The four test-only groups can use oracle/exercise.py to run
 one suite at a time through the partial engine.
 Merge 95645d51d brought state, windows, fields, native and snapshot.
-Merge d45a2a5d3 updated all five groups.
+Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 3b5476346
+## Coverage by highest rung at 49a000de2
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 0 | 90 | 48,571 | No claim |
+| 0 | 85 | 46,580 | No claim |
 | 1 | 0 | 0 | No rows at this highest rung |
-| 2 | 26 | 12,829 | Fifteen complete, seven partial and four replayed |
+| 2 | 31 | 14,820 | Fifteen complete, eight partial and eight replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Lead counting convention |
@@ -22,7 +22,7 @@ The requests in NOTES.md need no changes to the shared declarations. Neither lea
 These totals report the individual ledgers. Every landed writer owns
 one coverage row per path, including the lead's engine subdirectory.
 The root coverage.csv contains the four paint paths. Partial counts
-include lines still implemented in Rust. Thirteen group directories
+include lines still implemented in Rust. Twelve group directories
 remain absent.
 
 The merge at f871cbfb9 updated native without changing aggregate
@@ -794,3 +794,12 @@ passed on each native arm and Wasm. All 12 targeted changes failed,
 including the session header equality fault. The older 3094322dc
 revision sample also rejected all 40 sampled changes. Full integration
 of the direct-call bridge is pending.
+
+## Viewport at 49a000de2
+
+The six landed groups and both lead groups assemble with 121 inputs.
+Viewport needs no shared type changes. Its staged adapter installs in
+the private tree. All lead vendor files outside base still match.
+Base 006 is current. The aggregate ledger adds one partial source
+and four replayed tests from viewport. The new combined check is
+pending. The full run beginning at a1c13045c predates viewport.
