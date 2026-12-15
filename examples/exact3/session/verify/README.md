@@ -51,7 +51,11 @@ timing, integration and ignored test evidence together. The command
 returns a failure if any suite fails. Without these options it runs
 the regular differential and integration suites. Use `./check.sh bench` for the paired samples alone. The K replay alone uses
 `python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
-uses Cargo artifact messages to link the unmodified library. All vendored
+uses Cargo artifact messages to link the unmodified library. Point
+VFY_ORACLE_TARGET_DIR at separate scratch storage to isolate the stock
+artifacts. The integration copy refreshes the timestamp of the carrier
+builder because Cargo can otherwise reuse a stale embedded workspace
+path and resolve the same package from two trees. All vendored
 base code comes from snapshot 006.
 
 ## Canonical state
@@ -75,7 +79,7 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 4178 Rust lines and 954 Python and JavaScript lines. The
+oracle contains 4178 Rust lines and 958 Python and JavaScript lines. The
 adapter contains 8475 Rust lines before generated bindings and constants.
 None counts toward coverage.
 

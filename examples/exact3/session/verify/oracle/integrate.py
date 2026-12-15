@@ -37,6 +37,10 @@ def overlay(out):
     tree = Path(os.environ['RUST_TREE']).resolve()
     root = out/'shadow'
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # This dependency embeds CARGO_MANIFEST_DIR to build fixture carriers.
+    # copytree preserves mtimes, so a shared Cargo target can otherwise
+    # mix the original checkout with the scratch workspace in one manifest.
+    (root/'engine/carrier/src/build.rs').touch(exist_ok=True)
     package = root/'session/verify'
     bridge = package/'vfy'
     bridge.mkdir()
