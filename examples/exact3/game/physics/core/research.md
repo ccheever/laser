@@ -269,9 +269,9 @@ also allocate at the FFI boundary. For example the first 3D optimized
 allocation suite took 125.04 seconds with the adapter and 10.28 seconds
 in Rust. These are single test-suite durations, with no load control.
 
-## Update on 378c10b8 with Rust 1.100.1
+## Runtime join on 2f0700f0 with Rust 1.100.1
 
-I refreshed the five game dependencies at d45a2a5d3. The 194 game
+I refreshed the five game dependencies at 9a723f226. The 222 game
 files are unmodified copies. The extra page hook and turn code still
 takes a numeric sort word and a slot. It cannot represent the full
 physics keys. Base 004 supplies order and text. The full concatenation
@@ -280,6 +280,15 @@ base_digits function is identical to 004. Version 004 of the number
 module uses a project import, which cannot occur in this single file.
 The smaller runtime join uses neither the number parser nor the
 optional text and placement helpers.
+
+After the complete run on 378c10b8, the shared pin changed to
+2f0700f0. The earlier receipts are in commit a465be3f2. The stack
+option now uses the checked single argument. Typed f32 locals are
+still valid and both the runtime and full join have the same site
+counts as before. The new typed page hooks still request keys from
+the store. Neither private tier supplies the missing placement,
+query or solver operations. The planar port has input validation and
+vector operations. The spatial port has a shared schema.
 
 The original module inventory could not resolve gm_lerp, gm_sqrt and
 gm_sin_cos in unused vector helpers. I supplied the upstream definitions
@@ -333,7 +342,7 @@ still computes the actual sample and applies velocity changes.
 ### Measurement
 
 In the updated [benchmark](oracle/bench.txt), the median after warm-up
-was 3,251,833 ns for Rust and 2,723,000 ns for K. Peak RSS was 1,998,848
+was 661,459 ns for Rust and 1,108,167 ns for K. Peak RSS was 1,998,848
 bytes for the combined process. The eight checksums agreed. Substantial
 variation between rounds precludes a reliable speed comparison.
 Both targets approved 1,082 of 1,695 runtime sites with 613 residual
@@ -353,10 +362,11 @@ pc_row_encode and pc_row_decode, including the reader's error position.
 The same unmodified case now records both calls. Its negative import
 doctest remains a compile-time check.
 
-The core run showed 30 test threads crossing into K. Three page-class
-cases use Rust storage, two sibling tests exercise other packages,
+The core run showed 31 test threads crossing into K. The page-copy
+test reaches pc_row_encode. Two page sizing tests stay in Rust,
+two sibling tests exercise other packages,
 one case checks the collide-owned Contacts codec and one doctest
-expects compilation to fail. None of these seven is counted as runtime
+expects compilation to fail. None of these six is counted as runtime
 proof. A file with even one Rust-only case stays uncredited. In the
 shared query oracle, two spatial-only tests return immediately in 2D.
 The 3D run supplies the actual inputs for both.
@@ -422,3 +432,37 @@ The final run refused 507 changes out of 519. All twelve surviving
 changes have [specific equivalence arguments](mutation-survivors.tsv).
 There were no timeouts. That file also retains explanations from
 earlier samples. A sampled mutation pass leaves untested alternatives.
+
+### Remaining costs and coverage
+
+The release allocation checks passed seven cases per tier on each
+build. The harness timings in seconds on this host were as follows.
+
+| Compiler | Planar stock | Planar adapter | Spatial stock | Spatial adapter |
+|---|---:|---:|---:|---:|
+| 378c10b8 | 2.72 | 25.91 | 12.30 | 159.37 |
+| 2f0700f0 | 1.92 | 20.43 | 9.75 | 125.07 |
+
+These single runs include solver and temporary projection work. The
+shared machine had variable load. These measurements do not identify
+the cost of individual bindings. Repeated row serialization and dense
+scratch remain candidates for further measurement.
+
+The [ledger](coverage.csv) retains separate credit for each of 87 files.
+Twelve source files have complete implementations. Ten have integrated
+K operations with remaining Rust ownership. The two const interfaces
+need a constant-capable binding. The state and boundary files need
+persistent ordered pairs, manifolds and typed marks. The capability
+reset needs the live tier cache. The five tier includes still require
+private body transactions, prescription integration, proxy traversal,
+placed supports and carried flight samples. None of these mixed rows
+establishes a complete Rust-free solver.
+
+The final call trace recorded at least one successful K return in
+31 core cases, the runtime physics-sources case, 149 of 154 selected
+planar cases and 151 of 154 selected spatial cases. The remaining
+five planar cases include two spatial-only checks that returned early.
+The [trace](oracle/observed.json) supports 36 replayed test files and
+leaves 29 uncredited. Both builds agreed on all 1,051 default outcomes
+and 52 kept-scene outcomes. Extended mode returned 101 for the stock
+assertions listed above.

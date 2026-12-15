@@ -31,3 +31,33 @@ pub fn test_del_owner_release() -> bool:
   var marker: FixedArray[u8,17]=fixed_new()
   if del_arm(done: 1,failed: false,exists: false,id: 258,edit bytes: marker.as_mut_slice())!=2: return false
   return marker[0]==2 and marker[1]==1 and marker[8]==0
+
+fn del_probe_resume(done: u32,failed,same_epoch,attempt,leased,pre: bool) -> u32:
+  facets no_gc
+  return del_resume(done:,failed:,same_store: true,same_epoch:,same_release: true,readable: true,attempt:,pending: true,leased:,pre:)
+
+@export_abi
+pub fn test_del_lease_requests() -> bool:
+  facets no_gc
+  if del_suspend(done: 0,failed: false,attempt: true)!=1: return false
+  if del_suspend(done: 0,failed: false,attempt: false)!=2: return false
+  if del_suspend(done: 2,failed: false,attempt: false)!=3: return false
+  if del_probe_resume(done: 2,failed: true,same_epoch: false,attempt: true,leased: false,pre: true)!=13: return false
+  if del_probe_resume(done: 2,failed: false,same_epoch: false,attempt: true,leased: false,pre: true)!=10: return false
+  if del_probe_resume(done: 3,failed: false,same_epoch: true,attempt: false,leased: false,pre: false)!=8: return false
+  if del_probe_resume(done: 5,failed: false,same_epoch: true,attempt: true,leased: false,pre: false)!=12: return false
+  if del_probe_resume(done: 5,failed: false,same_epoch: true,attempt: true,leased: true,pre: true)!=6: return false
+  if del_probe_resume(done: 5,failed: false,same_epoch: true,attempt: true,leased: true,pre: false)!=7: return false
+  if del_report(done: 1,failed: false,stage: 1,first: 0,now: 0,quarantined: false)!=2: return false
+  return del_report(done: 3,failed: false,stage: 2,first: 0,now: 0,quarantined: false)==10
+
+@export_abi
+pub fn test_del_marker_preservation() -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,17]=fixed_new()
+  b[8]=1
+  if del_arm(done: 0,failed: false,exists: false,id: 33,edit bytes: b.as_mut_slice())!=1: return false
+  if del_arm(done: 1,failed: false,exists: true,id: 33,edit bytes: b.as_mut_slice())!=3 or b[8]!=1: return false
+  if del_arm(done: 1,failed: false,exists: false,id: 33,edit bytes: b.as_mut_slice().tail_mut(1))!=6: return false
+  if del_arm(done: 3,failed: false,exists: true,id: 33,edit bytes: b.as_mut_slice())!=4: return false
+  return del_arm(done: 3,failed: false,exists: false,id: 33,edit bytes: b.as_mut_slice())==5

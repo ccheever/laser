@@ -26,3 +26,68 @@ from PORTING.md. The performance command is `./check.sh bench`. Its
 workload checks the first declaration on a target without a port.
 Compare alternating optimized elapsed samples and peak process RSS on
 the same input. No production performance threshold is inferred.
+
+## Current boundary
+
+The table describes the target. Today the flat K calls in
+[NOTES.md](NOTES.md) borrow checked data for one generation. Each call
+writes only to caller-supplied scratch or job state. K selects the
+declaration, bounds action paths, indexes the named results, computes
+entity flags, derives the argument and local order, writes site and
+status bytes, validates source pointers, and selects the envelope frame.
+K checks the list axis, layout, keys, reveal, nested bounds, template
+shape, insets, point ranges and stability across resolved theme modes.
+
+The hosted adapter still allocates typed Rust storage, projects syntax
+and type facts, expands classes, looks up scopes, resolves theme tokens,
+formats flow errors and asks the expression and Plan builders to create
+typed rows. It also executes the existing account callback. The Plan
+dependency admits and serializes the final candidate. K does not yet
+publish an entire lower result. The Plan, types and theme producers are
+discussed in [research.md](research.md).
+
+## Reproduction
+
+Run `./check.sh` from this group. In the lane, source the environment
+first. Elsewhere provide RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR. Set K_PIN and EXACT3_PIN when the corresponding
+pin file and Git checkout are absent. Keep the Rust toolchain at 1.100.1.
+The check uses offline locked Cargo, rustc, Python 3 and Node. It builds
+the unmodified reference, compares vectors, verifies and builds K, runs
+three-arm parity and seeded mutations, runs the Wasm tests and builds
+a scratch Exact3 tree against the generated static ABI. The original
+Rust test files stay unchanged. Evidence is written after successful
+checks. Diagnostics and the build tree stay in the printed directory.
+
+* `./check.sh replay` needs no Rust checkout. It tests committed vectors.
+* `./check.sh record` regenerates the JSON lines from the reference.
+  Review the diff before accepting new vectors.
+* `./check.sh bench` runs the two implementations with alternating order.
+* `python3 -B oracle/adapter/audit.py BUILD` replays each assigned test
+  separately using the Cargo executables in BUILD's contract-lower.log.
+  Compare its output with [the trace table](oracle/reach.tsv). A dash
+  means no traced stage. A trace proves that stage ran at least once
+  in that test. It does not imply every input reached every stage.
+
+To repeat the mutation sample, set CL_LOWER to the absolute path of
+the parent group directory, set TMPDIR to writable scratch and set
+CL_MODULE to the file stem. For each production file use
+
+```sh
+kmutate "$CL_MODULE.lsrk" --root . --max 4 \
+  --run '. "$LANE_ROOT/lane-env.sh" && ./check.sh probe' \
+  --out "$TMPDIR/$CL_MODULE.tsv"
+```
+
+Outside the lane omit the environment sourcing inside the command.
+The focused probe retains the functions reached by the selected vectors
+and private tests. The ordinary parity test includes the whole join.
+
+## Size
+
+The seven production K files total 988 physical lines. The adapter,
+including its installer, wrapper and reach audit, is 1,328 lines.
+The remaining harness and check scripts are 1,218 lines including
+363 lines of K replay helpers. None of those 2,546 scaffolding lines
+or the generated ABI counts as a ported Rust line. The four Rust
+integration files and the work test module run from the reference tree.

@@ -1,12 +1,5 @@
-fn fetch_lower(c: u8) -> u8:
-	if c>=65 and c<=90: return c+32
-	return c
-
 fn fetch_ci(s, pat: Slice[u8]) -> bool:
-	if s.len!=pat.len: return false
-	for i in 0..<s.len:
-		if fetch_lower(s[i])!=pat[i]: return false
-	return true
+	return base_ascii_eq(a: s, b: pat)
 
 fn fetch_hex(c: u8) -> u32:
 	let n=base_nibble(as_u32(c))
@@ -38,41 +31,32 @@ fn fetch_address(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		let n=gr_ipv6_text(s: s.tail(1).take(s.len-2), edit dst:)
 		if n>dst.len: return 0
 		return n
-	var i: u32=0
-	var n: u32=0
-	var ascii=true
-	while i<s.len:
-		var b=s[i]
-		if b==37:
-			if s.len-i<3: return 0
-			let val=fetch_hex(s[i+1])*16+fetch_hex(s[i+2])
-			if val>255: return 0
-			b=as_u8(val)
-			i+=2
-		if b<=32 or b==127 or b==35 or b==37 or b==47 or b==58 or b==60 or b==62 or b==63 or b==64 or b==91 or b==92 or b==93 or b==94 or b==124: return 0
-		if b>=128: ascii=false
-		if n==dst.len: return 0
-		dst[n]=fetch_lower(b)
-		n+=1
-		i+=1
-	if not ascii:
-		if base_validate(dst.take(n))!=as_u64(n): return 0
-		var domain: FixedArray[u8,2048]=fixed_new()
-		n=gr_domain(s: dst.take(n), edit dst: domain.as_mut_slice())
-		if n>domain.len or n>dst.len: return 0
-		for j in 0..<n:
-			dst[j]=domain[j]
-	var numeric: FixedArray[u8,16]=fixed_new()
-	let len=gr_ipv4_url(s: dst.take(n), edit dst: numeric.as_mut_slice())
-	if len==0: return n
-	if len==1 or len>dst.len: return 0
-	for j in 0..<len:
-		dst[j]=numeric[j]
-	return len
+	var special=false
+	for i in 0..<s.len:
+		if s[i]>=128 or s[i]==37 or (s[i]==45 and i>0 and s[i-1]==45): special=true
+	if not special: return fetch_domain(host: s, edit dst:)
+	let count=gr_host_bytes(raw: s, edit decoded: dst)
+	if count==gr_NONE: return 0
+	var normalized: FixedArray[u8,8192]=fixed_new()
+	let n=gr_normalize_host(host: dst.take(count), edit dst: normalized.as_mut_slice())
+	if n==gr_NONE or n==0: return 0
+	return fetch_domain(host: normalized.as_slice().take(n), edit dst:)
+
+// Unlike grants, an HTTP URL can contain empty labels and a trailing dot.
+fn fetch_domain(host: Slice[u8], edit dst: Slice[u8]) -> u32:
+	for i in 0..<host.len:
+		let c=host[i]
+		if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+	let ip=gr_ipv4_url(s: host, edit dst:)
+	if ip==1 or ip>dst.len: return 0
+	if ip!=0: return ip
+	let n=gr_domain(s: host, edit dst:)
+	if n>dst.len: return 0
+	return n
 
 fn fetch_url_byte(c: u8, part, p: u32, edit dst: Slice[u8]) -> u32:
 	if c==9 or c==10 or c==13: return p
-	let path=part==0 and (c==96 or c==123 or c==125)
+	let path=part==0 and (c==94 or c==96 or c==123 or c==125)
 	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
 		if dst.len-p<3: return FETCH_NONE
 		dst[p]=37
@@ -83,7 +67,40 @@ fn fetch_url_byte(c: u8, part, p: u32, edit dst: Slice[u8]) -> u32:
 	dst[p]=c
 	return p+1
 
+// Apply the raw authority check before WHATWG input preprocessing.
 fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
+	let sep=fetch_delim(s:, start: 0, chars: b":")
+	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
+	let auth=sep+3
+	let end=fetch_delim(s:, start: auth, chars: b"/?#")
+	if end==auth or s[end-1]==58: return 0
+	if fetch_delim(s: s.take(end), start: auth, chars: b"@")!=end: return 0
+	var lo: u32=0
+	var hi=s.len
+	while lo<hi and s[lo]<=32:
+		lo+=1
+	while lo<hi and s[hi-1]<=32:
+		hi-=1
+	let raw=s.tail(lo).take(hi-lo)
+	if fetch_delim(s: raw, start: 0, chars: b"\x09\x0a\x0d\x5c")==raw.len:
+		return fetch_parsed(s: raw, ftp:, edit dst:)
+	return fetch_clean(raw:, ftp:, edit dst:)
+
+fn fetch_clean(raw: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
+	var clean: FixedArray[u8,16384]=fixed_new()
+	var n: u32=0
+	var path=true
+	for k in 0..<raw.len:
+		var c=raw[k]
+		if c==9 or c==10 or c==13: continue
+		if c==63 or c==35: path=false
+		if path and c==92: c=47
+		if n==clean.len: return 0
+		clean[n]=c
+		n+=1
+	return fetch_parsed(s: clean.as_slice().take(n), ftp:, edit dst:)
+
+fn fetch_parsed(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 	let sep=fetch_delim(s:, start: 0, chars: b":")
 	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
 	let scheme=s.take(sep)
@@ -91,14 +108,17 @@ fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 	if fetch_ci(s: scheme, pat: b"https"):
 		port=443
 	else:
-		if ftp and fetch_ci(s: scheme, pat: b"ftp"):
-			port=21
-		else:
-			if not fetch_ci(s: scheme, pat: b"http"): return 0
+		if not fetch_ci(s: scheme, pat: b"http"):
+			if not ftp: return 0
+			port=0
+			if fetch_ci(s: scheme, pat: b"ftp"): port=21
+			if fetch_ci(s: scheme, pat: b"ws"): port=80
+			if fetch_ci(s: scheme, pat: b"wss"): port=443
+			if port==0: return fetch_opaque(s:, sep:, edit dst:)
 	let start=sep+3
 	if dst.len<=start: return 0
 	for k in 0..<start:
-		dst[k]=fetch_lower(s[k])
+		dst[k]=base_ascii_byte(c: s[k], upper: false)
 	let end=fetch_delim(s:, start:, chars: b"/?#")
 	if start==end: return 0
 	var i=fetch_delim(s: s.take(end), start:, chars: b":")
@@ -173,3 +193,12 @@ fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn fetch_normalize(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	return fetch_url(s:, ftp: false, edit dst:)
+
+// A non-tuple origin serializes as null for a cross-origin refusal.
+fn fetch_opaque(s: Slice[u8], sep: u32, edit dst: Slice[u8]) -> u32:
+	if sep==0 or dst.len<4: return 0
+	for i in 0..<sep:
+		let c=s[i]
+		if (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		if i==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46): return 0
+	return fetch_append(s: b"null", edit dst:, at: 0)

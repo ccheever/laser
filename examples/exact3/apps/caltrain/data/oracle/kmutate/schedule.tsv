@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+schedule.lsrk	17	1	i==0	false	refused	11	if i==0: return CtStation(id: 0, size: 2, name: 0, length: 13, zone: 1, lat: 37.7765, lon: -122.3947, offset: 0.0)
+schedule.lsrk	18	1	i==1	true	refused	9	if i==1: return CtStation(id: 2, size: 4, name: 13, length: 11, zone: 1, lat: 37.7573, lon: -122.392, offset: 5.0)
+schedule.lsrk	19	1	i==2	true	refused	12	if i==2: return CtStation(id: 6, size: 8, name: 24, length: 8, zone: 2, lat: 37.6003, lon: -122.3868, offset: 20.0)
+schedule.lsrk	20	1	i==3	false	refused	6	if i==3: return CtStation(id: 14, size: 8, name: 32, length: 9, zone: 2, lat: 37.568, lon: -122.324, offset: 27.0)
+schedule.lsrk	21	1	==	!=	refused	8	if i==4: return CtStation(id: 22, size: 7, name: 41, length: 12, zone: 3, lat: 37.4855, lon: -122.231, offset: 38.0)
+schedule.lsrk	21	1	i==4	true	refused	11	if i==4: return CtStation(id: 22, size: 7, name: 41, length: 12, zone: 3, lat: 37.4855, lon: -122.231, offset: 38.0)
+schedule.lsrk	22	1	i==5	true	refused	12	if i==5: return CtStation(id: 29, size: 8, name: 53, length: 9, zone: 3, lat: 37.4436, lon: -122.1647, offset: 45.0)
+schedule.lsrk	22	1	==	!=	refused	11	if i==5: return CtStation(id: 29, size: 8, name: 53, length: 9, zone: 3, lat: 37.4436, lon: -122.1647, offset: 45.0)
+schedule.lsrk	23	1	i==6	false	refused	8	if i==6: return CtStation(id: 37, size: 2, name: 62, length: 13, zone: 4, lat: 37.3947, lon: -122.0763, offset: 52.0)
+schedule.lsrk	24	1	==	!=	refused	12	if i==7: return CtStation(id: 39, size: 9, name: 75, length: 9, zone: 4, lat: 37.3784, lon: -122.0312, offset: 57.0)
+schedule.lsrk	36	1	false	true	refused	14	let v=ct_sin(x: (d*r-b*r)/2.0, cosine: false)
+schedule.lsrk	37	1	true	false	refused	11	let h=u*u+ct_sin(x:, cosine: true)*ct_sin(x: y, cosine: true)*(v*v)
+schedule.lsrk	37	1	true	false	refused	13	let h=u*u+ct_sin(x:, cosine: true)*ct_sin(x: y, cosine: true)*(v*v)
+schedule.lsrk	47	1	true	false	refused	6	return true
+schedule.lsrk	56	1	==	!=	refused	8	if tier==1: speed=0.8
+schedule.lsrk	57	1	==	!=	refused	8	if tier==2: speed=0.6
+schedule.lsrk	57	1	tier==2	false	refused	15	if tier==2: speed=0.6
+schedule.lsrk	61	1	>=	>	SURVIVED	9	if code>=1000: day=day+CT_DAY
+schedule.lsrk	70	1	north	true	refused	11	if north:
+schedule.lsrk	70	1	north	false	refused	13	if north:
+schedule.lsrk	77	1	<	<=	refused	10	if train<200:
+schedule.lsrk	79	1	<	<=	refused	9	else if train<300:
+schedule.lsrk	79	1	train<300	true	refused	9	else if train<300:
+schedule.lsrk	83	1	north	true	refused	14	if north:
+schedule.lsrk	83	1	north	false	refused	9	if north:
+schedule.lsrk	96	1	<	<=	refused	1	for batch in 0..<4:
+schedule.lsrk	97	1	direction<2 and batch!=1-direction	true	refused	5	if direction<2 and batch!=1-direction: continue
+schedule.lsrk	99	1	(north==1 and i==0) or (north==0 and i==8)	true	refused	6	if (north==1 and i==0) or (north==0 and i==8): continue
+schedule.lsrk	102	1	300+tier*7+j*(30+tier*120)>=1380	true	refused	6	if 300+tier*7+j*(30+tier*120)>=1380: break
+schedule.lsrk	102	1	300+tier*7+j*(30+tier*120)>=1380	false	refused	14	if 300+tier*7+j*(30+tier*120)>=1380: break
+schedule.lsrk	110	1	<	<=	refused	6	if before<at: break
+schedule.lsrk	110	1	before<at	true	refused	5	if before<at: break
+schedule.lsrk	111	1	==	!=	refused	6	if before==at:
+schedule.lsrk	111	1	before==at	false	refused	12	if before==at:
+schedule.lsrk	113	1	prev/1000!=code/1000 or prev%2!=code%2	false	refused	7	if prev/1000!=code/1000 or prev%2!=code%2: break
+schedule.lsrk	113	1	!=	==	refused	13	if prev/1000!=code/1000 or prev%2!=code%2: break
+schedule.lsrk	113	1	or	and	refused	13	if prev/1000!=code/1000 or prev%2!=code%2: break
+schedule.lsrk	113	1	prev/1000!=code/1000 or prev%2!=code%2	true	refused	10	if prev/1000!=code/1000 or prev%2!=code%2: break
+schedule.lsrk	114	1	<=	<	SURVIVED	8	if ct_time(code: prev%1000, offset: s.offset, today: 0.0)<=ct_time(code: code%1000, offset: s.offset, today: 0.0): break
+schedule.lsrk	114	1	ct_time(code: prev%1000, offset: s.offset, today: 0.0)<=ct_time(code: code%1000, offset: s.offset, today: 0.0)	false	refused	8	if ct_time(code: prev%1000, offset: s.offset, today: 0.0)<=ct_time(code: code%1000, offset: s.offset, today: 0.0): break

@@ -123,3 +123,5 @@ for field in ('depth','deepest'):
         emit(receipt('h',facts=facts[1:],w=later))
         prop=dict(fact="custom",detail="",verdict='held',evidence=dict(kind='of',walk=later))
         emit(r|dict(properties=[prop]))
+# Prechecking a successful replay must not render it twice.
+emit(dict(op='claim',value=nested|dict(counterexample=replay)))

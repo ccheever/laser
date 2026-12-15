@@ -136,7 +136,7 @@ def cargo(label,name,*options, ignored=False):
                *(['--ignored','--test-threads=1'] if ignored else ['--test-threads=2']),cwd=repo,log=label)
     counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',output)
     assert counts and sum(int(p) for p,i in counts)>0
-    if label in ('lower','cli','cli_lib'):
+    if label in ('lower','cli','cli_lib','surface'):
         assert marker.exists()
     return dict(passed=sum(int(p) for p,i in counts),ignored=sum(int(i) for p,i in counts),invoked_pass=marker.exists())
 
@@ -145,5 +145,10 @@ ev['rung3'] = dict(commands=commands,lower=cargo('lower','contract-lower'),
     dependent=cargo('origin','exact-engine-origin'),
     cli_library=cargo('cli_lib','contract','--lib'),
     cli_termination=cargo('cli','contract','--test','termination_coverage'))
+# Keep the extra test separate from the original Cargo suites and counts.
+shutil.copyfile(oracle/'adapter_surface.rs',repo/'contract/lower/tests/term_adapter_surface.rs')
+commands.append('copy term/oracle/adapter_surface.rs to $K_WORK/integrated/contract/lower/tests/term_adapter_surface.rs')
+ev['rung3']['supplemental'] = cargo('surface','contract-lower','--test','term_adapter_surface')
+assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==ev['compiler_sha256'], 'compiler changed during check'
 print(ev['rung3'])
 (work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

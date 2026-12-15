@@ -1,0 +1,29 @@
+"""Run a Cargo example against the unchanged Exact3 package in scratch."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+def harvest(work, root):
+    tree = work / "exact3"
+    subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
+    app = tree / "apple/tool"
+    source = (app / "src/selection_tests.rs").read_text()
+    start = source.index("    let field =", source.index("fn field_submit_is_selected_only"))
+    end = source.index("    assert!", start)
+    examples = app / "examples"
+    (examples / "at_inputs.in").write_text("{\n" + source[start:end] +
+        "    (bound, submitted, pad_without_handler, pad_with_handler, no_fields)\n}\n")
+    shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
+    cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]
+    log = work / "selection/harvest.log"
+    actual = work / "selection/actual.jsonl"
+    with log.open("wb") as errors, actual.open("wb") as data:
+        result = subprocess.run(cmd, cwd=tree, stdout=data, stderr=errors)
+    if result.returncode:
+        raise RuntimeError(log.read_text()[-1800:])
+    return " ".join(cmd), actual
+
+if __name__ == "__main__":
+    print(harvest(Path(os.environ["AT_WORK"]), Path.cwd().parent))

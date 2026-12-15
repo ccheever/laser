@@ -1,0 +1,46 @@
+// A face occupies at most nine bytes. Reserve the entire encoding
+// before writing the first byte. Zero bytes denotes an initial face.
+fn core_face_mask(face: CoreTextFace, ink: u8) -> u8:
+	facets no_gc
+	var mask=ink
+	if face.family!=0: mask=mask|1
+	if face.slant!=0: mask=mask|2
+	if face.numeric!=0: mask=mask|4
+	return mask
+
+@export_abi
+pub fn core_face_wire_size(family: u32, slant, numeric, ink: u8) -> u32:
+	facets no_gc
+	if family>65535: return 0xffffffff
+	let face=CoreTextFace(family:, slant:, numeric:)
+	if core_face_mask(face:, ink:)==0: return 0
+	var n: u32=1
+	if family!=0: n+=2
+	if slant!=0: n+=1
+	if numeric!=0: n+=1
+	if (ink&16)!=0: n+=4
+	return n
+
+@export_abi
+pub fn core_face_encode(family: u32, slant, numeric, ink: u8, dark: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	let n=core_face_wire_size(family:, slant:, numeric:, ink:)
+	if n==0: return 0
+	if n>dst.len: return 0xffffffff
+	let face=CoreTextFace(family:, slant:, numeric:)
+	dst[0]=core_face_mask(face:, ink:)
+	var pos: u32=1
+	if family!=0:
+		dst[pos]=as_u8(family)
+		dst[pos+1]=as_u8(family>>8)
+		pos+=2
+	if slant!=0:
+		dst[pos]=slant
+		pos+=1
+	if numeric!=0:
+		dst[pos]=numeric
+		pos+=1
+	if (ink&16)!=0:
+		for i in 0..<4:
+			dst[pos+i]=as_u8(dark>>(i*8))
+	return n

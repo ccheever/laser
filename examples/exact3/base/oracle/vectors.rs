@@ -197,11 +197,11 @@ fn main() {
             event_vectors();
         }
         "checksum" => checksum(),
-        "ignore" => ignored_vectors(),
+        "ignore" => { ignored_vectors(); typed_vectors(); },
         "bulk" => bulk_vectors(),
         "allchars" => allchars(),
         "vector" => vector(),
-        "number" => {number(); number_edges();},
+        "number" => {number(); number_edges(); audit_numbers();},
         "order" => order(),
         "merge" => merge_vectors(),
         "ascii" => ascii_vectors(),
@@ -216,7 +216,7 @@ fn main() {
             json();
             tokens();
         }
-        "digest" => digest(),
+        "digest" => { digest(); length_words(); },
         _ => panic!("unknown module"),
     }
 }
@@ -232,6 +232,7 @@ fn number() {
         "1.25",
         "5e-324",
         "NaN",
+        "1e-",
         "1e400",
         "-2.6e-10",
         &seed(894859403).to_string(),
@@ -290,9 +291,11 @@ fn number() {
                 2
             };
             let (bits, text) = want.unwrap_or((42, String::new()));
-            println!(
-                "\tval[0]=42\n\tif base_float(s: {input}, single: {flag}, edit dst: val.as_mut_slice())!={code} or val[0]!={bits}: return false"
-            );
+            let check=if text=="NaN" {
+                if flag {"(val[0]&0x7fffffff)<=0x7f800000".to_string()}
+                else {"(val[0]&0x7fffffffffffffff)<=0x7ff0000000000000".to_string()}
+            } else {format!("val[0]!={bits}")};
+            println!("\tval[0]=42\n\tif base_float(s: {input}, single: {flag}, edit dst: val.as_mut_slice())!={code} or {check}: return false");
             if code == 0 {
                 println!(
                     "\tif base_display(bits: {bits}, single: {flag}, json: false, edit dst: buf.as_mut_slice())!={}: return false",
@@ -443,6 +446,8 @@ fn json() {
         "-0",
         "true",
         "9e308",
+        r#"{"\ud800\udfff":1,"\udbff\udfff":2}"#,
+        r#""\ud800\ue000""#,
         r#""\ud800""#,
         r#""\ud83d\ude00""#,
         "1.2e-40",
@@ -518,6 +523,19 @@ fn digest() {
             );
             bytes("buf", &v);
         }
+        end();
+    }
+}
+
+fn length_words() {
+    for (i, n) in [(1u64<<29)-1,1<<29,(1<<29)+1,u32::MAX as u64,2*u32::MAX as u64].into_iter().enumerate() {
+        start(600+i);
+        println!("\tvar block: FixedArray[u8, 64]=fixed_new()\n\tvar w: FixedArray[u64, 80]=fixed_new()");
+        println!("\tlet size: u64={n}\n\tlet _=base_pad256(edit block:, size:)\n\tlet _=base_pad512(edit w:, total: size)");
+        for (j,b) in (n*8).to_be_bytes().iter().enumerate() {
+            println!("\tif block[{}]!={b}: return false",56+j);
+        }
+        println!("\tif w[15]!={}: return false", n*8);
         end();
     }
 }

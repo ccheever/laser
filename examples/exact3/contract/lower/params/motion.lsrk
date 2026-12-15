@@ -104,3 +104,61 @@ pub fn cl_motion_layout_property_refusal(property, supported: Slice[u8], edit ds
       n=cl_put(edit dst:, pos: n, part: b"` slides a pill, carrying its children")
   n=cl_put(edit dst:, pos: n, part: b". `transition` animates ")
   return cl_put(edit dst:, pos: n, part: supported)
+
+// One triple per template part: 0 unchanged, 1 rewritten literal (byte
+// bounds), 2 visit the hole expression. Defer the template site until all
+// its hole sites have been consumed. Named token offsets are first uses.
+@export_abi
+pub fn cl_motion_template(parts, tokens: Slice[u8], edit rows: Slice[u32], edit site: Slice[u32], edit used: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var at: u32=0
+  var pos: u32=0
+  var n: u32=0
+  var count: u32=0
+  var quote: u32=0
+  var left=false
+  while at<parts.len:
+    let part=cl_params_pair(data: parts, pos: at)
+    if part.end==0 or part.value-part.key!=1 or rows.len-pos<3: return CL_NONE
+    at=part.end
+    rows[pos]=0
+    if parts[part.key]==101:
+      if quote==0: rows[pos]=2
+      left=true
+    else:
+      if parts[part.key]!=116: return CL_NONE
+      var flags=quote<<8
+      if left: flags=flags|1
+      left=false
+      if at<parts.len:
+        let next=cl_params_pair(data: parts, pos: at)
+        if next.end==0 or next.key==next.value: return CL_NONE
+        if parts[next.key]==101: flags=flags|2
+      let code=cl_motion_text(text: parts.tail(part.value).take(part.end-part.value), tokens:, flags:, edit dst: dst.tail_mut(n), edit site:)
+      if code==0xffffffffffffffff: return CL_NONE
+      quote=site[0]
+      if code!=0:
+        rows[pos]=1
+        rows[pos+1]=n
+        n=n+as_u32(code)
+        rows[pos+2]=n
+        let size=as_u32(code>>32)
+        for i in 0..<size:
+          let id=site[i+1]
+          var seen=false
+          let total=count
+          for j in 0..<total:
+            if used[j]==id: seen=true
+          if not seen:
+            if count==used.len: return CL_NONE
+            used[count]=id
+            count=count+1
+    pos=pos+3
+  if pos!=rows.len: return CL_NONE
+  return count
+
+@export_abi
+pub fn cl_motion_folded(name, value, tokens: Slice[u8], edit dst: Slice[u8], edit site: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_motion_is_row(name): return 0
+  return cl_motion_text(text: value, tokens:, flags: 0, edit dst:, edit site:)

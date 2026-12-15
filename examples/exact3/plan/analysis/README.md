@@ -7,21 +7,30 @@ for completed checks and [research.md](research.md) for limitations.
 
 ## Run
 
-With the lane environment sourced, run `./check.sh`. Outside a lane set
-`RUST_TREE` to the pinned Exact3 checkout, `LASER` and `LASER_LEAN_CHECK` to
-the compiler and verifier, and `LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and
-`TMPDIR` to writable build locations. Use absolute paths and offline Cargo
-dependencies. The driver needs Python 3, Node, Rustup and the workspace
-Rust toolchain. It works in `$TMPDIR/analysis`. On a full run it records
-commands, pins, host, per-module counts and file coverage in evidence.json.
-`$SRC` is this directory, `$WORK` the build directory and `$PA_RUSTC` the
-workspace compiler in those commands.
+Set `RUST_TREE` to the pinned Exact3 checkout, `LASER` and
+`LASER_LEAN_CHECK` to the compiler and verifier, and `LASER_CACHE_DIR`
+and `CARGO_TARGET_DIR` to writable locations outside the checkout.
+Set `RUSTUP_TOOLCHAIN=1.100.1` and use the pinned workspace's offline
+Cargo dependencies. The check uses Bash, Python 3.10+, Node, Git, Rust
+and the native and WebAssembly toolchains used by Laser. If the compiler
+binary is outside its Git checkout, set `LASER_SOURCE` to that checkout.
+The Rust pin comes from `EXACT3_PIN` or the checkout's Git HEAD.
+
+Run `./check.sh`. The output directory defaults to
+`$CARGO_TARGET_DIR/plan-analysis`. Override it with `PA_OUTPUT_DIR`.
+The driver creates a temporary child for generated sources, bindings,
+binaries and vectors. A full run writes `evidence.json` in the output
+directory. The receipt here is a saved copy. The driver leaves the
+checkout unchanged. `$SRC`, `$WORK`, `$LASER_SOURCE` and `$PA_RUSTC` in
+recorded commands denote this directory, scratch, compiler checkout
+and resolved Rust compiler. `PA_JOBS` controls simultaneous suites and
+defaults to one.
 
 Run `./check.sh page reads` or `./check.sh integrated` for focused checks.
-They leave the full receipt alone. Run `./check.sh bench` to replace
-oracle/bench.csv with eleven paired million-call samples of page decoding
-and background selection. The harness alternates execution order, uses
-the same input sequence and compares counts before printing each pair.
+They leave the full receipt alone. Run `./check.sh bench` to write
+`bench.csv` in the output directory. It records eleven paired million-call
+samples of page decoding and background selection. The harness alternates
+execution order, uses the same inputs and compares counts for each pair.
 
 A production build only needs the committed K sources, Python and Laser.
 From this directory, with a scratch TMPDIR, run
@@ -76,12 +85,16 @@ and supplies backing storage. Generated bindings are build output.
 ## Call contract
 
 The exported `pa_*` entries take an operation number, a byte loan,
-a mutable output byte loan and mutable u32 scratch. The scalar
-`pa_background` is the exception. A returned length publishes that many
-bytes. `PA_FULL` (u32::MAX) retires the candidate with no committed
-progress. There is no continuation or credit to resume. The adapter starts
-with 128 elements per loan and doubles both lengths on refusal. Release
-the old buffers before retry. The portable lengths must fit in u32.
+a mutable output byte loan and mutable u32 scratch. The two scalar
+entries are `pa_background` and `pa_fits`. A returned length publishes
+that many bytes. `PA_FULL` (u32::MAX) discards the candidate and requests
+a fresh loan. The adapter starts at 128 elements per loan and doubles
+both lengths on retry, stopping before either length exceeds u32.
+The maximum adapter output loan is 2 GiB. `PA_RANGE` (MAX − 1) and
+`PA_LIMIT` (MAX − 2) are terminal index and capacity refusals. The
+adapter raises a panic for either. `pa_fits` checks wide lengths and
+products before conversion. Rust uses checked conversions when packing
+the input. The code assumes enough host memory to allocate each loan.
 
 The input is a typed internal interface. The caller supplies UTF-8 strings,
 legal enum tags, bounded table spans and an acyclic plan ancestry. The ABI
@@ -92,19 +105,21 @@ Code, string, field and type indices remain owner-relative. Raw placeholder
 text passes through plan_utf8. The value wire stores a one-byte discriminant,
 little-endian payloads and counted child sequences. Each oracle vector
 starts with operation, input length and answer length as u32, then the
-input and answer bytes. K and Wasm compare the complete ordered result.
+input and answer bytes. The top operation bits 10 and 01 in the
+`.panic` files select PA_RANGE and PA_LIMIT respectively. They are
+removed before dispatch. K and Wasm compare the complete ordered result.
 
 | Entry | Operations in order starting at zero |
 |---|---|
 | pa_page | unpack, pack, background, field, GPU tier |
 | pa_viewport | unpack preferences, pack, field, segments, validate, fold, keyword, posture name, posture bits, sized or default |
 | pa_device | grants, line, granted, forget, policy, platform data |
-| pa_delivery | refuse, production, admit, default, field, with compatibility |
+| pa_delivery | refuse, production, admit, default, field, with compatibility, authority |
 | pa_values | canvas, zero, placeholder, signature, name, size message, orientation, timer |
-| pa_scans | press, sends, repeated, row dependencies |
+| pa_scans | global press, sends, repeated, row dependencies, site press |
 | pa_surface | absent, supplied, published, answer |
 | pa_check | tool arguments |
-| pa_reads | all code, selected code |
+| pa_reads | all code, selected code, default |
 | pa_project | any, reads, key, comparisons, named media, all media, holds |
 
 ## Integration scaffolding
@@ -113,7 +128,10 @@ Rust supplies public types, constant representations, lifetimes, standard
 derived traits, immutable projections and backing allocations. The adapter
 converts the committed output into the requested Rust representation.
 A BuildAuthority is a private boolean carrier in Rust. Only the linked K
-build can honor its development bit. Fold::FLAT and Preferences::NONE
+build can honor its development bit. Its constructor and predicate call
+K at runtime, so the two Rust `const fn` signatures become ordinary
+functions in the adapter. Code calling them in a const context would
+need a separate interface. Fold::FLAT and Preferences::NONE
 are literal Rust representations of the K defaults. No Rust analysis
 function is called for a K result. The test generator retains the original
 test source, copies declarations with a guard against bodies and links
@@ -122,11 +140,40 @@ and scratch files are excluded from all source counts.
 
 | Scaffolding | Physical lines |
 |---|---:|
-| Rust adapter including shared input codecs | 1,026 |
-| Rust oracle, boundary and dependent drivers, benchmark | 1,259 |
-| Python check and integration drivers | 310 |
-| Production join helper | 29 |
-| JavaScript Wasm replay | 22 |
-| K replay, refusal tests and development link | 36 |
-| Mutation table | 78 |
-| Shell driver | 12 |
+| Rust adapter including shared input codecs | 1,043 |
+| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 1,653 |
+| Python check, integration and audit scripts in oracle | 493 |
+| Production join helper | 47 |
+| JavaScript Wasm replay | 27 |
+| K replay, private tests and development link | 243 |
+| Hand-seeded mutation table | 78 |
+| Shell driver | 6 |
+
+## Supplementary audit
+
+`./check.sh` includes the permanent 79 negative tests. The larger
+`kmutate` campaign uses a separate Pilot driver linked to the compiler's
+own release libraries. Set `PA_PILOT_RUSTC` to the compiler used to build
+those libraries (Rust 1.93.1 for this run). This compiler builds only the
+Pilot driver. Exact3 is always built with Rust 1.100.1. If needed, set
+`PA_LASER_DEPS` to a directory with one release rlib each for
+laser_syntax, laser_ir and laser_pilot and their dependencies.
+
+With `kmutate` on PATH and `PA_AUDIT_DIR` set to an empty scratch
+directory, run the following commands from this directory.
+
+```sh
+python3 oracle/audit.py
+PA_PILOT="$PA_AUDIT_DIR/pilot" python3 oracle/reach.py > "$PA_AUDIT_DIR/reach.tsv"
+```
+
+The audit invokes `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py FILE.lsrk'`
+for each top-level file, with one job, the default seed and up to 40 faults.
+The command joins the affected suites in the temporary copy and checks
+the committed Rust vectors and private tests. For production delivery,
+development admission and authority must always be false.
+See [counts](oracle/kmutate-counts.tsv), [individual results](oracle/kmutate.tsv)
+and [equivalence arguments](mutation-survivors.tsv). After confirming each
+unchanged suite, the separate [entry check](oracle/reach.tsv) inserts an
+out-of-bounds read into one function at a time in scratch and requires an
+observed Pilot trap. It measures entry, without claiming branch coverage.

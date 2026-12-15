@@ -1,0 +1,2 @@
+file	line	was	became	reason
+core/slots.lsrk	5	<	<=	For key 8 the lower bound of the ordered suffix is always position 8. The empty suffix starts at 8 too. Early return has the same result and reads no mutable state.

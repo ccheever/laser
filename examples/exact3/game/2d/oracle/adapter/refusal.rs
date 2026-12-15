@@ -128,9 +128,9 @@ fn sentence(name: &str, args: Vec<Argument>) -> ! {
             Argument::Signed(n) => n as u64,
             Argument::Float(n) => n.into(),
             Argument::Text(s) => {
-                let at = text.len() as u64;
+                let at = u32::try_from(text.len()).expect("text offset exceeds u32");
                 text.extend_from_slice(s.as_bytes());
-                (s.len() as u64) << 32 | at
+                u64::from(u32::try_from(s.len()).expect("text length exceeds u32")) << 32 | u64::from(at)
             }
             _ => unreachable!(),
         })

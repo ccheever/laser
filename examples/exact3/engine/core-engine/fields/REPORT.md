@@ -1,7 +1,9 @@
 # Core engine fields report
 
-The four assigned paths total 1,777 lines. All reached rung 2. No row
-claims rung 3. The full check exits 1 and records the failures.
+All four assigned paths reached rung 2. All three source files have K
+implementations (1,756 lines). The Rust video test remains unmodified
+and is replayed (21 lines). The full check returns 1. Two external
+test dependencies keep this group below rung 3.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -11,47 +13,71 @@ claims rung 3. The full check exits 1 and records the failures.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Development sites is complete (191 lines). The video test is replayed
-(21 lines). Carried and publication helpers remain partial (1,565 lines).
-See coverage.csv, README.md and NOTES.md for entry points and owners.
+The new calls cover retained data, modal decisions, publication caches,
+keyed edits, enclosing declarations, typed scene diffs, controls,
+transforms and owned or borrowed paint lists. The adapter loans data
+from the rest of the engine and applies K decisions. The projection
+group still supplies Sites::kind. No production caller outside fields
+was edited. See README.md for the ABI and research.md for observations.
 
 ## Checks
 
-* The standalone native64 and wasm32 builds passed Lean verification
-  with 2,584 approved and 4,707 residual sites per target. The isolated
-  build using a nonexistent RUST_TREE produced identical K and Wasm.
-* All 343 Rust vectors matched. All 184 tests passed per K arm and in
-  Wasm. The replay refused 29 explicit source edits. The archived
-  kmutate samples refused 105 of 105 edits across nine files.
-* The 62-file lead join with paint, fields and engine passed 187 tests
-  per arm and in Wasm. Lean approved 2,978 sites with 4,979 residual
-  per target. See lead.json.
-* The thin adapter passed 41 exact-engine-worker tests and 89 engine
-  library tests. The library has four ignored probes. Across all 19
-  additional engine integration targets, 155 passed, 4 failed and 2
-  were ignored. The full contract command could not compile.
-* The repository check passed, including 22 cap tests and LLP checks.
-  Three TSV rows require trailing empty fields and a vendored file has
-  an upstream blank line at EOF. These whitespace findings are preserved.
-* Eight paired samples of 128,000 video calls had identical checksums.
-  Medians were 70.54 ms Rust and 91.99 ms K. Neither body allocates
-  per call. The Rust driver is optimized with shared dev dependencies.
-  See bench.tsv and research.md for method and limitations.
+The checks use Laser 378c10b8 and Rust 1.100.1 with Exact3 fa6a2bcc.
+The native64 and wasm32 K builds verified with 2,727 approved and
+4,803 residual sites each. A separate K-only build with an absent
+reference tree reproduced the joined source, Wasm and native library
+byte for byte. The 43-source paint, state, fields and engine join verified
+with 3,748 approved and 5,397 residual sites each. Its 220 tests passed
+in every K arm and in Wasm. See lead.json.
+
+Both Unicode generators matched the active K tables for 1,112,064
+scalars. Markdown now uses 1,710 alphanumeric boundaries. Signed zero
+is bit-exact. NaNs compare by class for numeric results. The libm and
+host comparisons agreed on 11 range results, eight floors and eight
+rounds with maximum difference zero ULP.
+
+All 357 Rust vectors matched. All 217 tests passed in each of the
+three K arms and in Wasm. The differential check rejected 32 explicit
+edits. Across nine implementation files kmutate sampled 360 changes.
+The archived runs rejected 321 immediately. New tests caught 36 of
+the remaining 39. The replay checks every matching operator on each
+affected line, so its 45 trials include six extra occurrences.
+Three equivalent changes are explained in mutation-survivors.tsv.
+The repository check passed, including 22 cap tests, issue validation
+and 1,538 LLP references.
+
+The K-backed dependent exact-engine-worker passed all 41 tests.
+The default engine library passed 89 with four ignored. Across the
+19 additional engine integration targets 155 tests passed, four
+failed and two were ignored. The driver preserved the failed oracle
+result and ran the nine outstanding targets separately. The default
+engine total was 244 passed, four failed and six ignored.
+
+The separate native and AppKit configuration passed 81 library tests,
+including both original material tests. This is a Linux build with
+both configuration flags. It exercises no Apple window system. The
+counts in native.json overlap the default configuration.
+
+Eight paired 128,000-call video batches produced identical checksums.
+Median elapsed times were 70.54 ms for Rust and 91.99 ms for K. The
+inner loops allocate no per-call heap storage and K requires no scratch
+buffer for this workload. See bench.tsv for the raw timings and
+research.md for limits of the measurement.
 
 ## Blockers and handoff
 
-The reference and adapted contract commands both fail with E0063 at
-engine/core-link/tests/fixtures/body.expr:1 because Links lacks clipboard.
-Four Rust oracle tests cannot launch lake. No fixture was changed and no
-tool was installed. The evidence includes command output and counts,
-including the nine targets attempted after the failed oracle binary.
+* Both the stock contract target and the K-backed full crate command
+  fail with E0063 in engine/core-link/tests/fixtures/body.expr at line
+  1. The initializer for Links lacks clipboard.
+* The four failed oracle tests cannot launch Lake for the external
+  Lean 4.36.0 build. The pinned Laser Lean checker is present. Neither
+  the fixture nor any test was changed. No tool was installed.
+* At 57ddbe47c the full assembly stops at the missing base 002
+  text dependency in windows/join.list. Assembling without windows
+  also finds two declarations of NumDecimal in snapshot. See
+  oracle/combined.log. The lead's aggregate table still includes
+  the four fields paths. The group rules reserve this edit for the
+  lead. See NOTES.md for the R6 handoff.
 
-The production assembly of all merged writers reported 130 diagnostics
-in state, windows and native at integration 95645d51d. See
-oracle/combined.log. Projection must expose its real declaration lookup,
-site classification, generation directory, typed tuple pool and retained
-reader lifetimes. The plan owner must expose section membership and
-native bindings. Other Rust owners still access Keyed directly. Native
-and AppKit presentation, session writes and end-to-end scene publication
-remain unverified. See BLOCKERS.md. After these dependencies land,
-connect the production interfaces and rerun the full unmodified suites.
+Detailed commands and failure output are in evidence.json and
+BLOCKERS.md. Earlier K issues have reproductions under repro/.

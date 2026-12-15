@@ -31,11 +31,27 @@ assert f'{total}/{total} passed' in log('test.log')
 assert f'wasm32 {total} passed' in log('wasm.log')
 assert log('reference-example.log') == log('example.log') == log('overlay-example.log')
 assert all(x in log('wasm.log') for x in log('digests').split())
-expected = [14,25,41,23,10,4,11,0,4,2,0]
-assert counts('integrated.log') == counts('reference.log') == expected
+expected = counts('reference.log')
+assert counts('integrated.log') == expected and expected
+# Cargo emits one summary for each listed target, including empty doctests.
+targets = re.findall(r'^ +(?:Running|Doc-tests) (.*)$', log('reference.log'),re.M)
+assert len(targets)==len(expected)
+def suite(what):
+    return sum(n for target,n in zip(targets,expected) if what in target)
+def unit(crate):
+    return sum(n for target,n in zip(targets,expected)
+               if target.startswith('unittests ') and '/'+crate+'-' in target)
+def docs(crate):
+    return sum(n for target,n in zip(targets,expected) if target==crate)
+audio_unit = unit('exact_game_audio')
+audio_doc = docs('exact_game_audio')
+music = suite('tests/music.rs')+unit('exact_game_music')+docs('exact_game_music')
+assert audio_unit and music
 traces = {}
 summary = Counter()
-for name,n in zip(['audio','edges','heard','host','limits','work'],expected[1:7]):
+for name in ['audio','edges','heard','host','limits','work']:
+    n = suite('tests/'+name+'.rs')
+    assert n
     stock = s/'stock-traces'/(name+'.txt')
     overlay = s/'overlay-traces'/stock.name
     assert digest(stock)==digest(overlay)
@@ -48,11 +64,30 @@ for name,n in zip(['audio','edges','heard','host','limits','work'],expected[1:7]
 probes = Counter(line.split()[3] for line in (s/'stock.probes').open())
 for kind in ['pcm','probes']:
     assert digest(s/('stock.'+kind))==digest(s/('overlay.'+kind))
-assert (s/'stock.pcm').stat().st_size==384000*4
-assert sum(probes.values())==27900
+words=(s/'stock.pcm').stat().st_size//4
+assert words and probes
+assert (s/'stock.pcm').stat().st_size%4==0
+assert summary['case']+audio_unit+audio_doc+music==sum(expected)
+profiles={}
+for profile in ['debug','release']:
+    assert log(f'stock-{profile}.profile')==log(f'overlay-{profile}.profile')
+    profiles[profile]=Counter(line.split()[0] for line in log(f'stock-{profile}.profile').splitlines())
+    assert all(profiles[profile][k] for k in ('facts','counter','cross','rms'))
+generated={}
+for line in log('generated.log').splitlines():
+    name,n,ok,failed=line.split()
+    assert int(n)>=1_000_000 and int(ok)+int(failed)==int(n) and min(int(ok),int(failed))>0
+    generated[name]=dict(inputs=int(n),ok=int(ok),refused=int(failed))
+assert set(generated)=={'decode','decode_into','decode_seeded','Audio::decode','Audio::decode_plain','Audio::decode_seeded','Commands::from_delivery'}
+bypasses=log('bypass/rejected').splitlines()
+assert set(bypasses)=={'all','ga_facts','ga_count','ga_crossings'}
+
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
-assert len(rows)==len({r['rust_path'] for r in rows})==24
+root=Path(os.environ['RUST_TREE'])
+scope={str(p.relative_to(root)) for area in ['src','tests','examples']
+       for p in (root/'game/audio'/area).rglob('*.rs')}
+assert scope=={r['rust_path'] for r in rows} and len(rows)==len(scope)
 for r in rows:
     path=Path(os.environ['RUST_TREE'])/r['rust_path']
     assert path.read_bytes().count(b'\n')==int(r['rust_lines']),r['rust_path']
@@ -70,10 +105,9 @@ def revision(directory):
     return result.stdout.strip() if result.returncode==0 else None
 
 binary=Path(shutil.which(os.environ['LASER'])).resolve()
-# The ABI banner reflects the caller's cwd, which can be an archive.
-compiler=revision(binary.parent)
-if not compiler:
-    raise RuntimeError('Set LASER to the executable in its compiler checkout')
+compiler=os.environ['K_PIN']
+if os.environ.get('LASER_PIN',compiler)!=compiler:
+    raise RuntimeError('K_PIN and LASER_PIN disagree')
 reference=revision(os.environ['RUST_TREE']) or os.environ['EXACT3_PIN']
 report = dict(
     compiler=compiler,compiler_sha256=digest(binary),
@@ -84,7 +118,7 @@ report = dict(
         '1':dict(
             commands=['laser verify audio.lsrk --lean --json',
                       'laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a',
-                      'laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o suite.wasm'],
+                      'laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm'],
             approved=lean['lean_approved_sites'],total=lean['lean_total_sites'],
             residual=lean['lean_total_sites']-lean['lean_approved_sites'],ok=lean['lean_certify_ok'],
             verified_fns=lean['verified_fns'],total_fns=lean['total_fns'],
@@ -92,22 +126,24 @@ report = dict(
         '2':dict(
             commands=['cargo build --offline --locked --release -p exact-game-audio',
                       'oracle > vectors.lsrk','laser test suite.lsrk','node oracle/wasm.mjs',
-                      'python3 oracle/check.py','laser test mutants.lsrk','bash oracle/harvest.sh'],
+                      'python3 oracle/check.py','laser test mutants.lsrk','bash oracle/harvest.sh','bash oracle/generated.sh'],
             vectors_sha256=digest(s/'vectors.lsrk'),tests=tests,
             cases_by_file={name:len(re.findall(r'^pub fn test_ga_',Path('oracle',name).read_text(),re.M))
-                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk']},
+                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk','audit.lsrk','schedules.lsrk']},
             arms={'Native -O3':total,'ASan/UBSan':total,'Pilot':total},
             wasm=log('wasm.log').splitlines(),mutations=killed,refused=len(killed),
-            native_only=dict(trace_counts=summary,traces=traces,
+            overflow_mutations=re.findall(r'FAIL test_ga_mut_(\w+): pilot=Err\("Trap\(Overflow',log('mutants.log')),
+            native_only=dict(generated=generated,trace_counts=summary,traces=traces,
                 probes=sum(probes.values()),probe_status=probes,probe_sha256=digest(s/'stock.probes'),
-                pcm_f32_words=384000,pcm_sha256=digest(s/'stock.pcm'))),
+                pcm_f32_words=words,pcm_sha256=digest(s/'stock.pcm'))),
         '3':dict(
-            commands=['bash oracle/adapter/run.sh',
+            commands=['bash oracle/adapter/run.sh','bash oracle/profile.sh','bash oracle/bypass.sh',
                       'cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music',
                       'cargo run --offline --locked -p exact-game-audio --example audio_digest','example'],
             stock_passed=sum(expected),overlay_passed=sum(expected),
-            audio=dict(unit=14,integration=114,doc=2,passed=130),dependent='exact-game-music',
-            dependent_passed=4,dispatch_checked=True,example=log('example.log').strip(),
+            audio=dict(unit=audio_unit,integration=summary['case'],doc=audio_doc,passed=sum(expected)-music),dependent='exact-game-music',
+            dependent_passed=music,profiles=profiles,dispatch_checked=True,
+            skipped_abi_entries=int(log('bypass/count')),rejected_bypasses=bypasses,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
 (s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

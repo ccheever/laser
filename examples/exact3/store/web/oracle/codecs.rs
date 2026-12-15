@@ -46,6 +46,18 @@ pub fn status(error: Refusal) -> u32 {
                     "a later barrier witnesses damage before it",
                     "a frame's logical offset breaks the log",
                     "a frozen segment's chain ends short of the end its root names",
+                    "run length differs from its manifest",
+                    "run footer is missing",
+                    "manifest names a file with a damaged run header",
+                    "manifest names a file that is not a run",
+                    "run footer failed validation",
+                    "run footer counts more deletes than rows",
+                    "the oldest run holds deletes",
+                    "run footer disagrees with its manifest's first commit",
+                    "runs are out of order",
+                    "run index page checksum failed",
+                    "run index page failed validation",
+                    "run maximum key length is invalid",
                 ]
                 .iter()
                 .position(|&x| x == s)
