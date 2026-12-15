@@ -16,7 +16,10 @@ def joined(api,here):
         manifest=api/name/"SOURCES"
         if manifest.exists():
             paths.extend(manifest.parent/p for p in manifest.read_text().splitlines() if p and not p.startswith("#"))
-    paths.extend([api/"projection.lsrk",api/"boundary.lsrk"])
+    groups=ast.parse((api/"oracle/groups.py").read_text())
+    session=next(ast.literal_eval(s.value) for s in groups.body if isinstance(s,ast.Assign)
+                 and getattr(s.targets[0],"id",None)=="SESSION")
+    paths.extend(api/name for name in session)
     return "\n".join(p.read_text() for p in paths)
 
 def reachable(src):

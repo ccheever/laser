@@ -112,3 +112,19 @@ pub fn test_la_jobs_bad_completion() -> bool:
 	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|11, reply: false)!=((31<<8)|12): return false
 	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|22, reply: true)!=23: return false
 	return b.remaining==4 and q[2]==5
+
+pub fn test_la_jobs_release_reuse() -> bool:
+	facets fuel
+	var q: FixedArray[u32, 10]=fixed_new()
+	var b=la_budget_new(2000)
+	for round in 0..<1000:
+		let a=la_layout_releases_job(owner_id: 3, edit links: q.as_mut_slice(), owned: false)
+		let z=la_layout_releases_job(owner_id: 3, edit links: q.as_mut_slice(), owned: false)
+		if a.slot+z.slot!=11 or a.slot==z.slot or q[4]!=7 or q[3]!=0: return false
+		if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: a.slot): return false
+		if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: z.slot): return false
+		for i in 0..<2:
+			let slot=la_layout_releases_step(edit links: q.as_mut_slice(), edit budget: b)
+			if not la_layout_releases_finish(edit links: q.as_mut_slice(), slot:): return false
+		if q[3]!=z.slot or q[z.slot]!=a.slot or q[a.slot]!=0: return false
+	return b.remaining==0 and q[0]==0 and q[1]==0 and q[2]==0

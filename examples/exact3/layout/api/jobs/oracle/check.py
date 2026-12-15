@@ -202,6 +202,9 @@ pub fn test_la_jobs_text_suspension() -> bool:
                ("and a.epoch==b.epoch","and a.epoch==a.epoch"),
                ("if n==LA_JOB_METRICS:", "if n>LA_JOB_METRICS:"),
                ("LA_JOB_GLYPHS: u32=1024","LA_JOB_GLYPHS: u32=1025")]
+    mutations.extend([("links[slot]=links[3]","links[slot]=0"),
+                      ("data[p+1]=data[1]","data[p+1]=0"),
+                      ("count>LA_JOB_GLYPHS","count>=LA_JOB_GLYPHS")])
     for old,new in mutations:
         assert old in source
         changed=source.replace(old,new)
