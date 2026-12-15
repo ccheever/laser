@@ -10,6 +10,8 @@ ABI = {
     'cam_pose': 'pose',
     'cam_rect': 'rect',
     'cam_refusal': 'refusal',
+    'cam_message': 'refusal',
+    'cam_arguments': 'refusal',
 }
 PROBES = dict(ABI)
 for kind in range(1, 8):

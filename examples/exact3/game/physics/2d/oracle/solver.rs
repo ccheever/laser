@@ -168,6 +168,7 @@ pub(super) fn probe_limits(){
         c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
         [row.j,row.t,row.responded[0],row.responded[1],bodies[0].v,bodies[0].spin,bodies[1].v,bodies[1].spin]);
     probe_limits_extra();
+    audit_regressions();
     let mut t=Row{count:2,..r};
     t.capture(&[a,b],h,0.5);
     case!("record_contact",[axis,r.n,r.geometric_gap,2u32,false,t.restitution,h,0.5f32,Endpoint(a),Endpoint(b),

@@ -111,7 +111,12 @@ fn sessions(app: &contract::CompiledCollection) {
 }
 
 fn products(path: &Path) {
-    for (name, source) in [("served", PRODUCTS), ("paged", PAGED)] {
+    let mapped = PAGED.replace("  order (id)", "  order (id)\n  title from \"/name\"");
+    for (name, source) in [
+        ("served", PRODUCTS),
+        ("paged", PAGED),
+        ("mapped_paged", &mapped),
+    ] {
         fs::write(path, source).unwrap();
         let app = contract::compile_path_collection_mapped(path).unwrap();
         let id = if name == "served" {

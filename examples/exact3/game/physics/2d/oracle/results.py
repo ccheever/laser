@@ -120,16 +120,21 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         assert observed['source_sha256']==e['source_sha256']
         commands.append(observed['command'])
         rows=[]
+        direct=set()
         # A call proves only that K saw some input for this case.
         # Keep the ordinary Cargo records independent of the instrumentation.
         for suite,cases in observed['cases'].items():
             for name,(status,ops) in cases.items():
-                assert set(ops)<=set(e['operations'])
+                abi=observed['bindings'][suite][name]
+                assert set(abi)<=set(ops)<=set(e['operations'])
+                direct.update(abi)
                 rows.append([suite,name,status,ops])
         calls=Path('oracle/calls.jsonl')
         calls.write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
         traced=set(op for *_,ops in rows for op in ops)
-        e['trace']=dict(command=observed['command'],cases=len(rows),
+        assert direct and traced==set(e['operations']),sorted(set(e['operations'])-traced)
+        e['trace']=dict(direct_abi=sorted(direct),only_via_k=sorted(traced-direct),
+            command=observed['command'],cases=len(rows),
             reached=sum(bool(row[-1]) for row in rows),operations=len(traced),
             unseen=sorted(set(e['operations'])-traced),
             failures=[row[:2] for row in rows if row[2]=='FAILED'],
@@ -149,7 +154,11 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         admitted_library_sha256=e['source_sha256'],admitted_files=more,
         contact_filters=['geometry_corpus::','relaxation_tests::','closed_form::','solver::lanes::tests::'],
         results=comparison)
-    e['timing']={'command':'./check.sh bench','samples':'oracle/bench.txt','pairs':9,'workload':'200000 topology square validations'}
+    bench=Path('oracle/bench.txt')
+    pairs=len(re.findall(r'(?m)^\d+ \d+ \d+$',bench.read_text()))
+    assert pairs and 'combined maxrss' in bench.read_text()
+    e['timing']={'command':'./check.sh bench','samples':str(bench),'pairs':pairs,
+        'sha256':hashlib.sha256(bench.read_bytes()).hexdigest(),'workload':'200000 topology square validations'}
     e['evidence_rungs']={'1':['native64','wasm32'],'2':['three_arm','wasm_passed','operations','mutations','kmutate'],'3':['integration']}
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
     print('Rung 3 passed',claim)

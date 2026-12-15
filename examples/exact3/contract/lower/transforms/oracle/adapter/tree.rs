@@ -184,3 +184,18 @@ pub fn render(op: u32, left: &str, right: &str) -> String {
 pub fn atom(op: u32) -> String {
     render(op, "", "")
 }
+
+// These encoders take valid opcodes only. For those inputs CL_NONE
+// means the caller must lend more room. An ABI trap is a test failure.
+pub(crate) fn encoded(mut emit: impl FnMut(&mut [u8]) -> Result<u32, cl_ffi::LaserError>) -> Vec<u8> {
+    let mut dst = vec![0; 8];
+    loop {
+        let n = emit(&mut dst).expect("K encoder trapped");
+        if n != u32::MAX {
+            assert!(n as usize <= dst.len());
+            dst.truncate(n as usize);
+            return dst;
+        }
+        dst.resize(dst.len() * 2, 0);
+    }
+}
