@@ -27,3 +27,19 @@ turn order, including removals for the ids that fail Turn.is_live.
 Keep the last staged context separate from the next proposed context.
 Compare those with cp_clocks_context_changed. Apply returned effects
 to the candidate turn and names. Discard both on any refusal.
+
+## Joining the session
+
+No additional shared declarations are requested. The tests bypass both
+original production modules. Please connect the existing prepare and
+commit calls to the session owner when its settlement loop is ready.
+Only the session can hold the private candidate through core acceptance,
+provide the arena loans, install and restore change_key around invoke
+and dispose of the previous buffers. The scratch adapter exercises this
+boundary using the Rust session. It supplies the turn's live slot ids
+and the evaluator and maps target failures into the existing Rust errors.
+
+The unmodified census fails on the pinned tree. The reference and clock
+adapter both enumerate frame and web-fixture/routes/appearance beyond
+the stored list. These account for the difference between 81 and 83
+apps. Neither the test nor its ledger has been edited. Keep rung 3 open.
