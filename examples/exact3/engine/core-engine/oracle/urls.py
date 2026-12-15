@@ -6,6 +6,7 @@ import shutil
 import struct
 from sides import literal
 import ce_providers
+import join
 import stack
 
 
@@ -51,12 +52,13 @@ def test(c):
     shutil.copy('oracle/urls.rs', probe)
     shutil.copy('vendor/engine/core-route/oracle/adapter/wire.rs', c.scratch / 'wire.rs')
     shutil.copy('oracle/url_generated.rs', c.scratch / 'url_generated.rs')
-    c.build('urls', ce_providers.canonical())
+    c.build('urls', join.base + join.join('engine/launch') + ce_providers.canonical())
     os.environ['CE_URL_BINDINGS'] = str(c.abi / 'urls.rs')
     raw = stack.driver(c, probe, ['-O', '--cfg', 'generated', '-L', c.abi, '-lstatic=urls'],
                        extra=('exact_core_route', 'exact_route'))
     first, text = raw.split('\n', 1)
-    counts = json.loads(first)
+    counts, opens = json.loads(first)
+    assert sum(opens) == 1_000_000 and min(opens) > 0
     assert sum(counts) == 1_000_000 and 0 < counts[0] < sum(counts)
     assert text == Path('oracle/urls.jsonl').read_text()
     source = ce_providers.canonical().replace('pub fn test_loc_policy(', '@export_abi\npub fn test_loc_policy(')
@@ -66,6 +68,6 @@ def test(c):
          'return loc_canonical(edit a:, s:, frag: false, legacy: false)'),
         ('path selection', 'var s=loc_lit(edit a:, b: raw)', 'var s=loc_lit(edit a:, b: origin)'),
     ])
-    entry['generated'] = dict(seed='71d89b55', accepted=counts[0], refusals=counts[1:])
+    entry['generated'] = dict(seed='71d89b55', accepted=counts[0], refusals=counts[1:], admission=opens)
     entry['commands'].append('rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls')
     print('generated URLs', entry['generated'], flush=True)

@@ -100,9 +100,48 @@ fn value(a: &[u32], at: u32) -> String {
     String::from_utf8(bytes).unwrap()
 }
 
+// The CoreEngine entry accepts a byte loan. Exercise that boundary
+// separately because canonical_url itself takes a valid Rust string.
+fn admission(i: usize, url: &str) -> usize {
+    let mut raw = url.as_bytes().to_vec();
+    let at = (i >> 8) % (raw.len() + 1);
+    match (i >> 8) % 4 {
+        0 => raw.insert(at, i as u8),
+        1 => raw.truncate(at),
+        2 => raw.extend_from_slice(&[0xF0, i as u8, 0x80, 0x80]),
+        _ => {}
+    }
+    let routes = i & 1 != 0;
+    let router = i & 2 != 0;
+    let opened = i & 4 != 0;
+    let expected = match std::str::from_utf8(&raw) {
+        Err(_) => 0,
+        Ok(_) if routes && router => {
+            if opened {
+                5
+            } else {
+                4
+            }
+        }
+        Ok("/") => {
+            if opened {
+                3
+            } else {
+                2
+            }
+        }
+        Ok(_) => 1,
+    };
+    let actual = laser::ce_open(routes, router, opened, &raw)
+        .unwrap_or_else(|e| panic!("case {i} on {raw:?} trapped {e:?}"));
+    assert_eq!(actual, expected, "admission case {i} on {raw:?}");
+    expected as usize
+}
+
 fn compare(plan: &exact_plan::Plan, words: &[u32]) {
     let mut draw = Sequence(0x71d89b55);
     let mut counts = [0usize; 12];
+    let mut opens = [0usize; 6];
     let mut a = vec![0u32; words.len() + 4096];
     let reasons = [
         "",
@@ -120,6 +159,7 @@ fn compare(plan: &exact_plan::Plan, words: &[u32]) {
     ];
     for i in 0..1_000_000 {
         let s = draw.url(i);
+        opens[admission(i, &s)] += 1;
         let reference = match exact_core_route::canonical_url(plan, Some(&s)) {
             Ok(text) => (String::new(), text, String::new()),
             Err(e) => (format!("{:?}", e.reason), e.detail, e.fix.to_owned()),
@@ -142,5 +182,5 @@ fn compare(plan: &exact_plan::Plan, words: &[u32]) {
         assert_eq!(actual, reference, "case {i} on {s:?}");
         counts[code] += 1;
     }
-    println!("{}", serde_json::json!(counts));
+    println!("{}", serde_json::json!([counts, opens]));
 }
