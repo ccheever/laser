@@ -67,7 +67,7 @@ def mutations():
 
 
 module=work/("gm_"+group+".lsrk")
-for path in [Path("../shared.lsrk"),Path("../vendor/base/006/digest.lsrk"),
+for path in [Path("../shared.lsrk"),Path("../vendor/base/006/digest.lsrk"),Path("../reports/duration.lsrk"),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
 if mode=="replay":
