@@ -153,3 +153,33 @@ and multiple-root fixtures also check duplicate suppression.
 test_la_txn_review_layout_then_measure requires an earlier layout
 answer to survive one measure reply. That catches inversion of the
 stored layout flag, which the previous six-reply test missed.
+
+## Verified results
+
+The full check in a clean archive of 77407f2cd finished in 11 minutes
+15 seconds on macOS arm64 with compiler 2f0700f0 and rustc 1.100.1.
+All 693 files under layout/api retained their hashes and modification
+times. The separate build without the Rust tree produced identical K.
+
+* All 139 transaction and 130 style cases passed on optimized native,
+  ASan/UBSan and Pilot. All 269 passed on Wasm. The separate native
+  diagnostic entered 140 of 140 group functions.
+* The two adapter configurations each passed 115 layout and 65 grid
+  tests with none ignored. All 138 turn and 20 root rows matched.
+  All 57 individual skips and nine successful-result substitutions
+  were rejected. The private checks compared 25 observations and
+  three panic messages against the stock bodies.
+* All 15 production files were sampled. Of 260 mutations, 250 failed
+  and ten matched the documented equivalents. None timed out.
+  Eight equivalents were in products, one in undo and one in
+  retirement. The ledger retains one previously sampled heap tie
+  comparison that was absent from this draw. The four targeted
+  mutations failed 20, 1, 1 and 26 cases respectively.
+* The binary64 differential matched all 1,048,576 inputs, including
+  32,768 infinite fractions. The percentage comparison matched
+  1,000,144 UTF-8 inputs and K refused 128 invalid byte inputs.
+
+See evidence.json for the executed checks, oracle/reach.tsv for
+function entries and research.md for the separate ten reviewer
+mutations and peer integration. Linux execution of this revision
+remains unverified.

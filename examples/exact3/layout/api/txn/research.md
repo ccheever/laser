@@ -476,3 +476,18 @@ over the 269 cases.
 The hash matched on every pair. This is storage for the heap, not
 whole-process memory. Shared-machine timings include the ABI calls
 and have outliers on both sides. See oracle/bench-audit.csv.
+
+[observed] The final clean archive of 77407f2cd ran from 05:27:37 to
+05:38:52 Pacific on 2026-12-15 on macOS arm64. The check exited zero.
+The 693 file stamps under layout/api were identical before and after.
+Independent validation matched the compiler and checker hashes, pins,
+source digest, both Rust suite counts, private outputs, reach table
+and mutation signatures. The two configurations each passed 115
+layout and 65 grid tests with zero ignored. The original 138 turn and
+20 root rows matched. The 25 private observations and three panic
+messages matched. All 57 early returns and nine changed successful
+answers were detected. All 250 refused and ten equivalent mutation
+results are recorded in evidence.json, with no timeouts. The older
+revalidate.lsrk line 4 equivalent remains in the ledger but was not
+drawn this time. The release products retained 0, 2 and 11 leaf symbols,
+respectively, with one driver, one entry and no unrelated symbols.
