@@ -136,6 +136,8 @@ for r in rows:
         assert backing and all(m in item["modules"] and tested[m] in results["vectors"] for m in backing),r
         groups=set(tested[m] for m in backing)
         if "row_pairs" in backing: groups.add("image_pairs")
+        if "vector_build" in backing: groups.add("features")
+        if "snapshot" in backing: groups.add("refresh")
         if "text" in backing: groups.add("rich")
         if "pixel_grid" in backing: groups.add("frames")
         results["row_vectors"][r["rust_path"]]=sorted(groups)

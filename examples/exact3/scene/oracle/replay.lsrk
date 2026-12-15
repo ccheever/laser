@@ -627,3 +627,64 @@ fn scene_replay_emit(b: Slice[u8]) -> bool:
 		if row==8: row=0
 	return i==b.len
 
+fn scene_replay_features(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tags: FixedArray[u32, 128]=fixed_new()
+	var kept: FixedArray[u32, 128]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let mask=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			tags[j]=b.read_u32_le(i)
+			i+=4
+		for k in 0..<2:
+			let size=b.read_u32_le(i)
+			i+=4
+			let all=tags.as_slice()
+			let count=scene_feature_tables(tags: all.take(n), mask:, refresh: k==0, edit kept: kept.as_mut_slice())
+			if count!=as_i64(size): return false
+			for j in 0..<size:
+				if kept[j]!=b.read_u32_le(i): return false
+				i+=4
+	return i==b.len
+
+fn scene_replay_refresh(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u32, 24]=fixed_new()
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var old_text: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var flags: FixedArray[u32, 2]=fixed_new()
+	var updates: FixedArray[u32, 2]=fixed_new()
+	var i: u32=0
+	var published: u32=0
+	while i<b.len:
+		let size=b.read_u32_le(i)
+		let rest=b.tail(i+4)
+		i+=4+size
+		if b.read_u32_le(i)!=0:
+			for j in 0..<8:
+				held[j]=0
+			published=0
+		let n=b.read_u32_le(i+4)*2
+		i+=8
+		for j in 0..<n:
+			updates[j]=b.read_u32_le(i)
+			i+=4
+		if scene_apply_catalogue(b: rest.take(size), schema: 111, held: held.as_slice(), old_text: old_text.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		let all=updates.as_slice()
+		let status=scene_refresh(nodes: rows.as_slice(), updates: all.take(n), edit flags: flags.as_mut_slice())
+		if (status!=0)!=(b.read_u32_le(i)!=0): return false
+		if status==0:
+			for j in 0..<24:
+				held[j]=rows[j]
+			for j in 0..<8:
+				old_text[j]=dst[j]
+			if n!=0:
+				let at=scene_item(rows: held.as_slice(), id: 4)
+				published=flags[at/8-1]
+		if held[0]!=b.read_u32_le(i+4) or published!=b.read_u32_le(i+8): return false
+		i+=12
+	return i==b.len

@@ -59,6 +59,8 @@ fn packet(table:&Value,mode:u32,flavor:u32)->(Vec<u32>,Vec<u32>) {
 }
 
 fn main(){
+    std::fs::write("features.bin",[]).unwrap();
+    refresh_is_append_only_preserving_base_table_ids_across_all_catalogues();
     let mut table:Value=serde_json::from_slice(&std::fs::read(concat!(env!("RUST_TREE"),"/scene/tables/scene.json")).unwrap()).unwrap();
     let mut file=File::create("catalogue.bin").unwrap();
     let mut seed=764u32;
@@ -85,5 +87,24 @@ fn main(){
                 for n in v {file.write_all(&n.to_le_bytes()).unwrap();}
             }
         }
+    }
+}
+
+include!(concat!(env!("TMPDIR"),"/refresh_index.rs"));
+fn observe(rows:&[Value],flags:[bool;5],with:&[&str],without:&[&str]){
+    let mut f=std::fs::OpenOptions::new().create(true).append(true).open("features.bin").unwrap();
+    let mut put=|n:u32|f.write_all(&n.to_le_bytes()).unwrap();
+    put(flags.into_iter().enumerate().fold(0,|mask,(i,v)|mask|((v as u32)<<i)));
+    put(rows.len() as u32);
+    for r in rows{
+        let tag=match r["feature"].as_str(){
+            Some("images")=>1,Some("native")=>2,Some("admission")=>3,Some("vectors")=>4,
+            Some("tier2_text")=>5,Some("sdui")=>6,_=>0,
+        };
+        put(tag|((r["sparse_extension"]==true) as u32)<<8|((r["name"]=="Refresh") as u32)<<9);
+    }
+    for list in [with,without]{
+        put(list.len() as u32);
+        for &name in list{put(rows.iter().position(|v|v["name"]==name).unwrap() as u32)}
     }
 }

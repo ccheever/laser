@@ -33,7 +33,7 @@ scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optiona
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk shadow.lsrk motion.lsrk,Role and producer protocol plus two wire fixtures. Many integration cases remain Rust
 scene/src/text.rs,47,src,complete,2,text.lsrk vendor/schema/types.lsrk,Hosted and no_std measurement requests with ordered runs and explicit platform completion
 scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
-scene/tests/apply.rs,303,test,partial,2,snapshot.lsrk read.lsrk,Eleven apply and resolve cases. Excludes walked and refresh catalogue
+scene/tests/apply.rs,303,test,replayed,2,snapshot.lsrk read.lsrk vector_build.lsrk,All 14 inputs including walked revisions and 32 catalogue masks and native refresh flags
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
 scene/tests/kotlin_layout.rs,35,test,untouched,0,,Platform source generation or platform test orchestration remains Rust

@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 src=Path(__file__).resolve().parents[1]
 modules="vendor/base/text vendor/base/codec vendor/schema/types types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index bytes exgl record_layout codegen_layout layout_source sides read snapshot shadow motion row_pairs native_build tier vector_build text".split()
-vectors="keys payload roles styles trace frames tabs exgl layouts apply wire pairs image_pairs traits tiers catalogue measure positions placements rich emit".split()
+vectors="keys payload roles styles trace frames tabs exgl layouts apply wire pairs image_pairs traits tiers catalogue measure positions placements rich emit features refresh".split()
 
 def assemble(replay=True):
     with open("scene.lsrk","w") as joined:

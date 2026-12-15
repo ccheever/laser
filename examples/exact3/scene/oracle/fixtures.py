@@ -101,3 +101,16 @@ for function in ["list","s","stored","rust_type"]:
     layout+=build[a:build.index("\n}",a)+2]+"\n"
 Path("emitter.rs").write_text(layout+'#[path="'+str(src/'codegen_layout.rs')+'"] mod codegen_layout;\n')
 
+# Preserve the stock tests. Observe the walk via its public API. The
+# fixture that injects invalid flags also records the mutated revision.
+walk=source[source.index("fn a_walk_the_snapshot_refuses"):source.index("#[test]\nfn refresh_is_append")]
+walk=walk.replace("Producer::new(1, 1).unwrap()", "WalkRecorder::new()")
+Path("walk_case.rs").write_text(walk)
+refresh=source[source.index("fn tables("):source.index("#[test]\nfn a_child_replaced")]
+refresh+=source[source.index("fn refresh_flags_outside"):]
+refresh=refresh.replace("    consumer.apply(&first).unwrap();","    capture_refresh(&first, true);\n    consumer.apply(&first).unwrap();").replace("    mutate(&mut change);","    mutate(&mut change);\n    capture_refresh(&change, false);")
+Path("refresh_cases.rs").write_text(refresh)
+cat=source[source.index("fn refresh_is_append"):source.index("#[cfg(exact_native)]\n#[test]\nfn refresh_flags")]
+cat=cat.replace('include_str!("../tables/scene.json")','include_str!(concat!(env!("RUST_TREE"),"/scene/tables/scene.json"))')
+cat=cat.replace("                        for name in [","                        observe(tables, [images,native,admission,vectors,tier2_text],&with_refresh,&without_refresh);\n                        for name in [")
+Path("refresh_index.rs").write_text(cat)
