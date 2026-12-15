@@ -98,6 +98,17 @@ fn replay_got_apple(data: Slice[u8]) -> bool:
 		if dst.height*dst.stride!=data.read_u32_le(at+16) or dst.draw_x!=2.0 or dst.draw_y!=1.0: return false
 		at+=20
 		if got_test_step(edit s:, op: 14, reply: 0)!=8*(1-j): return false
+	// The halves of a surrogate pair share a byte offset. Reverse across
+	// distinct scalars too, so a dropped source-end clamp is observable.
+	indices[0]=3
+	indices[1]=1
+	var reverse=GotAppleGlyph(x: zero, y: zero, advance: zero, start: 0, end: 0)
+	if not got_apple_glyph(edit glyph: reverse, offsets: offsets.as_slice().take(5), indices: indices.as_slice(), i: 0, x: -1.0, y: 1.0, advance: 2.0): return false
+	if reverse.start!=5 or reverse.end!=5 or f32_to_bits(reverse.advance)!=0x40000000: return false
+	indices[0]=4
+	indices[1]=5
+	if not got_apple_glyph(edit glyph: reverse, offsets: offsets.as_slice().take(5), indices: indices.as_slice(), i: 0, x: f64_from_bits(0x7ff0000000000000), y: 0.0, advance: -1.0): return false
+	if reverse.start!=7 or reverse.end!=7 or f32_to_bits(reverse.x)!=0 or f32_to_bits(reverse.advance)!=0: return false
 	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 0)!=2: return false
 	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 1)!=0x20000000f: return false
 	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 2)!=0xffffffffffffffff: return false
