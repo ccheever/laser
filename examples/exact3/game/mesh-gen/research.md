@@ -51,3 +51,18 @@ All three unmodified primitive tests and all three Storm tests passed.
 Storm builds a scene and validates shaders. Its original test returns on
 failure to create a device at fixtures/storm/tests/storm.rs lines 72–73.
 The host has no GPU adapter, so this pass gives no pixel evidence.
+
+## Baseline and evidence
+
+Six alternating optimized pairs had equal checksums. Median Rust time was
+35.274 ms and K time was 34.337 ms. Median process peak RSS was
+2176 KiB for Rust and 2176 KiB for K. This shared machine
+was under variable load. These measurements do not isolate heap allocation.
+See oracle/bench.csv for every observation.
+
+Both Lean builds reported 396 approved and 96 residual sites each.
+All 59 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 20 targeted mutations were
+rejected by Wasm replay. The evidence includes the compiler and Rust version
+for this run. Record arguments and floating fields still require joining
+sources across both targets.
