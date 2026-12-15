@@ -172,6 +172,7 @@ fn design_generated() {
                 );
             }
         } else {
+            assert_eq!(answer, u64::MAX - 1, "reference panic {case} {input:?}");
             let payload = expected.err().unwrap();
             let msg = payload.downcast_ref::<String>().unwrap();
             assert!(msg.contains("is not a char boundary"), "{msg}");

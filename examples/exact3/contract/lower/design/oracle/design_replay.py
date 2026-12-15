@@ -45,6 +45,7 @@ def replay(rows):
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
     guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
+    if any(r.startswith('["retain"') for r in rows): guards+="\n"+Path(__file__).with_name("capture.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
@@ -239,7 +240,11 @@ def private(case):
         old=[int(offer==k) for k in (2,3,4)]+[40,41]
         expected=calls+(8 if publish else 0)+(2*stored if keep else 0)
         return array('old',old)+[
-            f'return cl_theme_retained_scan(keep: {boolean(keep)}, stop: {boolean(stop)}, declared: 0, views: 0, carried: 0, offer: old.as_slice().take({5 if offer else 0}))=={expected}']
+            f'let choice=cl_theme_retained_scan(keep: {boolean(keep)}, stop: {boolean(stop)}, declared: 0, views: 0, carried: 0, offer: old.as_slice().take({5 if offer else 0}))',
+            f'if choice!={expected}: return false']+(['return true'] if not keep else [
+            'var capture: FixedArray[u32,3]=fixed_new()',
+            f'if cl_theme_retained_job(stop: {boolean(stop)}, offer: old.as_slice().take({5 if offer else 0}), prior: b"x", current: b"x", edit capture: capture.as_mut_slice())!={expected}: return false',
+            f'return capture[0]=={40 if stored==1 else 2} and capture[1]=={(41 if stored==1 else 2) if publish else 0} and capture[2]=={(40 if stored==1 else 2) if publish else 0}'])
     if tag=='scheme':
         app,keys,rows,values,names,css,want=data
         n=len(names)
