@@ -805,3 +805,16 @@ LLPs and 1,889 references. Placement passed 1,841 native tests.
 Wasm rejected the two loops of cl_styles_test_state_place at lines
 15385 and 15398 of the generated portable suite. The first helper
 was retained in scratch with the original failing log.
+
+## Layout warnings at 74a884c05
+
+Merged at 16:30 UTC. Neither compiler nor host guidance changed.
+The only group change was warnings_layout. The ordered manifest
+adds sixteen inputs after coalescing nine identical dependencies.
+Its source, vector and frozen record hashes match the published
+evidence. The group reports 275 native and 275 Wasm tests over
+9,741 distinct calls, 18 refusals, 205 contract-lower and 25
+exact-core-eval cases and five supplemental cases. Marked the group
+done. The combined check remains separate. Before this landing
+the 220-file placement library built with 11,675 of 19,675 sites
+approved, preserving the other checks.
