@@ -42,7 +42,14 @@ group. The test driver verifies the current base snapshot. Rust is
 needed for the oracle and integration stages. No test generator supplies
 production K.
 
-The check writes [evidence.json](evidence.json). It verifies Lean on
+The separate `bash check.sh k` path needs no Rust checkout. It
+runs both production builds, the K replay, Wasm and the targeted
+fault checks under a separate scratch directory. The native driver
+selects the platform linker through Clang. Darwin uses the compiler
+and SDK selected together by xcrun. A sanitizer startup probe must
+succeed before the three-arm comparison.
+
+The full check writes [evidence.json](evidence.json). It verifies Lean on
 native64 and wasm32, rebuilds the Rust vectors in scratch, runs the
 native comparisons, three-arm replay, Wasm replay and targeted negative
 checks, then exercises the engine and worker through the adapter. A
@@ -58,7 +65,8 @@ These extra checks do not run platform code.
 
 The wider fault campaign is reproducible with
 `bash oracle/mutate.sh sample resize owner scroll host measure effects`.
-Results go in CARGO_TARGET_DIR/ce-viewport. Compare them with
+The default seed is 2. Use `SEED=1` for the previous campaign.
+Results go in CARGO_TARGET_DIR/ce-viewport. Compare the seed 2 run with
 [mutations.tsv](oracle/mutations.tsv) and the explanations in
 [mutation-survivors.tsv](mutation-survivors.tsv). Timing is separate.
 `bash check.sh bench` alternates nine batches over the same raw sample
@@ -78,6 +86,10 @@ modal selection, scroll and overflow outputs, text attributes and
 callback order. It uses fixed local arrays, borrowed rows and explicit
 short-buffer results. Comparisons keep the raw float words, including
 signed zero. Invalid float inputs compare by the resulting refusal.
+NaNs are classified as invalid before any NaN result is exposed.
+The direct scroll credit tie between zero and a negative-zero safe
+inset follows optimized Rust on Linux. See [research.md](research.md)
+for the debug difference.
 
 The source row covers the viewport module at the loan boundary in
 [PLAN.md](../PLAN.md). K owns the draft, admission, layout choice,
@@ -102,9 +114,9 @@ for its factory or 2 for its attachment and 3 for the host handle.
 The shim keeps the typed objects alive through completion. These grants
 cannot be transferred between objects or used for asynchronous calls.
 
-Scaffolding excluded from coverage comprises 280 Rust and 402 Python
-lines in the oracle, 695 K test lines, 615 Rust and 118 Python lines in
-the adapter, 14 lines in check.sh and 25 lines in the two oracle shell
+Scaffolding excluded from coverage comprises 295 Rust and 462 Python
+lines in the oracle, 751 K test lines, 615 Rust and 118 Python lines in
+the adapter, 13 lines in check.sh and 22 lines in the two oracle shell
 scripts. Counts are by newline. Generated bindings and temporary Rust
 copies are build output. [research.md](research.md) records limits and
 results, including the stock fixture that prevents rung 3.

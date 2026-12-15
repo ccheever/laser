@@ -1,10 +1,11 @@
 file	line	was	became	instance	reason
-sample.lsrk	13	>	>=	10	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-sample.lsrk	13	>	>=	13	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-sample.lsrk	13	2147483647	2147483648	20	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-sample.lsrk	13	2147483647	2147483646	21	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-sample.lsrk	13	2147483647	2147483646	22	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-sample.lsrk	13	2147483647	2147483648	23	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-resize.lsrk	89	>	>=	13	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
-scroll.lsrk	39	<	<=	9	At equality both branches convert the same signed unit value.
-scroll.lsrk	60	<=	<	13	At 2^53 no low bits are set. Both paths convert the same exactly representable value.
+sample.lsrk	13	>	>=	13	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+sample.lsrk	13	>	>=	18	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+sample.lsrk	13	2147483647	2147483646	21	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+sample.lsrk	13	2147483647	2147483648	22	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+sample.lsrk	13	2147483647	2147483648	23	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+sample.lsrk	13	2147483647	2147483646	24	Scaling binary32 points below 2^25 gives at most 2147483520. Starting at 2^25 the conversion returns 4294967295. No input reaches a changed unit value.
+resize.lsrk	79	>	>=	12	No binary32 point count times 64 rounds to 2147483647. The adjacent reachable values are 2147483520 and 2147483648.
+scroll.lsrk	60	>=	>	15	At -2^53 no low bits are set. Both paths convert the same exactly representable value.
+host.lsrk	88	<	<=	27	When kept equals 4, assigning 4 again preserves the shrink decision.
+scroll.lsrk	63	2047	1023	audit-M4	The only differing inputs have low eleven bits equal to 1024. They are exactly representable in binary64, and the original adjustment stays on the same side of each binary32 midpoint.
