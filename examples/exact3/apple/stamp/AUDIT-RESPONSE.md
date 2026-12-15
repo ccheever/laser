@@ -22,7 +22,7 @@ The check compiles each Rust-answer fault from the review separately in a scratc
 
 ## 4. webBrowser
 
-Commit 6ea6439e2 already covered both booleans after the audited revision. The default check now additionally seeds M9 verbatim in the implementation. The test test_ast_classify_refusals requires tag 0 for false and tag 3 for true. The [mutation log](oracle/mutations.tsv) and [equivalence notes](mutation-survivors.tsv) cover the wider sample, including work beyond the three complete files.
+Commit 6ea6439e2 already covered both booleans after the audited revision. The default check now additionally seeds M9 verbatim in the implementation. The test test_ast_classify_refusals requires tag 0 for false and tag 3 for true. The [mutation log](oracle/mutations.tsv) and [equivalence notes](mutation-survivors.tsv) cover all 13 implementation files. Of 520 changes, 497 were refused immediately and 16 more were refused after new probes. The seven equivalent changes are documented individually. None timed out.
 
 ## 5. Privacy scaling and long schema keys
 

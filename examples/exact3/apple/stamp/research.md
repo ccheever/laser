@@ -27,7 +27,7 @@ The first catalogue loop failed a Lean cutpoint check. Binding cast loop ends to
 ## Evidence
 
 
-The replay contains 1,211 comparisons and 43 private tests. Predicates are grouped into tests of at most twelve. The resulting 151 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. Each target had 1,886 approved and 1,291 residual sites. These are safety checks under entry assumptions. Residual sites retain runtime checks.
+The replay contains 1,211 comparisons and 78 private tests. Predicates are grouped into tests of at most twelve. The resulting 186 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. The approved and residual counts for both targets are in evidence.json. These are safety checks under entry assumptions. Residual sites retain runtime checks.
 
 The 164 normalized records include all 21 original cases, 89 classifications, 20 stamp attempts, four catalogue queries and additional observations for impact, clipboard, filesystem, SVG and branch probes. The comparison preserves callback order, status and receipts. It normalizes temporary roots and elapsed time and does not attempt power-loss recovery. A successful predicate on a supplied reason count alone cannot establish the reason strings. The adapter trace and the generated private reader comparison also exercise actual manifest reasons.
 
@@ -39,14 +39,18 @@ An earlier concurrent Apple Tool library trial was stopped after it launched nes
 
 ## Mutations
 
-The default gate rejects one isolated fault in each of 13 K implementation files. The [independent sweep](oracle/mutations.tsv) records 40 sampled changes for each completed file. Each unchanged copy passed first. Gesture and fs_confined rejected all 40 each. Manifest impact rejected 39. The one survivor changes the empty decoded string branch. Its tag is zero either way. See [equivalence notes](mutation-survivors.tsv) for that and six earlier survivors. Reproduce the sweep in the configured build environment using these commands.
+The default gate seeds one isolated fault in each of 13 K implementation files plus M9 from the audit. The [independent sweep](oracle/mutations.tsv) records 40 sampled changes per implementation file. The other two top-level K files contain record declarations and generated Unicode data. Each unchanged copy passed first. Each non-equivalent survivor prompted a probe followed by a replay of the source substitution, including every occurrence where a line held the same operator more than once. Of 520 sampled changes, 497 were refused on the first run, 16 more on replay and seven had no effect on the result. No sample timed out. The [equivalence notes](mutation-survivors.tsv) also retain earlier equivalent examples.
+
+To repeat the sweep from the crate directory with the same tools, run these commands. Every mutation uses the committed vector groups and private probes of the changed implementation.
 
 ```sh
-for module in fs_confined gesture manifest_impact
+for module in build classify fs_confined gesture host_manifest info lib manifest_impact plist privacy publication stamp vectors
 do
     AST_ONLY="$module" kmutate "$module.lsrk" --root . --run './check.sh fault' --out "$CARGO_TARGET_DIR/$module.tsv"
 done
 ```
+
+For the recorded run the writable root held byte-identical copies of all 15 local K files. The command ran oracle/fault.py with that root as its working directory. It joined K from the mutation copy with unchanged vendored sources, probes and committed vectors from the checkout. This avoids duplicating the full dependency tree per mutation. The final gate uses the complete checked-out sources.
 
 Earlier sweeps exposed missing cases for invalid UTF-8, duplicate IDs, exact-fit writes, privacy grants, nested roles and short frames. In the later fs_confined sweep removing the sort workspace guard originally survived. Short and malformed loan probes now reject that change. Eleven vector mutations led to additional malformed-template, retry, status and capacity probes. Replaying each changed occurrence rejected those faults. Sampling leaves untested changes possible.
 
