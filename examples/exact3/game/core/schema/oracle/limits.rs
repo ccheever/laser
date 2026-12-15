@@ -61,6 +61,30 @@ struct Holder {
     v: Limit,
 }
 
+// Looking up a saved column constructs its kind for the shape. Only
+// nonempty runs may construct the second kind for the scratch store.
+fn kind_calls() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let column = ColumnEntry {
+        kind: |rows| {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            (list().columns[0].kind)(rows)
+        },
+        ..list().columns[0]
+    };
+    let tracked = Box::leak(Box::new(List {
+        columns: Box::leak(Box::new([column])),
+        ..*list()
+    }));
+    let reg = Registration::new().list(tracked);
+    for (n, input) in [(0, &[][..]), (0, &[1][..]), (1, &[][..])] {
+        CALLS.store(0, Ordering::Relaxed);
+        let result = reg.read_rows(TwoStr::ID, n, input, &mut Writer::new());
+        println!("kinds {n} {result:?} {}", CALLS.load(Ordering::Relaxed));
+    }
+}
+
 fn custom_rows(reg: &Registration) {
     for (id, count, input) in [
         (Ledger::ID, 1, vec![2u32, 1, 10, 2, 20]),
@@ -159,6 +183,7 @@ fn main() {
     assert_eq!(cache.0, 2);
     println!("cache {}", cache.0);
     let reg = Registration::new().list(list());
+    kind_calls();
     custom_rows(&reg);
     #[cfg(schema_compare)]
     let mut ok = true;
