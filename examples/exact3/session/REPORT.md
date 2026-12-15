@@ -8,9 +8,9 @@ The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 101 | 43,872 | Unported files, including two engine style tests |
+| 0 | 99 | 42,297 | Unported files, including two engine style tests |
 | 1 | 1 | 182 | Partial presentation check in waits |
-| 2 | 7 | 2,522 | Five partial sources and two replayed tests |
+| 2 | 9 | 4,097 | Seven partial sources and two replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
@@ -24,9 +24,9 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 * The inventory check accounted for each Rust file exactly once.
   Compiler 9d7587d8 passed the 49 cross-file record calls on all
   three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 681 Lean approvals and 624 residual sites
+  The joined library had 785 Lean approvals and 663 residual sites
   per target.
-* The joined suite passed 626 cases per target on native O3,
+* The joined suite passed 690 cases per target on native O3,
   ASan/UBSan, Pilot and wasm32. This includes 75 archive cases and
   18 waits cases. The archive and waits reports reproduced byte for
   byte in scratch. Archive rejected all ten seeds. Waits only
@@ -53,6 +53,13 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   sources/mutation-survivors.tsv.
 * The range workload gave medians of 40.03 ms for Rust and 87.70 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
+* Editing matched 59 stock vectors, including 14 real file traces.
+  All 64 cases passed on the four targets. The suite caught 29 seeds
+  and all nine omitted adapter calls. One million generated edits
+  agreed, and 499,968 invalid UTF-8 suffixes were rejected. Both
+  independent samples caught all 12 mutations. The median for 50,000
+  changed_lines calls was 67.20 ms in Rust and 102.75 ms in K. Both
+  peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
   and 1,889 references with zero errors or unchecked items.
 

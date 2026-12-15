@@ -36,3 +36,16 @@ Run `./check.sh` here to regenerate the Rust oracle, exercise the host
 adapter, replay the frozen cases and reject each seeded fault. Use
 `./check.sh k-only` for the replay and both builds without Rust sources.
 The independent registry and platform file handles belong to the host.
+
+## Byte ranges and diffs
+
+lines.lsrk accepts one-based byte columns. It trims a complete line only
+when both sides of the removed attribute are Unicode whitespace. Inline
+removal consumes ASCII spaces and tabs from one side. Candidate assembly
+and signed diff rows take a half-open range. Every emitted row ends in
+LF and starts with its sign. A short output span returns -1 and publishes
+nothing. The adapter supplies the loan and decodes the final rows.
+
+`./check.sh bench` measures 50,000 changes across eight lines, including
+the owned line strings. The full check compares a million generated
+edits with the private Rust functions and rejects skipped adapter calls.

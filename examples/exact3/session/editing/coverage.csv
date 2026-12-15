@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/edit.rs,1442,src,untouched,0,,Target selection and edit proof pending
+session/src/edit.rs,1442,src,partial,2,lines.lsrk,Byte spans and splice and diff in K. Target selection and edit proof remain in Rust
 session/src/edit_component.rs,517,src,untouched,0,,Compiled uses and call index pending
 session/src/edit_stage.rs,133,src,partial,2,stage.lsrk,Staging recheck release and failure policy in K. Host owns paths and lease operations
 session/src/edit_tests.rs,1019,test,untouched,0,,Full test input replay pending

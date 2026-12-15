@@ -1,4 +1,4 @@
-# Session assertions study
+# Session port study
 
 ## Scope and ownership
 
@@ -222,10 +222,43 @@ The join copies dependencies before assembling group bodies. Repeated
 vendor entries in sources.order become public import providers. A
 scratch regression exercises a nested import with the same basename
 and different bytes. The assembler refuses the conflict. The joined
-replay uses the checks and sources vector renderers, the archive
+replay uses the checks, sources and editing vector renderers, the archive
 trace and private cases, and the waits presentation renderer. All
-626 tests run against the same implementation. The archive test
+690 tests run against the same implementation. The archive test
 loans require a 1 MiB stack for the wasm test binary. The production
 library builds with the default stack. The unfiltered Rust adapter
-currently routes checks and sources. Linking the other exports gives
+now routes checks, sources and editing. Linking the other exports gives
 no integration credit for the corresponding Rust bodies.
+
+## Checked writer
+
+The stage controller retains progress in seven u32 words. Successful
+creation transfers cleanup of the temporary to the edit. A write error
+or the first preimage mismatch retires the temporary and claim before
+the open file closes. A staged edit closes the file first, then waits
+for commit or cancellation. A second preimage read precedes rename.
+Missing source files and unequal reads produce Moved. Missing candidates
+produce Failed. An unsuccessful removal during cleanup cannot replace
+the first error. No directory sync was added to the stock protocol.
+
+The stock oracle links exact-session and includes its private stage
+module unchanged. Both runs use a fresh HOME for the machine registry.
+Only the private directory name and current process ID are normalized.
+The reclaim fixture changes the process identity of a stored holder.
+The unmodified Rust test uses a real child process. The host still owns
+the registry, process identity, permissions and path handles. Session
+delegates claim and release to exact-session-host. The K lease module in
+that crate has private writer and launch dependencies and is outside
+this archive. No independent lease implementation was introduced here.
+
+The stock range oracle includes the original private functions verbatim
+and the actual expression that constructs the candidate. K validates
+byte boundaries, recognizes Unicode whitespace through base snapshot
+006 and emits signed, LF-terminated diff rows. The caller converts each
+row to a Rust string, preserving CR and embedded NUL. The input corpus
+includes U+2028. Python splitlines also split that character inside a
+JSON string, so the renderer now splits on LF alone. The generated run
+compares cuts, line starts, removals, candidates and diffs on one million
+inputs. An independent sample rejected all 12 staging mutations and
+all 12 range mutations. The timing report includes allocator cost for
+the Rust Vec of lines on both arms.

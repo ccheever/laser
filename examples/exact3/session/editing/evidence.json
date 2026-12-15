@@ -12,18 +12,21 @@
       "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
     ],
     "native64": {
-      "approved": 51,
-      "residual": 8
+      "approved": 104,
+      "residual": 39
     },
     "wasm32": {
-      "approved": 51,
-      "residual": 8
+      "approved": 104,
+      "residual": 39
     }
   },
   "rung2": {
     "commands": [
       "cargo build --release --offline --locked -p exact-session --example ses_edit",
       "$CARGO_TARGET_DIR/release/examples/ses_edit",
+      "cargo rustc --release --offline --locked -p exact-session --example ses_edit -- --cfg adapted -Lnative=$BUILD -lstatic=editing",
+      "$CARGO_TARGET_DIR/release/examples/ses_edit",
+      "$CARGO_TARGET_DIR/release/examples/ses_edit generate",
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
       "node ../checks/oracle/wasm.js $BUILD/replay.wasm",
@@ -43,17 +46,43 @@
       "$LASER test $BUILD/mutant_13.lsrk --json",
       "$LASER test $BUILD/mutant_14.lsrk --json",
       "$LASER test $BUILD/mutant_15.lsrk --json",
-      "$LASER test $BUILD/mutant_16.lsrk --json"
+      "$LASER test $BUILD/mutant_16.lsrk --json",
+      "$LASER test $BUILD/mutant_17.lsrk --json",
+      "$LASER test $BUILD/mutant_18.lsrk --json",
+      "$LASER test $BUILD/mutant_19.lsrk --json",
+      "$LASER test $BUILD/mutant_20.lsrk --json",
+      "$LASER test $BUILD/mutant_21.lsrk --json",
+      "$LASER test $BUILD/mutant_22.lsrk --json",
+      "$LASER test $BUILD/mutant_23.lsrk --json",
+      "$LASER test $BUILD/mutant_24.lsrk --json",
+      "$LASER test $BUILD/mutant_25.lsrk --json",
+      "$LASER test $BUILD/mutant_26.lsrk --json",
+      "$LASER test $BUILD/mutant_27.lsrk --json",
+      "$LASER test $BUILD/mutant_28.lsrk --json"
     ],
-    "passed": 18,
+    "invalid_utf8": 499968,
+    "iterations": 1000000,
+    "adapter_vectors": 59,
+    "adapter_skips_rejected": [
+      "ses_edit_stage",
+      "ses_edit_commit",
+      "ses_edit_reply",
+      "ses_edit_file_error",
+      "ses_edit_offset",
+      "ses_edit_line_start",
+      "ses_edit_removal",
+      "ses_edit_splice",
+      "ses_edit_changed_lines"
+    ],
+    "passed": 64,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 18,
-    "vectors": 14,
-    "sha256": "a6e31ae840566400af531a59973f5264fded830780229f3258b7561b5a7e09af",
+    "wasm": 64,
+    "vectors": 59,
+    "sha256": "f0a4045abaa89fa695212d850cb793aab1f8333039768c2907d526b9207fd83b",
     "rejected": [
       "if held: job[0]=2\tif held: job[0]=3",
       "if publish: job[0]=15\tif publish: job[0]=16",
@@ -71,7 +100,19 @@
       "if op==7:\tif op==8:",
       "the source must be a regular file\tregular file required",
       "the source changed since this edit was checked\tstale source",
-      "Restore write access\tretry"
+      "Restore write access\tretry",
+      "left=line-1\tleft=line",
+      "at-1]!=10: at-=1\tat-1]!=13: at-=1",
+      "if not base_whitespace(as_u32(next))\tif base_whitespace(as_u32(next))",
+      "if b<text.len: b+=1\tif b>text.len: b+=1",
+      "text[b]==9\ttext[b]==10",
+      "text[a-1]==9\ttext[a-1]==10",
+      "dst[start+i]=replacement[i]\tdst[start+i]=0",
+      "if end==0 or text[end-1]!=10\tif end==0 or text[end-1]!=13",
+      "sign: 45\tsign: 43",
+      "sign: 43,at: b\tsign: 45,at: b",
+      "if finish and n!=0\tif not finish and n!=0",
+      "if pos>text.len: return false\tif pos>=text.len: return false"
     ]
   }
 }

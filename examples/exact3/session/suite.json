@@ -4,7 +4,8 @@
     "checks": 283,
     "archive": 75,
     "sources": 250,
-    "waits": 18
+    "waits": 18,
+    "editing": 64
   },
   "commands": [
     "$LASER test suite.lsrk --json",
@@ -83,6 +84,17 @@
     "waits": [
       "ses_presented",
       "ses_wait_revisions"
+    ],
+    "editing": [
+      "ses_edit_stage",
+      "ses_edit_commit",
+      "ses_edit_reply",
+      "ses_edit_file_error",
+      "ses_edit_offset",
+      "ses_edit_line_start",
+      "ses_edit_removal",
+      "ses_edit_splice",
+      "ses_edit_changed_lines"
     ]
   },
   "inputs": {
@@ -96,12 +108,12 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "e55f807e43abddde69770bafeb53a8a5509e07c055aec7c2ad9a939b4947ccb9",
-  "passed": 626,
+  "sha256": "d3a3cab8cf45f49bc0ea5a9f5319512e73b53310b6a403fcb3600ce65d0324d8",
+  "passed": 690,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 626
+  "wasm": 690
 }

@@ -172,7 +172,65 @@
       "state": "lead",
       "files": 4,
       "lines": 3111,
-      "pending": "interface only, no K source or check.sh"
+      "evidence": {
+        "path": "editing/evidence.json",
+        "sha256": "d47a045775c1019f9ea6ae004e18417bc204d6a8ae548596f597c1be083936c9",
+        "command": "./editing/check.sh",
+        "rungs": {
+          "2": 2,
+          "0": 2
+        },
+        "status": {
+          "partial": 2,
+          "untouched": 2
+        },
+        "rust_lines_by_rung": {
+          "2": 1575,
+          "0": 1536
+        },
+        "rung1": {
+          "commands": [
+            "$LASER verify $BUILD/editing.lsrk --lean --target=native64 --json",
+            "$LASER verify $BUILD/editing.lsrk --lean --target=wasm32 --json",
+            "$LASER build $BUILD/editing.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libediting.a",
+            "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
+          ],
+          "native64": {
+            "approved": 104,
+            "residual": 39
+          },
+          "wasm32": {
+            "approved": 104,
+            "residual": 39
+          }
+        },
+        "rung2": {
+          "invalid_utf8": 499968,
+          "iterations": 1000000,
+          "adapter_vectors": 59,
+          "adapter_skips_rejected": [
+            "ses_edit_stage",
+            "ses_edit_commit",
+            "ses_edit_reply",
+            "ses_edit_file_error",
+            "ses_edit_offset",
+            "ses_edit_line_start",
+            "ses_edit_removal",
+            "ses_edit_splice",
+            "ses_edit_changed_lines"
+          ],
+          "passed": 64,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 64,
+          "vectors": 59,
+          "sha256": "f0a4045abaa89fa695212d850cb793aab1f8333039768c2907d526b9207fd83b"
+        },
+        "seeds_rejected": 29
+      }
     },
     "selection": {
       "state": "open",
@@ -234,7 +292,8 @@
       "checks",
       "archive",
       "sources",
-      "waits"
+      "waits",
+      "editing"
     ],
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "ok": true,
@@ -300,18 +359,18 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "e55f807e43abddde69770bafeb53a8a5509e07c055aec7c2ad9a939b4947ccb9",
+    "sha256": "d3a3cab8cf45f49bc0ea5a9f5319512e73b53310b6a403fcb3600ce65d0324d8",
     "native64": {
-      "approved": 681,
-      "residual": 624
+      "approved": 785,
+      "residual": 663
     },
     "wasm32": {
-      "approved": 681,
-      "residual": 624
+      "approved": 785,
+      "residual": 663
     },
     "artifacts": {
-      "libsession.a": 286386,
-      "session.wasm": 234842
+      "libsession.a": 294658,
+      "session.wasm": 240281
     }
   },
   "lead": {
@@ -434,13 +493,13 @@
     }
   },
   "rungs": {
-    "2": 7,
-    "0": 101,
+    "2": 9,
+    "0": 99,
     "1": 1
   },
   "rust_lines_by_rung": {
-    "2": 2522,
-    "0": 43872,
+    "2": 4097,
+    "0": 42297,
     "1": 182
   },
   "crate_rung3": false

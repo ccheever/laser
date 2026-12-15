@@ -1,4 +1,5 @@
 """Run stock and K writers on isolated paths with private machine registries."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -21,18 +22,19 @@ report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=o
 phase="rung1"
 
 
-def run(*cmd,cwd=None,env=None,reject=False):
+def run(*cmd,cwd=None,env=None,reject=False,raw=False):
     line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
     line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
-    report.setdefault(phase,{}).setdefault("commands",[]).append(line)
+    if not reject:
+        report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
     if reject:
         assert p.returncode and json.loads(p.stdout)["failed"],line
-        return
+        return line
     if p.returncode:
         print((p.stdout+p.stderr)[-3000:],flush=True)
         raise RuntimeError(line)
-    return p.stdout
+    return p if raw else p.stdout
 
 
 def reference():
@@ -42,12 +44,14 @@ def reference():
     shutil.copytree(Path(os.environ["RUST_TREE"]),tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=tree/"session/examples"
     examples.mkdir(exist_ok=True)
+    from adapter.install import prepare
+    prepare(tree)
     shutil.copyfile("oracle/reference.rs",examples/"ses_edit.rs")
     run("cargo","build","--release","--offline","--locked","-p",
         "exact-session","--example","ses_edit",cwd=tree)
     actual=run(target/"release/examples/ses_edit",env={**os.environ,"HOME":str(dest/"stock")})
     assert vectors.read_text()==actual,"stock edit vectors changed"
-    print(len(actual.splitlines()),"edit vectors matched Rust",flush=True)
+    print(len(actual.rstrip("\n").split("\n")),"edit vectors matched Rust",flush=True)
     return tree
 
 
@@ -65,8 +69,20 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libediting.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"editing.wasm")
     phase="rung2"
-    if mode=="all":
+    if mode in ("all","bench"):
         tree=reference()
+    if mode=="bench":
+        phase="bench"
+        shutil.copyfile("oracle/adapter/lines.rs",tree/"session/examples/edit_projection.rs")
+        sys.path.insert(0,"../checks/oracle")
+        from timing import baseline
+        result=baseline(lambda *args:run(*args,raw=True),
+            lambda *args:run("cargo",args[0],"--offline","--locked",*args[1:],cwd=tree),
+            tree,target,dest,"editing","50000 changed_lines edits over eight lines")
+        report[phase].update(result)
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))
     tests=replay()
@@ -81,19 +97,26 @@ def main():
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"replay.wasm")
     n=int(run("node","../checks/oracle/wasm.js",dest/"replay.wasm"))
     assert n==stats["passed"]
-    report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=len(vectors.read_text().splitlines()),
+    report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=len(vectors.read_text().rstrip("\n").split("\n")),
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
     rejected=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+    mutants=[]
+    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
         old,new=seed.split("\t")
         assert old in source,old
         path=dest/f"mutant_{i}.lsrk"
         path.write_text(source.replace(old,new,1)+"\n"+tests)
-        run(laser,"test",path,"--json",reject=True)
-        rejected.append(seed)
-        print("refused",i+1,old,flush=True)
+        mutants.append((path,seed))
+    def reject(item):
+        path,seed=item
+        return run(laser,"test",path,"--json",reject=True),seed
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for i,(command,seed) in enumerate(pool.map(reject,mutants)):
+            report[phase]["commands"].append(command)
+            rejected.append(seed)
+            print("refused",i+1,seed.split("\t")[0],flush=True)
     report[phase]["rejected"]=rejected
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 

@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 
 // Private words: request, result, failed operation, reason, total,
 // acknowledged bytes, serial. One instance per candidate, never reused.

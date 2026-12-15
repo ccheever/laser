@@ -15,3 +15,15 @@ if op==7:	if op==8:
 the source must be a regular file	regular file required
 the source changed since this edit was checked	stale source
 Restore write access	retry
+left=line-1	left=line
+at-1]!=10: at-=1	at-1]!=13: at-=1
+if not base_whitespace(as_u32(next))	if base_whitespace(as_u32(next))
+if b<text.len: b+=1	if b>text.len: b+=1
+text[b]==9	text[b]==10
+text[a-1]==9	text[a-1]==10
+dst[start+i]=replacement[i]	dst[start+i]=0
+if end==0 or text[end-1]!=10	if end==0 or text[end-1]!=13
+sign: 45	sign: 43
+sign: 43,at: b	sign: 45,at: b
+if finish and n!=0	if not finish and n!=0
+if pos>text.len: return false	if pos>=text.len: return false

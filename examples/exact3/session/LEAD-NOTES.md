@@ -61,3 +61,10 @@ implementation or check.sh to run in that revision. Please include
 the implementation, source order if needed, executable check and
 its evidence in the next runnable slice. The aggregate records the
 interface and keeps all coverage at zero meanwhile.
+
+## editing
+
+The lead reserved this row after fetching 49a000de2. Use the frozen
+SesEdit for edit handles. The writer protocol and byte range interfaces
+are in [editing](editing/README.md). Neither the held file nor the
+private continuation can be reused after commit or cancellation.

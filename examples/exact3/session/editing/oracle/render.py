@@ -15,8 +15,16 @@ def b(value):
 
 def replay():
     s=Path("oracle/replay.lsrk").read_text()
-    for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
+    for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="lines":
+            _,text,sub,l,c,q,d,a,z,first,lo,hi,lines,after=row
+            diff="".join(line+"\n" for line in lines)
+            s+=f"""
+pub fn test_ses_edit_lines_{i}() -> bool:
+	return ses_edit_lines_case(text: {lit(text)},sub: {lit(sub)},l: {l},c: {c},q: {q},d: {d},a: {a},z: {z},first: {first},lo: {lo},hi: {hi},diff: {lit(diff)},after: {lit(after)})
+"""
+            continue
         _,case,before,after,initial,old,ready,staged,final,tag,error,source,temp,mode,claims=row
         failure,code,detail={
             "missing":(2,1,"No such file or directory (os error 2)"),

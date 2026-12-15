@@ -59,7 +59,7 @@ runner replaces those copies. No source changes go into RUST_TREE.
 The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
 frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. See [joined.json](joined.json).
-It links the generated Rust interface for checks and sources against
+It links the generated Rust interface for checks, sources and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
@@ -75,14 +75,14 @@ passing a Rust test that uses another group's original implementation.
 * `python3 oracle/test_combined.py` exercises nested imports and the
   rejection of two different definitions of a transitive provider.
   It uses LASER and CARGO_TARGET_DIR from the build environment.
-* `./check.sh replay` runs the four groups' frozen cases against one
+* `./check.sh replay` runs the groups' frozen cases against one
   implementation on the three Laser test arms.
 * `./check.sh k-only` also builds that suite with Lean and runs wasm32
   under Node. [The suite report](suite.json) lists the group counts.
   Neither replay option needs Rust sources.
 * `./check.sh bench` prints raw paired samples and records peak RSS
-  and timings in [checks/bench.json](checks/bench.json) and
-  [sources/bench.json](sources/bench.json).
+  and timings in [checks/bench.json](checks/bench.json),
+  [sources/bench.json](sources/bench.json) and [editing/bench.json](editing/bench.json).
 
 The [checks interface](checks/README.md) describes the assertion packets
 and fault tables. The [sources interface](sources/README.md) describes
@@ -99,8 +99,8 @@ excluded.
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
 | lead | 308 | 0 | 0 | 552 | 0 | 0 |
-| checks | 680 | 932 | 472 | 495 | 197 | 15 |
+| checks | 680 | 932 | 472 | 497 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
-| editing | 0 | 0 | 0 | 0 | 0 | 0 |
+| editing | 199 | 383 | 242 | 271 | 155 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.

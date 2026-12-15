@@ -109,7 +109,13 @@ fn trace(case: &str, before: &str, after: &str) {
     drop(lease);
 }
 
+mod ranges;
 fn main() {
+    #[cfg(adapted)]
+    if std::env::args().nth(1).as_deref() == Some("generate") {
+        return ranges::generated();
+    }
+    ranges::cases();
     let tests = include_str!("../src/edit_tests.rs");
     assert!(tests.contains("stage_text(&path, \"before\", \"second candidate\")"));
     for case in [

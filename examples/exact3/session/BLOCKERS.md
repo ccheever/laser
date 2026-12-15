@@ -52,6 +52,11 @@ exercise the engine and style crates directly. They do not enter session
 code. One needs a macOS retired-instructions counter and is ignored on
 its target. Neither receives session replay credit.
 
+The writer still depends on host lease operations, path projection,
+permission handles and Rust allocations. The contract parser, style
+vocabulary, compile proof, component targets and selection still run
+in Rust. The edit test module does not have complete input replay.
+
 ## Friction
 
 * In session/src/request_json.rs the decimal scanner has three runs

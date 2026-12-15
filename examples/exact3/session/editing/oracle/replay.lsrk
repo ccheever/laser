@@ -122,3 +122,34 @@ pub fn test_ses_edit_protocol() -> bool:
 	if ses_edit_reply(op: 10,serial: 0,code: 3,count: 0,before: b"",read: b"",edit job: job.as_mut_slice())!=0: return false
 	if ses_edit_reply(op: 10,serial: 0,code: 5,count: 0,before: b"",read: b"",edit job: job.as_mut_slice())!=0: return false
 	return job[0]==10 and job[5]==4 and job[6]==0
+
+fn ses_edit_lines_case(text, sub: Slice[u8], l,c,q,d,a,z,first,lo,hi: u32, diff, after: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	if ses_edit_offset(text:,line: l,col: c)!=as_i64(a) or ses_edit_offset(text:,line: q,col: d)!=as_i64(z): return false
+	if ses_edit_line_start(text:,pos: a)!=as_i64(first): return false
+	if not ses_edit_removal(text:,start: a,end: z,edit dst: span.as_mut_slice()): return false
+	if span[0]!=lo or span[1]!=hi: return false
+	let n=ses_edit_splice(text:,replacement: sub,start: a,end: z,edit dst: dst.as_mut_slice().take_mut(after.len))
+	if n!=as_i64(after.len) or not dst.as_slice().eq_at(0,after): return false
+	if n>0 and ses_edit_splice(text:,replacement: sub,start: a,end: z,edit dst: dst.as_mut_slice().take_mut(after.len-1))!= -1: return false
+	let m=ses_edit_changed_lines(text:,replacement: sub,start: a,end: z,edit dst: dst.as_mut_slice().take_mut(diff.len))
+	if m!=as_i64(diff.len) or not dst.as_slice().eq_at(0,diff): return false
+	if m>0 and ses_edit_changed_lines(text:,replacement: sub,start: a,end: z,edit dst: dst.as_mut_slice().take_mut(diff.len-1))!= -1: return false
+	return true
+
+pub fn test_ses_edit_bad_range() -> bool:
+	var span: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ses_edit_offset(text: b"x",line: 0,col: 1)!= -1 or ses_edit_offset(text: b"x",line: 1,col: 0)!= -1: return false
+	if ses_edit_offset(text: b"a\nb",line: 8,col: 3)!=5: return false
+	if ses_edit_offset(text: b"\xff",line: 1,col: 1)!= -1: return false
+	if ses_edit_line_start(text: b"x",pos: 2)!= -1: return false
+	if ses_edit_line_start(text: b"\xc3\xa9",pos: 1)!= -1: return false
+	if ses_edit_removal(text: b"a",start: 1,end: 0,edit dst: span.as_mut_slice()): return false
+	if ses_edit_removal(text: b"a",start: 0,end: 2,edit dst: span.as_mut_slice()): return false
+	if ses_edit_removal(text: b"a",start: 0,end: 1,edit dst: span.as_mut_slice().take_mut(1)): return false
+	if ses_edit_changed_lines(text: b"\xc3\xa9",replacement: b"z",start: 0,end: 1,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_edit_changed_lines(text: b"x",replacement: b"\xff",start: 0,end: 1,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_edit_splice(text: b"\xff",replacement: b"x",start: 0,end: 1,edit dst: dst.as_mut_slice())!= -1: return false
+	return ses_edit_splice(text: b"x",replacement: b"\xff",start: 0,end: 1,edit dst: dst.as_mut_slice())== -1

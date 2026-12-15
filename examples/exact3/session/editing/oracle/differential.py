@@ -1,4 +1,5 @@
 """Omit every used generated call in turn and check the whole observed trace."""
+import json
 import os
 from pathlib import Path
 import re
@@ -12,16 +13,25 @@ def compare(run,tree,target,dest):
     examples=tree/"session/examples"
     body=writer((tree/"session/src/edit_stage.rs").read_text())
     (examples/"overlay.rs").write_text(body.replace("use ses_bindings as k;","use crate::ses_bindings as k;"))
+    lines=Path('oracle/adapter/lines.rs').read_text()
+    (examples/'edit_projection.rs').write_text(lines)
+    body+=lines
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):
         if match[1] not in used:
             return match[0]
         entries.append(match[1])
-        return (match[0]+f'\n    if std::env::var("SKIP").as_deref()==Ok("{match[1]}") '
+        return (match[0]+f'\n    if crate::ses_bindings::skip()=="{match[1]}" '
                 '{eprintln!("omitted {}",stringify!('+match[1]+')); return Ok(Default::default()); }')
     bindings=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<.*?> \{",inject,
                     (dest/"editing.rs").read_text(),flags=re.M)
+    bindings+="""
+fn skip()->&'static str {
+    static KEY:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+    KEY.get_or_init(||std::env::var("SKIP").unwrap_or_default())
+}
+"""
     assert set(entries)==used and entries
     (examples/"ses_bindings.rs").write_text(bindings)
     run("cargo","rustc","--release","--offline","--locked","-p","exact-session","--example",
@@ -35,4 +45,7 @@ def compare(run,tree,target,dest):
         p=subprocess.run([exe],env=env,capture_output=True,text=True,timeout=60)
         assert "omitted "+entry in p.stderr and (p.returncode or p.stdout!=ref),entry
     print("Matched edit adapter and rejected skips",entries,flush=True)
-    return dict(adapter_vectors=len(actual.splitlines()),adapter_skips_rejected=entries)
+    generated=json.loads(run(exe,"generate",env={**os.environ,"SKIP":""}))
+    assert generated["iterations"]>=1_000_000 and generated["invalid_utf8"]>0
+    print(generated,flush=True)
+    return dict(**generated,adapter_vectors=len(actual.rstrip("\n").split("\n")),adapter_skips_rejected=entries)
