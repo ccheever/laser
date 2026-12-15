@@ -81,11 +81,14 @@ pub fn cases() {
         case(&zip(&entries, true, None), true);
     }
     let mut state = 127u64;
-    for _ in 0..100000 {
+    let mut total = 0;
+    for _ in 0..1000000 {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let i = (state >> 32) as usize % bytes.len();
         bytes[i] ^= state as u8;
         case(&bytes, false);
         bytes[i] ^= state as u8;
+        total += 1;
     }
+    eprintln!("COUNT game {total}");
 }
