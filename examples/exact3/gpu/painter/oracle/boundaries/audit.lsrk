@@ -1,0 +1,36 @@
+pub fn test_gp_small_angle() -> bool:
+	facets no_gc, fuel
+	return f32_to_bits(gp_sin_cos(f32_from_bits(0x3b1b2970)).sine)==0x3b1b2966
+
+pub fn test_gp_large_angle() -> bool:
+	facets no_gc, fuel
+	return f32_to_bits(gp_sin_cos(f32_from_bits(0xd355a117)).sine)==0x3ee8627e
+
+pub fn test_gp_hypot() -> bool:
+	facets no_gc, fuel
+	let x: f32=1.0000912
+	let y: f32=1.0001663
+	return f32_to_bits(gp_radius(gp_P(x:,y:)))==0x3fb50aea
+
+pub fn test_gp_infinite_arc() -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u32,13]=fixed_new()
+	path[6]=4
+	path[7]=0x40a00000
+	path[8]=0x40a00000
+	path[9]=0x7f800000
+	path[10]=0x7fc00000
+	return gp_blur_samples(src: path.as_slice(),sigma: gp_zero,w: 100,h: 100)==11236
+
+pub fn test_gp_full_area() -> bool:
+	facets no_gc, fuel
+	var params: FixedArray[u32,4]=fixed_new()
+	var path: FixedArray[u32,76]=fixed_new()
+	params[0]=0xc1200000
+	params[1]=0xc1200000
+	params[2]=0x4f9502f9
+	params[3]=0x4f9502f9
+	let n=gp_box_path(src: params.as_slice(),edit dst: path.as_mut_slice().tail_mut(6))
+	let count=gp_blur_samples(src: path.as_slice().take(n+6),sigma: gp_zero,w: 4294967289,h: 4294967291)
+	let available=count!=gp_unavailable
+	return available and count==18446744073709551615
