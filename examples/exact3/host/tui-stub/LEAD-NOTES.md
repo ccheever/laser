@@ -101,6 +101,19 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | reload.rs |
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | reload.rs |
+| RootFrame | root_frame.lsrk | tui_root_frame | reload.rs |
+
+### surface
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| RootFrame | root_frame.lsrk | tui_root_frame | wire.rs, surface_js.rs |
+
+### serve
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| RootFrame | root_frame.lsrk | tui_root_frame | serve_js/helpers.rs, serve_js.rs |
 
 ### kernel
 
@@ -108,6 +121,7 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | kernel_override.rs |
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | kernel_override.rs |
+| RootFrame | root_frame.lsrk | tui_root_frame | kernel_override.rs |
 
 ### build
 
@@ -122,6 +136,7 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | worker.rs |
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | worker.rs |
+| RootFrame | root_frame.lsrk | tui_root_frame | worker.rs |
 
 ### driver
 
