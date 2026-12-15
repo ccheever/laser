@@ -347,3 +347,10 @@ slot sentinel are in [the table](mutation-survivors.tsv). Changing
 the search condition to lo<=hi or the advance to lo=mid+0 can leave
 the same interval on a missing identifier. Both timed out after 12
 seconds. Neither counts as an assertion failure.
+
+[observed] The clean 378c10b8 group check including the order replay
+and runtime scratch bridge completed with 85 three-arm tests, 5,184
+observations per arm and 191 refused mutations. Each library build
+approved 649/1,183 sites. The integrated core suite passed 887 with
+19 ignored and Drift passed 16. This receipt covers the scratch bridge,
+before the hash, checkpoint planner, map test and saved column additions.

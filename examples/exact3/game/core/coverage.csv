@@ -51,7 +51,7 @@ game/core/src/save/autosave/format.rs,498,src,untouched,0,,archives
 game/core/src/save/frozen.rs,411,src,untouched,0,,archives
 game/core/src/save/lz.rs,217,src,complete,3,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
 game/core/src/save/migration.rs,915,src,untouched,0,,saves
-game/core/src/scratch.rs,173,src,partial,2,world/scratch.lsrk,"world. K handles epochs, nested loans, unwind retry, retained vector storage and comparison of proof hashes. Full history creation, game-specific callbacks and hashing remain."
+game/core/src/scratch.rs,173,src,partial,3,world/scratch.lsrk,"world. K handles epochs, nested loans, unwind retry, retained vector storage and comparison of proof hashes. Full history creation, game-specific callbacks and hashing remain. Runtime metadata, tickets and proof comparisons pass the integrated suites."
 game/core/src/sim.rs,869,src,untouched,0,,history
 game/core/src/sim/inputs.rs,197,src,untouched,0,,queue
 game/core/src/sim/presentation.rs,158,src,untouched,0,,views
@@ -90,7 +90,7 @@ game/core/tests/cues.rs,239,test,replayed,3,delivery/oracle/replay.lsrk delivery
 game/core/tests/data.rs,327,test,partial,2,schema/oracle/replay.py schema/rows.lsrk schema/oracle/camp.rs,schema. Typed wire and canonical rows and Gauge evolution and zero-width operations. Camp rows also checked natively. Rust owns checkpoint and rollback.
 game/core/tests/deadlines.rs,157,test,replayed,3,motion/oracle/bells.lsrk motion/oracle/edges.lsrk,motion. Five cases plus work and order on 65 frames
 game/core/tests/declarations.rs,352,test,partial,2,schema/oracle/replay.py schema/registry.lsrk,schema. Resource metadata and nested difference paths. Rust retains authoring digest and history and the ignored warning.
-game/core/tests/dense.rs,530,test,untouched,0,,world
+game/core/tests/dense.rs,530,test,partial,2,world/dense/order.lsrk world/oracle/order/replay.lsrk,"world. Summing traversal and first divergence. The reader, watch, fallback, checkpoint and poison cases remain Rust."
 game/core/tests/dense/twins.rs,173,test,partial,2,world/dense/twins.lsrk world/dense/digest.lsrk world/oracle/dense/replay.lsrk,"world. Dense setup, ticks, replaced slots and uncached hash fold. Rust owns ordinary traversal, present and the panic variant."
 game/core/tests/derive_names.rs,41,test,replayed,2,schema/oracle/replay.py schema/rows.lsrk,schema. Plant and both Gesture tags through K. Rust tests macro name hygiene.
 game/core/tests/description.rs,26,test,replayed,3,schema/registry.lsrk schema/layouts.lsrk schema/oracle/replay.py,schema. Unconstructible registration resolves through K. History still owns shape factories and final description.
@@ -154,8 +154,8 @@ game/core/tests/save/resource_work.rs,191,test,untouched,0,,saves
 game/core/tests/save_evolution_017.rs,650,test,untouched,0,,saves
 game/core/tests/save_loading.rs,337,test,untouched,0,,saves
 game/core/tests/scopes_at_one_place.rs,68,test,untouched,0,,frames
-game/core/tests/scratch.rs,177,test,partial,2,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Epoch, counter and proof events plus four-use resize callbacks. Histories and derived values remain Rust. One upstream ignore."
-game/core/tests/scratch_boundaries.rs,126,test,partial,2,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Loan transitions across edits and restore, retry after callback and clear failures. Rust owns poisoning, cache rebuilds and save equality."
+game/core/tests/scratch.rs,177,test,partial,3,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Epoch, counter and proof events plus four-use resize callbacks. Histories and derived values remain Rust. One upstream ignore. Runtime metadata, tickets and proof comparisons pass the integrated suites."
+game/core/tests/scratch_boundaries.rs,126,test,partial,3,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Loan transitions across edits and restore, retry after callback and clear failures. Rust owns poisoning, cache rebuilds and save equality. Runtime metadata, tickets and proof comparisons pass the integrated suites."
 game/core/tests/slice.rs,1321,test,untouched,0,,integration
 game/core/tests/spare.rs,191,test,untouched,0,,looks
 game/core/tests/staged.rs,127,test,replayed,2,world/oracle/replay.lsrk world/oracle/staging.txt,"world. All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
