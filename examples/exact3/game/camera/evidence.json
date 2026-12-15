@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "9d12579ddb12ebe764a01f12d3134672aa61a505280dfa218a5371f7dbd14437",
+  "k_sha256": "5ea397c7a280dc005e3507a259d66247b35ff540ce1b6ea6d422b89a6803f15a",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
@@ -18,7 +18,7 @@
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
-    "safe_rect": 78,
+    "safe_rect": 142,
     "rig_calls": 683,
     "tests": 23,
     "builds": [
@@ -26,8 +26,8 @@
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm_rows": 761,
-    "mutants_refused": 14,
+    "wasm_rows": 825,
+    "mutants_refused": 15,
     "faults": [
       "state",
       "refusal",
@@ -37,6 +37,7 @@
       "projection",
       "script",
       "inset",
+      "zero",
       "lead",
       "sweep",
       "fit",
@@ -58,10 +59,10 @@
     "session": 261,
     "typed_command": "rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::",
     "generated_command": "rustc -O oracle/generated.rs with the pinned camera and adapter rlibs",
-    "safe_rect_inputs": 1000000,
-    "safe_rect_refusals": 2929,
-    "look_rotation_inputs": 1000000,
-    "look_rotation_refusals": 2445,
+    "safe_rect_inputs": 1262144,
+    "safe_rect_refusals": 147424,
+    "look_rotation_inputs": 1262144,
+    "look_rotation_refusals": 19921,
     "exact_panic_messages": 108,
     "typed": 2,
     "skip_entrypoints": [
