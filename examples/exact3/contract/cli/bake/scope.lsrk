@@ -1,0 +1,55 @@
+// Operation, key, frame count. Innermost frame first. Each row has
+// tag, region, row index, slot count, argument count, then their IDs.
+// Return the stack position of the binding, or the requested depth or
+// row index. An empty answer is absence (BadScope for a required read).
+@export_abi
+pub fn cli_bake_scope(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	if s.len<12: return -2
+	let op=s.read_u32_le(0)
+	let key=s.read_u32_le(4)
+	let n=s.read_u32_le(8)
+	if op>6 or n>(s.len-12)/20: return -2
+	var p: u32=12
+	var value: u32=0
+	var found=false
+	for depth in 0..<n:
+		if s.len-p<20: return -2
+		let tag=s.read_u32_le(p)
+		let region=s.read_u32_le(p+4)
+		let index=s.read_u32_le(p+8)
+		let slots=s.read_u32_le(p+12)
+		let args=s.read_u32_le(p+16)
+		p+=20
+		if tag>3 or slots>(s.len-p)/4 or args>(s.len-p)/4-slots: return -2
+		let end=p+4*(slots+args)
+		if not found:
+			let position=n-1-depth
+			if op==0 and depth<=65535 and region==key:
+				value=depth
+				found=true
+			else if (op==2 or op==3) and key==depth and tag==1:
+				value=position
+				if op==3: value=index
+				found=true
+			else if op==4 and key==depth and tag==2:
+				value=position
+				found=true
+			else if op==5 or (op==6 and tag==3):
+				var start=p
+				var count=slots
+				if op==6:
+					start+=slots*4
+					count=args
+				for j in 0..<count:
+					if s.read_u32_le(start+j*4)==key:
+						value=position
+						found=true
+						break
+		p=end
+	if p!=s.len: return -2
+	if op==1 and n<=65535:
+		value=n
+		found=true
+	if not found: return 0
+	if d.len<4: return -1
+	return as_i64(pa_word(edit d:, p: 0, v: value))

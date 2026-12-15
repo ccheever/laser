@@ -203,3 +203,10 @@ adapter maps variants and supplies the kernel's environment lookup.
 The numeric basis-point reader and record come from byte-identical
 copies of num/lib and num/records. The 70 Rust cases check values near
 decimal round trips, signed zero, saturation and order of f32 operations.
+
+The BakeScope port uses tagged frame rows, slot and argument IDs, and
+indices into the active stack. The nearest binding wins. Cut uses the
+carrier region of a component and a checked u16 depth. Item, bound and
+index use the exact requested depth. The Rust probe generates active
+frame stacks and calls the original Scope implementation. All 168 new
+cases including wrong frame types and empty scopes passed.

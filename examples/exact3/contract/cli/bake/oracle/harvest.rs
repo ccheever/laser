@@ -88,6 +88,7 @@ fn midi_cases() {
 fn main() {
     midi_cases();
     frames::cases();
+    scope_cases();
     bake::layout::probe_dimension();
     activity_cases();
     flow_cases();
@@ -590,6 +591,18 @@ fn settle_cases() {
                 err => panic!("{err:?}"),
             };
             vector("finite", &Value::list(args).to_bytes(), message.as_bytes());
+        }
+    }
+}
+
+fn scope_cases(){
+    let session=bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
+    for op in 0..7{
+        for n in [0,1,6,9]{
+            for key in [0,1,2,3,7,9]{
+                let (s,d)=bake::scope_case(&session,19,n,op,key);
+                vector("scope",&s,&d);
+            }
         }
     }
 }

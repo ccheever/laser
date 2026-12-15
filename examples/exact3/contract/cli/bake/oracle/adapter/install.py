@@ -148,3 +148,12 @@ loan('dimension_loan')
 layout_rs=src/'bake/layout.rs'
 s=layout_rs.read_text()
 layout_rs.write_text(s[:s.index('fn lower_dim(')]+(here/'dimension.rs').read_text()+'\n'+s[s.index('fn lower_overflow('):])
+
+loan('scope_loan')
+s=session.read_text()
+a=s.index('    fn component_arg(')
+b=s.index('\n}',a)
+s=s[:a]+(here/'scope.rs').read_text()+s[b:]
+a=s.index('    fn cut(')
+b=s.index('\n}',a)
+session.write_text(s[:a]+(here/'scope_read.rs').read_text()+s[b:])
