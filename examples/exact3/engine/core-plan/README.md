@@ -57,7 +57,8 @@ replays them with K and builds the persistent library. It tests mutated
 source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
-evidence.json. Failures retain logs under the printed build directory.
+evidence.json. The command prints the scratch directory at startup and streams each
+step to a log there. Failures retain that directory.
 
 ## Running session interface
 
@@ -129,7 +130,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,135 lines and the index Rust adapter has 357. The
+root oracle has 2,150 lines and the index Rust adapter has 357. The
 session oracle has 1,594 lines and its adapter has 261 lines of Rust
 and 142 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

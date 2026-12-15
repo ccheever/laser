@@ -464,3 +464,20 @@ establishes runtime coverage for the entire graph.
 The ledger accepts space-separated and semicolon-separated group
 paths and validates each file. The 332 production vendor files match
 their upstream copies, including the numbered base snapshots.
+
+## Group evidence and diagnostics
+
+The lead checks run from a frozen copy while group merges continue.
+The combined runner now removes a previous evidence file only inside
+that disposable copy before launching its producer. A missing file,
+unparseable JSON, the wrong kind of rungs or an empty result fails
+that step and lets later groups and the joined build proceed. Four
+negative scratch commands and a positive command producing one replay
+passed 5/5 handling checks. Logs now go directly to the printed scratch
+directory so the current group can be diagnosed before the full suite
+finishes.
+
+The new session traces and their limits are recorded in
+[session/research.md](session/research.md). A repeated four-change
+queue sample rejected the missing end-of-row check after adding a
+private call exactly at and past the end of the frame.
