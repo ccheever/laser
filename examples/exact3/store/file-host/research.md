@@ -841,3 +841,20 @@ placeholders in that simulation preserved the complete inventory.
 No additional file-host group or request appeared through aa1a78cb3.
 The lead ledger retains two complete sources, two partial sources
 and five replayed test files. The 101 waiting paths stay at rung 0.
+
+## Direct checkout verification
+
+The full ./check.sh rerun in the committed checkout at 61e3b747f
+completed successfully after the provider refresh. It regenerated
+both native evidence files byte for byte, including the 1,065 Rust
+passes, all 241 mutation failures and 28 detected omissions. The
+standalone build and ./check.sh wasm also passed without a Rust
+checkout. The latter regenerated wasm.json byte for byte. Rustfmt
+passed on all Rust scaffolding. The repository checks passed 22
+budget tests, issue format and all 1,673 references.
+
+The last synchronization at 04:45 Pacific on December 15 still
+pointed at aa1a78cb3. There was no file-host group directory beyond
+core, no outstanding request under For the lead and no additional
+file-host branch visible in the fetched refs. These observations
+cover published work only.

@@ -50,6 +50,9 @@ Two source files remain partial.
 The 18-source native join used Laser 2f0700f0, Exact3 fa6a2bcc and
 rustc 1.100.1. Run ./check.sh from examples/exact3/store/file-host.
 The results below are in evidence.json and core/evidence.json.
+The full rerun at 61e3b747f reproduced both files byte for byte.
+Rustfmt and the repository checks passed, including 22 budget tests
+and 1,673 references.
 
 * Lean approved 284 sites and left 194 runtime checks with zero
   counterexamples. All 36 records and 273 fields passed the import
