@@ -150,3 +150,7 @@ result, including after a successful rename.
 ## Archive command
 
 `shared/archive_command.lsrk` publishes `AtArchiveCommand(recipe, wrapper, key, position, directory, launcher)`, `at_archive_command_new`, `at_archive_command_add`, `at_archive_command_find`, `at_archive_build_directory` and `at_archive_config`. Supply the four catalogue selector words and decoded target argument. Discard partial byte writes on a negative size. The renderer uses the 16-word TOML provider.
+
+## Host artifact records
+
+`shared/host_inputs.lsrk` uses the frozen `AtHostInputs` and publishes `AtHostArtifact(stream, path)`, `at_host_inputs_new`, `at_host_artifact`, `at_host_offer`, `at_host_record`, `at_host_missing`, `at_host_error`, `at_host_inputs_find` and `at_host_inputs_publish`. Feed decoded Cargo fields in order. Streams 1, 2 and 3 distinguish examples, session and development. A path handle of zero is present. u32::MAX is absent.

@@ -1031,3 +1031,12 @@ Two cases passed per target and 82 of 85 mutations were rejected. Three
 equivalent changes are documented. Both 348-source builds recorded 13,545
 approvals and 7,595 residuals. Five Wasm calls passed. See
 joined-archive-command.json. The active group still owns process execution.
+
+## Host artifact selection
+
+All 21 cross-module tests passed on both targets. All 207 mutations
+were rejected. The 349-source graphs recorded 13,563 approvals and
+7,600 residuals and five Wasm calls. See joined-host-inputs.json.
+The 1,505 waiting lines overlap the command interface. The handoff
+begins with decoded fields. The complete Cargo JSON pipeline and the
+device-input test file remain unclaimed.

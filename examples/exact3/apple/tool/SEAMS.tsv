@@ -12,7 +12,7 @@ catalogue::Entry	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/
 catalogue_recipe_runner::run(execute)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue::publish_with_compiler(outcomes)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue::archive_command(Command)	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	published
-catalogue_recipe::HostInputs	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	open
+catalogue_recipe::HostInputs	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	published
 catalogue_inputs::Metadata	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Package	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Target	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
