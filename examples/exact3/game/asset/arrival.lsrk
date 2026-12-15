@@ -46,11 +46,15 @@ pub fn ga_find(cat: Slice[u8], shelf: Slice[u64], id: u64, frame: u32, array: bo
 // pending transfer count, refused handle. A slot holds status followed
 // by twelve picture words. Slots never move when dependencies arrive.
 @export_abi
-pub fn ga_bound(edit s: Slice[u64], bound, seed: u32) -> u32:
+// Staging as Rust sizes it: a bound change gives the largest picture or
+// the bound (staging 0); seeding WrittenWhole gives the largest picture
+// (staging 1); any other seed keeps the staging there is (staging 2).
+pub fn ga_bound(edit s: Slice[u64], bound, seed, staging: u32) -> u32:
 	s[4]=as_u64(bound)
 	s[8]=as_u64(seed)
+	if staging==2: return as_u32(s[10])
 	s[10]=s[12]
-	if seed!=13 and s[10]>s[4]: s[10]=s[4]
+	if staging==0 and s[10]>s[4]: s[10]=s[4]
 	return as_u32(s[10])
 
 @export_abi
@@ -80,7 +84,7 @@ pub fn ga_begin(cat: Slice[u8], models: bool, group: u64, bound: u32, edit shelf
 		order[used]=i
 		used+=1
 	s[1]=as_u64(used)
-	let _=ga_bound(edit s:, bound:, seed: 0)
+	let _=ga_bound(edit s:, bound:, seed: 0, staging: 0)
 	return 0
 
 @export_abi

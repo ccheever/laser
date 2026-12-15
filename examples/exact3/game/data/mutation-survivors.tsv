@@ -1,0 +1,7 @@
+file	line	was	became	reason
+about.lsrk	74	kind!=0	true	For a zero kind, the validated nondecreasing order means every earlier kind is zero. The inner test excludes every earlier zero kind.
+convert.lsrk	174	r.code!=0	false	A failed u32 read returns n=0. For zero items gd_hollow charges zero and cannot overwrite the existing error. The unconditional status check at the end of phase zero returns it before appending anything.
+index.lsrk	248	width>=n	false	After the final merge all remaining passes copy the only run to scratch and back. No pair or scratch word changes. The 31-pass cap keeps width representable. The mutant wastes work.
+message.lsrk	27	id==12	true	All other known ids already returned. For an unknown id p and q remain GD_NONE. The extra gd_copy rejects the sentinel without a write and returns GD_NONE.
+slots.lsrk	74	at>defaults.len	false	The cursor starts at zero and advances by four only with four bytes left, then by n only if n fits the remainder. It never exceeds defaults.len.
+view.lsrk	115	>	>=	Only the two minimum positive normal magnitudes have exponent one and no fraction. Both shortest decimal candidates round upward (1.1754944e-38 and 2.2250738585072014e-308). Narrowing the lower margin cannot affect either choice or the independently written sign.

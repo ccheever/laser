@@ -1,0 +1,204 @@
+// A preorder token occupies four words. Zero denotes absence. The first
+// two words delimit canonical bytes, then come subtree end and parent.
+const OP_BAD: u32=0xffffffff
+const OP_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn op_write(edit dst: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	if p>dst.len or s.len>dst.len-p: return OP_BAD
+	for j in 0..<s.len:
+		dst[p+j]=s[j]
+	return p+s.len
+
+fn op_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], lo,hi: u32) -> u32:
+	if lo>hi or hi>s.len or p>dst.len or hi-lo>dst.len-p: return OP_BAD
+	for j in lo..<hi:
+		dst[p+(j-lo)]=s[j]
+	return p+(hi-lo)
+
+fn op_eq(s: Slice[u8], lo,hi: u32, key: Slice[u8]) -> bool:
+	if hi<lo or hi-lo!=key.len or hi>s.len: return false
+	for j in 0..<key.len:
+		if s[lo+j]!=key[j]: return false
+	return true
+
+fn op_hex4(s: Slice[u8], p: u32) -> u32:
+	if p>s.len or s.len-p<4: return OP_BAD
+	var x: u32=0
+	for j in 0..<4:
+		let c=as_u32(s[p+j])
+		if c>=48 and c<=57: x=x*16+c-48
+		else if (c|32)>=97 and (c|32)<=102: x=x*16+(c|32)-87
+		else: return OP_BAD
+	return x
+
+fn op_escape(edit dst: Slice[u8], p,x: u32) -> u32:
+	if p>=dst.len: return OP_BAD
+	if x==34: return op_write(edit dst:, p:, s: b"\\\"")
+	if x==92: return op_write(edit dst:, p:, s: b"\\\\")
+	if x==8: return op_write(edit dst:, p:, s: b"\\b")
+	if x==9: return op_write(edit dst:, p:, s: b"\\t")
+	if x==10: return op_write(edit dst:, p:, s: b"\\n")
+	if x==12: return op_write(edit dst:, p:, s: b"\\f")
+	if x==13: return op_write(edit dst:, p:, s: b"\\r")
+	if x<32:
+		if dst.len-p<6: return OP_BAD
+		let q=op_write(edit dst:, p:, s: b"\\u00")
+		dst[q]=OP_HEX[x>>4]
+		dst[q+1]=OP_HEX[x&15]
+		return p+6
+	let end=base_emit(edit dst:, at: p, x:)
+	if end==p: return OP_BAD
+	return end
+
+fn op_string(s: Slice[u8], start: u32, edit dst: Slice[u8], at: u32) -> u64:
+	var next=start+1
+	var p=op_write(edit dst:, p: at, s: b"\"")
+	for i in next..<s.len:
+		if i<next: continue
+		let c=s[i]
+		if c<32 or p>=dst.len: return 0
+		if c!=92:
+			dst[p]=c
+			p+=1
+			if c==34: return (as_u64(i+1)<<32)|as_u64(p)
+			continue
+		if s.len-i<2: return 0
+		let esc=s[i+1]
+		next=i+2
+		var x=as_u32(esc)
+		if esc==117:
+			x=op_hex4(s:, p: next)
+			if x==OP_BAD: return 0
+			next+=4
+			if x>=55296 and x<=56319:
+				if s.len-next<6 or s[next]!=92 or s[next+1]!=117: return 0
+				let y=op_hex4(s:, p: next+2)
+				if y<56320 or y>57343: return 0
+				x=65536+(x-55296)*1024+(y-56320)
+				next+=6
+			else if x>=56320 and x<=57343: return 0
+		else if esc==98: x=8
+		else if esc==116: x=9
+		else if esc==110: x=10
+		else if esc==102: x=12
+		else if esc==114: x=13
+		else if esc!=34 and esc!=92 and esc!=47: return 0
+		p=op_escape(edit dst:, p:, x:)
+	return 0
+
+fn op_digits(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn op_atom(s: Slice[u8], i: u32) -> u32:
+	if s.len-i>=4 and (op_eq(s:, lo: i, hi: i+4, key: b"true") or op_eq(s:, lo: i, hi: i+4, key: b"null")): return i+4
+	if s.len-i>=5 and op_eq(s:, lo: i, hi: i+5, key: b"false"): return i+5
+	var p=i
+	if s[p]==45: p+=1
+	if p==s.len or s[p]<48 or s[p]>57: return 0
+	if s[p]==48: p+=1
+	else: p=op_digits(s:, at: p)
+	if p<s.len and s[p]==46:
+		p+=1
+		let end=op_digits(s:, at: p)
+		if p==end: return 0
+		p=end
+	if p<s.len and (s[p]|32)==101:
+		p+=1
+		if p<s.len and (s[p]==43 or s[p]==45): p+=1
+		let end=op_digits(s:, at: p)
+		if p==end: return 0
+		p=end
+	return p
+
+fn op_parse(s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
+	if base_validate(s)!=as_u64(s.len): return 0
+	var state: u32=0
+	var parent: u32=0
+	var next: u32=0
+	var p: u32=0
+	var token: u32=4
+	for i in 0..<s.len:
+		if i<next: continue
+		let c=s[i]
+		if c==32 or c==9 or c==10 or c==13: continue
+		if p>=buf.len: return 0
+		if c==93 or c==125:
+			if parent==0 or (state!=5 and state!=1 and state!=2): return 0
+			if buf[t[parent]]!=c-2: return 0
+			buf[p]=c
+			p+=1
+			t[parent+1]=p
+			t[parent+2]=token
+			parent=t[parent+3]
+			state=5
+			continue
+		if state==4:
+			if c!=58: return 0
+			buf[p]=c
+			p+=1
+			state=0
+			continue
+		if state==5:
+			if parent==0 or c!=44: return 0
+			buf[p]=c
+			p+=1
+			state=0
+			if buf[t[parent]]==123: state=3
+			continue
+		let key=state==2 or state==3
+		if key and c!=34: return 0
+		if token>t.len or t.len-token<4: return 0
+		let a=token
+		token+=4
+		t[a]=p
+		t[a+3]=parent
+		if c==123 or c==91:
+			parent=a
+			buf[p]=c
+			p+=1
+			state=1
+			if c==123: state=2
+			continue
+		if c==34:
+			let r=op_string(s:, start: i, edit dst: buf, at: p)
+			if r==0: return 0
+			p=as_u32(r)
+			next=as_u32(r>>32)
+		else:
+			next=op_atom(s:, i:)
+			if next==0: return 0
+			p=op_copy(edit dst: buf, p:, s:, lo: i, hi: next)
+			if p==OP_BAD: return 0
+		t[a+1]=p
+		t[a+2]=token
+		state=5
+		if key: state=4
+	if parent!=0 or state!=5: return 0
+	return token
+
+fn op_is(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> bool:
+	return a!=0 and a!=OP_BAD and op_eq(s: b, lo: t[a], hi: t[a+1], key:)
+
+fn op_get(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	if a==0 or b[t[a]]!=123: return 0
+	var j=a+4
+	let end=t[a+2]
+	var found: u32=0
+	for step in a..<end:
+		if j>=end: break
+		if op_eq(s: b, lo: t[j]+1, hi: t[j+1]-1, key:):
+			if found!=0: return OP_BAD
+			found=j+4
+		j=t[j+6]
+	return found
+
+fn op_nth(t: Slice[u32], a,i: u32) -> u32:
+	if a==0: return 0
+	var j=a+4
+	for k in 0..<i:
+		if j>=t[a+2]: return 0
+		j=t[j+2]
+	if j>=t[a+2]: return 0
+	return j

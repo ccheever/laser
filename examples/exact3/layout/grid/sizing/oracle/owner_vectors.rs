@@ -27,10 +27,10 @@ fn drive(steps: usize, v: &[i64]) {
     let mut pos = 11 + count * 10;
     let mut r = [0; 5];
     for j in 0..steps {
-        let mut line = [u64::MAX];
+        let mut line = [-1i64];
         let mut data = [0; 14];
         let (cyclic, delta, refused) = if s.request_line(0, &mut line).unwrap() {
-            assert_eq!(line[0], u64::try_from(j).unwrap());
+            assert_eq!(line[0], i64::try_from(j).unwrap());
             let i = 11 + j * 10;
             let x = &v[i..i + 10];
             data = [
@@ -108,7 +108,7 @@ fn drive(steps: usize, v: &[i64]) {
     }
     for i in -1..=v[0] + 1 {
         for start in [false, true] {
-            assert_eq!(s.edge(0, i, start).unwrap(), v[pos]);
+            assert_eq!(s.edge(0, i, start, true).unwrap(), v[pos]);
             pos += 1;
         }
     }

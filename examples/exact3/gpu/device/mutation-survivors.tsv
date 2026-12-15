@@ -5,19 +5,24 @@ bindings.lsrk	39	or (third: w[d+3]!=1 or w[d+4]!=0)	and	this branch runs only wh
 bindings.lsrk	88	true	false	private helper gd_forget; all three callers (validate.lsrk:11,21,37) discard its bool return value
 bindings.lsrk	102	groups==0	false	the four pass maps are allocated in order with 18, 18, 66 and 66 words; when groups fails vertices fails too, so the remaining disjunct returns 112. The same holds for vertices==0 (reads fails) and reads==0 (writes fails); writes==0 is refused by test_gd_squeeze
 bindings.lsrk	102	or (first or second)	and	same allocation order as the groups==0 row: groups failing implies vertices fails, and vertices failing implies reads fails, so `groups==0 and vertices==0 or ...` and `... or vertices==0 and reads==0 or ...` return 112 exactly when the original does; the third `or` is refused by test_gd_squeeze
+commands.lsrk	89	block>1	block>=1	when block==1 every operand of x%block, y%block, a%block and b%block is 0, so the condition is false either way
 compute.lsrk	9	v==0	false	gd_view returns 0 only after setting w[15]; gd_texture on line 11 (handle word w[2], in bounds) then returns 0 at once and line 12 returns the same w[15]
 compute.lsrk	12	d==0	false	gd_view on line 8 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 9 does not return
+compute.lsrk	28	group==0	false	gd_get returns 0 only after setting w[15]; line 29 then calls gd_get with in-bounds header word w[2], which returns 0 at once, and line 30 returns the same w[15]
 compute.lsrk	76	g==0	false	lines 59-66 already verified gd_get(kind: 6, h: bound)!=0 for every slot in 0..<n with w[15]==0 and no intervening table mutation, so g is always nonzero
 javascript.lsrk	10	top>2048	false	private helper gd_json is called only by gd_schema on static roots gd_Frame and gd_Reply whose peak stack depth is at most 1817 (< 2048)
 javascript.lsrk	13	>=	>	name tokens are pushed as 100000+offset into gd_names; offset 0 is primitive u8 emitted directly on line 26, so every name token has t>=100003
 javascript.lsrk	17	>=	>	token 100 never occurs: schema type ids are at most 85, punctuation tokens are 100+byte for bytes 32..125 (132..225), decimals 1000+ and names 100000+
 javascript.lsrk	92	top>2048	false	private helper gd_json is called only by gd_schema on static roots gd_Frame and gd_Reply whose peak stack depth is at most 1817 (< 2048)
 javascript.lsrk	114	true	false	gd_example on line 113 already generated only web-visible variants (gd_cases[p+1]==0), and during gd_encode (op==1) web only filters gd_cases[p+1]==0 in gd_variant
+lifecycle.lsrk	58	false (upper:)	true	base_padded reads upper only when hex is true; gd_dec passes hex: false, so decimal digits are unchanged (the hex: occurrence is refused by test_gd_preflight)
 recorder.lsrk	50	>	>=	gd_submit calls gd_refused only for err in 1..111 (err>=112 returns first); every such code has a message (oracle/refusals.tsv witnesses each and the replay compares the full text) of at most 125 bytes, so n is never 0 and never reaches 256
 recorder.lsrk	50	n==0 or n>256	false	as above: for err in 1..111 gd_reason returns 1..125, so the condition is always false
 recorder.lsrk	50	or	and	as above: n==0 and n>256 are each always false
 recorder.lsrk	109	not committed	false	gd_submit reaches gd_commit only after gd_validate returned 0, which leaves w[45]==2 and w[50]==w[5]; nothing between changes them, so gd_commit cannot return false here
 recorder.lsrk	156	w[p+5]==6	true	every reply allocates 12+text words; w[p+8] is read by gd_encode only for tag 6 (Refused) and is unread padding inside the 12-word record for tags 0, 7 and 8
+render.lsrk	4	v==0	false	gd_view returns 0 only after setting w[15]; line 5 reads in-bounds w[2], gd_texture on line 6 returns 0 at once through gd_get, and line 7 returns the same w[15]
+render.lsrk	7	d==0	false	unreachable: gd_view on line 3 already called gd_texture on the same handle w[v+2] and returned 0 on failure; nothing changes the table in between
 render.lsrk	28	source==0	false	gd_view returns 0 only after gd_get set w[15]!=0; gd_texture on line 29 then calls gd_get, which returns 0 at once when w[15]!=0 (reading in-bounds header word w[2]), so line 30 returns the same w[15]
 render.lsrk	133	view==0	false	color views were validated live at BeginRenderPass and Destroy is refused during a pass; even if view==0, gd_view sets w[15]!=0, gd_texture returns 0 immediately, and line 135 returns w[15]
 table.lsrk	10	true	false	private helper gd_store64; every caller discards its bool return value
@@ -30,11 +35,20 @@ vendor/base/003/radix.lsrk	43	<	<=	assigning size=width when size==width is a no
 vendor/base/003/radix.lsrk	44	>	>=	the digit loop always writes at least one digit (size>=1), so when at==dst.len, size>dst.len-at (size>0) already returns -1
 view.lsrk	24	d==0	false	gd_view on line 15 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 16 does not return
 view.lsrk	33	c==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[2] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
+view.lsrk	39	group==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[3] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
 view.lsrk	63	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 74 (p<=msg.len) is false whenever msg.len==8
+view.lsrk	63	msg.len>=8 and msg.eq_at(0,b"unknown ")	true	fast path only: prefix is set solely when msg equals a generated text of at least 9 bytes that begins with "unknown ", which implies the guard; the loop reads only the decoded frame
+view.lsrk	81	msg.len>4294967295-offset	false	unreachable: line 55 bounds msg.len by w.len-w[0]-w[54] with w[0]>=gd_start, so msg.len<=4294967167 while offset<=21
 view.lsrk	157	q==0	false	every staged entry is in both the list and the map (gd_insert links each new entry); once q runs out, the entries already matched cover all of b's keys, so the next key of a has gd_find(b)==0 and line 160 returns 0, as line 157 did
 view.lsrk	169	n!=m	false	descriptor encodings are prefix-free (the codec decodes each from its own length), so two encodings of different length differ at some byte below min(n,m) and the loop returns 0 before reading past the shorter one
+wire.lsrk	13	>	>=	differs only when p==limit and n==0; every caller asks for n>=1 (constants 2, 6, 12, buckets+2, n+1, and count+prefix where the schema has no zero-field record: checked over gd_meta), so both return 0
+wire.lsrk	34	>	>=	at p==dst.len the second test n>dst.len-p is n>0, and every caller passes n>=1 (scalar field sizes, the 4-byte header words, the 8-byte checksum), so both forms return false for exactly the same calls
 wire.lsrk	93	false	true	only gd_example reaches this helper, and oracle/committed/native-examples plus the frame corpus compare every ordinal of all four example sets (native and browser commands and replies) byte for byte; the mutant produces the same bytes for each
 wire.lsrk	135	ix==1	true	same coverage as line 93: the extra repair text lands in string words past the example's length, which every one of the 1,846 compared examples ignores
+wire.lsrk	157	>	>=	unreachable: pushes are refused when sp>186, so sp<=192, and sp reaches 192 only at 32 nested containers; the schema nests at most 9 (computed from gd_meta, gd_cases and gd_fields), so sp<=54
+wire.lsrk	171	size==1	true	size 4 and 8 overwrite value on the next lines; for size 0 (kinds 6 and 10) value is never read, and pos<=end=src.len-8 keeps src[pos] in bounds
+wire.lsrk	191	op!=2	true	when constructing an example (op 2) the byte cursor pos is never read; all 1,846 examples of the four compared sets (native-examples and the frame corpus) are unchanged
 wire.lsrk	226	prefix==1	true	when prefix==0 (form 6, 9 or 10), every schema record, option and fixed array has count>=1, so the first field overwrites w[ptr] before it is read
 wire.lsrk	321	<	<=	with w.len==gd_start both return 10: every root (Frame record, reply vector) allocates at least one word in gd_tree (line 223), which fails. The only difference is w[0] after the refused call, which line 322 normalizes again on the next call
+wire.lsrk	322	<	<=	when w[0]==gd_start the assignment stores the same value
 wire.lsrk	333	dst.len<16	dst.len<=16	the smallest encodings are 32 (frame), 32 (live frame) and 24 (reply batch) bytes, so a 16-byte dst returns 10 either way (test_gd_encode_floor checks all three modes)

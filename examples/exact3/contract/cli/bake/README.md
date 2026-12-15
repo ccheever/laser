@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 19 synchronous writers. Each signature uses
+library exports 21 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -60,10 +60,19 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
+| cli_tree_slot | [Outer-to-inner frames](oracle/adapter/slot_loan.rs) to the matching component use and its optional fill arm. A nearer unfilled use shadows older uses. |
+| cli_layout_leaf | Node and field sizing tags, empty-child flag and two auto flags to leaf sizing and optional canvas dimensions |
 | cli_tree_frames | [Region, arm range and subject tag](oracle/adapter/frame_loan.rs) to an arm, frame tag and count, or no children |
 | cli_layout_dimension | [Dimension tag and two scalars](oracle/adapter/dimension_loan.rs) to a length tag with up to two payloads, including authored percentages and calc terms |
 | cli_bake_scope | [Innermost-first frames](oracle/adapter/scope_loan.rs) to a binding position, row index, checked depth or absence |
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
+
+The forest loan starts with the row count and a root edge span.
+Each of the next rows contains an edge span and a strictly increasing
+wire ID. The edge pool holds wire IDs. A missing view is skipped.
+Storage depends on the number of views and edges, including when
+view IDs are sparse. Rust packs the rows. K looks up edges and emits
+the preorder including original IDs.
 
 The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
 beside the result. The join emits only selected declarations from the
@@ -75,6 +84,7 @@ or layout units and numeric conversions. No shared record is redefined.
 
 From the repository environment set LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE as in PORTING.md.
+The environment must supply RUST_TREE explicitly for Rust checks.
 Use the pinned Rust toolchain, Node 24, Python 3 and the offline Cargo
 registry. A full checkout includes the lead's scratch-copy helper and
 compiler wrapper. No Rust checkout is needed for the K-only join.
@@ -91,17 +101,23 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
   regenerates vectors from the pin and tests native parity. Both modes
   replace the evidence file, so finish with a full check.
 * `./check.sh audit` runs the separate kmutate campaigns on all local
-  implementation files. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
+  implementation files with seed 2 and a Lean-checked Wasm build
+  at development optimization. The default check also builds the
+  optimized module. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
   Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
 * `./check.sh bench` prints raw paired samples.
 
+Numeric results compare NaNs by class for generated dimensions,
+measurement ratios and a viewport record with one numeric font field.
+All other bytes compare exactly, including signed zeros and tags.
+[The audit response](AUDIT-RESPONSE.md) maps findings to regressions.
 [Blockers](BLOCKERS.md) identify missing integration surfaces. The
 line counts in coverage.csv represent scoped Rust files. A partial
 file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 2,291 lines including the K guard tests,
-with another 1,028 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 46 lines of build glue.
+under oracle/ have 2,754 lines including the K guard tests,
+with another 1,093 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 43 lines of build glue.
 None of these lines counts as K implementation.
