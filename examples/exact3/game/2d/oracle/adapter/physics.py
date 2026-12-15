@@ -94,6 +94,7 @@ def patch(src):
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
     from pathlib import Path
+    replace('sync','impl GlyphCache {','    #[cfg(debug_assertions)]\n    pub(crate) fn allocated',Path(__file__).with_name('cache.rs').read_text()+'impl GlyphCache {')
     replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
     particles=src/'particles.rs'
     text=particles.read_text()

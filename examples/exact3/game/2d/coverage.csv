@@ -23,7 +23,7 @@ game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds and ti
 game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizing, assembly requests and completion in producer order. Host lends strings and invokes callbacks"
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
-game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,Order faults and glyph reuse and digest. Rust owns cache storage and record updates
+game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"Order, reuse and digest. K ordered-slot search pending replay. Rust retains renderer handles and record publication"
 game/2d/src/text.rs,768,src,partial,3,text.lsrk,"Inline bytes, set validation, sort, atlas, layout. Host owns Vec and retained parts"
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
 game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk,All 3 cases through g2_geometry in mixed integration. See oracle/visits.tsv
