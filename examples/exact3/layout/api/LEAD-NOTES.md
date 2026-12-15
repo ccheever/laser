@@ -815,3 +815,13 @@ and 65 grid tests, rejected 57 skipped bindings and 62 successful
 result substitutions, and had no unreached entries. Of 260 seeded
 faults 250 were refused. The ten survivors match the existing TSV
 by file, line, original and replacement.
+
+### Tree pin trial on 91ed8193
+
+A clean archive at a28009830 with only tree/oracle/compiler-pin
+refreshed passed the complete tree check including the limits phase.
+156 main and 12 limit tests passed, with all 344 functions entered,
+26 mutations refused and 58 binding bypasses refused. The adapters
+passed 112 release layout and 67 release flex tests. Please refresh
+the tracked pin and rerun. The diagnostic archive is separate from
+the failing full gate.
