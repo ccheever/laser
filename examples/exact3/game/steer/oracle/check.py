@@ -44,7 +44,7 @@ def rust(source,link=False):
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
 expand=s/'expand.lsrk'
-expand.write_text('\n'.join(Path('vendor/game',n).read_text() for n in ['../base/002/text.lsrk','../base/002/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
+expand.write_text('\n'.join(Path('vendor/game',n).read_text() for n in ['../base/006/text.lsrk','../base/006/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
 audit(expand.read_text())
 run(laser,'build',expand,'--lean','--release','--target=wasm32','-o',s/'expand.wasm',cwd=s)
 run('node','oracle/expand.mjs')
