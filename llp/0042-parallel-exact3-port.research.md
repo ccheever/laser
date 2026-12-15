@@ -64,8 +64,14 @@ whole of its line count in one row.
 | Host boundary | 87 | 1,616,970 | 57.7% | A way for K to call the operating system and platform libraries: files, sockets, threads, processes, Metal, Vulkan, JNI, AppKit, SQLite, TLS. |
 | Serves Rust only | 1 | 1,282 | 0.0% | A derive macro. It goes when its dependents go, or becomes generated K source. |
 
-[inferred] Three limits decide how far the port can go. They are
-hypotheses until a lane reports each with a reproducer.
+[observed] The host row is an upper bound. Counted by file, 2,334 of
+the 3,320 source files hold none of the host words, and they carry
+65.3% of the source lines. Inside the 87 host crates, 888 of 1,686
+source files and 45.4% of their source lines are free of them.
+
+[inferred] Three limits decide how far the port can go. LLP 0040 and
+LLP 0041 already showed the first two, and lanes reported all three
+again within ten minutes of starting.
 
 1. **No host call.** K exports a C interface and imports none. More
    than half the lines sit in crates that touch the host. Inside such
@@ -81,10 +87,17 @@ hypotheses until a lane reports each with a reproducer.
 
 ## How the work is organized
 
-[inferred] The unit of work is a crate and the unit of progress is a
-Rust file with one status: complete, partial, adapter or untouched.
-A crate is complete when every file is, tests included. One lane owns
-one crate directory and writes nowhere else. A crate too large for one
+[inferred] The unit of work is a crate. The unit of progress is a Rust
+source file with a status (complete, partial, adapter or untouched)
+and the highest evidence rung it has passed. Rung 1 is K that builds
+and verifies. Rung 2 is agreement with the unmodified Rust crate on
+vectors, on all three K builds, with seeded mutations refused. Rung 3
+is the crate's unmodified Rust tests and one dependent's tests passing
+through a thin adapter over K. Rung 4 is an independent recheck. The
+headline figure is source lines owned by K at each rung. Rust tests
+stay Rust and stay the oracle. A test file whose every case runs
+against K is counted as replayed, separately. One lane owns one crate
+directory and writes nowhere else. A crate too large for one
 lane has a lead who writes its ownership design and shared types,
 then splits the files into groups with one writer each.
 
@@ -93,13 +106,30 @@ from the most depended-upon crates at once. A lane that needs an
 unported dependency ports the part it uses locally and reports it, so
 no lane waits. Joining those local copies is integration work.
 
-[inferred] Each lane proves its port in this order: the crate's own
-tests restated in K and run on optimized, sanitized and interpreted
-builds; a differential test against the unmodified Rust crate on
-matched inputs; one seeded mutation per claimed behavior that the
-tests refuse; Lean verification with residual sites counted; then one
-timing and memory baseline against equivalent optimized Rust.
-A lane does not tune. A slower K port continues.
+[inferred] Each lane proves its port in this order. A Rust harness
+harvests the inputs of the crate's own tests and fixtures, adds
+boundary and seeded random inputs and records Rust's answers. K
+replays those vectors on the optimized, sanitized and interpreted
+builds. K tests cover only what vectors cannot show. One seeded
+mutation per claimed behavior must be refused. Lean verifies, with
+residual sites counted. An adapter then runs the unmodified Rust
+tests over K. One `check.sh` per crate reruns all of it and writes the
+evidence a row rests on. A lane supplies one paired timing workload
+and does not tune. The coordinator measures finished crates together
+on one machine. A slower K port continues.
+
+[inferred] A crate that touches the host is ported by file. Host-free
+files come first. Where the host surface is narrow, K owns the state
+machine, issues requests and consumes completions, and a Rust shim
+only performs the operation. Where a platform interface is the
+substance of a file, the file is left alone.
+
+[inferred] The shared foundations lane publishes numbered snapshots
+that other lanes copy unchanged, so that joining copies later is
+deduplication. A lead freezes its crate's shared types and ownership
+design first. File group lanes start on one large crate only, until
+several writers have joined their sources there and one dependent has
+consumed the result.
 
 [inferred] A lane's `complete` is a claim. A reviewer from another
 model family rechecks each claim against the Rust source and reruns
@@ -107,14 +137,17 @@ the checks before the tally counts it.
 
 ## First wave
 
-[observed] At 23:29 Pacific on 14 December, 33 lanes run on six
+[observed] By 23:33 Pacific on 14 December, 42 lanes run on eight
 machines, each an Astra 6.3 session with its own copy of both pins.
-They cover 42 crates holding 299,202 lines, 10.7% of the total.
-Twenty-seven lanes take whole crates from the leaves. Five lead the
+They cover 55 crates holding 359,141 lines, 12.8% of the total.
+Thirty-six lanes take whole crates from the leaves. Five lead the
 largest shared crates: `plan`, `engine/core`, `game/core`,
 `layout/api` and `contract/syntax`. One owns the shared foundations.
-Thirteen lanes run on x86-64 Linux, where the earlier trials built K
-but could not run it.
+Twenty lanes run on three x86-64 Linux machines, where the earlier
+trials built K but could not run it. On each of the three a K test
+passes on the optimized build, the sanitizer build and Pilot. One of
+them has no LLVM linker, so GNU ld links its test executables and it
+cannot run wasm32.
 
 ## What to expect by the deadline
 
@@ -133,6 +166,31 @@ next decision more than slow progress would. The second risk is forty
 private copies of the same helper that never join. The third is that
 the first host-boundary crate shows the shim is most of the crate.
 
-## Review
+## Review and decisions
 
-No review of this document has been received.
+[observed] The first draft of this study, the first lane rules and
+LLP 0041 went as one packet, independently and once, to Astra 6.3,
+Fable through the Claude CLI and Neon through OpenRouter. The records
+carry the packet's digest. The lanes were already running.
+
+| Astra 6.3 | Fable | Neon |
+|---|---|---|
+| [Review](reviews/0042-plan1.astra.md) | [Review](reviews/0042-plan1.fable.md) | [Review](reviews/0042-plan1.neon.md) |
+
+[inferred] These are the coordinator's decisions after the review.
+The text above already reflects them.
+
+| Question | Panel | Decision |
+|---|---|---|
+| Restating Rust tests in K | All three: use the Rust tests as the oracle, differential first. | Adopted. Lanes were stopped and resumed on the revised rules 13 minutes after starting. |
+| K on x86-64 Linux | All three: prove it runs before trusting those lanes. | Ran it. All three machines pass on all three builds. |
+| One unit end to end | All three: no crate has been through the whole pipeline and review capacity is unsized. | Adopted. The smallest crates go through every rung and an independent recheck first, and their measured cost sizes the rest. Claims freeze eight hours before the deadline. |
+| What progress means | Astra and Fable: a file count cannot tell translated from integrated. | Adopted as the rungs above. |
+| Private copies | All three: local copies will not join by themselves. | Adopted as numbered snapshots copied unchanged, and an early joined slice of foundations, a leaf and its dependent. |
+| Crates that touch the host | Astra and Fable: port now, by file. Neon: stay out until K can call the host. | Port by file, with one pilot of a K state machine driven by a Rust shim. |
+| The five largest shared crates | Astra and Fable: port now, design and shared types first. Neon: wait for record imports. | Leads continue. No file group lanes until joining is proven on one crate. Neon's objection stands as the main risk. |
+| The compiler team | Neon: task it now, since the limits are known. | Adopted. A verified, ranked list goes to it. It published record sharing for flat integer records at 23:34 Pacific, which is being validated for the lanes. |
+
+[inferred] Not adopted: lanes pushing branches to a shared service.
+The coordinator fetches every lane branch at each integration, which
+gives the same early visibility without a second writer to any branch.
