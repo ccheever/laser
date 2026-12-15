@@ -182,3 +182,34 @@ pub fn test_ce_fields_keyed_order() -> bool:
 	if ce_fields_keyed_find(rows:rows.as_slice(),by_key:false,want:2,start:0)!=0: return false
 	if ce_fields_keyed_find(rows:rows.as_slice(),by_key:false,want:4294967296,start:0)!=0: return false
 	return ce_fields_keyed_find(rows:rows.as_slice(),by_key:false,want:4294967295,start:2)==7
+
+@export_abi
+pub fn test_ce_fields_cache_corruption() -> bool:
+	var cache: FixedArray[u64,2]=fixed_new()
+	cache[0]=1
+	cache[1]=4294967299
+	if ce_repeated_site(select:65536,appkit:true,declared:1,supplied:false,handle:0,edit cache:cache.as_mut_slice())!=3: return false
+	cache[0]=2
+	return ce_repeated_site(select:65536,appkit:true,declared:1,supplied:false,handle:0,edit cache:cache.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ce_fields_cursor_binding() -> bool:
+	let load=b"\x20\x00\x00\x00\x00\x11"
+	if ce_fields_binding(prop:false,style:false,field:4,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:17)!=0: return false
+	if ce_fields_binding(prop:false,style:true,field:5,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:17)!=0: return false
+	return ce_fields_binding(prop:false,style:true,field:4,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:17)==34359738368
+
+@export_abi
+pub fn test_ce_fields_rank_only() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	var ts: FixedArray[u32,5]=fixed_new()
+	var ks: FixedArray[u64,5]=fixed_new()
+	order[0]=7
+	order[1]=1
+	ts[0]=7
+	ts[1]=1
+	ts[2]=3
+	ts[3]=7
+	ts[4]=4
+	if ce_sort_removals(order:order.as_slice(),edit tables:ts.as_mut_slice(),edit keys:ks.as_mut_slice())!=0: return false
+	return ts[0]==3 and ts[1]==4 and ts[2]==7 and ts[3]==7 and ts[4]==1

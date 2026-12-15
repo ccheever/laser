@@ -25,9 +25,9 @@ discards unpublished writes on trap. Lengths are u32 and byte totals u64.
 | dialog_command_of, run_dialog_command_button | ce_dialog_command_of, ce_fields_dialog_target, ce_run_dialog_command_button | K checks command and target. Session owns modal state. |
 | image_edges, image_is_lazy, progress_valued_state | ce_image_edges, ce_image_is_lazy, ce_progress_valued_state | K resolves image direction, load policy and fraction. |
 | Sites::repeated_site, header_flags, editor_flags | ce_repeated_site, ce_fields_binding, ce_fields_bind_step, ce_fields_site_facts, ce_fields_section_step, ce_header_flags, ce_editor_flags | Projection holds declaration cache across reads. Live role and value stay with the row. |
-| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put, ce_fields_keyed_patch | K stores compact keyed rows in replay. In the overlay K decides membership and returns a patch for the shared Rust indexes. |
-| is_split_placeholder, navigates, extent, fault, sort_removals | ce_is_split_placeholder, ce_navigates, ce_extent, ce_fault, ce_sort_removals | K computes predicates, totals and diagnostic bytes, then orders borrowed removals by schema rank and key. |
-| DevelopmentSites::read, sources, node_site | ce_site_read, ce_site_sources, ce_site_node | K validates XST, indexes entries and interns paths in lookup order. Each table owns immutable bytes and mutable index until drop. |
+| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put, ce_fields_keyed_patch, ce_fields_index_get, ce_fields_index_edit | K stores and searches ordered key and ID columns. Rust supplies buffers and typed projections at K-selected slots. |
+| is_split_placeholder, navigates, extent, fault, sort_removals | ce_is_split_placeholder, ce_navigates, ce_extent, ce_fault, ce_sort_removals, ce_fields_merge_page | K computes predicates, totals and diagnostic bytes, then orders borrowed removals by schema rank and key. |
+| DevelopmentSites::read, sources, node_site | ce_site_read, ce_site_sources, ce_site_node, ce_fields_sha_page, ce_fields_xst_* | K validates XST, indexes entries and interns paths in lookup order. Each table owns immutable bytes and mutable index until drop. |
 
 The benchmark workload is a batch of video flag combinations. Compare
 identical Boolean inputs and output checksums, alternating optimized K and
@@ -49,7 +49,8 @@ default is the published snapshot directory in the checkout.
   production adapter and runs the million rounds in oracle/generate.rs. Each
   round exercises text, bytecode, XST, numeric, control and Markdown
   readers. A mismatch prints the triggering input. The same driver
-  measures reverse-ordered site reads and removals at six sizes.
+  measures reverse-ordered site reads and removals at six sizes and
+  compares random removals through 100,000 rows.
 * `./check.sh differential` also compiles the Rust oracle, checks the
   committed vectors and generated inputs, runs the three K arms and
   Wasm, and seeds faults.
@@ -58,7 +59,7 @@ default is the published snapshot directory in the checkout.
   all integration targets outside contract. It writes evidence.json and
   returns failure if any required command fails, including the stock
   contract. The negative controls must reject a bypass. Counts separate
-  the extra overlay probe from original unit tests.
+  the extra overlay probes from original unit tests.
 * `./check.sh quick sites` runs one K replay against committed answers.
   The other selectors are video, publication, carried, controls, effects,
   projection, markdown and sides. Use these with kmutate.
@@ -97,9 +98,14 @@ second control supplies correct Rust answers for the extra comparisons.
 It passes output equality and must fail the call requirement. The
 worker and library gates also require the named binding returns seen
 in the previous audit for their product. Removing any one required name
-from a passing trace must fail the gate. This tests missing calls, and
-does not prove that a caller consumes every returned value. The
-installation check separately inspects delegation in private bodies.
+from a passing trace must fail the gate. Four additional runs perturb
+one result after K returns, changing the Markdown bytes, fault text,
+flags or removal order. Each must fail the corresponding comparison.
+Repeating with FIELDS_DISCARD calls K, discards its answer and returns
+the stock output. This control passes equality and tracing but fails
+the requirement that each perturbation change the result. This tests
+output use at these four comparisons. The installation check separately
+inspects delegation in private bodies.
 A source check never counts as an executed test.
 
 The default and native builds have different scene schemas. Cargo identifies each
@@ -109,19 +115,28 @@ Rust schema, build step or source is needed for the K-only build.
 
 * DevelopmentSites owns immutable XST bytes and two K-managed indexes.
   K checks every byte range, validates the plan hash, looks up sites
-  by binary search and interns source names. Rust copies out strings and empty fields.
+  by binary search and interns source names. Above 16 MiB of plan or
+  data the adapter lends SHA-256 blocks in 1 MiB pages, the 13-byte
+  entry header, the path and a 24-byte suffix separately. K keeps
+  wide offsets and probes a table one slot at a time. Rust supplies
+  storage, walks the file list and copies out strings and empty fields.
 * The CoreEngine, plan and session remain external owners. The reader
   supplies only one epoch. K requests a fallback slot only for a
   missing host number. It selects journal and string handles, formats
   columns and parses holder and gap keys. K returns modal actions to
   the session owner. It never retains a loan in a later epoch.
-* Projection owns its public map storage and the Sites::kind classifier.
-  K drives declaration cache requests, last-writer property resolution,
-  first-cursor selection, section traversal, flag computation and keyed
-  map edits. The adapter borrows the first key at or above the requested
-  node in each index. K checks the candidate, including a nonmatching
-  successor. Rust supplies bucket sizes and maintains the shared BTreeMap
-  and BTreeSet storage as directed by the returned patch.
+* Projection supplies the Sites::kind classifier. K drives declaration
+  cache requests, last-writer property resolution, first-cursor
+  selection, section traversal and flag computation. K inserts and
+  removes keys and node IDs in sorted slices for all three navigation
+  indexes. Outside callers retain their reference-returning API over
+  typed payloads placed at the positions K returns. Rust owns the
+  backing vectors. See oracle/adapter/index.rs.
+* For removal order K recognizes sorted and strictly reversed runs,
+  then uses stable byte passes on mixed input. On scratch refusal it
+  falls back to in-place stable partitions. Rows cross the ABI in
+  pages of at most 1,048,576 pairs. K merges ordered loans with a
+  left bias on ties. The adapter supplies windows and copies results.
 * K can operate on indexed side tables or a stream of borrowed schema
   rows. For the latter, it compares typed fields, including nested
   records, and the text payload. K decides which tables count, which
@@ -150,12 +165,18 @@ only the output. Invalid UTF-8 returns -2. The adapter starts with 4,096
 words and at least the input length in output bytes. The caller may
 discard both buffers on failure.
 
+Above 8 MiB the adapter asks K about literal and bold word spans
+and independent paragraph cuts. Complete paragraphs can release
+scratch before the next loan. A possible fence, table or reference
+stops the cut search. The generator also uses 64-byte windows so
+the Rust comparison reaches these branches on short examples.
+
 The ABI can represent at most u32::MAX elements per slice. Structured
 input starts at 4,096 + 51 times the byte length + 16 times the LF
 count in words and needs additional space for pieces. The large tests
 exercise the old byte overflow, including a structured document. They
-do not establish equivalence beyond the word limit or on allocation
-failure. See oracle/markdown_limits.rs for the exact input recipes.
+do not establish equivalence for an indivisible block larger than
+the reader's u32 workspace or on allocation failure. See oracle/markdown_limits.rs for the exact input recipes.
 
 ## Storage and source counts
 
