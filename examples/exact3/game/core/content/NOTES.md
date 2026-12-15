@@ -101,3 +101,16 @@ History now implements `gc_checkpoint_open` on GcSim and a pin table.
 The Rust game in tests/content.rs lines 245–252 still opens its typed
 roots through Rust without entering a Content binding. See
 repro/checkpoint.py. No shared type changes requested.
+
+## Independent review at 2cd2451f3
+
+The combined content join now has 70 files. The two additional exports
+are gc_content_command_tool and gc_content_extent_text. They borrow the
+tool role list or the extent traversal and write the diagnostics to
+caller storage. The former returns the all-ones sentinel when exhausted.
+The latter returns the all-ones sentinel if it needs more capacity. A
+failed writer may have written a prefix. Retry with a fresh buffer.
+No shared record changes are needed. The checkpoint limitation is
+unchanged. The release Rust probe covers the bake adapter, with K
+presentation scopes tested separately. The look_read.rs row stays
+partial for the missing whole-game release integration.
