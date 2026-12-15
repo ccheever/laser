@@ -80,9 +80,9 @@ src=gpu/'wgpu/src'
 def fresh():
     if gpu.exists(): shutil.rmtree(gpu)
     shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
-    # Force Cargo to rebuild this package even when another overlay used
-    # the same Cargo target directory with different contents.
-    for p in [gpu/'device/src/validate.rs',src/'lib.rs',src/'submit.rs',*src.parent.glob('tests/*.rs')]: p.touch()
+    # A prior overlay can have a different path but an identical package
+    # fingerprint. Explicitly invalidate only the two local scratch packages.
+    run('cargo','clean','--offline','--locked','-p','exact-gpu-device','-p','exact-gpu-wgpu',cwd=gpu)
 fresh()
 if mode=='bench':
     from bench import baseline

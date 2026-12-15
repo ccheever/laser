@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
-execute.lsrk	4	1	false	true	refused	let none=WgDuration(valid: false, nanos: 0)
 execute.lsrk	5	1	<	<=	refused	if bits==0 or bits>=2139095040 or end<start: return none
+execute.lsrk	5	1	bits==0 or bits>=2139095040 or end<start	false	refused	if bits==0 or bits>=2139095040 or end<start: return none
+execute.lsrk	5	1	or	and	refused	if bits==0 or bits>=2139095040 or end<start: return none
 execute.lsrk	5	1	>=	>	refused	if bits==0 or bits>=2139095040 or end<start: return none
-execute.lsrk	7	1	bits==1065353216	false	refused	if bits==1065353216: return WgDuration(valid: true, nanos: delta)
-execute.lsrk	7	1	bits==1065353216	true	refused	if bits==1065353216: return WgDuration(valid: true, nanos: delta)
+execute.lsrk	5	1	or	and	refused	if bits==0 or bits>=2139095040 or end<start: return none
+execute.lsrk	7	1	true	false	refused	if bits==1065353216: return WgDuration(valid: true, nanos: delta)
 execute.lsrk	11	1	rounded>=18446744073709551616.0	true	refused	if rounded>=18446744073709551616.0: return none
-execute.lsrk	11	1	rounded>=18446744073709551616.0	false	refused	if rounded>=18446744073709551616.0: return none
-execute.lsrk	12	1	rounded>=9223372036854775808.0	true	refused	if rounded>=9223372036854775808.0:
-execute.lsrk	12	1	>=	>	refused	if rounded>=9223372036854775808.0:
-execute.lsrk	21	1	value.valid	false	refused	if value.valid: return 1
-execute.lsrk	21	1	value.valid	true	refused	if value.valid: return 1
+execute.lsrk	14	1	true	false	refused	return WgDuration(valid: true, nanos: lo|9223372036854775808)
+execute.lsrk	29	1	or	and	refused	if offset>source.len or length>source.len-offset: return 0
+execute.lsrk	29	1	offset>source.len or length>source.len-offset	true	refused	if offset>source.len or length>source.len-offset: return 0
+execute.lsrk	30	1	base_validate(source)!=as_u64(source.len)	false	refused	if base_validate(source)!=as_u64(source.len): return 0
 execute.lsrk	30	1	!=	==	refused	if base_validate(source)!=as_u64(source.len): return 0
+execute.lsrk	32	1	offset<source.len and (source[offset]&192)==128	true	refused	if offset<source.len and (source[offset]&192)==128: return 0
 execute.lsrk	32	1	<	<=	refused	if offset<source.len and (source[offset]&192)==128: return 0
-execute.lsrk	32	1	==	!=	refused	if offset<source.len and (source[offset]&192)==128: return 0
-execute.lsrk	32	1	and	or	refused	if offset<source.len and (source[offset]&192)==128: return 0
 execute.lsrk	33	1	end<source.len and (source[end]&192)==128	false	refused	if end<source.len and (source[end]&192)==128: return 0
-execute.lsrk	33	1	<	<=	refused	if end<source.len and (source[end]&192)==128: return 0
+execute.lsrk	37	1	<	<=	refused	for i in 0..<offset:
 execute.lsrk	38	1	source[i]==10	false	refused	if source[i]==10:
 execute.lsrk	38	1	==	!=	refused	if source[i]==10:
 execute.lsrk	43	1	(source[i]&192)!=128	false	refused	if (source[i]&192)!=128: col+=1
 execute.lsrk	43	1	(source[i]&192)!=128	true	refused	if (source[i]&192)!=128: col+=1
 execute.lsrk	44	1	!=	==	refused	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
-execute.lsrk	44	1	row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column)	false	refused	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
 execute.lsrk	44	1	!=	==	refused	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
+execute.lsrk	44	1	row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column)	false	refused	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
 execute.lsrk	44	1	or	and	refused	if row!=as_u64(line) or as_u64(offset-start)+1!=as_u64(column): return 0
-execute.lsrk	49	1	or	and	refused	if column<=81 or count<=160: return 0
-execute.lsrk	49	1	column<=81 or count<=160	true	refused	if column<=81 or count<=160: return 0
+execute.lsrk	49	1	column<=81 or count<=160	false	refused	if column<=81 or count<=160: return 0
 execute.lsrk	50	1	<	<=	SURVIVED	if column-81<count-160: return column-81
+execute.lsrk	50	1	column-81<count-160	true	refused	if column-81<count-160: return column-81
 execute.lsrk	68	1	==	!=	refused	if layers==0: return 1
-execute.lsrk	68	1	layers==0	true	refused	if layers==0: return 1
-execute.lsrk	68	1	layers==0	false	refused	if layers==0: return 1
-execute.lsrk	73	1	!=	==	refused	return layers>0 and seed!=2
+execute.lsrk	73	1	>	>=	refused	return layers>0 and seed!=2
+execute.lsrk	79	1	or	and	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
 execute.lsrk	79	1	pitch==0 or row>pitch or mapped.len%pitch!=0	true	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
-execute.lsrk	79	1	pitch==0 or row>pitch or mapped.len%pitch!=0	false	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
-execute.lsrk	79	1	or	and	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
-execute.lsrk	79	1	or	and	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
-execute.lsrk	79	1	==	!=	refused	if pitch==0 or row>pitch or mapped.len%pitch!=0: return false
-execute.lsrk	81	1	dst.len!=rows*row	false	refused	if dst.len!=rows*row: return false
 execute.lsrk	81	1	false	true	refused	if dst.len!=rows*row: return false
-execute.lsrk	85	1	<	<=	refused	for x in 0..<row:
+execute.lsrk	81	1	dst.len!=rows*row	false	refused	if dst.len!=rows*row: return false
+execute.lsrk	82	1	<	<=	refused	for y in 0..<rows:
+execute.lsrk	87	1	true	false	refused	return true
+execute.lsrk	93	1	slot>=mapped.len/16	false	refused	if slot>=mapped.len/16: return false
+execute.lsrk	93	1	false	true	refused	if slot>=mapped.len/16: return false
+execute.lsrk	93	1	>=	>	refused	if slot>=mapped.len/16: return false
+execute.lsrk	93	1	slot>=mapped.len/16	true	refused	if slot>=mapped.len/16: return false
+execute.lsrk	109	1	n>limit	false	refused	if n>limit: n=limit

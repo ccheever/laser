@@ -15,6 +15,7 @@ def render(gpu,run,cargo,scratch,laser,record):
     at=old.index('    answer\n}',old.index('pub fn validate('))
     p.write_text(old[:at]+hook+old[at:])
     try:
+        run('cargo','clean','--offline','--locked','-p','exact-gpu-device',cwd=gpu)
         result=run(*cargo,'--test','render_modes','--','--test-threads=1','--nocapture',cwd=gpu)
     finally:
         p.write_text(old)
