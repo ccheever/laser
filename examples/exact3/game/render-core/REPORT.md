@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 22 | 49 | 71 | 25,302 |
+| 0 | 22 | 43 | 65 | 23,431 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 10 | 0 | 10 | 3,428 |
-| 3 | 21 | 26 | 47 | 12,686 |
+| 2 | 6 | 0 | 6 | 1,762 |
+| 3 | 25 | 32 | 57 | 16,223 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -320,3 +320,13 @@ height cases fixed that hole. Short destinations exposed a second
 gap in the splice tests. All 22 tests and 25 directed faults now
 pass their gates. Of 235 generated edits, 230 failed and the five
 equivalent edits have individual explanations in mutation-survivors.tsv.
+
+## Records integration
+
+The seven-group run passed 500 render-core and 236 dependent tests
+with 10 ignored. All three ignored counted cases also ran separately
+including a device check and distinct ordinary and seeded fixture
+exports. The 53 records cases include the six records unit tests,
+two membership tests and two counted unit tests. All 160 observed
+K bypasses caused failures. The original traversal of payload users
+and per-scope ownership remain open in BLOCKERS.md.

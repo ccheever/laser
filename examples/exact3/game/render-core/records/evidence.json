@@ -323,6 +323,93 @@
         "member",
         "scope"
       ]
+    },
+    "3": {
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "records::tests": [
+          "a_record_moved_in_its_list_advances_the_revision",
+          "a_scope_lists_its_records_world_entities_included",
+          "geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+          "seeded_keys_listed_from_the_map_alone_are_refused",
+          "seeded_move_that_leaves_the_revision_is_refused",
+          "seeded_sorted_vector_geometry_reaches_is_refused"
+        ],
+        "renderer::counted_membership": [
+          "break_membership_is_logarithmic_at_both_sizes",
+          "seeded_linear_break_membership_is_refused"
+        ],
+        "counted::tests": [
+          "counted_planning_counts_the_complete_path",
+          "seeded_repeated_count_scan_is_refused"
+        ],
+        "counted": [
+          "counted_draws_preserve_neighbors_and_upload_nothing",
+          "counted_layout_is_refused",
+          "counted_pipeline_selects_its_linear_variant",
+          "counted_pipeline_without_its_builder_is_refused",
+          "counted_product_past_u32_is_refused",
+          "counted_range_is_refused",
+          "counted_record_without_pipeline_is_refused",
+          "declined_counted_pipeline_keeps_ordinary_spans",
+          "empty_stream_keeps_its_record_and_draws_zero_vertices",
+          "seeded_declined_sample_validation_is_refused",
+          "seeded_ignored_count_is_refused"
+        ],
+        "lifetimes": [
+          "allocations_belong_to_their_producer",
+          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
+          "seeded_foreign_allocation_use_is_refused",
+          "seeded_renderer_identity_bypass_is_refused_on_every_use",
+          "seeded_unchecked_allocations_are_refused",
+          "tokens_belong_to_the_renderer_lifetime_on_every_use"
+        ],
+        "order_pose": [
+          "entity_indexes_and_colliding_instance_keys_keep_their_full_canonical_order",
+          "equal_keys_follow_owner_and_part_through_three_histories",
+          "poses_and_order_cost_only_ten_moves_at_two_sizes",
+          "seeded_order_suffix_rewrite_is_refused",
+          "seeded_pose_scan_is_refused",
+          "seeded_slot_ties_are_refused"
+        ],
+        "scopes3": [
+          "a_geometry_one_view_draws_keeps_no_users_and_two_views_keep_them_once",
+          "a_view_omitting_world_geometry_keeps_the_other_views_reference",
+          "a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+          "a_view_settled_by_a_plain_frame_wakes_only_for_geometry_it_drew",
+          "forgetting_a_view_visits_only_its_records_and_orders",
+          "private_overlay_payloads_wake_only_their_view_in_both_directions",
+          "seeded_a_set_left_with_one_user_is_refused",
+          "seeded_a_single_view_tracking_geometry_users_is_refused",
+          "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
+          "seeded_geometry_users_rebuilt_each_frame_are_refused",
+          "seeded_private_payload_global_wake_is_refused",
+          "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
+          "seeded_tracking_left_to_the_host_is_refused",
+          "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
+          "seeded_tracking_that_ignores_a_plain_frames_record_is_refused",
+          "shared_payload_pose_and_geometry_wake_their_referencing_views",
+          "two_views_drawing_schedules_track_their_world_geometry_unasked"
+        ],
+        "counted_ignored": [
+          "record_counted_page",
+          "record_seeded_counted_page",
+          "slow_counted_device"
+        ]
+      },
+      "command": "./check.sh at render-core root"
     }
   }
 }

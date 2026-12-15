@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_fa13fe0844e839b6 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_fa13fe0844e839b6.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_6222bf7f087c11c9 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_6222bf7f087c11c9.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_fa13fe0844e839b6.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_6222bf7f087c11c9.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -389,12 +389,12 @@
       "log": "log76"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_fa13fe0844e839b6 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_fa13fe0844e839b6.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_6222bf7f087c11c9 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_6222bf7f087c11c9.rlib",
       "exit": 0,
       "log": "log77"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/2917fa4b47cde448/out/baked_warnings-2917fa4b47cde448 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/6844fac18b11b3f6/out/baked_warnings-6844fac18b11b3f6 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
       "exit": 0,
       "log": "baked.log"
     },
@@ -422,6 +422,11 @@
       "command": "cargo test --offline --locked -p exact-game-render-core --test suite mesh_transfers:: -- --show-output --test-threads=1",
       "exit": 0,
       "log": "mesh_transfers.log"
+    },
+    {
+      "command": "env COUNTED_FIXTURE=$work/counted-pages cargo test --offline --locked -p exact-game-render-core --test suite counted:: -- --ignored --show-output --test-threads=1",
+      "exit": 0,
+      "log": "counted-extra.log"
     }
   ],
   "rungs": {
@@ -465,96 +470,143 @@
         "spatial/store.rs",
         "records/geometry.rs",
         "layers.rs",
-        "registrar_samplers.rs"
+        "registrar_samplers.rs",
+        "records.rs",
+        "records/seams.rs",
+        "clip.rs",
+        "counted.rs"
       ],
       "refused_bypasses": {
-        "rc_assemble": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_attribute": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_assemble": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_attribute": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_chunks_give": "records_clip_lifecycle_and_refusal_codes",
+        "rc_chunks_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_clip_alloc": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_clip_change": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_clip_refs": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_clip_valid": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_fault_active": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_geometry_reach": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_geometry_write": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_edit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_plan": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_size": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_instance_slot": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_answer": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_insert": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_query": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_remove": "records_clip_lifecycle_and_refusal_codes",
+        "rc_mirror_capacity": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_commit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_get": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_mark_all": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_of": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_prepare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_range": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_replay": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_required": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_truncate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_upload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_uploaded": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirrored": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_next_generation": "screen_hud_forget_view_handles_clipped_views_without_panic_and_reuses_payloads",
+        "rc_next_token": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_bytes": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_cmp": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_position": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_forget": "records_clip_lifecycle_and_refusal_codes",
+        "rc_owner_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pass_camera_resolve": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pass_step": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pass_target_color_format": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pass_target_extent": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_named": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_place_equal": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_cover": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_decode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_encode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_extent": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_mix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_turn": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_record_encode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_record_order": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_record_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_runs_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sampler": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_clear": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_color": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_color_only": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_depth_from": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_depth_only": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_effect": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_effect_ordinal": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_encoded_only": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_named": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_reads": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_screen": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_step": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scheduled_pass_target": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scissor": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scope": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scope_pack": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scope_unpack": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_screen_matrix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slots_release": "records_clip_lifecycle_and_refusal_codes",
+        "rc_slots_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_snippet_blend": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_snippet_pack": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_apply": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_forget": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_text_digest": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_vertex_count": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_view_build": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_view_project": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_band_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_box_union": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_box_valid": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_break_search": "renderer::counted_membership::break_membership_is_logarithmic_at_both_sizes",
         "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_chunks_give": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_chunks_take": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_fault_active": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_geometry_reach": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_geometry_write": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+        "rc_count_index": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_count_layout": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_count_next": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_count_vertices": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_index_edit": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_index_need": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_index_new": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_index_plan": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
-        "rc_index_read": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_index_size": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
-        "rc_instance_slot": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_list_answer": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_list_insert": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_list_query": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_list_remove": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_mirror_capacity": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirror_commit": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_mirror_drain": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirror_get": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_mirror_mark_all": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirror_new": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_mirror_of": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_mirror_prepare": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_mirror_range": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_mirror_replay": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirror_required": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_mirror_set": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_mirror_set_slice": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_mirror_truncate": "records::payload_run_tests::first_run_preserves_single_allocations_and_their_holes",
-        "rc_mirror_upload": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirror_uploaded": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_mirrored": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
-        "rc_order_bytes": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_order_cmp": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_order_position": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_order_probe": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_order_seek": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_order_sides": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_order_walk": "records::tests::a_scope_lists_its_records_world_entities_included",
         "rc_outside": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_owner_bucket": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_owner_probe": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_pass_target_extent": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_planes": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_pose_admit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_pose_copy": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_pose_cover": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_pose_decode": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_pose_encode": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_pose_extent": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_pose_read": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_pose_route": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_pose_use": "records::tests::a_scope_lists_its_records_world_entities_included",
-        "rc_poses_finish": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_poses_set": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
-        "rc_poses_turn": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
         "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_record_in_scope": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_runs_activate": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
-        "rc_runs_take": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
-        "rc_scheduled_pass_color": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_scope_pack": "arrival::tests::cancellation_keeps_the_other_shelf",
-        "rc_scope_unpack": "arrival::tests::seeded_scope_scan_is_refused",
-        "rc_slots_release": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
-        "rc_slots_route": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_seam_edges": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_seam_member": "counted::tests::counted_planning_counts_the_complete_path",
         "rc_span_step": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_sparse_apply": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
         "rc_sparse_first": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_sparse_forget": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-        "rc_sparse_has": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_sparse_need": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_vertex_count": "counted::tests::counted_planning_counts_the_complete_path",
-        "rc_view_build": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_view_project": "view::tests::lens_shift_interpolates_without_parallax",
         "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
         "rc_bundle_append": "keys::a_table_reads_back_as_written_and_refuses_disorder",
@@ -575,31 +627,15 @@
         "rc_layer_plan": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
         "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
         "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
-        "rc_next_token": "passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
-        "rc_owner_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
-        "rc_pass_camera_resolve": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
-        "rc_pass_target_color_format": "counted::counted_pipeline_selects_its_linear_variant",
-        "rc_place_equal": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
         "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_pose_mix": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
         "rc_pose_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
         "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
         "rc_prepare_keys": "key_refusals::a_late_install_changes_nothing",
         "rc_record_selections": "key_refusals::a_late_install_changes_nothing",
-        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_scheduled_pass_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
-        "rc_scheduled_pass_clear": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
         "rc_scheduled_pass_clear_only": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
-        "rc_scheduled_pass_color_only": "passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
-        "rc_scheduled_pass_depth_from": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_scheduled_pass_depth_only": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_scheduled_pass_encoded_only": "counted::counted_pipeline_selects_its_linear_variant",
-        "rc_scheduled_pass_named": "lifetime_and_unwind::refused_read_view_preserves_seat_for_forget_and_resync",
-        "rc_scheduled_pass_reads": "lifetime_and_unwind::refused_read_view_preserves_seat_for_forget_and_resync",
-        "rc_scheduled_pass_target": "counted::counted_pipeline_selects_its_linear_variant",
         "rc_selected_words": "key_refusals::a_late_install_changes_nothing",
         "rc_shader_line": "hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line",
-        "rc_text_digest": "key_refusals::a_late_install_changes_nothing",
         "rc_text_key": "key_refusals::a_late_install_changes_nothing"
       },
       "group_cases": {
@@ -609,8 +645,8 @@
             "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
             "confirmation_tests::seeded_signed_zero_is_refused",
             "confirmation_tests::seeded_skipped_input_validation_is_refused",
-            "tests::lens_shift_interpolates_without_parallax",
             "tests::seeded_shift_as_world_offset_is_refused",
+            "tests::lens_shift_interpolates_without_parallax",
             "zero_shift_tests::seeded_zero_addition_is_refused",
             "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
           ],
@@ -667,10 +703,10 @@
           ],
           "track_text": [
             "a_constant_expression_has_one_value_in_both_halves",
-            "every_literal_in_the_track_text_is_typed",
             "another_crates_definition_is_valid_text",
-            "seeded_an_untyped_constant_expression_is_refused",
+            "every_literal_in_the_track_text_is_typed",
             "seeded_a_definition_outside_the_shared_language_is_refused",
+            "seeded_an_untyped_constant_expression_is_refused",
             "seeded_track_text_in_the_prelude_is_refused",
             "the_track_text_is_valid_after_the_prelude"
           ],
@@ -699,14 +735,14 @@
             "camera_and_edits_visit_only_their_chunks"
           ],
           "spatial_bound": [
-            "bound_follows_a_y_ordered_draw",
-            "bound_follows_an_unordered_draw"
+            "bound_follows_an_unordered_draw",
+            "bound_follows_a_y_ordered_draw"
           ],
           "spatial_transition": [
             "late_entity_bound_reaches_the_origin",
             "late_instance_bound_reaches_the_origin",
-            "overflow_flip_keeps_the_previous_scale",
-            "recycled_instance_bound_follows_its_first_place"
+            "recycled_instance_bound_follows_its_first_place",
+            "overflow_flip_keeps_the_previous_scale"
           ]
         },
         "assets": {
@@ -740,6 +776,77 @@
             "seeded_tint_release_before_refusal_is_refused",
             "swapping_and_transferring_tint_targets_uses_the_complete_present"
           ]
+        },
+        "records": {
+          "records::tests": [
+            "a_record_moved_in_its_list_advances_the_revision",
+            "a_scope_lists_its_records_world_entities_included",
+            "geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+            "seeded_keys_listed_from_the_map_alone_are_refused",
+            "seeded_move_that_leaves_the_revision_is_refused",
+            "seeded_sorted_vector_geometry_reaches_is_refused"
+          ],
+          "renderer::counted_membership": [
+            "break_membership_is_logarithmic_at_both_sizes",
+            "seeded_linear_break_membership_is_refused"
+          ],
+          "counted::tests": [
+            "counted_planning_counts_the_complete_path",
+            "seeded_repeated_count_scan_is_refused"
+          ],
+          "counted": [
+            "counted_draws_preserve_neighbors_and_upload_nothing",
+            "counted_layout_is_refused",
+            "counted_pipeline_selects_its_linear_variant",
+            "counted_pipeline_without_its_builder_is_refused",
+            "counted_product_past_u32_is_refused",
+            "counted_range_is_refused",
+            "counted_record_without_pipeline_is_refused",
+            "declined_counted_pipeline_keeps_ordinary_spans",
+            "empty_stream_keeps_its_record_and_draws_zero_vertices",
+            "seeded_declined_sample_validation_is_refused",
+            "seeded_ignored_count_is_refused"
+          ],
+          "lifetimes": [
+            "allocations_belong_to_their_producer",
+            "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
+            "seeded_foreign_allocation_use_is_refused",
+            "seeded_renderer_identity_bypass_is_refused_on_every_use",
+            "seeded_unchecked_allocations_are_refused",
+            "tokens_belong_to_the_renderer_lifetime_on_every_use"
+          ],
+          "order_pose": [
+            "entity_indexes_and_colliding_instance_keys_keep_their_full_canonical_order",
+            "equal_keys_follow_owner_and_part_through_three_histories",
+            "poses_and_order_cost_only_ten_moves_at_two_sizes",
+            "seeded_order_suffix_rewrite_is_refused",
+            "seeded_pose_scan_is_refused",
+            "seeded_slot_ties_are_refused"
+          ],
+          "scopes3": [
+            "a_geometry_one_view_draws_keeps_no_users_and_two_views_keep_them_once",
+            "a_view_omitting_world_geometry_keeps_the_other_views_reference",
+            "a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+            "a_view_settled_by_a_plain_frame_wakes_only_for_geometry_it_drew",
+            "forgetting_a_view_visits_only_its_records_and_orders",
+            "private_overlay_payloads_wake_only_their_view_in_both_directions",
+            "seeded_a_set_left_with_one_user_is_refused",
+            "seeded_a_single_view_tracking_geometry_users_is_refused",
+            "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
+            "seeded_geometry_users_rebuilt_each_frame_are_refused",
+            "seeded_private_payload_global_wake_is_refused",
+            "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
+            "seeded_tracking_left_to_the_host_is_refused",
+            "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
+            "seeded_tracking_that_ignores_a_plain_frames_record_is_refused",
+            "shared_payload_pose_and_geometry_wake_their_referencing_views",
+            "two_views_drawing_schedules_track_their_world_geometry_unasked"
+          ],
+          "counted_ignored": [
+            "record_counted_page",
+            "record_seeded_counted_page",
+            "slow_counted_device"
+          ]
         }
       },
       "dependent": "exact-game-2d",
@@ -762,10 +869,10 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
-          "seeded_unzeroed_payload_run_is_refused",
           "seeded_split_payload_run_is_refused",
+          "seeded_repeated_conversion_is_refused",
+          "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
@@ -809,7 +916,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7"
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -854,14 +961,18 @@
       "spatial/store.lsrk",
       "assets/geometry.lsrk",
       "assets/layers.lsrk",
-      "assets/sampler.lsrk"
+      "assets/sampler.lsrk",
+      "records/clip.lsrk",
+      "records/counted.lsrk",
+      "records/records.lsrk",
+      "records/seams.lsrk"
     ],
-    "sha256": "d6b5ef193858ac425af54e281fc55451d3533b95970856e10d5d95b708f1da5b",
+    "sha256": "7900a7b597cbb39535797116f1f217c7d8371be961bc7c27c8f28a74be4678ed",
     "native64": {
-      "verified_fns": 254,
-      "lean_approved_sites": 1511,
-      "lean_total_sites": 1866,
-      "residual_sites": 355,
+      "verified_fns": 264,
+      "lean_approved_sites": 1580,
+      "lean_total_sites": 1978,
+      "residual_sites": 398,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -891,10 +1002,18 @@
         "rc_attribute": 1,
         "rc_away": 2,
         "rc_axis": 1,
+        "rc_break_search": 5,
         "rc_bundle_append": 3,
         "rc_bundle_end": 3,
         "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_clip_alloc": 3,
+        "rc_clip_change": 5,
+        "rc_clip_refs": 3,
+        "rc_clip_valid": 4,
+        "rc_count_next": 3,
+        "rc_count_vertices": 1,
+        "rc_edge": 1,
         "rc_geometry_reach": 2,
         "rc_geometry_write": 23,
         "rc_index_dirty": 2,
@@ -908,11 +1027,15 @@
         "rc_mirrored": 2,
         "rc_morton_key": 3,
         "rc_named": 3,
+        "rc_next_generation": 1,
         "rc_next_token": 14,
         "rc_outside": 7,
         "rc_place_cell": 7,
         "rc_planes": 12,
+        "rc_record_encode": 7,
+        "rc_scissor": 7,
         "rc_scope": 17,
+        "rc_seam_member": 3,
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
@@ -926,10 +1049,10 @@
       }
     },
     "wasm32": {
-      "verified_fns": 254,
-      "lean_approved_sites": 1511,
-      "lean_total_sites": 1866,
-      "residual_sites": 355,
+      "verified_fns": 264,
+      "lean_approved_sites": 1580,
+      "lean_total_sites": 1978,
+      "residual_sites": 398,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -959,10 +1082,18 @@
         "rc_attribute": 1,
         "rc_away": 2,
         "rc_axis": 1,
+        "rc_break_search": 5,
         "rc_bundle_append": 3,
         "rc_bundle_end": 3,
         "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_clip_alloc": 3,
+        "rc_clip_change": 5,
+        "rc_clip_refs": 3,
+        "rc_clip_valid": 4,
+        "rc_count_next": 3,
+        "rc_count_vertices": 1,
+        "rc_edge": 1,
         "rc_geometry_reach": 2,
         "rc_geometry_write": 23,
         "rc_index_dirty": 2,
@@ -976,11 +1107,15 @@
         "rc_mirrored": 2,
         "rc_morton_key": 3,
         "rc_named": 3,
+        "rc_next_generation": 1,
         "rc_next_token": 14,
         "rc_outside": 7,
         "rc_place_cell": 7,
         "rc_planes": 12,
+        "rc_record_encode": 7,
+        "rc_scissor": 7,
         "rc_scope": 17,
+        "rc_seam_member": 3,
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
@@ -998,13 +1133,14 @@
       "keys",
       "storage",
       "spatial",
-      "assets"
+      "assets",
+      "records"
     ],
     "coverage_by_rung": {
       "0": {
-        "src": 32,
-        "test": 58,
-        "lines": 30789
+        "src": 28,
+        "test": 52,
+        "lines": 28102
       },
       "1": {
         "src": 0,
@@ -1014,12 +1150,12 @@
       "2": {
         "src": 7,
         "test": 0,
-        "lines": 1977
+        "lines": 2567
       },
       "3": {
-        "src": 14,
-        "test": 17,
-        "lines": 8650
+        "src": 18,
+        "test": 23,
+        "lines": 10747
       },
       "4": {
         "src": 0,
@@ -2250,7 +2386,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2269,8 +2405,8 @@
           "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
           "confirmation_tests::seeded_signed_zero_is_refused",
           "confirmation_tests::seeded_skipped_input_validation_is_refused",
-          "tests::lens_shift_interpolates_without_parallax",
           "tests::seeded_shift_as_world_offset_is_refused",
+          "tests::lens_shift_interpolates_without_parallax",
           "zero_shift_tests::seeded_zero_addition_is_refused",
           "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
         ],
@@ -2374,7 +2510,7 @@
       }
     },
     "3": {
-      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2409,10 +2545,10 @@
         ],
         "track_text": [
           "a_constant_expression_has_one_value_in_both_halves",
-          "every_literal_in_the_track_text_is_typed",
           "another_crates_definition_is_valid_text",
-          "seeded_an_untyped_constant_expression_is_refused",
+          "every_literal_in_the_track_text_is_typed",
           "seeded_a_definition_outside_the_shared_language_is_refused",
+          "seeded_an_untyped_constant_expression_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
@@ -2476,7 +2612,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2512,14 +2648,14 @@
           "camera_and_edits_visit_only_their_chunks"
         ],
         "spatial_bound": [
-          "bound_follows_a_y_ordered_draw",
-          "bound_follows_an_unordered_draw"
+          "bound_follows_an_unordered_draw",
+          "bound_follows_a_y_ordered_draw"
         ],
         "spatial_transition": [
           "late_entity_bound_reaches_the_origin",
           "late_instance_bound_reaches_the_origin",
-          "overflow_flip_keeps_the_previous_scale",
-          "recycled_instance_bound_follows_its_first_place"
+          "recycled_instance_bound_follows_its_first_place",
+          "overflow_flip_keeps_the_previous_scale"
         ]
       },
       "command": "./check.sh at render-core root"
@@ -2587,7 +2723,7 @@
       }
     },
     "3": {
-      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2630,6 +2766,152 @@
           "refused_tint_targets_keep_the_previous_frame",
           "seeded_tint_release_before_refusal_is_refused",
           "swapping_and_transferring_tint_targets_uses_the_complete_present"
+        ]
+      },
+      "command": "./check.sh at render-core root"
+    }
+  },
+  "records": {
+    "1": {
+      "native64": {
+        "verified_fns": 55,
+        "lean_total_sites": 313,
+        "lean_approved_sites": 192,
+        "residual_sites": 121
+      },
+      "wasm32": {
+        "verified_fns": 55,
+        "lean_total_sites": 313,
+        "lean_approved_sites": 192,
+        "residual_sites": 121
+      }
+    },
+    "2": {
+      "cases": {
+        "seams": 16,
+        "record": 64,
+        "counts": 240,
+        "breaks": 96,
+        "scissor": 276,
+        "reuse": 1
+      },
+      "native_arms": 3,
+      "tests": 15,
+      "wasm": 15,
+      "refused": [
+        "finite",
+        "size",
+        "limit",
+        "slot",
+        "owner",
+        "renderer",
+        "generation",
+        "busy",
+        "ref",
+        "round",
+        "clamp",
+        "origin",
+        "start",
+        "end",
+        "counter",
+        "product",
+        "empty",
+        "linear",
+        "probe",
+        "encode",
+        "absent",
+        "stale",
+        "free",
+        "rename",
+        "ordered",
+        "told",
+        "member",
+        "scope"
+      ]
+    },
+    "3": {
+      "archive_sha256": "164b784f88044c383b57fbc4b8c179355b1c400dc276c7ac2836eaac88c52640",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "records::tests": [
+          "a_record_moved_in_its_list_advances_the_revision",
+          "a_scope_lists_its_records_world_entities_included",
+          "geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+          "seeded_keys_listed_from_the_map_alone_are_refused",
+          "seeded_move_that_leaves_the_revision_is_refused",
+          "seeded_sorted_vector_geometry_reaches_is_refused"
+        ],
+        "renderer::counted_membership": [
+          "break_membership_is_logarithmic_at_both_sizes",
+          "seeded_linear_break_membership_is_refused"
+        ],
+        "counted::tests": [
+          "counted_planning_counts_the_complete_path",
+          "seeded_repeated_count_scan_is_refused"
+        ],
+        "counted": [
+          "counted_draws_preserve_neighbors_and_upload_nothing",
+          "counted_layout_is_refused",
+          "counted_pipeline_selects_its_linear_variant",
+          "counted_pipeline_without_its_builder_is_refused",
+          "counted_product_past_u32_is_refused",
+          "counted_range_is_refused",
+          "counted_record_without_pipeline_is_refused",
+          "declined_counted_pipeline_keeps_ordinary_spans",
+          "empty_stream_keeps_its_record_and_draws_zero_vertices",
+          "seeded_declined_sample_validation_is_refused",
+          "seeded_ignored_count_is_refused"
+        ],
+        "lifetimes": [
+          "allocations_belong_to_their_producer",
+          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
+          "seeded_foreign_allocation_use_is_refused",
+          "seeded_renderer_identity_bypass_is_refused_on_every_use",
+          "seeded_unchecked_allocations_are_refused",
+          "tokens_belong_to_the_renderer_lifetime_on_every_use"
+        ],
+        "order_pose": [
+          "entity_indexes_and_colliding_instance_keys_keep_their_full_canonical_order",
+          "equal_keys_follow_owner_and_part_through_three_histories",
+          "poses_and_order_cost_only_ten_moves_at_two_sizes",
+          "seeded_order_suffix_rewrite_is_refused",
+          "seeded_pose_scan_is_refused",
+          "seeded_slot_ties_are_refused"
+        ],
+        "scopes3": [
+          "a_geometry_one_view_draws_keeps_no_users_and_two_views_keep_them_once",
+          "a_view_omitting_world_geometry_keeps_the_other_views_reference",
+          "a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+          "a_view_settled_by_a_plain_frame_wakes_only_for_geometry_it_drew",
+          "forgetting_a_view_visits_only_its_records_and_orders",
+          "private_overlay_payloads_wake_only_their_view_in_both_directions",
+          "seeded_a_set_left_with_one_user_is_refused",
+          "seeded_a_single_view_tracking_geometry_users_is_refused",
+          "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
+          "seeded_geometry_users_rebuilt_each_frame_are_refused",
+          "seeded_private_payload_global_wake_is_refused",
+          "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
+          "seeded_tracking_left_to_the_host_is_refused",
+          "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
+          "seeded_tracking_that_ignores_a_plain_frames_record_is_refused",
+          "shared_payload_pose_and_geometry_wake_their_referencing_views",
+          "two_views_drawing_schedules_track_their_world_geometry_unasked"
+        ],
+        "counted_ignored": [
+          "record_counted_page",
+          "record_seeded_counted_page",
+          "slow_counted_device"
         ]
       },
       "command": "./check.sh at render-core root"
