@@ -26,4 +26,4 @@ def integrated(lane, work, run):
                 counts[active][key] += int(n)
     for p in counts.values():
         assert p['passed'] and not p['failed']
-    return dict(scope='Base operations, page slots and hold decisions. Other Rust bodies still linked.', tests=counts)
+    return dict(scope='Base operations, page slots, hold decisions, allocator and mark transitions. Other Rust bodies still linked.', tests=counts)

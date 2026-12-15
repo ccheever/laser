@@ -28,3 +28,21 @@ walk	permutation	seed:, permuted: 1	seed:, permuted: 0
 walk	winner	order==2 and greatest	order==0 and greatest
 walk	tied_winner	by_walk or winner<candidate	by_walk or winner>candidate
 walk	runner_up	larger<tied	larger>tied
+alloc	alloc_reuse	if a.free>a.retired: return a.lowest	if a.free>a.retired: return GS_NONE
+alloc	alloc_lowest	if index<a.lowest: a.lowest=index	if index>a.lowest: a.lowest=index
+alloc	alloc_fresh	a.lowest=index+1	a.lowest=index
+alloc	alloc_keep	if not keep:	if keep:
+alloc	alloc_retire	if next==GS_NONE: a.retired+=1	if next==GS_NONE: a.retired+=0
+alloc	alloc_match	return alive and stored==expected	return alive
+alloc	alloc_absent	absent=(~word)>>(from_index&63)	absent=word>>(from_index&63)
+alloc	upcoming_limit	if fresh>GS_NONE-len:	if fresh==GS_NONE-len:
+alloc	upcoming_skip	if skip: reused=0	if not skip: reused=0
+alloc	upcoming_reuse	if reused>count: reused=count	if reused>count: reused=0
+marks	mark_floor	if floor>since: return	if floor<since: return
+marks	mark_before	if since<start: candidates	if since<=start: candidates
+marks	mark_quarter	for probe in 0..<16:	for probe in 0..<15:
+marks	mark_fault	if every or since<prior or rest!=0:	if since<prior or rest!=0:
+marks	mark_old	if every or since<prior or rest!=0:	if every or rest!=0:
+marks	mark_order	words[i]=word&(word-1)	words[i]=0
+marks	mark_span	let end=512-j*64-clz64(hi)	let end=511-j*64-clz64(hi)
+visible	mark_deaths	return present or not skip_death	return present

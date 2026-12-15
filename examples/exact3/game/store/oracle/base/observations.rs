@@ -333,6 +333,8 @@ fn walks() {
 
 #[path = "../holds/observations.rs"]
 mod holds;
+#[path = "../life/observations.rs"]
+mod life;
 #[path = "../page/observations.rs"]
 mod page;
 pub fn all() {
@@ -343,4 +345,5 @@ pub fn all() {
     walks();
     page::trace();
     holds::trace();
+    life::trace();
 }

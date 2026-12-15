@@ -1,6 +1,7 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
 from .holds import holds
+from .life import life
 import re
 import shutil
 
@@ -193,7 +194,7 @@ def install(lane, build):
         (src/path).write_text(patch((stock/path).read_text()))
     (src/'holds.rs').write_text(holds((stock/'holds.rs').read_text(), replace, body))
     (src/'page.rs').write_text(page((stock/'page.rs').read_text(), replace, body))
-    (src/'lib.rs').write_text((stock/'lib.rs').read_text() + '''
+    (src/'lib.rs').write_text(life(src, stock, replace, body) + '''
 #[allow(unused_imports, dead_code)]
 mod k {
     include!(env!("STORE_BINDINGS"));

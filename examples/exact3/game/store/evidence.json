@@ -4,7 +4,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
-  "source_sha256": "ac36c59d395277139b0b9eab3168b83d5e44919576ebf686fa4e706d473be3ce",
+  "source_sha256": "b0f0ee29ff99fd31c3e32f9cc47da5861798beff59b810f52ea226bf33c7f353",
   "rung2": {
     "vectors": {
       "rounded": 281,
@@ -16,10 +16,13 @@
       "list": 5,
       "stats": 95,
       "distance": 20,
-      "walk": 136
+      "walk": 136,
+      "alloc": 316,
+      "visible": 20,
+      "marks": 64
     },
-    "sha256": "3f02634b8913da02b065b1d8b3a436a739fff737fe3f06fbc87d56e75f25ac4c",
-    "tests": 10,
+    "sha256": "2a47e962e45faf9ab78fe05f46f752ddd5b4682b3b3aedafe88fa467628e947d",
+    "tests": 13,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -55,22 +58,48 @@
       "permutation",
       "winner",
       "tied_winner",
-      "runner_up"
+      "runner_up",
+      "alloc_reuse",
+      "alloc_lowest",
+      "alloc_fresh",
+      "alloc_keep",
+      "alloc_retire",
+      "alloc_match",
+      "alloc_absent",
+      "upcoming_limit",
+      "upcoming_skip",
+      "upcoming_reuse",
+      "mark_floor",
+      "mark_before",
+      "mark_quarter",
+      "mark_fault",
+      "mark_old",
+      "mark_order",
+      "mark_span",
+      "mark_deaths"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 155,
-      "residual": 44,
-      "functions": 74
+      "approved": 171,
+      "residual": 61,
+      "functions": 84
     },
     "wasm32": {
-      "approved": 155,
-      "residual": 44,
-      "functions": 74
+      "approved": 171,
+      "residual": 61,
+      "functions": 84
     }
   },
-  "wasm_tests": 10,
+  "joined": {
+    "source_sha256": "a9ff1c38b1ae5b747cbb643ad66d1374df13442d5e20ec8d2a70ee4b746525c5",
+    "native64": {
+      "approved": 206,
+      "residual": 77,
+      "functions": 98
+    }
+  },
+  "wasm_tests": 13,
   "page": {
     "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
     "rejected": [
@@ -138,7 +167,7 @@
     }
   },
   "rung3": {
-    "scope": "Base operations, page slots and hold decisions. Other Rust bodies still linked.",
+    "scope": "Base operations, page slots, hold decisions, allocator and mark transitions. Other Rust bodies still linked.",
     "tests": {
       "store": {
         "passed": 370,
@@ -187,11 +216,30 @@
       "$LASER test $LANE_ROOT/scratch/store-check/permutation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/winner.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/tied_winner.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/runner_up.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/runner_up.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_reuse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_lowest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_fresh.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_retire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_match.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/alloc_absent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/upcoming_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/upcoming_skip.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/upcoming_reuse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_before.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_quarter.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_fault.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_old.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_span.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mark_deaths.lsrk --json"
     ],
     "rung1": [
       "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
       "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=wasm32 --lean --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/joined.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-check/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json"
     ],
     "wasm32": [
