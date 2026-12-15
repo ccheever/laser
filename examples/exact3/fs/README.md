@@ -1,13 +1,14 @@
 # exact-fs in Laser K
 
-Experimental port at Exact3 fa6a2bcc with Laser 2f0700f0 and Rust 1.100.1.
+Experimental port at Exact3 fa6a2bcc with Laser 9d7587d8 and Rust 1.100.1.
 See [the audit response](AUDIT-RESPONSE.md) for regressions and limits. The table
 is the interface plan for the public modules app_fs, documents, fs, fs_more,
 fs_roots and their lib reexports. Coverage records delivered portions.
 All K names in the table have prefix `efs_`. Variants follow Rust order
 starting at zero unless noted. Inputs are borrowed synchronously. Text
-uses validated UTF-8 bytes. Indices and lengths use u32, byte budgets,
-file sizes and identities use u64.
+uses validated UTF-8 bytes. One ABI loan has a u32 length. Unix normalization
+uses u64 offsets across loans. Byte budgets, file sizes and identities
+also use u64.
 
 | Rust public interface | K counterpart | State and publication |
 |---|---|---|
@@ -17,7 +18,7 @@ file sizes and identities use u64.
 | FsContext {grants,directories,roots,documents,locks,limits}, new | context arguments to dispatch and step | caller retains one session, K owns operation state |
 | FsOp {ReadFile, WriteFile, AppendFile, AtomicWriteFile, ReadDir, Mkdir, Remove, Stat, Rename, CopyFile, Realpath, Lstat, Readlink, Access, Chmod, Symlink, Digest, Flock, Unlock}, required, takes_second_path | opcode, required, second | immutable masks, read bit 1 and write bit 2 |
 | Stat {size,is_file,is_directory,modified_ms,mode,is_symlink}, FsResult {Done, Bytes, Text, Names, Stat} | stat_size, stat_bytes, modified, mode_bits and request tags | K charges and publishes one result, host moves into Rust API type |
-| normalize, realize, fs::admit (admit_fs) | normalize, realize, admit | K component stack, host canonicalization completion, K double admission |
+| normalize, realize, fs::admit (admit_fs) | normalize, normalize_window, realize, admit | K component stack or reverse scan, host canonicalization completion, K double admission |
 | perform, run, run_with_context, run_with_documents, run_with_limits | perform, step, route, dispatch, dispatch_error | K issues one request at a time and consumes its completion |
 | open_read, read_bounded_file | open_policy, reach_action, link_step, walk, read | K walks parents, checks type, capacity and cancellation, caller takes successful file or bytes |
 | AppDirectories, new, snapshot, open_file, read_capped, read_bounded | app_root, snapshot, single, open_policy, reach_action, link_step, walk, read | session retains three optional pinned descriptors and physical paths, K chooses slot and walk |
@@ -53,9 +54,10 @@ LASER points to the built executable inside its Git checkout. The runner
 checks HEAD against the compiler pin and records the output of
 `rustc --version` in RUST_TREE. On Linux and macOS the same
 integration and bypass checks run with Cargo release LTO disabled for
-the archive link. The benchmark uses getrusage and reports KiB. If
-wasm-ld is missing on macOS, the runner records the skipped Wasm
-link and execution. Both Lean targets are still required. Each
+the archive link. The benchmark uses getrusage and reports KiB.
+The runner tries wasm-ld on PATH and then
+Rust's bundled linker. If neither exists it records a skipped Wasm
+link and Node execution. Both Lean targets remain required. Each
 vendored base file must match a published snapshot byte for byte.
 Build output stays under the configured target and cache directories.
 The full run regenerates vectors, oracle/kmutate.tsv and evidence.json.
@@ -99,6 +101,15 @@ IDs, bucket links, reuse, removal, drain and AVL heights at four sizes.
 Malformed UTF-8 is exercised on byte APIs. Rust string inputs are
 valid UTF-8. These comparisons do not run the OS effect sequences.
 
+Two further programs compare the actual adapter with the original
+Rust library. oracle/admission.rs generates a million typed grants
+and operations, including comma and NUL in native operation names,
+arbitrary case in origins and long host labels. oracle/wide.rs
+compares a million normalization calls with 1 to 19 byte windows.
+It also passes the public API slash strings of lengths 2³²−1, 2³²
+and 2³²+1. Repeated read-only mappings of one temporary block keep
+the file and physical working set small on the two 64-bit hosts.
+
 The first negative control omits the native K archive and makes all
 bindings return defaults. Session isolation and all three Windows
 path tests must fail. The next control traces the normal calls in
@@ -109,7 +120,10 @@ set of bindings against the call sites in oracle/adapter. The full run
 also replaces each public K body separately with a zero or false
 return. The Pilot replay must fail a test for every substitution,
 including helpers called only from K. evidence.json names the failing
-suite or case for each entry.
+suite or case for each entry. Separate runs inject successful but
+incorrect results for copy identity, guard checking, grant admission
+and publication spans. The copy and guard checks must change the
+corresponding observations in the host transcript without a crash.
 
 ## Mutation checks
 
@@ -131,6 +145,19 @@ oracle/trace.lsrk, oracle/edges.lsrk and the four checked-in vector files.
 The seed is 1 with 40 faults per implementation. The full command checks
 the observed survivor list against mutation-survivors.tsv, including
 multiplicity. It counts rejected syntax separately from failed tests.
+
+## Path normalization across the ABI
+
+The public Unix adapter selects a bounded window at one MiB.
+Smaller paths use the forward K component stack. For larger paths
+wide.lsrk works backwards. It tracks the unread prefix, the end of
+the current component, pending parent components and the output
+cursor. K directs the host to move retained ranges including their
+leading slash. A dot or UTF-8 scalar can straddle a window. Errors
+keep the full original spelling. The typed input is already a Rust
+str. The wide protocol is specific to normalize. Other individual
+slice parameters retain the u32 ABI and have no general large-input
+guarantee.
 
 ## Delivered boundary
 
@@ -170,13 +197,16 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 ## Accounting
 
-The local port has 2,084 K lines plus 2,362 vendored lines. The two
+The local port has 2,137 K lines plus 2,744 vendored lines. The two
 base files match snapshot 006. Only the integer API from number.lsrk
-enters the join. Scaffolding is excluded.
-The oracle has 2,713 Rust lines outside adapter/ and 2,839
-inside, including 97 checked-in declaration lines. It also has 745 K
-trace and boundary test lines, 654 Python lines, 11 JavaScript lines,
-24 shell lines, 104 focused mutation rows, 400 sweep rows and 2,954
+enters the join. The eleven grants files match the port at 49a000de2.
+Typed origins require only gr_family_scheme from origin.lsrk. The
+operation reader takes gr_after_separator from process.lsrk.
+Scaffolding is excluded.
+The oracle has 2,985 Rust lines outside adapter/ and 2,889
+inside, including 97 checked-in declaration lines. It also has 825 K
+trace and boundary test lines, 711 Python lines, 11 JavaScript lines,
+24 shell lines, 111 focused mutation rows, 440 sweep rows and 3,010
 generated vector lines. The six-line host probe in repro/ is separate.
 Generated bindings stay in scratch.
 Coverage totals count the original Rust rows using the brief's line
