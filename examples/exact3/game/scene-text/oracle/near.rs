@@ -89,3 +89,69 @@ pub fn record() {
         }
     }
 }
+
+pub fn generate() {
+    use crate::{k, random};
+    let mut seed = 0xa5b55774e621;
+    let words = [
+        "", "a", "z", "å", "中", "😀", "ab", "ax", "aaa", "aaab", "ñβ", "e\u{301}", "x\0", "a\n",
+        "A", "B", "a:b",
+    ];
+    let mut count = 0;
+    for _ in 0..1_000_000 {
+        let flag = random(&mut seed) % 3;
+        let seeds = Seeds(match flag {
+            1 => Some(Seed::NearPastTwo),
+            2 => Some(Seed::NearUnbounded),
+            _ => None,
+        });
+        let mut state = [0; 6];
+        let bytes = random(&mut seed) as u64;
+        let model = Near::new(bytes, seeds);
+        assert!(k::st_near_init(bytes, flag as u64, &mut state).unwrap());
+        let word = words[random(&mut seed) % words.len()];
+        let list: Vec<_> = (0..random(&mut seed) % 9)
+            .map(|_| words[random(&mut seed) % words.len()])
+            .collect();
+        let expected = nearest(word, list.iter().copied(), &model);
+        let mut winner = Vec::new();
+        let mut status = -3;
+        for c in &list {
+            status = k::st_search(
+                &mut state,
+                word.as_bytes(),
+                c.as_bytes(),
+                false,
+                &mut winner,
+            )
+            .unwrap();
+            if status == -4 {
+                winner.resize(c.len(), 0);
+                status = k::st_search(
+                    &mut state,
+                    word.as_bytes(),
+                    c.as_bytes(),
+                    false,
+                    &mut winner,
+                )
+                .unwrap();
+            }
+            if status != -3 {
+                break;
+            }
+        }
+        if status == -3 {
+            status = k::st_search(&mut state, word.as_bytes(), &[], true, &mut winner).unwrap()
+        }
+        assert!(status >= -1, "{word:?} {list:?} {status}");
+        let actual =
+            (status >= 0).then(|| std::str::from_utf8(&winner[..status as usize]).unwrap());
+        assert_eq!(
+            (expected.as_deref(), model.spent(), model.balance()),
+            (actual, state[3], state[2]),
+            "{flag} {word:?} {list:?}"
+        );
+        count += 1;
+    }
+    println!("{count}");
+}

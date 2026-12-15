@@ -4,7 +4,6 @@ use std::cell::Cell;
 pub const NEAR_PER_BYTE: u64 = st_k::NEAR_PER_BYTE;
 
 pub(crate) struct Near {
-    seeds: Seeds,
     state: Cell<[u64; 6]>,
 }
 
@@ -14,14 +13,15 @@ impl Near {
         let flags = seeds.has(Seed::NearPastTwo) as u64
             | ((seeds.has(Seed::NearUnbounded) as u64) << 1)
             | ((seeds.has(Seed::RowsUnbounded) as u64) << 2);
+        #[cfg(debug_assertions)]
+        let flags = flags | (seeds.0.map_or(0, |s| s as u64 + 1) << 8);
         assert!(st_k::st_near_init(bytes, flags, &mut state).unwrap());
         Self {
-            seeds,
             state: Cell::new(state),
         }
     }
     pub(crate) fn has(&self, seed: Seed) -> bool {
-        self.seeds.has(seed)
+        st_k::st_has_seed(&self.state.get(), seed as u64).unwrap()
     }
     fn account(&self, op: u32, n: u64) -> u64 {
         let mut state = self.state.get();
@@ -52,25 +52,32 @@ pub(crate) fn nearest<'a>(
     near: &Near,
 ) -> Option<String> {
     near.account(4, 0);
-    let mut best: Option<&str> = None;
-    for c in candidates {
+    let mut iter = candidates.into_iter();
+    let mut winner = Vec::new();
+    let mut current = iter.next();
+    loop {
         let mut state = near.state.get();
-        let action = st_k::st_candidate(
+        let bytes = current.unwrap_or_default().as_bytes();
+        let action = st_k::st_search(
             &mut state,
             word.as_bytes(),
-            c.as_bytes(),
-            best.unwrap_or_default().as_bytes(),
+            bytes,
+            current.is_none(),
+            &mut winner,
         )
         .unwrap();
         near.state.set(state);
         match action {
-            0 => {}
-            1 => best = Some(c),
-            2 => return None,
+            -4 => winner.resize(bytes.len(), 0),
+            -3 => current = iter.next(),
+            -1 => return None,
+            n if n >= 0 => {
+                winner.truncate(n as usize);
+                return Some(String::from_utf8(winner).unwrap());
+            }
             _ => panic!("invalid candidate or allocation failure"),
         }
     }
-    best.map(String::from)
 }
 
 pub(crate) fn some_of(items: impl Iterator<Item = String>, total: usize) -> String {

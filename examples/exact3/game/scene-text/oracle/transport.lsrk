@@ -133,6 +133,18 @@ pub fn test_st_near_boundary() -> bool:
 	var state: FixedArray[u64,6]=fixed_new()
 	if st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice().take_mut(5)): return false
 	if not st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice()): return false
+	if st_has_seed(state: state.as_slice(), id: 0): return false
+	state[5]=512
+	if not st_has_seed(state: state.as_slice(), id: 1): return false
+	if st_has_seed(state: state.as_slice(), id: 2): return false
+	var winner: FixedArray[u8,2]=fixed_new()
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"ab", done: false, edit winner: winner.as_mut_slice().take_mut(1))!= -4: return false
+	if state[2]!=65536 or state[3]!=0 or state[4]!=0xffffffff: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"ab", done: false, edit winner: winner.as_mut_slice())!= -3: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"", done: true, edit winner: winner.as_mut_slice().take_mut(1))!= -2: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"", done: true, edit winner: winner.as_mut_slice())!=2: return false
+	if not winner.as_slice().eq_at(0,b"ab"): return false
+	if not st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice()): return false
 	if st_candidate(edit state: state.as_mut_slice(), word: b"\xff", c: b"a", best: b"")!=3: return false
 	if st_candidate(edit state: state.as_mut_slice(), word: b"a", c: b"\xff", best: b"")!=3: return false
 	if st_attempt(edit state: state.as_mut_slice(), word: b"a", c: b"a", best: b"", budget: 4)!=3: return false

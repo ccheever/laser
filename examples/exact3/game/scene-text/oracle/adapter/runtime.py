@@ -48,7 +48,7 @@ def bypass(trace,tree,out,env):
                 refused[entry]=[Path(exe).name.split('-')[0],case]
                 break
         assert entry in refused,entry
-    assert {'st_lex','st_parse','st_canonical_path','st_near_init','st_digits','st_cycles','st_structure','st_args','st_header','st_emitting'}<=refused.keys(),refused.keys()
+    assert {'st_lex','st_parse','st_canonical_path','st_near_init','st_search','st_has_seed','st_digits','st_cycles','st_structure','st_args','st_header','st_emitting'}<=refused.keys(),refused.keys()
     return dict(reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):

@@ -145,6 +145,7 @@ fn main() {
     if mode == "gentransport" {
         return transport::generate();
     }
+    if mode == "gennear" {return near_oracle::generate()}
     if mode == "near" {
         return near_oracle::record();
     }

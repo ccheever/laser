@@ -11,7 +11,7 @@ game/scene-text/src/inspect.rs,117,src,partial,3,inspect.lsrk,K projects canonic
 game/scene-text/src/lex.rs,295,src,complete,3,lex.lsrk,K lexes the full grammar with decoded strings and diagnostics. Adapter materializes Rust tokens.
 game/scene-text/src/lib.rs,405,src,partial,3,lib.lsrk types.lsrk,Diagnostic Display and numeric limits. Rust constructs faults and verdicts.
 game/scene-text/src/main.rs,10,src,untouched,0,,Native process boundary only. Collects std::env arguments and returns ExitCode from command.
-game/scene-text/src/near.rs,151,src,partial,3,near.lsrk,"K budget and hold counters, UTF-8 distance, candidate selection and suggestion formatting. Rust drives the lazy iterator and retains the winning string."
+game/scene-text/src/near.rs,151,src,partial,0,near.lsrk,"K owns credit, row charges, candidate requests, winner storage, UTF-8 distance and suggestions. Rust lends the state and services iterator requests."
 game/scene-text/src/parse.rs,588,src,complete,3,parse.lsrk grammar.lsrk,"K parses parts and single values with recovery, spans and diagnostics. Adapter materializes Rust AST and fault IDs."
 game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, quotes and decides cache use. Rust retains values, dispatch and I/O."
 game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,K detects cycles with visit accounting and emits postorder and chain text. Rust resolves names and owns expansion and rows.

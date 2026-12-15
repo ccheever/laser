@@ -133,6 +133,8 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    near_queries=int(run("./probe","gennear"))
+    assert near_queries>=1000000
     durations=int(run("./probe","genexact"))
     assert durations>=1000000
     structures=int(run("./probe","genstructure"))
@@ -201,7 +203,8 @@ mutants=[
     ('transport', 'if job[1]==3', 'if job[1]==0'),
     ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
     ('transport', 'if failed or last>6', 'if failed and last>6'),
-    ('near', 'state[2]<cost', 'state[2]>cost'),
+    ('near', 'winner[i]=candidate[i]', 'winner[i]=0'),
+    ('near', 'state[2]<cost' , 'state[2]>cost'),
     ('near', 'next>ST_ROWS_HELD', 'next>=ST_ROWS_HELD'),
     ('numbers', 'carry!=0', 'carry==0'),
     ('numbers', 'not point and not exp', 'not point or not exp'),
@@ -221,6 +224,6 @@ integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])
