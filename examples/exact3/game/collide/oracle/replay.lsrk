@@ -467,6 +467,8 @@ pub fn test_co_refusal_precedence() -> bool:
 pub fn test_co_wire_edges() -> bool:
 	var dst: FixedArray[u8,40]=fixed_new()
 	if co_receipt(args: b"",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00E0307",edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=0 or dst[1]!=69 or dst[5]!=55: return false
 	if co_receipt(args: b"\x05\x45\x30\x33\x34\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
 	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x00\x45\x30\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
 	if co_receipt(args: b"\x00\x45\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
