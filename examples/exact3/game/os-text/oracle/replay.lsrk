@@ -89,7 +89,10 @@ fn replay_got_cache(data: Slice[u8]) -> bool:
 	var state: FixedArray[u64,2564]=fixed_new()
 	var pool: FixedArray[u8,1024]=fixed_new()
 	var hit: FixedArray[u32,2]=fixed_new()
+	let first=got_reset(edit s: state.as_mut_slice(), backend: 1)
+	if got_shape_request(s: state.as_slice(), bits: 0, edit size: hit.as_mut_slice())!=1 or hit[0]!=0x41800000: return false
 	let init=got_reset(edit s: state.as_mut_slice(), backend: 2)
+	if got_shape_request(s: state.as_slice(), bits: 0x41a00000, edit size: hit.as_mut_slice())!=2 or hit[0]!=0x41a00000: return false
 	var i: u32=0
 	while i<data.len:
 		let row=data.tail(i)
@@ -106,24 +109,81 @@ fn replay_got_cache(data: Slice[u8]) -> bool:
 			if not got_matches(a: all.tail(hit[0]), b: raw, n: len): return false
 		else:
 			if req==0: len=0
+			if i==0:
+				let storage=pool.as_mut_slice()
+				if got_store(edit s: state.as_mut_slice(), edit pool: storage.take_mut(0), face:, gid:, bits:, raw: raw.take(len))!=len: return false
+				if state[1]!=0 or state[3]!=0: return false
 			if got_store(edit s: state.as_mut_slice(), edit pool: pool.as_mut_slice(), face:, gid:, bits:, raw: raw.take(len))!=0: return false
 		if (len!=0)!=(row.read_u32_le(24)!=0): return false
 		if state[1]!=as_u64(row.read_u32_le(16)) or state[2]!=as_u64(row.read_u32_le(20)): return false
 		i+=28+n
 	state[1]=512
 	if got_store(edit s: state.as_mut_slice(), edit pool: pool.as_mut_slice(), face: 0, gid: 1, bits: 0, raw: b"")!=0: return false
-	return state[1]==1 and state[3]==0
+	if state[1]!=1 or state[3]!=0: return false
+	state[2]=0xffffffffffffffff
+	let miss=got_lookup(edit s: state.as_mut_slice(), face: 3, gid: 1, bits: 0, edit found: hit.as_mut_slice())
+	if state[2]!=0xffffffffffffffff or miss!=0: return false
+	let reset=got_reset(edit s: state.as_mut_slice(), backend: 1)
+	return state[1]==0 and state[2]==0 and state[3]==0
 
 fn replay_got_packet(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let count=data.len/16
-	let cap=got_packet(cap: 0, written: 0, retry: false)
+	let cap=got_scratch(false)
+	if got_scratch(true)!=0: return false
 	for i in 0..<count:
 		let row=data.tail(i*16)
-		var n=got_packet(cap:, written: row.read_u32_le(0), retry: false)
+		var s: FixedArray[u32,2]=fixed_new()
+		if got_packet(edit s: s.as_mut_slice(), capacity: cap, written: 0)!=1: return false
 		var calls: u32=1
-		if n>cap:
+		var op=got_packet(edit s: s.as_mut_slice(), capacity: cap, written: row.read_u32_le(0))
+		if op==1:
 			calls=2
-			n=got_packet(cap: n, written: row.read_u32_le(4), retry: true)
+			let capacity=s[0]
+			op=got_packet(edit s: s.as_mut_slice(), capacity:, written: row.read_u32_le(4))
+		if op==1: return false
+		var n: u32=0
+		if op==2: n=s[0]
 		if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
 	return true
+
+fn replay_got_limits(data: Slice[u8]) -> bool:
+	for i in 0..<3:
+		let row=data.tail(i*12)
+		if got_line_size(n: row.read_u32_le(0), bytes: row.read_u32_le(4))!=(row.read_u32_le(8)!=0): return false
+	return true
+
+fn got_document(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let gap=data.read_u32_le(0)
+	let size=data.read_u32_le(4)
+	let expected=data.tail(8)
+	var source: FixedArray[u8,128]=fixed_new()
+	var line: FixedArray[u32,512]=fixed_new()
+	var y: u32=0
+	var at: u32=0
+	var i=size+8
+	for j in 0..<4:
+		let row=data.tail(i)
+		let len=row.read_u32_le(0)
+		let text=row.tail(12)
+		if row.read_u32_le(8)!=y: return 0
+		let n=got_shape(text: text.take(len), raw: text.take(0), bits: row.read_u32_le(4), color: 0, deco: 0, edit dst: line.as_mut_slice())
+		if n==0: return 0
+		y=got_banner(edit line: line.as_mut_slice(), edit source: source.as_mut_slice(), at:, text: text.take(len), y:, gap:)
+		let glyphs=line[3]
+		for k in 0..<glyphs:
+			if line[13+10*k]!=text.read_u32_le(len+8*k) or line[14+10*k]!=text.read_u32_le(len+8*k+4): return 0
+		at+=len+1
+		i+=12+len+glyphs*8
+	if at!=size+1 or not got_matches(a: source.as_slice(), b: expected, n: size): return 0
+	return i
+
+fn replay_got_banner(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	for j in 0..<4:
+		let bytes=got_document(data.tail(i))
+		if bytes==0: return false
+		i+=bytes
+	return i==data.len

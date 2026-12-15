@@ -1,3 +1,5 @@
+# Mesh production
+
 Vectors reuse the shelf models and sample malformed ranges. The E1200 vectors call the original private refusal with a trapped panic and read both unsigned arguments. They bypass the expensive insertion prefix.
 An initial mutation replacing division by three with division by two survived. Added a valid single triangle and an invalid four-index range.
 
@@ -17,7 +19,7 @@ The many Rust API projections, vectors of flattened changes and copied geometry 
 
 ## Baseline
 
-The workload is 2,000 producers admitting 16 cloned models each, summing assigned IDs. Six alternated release pairs in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
+The workload is 2,000 producers admitting 16 cloned models each, summing assigned IDs. Six release pairs with alternating execution order in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|

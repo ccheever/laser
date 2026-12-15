@@ -24,6 +24,9 @@ fn got_finite(bits: u32) -> bool:
 fn got_metric(bits: u32) -> bool:
 	return got_finite(bits) and (bits<=0x80000000)
 
+fn got_line_size(n, bytes: u32) -> bool:
+	return n<=GOT_MAX_LINE_GLYPHS and bytes==24+n*20
+
 // The line ABI packs gid and flags in one word. Leave untrusted packets
 // unpublished until all glyphs pass. Preserve raw payloads even for -0.
 @export_abi
@@ -31,7 +34,7 @@ pub fn got_line_words(raw: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if raw.len<24 or not raw.eq_at(0,b"EXSL"): return 0
 	let n=raw.read_u32_le(20)
-	if n>GOT_MAX_LINE_GLYPHS or raw.len!=24+n*20: return 0
+	if not got_line_size(n:, bytes: raw.len): return 0
 	for j in 0..<4:
 		if not got_metric(raw.read_u32_le(4+4*j)): return 0
 	for j in 0..<n:
