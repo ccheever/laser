@@ -183,3 +183,10 @@ pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revi
 	let n=at_lossy(raw: rest, edit d: display)
 	if n!=OP_BAD: size[0]=as_u64(data.len)
 	return n
+
+// The digest takes one u32-sized loan. Check metadata before reading,
+// then check the actual count in case the file grew during the read.
+@export_abi
+pub fn at_artifact_credit(size: u64, edit d: Slice[u8]) -> u32:
+	if size<=4294967295: return 1
+	return op_write(edit dst: d, p: 0, s: b"artifact exceeds the 4294967295-byte digest limit")

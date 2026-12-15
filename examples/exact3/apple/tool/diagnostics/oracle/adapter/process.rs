@@ -160,10 +160,26 @@ pub fn run_swift(args: &[String], out: &Path) -> Result<String> {
     let argv = list(&w.call(45), word);
     run("xcrun", &argv)
 }
+fn artifact_credit(size: u64) -> Result<()> {
+    let mut message = [0; 64];
+    match diag_k::at_artifact_credit(size, &mut message) {
+        Ok(1) => Ok(()),
+        Ok(n) if (2..=64).contains(&n) => Err(Failure::Internal(
+            String::from_utf8(message[..n as usize].to_vec()).unwrap(),
+        )),
+        _ => Err(Failure::Internal("invalid artifact credit".into())),
+    }
+}
 pub fn artifact(path: &Path) -> Result<Artifact> {
     let raw = path.as_os_str().as_bytes();
     let mut job = DiagEffects::open(3, 0);
     assert_eq!(job.op(), 8);
+    if let Ok(stat) = fs::metadata(path) {
+        if let Err(e) = artifact_credit(stat.len()) {
+            job.complete(0, 1, stat.len());
+            return Err(e);
+        }
+    }
     let data = fs::read(path);
     job.complete(
         0,
@@ -176,6 +192,7 @@ pub fn artifact(path: &Path) -> Result<Artifact> {
         return Err(diag_text(68, lossy(raw), data.unwrap_err().to_string()).into());
     }
     let data = data.unwrap();
+    artifact_credit(data.len() as u64)?;
     let mut size = [0u64];
     let mut d = vec![0; raw.len() * 3];
     let mut revision = [0; 71];
@@ -187,7 +204,7 @@ pub fn artifact(path: &Path) -> Result<Artifact> {
         &mut revision,
         &mut size,
     )
-    .unwrap();
+    .map_err(|_| Failure::Internal("artifact loan refused".into()))?;
     d.truncate(n as usize);
     Ok(Artifact {
         path: String::from_utf8(d).unwrap(),
