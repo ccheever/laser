@@ -53,8 +53,10 @@ def build():
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
     if sys.argv[1:]==["build"]: return
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
-    run(scratch/"session")
-    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
+    released=run(scratch/"session")
+    slots=re.findall(r"^CD_DESTROYED (\d+)$",released,re.M)
+    assert len(slots)==len(set(slots)) and {"0","1"}<=set(slots)
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=len(slots),approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
 
