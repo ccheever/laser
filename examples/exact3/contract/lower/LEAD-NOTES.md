@@ -743,3 +743,17 @@ svg.rs. The supplemental probe reads the 440 inputs in tags.tsv
 and checks refusal precedence, absent parents and empty parent
 names separately. Please preserve the numeric replies or flag the
 new interface on your next merge. The group ledger remains yours.
+
+## b6a8643bd7
+
+### All groups
+
+The compiler changed to 335a4d45. The 143 constructors and readers
+passed across files with all 647 fields on native and Wasm. Keep
+the frozen definitions and import a type directly from its defining
+module. Update 6 adds numeric record slices, checked edits across
+modules and internal arena loans. A bool field permits a single
+record argument but prevents a numeric slice. Do not expose arenas
+through the host ABI. Use the same records inside the job and return
+a checked projection to the adapter. Keep joining private helpers
+and constants. No requests or group changes arrived in this merge.

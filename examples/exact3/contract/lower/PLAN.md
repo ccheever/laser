@@ -22,7 +22,7 @@ needs the element dispatcher. Those two groups remain downstream.
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-Native and Wasm consumers import individual names on 2f0700f0, 9d7587d8 and 91ed8193.
+Native and Wasm consumers import individual names on 2f0700f0, 9d7587d8, 91ed8193 and 335a4d45.
 Stage the frozen sibling in scratch and use
 `from "types.lsrk" import ClOperand`. Record arguments and results
 can cross that boundary. The three-module probe calls a constructor
