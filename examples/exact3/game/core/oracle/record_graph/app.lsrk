@@ -1,0 +1,21 @@
+from "fields.lsrk" import GcCue, GcCueKey, GcTick, GcEntity, GcSpan
+from "keys.lsrk" import gc_record_probe
+
+@export_abi
+pub fn gc_cue_roundtrip(index: u32) -> u32:
+	facets no_gc
+	let tick=GcTick(value: 18446744073709551615)
+	let source=GcEntity(index: 11, generation: 4294967295)
+	let key=GcCueKey(tick:, kind: 7, has_source: false, source:, n: 17)
+	var cue=GcCue(key:, payload: GcSpan(first: 9, count: 16))
+	if gc_record_probe(edit cue:, index:)!=tick.value: return 1
+	if not cue.key.has_source or cue.key.source.index!=index: return 2
+	if cue.key.source.generation!=source.generation or cue.key.n!=17: return 3
+	if cue.key.kind!=7 or cue.payload.first!=9 or cue.payload.count!=16: return 4
+	return 0
+
+pub fn test_gc_cue_modules() -> bool:
+	facets no_gc
+	if gc_cue_roundtrip(0)!=0: return false
+	if gc_cue_roundtrip(2147483648)!=0: return false
+	return gc_cue_roundtrip(4294967295)==0

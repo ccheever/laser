@@ -1466,3 +1466,31 @@ Checks failed: schema pages world tree content reads frames saves base
 
 The mixed compiler labels also disqualify individual receipts as
 noted above. The 14:18 snapshot has started in the same slot.
+
+## 19:48 UTC compiler merge at b6a8643bd7
+
+### All groups
+
+The handoff from 91ed8193 to 335a4d45 happened at 19:45:50 UTC.
+The 19:38 join ended with the following compiler check.
+
+```text
+compiler-pair /dev/fd/63 differ: byte 1, line 1
+```
+
+The first rerun on 335a4d45 failed in oracle/imports.py line 32.
+
+```text
+RuntimeError: GcProgress failed to check for another reason
+[LSR0101] unknown type `GcStatus`
+[LSR0203] public record GcProgress needs a nonempty Copy layout with fixed-width numbers, bool or public record fields
+```
+
+Fixed the lead probe in 1c8318c03b. It now supplies the whole
+declaration graph. The 207-source build at 874a07a84f reached
+the native archive with 6,848/12,452 approved. All 22 previous
+layouts and 15 more import. See PLAN.md for the provider command
+and lists. Import each nested declaration from the same provider.
+Keep the phase constructor private and keep sum-bearing layouts
+in the join. The three-file GcCue test edits the source index and
+presence flag across files on both targets. No layout changed.

@@ -32,7 +32,7 @@ base = lines(here/'base')
 adapter = lines(here/'adapter')
 tests = lines(here/'adapter/bypass.rs')
 bridge = sum(lines(p) for p in (here/'adapter').glob('*.rs')) - tests
-support = sum(lines(p) for p in here.iterdir()
+support = lines(here/'record_graph') + sum(lines(p) for p in here.iterdir()
               if p.is_file() and p.suffix in extensions and p.name != 'ledger.py')
 report(core/'README.md', r'The [\d,]+ lines of oracle/base code.*?new aggregate CSV\.',
        f"""The {base:,} lines of oracle/base code and {adapter:,} lines of oracle/adapter

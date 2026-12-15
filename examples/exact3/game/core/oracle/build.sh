@@ -5,6 +5,7 @@ cd "$out"
 python3 "$GC_ROOT/oracle/join.py" "$out"
 python3 "$GC_ROOT/oracle/imports.py" "$out"
 cat locations
+bash "$GC_ROOT/oracle/record_graph/check.sh" "$out"
 verify_joined() {
     local target=$1
     local report="joined-$target.json"

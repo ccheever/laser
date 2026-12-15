@@ -103,29 +103,43 @@ The [interface index](README.md) fixes the corresponding K names.
 
 ## Native imports and portable builds
 
-At 9d7587d8, 22 of 49 shared record layouts passed an import and field
-access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
-GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
-GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId, GcViewReport,
-GcVec3, GcQuat, GcSize, GcRect and GcInsets. The last five have flat
-f32 fields and first qualified in Update 4.
+On 335a4d45 the import and field probe accepted 37 of the 49
+shared record layouts. The eligible names are GcTick, GcPlayer,
+GcEntity, GcIdentity, GcClock, GcRollKey, GcDraw, GcSpan, GcHandle,
+GcBlockResult, GcLifetime, GcForkBudget, GcForkRefused, GcCapture,
+GcRay, GcInbound, GcAxis, GcContentEdit, GcCueKind, GcCueKey,
+GcMessage, GcCue, GcVec3, GcQuat, GcPose, GcTransform, GcWorldPose,
+GcSettings, GcPhase, GcPresentReport, GcSize, GcRect, GcInsets,
+GcViewId, GcViewReport, GcDescription and GcSaveHeader.
 Keep GcPhase private because its valid range is narrower than its field.
 
-For a consumer confined to plain records, use
-`python3 "$core/oracle/imports.py" "$work" GcTick GcClock` with the names
-needed. The script projects the unchanged declarations from types.lsrk
-into a single public fields.lsrk in the work directory. Start each
-sibling that uses these types with
-`from "fields.lsrk" import GcTick, GcClock`. A caller importing a
-function with a record parameter or result needs the direct type
-import too. Pass --target=native64 or --target=wasm32 as usual.
+For consumers of these public layouts, generate one provider with
+`python3 "$core/oracle/imports.py" "$work" GcCue` or name all
+the records the graph needs together. The script emits fields.lsrk
+and includes all necessary declarations in definition order. Each
+sibling imports the types directly from that file, nested ones
+included. For the cue example both modules start with the following.
+
+```text
+from "fields.lsrk" import GcCue, GcCueKey, GcTick, GcEntity, GcSpan
+```
+
+See [the three-module test](oracle/record_graph/app.lsrk) and its
+[editing function](oracle/record_graph/keys.lsrk). A record with a
+boolean field travels one at a time. Slice rows must contain only
+numeric fields, including those inside other records. Give each
+public record one definition. Use the same explicit targets as the
+joined build, native64 and wasm32.
 
 The chance replay imports five records. Its address tests call
 gc_draw across files and receive GcDraw. The compact replay imports
 GcBlockResult and projects the four status constants from types.lsrk.
 List plain implementation bodies without generated imports in the
-group join manifest. Nested fields, sums and boolean flags still
-require an ordered join in the combined library. The root
+group join manifest. Keep GcProgress, GcRefusal, GcPointer,
+GcContact, GcInputEvent, GcEmission, GcOwner, GcLens, GcCamera,
+GcShot, GcLoadFailure and GcDifference in the ordered join. Each
+depends on a sum. The combined library uses that join for the
+complete graph and its private helpers. The root
 `./check.sh build` builds the combined production library on both targets
 without the Rust tree. The full check also runs every landed group check,
 the lead's differential replay and adapter. The root evidence distinguishes

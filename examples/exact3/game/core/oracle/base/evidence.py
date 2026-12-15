@@ -85,6 +85,10 @@ assert f"{replays['roll']} rolls and {replays['block']} blocks" in text('wasm.lo
 assert f"{replays['addresses']} additional" in text('wasm.log')
 mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1])
 assert mutants > 0
+graph_checks = re.search(r'(\d+)/(\d+) passed', text('record-graph/native.log'))
+assert graph_checks and graph_checks[1] == graph_checks[2] and int(graph_checks[1]) > 0
+graph_edits = re.fullmatch(r'Wasm matched (\d+) nested cue edits', text('record-graph/wasm.log'))
+assert graph_edits and int(graph_edits[1]) > 0
 bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
 assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
@@ -119,6 +123,7 @@ receipt = {
         'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
         'group_checks_passed': text('checks').splitlines(),
         'group_receipts': groups,
+        'record_graph': {'tests': int(graph_checks[1]), 'wasm_edits': int(graph_edits[1])},
         'native_imports': read('imports.json'), 'runtime_probes': probes,
     },
     'exact3_pin': text('exact3-pin'),

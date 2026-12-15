@@ -1659,3 +1659,19 @@ handles. Ten targeted changes failed. The native archive approved
 failed. The automatic sweep exited 1 with 19/20 refused and
 no timeout. Changing less-than to less-than-or-equal reassigns
 the identical room count on equality. See mutation-survivors.tsv.
+
+[observed] During the 19:38 build, the compiler changed at
+19:45:50 UTC. The stored compiler hash differed before any
+receipt could be written. The first 335a4d45 retry then stopped
+at GcProgress. The prior script omitted its sum declaration and
+recognized only the old field-width refusal. The new probe
+supplies all dependencies and checks a scalar field through
+nested records. It accepts 37 of 49 layouts. GcPhase stays private.
+The twelve others all transitively include a sum. See PLAN.md
+for the exact list and provider command.
+
+[observed] A three-module [edit](oracle/record_graph/app.lsrk)
+of the unchanged GcCue type passed 1/1 on all three arms, both
+builds approved 3/3 and the 1,556-byte Wasm module matched six
+edits. The compiler and checker copied to scratch for the long
+combined check were each compared byte for byte with the pin.

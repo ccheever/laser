@@ -35,7 +35,7 @@ The 19:18 merge moved read.rs back to partial after the Reads audit
 found wide slot panics, Wasm omissions and missing tests.
 Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
 Views and World have 9d7587d8 receipts. Seven groups report
-2f0700f0. The current compiler is 91ed8193. The highest rungs
+2f0700f0. The current compiler is 335a4d45. The highest rungs
 from zero through three contain 12, 0, 53 and 101 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
@@ -55,7 +55,10 @@ assignment counts in each file.
 The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
-are ready for other writers. The base implementation covers
+are ready for other writers. The [import recipe](PLAN.md#native-imports-and-portable-builds)
+covers 37 shared layouts on 335a4d45. Keep the checked phase private.
+Twelve other records depend on sums and still require the join.
+The base implementation covers
 addressed chance, World's four roll projections and compact save blocks.
 K constructs keys, validates strings, mixes addresses and owns the
 section hash table, byte ranges, validation, error offsets and commit
@@ -997,11 +1000,11 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,507 lines of oracle/base code and 1,425 lines of oracle/adapter
+The 1,512 lines of oracle/base code and 1,425 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 808
 lines bridge Rust calls, 108 exercise the adapter and 509 prepare
 and run the overlay and bypass checks.
-Another 299 lines in oracle/ build and diagnose the join, probe imports,
+Another 393 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
