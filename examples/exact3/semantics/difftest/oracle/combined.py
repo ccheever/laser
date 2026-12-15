@@ -59,7 +59,9 @@ def stage(dest, rows, result):
         shutil.copyfile(module,dest/module.name)
     order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
-    bodies = [source]
+    literal=Path('vendor/contract/cli/proof/literal.lsrk')
+    order.append(str(literal))
+    bodies = [source,literal.read_text()]
     modules = {}
     seen = {Path(p).read_bytes() for p in order}
     for row in rows:
@@ -190,6 +192,8 @@ def main(mode):
                 cmd = ['bash','./check.sh']
             print('Checking', name, flush=True)
             result['checks'][name] = sp.run(cmd,cwd=None if name=='lead' else name).returncode
+    if mode=='joined':
+        (Path(os.environ['TMPDIR'])/'dt-joined.json').write_text(json.dumps(result,indent=2)+'\n')
     if mode=='k':
         (Path(os.environ['TMPDIR'])/'dt-portable.json').write_text(json.dumps(result,indent=2)+'\n')
     if not mode:
