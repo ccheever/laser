@@ -661,7 +661,6 @@ impl Version{
     bodies=dict(b.split('\n',1) for b in program[1:])
     drive.write_text(drive.read_text().replace('workload::{self, count_io},',''))
     segment('../probe/drive','struct History {','fn measured<',program[0])
-    segment('../probe/drive','let arrival = if period.is_zero()','        let started = Instant::now();',bodies.pop('wait'))
     for name,body in bodies.items():
         replace(drive,name,body)
     segment('../probe/drive','let ids = first..label.rows.min','    let rows = ids.len();','''let mut h=[0;4];
@@ -674,29 +673,6 @@ impl Version{
     segment('../probe/drive','label.line(\n        out,\n        "reclaim",','\n}', '''let fields=render(26,&[ns,rows as u64,slices],&[&totals.given.to_string(),&Traffic(totals.io).to_string(),&asked.to_string()]);
     label.line(out,"reclaim",format_args!("{fields}"))''')
     segment('../probe/drive','if seq.is_multiple_of(10) {','        [DeltaEdit::Replace', 'durability(k::col_probe_strict(seq).unwrap()),\n')
-    segment('../probe/drive','let chunk = label.shape.chunk(true);','        let elapsed = page_started.elapsed();','''let mut h=[0;5];
-    let started=Instant::now();
-    while k::col_probe_fill(&mut h,u32::try_from(label.rows).expect("collection ABI range"),label.shape as u32,true).unwrap()==3{
-        let(first,end)=(h[1]as usize,h[2]as usize);
-        let page_started=Instant::now();
-        let commit=page(&mut engine,label.shape,first..end,label.rows,h[0]);
-''')
-    segment('../probe/drive','assert_eq!(resumed.head,','        let row = engine.lookup','''let mut keys=[0;3];
-    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,u32::try_from(label.rows).expect("collection ABI range"),&resumed.tokens,&mut keys).unwrap());
-    for id in keys.map(|k|k as usize){
-''')
-    segment('../probe/drive','let batch = index + 1;','    output::calls(label, out, "first-sync-barrier"','''let mut pair=[0;2];
-        assert!(k::col_probe_call(0,index as u64,&mut pair).unwrap());
-        let batch=pair[0];
-        let fields=render(27,&[batch,*rows as u64,output::ns(*time)],&[&commit.given.to_string(),&Traffic(commit.totals().1).to_string()]);
-        label.line(out,"first-sync-page",format_args!("{fields}"))?;
-        output::calls(label,out,"first-sync-service",batch as usize,started,0,commit)?;
-        let fields=render(28,&[batch],&[&output::event(started,background)]);
-        label.line(out,"first-sync-between-service",format_args!("{fields}"))?;
-    }
-''')
-    segment('../probe/drive','label.line(\n        out,\n        "first-sync-summary",','\n}', '''let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
-    label.line(out,"first-sync-summary",format_args!("{fields}"))''')
     segment('../probe/drive','    let mut slices = 0;', '    let ns = output::ns(started.elapsed());', '''    let mut completed=[0;2];
     let started=Instant::now();
     loop {

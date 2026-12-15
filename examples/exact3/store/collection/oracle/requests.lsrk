@@ -316,3 +316,33 @@ pub fn test_col_probe_lines() -> bool:
 		if col_probe_lines(edit cursor: cursor.as_mut_slice(),completed: step,ok: false,replies: 2,due: false)!=7: return false
 		trace=trace*10+as_u64(step)
 	return trace==123423455556 and cursor[0]==2 and cursor[1]==2 and cursor[2]==4
+
+@export_abi
+pub fn test_col_probe_script() -> bool:
+	var h: FixedArray[u64,6]=fixed_new()
+	for i in 0..<2:
+		var m: u32=0
+		var log: u32=0
+		for j in 0..<5:
+			m=col_probe_measure(barrier: i==1,done: m,ok: true)
+			if m==0: break
+			log=log*10+m
+		if i==0 and log!=245: return false
+		if i==1 and log!=1235: return false
+	if col_probe_measure(barrier: true,done: 3,ok: false)!=6: return false
+	var state: u32=0
+	var path: u64=0
+	for i in 0..<7:
+		state=col_probe_pace(edit cursor: h.as_mut_slice(),count: 2,done: state,ok: true)
+		if state==0: break
+		if state==1 and (h[0]!=as_u64(i) or h[1]!=as_u64(i)+1): return false
+		path=path*10+as_u64(state)
+	if path!=11234 or col_probe_pace(edit cursor: h.as_mut_slice(),count: 2,done: 3,ok: false)!=5: return false
+	path=0
+	for i in 0..<18:
+		state=col_probe_sync(edit h: h.as_mut_slice(),rows: 1001,shape: 0,done: state,ok: true)
+		if state==0: break
+		if col_probe_sync(edit h: h.as_mut_slice(),rows: 1001,shape: 0,done: state,ok: false)!=11: return false
+		if state==10: return path==12123456667789 and h[5]==2 and h[2]==1001
+		path=path*10+as_u64(state)
+	return false
