@@ -65,13 +65,21 @@ mod school {
     use exact_game_spatial::{self as spatial, Extent, Filter, Grid, Layers};
     fn pose(translation:Vec3,rotation:Quat)->Pose { Pose{translation,rotation,scale:Vec3::ONE} }
     use exact_game_math::{sin_cos,sqrt};
-    include!(concat!(env!("S"),"/coincident.rs"));
+    mod coincidence {
+        use super::*;
+        include!(concat!(env!("S"),"/coincident.rs"));
+        pub fn cases() {
+            for (a,b) in [(1,2),(2,1),(7,99)] {
+                for (p,plane) in [None,Some(Plane::Xy),Some(Plane::Xz)].into_iter().enumerate() {
+                    let v=coincident_dir(Entity{index:a,generation:3},Entity{index:b,generation:3},plane);
+                    println!("st_coincidence(a: {},b: {},p: {p},x: {},y: {},z: {})",((a as u64)<<32)|3,((b as u64)<<32)|3,v.x.to_bits(),v.y.to_bits(),v.z.to_bits());
+                }
+            }
+        }
+    }
     include!(concat!(env!("S"),"/filter_school.rs"));
     pub fn cases(){
-        for (a,b) in [(1,2),(2,1),(7,99)] {
-            let v=coincident_dir(Entity{index:a,generation:3},Entity{index:b,generation:3},None);
-            println!("st_coincidence(a: {},b: {},x: {},y: {},z: {})",((a as u64)<<32)|3,((b as u64)<<32)|3,v.x.to_bits(),v.y.to_bits(),v.z.to_bits());
-        }
+        coincidence::cases();
         let mut sim=Sim::new::<FilterSchool>((),1,Identity::default()).unwrap();
         let all:Vec<(Entity,Pose)>=sim.world().query::<&Transform>().iter().map(|(e,t)|(e,t.0)).collect();
         let limits=Limits::new(5.,4.,60).in_plane(Plane::Xy);
