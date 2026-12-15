@@ -23,18 +23,7 @@ def install(work, rust, run):
         start=text.index('{',re.search(r'fn '+name+r'(?:<[^>]+>)?\(',text).start())+1
         end=text.index('\n    }' if mod=='web_settings' else '\n}',start)
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
-    key='route_instances.rs'
-    text=changed[key]
-    a=text.index('    let mut depths =')
-    b=text.index('    if !plan.facts.flat_view.get()')
-    text=text[:a]+"""    let depth_row=crate::history_input::Input::depths(plan,slots,enabled(plan))
-        .bytes(crate::history_ffi::ffi::web_instance_depths,"instance_depths");
-    let framed_slots=depth_row[0]!=0;
-    let depths=std::str::from_utf8(&depth_row[2..]).unwrap();
-"""+text[b:]
-    a=text.index('    let locals =')
-    b=text.index('    if locals {')
-    changed[key]=text[:a]+"    let locals=depth_row[1]!=0;\n"+text[b:].replace('json!(depths)','depths')
+    changed['route_instances.rs']+='\n'+Path('oracle/adapter/instances.rs').read_text()
     for f,text in changed.items():
         (src/f).write_text(text)
     (src/'web_settings.rs').write_text(changed['web_settings.rs']+'\n'+Path('oracle/adapter/settings.rs').read_text())

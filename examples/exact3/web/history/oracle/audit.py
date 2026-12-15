@@ -7,6 +7,7 @@ work.mkdir(exist_ok=True)
 groups=dict(
     bytes='persist_commit persist_init tab_emit window_hash route_instances',
     route_moves='stores_live',
+    route_instance_plan='instance_plan instance_edit',
     route_instances='route_instances instance_depths',
     route_fragments='fragment_href fragment_link',
     route_window='window_hash window_enabled window_emit route_split_emit',

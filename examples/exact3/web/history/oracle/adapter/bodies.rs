@@ -287,3 +287,56 @@ if row[0]==0{return false}
 let id=u64::from_le_bytes(row[1..].try_into().unwrap());
 Input::new(&[3,runner.visit_location(id).is_some() as u32,runner.location_beneath(id).is_some() as u32])
     .bytes(ffi::web_split_stack,"stack_root_query")[0]!=0
+// @route_instances instances
+let reached=crate::resource::slots(plan);
+let depth=Input::depths(plan,slots,enabled(plan)).bytes(ffi::web_instance_depths,"instance_depths");
+let tasks=history_instance_input(plan,authored,census.development,slots,depth[1]!=0,depth[0]!=0)
+    .bytes(ffi::web_instance_plan,"instance_plan");
+let edit=|op:u32,i:usize,s:&str|Input{m:vec![op,i as u32],data:s.as_bytes().to_vec()}
+    .string(ffi::web_instance_edit,"instance_edit");
+let mut instrument=Census::default();
+instrument.development=census.development;
+instrument.session_selection=census.session_selection;
+instrument.sites=census.sites.clone();
+let mut runtime=String::new();
+for row in tasks.chunks_exact(5){
+    let op=u32::from(row[0]);
+    let i=u32::from_le_bytes(row[1..].try_into().unwrap()) as usize;
+    match op{
+        1=>{
+            let owner=plan.slots[reached[i] as usize].owner;
+            let body=crate::resource::view(plan,None,owner,&mut instrument,true)?;
+            view=code_replace(&view,&body,&edit(op,i,&body));
+        }
+        2=>view=edit(op,i,&view),
+        3=>{
+            let h=&authored.handlers[i];
+            let body=crate::resource::expr(plan,plan.action(h.action).body)?;
+            view=code_replace(&view,&body,&crate::control_emission::routed_payload(h.args.len,&body));
+        }
+        4|16=>{
+            let pair=edit(op,i,"");
+            let (from,to)=pair.split_once('\0').unwrap();
+            view=code_replace(&view,from,to);
+        }
+        5=>return Ok(view),
+        6=>view=route_frame(view,i)?,
+        7=>runtime=kept::instances(plan,census.development,i!=0,startup,slots),
+        8=>runtime=crate::bindings::scope_runtime(plan,&runtime,reached.len(),plan.router.is_some())?,
+        9=>{
+            let pair=edit(op,i,"");
+            runtime=checked_route_hooks(runtime,&[pair.split_once('\0').unwrap()])?;
+        }
+        10=>head.push_str(&edit(op,i,std::str::from_utf8(&depth[2..]).unwrap())),
+        11=>runtime=select_template(&runtime,&edit(op,i,""),i!=0),
+        12=>head.push_str(&select_template(&runtime,&edit(op,i,""),i!=0)),
+        13=>{
+            let commit=edit(op,i,commit_call(i!=0,visit_state(plan)));
+            *tail=kept::wire(std::mem::take(tail),&commit,slots.keeps())?;
+        }
+        14=>*tail=crate::bindings::scope_wire(tail)?,
+        15=>return Ok(edit(op,i,&view)),
+        _=>unreachable!()
+    }
+}
+unreachable!()

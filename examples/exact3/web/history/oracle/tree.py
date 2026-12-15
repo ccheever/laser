@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, shutil, subprocess
+import os, shutil, subprocess, re
 env=os.environ
 work=Path(env['TMPDIR'])
 tree=work/'probe-tree'
@@ -34,7 +34,10 @@ def collect(run):
     raw=(rust/'web/src/route_instances.rs').read_text()
     depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
     locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
-    add('route_instances.rs',Path('oracle/instances.rs').read_text().replace('// DEPTH',depth).replace('// LOCALS',locals_))
+    pairs=re.findall(r'\(\s*("[^"]*"),\s*("[^"]*"),?\s*\)',raw[raw.index('    let runtime = if framed_slots'):raw.index('    let route_enabled')])
+    assert len(pairs)==4,pairs
+    hooks='\n'.join(f'record(9,{i},"",concat!({a},"\\0",{b}).to_string());' for i,(a,b) in enumerate(pairs))
+    add('route_instances.rs',Path('oracle/adapter/instances.rs').read_text()+'\n'+Path('oracle/instances.rs').read_text().replace('// HOOKS',hooks).replace('// DEPTH',depth).replace('// LOCALS',locals_))
     tab=(rust/'web/src/tab_keys.rs').read_text()
     guards=tab[tab.index('    let mut guarded ='):tab.index('    for (id, node)')]
     add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
