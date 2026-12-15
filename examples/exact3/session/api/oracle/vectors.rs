@@ -316,6 +316,11 @@ fn more() {
     turn.unmounted.clear();
     turn.arrival = serde_json::from_str(r#"{"ingress_ms":1.25,"observed_ms":2.5}"#).unwrap();
     display(46, 4, &turn);
+    turn.completed = None;
+    display(140, 4, &turn);
+    turn.completed = Some(0);
+    display(141, 4, &turn);
+    turn.completed = Some(4);
     for i in 0..5 {
         let mut cite = by.clone();
         if i == 4 {

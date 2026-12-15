@@ -67,10 +67,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 252 answers from the pinned Rust implementation.
+The runner reharvests 254 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
 Twenty-nine private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 252 answers and passed the original
+The installed adapter reproduced all 254 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.

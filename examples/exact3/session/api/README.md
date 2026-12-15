@@ -36,7 +36,7 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 252 answers again. The handle cases cross send and receive. The text
+all 254 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_encode consumes one JSON value and emits fields in
@@ -88,7 +88,7 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 678 Rust vector lines, 396 generated-input lines,
+Scaffolding includes 683 Rust vector lines, 396 generated-input lines,
 310 probe lines, 35 benchmark lines, 458 Python runner, base check and observation
 lines, 22 replay lines, 11 Wasm driver lines and 337 adapter lines
 including the installer. The 244 private K test lines
