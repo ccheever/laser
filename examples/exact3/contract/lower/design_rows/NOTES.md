@@ -78,6 +78,11 @@ Discard tentative outputs after any failed call.
   two fields name the operation and expression, followed by scope and
   two operand slots. Slot zero is the root, slot i+1 the reply to i.
   The high result word selects the final type, the low word the count.
+* cl_rows_snapshot reads the candidate triples before selection and
+  returns the ordinal of the first row with a font snapshot. The
+  caller checks only that snapshot even if its file list is empty.
+  CL_NONE means no snapshot, CL_NONE minus one rejects malformed
+  descriptors. The actual Declared object remains in the producer.
 * cl_rows_font_step issues canonicalize then metadata for a single
   file. The next phase echoes generation and serial. A retargeted path
   finishes before metadata. Status 0 means current, 1 stale, 2 short,

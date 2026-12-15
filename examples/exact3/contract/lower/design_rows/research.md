@@ -65,8 +65,8 @@ embedded probes cover dial lookup, stale files and literal typing.
 They do not record every state transition in the rest of the crate.
 Additional deterministic cases use the original helpers and known
 input projections for the provider boundary. The 679 records are projections of Rust
-answers. Eighteen private K tests exercise capacity, failure and
-request sequencing. Four imported schema tests bring the total to 701
+answers. Twenty-two private K tests exercise capacity, failure and
+request sequencing. Four imported schema tests bring the total to 705
 on three arms. The reference harvest ran 111 tests.
 
 ## Update 6
@@ -169,7 +169,7 @@ lists the exact messages. The group projection and the standalone
 checks are independent of these two shared checks.
 
 
-## Final results
+## Pre-audit results at dd535d5282
 
 Lean approved 1,966 of 3,054 sites with 1,088 residual checks.
 All 701 tests passed on three arms, 697 passed under Node and all 41
@@ -192,3 +192,66 @@ Median times over seven optimized batches of 200,000 plain-place
 calls were 2.066 ms Rust and 2.457 ms K. Peak combined child RSS
 was 118,616 KiB on Linux. No allocation split between implementations
 was measured. The small benchmark includes the K ABI call.
+
+
+## Independent audit preparation
+
+The fetched base was 549c1a092f. The first compiler named by the
+steering note was 378c10b8. Its final pin instruction, env.sh,
+the latest compiler update and laser --version all point to
+335a4d4504ee. The initial rerun in a separate archive reproduced
+the preceding pre-audit counts. On the first attempt I ran another
+Cargo workload in that same target during the lower test run.
+Rustdoc then reported `extern location for exact_kernel_style does
+not exist` and the same for exact_svg_file. The full retry without
+concurrent Cargo writers passed including doctests. The driver
+sequences the control, replacement and generated comparisons.
+
+The six contract/lower unchecked invariants in SILENT-FINDINGS are
+in codec.lsrk, index.lsrk and table.lsrk under the two parent copies
+of vendor/route and vendor/contract/types/vendor/route. The group
+library uses neither route copy and contains no local f32 arithmetic.
+All seven base modules in its join match snapshot 007. The three
+group copies match kernel/style and the schema snapshot. No new
+Unicode tables, platform elementary functions or serde adapters
+are needed here. floor is the binary64 rounding primitive.
+
+The Rust-generated audit in oracle/generated.rs builds in a fresh
+copy with unmodified bodies and borrowed view projections. Seed 71
+varies escaped and Unicode spaces, punctuation, NUL, arbitrary byte
+slices, class alternatives, targets, ratio bits, generated names and
+long strings. Each iteration compares K with Rust control warnings,
+class expansion, inherited reads, font and style predicates and token
+selection. Intermediate protocol tags are checked against the Rust
+operations they request. Wire tests compare UTF-8 validation with
+str::from_utf8 and exercise every byte as an expression tag. The
+generator emits the first failing ordinal and random word. It runs
+separately from both stock packages. Its calls cannot supply the
+integration gate's completion receipts.
+
+The uncalled cl_rows_declared_new wrapper was removed. cl_rows_snapshot
+now chooses the first font-bearing candidate directly from the packet.
+The old cl_rows_left_reaches helper is replay-only. Left::reaches uses
+the integrated cl_rows_select. Checked conversions preserve the two
+halves of packed results, and the generated bindings reject slice
+lengths beyond u32. The inherited counters reject overflow before the
+increment. An invalid projection wins over a capacity retry, and a
+stale first-failure request returns early even with malformed places.
+The one production Rust expect follows a successful Vec push with
+an immediate last_mut. No reachable panic input was identified there.
+
+Four separate native tests exercised 65,536 nested lets, a reverse
+chain of 100,000 names including a cycle, a 13-level class product
+of 8,192 branches and 2,048 reversed failures. They check order,
+exact capacity, one-short loans, invalid indices and precedence.
+These are private storage checks and are counted separately from
+the differential.
+
+Early trimmed builds caught a reserved local `out`, an unsupported
+method on a byte literal and a long shared loan on `meta`. Renaming
+the buffer, binding the literal and shortening the slice loan fixed
+the unchanged-copy checks before fault sampling. The new inheritance
+sample's sole survivor removes an early return for an empty dial
+table. The final status and work counters are identical, although a
+linear scan would replace the shortcut. Both equivalent outcomes
+are documented in mutation-survivors.tsv.

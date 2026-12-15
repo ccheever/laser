@@ -72,6 +72,9 @@ a temporary directory and prints the evidence path.
 * `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` builds the K library,
   checks the compiler pin and verifies the linked base snapshot with no
   Rust inputs.
+* After either build, `python3 -B oracle/limits.py` runs four native
+  storage stress tests against the generated static library. Keep
+  CARGO_TARGET_DIR set to the build directory for this command.
 * ./check.sh sweep additionally runs kmutate on every production file.
   Run `bash oracle/sweep.sh retention` to sample just one file. The
   equivalent changes are documented in mutation-survivors.tsv.
@@ -95,6 +98,6 @@ unequal. Finite values and infinities retain their exact bits.
 
 The eleven production files contain 1,393 K lines excluding unchanged
 vendor copies. The top-level oracle programs including the private K
-probes and benchmark have 2,736 lines. The adapter directory has 1,675
+probes and benchmark have 2,850 lines. The adapter directory has 1,675
 lines including its installer. Counts exclude check.sh, generated
 bindings, vectors, the entry list, the reproducer and measurement data.
