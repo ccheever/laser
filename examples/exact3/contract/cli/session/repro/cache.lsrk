@@ -1,0 +1,3 @@
+// The foreign parser returns an Arc of a Rust AST with owned children.
+pub record CliSyntaxLease:
+	file: Arc[File]

@@ -7,6 +7,9 @@ include!(concat!(env!("TMPDIR"), "/fixtures.rs"));
 
 mod cache {
     include!(concat!(env!("TMPDIR"), "/probe_cache.rs"));
+    pub fn tick(s: &SessionCache) -> u64 {
+        s.file_load().state.before
+    }
 }
 mod session {
     use std::collections::BTreeMap;
@@ -86,6 +89,7 @@ fn main() {
             DATA_A
         );
     }
+    assert_eq!(cache::tick(&s), 6);
     let a = s.stats();
     assert_eq!(
         [

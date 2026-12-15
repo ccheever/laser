@@ -45,3 +45,34 @@ pub fn test_cli_retention_owner() -> bool:
 	if store.rows!=0 or store.edges!=0 or store.bytes!=0 or store.generation!=1 or s.paths!=0: return false
 	s.keep=0
 	return not cli_retention_paths(edit state: s, edit storage: store)
+
+pub fn test_cli_loan_owner() -> bool:
+	var stats: FixedArray[u64, 7]=fixed_new()
+	var table: FixedArray[u64, 21]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var data_ends: FixedArray[u32, 3]=fixed_new()
+	var pool: FixedArray[u8, 2]=fixed_new()
+	stats[6]=5
+	var load=cli_cache_start(stats: stats.as_slice())
+	stats[6]=6
+	table[1]=1
+	table[3]=1
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=CLI_CACHE_BUSY: return false
+	if table[1]!=1 or load.evicted!=CLI_SESSION_NONE: return false
+	table[3]=0
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"xyz", src: b"a", files: true, limit: 1)!=CLI_PATH_GROW: return false
+	if stats[1]!=0 or table[1]!=0 or load.evicted!=0 or table[2]!=5: return false
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_cache_settle(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), limit: 1, clean: true)!=0: return false
+	table[2]=7
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=0 or table[2]!=7: return false
+	if not cli_session_cache_clear(edit table: table.as_mut_slice()): return false
+	for i in 0..<2:
+		let action=cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: data_ends.as_mut_slice(), path: b"d", src: b"k", files: false, limit: 1)
+		let r=cli_cache_transfer(action:)
+		if r.value!=0 or r.progress!=1-i or r.status!=0: return false
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: data_ends.as_mut_slice(), path: b"d", src: b"\xff", files: false, limit: 1)!=CLI_CACHE_INVALID: return false
+	for i in 0..<2:
+		let r=cli_cache_transfer(action: 7+1027*4096+i*16777216)
+		if r.status!=i+1 or r.value!=7 or r.remaining!=2 or r.progress!=0: return false
+	return stats[4]==1 and stats[5]==2

@@ -216,3 +216,10 @@ in contract/types/src/lib.rs. Public fields alone do not characterize
 the pinned Debug output. The lowerer also retains the real typed scan
 and capture until its call returns. Retaining a path costs its length
 plus an offset and an ID in the reused observation backing.
+
+### Traversal loans
+
+The shared CliFileLoad now carries the tick and spill binding through path
+interning, probing and data publication. Rust executes the resulting Arc
+transfers. Preserving the parser's real File and summary with their shared
+identity still needs contract_syntax. A byte copy cannot remap the tree.

@@ -1,4 +1,4 @@
-use contract_syntax::{scope::FileRefSummary, File};
+use contract_syntax::{File, scope::FileRefSummary};
 use exact_forma as forma;
 use session_bindings::ffi as k;
 use std::path::Path;
@@ -12,11 +12,18 @@ pub(crate) struct CachedFileUnit {
 
 // Foreign payloads stay opaque. K owns numeric paths and their bytes.
 type Slots<V> = Vec<Option<V>>;
-#[derive(Default)]
 pub(crate) struct FileLoad {
-    before: u64,
+    state: k::CliFileLoad,
     spill: Slots<CachedFileUnit>,
-    begun: bool,
+}
+
+impl Default for FileLoad {
+    fn default() -> Self {
+        Self {
+            state: k::cli_cache_start(&[0; 7]).unwrap(),
+            spill: Vec::new(),
+        }
+    }
 }
 
 struct Loan<V> {
@@ -47,24 +54,33 @@ impl<V> Loan<V> {
                 .resize(9 + 6 * CAP * if files { 2 } else { 1 }, 0);
         }
     }
-    fn path_id(&mut self, path: &Path, files: bool) -> u32 {
+    fn acquire(
+        &mut self,
+        stats: &mut [u64; 7],
+        load: &mut k::CliFileLoad,
+        path: &Path,
+        src: &[u8],
+        files: bool,
+    ) -> u32 {
+        self.reserve(files);
         let raw = path.as_os_str().as_encoded_bytes();
         if self.ends.is_empty() {
             self.ends.resize(2 + CAP * if files { 2 } else { 1 }, 0);
         }
         loop {
-            let id = k::cli_cache_path(
-                &self.words,
-                CAP as u32,
-                files,
-                raw,
+            let action = k::cli_cache_acquire(
+                stats,
+                &mut self.words,
+                load,
                 &mut self.names,
                 &mut self.ends,
+                raw,
+                src,
+                files,
             )
             .unwrap();
-            if id != u32::MAX - 4 {
-                assert!((id as usize) < self.ends.len() - 1);
-                return id;
+            if action != u32::MAX - 4 {
+                return action;
             }
             let len = self
                 .names
@@ -85,20 +101,19 @@ impl<V> Loan<V> {
         self.ends.clear();
         self.names.clear();
     }
-    fn apply(&mut self, action: u32, spill: &mut Slots<V>, fresh: Option<V>) -> &V {
-        let slot = (action & 4095) as usize;
-        let other = ((action >> 12) & 4095) as usize;
+    fn apply(&mut self, action: k::CliResult, spill: &mut Slots<V>, fresh: Option<V>) -> &V {
+        let slot = action.value as usize;
         assert!(slot < CAP);
         if slot == self.values.len() {
             self.values.push(None)
         }
-        if other != 0 {
-            let index = other - 1 - CAP;
+        if action.status != 0 {
+            let index = action.remaining as usize;
             if index == spill.len() {
                 spill.push(None)
             }
             std::mem::swap(&mut self.values[slot], &mut spill[index]);
-            if action & (1 << 24) != 0 {
+            if action.status == 2 {
                 spill[index] = None
             }
         }
@@ -143,8 +158,8 @@ impl SessionCache {
     }
     pub(crate) fn file_load(&self) -> FileLoad {
         FileLoad {
-            before: self.stats[6],
-            ..Default::default()
+            state: k::cli_cache_start(&self.stats).unwrap(),
+            spill: Vec::new(),
         }
     }
     pub(crate) fn parse_unit(
@@ -154,16 +169,9 @@ impl SessionCache {
         src: &str,
         source_id: u32,
     ) -> Result<(File, Arc<FileRefSummary>), contract_syntax::Partial> {
-        self.files.reserve(true);
-        if !load.begun {
-            let mut start = self.stats;
-            start[6] = load.before;
-            assert!(k::cli_file_load(&mut self.files.words, &start).unwrap());
-            load.begun = true;
-        }
-        let id = self.files.path_id(path, true);
         let mut action =
-            k::cli_parse_unit(&mut self.stats, &mut self.files.words, id, src.as_bytes()).unwrap();
+            self.files
+                .acquire(&mut self.stats, &mut load.state, path, src.as_bytes(), true);
         let mut fresh = None;
         if action == MISS {
             let result = contract_syntax::parse_source_partial_raw(src, 0);
@@ -190,7 +198,11 @@ impl SessionCache {
                 summary,
             });
         }
-        let value = self.files.apply(action, &mut load.spill, fresh);
+        let value = self.files.apply(
+            k::cli_cache_transfer(action).unwrap(),
+            &mut load.spill,
+            fresh,
+        );
         let mut file = (*value.file).clone();
         if source_id != 0 {
             file.remap_source_id(source_id)
@@ -220,26 +232,36 @@ impl SessionCache {
             .unwrap();
             fresh = Some(Arc::new(result?));
         }
-        Ok(self.designs.apply(action, &mut Vec::new(), fresh).clone())
+        Ok(self
+            .designs
+            .apply(
+                k::cli_cache_transfer(action).unwrap(),
+                &mut Vec::new(),
+                fresh,
+            )
+            .clone())
     }
     pub(crate) fn intern_data_bytes(
         &mut self,
         path: &Path,
         bytes: Vec<u8>,
     ) -> Result<Arc<str>, std::string::FromUtf8Error> {
-        self.data.reserve(false);
-        let id = self.data.path_id(path, false);
-        let mut action =
-            k::cli_intern_data_bytes(&mut self.stats, &mut self.data.words, id, &bytes).unwrap();
-        let mut fresh = None;
+        let action = self.data.acquire(
+            &mut self.stats,
+            &mut Default::default(),
+            path,
+            &bytes,
+            false,
+        );
         if action == MISS - 1 {
             return Err(String::from_utf8(bytes).unwrap_err());
         }
-        if action == MISS {
-            action =
-                k::cli_session_cache_complete(&mut self.stats, &mut self.data.words, true).unwrap();
-            fresh = Some(String::from_utf8(bytes)?.into());
-        }
-        Ok(self.data.apply(action, &mut Vec::new(), fresh).clone())
+        let transfer = k::cli_cache_transfer(action).unwrap();
+        let fresh = if transfer.progress != 0 {
+            Some(String::from_utf8(bytes)?.into())
+        } else {
+            None
+        };
+        Ok(self.data.apply(transfer, &mut Vec::new(), fresh).clone())
     }
 }
