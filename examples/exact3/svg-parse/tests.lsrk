@@ -1,3 +1,9 @@
 @export_abi
 fn test_svg_hex() -> bool:
 	return svg_parse_hex(b"#ff0088")==0x1ff0088ff and svg_parse_hex(b"#aB03")==0x1aabb0033 and svg_parse_hex(b"#xz0")==0
+
+@export_abi
+fn test_svg_ids() -> bool:
+	if svg_node(SVG_NODE_Svg)!=SVG_NODE_Svg or svg_prop(SVG_PROP_D)!=SVG_PROP_D or svg_style(SVG_STYLE_Fill)!=SVG_STYLE_Fill: return false
+	if svg_node(255)!=SVG_BAD or svg_prop(65535)!=SVG_BAD or svg_style(SVG_BAD)!=SVG_BAD: return false
+	return svg_element(SVG_NODE_SvgPath) and not svg_element(SVG_NODE_Svg) and svg_role(b"CanvasText")
