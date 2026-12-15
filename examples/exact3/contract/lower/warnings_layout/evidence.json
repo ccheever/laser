@@ -1,0 +1,34 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
+  "source": "2e5650afcc455c739ace224b752be6f126c75b2b963a8b78e97bb5741e9190fe",
+  "vectors": "13f7aa1099f7e645995842cf79080023f65d6781856866c65b3e970908271ac6",
+  "rung1": {
+    "commands": [
+      "laser build layout.lsrk --lean --release --emit-abi abi --static-lib liblayout.a",
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_wl_empty --wasm-export laser_test_cl_wl_0 --wasm-export laser_test_cl_wl_8 --wasm-export laser_test_cl_wl_16 --wasm-export laser_test_cl_wl_24 --wasm-export laser_test_cl_wl_32 --wasm-export laser_test_cl_wl_40 --wasm-export laser_test_cl_wl_48 --wasm-export laser_test_cl_wl_56 --wasm-export laser_test_cl_wl_64 --wasm-export laser_test_cl_wl_72 --wasm-export laser_test_cl_wl_80 --wasm-export laser_test_cl_wl_88 --wasm-export laser_test_cl_wl_96 --wasm-export laser_test_cl_wl_104 --wasm-export laser_test_cl_wl_112 --wasm-export laser_test_cl_wl_120 --wasm-export laser_test_cl_wl_128 --wasm-export laser_test_cl_wl_136 --wasm-export laser_test_cl_wl_144 --wasm-export laser_test_cl_wl_152 --wasm-export laser_test_cl_wl_160 --wasm-export laser_test_cl_wl_168 --wasm-export laser_test_cl_wl_176 --wasm-export laser_test_cl_wl_184 --wasm-export laser_test_cl_wl_192 --wasm-export laser_test_cl_wl_200 --wasm-export laser_test_cl_wl_208 --wasm-export laser_test_cl_wl_216 --wasm-export laser_test_cl_wl_224"
+    ],
+    "approved": 626,
+    "residual": 353,
+    "wasm_approved": 856,
+    "wasm_residual": 353
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p contract-lower",
+      "laser test tests.lsrk --pilot-fuel 200000000",
+      "node oracle/wasm.js 30"
+    ],
+    "vectors": {
+      "1": 226
+    },
+    "tests": 30,
+    "wasm": 30,
+    "refused": [
+      "line_height"
+    ]
+  }
+}

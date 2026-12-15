@@ -1,0 +1,124 @@
+// One projection generation. IDs index 48-byte preorder rows.
+// Subtree ends are exclusive. Row zero is both root and absent ID.
+fn cl_wl_kind(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48)
+
+fn cl_wl_end(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+4)
+
+fn cl_wl_up(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+8)
+
+fn cl_wl_x(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+40)
+
+fn cl_wl_y(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+44)
+
+fn cl_wl_bits(d: Slice[u8], i: u32) -> u64:
+  facets no_gc, fuel
+  return as_u64(cl_wl_x(d:, i:))|(as_u64(cl_wl_y(d:, i:))<<32)
+
+fn cl_wl_num(d: Slice[u8], i: u32) -> f64:
+  facets no_gc, fuel
+  return f64_from_bits(cl_wl_bits(d:, i:))
+
+fn cl_wl_start(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+12)
+
+fn cl_wl_len(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  return d.read_u32_le(i*48+16)
+
+fn cl_wl_is(d: Slice[u8], i: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_wl_len(d:, i:)==s.len and d.eq_at(cl_wl_start(d:, i:),s)
+
+fn cl_wl_same(d: Slice[u8], i, j: u32) -> bool:
+  facets no_gc, fuel
+  let tail=d.tail(cl_wl_start(d:, i: j))
+  return cl_wl_is(d:, i:, s: tail.take(cl_wl_len(d:, i: j)))
+
+fn cl_wl_valid(d: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if d.len<48 or cl_wl_kind(d:, i: 0)!=0: return false
+  let n=cl_wl_end(d:, i: 0)
+  if n==0 or n>d.len/48: return false
+  var parent: u32=0
+  for i in 0..<n:
+    while i>=cl_wl_end(d:, i: parent):
+      parent=cl_wl_up(d:, i: parent)
+    let stop=cl_wl_end(d:, i:)
+    if stop<=i or stop>cl_wl_end(d:, i: parent) or cl_wl_up(d:, i:)!=parent: return false
+    let at=cl_wl_start(d:, i:)
+    let len=cl_wl_len(d:, i:)
+    if at<n*48 or at>d.len or len>d.len-at: return false
+    let tail=d.tail(at)
+    if not cl_text(tail.take(len)): return false
+    parent=i
+  return true
+
+fn cl_wl_child(d: Slice[u8], i, k: u32) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  let end=cl_wl_end(d:, i:)
+  for a in 0..<k:
+    if j>=end: return 0
+    j=cl_wl_end(d:, i: j)
+  if j>=end: return 0
+  return j
+
+fn cl_wl_val(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  if i==0: return 0
+  return cl_wl_child(d:, i:, k: 0)
+
+// The compact ABI holds size, diagnostic code and the four span coordinates.
+// Keep the full input occurrence available to consumers until publication.
+fn cl_wl_word(edit o: Slice[u8], at, v: u32) -> u32:
+  facets no_gc, fuel
+  if at>o.len or o.len-at<4: return CL_NONE
+  for j in 0..<4:
+    o[at+j]=as_u8(v>>(8*j))
+  return at+4
+
+fn cl_wl_begin(d: Slice[u8], i, code: u32, edit o: Slice[u8], p: u32) -> u32:
+  facets no_gc, fuel
+  if p>o.len or o.len-p<24: return CL_NONE
+  let next=cl_wl_word(edit o:, at: p+4, v: code)
+  for j in 0..<16:
+    o[next+j]=d[i*48+20+j]
+  return next+16
+
+fn cl_wl_finish(edit o: Slice[u8], at, p: u32) -> u32:
+  facets no_gc, fuel
+  if p==CL_NONE or p<at: return CL_NONE
+  let next=cl_wl_word(edit o:, at:, v: p-at)
+  if next==CL_NONE: return CL_NONE
+  return p
+
+fn cl_wl_put(edit o: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if p>o.len or s.len>o.len-p: return CL_NONE
+  return as_u32(num_bytes(edit dst: o, pos: as_u64(p), s:))
+
+fn cl_wl_name(d: Slice[u8], i: u32, edit o: Slice[u8], p: u32) -> u32:
+  facets no_gc, fuel
+  let t=d.tail(cl_wl_start(d:, i:))
+  return cl_wl_put(edit o:, p:, s: t.take(cl_wl_len(d:, i:)))
+
+fn cl_wl_seen(d: Slice[u8], i, code: u32, o: Slice[u8], p: u32) -> bool:
+  facets no_gc, fuel
+  var j: u32=0
+  if p==CL_NONE: return true
+  let span=d.tail(i*48+20)
+  while j<p:
+    if o.read_u32_le(j+4)==code and o.eq_at(j+8,span.take(16)): return true
+    j+=o.read_u32_le(j)
+  return false

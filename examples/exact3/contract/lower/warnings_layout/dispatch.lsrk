@@ -1,0 +1,7 @@
+// CL_NONE requests more space. CL_NONE-1 rejects malformed projections.
+@export_abi
+pub fn cl_warnings_layout(d: Slice[u8], op: u32, edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wl_valid(d): return CL_NONE-1
+  if op==1: return cl_warnings_line_height(d:, edit o:)
+  return CL_NONE-1

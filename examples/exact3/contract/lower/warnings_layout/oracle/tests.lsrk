@@ -1,0 +1,12 @@
+fn cl_wl_case(d: Slice[u8], op: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8, 16384]=fixed_new()
+  let n=cl_warnings_layout(d:, op:, edit o: bytes.as_mut_slice())
+  if n!=expected.len or n>bytes.len: return false
+  let all=bytes.as_slice()
+  return all.eq_at(0,expected)
+
+pub fn test_cl_wl_empty() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8, 1]=fixed_new()
+  return cl_warnings_layout(d: b"", op: 1, edit o: bytes.as_mut_slice())==CL_NONE-1

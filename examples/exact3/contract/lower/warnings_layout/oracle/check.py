@@ -1,0 +1,103 @@
+import os,sys,subprocess,re,json,shutil,hashlib,platform
+from pathlib import Path
+here=Path(__file__).resolve().parent
+root=here.parent
+sys.path.insert(0,str(root.parent/'oracle'))
+import join
+env=os.environ
+work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
+work.mkdir(exist_ok=True,parents=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+mode=sys.argv[1] if len(sys.argv)>1 else ''
+source=join.import_records(join.library()+'\n'+'\n'.join(join.joined(root/f).expandtabs(2) for f in (root/'sources.txt').read_text().split()))
+shutil.copyfile(root.parent/'types.lsrk',work/'types.lsrk')
+(work/'layout.lsrk').write_text(source)
+if mode=='build':
+    sys.exit(subprocess.call([laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a'],cwd=work))
+
+cargo=['cargo','test','--offline','--locked','-p','contract-lower']
+def run(cmd,tag,cwd=work):
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(tag+'.log')).write_text(p.stdout)
+    if p.returncode:
+        print(p.stdout[-3000:])
+        sys.exit(f'{tag} failed ({p.returncode})')
+    return p.stdout
+
+def stage():
+    tree=Path(env['RUST_TREE']).resolve()
+    ref=work/'rust'
+    if ref.exists(): shutil.rmtree(ref)
+    shutil.copytree(tree,ref,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    src=ref/'contract/lower/src'
+    w=src/'warnings'
+    shutil.copyfile(here/'adapter/projection.rs',w/'projection.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\nmod projection;\n')
+    return ref,src,w
+
+def harvest():
+    ref,src,w=stage()
+    shutil.copyfile(here/'harvest.rs',w/'harvest.rs')
+    inputs=re.findall(r'edit\("([0-9.]+)"\)',(src/'edits.rs').read_text())
+    assert inputs
+    (w/'edits_cases.rs').write_text(json.dumps(inputs))
+    path=src/'warnings.rs'
+    path.write_text(path.read_text().replace('line_height::multiplier(', 'harvest::line(')+'\nmod harvest;\n')
+    out=work/'capture.tsv'
+    out.unlink(missing_ok=True)
+    env['WL_CAPTURE']=str(out)
+    log=run(cargo,'reference',ref)
+    assert 'layout_cases ... ok' in log
+    raw=''.join(sorted(set(out.read_text().splitlines(True))))
+    (work/'vectors.tsv').write_text(raw)
+    print(len(out.read_text().splitlines()),'calls',len(raw.splitlines()),'distinct',flush=True)
+    return raw
+
+vectors=here/'vectors.tsv'
+if mode not in ('k','replay'):
+    raw=harvest()
+    if mode=='record': sys.exit()
+    assert raw==vectors.read_text(),'Reference drift'
+else: raw=vectors.read_text()
+
+def lit(s):return 'b"'+''.join(f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
+def suite(raw):
+    cases=[]
+    counts={}
+    for i,line in enumerate(raw.splitlines()):
+        op,d,expected=line.split('\t')
+        counts[op]=counts.get(op,0)+1
+        cases.append(f'  if not cl_wl_case(d: {lit(d)}, op: {op}, expected: {lit(expected)}): return false')
+    tests=(here/'tests.lsrk').read_text()
+    for i in range(0,len(cases),8):
+        tests+=f'\npub fn test_cl_wl_{i}() -> bool:\n  facets no_gc, fuel\n'+'\n'.join(cases[i:i+8])+'\n  return true\n'
+    return tests,counts
+
+tests,counts=suite(raw)
+(work/'tests.lsrk').write_text(source+'\n'+tests)
+test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
+log=run(test,'tests')
+print(log[-300:],flush=True)
+passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+assert passed==total>0 and '3-arm parity' in log
+if mode=='replay':sys.exit()
+build=[laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a']
+native=run(build,'build')
+approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
+wasmtests=tests.replace('pub fn test_', '@export_abi\npub fn test_')
+(work/'wasm.lsrk').write_text(source+'\n'+wasmtests)
+names=re.findall(r'pub fn (test_cl_\w+)',tests)
+wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item for name in names for item in ('--wasm-export','laser_'+name)]]
+wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',run(wasm,'wasm')).groups())
+print(run(['node',here/'wasm.js',str(total)],'node'))
+if mode=='k':sys.exit()
+def digest(s):return hashlib.sha256(s).hexdigest()
+evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform(),
+    rust=run(['rustc','--version'],'rustc').strip(),compiler_sha256=digest(Path(laser).read_bytes()),
+    source=digest(source.encode()),vectors=digest(raw.encode()),
+    rung1=dict(commands=[' '.join(['laser']+c[1:]) for c in (build,wasm)],approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
+    rung2=dict(commands=[' '.join(cargo),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
+import faults
+evidence['rung2']['refused']=faults.refuse(work,laser,source,tests)
+(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

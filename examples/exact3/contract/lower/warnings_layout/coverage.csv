@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/warnings/container.rs,190,src,untouched,0,,Interface only
 contract/lower/src/warnings/fixed_beside.rs,262,src,untouched,0,,Interface only
 contract/lower/src/warnings/geometry.rs,110,src,untouched,0,,Interface only
-contract/lower/src/warnings/line_height.rs,39,src,untouched,0,,Interface only
+contract/lower/src/warnings/line_height.rs,39,src,complete,2,warnings_layout/line_height.lsrk warnings_layout/tree.lsrk,Ordered arms with exact decimal bytes
 contract/lower/src/warnings/own_list.rs,242,src,untouched,0,,Interface only
 contract/lower/src/warnings/rows.rs,489,src,untouched,0,,Interface only
 contract/lower/src/warnings/scroll_bound.rs,501,src,untouched,0,,Interface only
