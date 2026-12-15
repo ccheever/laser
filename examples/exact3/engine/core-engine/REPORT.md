@@ -25,13 +25,13 @@ The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Twelve group directories
 remain absent.
 
-## Integration at de92c86e5a on 335a4d45
+## Integration at 457d0cb715 on 335a4d45
 
 The joined run with the repaired fields bridge, plan codecs and
 K stacking workspace completed. The root evidence.json records
 this frozen revision. Both production builds passed with 10,801
 Lean approvals and 6,793 residual checks apiece. The seven
-lead suites passed 260 tests per native arm and Wasm, rejecting 148
+lead suites passed 262 tests per native arm and Wasm, rejecting 148
 targeted changes. All eight landed groups participated in the adapter.
 It matched 551 engine observations and passed 41 worker tests and
 90 library tests with four ignored. The table-address regression passed.
@@ -1298,3 +1298,23 @@ plus 41 worker, 89 library with four ignored, and 159 other engine
 tests with two ignored. The stock and adapted contract failed with
 E0063. The group exited 1. The native inventory now passes in the
 full check and the suite proceeded to its sample.
+
+## Joined result at 457d0cb715
+
+The joined run with the two extra stacking tests and 68 imported
+arena checks completed on 335a4d45. It passed 262 tests on each
+native arm and Wasm, rejected 148 targeted changes, and matched
+551 engine observations. The joined production K still matches
+the assembled source byte for byte. Worker passed 41. The engine
+library passed 90 with four ignored. E0063 blocked the stock and
+adapted contract. The diagnostic passed 327 with six ignored.
+The join exited 1. See evidence.json.
+
+The individual native check now completes after the staging fix.
+It passed 33 spec and 147 native tests per arm and Wasm, 44 combined
+and 13 effects tests on the three native arms, and 58 of 60 sampled
+changes with two documented equivalents. Worker passed 41, library
+passed 82 and native views passed 14. The stock native oracle
+passed 12 and failed three at mirror.rs:176:35. The adapted
+diagnostic passed 279, failed three and ignored two. The contract
+also hit E0063. The group exited 1. See BLOCKERS.md.
