@@ -1,36 +1,41 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "audited_declarations": [
+    909,
+    244
+  ],
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "entry": "./check.sh",
   "rung1": {
     "main": {
       "command": "laser build fetch.lsrk --release --lean --emit-abi abi --static-lib libfetch.a",
-      "approved": 1791,
-      "sites": 3452,
-      "residual": 1661,
-      "sha256": "f65e64e61d3d8eadeb8ebf14e5f9b549a9c0706b17874c09fabb147bbd851575"
+      "approved": 2005,
+      "sites": 3941,
+      "residual": 1936,
+      "sha256": "08ac7a84e4a19c4409078042cd945b7f0b1f0edbb574a6e238afaff08481710a"
     },
     "diagnostic": {
       "command": "laser build diagnose.lsrk --target=native64 --release --lean --emit-abi diag --static-lib libdiagnose.a",
-      "approved": 562,
-      "sites": 957,
-      "residual": 395,
-      "sha256": "36ae4ce16cb1a4dacb72b48aeb8d023d22d362d211af441f75de81ce7c55c712"
+      "approved": 1031,
+      "sites": 1723,
+      "residual": 692,
+      "sha256": "e4c32e6d27aaae9a40bee73ac777f8d64f3f05aed42e217dec3a4d68e6651865"
     },
     "replay": {
       "command": "laser build replay.lsrk --release --lean --emit-abi testabi --static-lib libreplay.a",
-      "approved": 1834,
-      "sites": 3538,
-      "residual": 1704,
-      "sha256": "269ed2fcf072a06f6bbd2381f461d1c80632308393475ae23b0291ebf5ff90e6"
+      "approved": 2048,
+      "sites": 4027,
+      "residual": 1979,
+      "sha256": "69b6dedf3f3c1f316fc2deb37fd69bf2c634f337c9df7d5f14eefa18988b2c4d"
     },
     "portable": {
-      "command": "laser build fetch.lsrk --target=wasm32 --release --lean -o fetch.wasm",
-      "approved": 1791,
-      "sites": 3452,
-      "residual": 1661
+      "command": "laser build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm",
+      "approved": 2005,
+      "sites": 3941,
+      "residual": 1936
     }
   },
   "rung2": {
@@ -44,16 +49,57 @@
         0
       ]
     },
+    "origin_control": {
+      "command": "cargo test --offline --locked -p exact-engine-origin -- --test-threads=1",
+      "passed": 177,
+      "ignored": 2,
+      "passed_by_binary": [
+        59,
+        4,
+        12,
+        18,
+        4,
+        6,
+        1,
+        24,
+        14,
+        6,
+        10,
+        5,
+        13,
+        1
+      ]
+    },
+    "generated": {
+      "command": "oracle/generated.py compare via ./check.sh",
+      "seed": "0x9e3779b9",
+      "per_entry": 1000000,
+      "entries": [
+        "reply",
+        "listed",
+        "decode",
+        "decode_bound",
+        "decode_bound_flat",
+        "decode_bound_mapped",
+        "decode_bound_paged",
+        "decode_bound_paged_spelled",
+        "normalized_request_url",
+        "failure",
+        "request",
+        "page"
+      ],
+      "bypasses_refused": 12
+    },
     "harvest": "cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)",
     "harvest_tests": 33,
-    "urls": 61,
+    "urls": 95,
     "three": {
       "command": "laser test three.lsrk",
-      "passed": 503
+      "passed": 567
     },
     "messages": {
       "command": "laser test messages.lsrk --target=native64",
-      "passed": 15
+      "passed": 19
     },
     "compact_selection": 352,
     "continuation": 54,
@@ -62,15 +108,17 @@
     "failure_records": 8,
     "capacity_retry": 1,
     "vendor_tests": 2,
+    "portable_probes": 30,
+    "native_probes": 4,
     "native": {
       "command": "rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin",
       "passed": 464
     },
     "wasm": {
-      "command": "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm && node oracle/wasm.js .",
-      "approved": 1834,
-      "sites": 3538,
-      "residual": 1704,
+      "command": "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm && node oracle/wasm.js .",
+      "approved": 2048,
+      "sites": 4027,
+      "residual": 1979,
       "passed": 464
     },
     "mutations": {
@@ -156,6 +204,6 @@
   "limits": [
     "Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.",
     "Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.",
-    "Rust supplies plan shapes and callbacks, private policy probes, ABI packing and final Value allocations."
+    "Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values."
   ]
 }
