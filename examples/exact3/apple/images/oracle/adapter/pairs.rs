@@ -16,7 +16,7 @@ pub(super) fn collect(
         .removals
         .iter()
         .filter(|x| x.table == scene::Table::Node as u32)
-        .map(|x| x.key as u32)
+        .map(|x| u32::try_from(x.key).expect("a node removal key must fit the scene node type"))
         .collect();
     let mut packet = vec![
         r.header.whole,

@@ -112,6 +112,11 @@ pub(super) unsafe fn dialogs(
     let completed = match k::aim_finish_entry(3, v as u32, result.is_ok()).unwrap() {
         3 => {
             let commands = result.unwrap().unwrap();
+            if !k::aim_span(commands.len() as u64).unwrap() {
+                return s.base.record_acknowledgement(Err(
+                    "dialog count exceeds the image ABI length".into(),
+                ));
+            }
             let actions: Vec<_> = commands.iter().map(|c| c.action as u32).collect();
             let mut modal = vec![0; actions.len()];
             let mut reason = [0u8; 96];

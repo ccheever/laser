@@ -35,7 +35,7 @@ fn aim_error(edit dst: Slice[u8], head, name, tail: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	let a=aim_emit(edit dst:,pos: 0,bytes: head)
 	let b=aim_emit(edit dst:,pos: a,bytes: name)
-	return AIM_ERROR+aim_emit(edit dst:,pos: b,bytes: tail)
+	return aim_error_size(aim_emit(edit dst:,pos: b,bytes: tail))
 
 fn aim_rewrite(text: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
@@ -78,7 +78,7 @@ fn aim_rewrite(text: Slice[u8], edit dst: Slice[u8]) -> u64:
 	return aim_result(pos)
 
 fn aim_result(pos: u64) -> u64:
-	if pos>=AIM_ERROR: return AIM_LIMIT
+	if not aim_span(pos): return AIM_LIMIT
 	return pos
 
 @export_abi
@@ -88,3 +88,12 @@ pub fn aim_exports(src: Slice[u8], edit dst: Slice[u8]) -> u64:
 	var buf: Arena[u8]=arena_new(0)
 	if not aim_lines(src:,edit buf:): return AIM_LIMIT
 	return aim_rewrite(text: buf.as_slice(),edit dst:)
+
+// Check the complete width before any host slice or packed length is made.
+@export_abi
+pub fn aim_span(count: u64) -> bool:
+	return count<AIM_ERROR
+
+fn aim_error_size(count: u64) -> u64:
+	if not aim_span(count): return AIM_LIMIT
+	return AIM_ERROR+count
