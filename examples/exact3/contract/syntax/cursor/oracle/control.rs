@@ -61,6 +61,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
 }
 fn main() {
     branches();
+    matches();
     statements();
     nodes();
     signatures();
@@ -1090,4 +1091,52 @@ fn branches() {
     }
     println!("{} branch vectors",cases.len());
     std::fs::write("branches.bin",out).unwrap();
+}
+
+fn matches() {
+    let mut cases = vec![];
+    for suffix in ["", ":", " x", " {", ":\n  case", ":\n  case bad",
+                   ":\n  /- case Red:", ":\n  /- case some(x):", ":\n  /- none:",
+                   ":\n  case 1", ":\n  case some", ":\n  some(",
+                   ":\n  some(x", ":\n  some()", ":\n  some(if)",
+                   ":\n  some(x):\n    /- a=1\n  none:"] {
+        cases.push((format!("match x{suffix}"), 0));
+    }
+    for arm in ["some(v)", "none", "Active", "_", "\"a\""] {
+        for tail in ["",":"," {"," other",":\n    a=1\n",":\n    a=1\n    b=2\n"] {
+            cases.push((format!("match x:\n  case {arm}{tail}"), 0));
+        }
+    }
+    for (a,b) in [("some(v)","none"),("none","some(w)"),("some(a)","some(b)"),
+                  ("none","none"),("Blue","Red"),("Red","_"),("none","bad"),
+                  ("some(x)","42"),("\"up\"","\"down\"")] {
+        for (prefix,mid) in [("",""), ("case ","case "),("/- case ","case "),("case ","/- ")] {
+            cases.push((format!("match x:\n  {prefix}{a}:\n    a=1\n  {mid}{b}:\n    b=2\n"),0));
+        }
+    }
+    for depth in [62,63,64] {
+        for arms in ["some(x):\n    a=1\n  none:", "none:\n  some(x):", "A:\n    a=1\n"] {
+            cases.push((format!("match x:\n  {arms}\n"),depth));
+        }
+    }
+    let mut out = vec![];
+    for (src, depth) in &cases {
+        let (multi,end,disabled,result) = parser::match_capture(src,*depth);
+        text(&mut out, src);
+        for n in [*depth, multi as usize, end, disabled] { put(&mut out,n); }
+        match result {
+            Ok((name,rows)) => {
+                text(&mut out,"");
+                text(&mut out,&name);
+                for n in rows { put(&mut out,n); }
+            }
+            Err(e) => {
+                text(&mut out,e.id);
+                text(&mut out,&e.message);
+                arg_span(&mut out,e.span);
+            }
+        }
+    }
+    println!("{} match vectors",cases.len());
+    std::fs::write("matches.bin",out).unwrap();
 }

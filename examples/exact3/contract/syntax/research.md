@@ -720,3 +720,16 @@ referenced types built 47 files on both targets, with Lean approving
 records failed the import probe. A minimal sum failed LSR0203.
 The root generator keeps those declarations local. Only the scratch
 copy gains public visibility. The schema and its order stay fixed.
+
+## Action match arms
+
+The 59-test replay matched 91 action match inputs. It uses a single
+subject token, the original enum predicate, one-token patterns and
+numeric assignments. The comparison covers disabled alternative
+events, option binders, which arm lists survive, body lengths, source
+order, token position, depth and exact refusals. The frame and
+payload checks passed separately. The Rust closure captures option
+slots outside the discarded parser tables, so an otherwise disabled
+option arm still fills its slot. A disabled enum arm is omitted from
+the published list. The comparison confirmed this distinction in both
+orders. The native parser still constructs the original match body.

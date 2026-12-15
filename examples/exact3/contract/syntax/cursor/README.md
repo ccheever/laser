@@ -324,3 +324,29 @@ are condition, then, otherwise and span. Publish through the tree
 owner. On every exit call cs_p_if_finish with the saved depth before
 cs_p_stmt_end. The differential uses single-token conditions and
 numeric assignments. The native adapter still uses Rust for branches.
+
+## Match statements
+
+Parse the subject and pass the result of cs_p_is_enum_match_ahead
+from the expression group as multi. Initialize three words with
+cs_p_match_init and open an ordinary block. Each cs_p_match_arm
+consumes an optional case keyword. Save the starting token for
+the span. SOME returns a binder token ID, NONE needs no binder
+and PATTERN passes control to cs_p_parse_match_pattern. After the
+pattern, cs_p_match_header checks retired braces, eats the optional
+colon and returns a binder or CS_NONE for case_end. Run case_end
+with statements and the optional name. Allow an empty indented
+body. Errors retain the offending token ID. Use cs_p_match_message
+with the original match keyword ID for diagnostics.
+
+Resume with body and pattern IDs and a span row. For PATTERN the
+three cells form a StmtMatchArm (83). Only live entries go in the
+arm list. For option arms the three slots hold the binder token,
+some body and none body. A disabled arm still fills an option slot,
+just as in the original closure. Do not lose that slot on discard.
+After completing the block call cs_p_match_close. It checks both
+option arms or a nonempty pattern list. Construct tuple 182 from
+the binder text and some body for an option match. Pass that tuple
+or the arm list as selected to cs_p_match_cells. Publish statement
+type 51 with the variant returned by close. A short loan leaves the
+cells unchanged. The native adapter still uses Rust for this child.

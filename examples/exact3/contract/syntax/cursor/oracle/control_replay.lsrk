@@ -885,3 +885,137 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
       if not cs_check_span(data:, pos:, at: token.span): return false
       pos+=16
   return pos==data.len
+
+// Subjects and enum patterns consume one token in this fixture.
+// The independent expression owner supplies the multi-arm predicate.
+fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots: Slice[u32], edit payload: Slice[u64]) -> CsResult:
+  facets no_gc, fuel
+  let start=p.pos
+  let arm=cs_p_match_arm(edit p:, tokens:, text:, multi:, slots: slots.take(3))
+  let pattern=p.pos
+  if arm.status==CS_M_PATTERN:
+    let token=cs_p_next(edit p:, tokens:)
+  let header=cs_p_match_header(edit p:, tokens:, text:, arm:)
+  if header.status!=0: return header
+  if arm.status==CS_M_SOME:
+    if header.value!=arm.value: return CsResult(status: CS_NONE, value: 0)
+  else if header.value!=CS_NONE: return CsResult(status: CS_NONE, value: 0)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0: return CsResult(status: CS_ST_NEWLINE, value: line.value)
+  var count: u32=0
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+    let indent=cs_p_next(edit p:, tokens:)
+    while cs_p_block_more(edit p:, tokens:):
+      let item=cs_branch_item(edit p:, tokens:, text:)
+      if item.status!=0: return item
+      count+=1
+  if not cs_p_match_resume(arm:, pattern:, body: count, span: start, edit slots:, edit payload:):
+    return CsResult(status: CS_NONE, value: 0)
+  if multi and (payload[0]!=as_u64(pattern) or payload[2]!=as_u64(start)):
+    return CsResult(status: CS_NONE, value: 0)
+  return CsResult(status: CS_OK, value: start)
+
+fn cs_match_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots, edit items, edit bodies, edit events: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  var frame: FixedArray[u32, 5]=fixed_new()
+  var payload: FixedArray[u64, 3]=fixed_new()
+  let keyword=cs_p_next(edit p:, tokens:)
+  let subject=cs_p_next(edit p:, tokens:)
+  let status=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  if status!=0: return cs_p_if_body_error(status:, head: 0, pos: p.pos, first: true, disabled: false)
+  while true:
+    let op=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if op==CS_P_DONE: break
+    var saved=p
+    if op==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+    let item=cs_match_child(edit p:, tokens:, text:, multi:, edit slots:, edit payload: payload.as_mut_slice())
+    let index=frame[1]
+    let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items:)
+    if item.status!=0: return item
+    if resumed!=0: return CsResult(status: resumed, value: 0)
+    if multi and op==CS_P_ITEM: bodies[index]=as_u32(payload[1])
+  let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: false, edit events:)
+  if done.status!=0: return done
+  return cs_p_match_close(slots: slots.take(3), multi:, count: done.value, head: 0)
+
+fn cs_match_error_id(word: Slice[u8], status: u32) -> bool:
+  if status==CS_M_CLOSE or status==CS_M_EXPECT_NONE: return cs_sig_word_eq(a: word, b: b"syntax-expected")
+  if status==CS_M_DUP_SOME or status==CS_M_DUP_NONE: return cs_sig_word_eq(a: word, b: b"syntax-duplicate-declaration")
+  if status==CS_M_NEED_SOME or status==CS_M_NEED_NONE: return cs_sig_word_eq(a: word, b: b"contract-match-arms")
+  if status==CS_M_NEED_CASE: return cs_sig_word_eq(a: word, b: b"syntax-enum-match")
+  if status>=CS_M_BRACE_SOME and status<=CS_M_BRACE_PATTERN: return cs_sig_word_eq(a: word, b: b"syntax-legacy-brace-block")
+  return cs_branch_error_id(word:, status:)
+
+fn cs_verify_matches(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 600]=fixed_new()
+  var toks: FixedArray[u32, 880]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var events: FixedArray[u32, 80]=fixed_new()
+  var slots: FixedArray[u32, 3]=fixed_new()
+  var items: FixedArray[u32, 4]=fixed_new()
+  var bodies: FixedArray[u32, 4]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let depth=data.read_u32_le(pos)
+    let multi=data.read_u32_le(pos+4)!=0
+    let end=data.read_u32_le(pos+8)
+    let disabled=data.read_u32_le(pos+12)
+    let length=data.read_u32_le(pos+16)
+    let word=data.tail(pos+20).take(length)
+    pos+=20+length
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    let text=bytes.as_slice().take(r.bytes)
+    let tokens=toks.as_slice().take(r.count*11)
+    var p=cs_p_init(r.count)
+    p.stmt_depth=depth
+    p.cst=0
+    if not cs_p_match_init(edit slots: slots.as_mut_slice()): return false
+    for i in 0..<4:
+      items[i]=CS_NONE
+    let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+    var result=request
+    if request.status==CS_ST_MATCH:
+      let child=cs_match_block(edit p:, tokens:, text:, multi:, edit slots: slots.as_mut_slice(), edit items: items.as_mut_slice(), edit bodies: bodies.as_mut_slice(), edit events: events.as_mut_slice())
+      result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+    if p.stmt_depth!=depth or p.pos!=end: return false
+    var skipped: u32=0
+    let recorded=p.cst
+    for i in 0..<recorded:
+      if events[i*4+2]==8: skipped+=1
+    if skipped!=disabled: return false
+    if length==0:
+      let n=data.read_u32_le(pos)
+      let name=data.tail(pos+4).take(n)
+      pos+=4+n
+      if result.status!=0 or result.value!=data.read_u32_le(pos): return false
+      pos+=4
+      if multi:
+        let count=data.read_u32_le(pos)
+        pos+=4
+        if n!=0 or count>=4 or items[count]!=CS_NONE: return false
+        for i in 0..<count:
+          if items[i]!=data.read_u32_le(pos) or bodies[i]!=data.read_u32_le(pos+4): return false
+          pos+=8
+      else:
+        let binder=cs_token_at(tokens:, idx: slots[0])
+        if not cs_token_word(t: binder, text:, word: name): return false
+        if slots[1]!=data.read_u32_le(pos) or slots[2]!=data.read_u32_le(pos+4): return false
+        pos+=8
+    else:
+      if not cs_match_error_id(word:, status: result.status): return false
+      let n=cs_p_match_message(p:, tokens:, text:, head: 0, r: result, edit dst: msg.as_mut_slice())
+      if n==CS_NONE or n!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+      pos+=4+n
+      let token=cs_token_at(tokens:, idx: result.value)
+      if not cs_check_span(data:, pos:, at: token.span): return false
+      pos+=16
+  return pos==data.len

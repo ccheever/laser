@@ -469,3 +469,36 @@ pub fn branch_capture(src: &str, depth: usize) -> (usize, usize, Result<Vec<[usi
     assert_eq!(p.stmt_depth, depth);
     (p.pos, disabled, result)
 }
+
+/// Capture option or enum statement arms from the original parser.
+pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 97));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    p.stmt_depth = depth;
+    // Fixtures use a one-token subject. The enums owner supplies this
+    // predicate, independent of the action block and arm grammar.
+    p.pos = 2;
+    let multi = p.is_enum_match_ahead();
+    p.pos = 0;
+    let result = p.stmt(Span::at(1, 1, 1, 97)).map(|stmt| match stmt {
+        Stmt::Match { some: (name, body), none, .. } => {
+            (name, vec![8, body.len(), none.len()])
+        }
+        Stmt::MatchArms { arms, outcome, .. } => {
+            assert!(outcome.is_none());
+            let mut rows = vec![9, arms.len()];
+            for arm in arms {
+                rows.push(p.tokens.iter().position(|t| t.span == arm.span).unwrap());
+                rows.push(arm.body.len());
+            }
+            (String::new(), rows)
+        }
+        _ => panic!("unexpected statement in {src:?}"),
+    });
+    let disabled = p.cst.unwrap().events.iter()
+        .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
+    assert_eq!(p.stmt_depth, depth);
+    (multi, p.pos, disabled, result)
+}
