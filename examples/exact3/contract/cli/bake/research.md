@@ -355,3 +355,24 @@ UTF-8 scan on those bytes. The two-byte output makes storage failure
 observable alongside arithmetic overflow. The native and Wasm tests
 also call the actual result finalizer at and beyond u32::MAX through
 a separate test-only entry. Production exports are unchanged.
+
+## Full comparison on 91ed8193
+
+The full command ran in an archive of d105bf59d with the Rust tree
+set through the environment. The two suites failed exactly the same
+116 contract tests. Each passed 2,275, ignored four and passed 19/19
+exact-agent-mcp tests. This time both exceeded the Forma budget
+(13.233505 ms stock and 11.749919 ms adapted). All six scoped failures
+have identical panic text after normalizing thread IDs and ordering.
+The check returned 1 and retains both failure lists in evidence.json.
+The path formatter now emits `$CLI/oracle/adapter/integrate.py`
+for the lead helper. Applying that formatter to the archived command
+changed only the checkout prefix. I checked that expanding the prefix
+restores the original command exactly.
+
+The [21-writer benchmark](oracle/response-bench.csv) used
+`./check.sh bench` after the suites. The median of nine alternating
+pairs on 100,000 MIDI shape checks was 7,960,961 ns for Rust and
+105,750,522 ns for K. No timed loop allocated through Rust's allocator.
+The K writer used a 441-byte input and 256-byte output. These timings
+exclude marshalling and do not measure an end-to-end bake.

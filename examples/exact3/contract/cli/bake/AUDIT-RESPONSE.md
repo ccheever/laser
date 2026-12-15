@@ -126,3 +126,14 @@ writer traps with status 2. Thus 712 changes are refused and eight
 preserve the result. [Native results](oracle/limits.json) include the
 compiler pin. Rerun with `./check.sh limits`, or use `./check.sh audit`
 for both the Wasm and native campaigns.
+
+### Integration limit
+
+The full check exited 1. Stock and adapted contract runs both passed
+2,275, failed the same 116 tests and ignored four. The dependent
+exact-agent-mcp passed all 19 tests twice. The six runner failures in
+scope have matching normalized output. No row advances to rung 3.
+The full run used d105bf59d. Expanded Wasm guards and native size
+tests passed separately against the same implementation. See the
+[report](REPORT.md), [recorded results](evidence.json) and
+[remaining dependencies](BLOCKERS.md).
