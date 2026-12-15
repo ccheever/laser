@@ -285,6 +285,24 @@ if sys.argv[1:] == ['owned']:
         'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
         'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
     }
+if sys.argv[1:] == ['emission']:
+    suite = 'emission_tests'
+    edits = {
+        'category': ('event>2 or declaration>2', 'event>3 or declaration>2'),
+        'answer': ('or declaration>2:', 'or declaration>3:'),
+        'schema': ('(event!=1 or frozen)', '(event!=1 and frozen)'),
+        'read_only': ('if frozen:', 'if not frozen:'),
+        'charge': ('action: event+2', 'action: event+1'),
+        'ask': ('action: 1, split: 0', 'action: 2, split: 0'),
+        'missing': ('if declaration==1:', 'if declaration==2:'),
+        'kind': ('split: at, written: n', 'split: n, written: n'),
+        'message': ('b"a message"', 'b"a cue"'),
+        'cue': ('event==1: p=gd_copy', 'event==0: p=gd_copy'),
+        'break': ('b"a break"', 'b"a jump"'),
+        'detail': ('only read the world', 'cannot change the world'),
+        'short': ('if text.len<128: return bad\n\t\tvar p', 'if text.len<127: return bad\n\t\tvar p'),
+        'name_space': ('if text.len<128: return bad\n\t\t\tlet at', 'if text.len<127: return bad\n\t\t\tlet at'),
+    }
 if sys.argv[1:] == ['diagnostics']:
     suite = 'message_tests'
     edits = {

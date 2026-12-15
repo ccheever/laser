@@ -66,6 +66,19 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    start = s.index('    fn leaving(&self, what: &str)')
+    end = s.index('    /// Appends a message', start)
+    s = s[:start] + (here / 'emission.rs').read_text() + '\n' + s[end:]
+    start = s.index('        self.leaving("a message")')
+    end = s.index('        let message = Message', start)
+    s = s[:start] + '        self.leaving(0, None);\n' + s[end:]
+    start = s.index('        self.leaving("a cue")')
+    end = s.index('        let (work, mut steps)', start)
+    s = s[:start] + '        self.leaving(1, Some(kind));\n' + s[end:]
+    for old, new in [('        work.add(Count::Cues, 1);\n', ''),
+                     ('self.leaving("a break")', 'self.leaving(2, None)')]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
     start = s.index("        struct Taken<'w> {", s.index('pub(crate) fn boundaries('))
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'boundary.rs').read_text().rstrip() + s[end:]

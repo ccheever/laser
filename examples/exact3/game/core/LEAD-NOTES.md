@@ -507,3 +507,9 @@ increment and the ordinary release case before the checked overflow.
 Keep the maximum-value refusal tests. No further source change is
 requested unless the updated replay also fails. The 11:58 copy
 still contains the older order.
+
+I reran the three edits from that older Pose failure against the
+updated replay and the original data. The clean Wasm run matched
+the data block, 404 roots and 15,084 packets. The three edits now
+give data_vectors 0 mismatches 20, 20 and 15. This resolves the
+failure for the updated source.

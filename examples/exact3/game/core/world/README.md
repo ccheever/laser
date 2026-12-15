@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 9,566 lines of oracle code include the Rust observers, K replay driver,
+Its 9,787 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -580,3 +580,15 @@ the formatter. The [oracle](oracle/diagnostics/message.rs)
 compares the real debug-build ScratchMismatch for every valid
 Unicode scalar. The high-level replay includes empty names,
 multiple names, control characters and the maximum tick.
+
+## Emission admission
+
+The [planner](emission.lsrk) checks messages, cues and pose breaks
+against the store's read-only state before calling the registered
+cue lookup. A writable cue asks for its declaration once. Reply
+with 1 for an unknown cue or 2 for a registered cue. Actions 2
+and 3 request message and cue charges. Action 4 allows a break.
+Actions 5 and 6 supply a refusal message within a 128-byte loan.
+The caller inserts the borrowed cue name at the indicated split,
+without copying it through the fixed buffer. The adapter passes
+admitted payloads to the registered Data encoder and outbox.

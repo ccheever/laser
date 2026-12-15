@@ -29,3 +29,9 @@ fn clock_keys_and_codec() {
     assert_eq!(opened.hash(), sim.hash());
     assert_eq!(opened.save(), bytes);
 }
+
+mod emission;
+#[test]
+fn emission_admission() {
+    assert_eq!(emission::observe(), include_str!("emissions.txt"));
+}

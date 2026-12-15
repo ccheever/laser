@@ -663,3 +663,11 @@ of trace on Wasm, passed two three-arm tests and detected all
 14 seeded changes after adding a two-byte scalar with an even
 leading byte. The full scalar comparison matched 1,112,064
 names. The updated World bridge refused 39 skipped bindings.
+
+[observed] Message, cue and pose break admission matched all
+16 attempts across setup, tick and two boundary calls. The
+frozen refusal takes precedence over an unknown cue. Both
+three-arm tests passed and the Wasm replay matched 1,000 trace
+bytes. All 14 targeted changes failed. The adapter matched the
+original refusal messages and counters, passing 24 controls
+with one upstream ignore and detecting 40 omitted bindings.

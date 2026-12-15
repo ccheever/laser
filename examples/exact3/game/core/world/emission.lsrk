@@ -1,0 +1,31 @@
+// event 0 message, 1 cue, 2 break. Check read-only access before
+// asking the schema about a cue. No counter may change on a refusal.
+// action 0 invalid, 1 ask the schema, 2 charge a message, 3 charge
+// a cue, 4 publish a break, 5 frozen, 6 undeclared cue.
+record GcWorldEmission:
+	action: u32
+	split: u32
+	written: u32
+
+@export_abi
+pub fn gc_world_emission(event, declaration: u32, frozen: bool, edit text: Slice[u8]) -> GcWorldEmission:
+	facets no_gc, fuel
+	let bad=GcWorldEmission(action: 0, split: 0, written: 0)
+	if event>2 or declaration>2: return bad
+	if declaration!=0 and (event!=1 or frozen): return bad
+	if frozen:
+		if text.len<128: return bad
+		var p: u32=0
+		if event==0: p=gd_copy(edit dst: text, at: 0, src: b"a message")
+		if event==1: p=gd_copy(edit dst: text, at: 0, src: b"a cue")
+		if event==2: p=gd_copy(edit dst: text, at: 0, src: b"a break")
+		let n=gd_copy(edit dst: text, at: p, src: b" is emitted in `tick`; `present` and `view` only read the world")
+		return GcWorldEmission(action: 5, split: n, written: n)
+	if event==1:
+		if declaration==0: return GcWorldEmission(action: 1, split: 0, written: 0)
+		if declaration==1:
+			if text.len<128: return bad
+			let at=gd_copy(edit dst: text, at: 0, src: b"the cue kind `")
+			let n=gd_copy(edit dst: text, at:, src: b"` is in no registered list; add it to `cues:` in its crate's `components!`")
+			return GcWorldEmission(action: 6, split: at, written: n)
+	return GcWorldEmission(action: event+2, split: 0, written: 0)

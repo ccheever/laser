@@ -1,0 +1,11 @@
+pub fn test_gc_emission_preconditions() -> bool:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let text=memory.as_mut_slice()
+	if gc_world_emission(event: 3, declaration: 0, frozen: false, edit text:).action!=0: return false
+	if gc_world_emission(event: 1, declaration: 3, frozen: false, edit text:).action!=0: return false
+	if gc_world_emission(event: 2, declaration: 1, frozen: false, edit text:).action!=0: return false
+	if gc_world_emission(event: 1, declaration: 1, frozen: true, edit text:).action!=0: return false
+	if gc_world_emission(event: 0, declaration: 0, frozen: true, edit text: text.take_mut(127)).action!=0: return false
+	if gc_world_emission(event: 1, declaration: 1, frozen: false, edit text: text.take_mut(127)).action!=0: return false
+	return gc_world_emission(event: 1, declaration: 2, frozen: false, edit text: text.take_mut(0)).action==3

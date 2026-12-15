@@ -78,6 +78,9 @@ The [boundary scheduler](world/boundary.lsrk) selects each registered
 hook, rejects a second outstanding invocation and restores the prior
 access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
 capabilities, holds the store guard and restores the boxes on unwind.
+The [emission planner](world/emission.lsrk) refuses frozen writes
+before a cue lookup and selects the counter to charge. The
+adapter answers the schema query and publishes the typed effect.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
@@ -970,9 +973,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,452 lines of oracle/base code and 945 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 561
-lines forward Rust calls, 31 exercise the adapter and 353 prepare
+The 1,452 lines of oracle/base code and 992 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 587
+lines forward Rust calls, 37 exercise the adapter and 368 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map

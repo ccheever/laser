@@ -865,3 +865,19 @@ refused all 24 skipped calls. All three overlaid sources returned
 to their starting checksums. The lead executable on the same
 archive passed 23 tests with one upstream ignore and refused 39
 omissions. The two sets of binding names overlap.
+
+[observed] The 11:38 Pose trace hit three ABI traps while testing
+the admission-overflow, composition-overflow and debug mutations.
+The current Pose replay passed the same data block, 404 roots
+and 15,084 packets in a clean Wasm run. Those three changes
+returned semantic mismatches 20, 20 and 15 on data vector 0.
+
+[observed] The new [emission comparison](world/oracle/emission/observe.rs)
+records setup and tick attempts and repeats them in frozen
+boundary callbacks. It matches the actual panic payloads and
+the two work counters, including when both the read-only and
+undeclared-cue rules apply. Wasm and both three-arm checks passed.
+Fourteen edits were refused. The new World join approved 796
+of 1,468 sites per target. The separate omission audit passed
+24 tests with one upstream ignore, then rejected 40 skipped calls.
+The host supplies the schema lookup, typed encoding and effects.
