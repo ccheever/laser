@@ -103,3 +103,65 @@ fn routespec_settlement() {
         emit_guards(&plan, ids).unwrap();
     }
 }
+
+#[test]
+fn routespec_ancestors() {
+    let mut spec = CodecSpec::default();
+    for (name, pattern, tab, parent) in [
+        ("t", "/a", true, None),
+        ("t", "/b/:x", true, None),
+        ("u", "/u", true, None),
+        ("c", "/c", false, Some(1)),
+    ] {
+        spec.routes.push(RouteSpec {
+            name: name.into(),
+            pattern: pattern.into(),
+            parent,
+            tab,
+            notfound: false,
+            presentation: exact_plan::RoutePresentation::Push,
+            path_params: if pattern.contains(':') {
+                vec![ParamSpec {
+                    name: "x".into(),
+                    ty: ParamType::Text,
+                    required: true,
+                    identity: true,
+                    default_value: String::new(),
+                }]
+            } else {
+                vec![]
+            },
+            query_params: vec![],
+            static_pages: None,
+        });
+    }
+    sample(&spec);
+    spec.routes[1].tab = false;
+    sample(&spec);
+    for parent in [Some(3), Some(u32::MAX - 1), Some(u32::MAX)] {
+        spec.routes[3].parent = parent;
+        for split in [false, true] {
+            spec.has_splits = split;
+            sample(&spec);
+        }
+    }
+}
+
+#[test]
+fn routespec_empty_variants() {
+    use exact_plan::{RouteParamKind, RouteParamsRow, RoutesId, StrId};
+    let mut raw = contract::compile(GUARD_SOURCE).unwrap();
+    let values = StrId(raw.strings.len() as u32);
+    raw.strings.push(",x,,x,");
+    raw.route_params.push(RouteParamsRow {
+        route: RoutesId(0),
+        name: values,
+        is_query: true,
+        required: false,
+        identity: true,
+        kind: RouteParamKind::Enum,
+        default_value: values,
+        enum_values: values,
+    });
+    let _ = CodecSpec::from_plan(&Plan::new(&raw));
+}
