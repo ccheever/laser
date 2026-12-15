@@ -107,8 +107,10 @@ copy and leaves the reference tree intact.
 A clean scratch directory runs every mutation. Following the compiler
 update 6 guidance, later checks may reuse a complete kmutate table
 from the same scratch directory. The cache key covers the actual K
-source, generated replay, imported modules, vector transcripts, command
-and kmutate executable. The check verifies the raw table and log hashes,
+source, generated replay, vector transcripts, command and kmutate
+executable. The original import closure is recorded separately. A
+dependency-only refresh keeps the sample and identifies both closure
+hashes in the evidence. The check verifies the raw table and log hashes,
 compares each surviving edit with the current ledger and records the
 original compiler pin in audit_pin. Set CLI_FRESH_MUTATIONS=1 for a
 fresh sweep. Builds, generated inputs, bypass probes and integration

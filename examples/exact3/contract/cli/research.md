@@ -868,3 +868,19 @@ unchanged K files in vendor include the base 007 subset. The directory
 adapter uses the filesystem owner's new pump loop, with only the
 generated bindings include path adjusted. The refreshed paths check
 passed without resampling any unchanged path implementation.
+
+### Mutation reuse after the provider refresh
+
+The agent build appends vendored plan scans to its text module.
+Changing row_deps updated that join even for JSON writers unrelated
+to scans. A values sample had started before this was detected. The
+older five-probe rule above would also resample every other agent
+module. The lead direction now limits sampling to edited implementations
+and changed tests or vectors. The driver separately hashes the sampled
+implementation, test root, transcripts, command and kmutate binary.
+An imported provider update still forces ordinary verification, replay
+and integration. The evidence preserves the old sample's pin and full
+input hash and separately reports the new full hash on such a hit.
+Legacy entries can only acquire this key by matching their complete
+historical input and output hashes. For the prior agent join this used
+the pre-refresh vendored scans reconstructed from 31c92dfab7.
