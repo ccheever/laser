@@ -1,5 +1,5 @@
 use crate::k;
-use std::{collections::BTreeMap,sync::mpsc};
+use std::sync::mpsc;
 
 pub(crate) struct UploadBelt {
     words:[u64;7],
@@ -69,7 +69,7 @@ impl UploadBelt {
             offset+=n as u64;
         }
     }
-    pub fn flush(&mut self,device:&wgpu::Device,queue:&wgpu::Queue,buffers:&BTreeMap<u32,wgpu::Buffer>){
+    pub fn flush(&mut self,device:&wgpu::Device,queue:&wgpu::Queue,buffers:&crate::store::Store<u32,wgpu::Buffer>){
         if self.words[1]==0{return}
         self.reclaim();
         let size=k::wg_chunk_size().unwrap();

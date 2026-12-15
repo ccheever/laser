@@ -27,7 +27,9 @@ def session(src):
         if generation==0 {{return Err("generation exhausted; fix: create a session".into());}}'''+s[b:]
     s=replace(s,'next.table.generation = generation;', '''next.table.generation=generation;
         k::wg_open(&mut next.state,generation,next.table.capabilities.0).unwrap();''')
-    s=replace(s,'self.lost = false;\n        self.simulated = false;', '''k::wg_open(&mut self.state,generation,self.table.capabilities.0).unwrap();''')
+    s=replace(s,'self.lost = false;\n        self.simulated = false;', '''let current=self.state[3];
+        k::wg_open(&mut self.state,generation,self.table.capabilities.0).unwrap();
+        self.state[3]=current;''')
     s=replace(s,'self.presented = None;','')
     s=replace(s,'''if reply.generation != self.generation() || self.lost {
                 continue;

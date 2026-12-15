@@ -17,7 +17,7 @@ def replace(text,a,b):
     return text.replace(a,b)
 
 def install(src):
-    (src/'convert.rs').write_text((here/'convert.rs').read_text()+'\n'+(here.parent/'dictionary.rs').read_text())
+    (src/'convert.rs').write_text((here/'convert.rs').read_text()+'\n'+(here.parent/'dictionary.rs').read_text().split('pub const ERRORS')[0])
     p=src/'surfaces.rs'
     s=body(p.read_text(),'surface_edit(','''
     match k::wg_surface_edit(self.staged.is_some(), !self.waiting.is_empty(),self.surfaces.contains_key(&id),attached).unwrap(){
@@ -41,6 +41,7 @@ def install(src):
     p.write_text(replace(p.read_text(),'size.width == 0 || size.height == 0 || size.width > limit || size.height > limit','!k::wg_canvas_size(size.width,size.height,limit).unwrap()'))
     p=src/'window.rs'
     s=body(p.read_text(),'pick(','''pick_color(offered,wgpu::SurfaceColorSpaces::empty(),WindowColor::Sdr).map(|p|p.0)''')
+    s=replace(s,'fn pick(', '#[cfg(test)] fn pick(')
     s=body(s,'pick_color(','''
     use wgpu::{SurfaceColorSpace as C,TextureFormat as F};
     match k::wg_color(offered.contains(&F::Bgra8Unorm),offered.contains(&F::Rgba8Unorm),rgba16f_spaces.contains(wgpu::SurfaceColorSpaces::EXTENDED_SRGB_LINEAR),color==WindowColor::Hdr).unwrap(){
@@ -135,3 +136,18 @@ def install(src):
     session(src)
     from .submit import submit
     submit(src)
+    copy(here/'store.rs',src)
+    p=src/'lib.rs'
+    s=replace(p.read_text(),'collections::{BTreeMap, VecDeque}', 'collections::VecDeque')
+    s=s.replace('BTreeMap','store::Store')
+    p.write_text(s+'\nmod store;\n')
+    p=src/'submit.rs'
+    p.write_text(replace(p.read_text(),'BTreeMap::new()', 'crate::store::Store::new()'))
+    p=src/'execute.rs'
+    p.write_text(replace(p.read_text(),'std::collections::BTreeMap','crate::store::Store'))
+    p=src/'window.rs'
+    s=replace(p.read_text(),'in &mut self.windows {','in self.windows.iter_mut() {')
+    for name,var in [('window_colors','color'),('window_latencies','latency')]:
+        s=replace(s,'in &self.'+name+' {','in self.'+name+'.iter() {')
+        s=replace(s,f'next.{name}.entry(*id).or_insert(*{var});',f'if !next.{name}.contains_key(id){{next.{name}.insert(*id,*{var});}}')
+    p.write_text(s)

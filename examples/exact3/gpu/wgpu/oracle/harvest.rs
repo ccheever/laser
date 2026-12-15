@@ -8,6 +8,7 @@ fn vectors() {
     execute::collect();
     session_vectors();
     limits();
+    directories();
     crate::conversions::collect(); crate::conversions::descriptors(); masks();
     use surfaces::{CanvasGot, CanvasStep, canvas_step};
     use wgpu::CurrentSurfaceTexture as Got;
@@ -43,7 +44,7 @@ fn masks() {
         println!("VECTOR wg_texture_usage(bits: {bits})=={}",convert::texture_usage(TextureUsage(bits)).bits());
     }
     for (i,s) in [SampleCount::One,SampleCount::Two,SampleCount::Four].into_iter().enumerate(){
-        println!("VECTOR wg_samples(ordinal: {i})=={}",convert::samples(s));
+        println!("VECTOR wg_samples(ordinal: {i}, web: false)=={}",convert::samples(s));
     }
     for r in (0..12).map(|i|1<<i).chain([0,501,1024|8,65536,514,2560,u32::MAX]){
         for a in [0,1,5,21,53,117,245,501]{
@@ -141,5 +142,20 @@ fn limits(){
     for size in [0,1,1023,1024,1025,u64::MAX]{
         let f=Frame{commands:vec![Command::CreateBuffer(Handle::new(0,1),BufferDesc{size,usage:BufferUsage::COPY_DST})],bytes:vec![]};
         println!("VECTOR wg_limit(size: {size}, limit: 1024)=={}",d.check_limits(&f,&limits).is_ok());
+    }
+}
+
+fn directories(){
+    let mut map=BTreeMap::new();
+    let mut seed=15827u32;
+    for i in 0..80{
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let id=match i{0=>0,1=>u32::MAX,2=>1,3=>256,4=>65536,_=>seed%16};
+        let keys:String=map.keys().flat_map(|k:&u32|k.to_be_bytes()).map(|v|format!("\\x{v:02x}")).collect();
+        let key:String=id.to_be_bytes().iter().map(|v|format!("\\x{v:02x}")).collect();
+        let slot=map.range(..id).count() as u64;
+        let answer=(slot<<32)|u64::from(map.contains_key(&id));
+        println!("VECTOR wg_find(keys: b\"{keys}\", key: b\"{key}\", count: {})=={answer}",map.len());
+        if i%3==2{map.remove(&id);}else{map.insert(id,i);}
     }
 }

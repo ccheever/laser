@@ -175,3 +175,60 @@ pub fn test_wg_create_tags() -> bool:
 	for i in 0..<rest.len:
 		if wg_create(rest[i]): return false
 	return true
+
+pub fn test_wg_barriers() -> bool:
+	let pass=b"\x0c\x17"
+	var plan: FixedArray[u32, 8]=fixed_new()
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: false)!=1: return false
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: false)!=8: return false
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: false)!=6: return false
+	plan[0]=0
+	plan[3]=1
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: false)!=1: return false
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: false)!=6: return false
+	if wg_drive(tags: pass, edit plan: plan.as_mut_slice(), flush_each: true)!=8: return false
+	plan[0]=0
+	if wg_drive(tags: b"\x0c\x17\x19", edit plan: plan.as_mut_slice(), flush_each: false)!=1: return false
+	return wg_drive(tags: b"\x0c\x17\x19", edit plan: plan.as_mut_slice(), flush_each: false)==8
+
+pub fn test_wg_messages() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	if wg_feature_error(code: 0, edit dst: buf.as_mut_slice())!=0: return false
+	if wg_feature_error(code: 1, edit dst: tiny.as_mut_slice())!=100 or tiny[0]!=0: return false
+	if wg_samples(ordinal: 0, web: true)!=1 or wg_samples(ordinal: 1, web: true)!=4: return false
+	if wg_feature_error(code: 1, edit dst: buf.as_mut_slice())!=100: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability MultiDrawIndirect; fix: omit this capability until the executor implements it"): return false
+	if wg_feature_error(code: 2, edit dst: buf.as_mut_slice())!=99: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability FramebufferFetch; fix: omit this capability until the executor implements it"): return false
+	if wg_feature_error(code: 3, edit dst: buf.as_mut_slice())!=52: return false
+	if not buf.as_slice().eq_at(0, b"unknown capability; fix: request listed capabilities"): return false
+	if wg_feature_error(code: 4, edit dst: buf.as_mut_slice())!=94: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability IndirectFirstInstance; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 5, edit dst: buf.as_mut_slice())!=95: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability MultiDrawIndirectCount; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 6, edit dst: buf.as_mut_slice())!=82: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability ShaderF16; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 7, edit dst: buf.as_mut_slice())!=95: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability TextureCompressionAstc; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 8, edit dst: buf.as_mut_slice())!=93: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability TextureCompressionBc; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 9, edit dst: buf.as_mut_slice())!=95: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability TextureCompressionEtc2; fix: request only adapter-supported capabilities"): return false
+	if wg_feature_error(code: 10, edit dst: buf.as_mut_slice())!=89: return false
+	if not buf.as_slice().eq_at(0, b"unavailable capability TimestampQueries; fix: request only adapter-supported capabilities"): return false
+	return true
+
+pub fn test_wg_directory() -> bool:
+	var keys: FixedArray[u8, 6]=fixed_new()
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"bb", count: 0, remove: false)!=2: return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"dd", count: 1, remove: false)!=4294967298: return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"ab", count: 2, remove: false)!=2: return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"cc", count: 3, remove: false)!=8589934596: return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"dd", count: 3, remove: false)!=8589934593: return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"ee", count: 3, remove: true)!=12884901888: return false
+	if not keys.as_slice().eq_at(0,b"abbbdd"): return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"bb", count: 3, remove: true)!=4294967299: return false
+	if not keys.as_slice().eq_at(0,b"abdd"): return false
+	if wg_change(edit keys: keys.as_mut_slice(), key: b"dd", count: 2, remove: true)!=4294967299: return false
+	return wg_change(edit keys: keys.as_mut_slice(), key: b"ab", count: 1, remove: true)==3

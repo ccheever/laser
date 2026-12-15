@@ -2,14 +2,14 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/wgpu/examples/matched_wgpu.rs,10,example,untouched,0,,Pending
 gpu/wgpu/src/browser.rs,107,src,partial,1,browser.lsrk,Canvas dimensions and copy checks. WebGPU platform unavailable.
 gpu/wgpu/src/checks.rs,636,src,untouched,0,,Pending
-gpu/wgpu/src/convert.rs,259,src,partial,2,convert.lsrk,All converters. Host constructs typed descriptors and formats errors. 40 mutations refused.
-gpu/wgpu/src/execute.rs,1000,src,partial,1,execute.lsrk,Timing source positions layout and unpadding. Host owns command objects callbacks and diagnostics.
-gpu/wgpu/src/lib.rs,604,src,partial,1,lib.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
-gpu/wgpu/src/submit.rs,591,src,partial,1,submit.lsrk lib.lsrk,Limits grouping readiness barriers slots and rollback. Host retains futures pipeline workers and table lookup.
+gpu/wgpu/src/convert.rs,259,src,partial,2,convert.lsrk,Conversion decisions and feature messages. Host marshals named typed descriptors.
+gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk,Timing source positions layout and unpadding. Host owns command objects callbacks and diagnostics.
+gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
+gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K controls limits grouping barriers query slots readiness and rollback. Host retains scopes and workers.
 gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas actions and attachment edit gate. Host retains attachments and diagnostics.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
-gpu/wgpu/src/upload.rs,190,src,partial,1,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.
-gpu/wgpu/src/window.rs,1160,src,partial,1,window.lsrk,Format latency readback acquisition and release. Host owns window map setup report and blit.
+gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.
+gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk directory.lsrk,K chooses setup actions and key slots. Host owns window objects reporting and blit.
 gpu/wgpu/tests/arrays.rs,151,test,untouched,0,,Pending
 gpu/wgpu/tests/batching.rs,871,test,untouched,0,,Pending
 gpu/wgpu/tests/blend_constant.rs,42,test,untouched,0,,Pending

@@ -24,11 +24,8 @@ pub(crate) fn address(v:d::AddressMode) -> wgpu::AddressMode { ADDRESS[k::wg_add
 const STORE: [wgpu::StoreOp; 2]=[ wgpu::StoreOp::Discard, wgpu::StoreOp::Store, ];
 pub(crate) fn store(v:d::Store) -> wgpu::StoreOp { STORE[k::wg_store(v as u32).unwrap() as usize] }
 const FACTOR: [wgpu::BlendFactor; 12]=[ wgpu::BlendFactor::Constant, wgpu::BlendFactor::Dst, wgpu::BlendFactor::DstAlpha, wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusConstant, wgpu::BlendFactor::OneMinusDst, wgpu::BlendFactor::OneMinusDstAlpha, wgpu::BlendFactor::OneMinusSrc, wgpu::BlendFactor::OneMinusSrcAlpha, wgpu::BlendFactor::Src, wgpu::BlendFactor::SrcAlpha, wgpu::BlendFactor::Zero, ];
-pub(crate) fn factor(v:d::BlendFactor) -> wgpu::BlendFactor { FACTOR[k::wg_factor(v as u32).unwrap() as usize] }
 const BLEND_OP: [wgpu::BlendOperation; 5]=[ wgpu::BlendOperation::Add, wgpu::BlendOperation::Max, wgpu::BlendOperation::Min, wgpu::BlendOperation::ReverseSubtract, wgpu::BlendOperation::Subtract, ];
-pub(crate) fn blend_op(v:d::BlendOp) -> wgpu::BlendOperation { BLEND_OP[k::wg_blend_op(v as u32).unwrap() as usize] }
 const STENCIL_OP: [wgpu::StencilOperation; 8]=[ wgpu::StencilOperation::DecrementClamp, wgpu::StencilOperation::DecrementWrap, wgpu::StencilOperation::IncrementClamp, wgpu::StencilOperation::IncrementWrap, wgpu::StencilOperation::Invert, wgpu::StencilOperation::Keep, wgpu::StencilOperation::Replace, wgpu::StencilOperation::Zero, ];
-pub(crate) fn stencil_op(v:d::StencilOp) -> wgpu::StencilOperation { STENCIL_OP[k::wg_stencil_op(v as u32).unwrap() as usize] }
 pub(crate) fn stencil(v: &d::StencilFace) -> wgpu::StencilFaceState {
     let x = k::wg_stencil(v.compare.clone() as _, v.fail.clone() as _, v.depth_fail.clone() as _, v.pass.clone() as _).unwrap();
     wgpu::StencilFaceState {compare:COMPARE[(x&255) as usize],fail_op:STENCIL_OP[((x>>8)&255) as usize],depth_fail_op:STENCIL_OP[((x>>16)&255) as usize],pass_op:STENCIL_OP[(x>>24) as usize]}
@@ -43,7 +40,7 @@ pub(crate) fn buffer_usage(u:d::BufferUsage) -> wgpu::BufferUsages {
 pub(crate) fn texture_usage(u:d::TextureUsage) -> wgpu::TextureUsages {
     wgpu::TextureUsages::from_bits_retain(k::wg_texture_usage(u.0).unwrap())
 }
-pub(crate) fn samples(s:d::SampleCount) -> u32 { k::wg_samples(s as _).unwrap() }
+pub(crate) fn samples(s:d::SampleCount) -> u32 { k::wg_samples(s as _,cfg!(target_arch="wasm32")).unwrap() }
 pub(crate) fn binding(b:&d::BindingLayout)->wgpu::BindGroupLayoutEntry{
     use wgpu::{BindingType as B, BufferBindingType as U, TextureSampleType as S, TextureViewDimension as V, TextureFormat as F};
     let buf=|ty| B::Buffer{ty,has_dynamic_offset:false,min_binding_size:None};
@@ -64,6 +61,6 @@ pub(crate) fn features(c:d::Capabilities,available:wgpu::Features)->Result<wgpu:
 pub(crate) fn features_inner(c:d::Capabilities,available:wgpu::Features,#[cfg(test)] seed:bool)->Result<wgpu::Features,String>{
     #[cfg(not(test))] let seed=false;
     let got=k::wg_features(c.0,pack(available),seed).unwrap();
-    if got>>32!=0 {return Err(ERRORS[(got>>32) as usize-1].into())}
+    if got>>32!=0 {let code=(got>>32) as u32;let mut bytes=vec![0;k::wg_feature_error(code,&mut []).unwrap() as usize];k::wg_feature_error(code,&mut bytes).unwrap();return Err(String::from_utf8(bytes).unwrap())}
     Ok(unpack(got as u32))
 }

@@ -109,7 +109,8 @@ pub fn wg_binding(slot, visibility, kind: u32) -> u64:
 	return (as_u64(slot)<<32)|(as_u64(visibility+1)<<8)|as_u64(kinds[kind])
 
 @export_abi
-pub fn wg_samples(ordinal: u32) -> u32:
+pub fn wg_samples(ordinal: u32, web: bool) -> u32:
+	if web and ordinal==1: return 4
 	return 1<<ordinal
 
 // Return a requested feature mask or the first refusal in the upper word.
@@ -127,3 +128,25 @@ pub fn wg_features(requested, available: u32, seed: bool) -> u64:
 		if (missing&as_u32(order[i]))!=0: return as_u64(i+4)<<32
 	if (missing&256)!=0: return 42949672960
 	return as_u64(required)
+
+fn wg_message(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len>=text.len:
+		for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+// Size the output on a short loan without publishing a prefix.
+@export_abi
+pub fn wg_feature_error(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return wg_message(text: b"unavailable capability MultiDrawIndirect; fix: omit this capability until the executor implements it", edit dst:)
+	if code==2: return wg_message(text: b"unavailable capability FramebufferFetch; fix: omit this capability until the executor implements it", edit dst:)
+	if code==3: return wg_message(text: b"unknown capability; fix: request listed capabilities", edit dst:)
+	if code==4: return wg_message(text: b"unavailable capability IndirectFirstInstance; fix: request only adapter-supported capabilities", edit dst:)
+	if code==5: return wg_message(text: b"unavailable capability MultiDrawIndirectCount; fix: request only adapter-supported capabilities", edit dst:)
+	if code==6: return wg_message(text: b"unavailable capability ShaderF16; fix: request only adapter-supported capabilities", edit dst:)
+	if code==7: return wg_message(text: b"unavailable capability TextureCompressionAstc; fix: request only adapter-supported capabilities", edit dst:)
+	if code==8: return wg_message(text: b"unavailable capability TextureCompressionBc; fix: request only adapter-supported capabilities", edit dst:)
+	if code==9: return wg_message(text: b"unavailable capability TextureCompressionEtc2; fix: request only adapter-supported capabilities", edit dst:)
+	if code==10: return wg_message(text: b"unavailable capability TimestampQueries; fix: request only adapter-supported capabilities", edit dst:)
+	return 0

@@ -90,3 +90,15 @@ into the suite. The adapter consumes K requests for the pass boundaries,
 encoder flush barriers, timestamp slots, rollback and readiness. Resource
 creation scopes, thread execution and calls on the wgpu encoder stay in
 the host driver.
+
+## Resource keys
+
+K maintains sorted fixed-width keys in lent storage. A lookup returns the
+lower bound and presence. Removal and insertion move key bytes and request
+one corresponding typed object move in the shim. The 32-byte shader key
+uses byte order directly. Other keys use big-endian u32 order. Lookup takes
+at most 32 halvings. Moving a suffix costs linear time, a regression risk
+against BTreeMap for churn. Slot loans retain their high water capacity.
+An early mutation of the loop guard stalled the optimized arm. A bounded
+search now terminates for every comparison outcome. The only remaining
+sampled survivor changes a comparison after equality has already returned.
