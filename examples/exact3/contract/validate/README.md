@@ -125,9 +125,11 @@ obsolete equivalence claim. It writes fresh results under
 `$CARGO_TARGET_DIR/port-validate/kmutate`.
 
 The per-file TSVs in oracle/kmutate are the latest run on compiler
-91ed8193 (git history keeps the earlier samples). In recheck.tsv each of
-those survivors has a one-based line number in oracle/vectors.txt, a
-private test name, or an equivalence explanation in mutation-survivors.tsv.
+91ed8193: 328 faults, 320 refused and 8 survivors, each explained as
+equivalent in mutation-survivors.tsv. An earlier sample's survivors were
+traced to tests and vectors in oracle/kmutate/recheck.tsv (commit
+8bfb84554); that file was dropped because its test names and equivalence
+claims no longer match these sources, and it is kept only in git history.
 The explicit mutations in oracle/seeds.json run in the ordinary gate.
 Their vector indices in evidence.json are zero-based.
 

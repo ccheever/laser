@@ -51,5 +51,19 @@ the fixes).
 
 The audit's nine novel mutations are all refused now: val-m1 to m5, m7 and
 m9 as before, val-m6 and val-m8 by the vectors above. `./check.sh kmutate`
-reran kmutate on every implementation file after these changes; see
-README.md and mutation-survivors.tsv.
+reruns kmutate on every implementation file; see README.md.
+
+After those fixes the kmutate driver was strengthened. Each mutant must
+answer every vector at that vector's smallest workspace for each buffer
+(oracle/workspace.txt; the gate regenerates it from the reference K and
+fails if it differs), must answer or refuse one word below, and, when it
+passes the vectors, must agree with Rust on 20,000 generated plans from
+the gate's differential. A mutant that times out is rerun once with a
+15-minute limit. On compiler 91ed8193 with seed 1 and at most 40 faults
+per file, 328 faults were sampled: 320 refused and 8 survived. Each
+survivor has an equivalence argument in mutation-survivors.tsv, and the
+driver fails on any other survivor or on an argument for a fault that no
+longer survives. To refuse the rest, vectors 384 to 388 were added and
+private tests test_vl_load_rejects, test_vl_panic_after_refusal,
+test_vl_set_order, test_vl_declared_refusal and
+test_vl_refs_empty_refusal; the dead vl_less was removed.

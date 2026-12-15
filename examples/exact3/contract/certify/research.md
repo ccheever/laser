@@ -100,7 +100,7 @@ The original runs refused 337, with zero timeouts. For the other 54,
 we replayed retained binaries with the expanded Rust corpus and rebuilt
 copies with private K tests where needed. Eighteen more changes failed
 on a Rust vector, 31 failed a K test and five were equivalent. The
-original samples and [rechecks](oracle/kmutate/recheck.tsv) span the
+original samples and rechecks (oracle/kmutate/recheck.tsv at 26ccaa895) span the
 compiler update. They are separate from the release mutations recorded
 against a single compiler in [evidence.json](evidence.json).
 
@@ -187,3 +187,22 @@ verified unchanged a few minutes later, twice, with no cutpoint failure.
 The whole check was then rerun on 91ed8193; evidence.json holds that run.
 Lean certified 2,906 of 5,765 sites on each target; the rest stay dynamic
 checks.
+
+Mutation pass on 91ed8193 [observed]. The earlier kmutate driver compared
+only the committed vectors and a few workspace sizes, so a mutant that
+answered correctly at 16,384 words but used more space, or that differed
+only on inputs the vectors lack, survived silently. The driver now
+requires every answer at each vector's smallest workspace per buffer
+(oracle/workspace.txt, regenerated and compared by the gate), and runs
+the generated differential (1,000 inputs per entry) against each mutant
+that passes the vectors. Seed 1, at most 40 faults per file: 391 faults,
+374 refused, 17 survivors, each argued equivalent in
+mutation-survivors.tsv. Closing the others needed 200 seeded linear
+systems, two u128-weight systems and a two-state case as vectors
+(vectors.txt grew from 211 to 414 lines, the first 211 unchanged), and
+private tests for cache rehash space and gcd normalization of u128
+weights. Two forms.lsrk survivors looked like a missing overflow test;
+a Rust probe showed the overflowing product unreachable, because
+cc_supported refuses a product of two non-constant factors before
+evaluation, as Rust's syntactic check does, so they are recorded as
+equivalent rather than tested.
