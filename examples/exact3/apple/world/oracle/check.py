@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import json, os, re, shutil, subprocess, sys, platform, shlex
+import hashlib, json, os, re, shutil, subprocess, sys, platform, shlex
 
 env = os.environ
 root = P.cwd()
@@ -9,6 +9,7 @@ env['TMPDIR'] = str(work)
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 commands = []
+compiler_hash = hashlib.sha256(P(laser).read_bytes()).hexdigest()
 def run(*args, cwd=work):
     cmd = shlex.join(map(str,args)).replace(laser, '$LASER').replace(str(work),'$WORK')
     commands.append(cmd)
@@ -20,7 +21,7 @@ def run(*args, cwd=work):
     if p.returncode:
         print(p.stdout[-3000:], p.stderr[-3000:])
         p.check_returncode()
-    return p.stdout if args[0]=='cargo' else p.stdout+p.stderr
+    return p.stdout if args[0]=='cargo' and args[1] in ('build','run') else p.stdout+p.stderr
 
 def tree(name):
     src=P(env['RUST_TREE']).resolve()
@@ -71,6 +72,8 @@ pub fn test_aw_events() -> bool:
 
 def main():
     from join import join
+    if mode=='check':
+        for name in ('stock','exact-apple-world'): (work/f'{name}.log').unlink(missing_ok=True)
     if mode in ('check','refresh'): oracle()
     if mode=='capture': probes()
     source=join()
@@ -130,15 +133,20 @@ def main():
     vendor=vendored()
     wa=wasm(work,run,laser)
     math=math_check(work,run,laser)
-    random=generated(tree('integrated'),work,run)
-    stock=baseline(work,run)
-    integration=exercise(tree,work,run)
-    data=survey(work)
+    from bypass import audit
+    negatives=audit(work,run)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        mutations=pool.submit(survey,work)
+        random=generated(tree('integrated'),work,run)
+        stock=baseline(work,run)
+        integration=exercise(tree,work,run)
+        data=mutations.result()
     # Record both outcomes even if the stock host fails and the overlay passes.
-    write_evidence(source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data)
+    write_evidence(source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data,negatives)
 
-def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,integration,data):
-    import hashlib
+def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,integration,data,negatives):
+    assert compiler_hash==hashlib.sha256(P(laser).read_bytes()).hexdigest(), 'compiler changed during check'
     failures=[name for name,group in data.items() if group['unresolved']]
     rustc=run('rustc','--version').strip()
     compiler=run('printenv','K_PIN').strip()
@@ -146,10 +154,10 @@ def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,inte
     assert len(pin)==40 and len(compiler)==40
     passed=all(x['ok'] for x in integration.values()) and stock['ok'] and not failures
     evidence=dict(rust_pin=pin,compiler_pin=compiler,rustc=rustc,
-        compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+        compiler_sha256=compiler_hash,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         host=platform.platform(),commands=commands,ok=passed,
-        vendor=vendor,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
+        vendor=vendor,bypass=negatives,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
         differential=dict(vectors=rows,tests=test_count,arms=['optimized','sanitizers','Pilot'],
             generated=random,math=math,wasm=wa),mutations=data,unresolved=failures,
         stock=stock,integration=integration)

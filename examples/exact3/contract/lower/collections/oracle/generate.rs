@@ -6,6 +6,7 @@ use exact_plan::collection::{invalid_field_pointer, served_graphql_pointer};
 const SEED: u64 = 0x116c_778e_39ad_51c3;
 const CASES: u32 = 1_000_000;
 include!("reach.rs");
+include!("index.rs");
 
 struct Stream(u64);
 impl Stream {
@@ -146,7 +147,11 @@ fn main() {
         let got = k::cl_col_reach(&m, literal, active, &mut lower);
         assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
         counters[0] += 1;
-        let path = random.pointer(i);
+        let path = match i % 4096 {
+            4 => "/a".repeat(127).into_bytes(),
+            5 => "/a".repeat(128).into_bytes(),
+            _ => random.pointer(i),
+        };
         let valid = std::str::from_utf8(&path);
         let graphql = valid.is_ok_and(served_graphql_pointer);
         assert_eq!(
@@ -176,10 +181,10 @@ fn main() {
             String::new(),
             String::new(),
         ];
-        if i % 4 == 0 {
+        if i % 4 == 0 && i % 4096 != 4 {
             paths[1] = paths[0].clone();
         }
-        if i % 4 == 1 {
+        if i % 4 == 1 && i % 4096 != 5 {
             paths[1] = format!("{}/x", paths[0]);
         }
         if i % 4 == 2 {
@@ -257,8 +262,9 @@ fn main() {
         );
         counters[4] += 1;
     }
+    let (draft, subject) = indexes(&mut random);
     println!(
-        "seed={SEED:x} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} draft={draft} subject={subject} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }

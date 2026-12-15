@@ -1,0 +1,209 @@
+import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+
+here = Path.cwd()
+env = os.environ
+target = Path(env['CARGO_TARGET_DIR'])
+out = Path(tempfile.mkdtemp(prefix='st-',dir=target))
+print(out, flush=True)
+laser = env['LASER']
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+commands = []
+root = Path(env.get('RUST_TREE','.')).resolve()
+game = root/'game'
+if platform.system()=='Darwin':
+    # Apple ld understands the SDK's arm64e.x1 TAPI records.
+    env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+
+def run(*args, cwd=out, reject=False):
+    args = [str(x) for x in args]
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    log = out/f'{len(commands)}.log'
+    log.write_text(p.stdout)
+    cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+    commands.append(dict(command=cmd,exit=p.returncode))
+    if bool(p.returncode) != reject:
+        print(cmd,log,p.stdout[-2000:])
+        raise SystemExit(1)
+    return p.stdout
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def joined():
+    from join import providers
+    return providers()+'\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+
+def literal(blob):
+    return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
+
+def test(source, reject=False):
+    path = out/'replay.lsrk'
+    path.write_text(source+tests)
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject))
+    if reject:
+        assert answer['failed']>0 and not answer['ok']
+    else:
+        assert answer['ok'] and len(answer['arms'])==3 and answer['passed']>0
+    return answer['failed' if reject else 'passed']
+
+source=joined()
+k=out/'st.lsrk'
+k.write_text(source)
+if mode!='replay':
+    for dep in Path('vendor/game').rglob('*'):
+        if not dep.is_file(): continue
+        assert dep.read_bytes()==(here/'..'/dep.relative_to('vendor/game')).read_bytes(), dep
+    run('python3', here/'../../base/refresh.py',here/'vendor/base')
+    native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
+    assert native['ok'] and native['verification_mode']=='lean4'
+    if mode!='bench':
+        wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
+        assert wasm['ok']
+        wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
+    if mode=='k': sys.exit(0)
+    assert 'RUST_TREE' in env
+    build=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-scene-text',cwd=game)
+    dirs={Path(f).parent for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[])}
+    env['ST_ABI']=str(out/'abi/st.rs')
+    env['ST_EDIT']=str(game/'scene-text/src/edit_tests.rs')
+    src=game/'scene-text/src'
+    lib=(src/'lib.rs').read_text()
+    private=lib[lib.index('pub const VALUE_NESTING'):lib.index('/// What a check gives')]
+    private+=lib[lib.index('/// A behaviour broken'):lib.index('/// Checks `files`')]
+    private+='\n#[path='+json.dumps(str(src/'lex.rs'))+'] mod lex;\n'
+    private+='\n#[path='+json.dumps(str(src/'parse.rs'))+'] mod parse;\n'
+    edit=(src/'edit.rs').read_text()
+    private+='mod edits { use crate::{parse::{alone,parse,Kind,Name,Value,V},lex::lex,Seed,Seeds};use crate::reference::{Diagnostic,canonical_path};use exact_game_core::authoring::Role;use std::fmt;\n'
+    private+=edit[edit.index('type Files'):edit.index('/// Validates a path')]+edit[edit.index('pub(crate) fn splice'):edit.index('/// A tuning path')]+edit[edit.index('fn find(files:'):edit.index('/// Parsed rows')]+edit[edit.index('fn locate('):edit.index('#[cfg(test)]')]+'}\n'
+    private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
+    command=(src/'command.rs').read_text()
+    private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
+    resident=(src/'resident.rs').read_text()
+    private+='fn supplied(path:&str)->Option<std::io::Result<Vec<u8>>>{'+resident[resident.index('    let supplied = path.strip_prefix'):resident.index('    let bytes = match supplied')]+'supplied}\n'
+    private+='use std::io::BufRead;use std::fmt::Write as _;\n'+resident[resident.index('struct Request'):resident.index('pub(crate) fn opt')]
+    scene=(src/'scene.rs').read_text()
+    walk=scene[scene.index('        let n = self.infos.len();'):scene.index('        for (i, u, chain) in found')]
+    walk=walk.replace('chain(&names, to - from + 1)', 'chain(&names, to - from + 1), to-from+1')
+    env['ST_CYCLES']=str(out/'cycles.rs')
+    (out/'cycles.rs').write_text('impl Graph {fn original(&self)->(Vec<usize>,Vec<(usize,usize,String,usize)>) {\n'+walk+'(post,found)}}')
+    private+=scene[scene.index('fn chain(names:'):]
+    bake=(src/'bake.rs').read_text()
+    private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
+    value=(src/'value.rs').read_text()
+    private+=value[value.index('pub(crate) fn digits('):value.index('/// Why an integer')]
+    desc=(src/'desc.rs').read_text()
+    private+='use exact_game_core::authoring::{Node,Description};\n'+desc[desc.index("fn well_formed"):desc.index("impl Desc {")]
+    render=(src/'describe.rs').read_text()
+    private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
+    dev=(src/'development.rs').read_text()
+    private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
+    env['ST_VALUES']=str(src.parent/'tests/values.rs')
+    (out/'private.rs').write_text('use std::fmt;\n'+private)
+    env['ST_PRIVATE']=str(out/'private.rs')
+    core,=[f for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[]) if Path(f).name.startswith('libexact_game_core') and f.endswith('.rlib')]
+    run('rustc','--extern','exact_game_core='+core,'-Cdebug-assertions=yes','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
+        'exact_game_scene_text='+str(target/'release/libexact_game_scene_text.rlib'),
+        *['-Ldependency='+str(d) for d in sorted(dirs)],'-Lnative=.','-lstatic=st','-o','probe')
+    if mode=='bench':
+        rows=['pair,engine,ns,checksum,peak_rss_bytes']
+        mac=platform.system()=='Darwin'
+        for i in range(7):
+            check=set()
+            for engine in (['K','Rust'] if i%2 else ['Rust','K']):
+                raw=run('time',*(['-l'] if mac else ['-f','%M maximum resident set size']),'./probe',engine)
+                ns,checksum=raw.splitlines()[0].split()
+                rss=int(re.search(r'(\d+)\s+maximum resident set size',raw)[1])
+                rows.append(f'{i},{engine},{ns},{checksum},{rss if mac else rss*1024}')
+                check.add(checksum)
+            assert len(check)==1
+        print('\n'.join(rows))
+        sys.exit(0)
+    lex=run('./probe','lex')
+    if mode=='record': Path('oracle/lex.hex').write_text(lex)
+    assert lex==Path('oracle/lex.hex').read_text()
+    structures=int(run("./probe","genstructure"))
+    assert structures>=1000000
+    grammar=int(run('./probe','gengrammar'))
+    assert grammar>=1000000
+    genlex=int(run('./probe','genlex'))
+    assert genlex>=1000000
+    for name in ['cycles','shapes','edits','grammar','transport','near','numbers']:
+        data=run('./probe',name)
+        file=Path('oracle',name+'.hex')
+        if mode=='record': file.write_text(data)
+        assert file.read_text()==data
+    generated_transport=int(run('./probe','gentransport'))
+    assert generated_transport>=1000000
+    gennumbers=int(run('./probe','gennumbers'))
+    assert gennumbers>=1000000
+    data=run('./probe','record')
+    if mode=='record': Path('oracle/paths.hex').write_text(data)
+    assert data==Path('oracle/paths.hex').read_text()
+    generated=int(run('./probe','random'))
+    assert generated>=1000000
+
+vectors=Path('oracle/paths.hex').read_text().splitlines()
+tests='\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/transport.lsrk').read_text()
+tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
+lexical=Path('oracle/lex.hex').read_text().splitlines()
+tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
+counts={}
+for name,fn in [('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+    answers=Path('oracle',name+'.hex').read_text()
+    counts[name]=len(answers.splitlines())
+    tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
+passed=test(source)
+if mode in ('record','replay'): sys.exit(0)
+mutations={}
+# Each mutant runs its full applicable vector family and all of the
+# refusal probes. The unmutated binary must run every family together.
+all_tests=tests
+mutants=[
+    ('cycles', 'if total>=8: shown=6', 'if total>8: shown=6'),
+    ('shapes', 'if base_control(x):', 'if x==0:'),
+    ('shapes', 'if ok: return base_hex', 'if not ok: return base_hex'),
+    ('shapes', 'if key==path.len: return key', 'if key==path.len: return 0'),
+    ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
+    ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
+    ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('edits', 'if not bare: sep=2', 'if bare: sep=2'),
+    ('edits', 'if tag==17: return 4', 'if tag==17: return 6'),
+    ('grammar', 'depth>ST_ENTITY_NESTING', 'depth>=ST_ENTITY_NESTING'),
+    ('grammar', 'if code==17:', 'if code==70:'),
+    ('transport', 'if whole>8 and i==4', 'if whole>9 and i==4'),
+    ('transport', 'count==ST_TYPE_SEGMENTS', 'count>ST_TYPE_SEGMENTS'),
+    ('transport', 'digest(data.take(split))!=', 'digest(data.take(split))=='),
+    ('transport', 'if memo[child]==2', 'if memo[child]==1'),
+    ('transport', 'word: description, rounds: 1', 'word: description, rounds: 2'),
+    ('transport', 'if suggested:', 'if not suggested:'),
+    ('transport', 'total>67108864', 'total>=67108864'),
+    ('transport', 'if c<32:', 'if c<=32:'),
+    ('transport', 'if not held: return true', 'if held: return true'),
+    ('transport', 'flag==0 or flag==7', 'flag==0 and flag==7'),
+    ('transport', 'if job[1]==3', 'if job[1]==0'),
+    ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
+    ('transport', 'if failed or last>6', 'if failed and last>6'),
+    ('near', 'state[2]<cost', 'state[2]>cost'),
+    ('near', 'next>ST_ROWS_HELD', 'next>=ST_ROWS_HELD'),
+    ('numbers', 'carry!=0', 'carry==0'),
+    ('numbers', 'not point and not exp', 'not point or not exp'),
+    ('lex', 'width%2!=0', 'width%2==0'),
+    ('paths', 'segments==ST_KEY_SEGMENTS', 'segments>ST_KEY_SEGMENTS'),
+    ('paths', 'and digit>5', 'and digit>=5'),
+    ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
+]
+for family,before,after in mutants:
+    tests=re.sub(r'(?m)^pub fn test_(paths|lex|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    assert source.count(before)==1,before
+    print("mutate",repr(before),flush=True)
+    mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
+if mode in ("record","diff"): sys.exit(0)
+from adapter.overlay import integrate
+integrated=integrate(here,out,root,run,env)
+evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
+    host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
+    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+           2:dict(generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print(evidence['rungs'])

@@ -3,7 +3,63 @@
 This covers the six Rust paths assigned to Delivery. The original
 all-complete claim is withdrawn. [Coverage](coverage.csv) assigns
 Outbox 289 lines at rung 2, partial. The other five rows account for
-791 lines at rung 3. The coordinator owns the second audit.
+791 lines at rung 3. The second audit at f871cbfb9
+confirmed the six rows, including complete chance and compact sections.
+Its verdict was **verified with gaps**. The changes below are local
+follow-up. The independent audit loop is closed.
+
+## G1. Decode-only fallback escaped the bypass probe
+
+Before the fix I kept compression in K and replaced decompression
+with the pinned Rust body. The old probe exited successfully with
+“24 skipped K calls rejected”. Compression triggered every shared
+fault before the probe could test decompression.
+
+[skip.py](oracle/adapter/skip.py) now tests the arguments on each call.
+It suppresses the initial encode loan, initial decode loan and decode
+retry independently. It also separates both directions of section
+append and both row types during open and projection. A skipped call
+must emit its own marker and return Fail(931). A different crash fails
+the check.
+
+[The directional test](oracle/adapter/directions.py) runs a block of
+1,048,577 bytes with both K methods and with each method replaced in
+turn by the actual Rust implementation. All three must produce the
+same bytes. Each of the five directional faults must fire with K in
+that direction and go undetected only with the deliberate substitution
+in that direction. The integrated example separately requires every
+fault to fire. The receipt lists the five controls and each skipped
+call. I repeated Q1-B with the integrated scratch crate. All 131 public
+comparisons passed, then skip.py exited 1 at gc_delivery_loan:decompress.
+Restoring K gave 131 matches and 69 rejected skips.
+
+The independent reviewer also refused all eight new mutations
+and passed 21 suites including 1,250,000 generated comparisons.
+
+## E20. Nested zero-width growing lists
+
+The reviewer identified a debug panic in the partial Outbox path.
+I added [the nested cases](oracle/adapter/probe.rs) in 8de4623cb
+before changing the adapter. Option<Vec<()>> reproduced the assertion
+at data/src/lib.rs:370. `Vec<[u8; 0]>` and deeper wrappers
+exercise the same problem. The old exception for Vec<()> could not
+cover arbitrary nested types.
+
+The integrated adapter now installs [a reader](oracle/adapter/reader.py)
+only for Message::value and Cue::value. Neither method builds a Shape.
+[cursor.lsrk](cursor.lsrk) uses game/data to read individual fields
+and checks lengths, capacities, progress and finish. The probe includes
+a custom decoder whose shape method panics, a nested section, recovery
+after a rejected bool and truncated input at every byte. K tests cover
+the cursor and error positions, including malformed UTF-8 before a
+capacity error. Each public reader has 21 individual skip checks.
+[The differential](oracle/cursor.rs) compares one million field reads
+per entry with unmodified Rust including offsets after refusal.
+
+The auditor's machine lacked pinned Bun and had a native macOS TAPI
+linker incompatibility. These were host constraints. The normal check
+still requires the pinned Bun registration test, native and Wasm builds.
+
 
 ## F1. Typed values beyond 64 levels
 
@@ -37,21 +93,15 @@ topic to String. Restore, retained lists, snapshots, digest and
 transfer order are checked by the private tests, generated streams,
 [entry probe](oracle/adapter/entries.rs) and fixture traces.
 
-The generic methods still call T::decode after K admission. Rust
-supplies T::shape, capacity metadata, Data derives, enum projection,
-Vec backing and the lifetime Rc. Constant CueKind declarations use
-the Rust data dependency's FNV in a separate const_eval_select
-bridge. Runtime calls use K. The bridge still requires a single
-RUSTC_BOOTSTRAP=gc_names invocation. The [receipt](evidence.json)
-excludes this partial row from the rung 3 file list.
-
-The generated comparison exposed a debug assertion in the Rust
-declaration of Vec<()>. Its decoder accepts an empty list. The
-adapter supplies the unit sequence declaration explicitly, then K
-checks the count and progress. Both public methods exercise this.
-Arbitrary custom Data decoders, Rust declarations that cannot be
-constructed and declarations inconsistent with their wire formats
-remain outside the K claim.
+The generic methods still use T::decode to request fields and construct
+T. K supplies the byte operations and their outcomes. The Rust reader
+retains a safe local dispatch function. No function pointer crosses
+the K ABI. Rust supplies Data derives, enum projection, physical Vec
+storage, the lifetime Rc and the FNV used during const evaluation.
+Runtime CueKind calls go to K. Only the isolated declaration bridge
+uses RUSTC_BOOTSTRAP=gc_names. The [receipt](evidence.json) excludes
+Outbox from the rung 3 list. The independent schema path still has
+its original vectors, generated comparison and depth mutations.
 
 ## F3. Initial allocation and compact save constants
 
@@ -69,24 +119,20 @@ at 512. No change was made to the reference crate.
   Vec capacity for E14. The result has capacity 1,048,576, length
   zero and Invalid at 4. A valid 1,048,577-byte input compresses
   and round trips through the integrated adapter.
-* The lead's independent base-only overlay still needs this change.
-  The capped result is a claim for Delivery's check.
+* The lead adopted the same LZ adapter in the merge at 2cd2451f3.
+  The combined adapter script checks byte equality with Delivery.
 
 ## F4. Duplicate rows in the lead aggregate
 
 The authoritative six rows are in this group's coverage.csv. The
 [receipt writer](oracle/evidence.py) checks that GROUPS.tsv assigns
-each path to Delivery alone and that no other group ledger contains
-any of them. The new lead generator uses PLAN.md as its input.
+each path to Delivery alone and that neither the parent nor another group ledger repeats them. The new lead generator uses PLAN.md as its input.
 Running python3 ../oracle/ledger.py --groups into scratch produces
 one row per path, including the corrected Outbox sources and status.
 
-**Open with the lead.** At aa1a78cb3 the checked-in parent
-coverage.csv still contains the six generated copies. The brief
-forbids changing the parent and the lead's generator requires all
-six group rows here. [NOTES.md](NOTES.md) requests renaming the
-aggregate or retaining it only in build output. No second group
-claim or deletion of assigned rows was introduced.
+Resolved in the lead ledger by f871cbfb9. The checked-in parent
+coverage.csv no longer repeats the group's rows. The second audit
+found no duplicate claims.
 
 ## F5. Vendor copies
 
@@ -113,7 +159,7 @@ paths once.
   excluding Garden and the named pre-emission capability refusal.
 * [grammar.rs](oracle/grammar.rs) compares one million seeded inputs
   per entry or mode for LZ, opened messages, opened cues, message
-  values, cue values, cue naming and roll-key text. The seed and each
+  values, cue values, both field readers, cue naming and roll-key text. The seed and each
   accepted and refused count appear under generated_native. The
   oracle is the original Rust crate and its unmodified private LZ
   module. The comparison includes bytes, fields, scalar bits,
@@ -129,9 +175,9 @@ paths once.
   the scratch sources after the separate example exits.
 * The separate [mutation receipt](oracle/sweep.json) includes all
   Delivery implementation files and the shared chance, clock,
-  compression, section and Garden implementations. The 17 survivors
-  out of 427 trials have [individual explanations](mutation-survivors.tsv).
-  The 410 refusals can include compile failures, traps and exhausted
+  compression, section and Garden implementations. The 18 survivors
+  out of 467 trials have [individual explanations](mutation-survivors.tsv).
+  The 449 refusals can include compile failures, traps and exhausted
   CPU limits. The targeted check additionally requires named runtime
   test failures. All nine reviewer mutations were already refused.
 

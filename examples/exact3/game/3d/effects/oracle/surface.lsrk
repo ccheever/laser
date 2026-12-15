@@ -1,0 +1,271 @@
+fn g3_test_air(i: u32) -> G3Atmosphere:
+	let a=G3_AIR.tail(24+i*84)
+	return G3Atmosphere(wind_x: a.read_u32_le(0), wind_y: a.read_u32_le(4), wind_z: a.read_u32_le(8), wind_w: a.read_u32_le(12), dusk_r: a.read_u32_le(16), dusk_g: a.read_u32_le(20), dusk_b: a.read_u32_le(24), dusk_strength: a.read_u32_le(28), fog_x: a.read_u32_le(32), fog_y: a.read_u32_le(36), fog_z: a.read_u32_le(40), tick_hz: a.read_u32_le(44), rim_r: a.read_u32_le(48), rim_g: a.read_u32_le(52), rim_b: a.read_u32_le(56), rim_strength: a.read_u32_le(60), clouds_x: a.read_u32_le(64), clouds_y: a.read_u32_le(68), clouds_z: a.read_u32_le(72), clouds_w: a.read_u32_le(76))
+
+@export_abi
+pub fn test_g3_air() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 32]=fixed_new()
+	var names: FixedArray[u8, 42]=fixed_new()
+	for i in 0..<2:
+		let id=g3_effects_list(i)
+		let n=g3_effects_name(i:, edit dst: names.as_mut_slice())
+		if id!=G3_AIR.read_u64_le(i*8) or id!=gd_fnv1a(names.as_slice().take(n)): return false
+	if g3_effects_list(2)!=0 or g3_effects_name(i: 2, edit dst: names.as_mut_slice())!=0: return false
+	if g3_surface_pattern(0).tag!=G3_AIR.read_u32_le(20) or g3_surface_effect(0).tag!=G3_AIR.read_u32_le(16): return false
+	for i in 0..<12:
+		if g3_surface_pattern(i).tag!=i: return false
+		if g3_surface_effect(i%4).tag!=i%4: return false
+	if g3_surface_effect(4).tag!=0 or g3_surface_pattern(12).tag!=0: return false
+	if g3_atmosphere_words(a: g3_atmosphere_default(), edit dst: slots.as_mut_slice().take_mut(31)): return false
+	for i in 0..<16:
+		for j in 0..<32:
+			slots[j]=0xffffffff
+		var a=g3_test_air(i)
+		if i==0: a=g3_atmosphere_default()
+		if not g3_atmosphere_words(a:, edit dst: slots.as_mut_slice()): return false
+		let row=G3_AIR.tail(24+i*84)
+		for j in 0..<32:
+			var want: u32=0
+			if j<20: want=row.read_u32_le(j*4)
+			if j==11: want=row.read_u32_le(80)
+			if slots[j]!=want: return false
+	return true
+
+@export_abi
+pub fn test_g3_grow() -> bool:
+	facets fuel
+	for i in 0..<20:
+		let t=G3_AIR.tail(1368+i*28)
+		let track=g3_grow_new(start_tick: t.read_u64_le(0), duration_ticks: t.read_u32_le(8), from_scale: t.read_u32_le(12), to_scale: t.read_u32_le(16))
+		if track.start_tick!=t.read_u64_le(0) or track.duration_ticks!=t.read_u32_le(8): return false
+		if track.from_scale!=0x80000000 or track.to_scale!=0x40200000: return false
+		if g3_grow_end(track)!=t.read_u64_le(20): return false
+	return true
+
+fn g3_test_dead(state: Slice[u32]) -> u64:
+	facets fuel
+	var b: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<128:
+		b[i]=as_u8(state[i/4]>>((i%4)*8))
+	return gd_fnv1a(b.as_slice())
+
+@export_abi
+pub fn test_g3_deadlines() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 35]=fixed_new()
+	var owner: FixedArray[u8, 1]=fixed_new()
+	var bank: FixedArray[u32, 514]=fixed_new()
+	var pool: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<192:
+		let r=G3_DEAD.tail(i*88)
+		let op=r.read_u32_le(0)
+		let key=r.tail(4).take(1)
+		let view=r.read_u32_le(8)
+		var scope: u32=0
+		if view!=0: scope=1
+		let animated=r.read_u32_le(24)==1
+		if op<2:
+			let a=g3_test_air(r.read_u32_le(16))
+			if g3_effects_sync(overlay: view!=0, op:, key:, a:, edit held: state.as_mut_slice(), edit owner: owner.as_mut_slice())!=1: return false
+			let result=g3_effects_sync(overlay: view!=0, op: 2, key: b"", a:, edit held: state.as_mut_slice(), edit owner: owner.as_mut_slice())
+			if result!=1+r.read_u32_le(36): return false
+			if result==2 and g3_test_dead(state.as_slice())!=r.read_u64_le(40): return false
+		if op==2:
+			if not g3_effects_note(scope:, view:, part: r.read_u32_le(12), key:, animated:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+		if op==3:
+			if not g3_effects_models(scope:, view:, key:, growing: r.read_u32_le(20)==1, end: r.read_u64_le(28), animated:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+		if op==4:
+			if not g3_effects_forget(view:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+		if bank[0]!=r.read_u32_le(84) or bank[1]!=bank[0]: return false
+		for j in 0..<3:
+			let until=g3_effects_until(view: j, held: state.as_slice(), bank: bank.as_slice())
+			if until.status!=r.read_u32_le(48+j*12) or until.completed!=r.read_u64_le(52+j*12): return false
+	return true
+
+fn g3_test_splice(i: u32) -> bool:
+	facets fuel
+	let r=G3_SPLICES.tail(i*16)
+	let flags=i&7
+	let index=r.read_u32_le(0)
+	let models=i>=8
+	let effects=b"var s: FxSurface;\nif (pat == 8u) {\nrim: f32,\n}\ns.rim = m[7].w;\nif ((flags & 512u) != 0u) {\ns.rim = o[3].z;\n}"
+	let timber=b"timber\n"
+	var a: FixedArray[u8, 4096]=fixed_new()
+	var b: FixedArray[u8, 4096]=fixed_new()
+	var n=g3_effects_text(stage: 0, flags:, index:, models:, src: G3_ANCHORS, effects:, timber:, edit dst: a.as_mut_slice())
+	for j in 0..<8:
+		if n>4096 or n==0: return false
+		n=g3_effects_text(stage: j*2+1, flags:, index:, models:, src: a.as_slice().take(n), effects:, timber:, edit dst: b.as_mut_slice())
+		if n>4096 or n==0: return false
+		n=g3_effects_text(stage: j*2+2, flags:, index:, models:, src: b.as_slice().take(n), effects:, timber:, edit dst: a.as_mut_slice())
+	n=g3_effects_text(stage: 17, flags:, index:, models:, src: a.as_slice().take(n), effects:, timber:, edit dst: b.as_mut_slice())
+	return n==r.read_u32_le(4) and gd_fnv1a(b.as_slice().take(n))==r.read_u64_le(8)
+
+@export_abi
+pub fn test_g3_fx_splice_0() -> bool:
+	facets fuel
+	return g3_test_splice(0)
+
+@export_abi
+pub fn test_g3_fx_splice_1() -> bool:
+	facets fuel
+	return g3_test_splice(1)
+
+@export_abi
+pub fn test_g3_fx_splice_2() -> bool:
+	facets fuel
+	return g3_test_splice(2)
+
+@export_abi
+pub fn test_g3_fx_splice_3() -> bool:
+	facets fuel
+	return g3_test_splice(3)
+
+@export_abi
+pub fn test_g3_fx_splice_4() -> bool:
+	facets fuel
+	return g3_test_splice(4)
+
+@export_abi
+pub fn test_g3_fx_splice_5() -> bool:
+	facets fuel
+	return g3_test_splice(5)
+
+@export_abi
+pub fn test_g3_fx_splice_6() -> bool:
+	facets fuel
+	return g3_test_splice(6)
+
+@export_abi
+pub fn test_g3_fx_splice_7() -> bool:
+	facets fuel
+	return g3_test_splice(7)
+
+@export_abi
+pub fn test_g3_fx_splice_8() -> bool:
+	facets fuel
+	return g3_test_splice(8)
+
+@export_abi
+pub fn test_g3_fx_splice_9() -> bool:
+	facets fuel
+	return g3_test_splice(9)
+
+@export_abi
+pub fn test_g3_fx_splice_10() -> bool:
+	facets fuel
+	return g3_test_splice(10)
+
+@export_abi
+pub fn test_g3_fx_splice_11() -> bool:
+	facets fuel
+	return g3_test_splice(11)
+
+@export_abi
+pub fn test_g3_fx_splice_12() -> bool:
+	facets fuel
+	return g3_test_splice(12)
+
+@export_abi
+pub fn test_g3_fx_splice_13() -> bool:
+	facets fuel
+	return g3_test_splice(13)
+
+@export_abi
+pub fn test_g3_fx_splice_14() -> bool:
+	facets fuel
+	return g3_test_splice(14)
+
+@export_abi
+pub fn test_g3_fx_splice_15() -> bool:
+	facets fuel
+	return g3_test_splice(15)
+
+@export_abi
+pub fn test_g3_effects_contract() -> bool:
+	facets fuel
+	var bank: FixedArray[u32, 18]=fixed_new()
+	var held: FixedArray[u32, 35]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let space=g3_effects_space(rows: 0, used: 0, bytes: 1, model: true)
+	if space.first!=18 or space.count!=2: return false
+	if g3_effects_space(rows: 536870910, used: 0, bytes: 0, model: true).first!=0: return false
+	if g3_effects_space(rows: 1, used: 0xffffffff, bytes: 1, model: false).first!=0: return false
+	if g3_effects_models(scope: 0, view: 0, key: b"x", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice().take_mut(17), edit pool: key.as_mut_slice()): return false
+	if g3_effects_models(scope: 0, view: 0, key: b"x", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice(), edit pool: key.as_mut_slice().take_mut(1)): return false
+	if bank[0]!=0 or bank[1]!=0: return false
+	if not g3_effects_models(scope: 0, view: 0, key: b"x", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice(), edit pool: key.as_mut_slice()): return false
+	if g3_effects_until(view: 8, held: held.as_slice(), bank: bank.as_slice()).completed!=0xffffffffffffffff: return false
+	if not g3_effects_note(scope: 0, view: 0, part: 0xffffffff, key: b"x", animated: false, edit bank: bank.as_mut_slice(), edit pool: key.as_mut_slice()): return false
+	if not g3_effects_forget(view: 0, edit bank: bank.as_mut_slice(), edit pool: key.as_mut_slice()): return false
+	if g3_effects_until(view: 8, held: held.as_slice(), bank: bank.as_slice()).completed!=9: return false
+	if g3_effects_text(stage: 3, flags: 0, index: 0, models: false, src: b"x", effects: b"", timber: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if g3_effects_room(source: 10, effects: 20, timber: 30, previous: 0)!=8252: return false
+	if g3_effects_room(source: 0, effects: 0, timber: 0, previous: 55)!=110: return false
+	if g3_effects_room(source: 0, effects: 0, timber: 0, previous: 0x80000000)!=0: return false
+	return true
+
+@export_abi
+pub fn test_g3_effects_registration() -> bool:
+	facets fuel
+	for mask in 0..<8:
+		var flags: u32=0
+		for n in 0..<3:
+			let bit=as_u32(1)<<n
+			flags=g3_effects_options(flags:, option: bit, enabled: (mask&bit)!=0)
+		if flags!=mask: return false
+		if g3_effects_options(flags:, option: 3, enabled: true)!=flags: return false
+		if g3_effects_options(flags:, option: 4, enabled: false)!=(mask&3): return false
+		for i in 0..<10:
+			var expect: u32=0
+			if i<=4: expect=i+1
+			if i==5: expect=12
+			if i==6 and (mask&1)!=0: expect=22
+			if i==7 and (mask&2)!=0: expect=15
+			if i==8 and (mask&4)!=0: expect=16
+			if g3_effects_register(flags:, step: i, have_light: false)!=expect: return false
+			if i==3: expect=0
+			if g3_effects_register(flags:, step: i, have_light: true)!=expect: return false
+	return true
+
+@export_abi
+pub fn test_g3_surface_limits() -> bool:
+	facets fuel
+	var held: FixedArray[u32, 35]=fixed_new()
+	var owner: FixedArray[u8, 2]=fixed_new()
+	let a=g3_atmosphere_default()
+	if g3_effects_sync(overlay: false, op: 1, key: b"ab", a:, edit held: held.as_mut_slice().take_mut(34), edit owner: owner.as_mut_slice())!=0: return false
+	if g3_effects_sync(overlay: false, op: 1, key: b"ab", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice().take_mut(1))!=0: return false
+	if g3_effects_sync(overlay: false, op: 4, key: b"ab", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice())!=0: return false
+	if g3_effects_sync(overlay: false, op: 0, key: b"", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice())!=0: return false
+	if g3_effects_sync(overlay: false, op: 1, key: b"ab", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice())!=1: return false
+	if g3_effects_sync(overlay: false, op: 0, key: b"a", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice())!=1: return false
+	if g3_effects_sync(overlay: false, op: 3, key: b"", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice().take_mut(1))!=0: return false
+	if held[32]!=2 or held[33]!=1 or held[34]!=1: return false
+	if g3_effects_sync(overlay: false, op: 3, key: b"", a:, edit held: held.as_mut_slice(), edit owner: owner.as_mut_slice())!=1: return false
+	if held[34]!=0: return false
+	let cap=g3_effects_space(rows: 536870909, used: 1, bytes: 0x7fffffff, model: true)
+	if cap.first!=0xfffffffa or cap.count!=0xffffffff: return false
+	if g3_effects_space(rows: 536870910, used: 1, bytes: 0, model: true).first!=0: return false
+	if g3_effects_space(rows: 536870910, used: 0xffffffff, bytes: 0, model: false).first!=0xfffffffa: return false
+	if g3_effects_space(rows: 1, used: 2, bytes: 0x7fffffff, model: true).first!=0: return false
+	var bank: FixedArray[u32, 18]=fixed_new()
+	var pool: FixedArray[u8, 4]=fixed_new()
+	if g3_effects_models(scope: 1, view: 0, key: b"ab", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice().take_mut(17), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_models(scope: 1, view: 0, key: b"ab", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(3)): return false
+	if g3_effects_note(scope: 2, view: 0, part: 0, key: b"ab", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_note(scope: 0, view: 1, part: 0, key: b"ab", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_note(scope: 0, view: 0, part: 0, key: b"", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_note(scope: 0, view: 0, part: 0, key: b"ab", animated: true, edit bank: bank.as_mut_slice().take_mut(9), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_note(scope: 0, view: 0, part: 0, key: b"ab", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(1)): return false
+	if bank[0]!=0 or bank[1]!=0: return false
+	if not g3_effects_models(scope: 1, view: 0, key: b"ab", growing: true, end: 9, animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_forget(view: 0, edit bank: bank.as_mut_slice().take_mut(17), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_forget(view: 0, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(3)): return false
+	if g3_effects_until(view: 0, held: held.as_slice().take(34), bank: bank.as_slice()).status!=2: return false
+	if g3_effects_until(view: 0, held: held.as_slice(), bank: bank.as_slice().take(17)).status!=2: return false
+	if g3_effects_until(view: 0, held: held.as_slice(), bank: bank.as_slice()).completed!=0xffffffffffffffff: return false
+	if not g3_effects_forget(view: 0, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	return bank[0]==0 and bank[1]==0

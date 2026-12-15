@@ -44,12 +44,23 @@ builder, Plan codec and admission. The K library currently accepts
 borrowed projections. Do not include the oracle adapter in an aggregate
 K build.
 
-The parent coverage.csv at aa1a78cb3 still duplicates all seven
-rust_path values listed in collections/coverage.csv. Please remove
-those seven rows from the parent table under R6. The four test rows
-still end in `,collections` and the three source rows have earlier
-partial claims. The group ledger uses wc -l and totals 3,580 lines.
-The Work module is only compiled in tests and is classified as replayed.
+### Changes after the independent audit
+
+* cl_col_read_index takes the four-word read spans and a writable index
+  of 2n + 1 words for n spans. Keep both immutable together for every
+  cl_origin_subject call. The index stores one-based span ordinals.
+* cl_col_draft has an additional writable index argument. Supply a
+  zeroed buffer of at least four words on the first call. Its first
+  two words track arena usage and entry count, followed by offsets.
+  Keep the arena and index together. On u64::MAX - 1 keep the arena,
+  double the number of buckets, zero the new index and retry the key.
+  u64::MAX means malformed storage or short arena. Ensure room for
+  two words plus the field numbers after the current arena prefix.
+* cl_col_point_flags folds all ternary leaves for the same property.
+  Supply matching slices of kind tags and f64 bits. cl_col_inset_order
+  takes the inset side mask and whether expansion succeeded. Read the
+  two one-based indices from the low bytes in order, or validate the
+  original expression when the result is zero.
 
 * Pass 2n order words for cl_col_paths and 2n + 1 words for
   cl_col_mapping. With a fresh field interner, field IDs are dense,
@@ -70,19 +81,13 @@ The Work module is only compiled in tests and is classified as replayed.
   actual site count and success. The success state is 8 and failure
   is 9. The host retains typed dependency results between calls.
 
-### Aggregate build at aa1a78cb3
+### Parent integration
 
-The parent oracle/groups.py assemble() includes all seven files in
-a 171-file join. With import_records and the staged types.lsrk,
-`laser build combined.lsrk --release --lean --static-lib libcombined.a`
-fails on 2f0700f0. The first error is
-``combined.lsrk: K line 11585: [LSR0102] unknown K function `num_scalar_valid` ``.
-The other missing names are num_char, num_bytes, num_byte, num_unsigned,
-num_float and num_format.
+At 3b5476346 the parent build list includes the missing numeric
+modules. All seven group rows appear once across the port. The
+group uses the lead's shared base 006 files. No schema edit or
+private copy is needed.
 
-In oracle/groups.py please insert `'num/writer','num/digits','num/text'`
-between `'num/decimal'` and `'num/lib'` in vendor_deps['styles'].
-With only that list change in memory and the existing shared files,
-the 174-file scratch join built and Lean approved 9,502 of 15,984
-sites. The remaining 6,482 keep runtime checks. The group does not
-use those numeric functions. No shared or sibling files were changed.
+The 201-file aggregate built from the parent assemble() and
+import_records() with the staged shared types. The library included
+all seven collections files and certified 10,837 of 18,201 sites.

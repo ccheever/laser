@@ -1,0 +1,7 @@
+pub fn test_web_styles_sticky() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if web_styles_put(edit dst: dst.as_mut_slice(), pos: -2, s: b"ab")!= -2: return false
+	if web_styles_byte(edit dst: dst.as_mut_slice(), pos: -3, c: 10)!= -3: return false
+	if not web_styles_equal(a: b"ab", b: b"ab"): return false
+	return not web_styles_equal(a: b"ab", b: b"a")

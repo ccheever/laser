@@ -1,0 +1,119 @@
+// Header holds row and key-byte counts. Rows follow in Rust Owner order.
+// Each stores a key span, presence bits (1 track, 2 solid) and twelve
+// shader words. Typed solids follow K's insert/remove instructions.
+// A search result is valid only until the next change to this bank.
+from "types.lsrk" import G3Request, G3Span
+
+const G3_GLOW_FOUND: u32=0x80000000
+
+@export_abi
+pub fn g3_glow_find(bank: Slice[u32], pool, key: Slice[u8]) -> u32:
+	facets fuel
+	if bank.len<2 or bank[0]>(bank.len-2)/15 or bank[1]>pool.len: return 0xffffffff
+	var lo: u32=0
+	var hi=bank[0]
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let at=2+mid*15
+		let first=bank[at]
+		let n=bank[at+1]
+		if first>bank[1] or n>bank[1]-first: return 0xffffffff
+		let cmp=base_compare(a: pool.tail(first).take(n), b: key)
+		if cmp==0: return mid|G3_GLOW_FOUND
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Set or clear field 1 (track) or 2 (solid). The application supplies
+// the search result from the same bank. An operation of zero refuses,
+// 1 preserves the loan table, 2 inserts a row, 3 releases it. The
+// target is the field to update. Count asks to reissue a retained solid.
+@export_abi
+pub fn g3_glow_set(pos, field: u32, present: bool, key: Slice[u8], raw: Slice[u32], edit bank: Slice[u32], edit pool: Slice[u8]) -> G3Request:
+	facets no_gc, fuel
+	let bad=G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+	if bank.len<2 or field<1 or field>2 or key.len==0: return bad
+	let count=bank[0]
+	let used=bank[1]
+	if count>(bank.len-2)/15 or used>pool.len: return bad
+	let slot=pos&0x7fffffff
+	let found=(pos&G3_GLOW_FOUND)!=0
+	if slot>count or (slot==count and found): return bad
+	if field==1 and present:
+		if not g3_glow_check(glow: g3_glow_new(0), tracks: raw): return bad
+	let at=2+slot*15
+	let end=2+count*15
+	var op: u32=1
+	if not found:
+		if not present: return G3Request(serial: 0, generation: 0, op:, target: 0, offset: 0, first: slot, count: 0)
+		if bank.len-end<15 or key.len>pool.len-used: return bad
+		var start=used
+		if slot<count: start=bank[at]
+		if start>used: return bad
+		for i in 0..<(used-start):
+			pool[used-1-i+key.len]=pool[used-1-i]
+		for i in 0..<key.len:
+			pool[start+i]=key[i]
+		for i in 0..<(end-at):
+			bank[end-1-i+15]=bank[end-1-i]
+		for i in 0..<(count-slot):
+			let next=at+15+i*15
+			bank[next]=bank[next]+key.len
+		bank[at]=start
+		bank[at+1]=key.len
+		bank[at+2]=0
+		bank[0]=count+1
+		bank[1]=used+key.len
+		op=2
+	else:
+		let first=bank[at]
+		if first>used or bank[at+1]!=key.len or key.len>used-first: return bad
+		for i in 0..<key.len:
+			if key[i]!=pool[first+i]: return bad
+	var flags=bank[at+2]&(~field)
+	if present:
+		flags=flags|field
+		if field==1:
+			if not g3_glow_words(glow: g3_glow_new(0), tracks: raw, edit dst: bank.tail_mut(at+3)): return bad
+	bank[at+2]=flags
+	if flags==0:
+		let first=bank[at]
+		let n=bank[at+1]
+		for i in 0..<(used-first-n):
+			pool[first+i]=pool[first+n+i]
+		for i in 0..<(end-at-15):
+			bank[at+i]=bank[at+15+i]
+		for i in 0..<(count-slot-1):
+			let next=at+i*15
+			bank[next]=bank[next]-n
+		bank[0]=count-1
+		bank[1]=used-n
+		op=3
+	var emit: u32=0
+	if field==1 and (flags&2)!=0: emit=1
+	return G3Request(serial: 0, generation: 0, op:, target: field, offset: 0, first: slot, count: emit)
+
+@export_abi
+pub fn g3_glow_has(pos: u32, bank: Slice[u32]) -> bool:
+	if (pos&G3_GLOW_FOUND)==0 or bank.len<2: return false
+	let slot=pos&0x7fffffff
+	if slot>=bank[0] or bank[0]>(bank.len-2)/15: return false
+	return (bank[4+slot*15]&1)!=0
+
+@export_abi
+pub fn g3_glow_write(pos: u32, bank: Slice[u32], edit dst: Slice[u8]) -> bool:
+	if not g3_glow_has(pos:, bank:): return true
+	if dst.len<96: return false
+	let at=5+(pos&0x7fffffff)*15
+	for i in 0..<12:
+		let word=bank[at+i]
+		for j in 0..<4:
+			dst[48+i*4+j]=as_u8(word>>(j*8))
+	return true
+
+// A reusable owner lends at most one additional row and the incoming
+// key. Both checked dimensions must fit before it resizes either bank.
+@export_abi
+pub fn g3_glow_space(count, used, bytes: u32) -> G3Span:
+	if count>=286331152 or bytes>0xffffffff-used: return G3Span(first: 0, count: 0)
+	return G3Span(first: 2+(count+1)*15, count: used+bytes)

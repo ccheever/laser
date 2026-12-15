@@ -43,6 +43,7 @@ def lifecycle(path):
                  Path('oracle/adapter/session.rs').read_text() + '\n')
     src = replace(src, 'self.activity == SessionActivity::Suspended',
                   'k::ce_lifecycle_suspended(&self.queue).unwrap()')
+    src = replace(src, 'detail: "Suspended".into(),', 'detail: ce_engine_detail(7, ""),')
     src = replace(src, 'self.presented = true;',
                   'assert!(k::ce_lifecycle_presented(&mut self.queue, true).unwrap());', 2)
     src = replace(src, 'self.presented |= verdict == Verdict::Accepted;',
@@ -64,7 +65,8 @@ def lifecycle(path):
 ''')
     src = splice(src, '    fn reconcile_posted_events(', 'impl<E: CoreLifecycle, P: LifecyclePublisher<E>> Engine for',
                  Path('oracle/adapter/lifecycle.rs').read_text() + '\n')
-    path.write_text(src)
+    from . import requests
+    path.write_text(requests.install(src, replace))
 
 
 def install(package):
@@ -74,11 +76,15 @@ def install(package):
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
                   Path('oracle/adapter/queue.rs').read_text())
+    src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
+                 Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
                   'ce_bindings::ce_link_mask(links.property_mask, allow_mask, TABS, tabs(&plan)).unwrap()')
+    src = splice(src, '        #[cfg(exact_core_no_std)]\n        {\n            if self.queue.len() == QUEUE_BOUND',
+                 '    /// A widget can publish', Path('oracle/adapter/enqueue.rs').read_text())
     src = splice(src, '        if self.view.status.in_flight()\n            || self',
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
     from . import product
@@ -116,7 +122,8 @@ def install(package):
     src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
                  Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
-                 Path('oracle/adapter/run.rs').read_text() + '\n')
+                 Path('oracle/adapter/run.rs').read_text() + '\n' +
+                 Path('oracle/adapter/sync.rs').read_text() + '\n')
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',

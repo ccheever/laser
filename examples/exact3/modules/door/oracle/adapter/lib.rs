@@ -195,6 +195,7 @@ impl ModuleDoor {
         for s in &schemas {
             k.schema(s);
         }
+        k.call(131, &[]);
         Ok(Self {
             session_id,
             generation,
@@ -285,6 +286,7 @@ impl ModuleDoor {
             ),
             _ => unreachable!(),
         };
+        assert_eq!(k.call(130, &[]), 1);
         Err(DoorError::ProviderFallbackRefused {
             package_id: package_id.into(),
             reason,
@@ -568,6 +570,7 @@ impl ModuleDoor {
                 kind,
             ],
         );
+        assert_eq!(k.call(135, &[]), 1);
         let p = k.call(104, &[key]);
         let data = k.load(k.get(p, 1) - 1);
         let outcome = if k.get(p, 3) != 0 {
@@ -585,7 +588,7 @@ impl ModuleDoor {
             })
         };
         self.completions.insert(
-            p,
+            key,
             DurableCompletion {
                 operation: k.get(p, 4),
                 attempt: k.get(p, 5),
@@ -598,24 +601,25 @@ impl ModuleDoor {
     }
     pub fn lookup_durable(&self, key: &str) -> Option<&DurableCompletion> {
         let k = &self.session;
-        let id = k.call(104, &[k.name(key)]);
-        (id != 0).then(|| &self.completions[&id])
+        let symbol = k.name(key);
+        let id = k.call(104, &[symbol]);
+        (id != 0).then(|| &self.completions[&k.get(id, 0)])
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
         self.import_fields();
         self.leases.0.lend_leases(&self.session);
         let k = &self.session;
-        if k.call(109, &[request_id]) == 0 {
-            return None;
-        }
+        let found = k.call(109, &[request_id]) != 0;
         let lease = k.answer(6);
-        Some(CallbackAuthority {
+        let result = found.then(|| CallbackAuthority {
             session_id: k.answer(0),
             generation: k.answer(1),
             owner: k.answer(2),
             request_id,
             lease_id: (lease != 0).then_some(LeaseId(lease)),
-        })
+        });
+        assert_eq!(k.call(130, &[]), 1);
+        result
     }
     pub fn deliver_callback(
         &mut self,
@@ -716,13 +720,12 @@ impl ModuleDoor {
         self.session.call(111, &[req, lease.0]) != 0
     }
     pub fn trace(&self) -> &[DoorTraceEvent] {
-        &self.events[..self.session.count(96)]
+        &self.events[..usize::try_from(self.session.call(132, &[])).unwrap()]
     }
     fn sync_events(&mut self, error: Option<String>, auth: Option<CallbackAuthority>) {
         use DoorTraceEvent::*;
         let k = &self.session;
-        for i in self.events.len()..k.count(96) {
-            let p = k.nth(96, i);
+        for p in k.rows(96) {
             let tag = k.get(p, 0);
             let id = k.get(p, 1);
             let pkg = || k.text(k.get(p, 2));
@@ -802,5 +805,6 @@ impl ModuleDoor {
                 _ => unreachable!(),
             });
         }
+        assert_eq!(k.call(130, &[]), 1);
     }
 }

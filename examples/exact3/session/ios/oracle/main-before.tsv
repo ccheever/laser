@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	8	1	or	and	refused	62	if argc!=2 or not host_equal(a: verb, b: b"leases"): return 7
+main.lsrk	10	1	not	(removed)	refused	61	if not ok: return 8
+main.lsrk	11	1	prev==1 or prev==5	true	refused	57	if prev==1 or prev==5: return 2
+main.lsrk	15	1	==	!=	refused	47	if prev==3:
+main.lsrk	34	1	code==27	true	SURVIVED	62	if code==27: return host_copy(s: b"number out of range", edit dst:)
+main.lsrk	92	1	error<0	false	SURVIVED	63	if error<0: return -1

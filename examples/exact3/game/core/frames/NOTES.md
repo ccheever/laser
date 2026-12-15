@@ -56,3 +56,22 @@ request equality of the two indicated entries. Actions 5 and 6 request
 a removal at i or a staged insert at j. Acknowledge either edit with
 same=false. Action 7 ends the batch. Keep both slices stable throughout.
 Store must settle the edits on the spare after committing the batch.
+
+## Retained rows
+
+Use `gc_frames_refresh` only for unchanged keys, owners and deadlines
+with a stable dependency bank. Lend Looks rows, order, free slots, log
+and retired storage under the existing Looks contract. A hint consists
+of three u64 words, the slot, its saved nonzero birth and the immutable
+token. Supply the active physical slots in increasing order. The planner
+checks the bound before narrowing the slot. An unchanged value borrows
+its current token. For a change the producer supplies a new claim and
+keeps it on failure. Only success transfers that claim. The former value
+becomes the visible previous token, and the previous-previous claim, if
+present, is retired. Drain those claims before the next transaction.
+
+Status 1 requests the general path for a stale or unsorted hint. Status
+2 requests storage and 3 reports invalid input or session state. Ignore
+all scratch output on refusal. On a successful plan use only the first
+`changed` ten-word edit descriptors. The publish helper copies the
+Looks header and installs it after the entire batch succeeds.

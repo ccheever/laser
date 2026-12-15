@@ -62,7 +62,8 @@ fn project<T: serde::de::DeserializeOwned>(v: Json) -> T {
 fn invoke(state: &[u8], cmd: &Json, completion: Option<Json>) -> (Vec<u8>, Json) {
     let a = bytes(cmd);
     let c = completion.map(bytes);
-    let mut size = 256;
+    let mut size =
+        super::limits::initial_capacity(state.len(), a.len(), c.as_ref().map_or(0, Vec::len));
     loop {
         let mut tmp = vec![0; size];
         let mut dst = vec![0; size];
@@ -80,6 +81,9 @@ fn invoke(state: &[u8], cmd: &Json, completion: Option<Json>) -> (Vec<u8>, Json)
         let (n, m) = super::words(pair);
         assert!(n <= size && m <= size);
         dst.truncate(n);
+        if n < dst.capacity() / 4 {
+            dst.shrink_to_fit();
+        }
         return (
             dst,
             if m == 0 {

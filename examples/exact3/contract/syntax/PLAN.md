@@ -96,7 +96,10 @@ a second group. Keep private fixtures under oracle/ and out of the join.
 A group supplies a check.sh and a sources.txt with one relative production
 .lsrk file per line in order. The lead joins base fields, text, radix and number, then
 shared.lsrk and each group's production files in GROUPS.tsv order.
-Use the unchanged snapshot 004 files under vendor/base. For a
+Use the unchanged snapshot 006 files under vendor/base. The root
+check compares them against the published base snapshots before
+joining. Stage groups in workspace/contract/syntax beside a link
+to workspace/base so their relative imports stay valid. For a
 standalone target the scratch join makes the base fields private
 and omits the corresponding import in number. The shared declaration
 names and layouts stay fixed. Groups can select lex plus their own
@@ -432,12 +435,14 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
 
-## Landed parser interfaces at f871cbfb9
+## Landed parser interfaces at 3b5476346
 
 Follow the production manifests for lex, tree, members, walk, cursor,
 expr, decl and view, with cursor/assembly.lsrk last. The normalized
-inventory covers 93 paths. Walk, expr, decl and view have delivered all their
-assigned rows with current-pin evidence. Their adapters run separately.
+inventory covers 93 paths. Walk, decl and view have delivered all their
+assigned rows. The expression group remains open for its three
+reclassified parser files. Its sources stay in the join and its
+adapter runs alongside all other landed groups.
 
 Keep the original token count after cs_ex_expand, even with fragment
 streams past EOF. Use cs_p_expr with the same CsParser and CsEx when

@@ -62,6 +62,10 @@ fn viewport_cases(bound: &Plan) {
     for body in ["widget-surface","text \"plain\""] {
         viewport_record(&contract::compile(&format!("component App\n  view\n    {body}\n")).unwrap());
     }
+    // Three resource rows force a complete no-match scan.
+    p.resources[1].source=other;
+    p.resources.push(p.resources[0].clone());
+    viewport_record(&p);
     let [reply,_,_]=include!("at_link_plans.in");
     let mut remote=Plan::decode(&reply).unwrap();
     let valid="application/vnd.exact.x3rs+bin";
@@ -73,6 +77,8 @@ fn viewport_cases(bound: &Plan) {
         let name=add(&mut remote,k);
         let value=add(&mut remote,v);
         remote.fetch_parts=vec![FetchPartsRow{name:value,value:name},FetchPartsRow{name,value}];
+        viewport_record(&remote);
+        remote.fetch_parts[0].value=value;
         viewport_record(&remote);
     }
     let mut p=bound.clone();
@@ -101,7 +107,7 @@ fn viewport_cases(bound: &Plan) {
     let first=[&[2][..],&none.0.to_le_bytes()].concat();
     let send=[&[41,1,2,3,4][..],&id.0.to_le_bytes(),&[0,0]].concat();
     let emit=[&[35][..],&none.0.to_le_bytes(),&[2,1]].concat();
-    for bytes in [vec![],vec![255],vec![2],vec![2,1,2,3],word.clone(),send.clone(),send[..9].to_vec(),emit.clone(),
+    for bytes in [vec![],vec![255],vec![61],vec![2],vec![2,1,2,3],word.clone(),send.clone(),send[..9].to_vec(),emit.clone(),
                   [first.clone(),send.clone(),emit.clone(),word.clone()].concat(),[vec![255],word.clone()].concat(),
                   [vec![1,2,0,2,2,2,2,2,2,2,2,40],word].concat()] {
         let expr=literal(&mut p,&bytes);

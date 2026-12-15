@@ -2,9 +2,25 @@ pub fn test_gc_text_guards() -> bool:
 	facets no_gc, fuel
 	var memory: FixedArray[u8, 128]=fixed_new()
 	let dst=memory.as_mut_slice()
-	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 32, edit dst: dst.take_mut(127)).action!=3: return false
+	let short=gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 32, edit dst: dst.take_mut(127))
+	if short.action!=3 or short.written!=0 or short.index!=0: return false
 	if gc_scratch_text(tick: 0, count: 1, index: 1, scalar: 4294967294, edit dst:).action!=3: return false
 	if gc_scratch_text(tick: 0, count: 1, index: 1, scalar: 32, edit dst:).action!=3: return false
 	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 55296, edit dst:).action!=3: return false
 	if gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 57343, edit dst:).action!=3: return false
 	return gc_scratch_text(tick: 0, count: 1, index: 0, scalar: 1114112, edit dst:).action==3
+
+pub fn test_gc_text_boundaries() -> bool:
+	facets no_gc, fuel
+	if gc_scratch_escaped(0) or not gc_scratch_escaped(1): return false
+	if not gc_scratch_escaped(8) or gc_scratch_escaped(9): return false
+	var memory: FixedArray[u8, 4]=fixed_new()
+	let dst=memory.as_mut_slice()
+	if gc_scratch_utf8(x: 127, edit dst:)!=1 or dst[0]!=127: return false
+	if gc_scratch_utf8(x: 128, edit dst:)!=2 or not dst.eq_at(0, b"\xc2\x80"): return false
+	if gc_scratch_utf8(x: 2047, edit dst:)!=2 or not dst.eq_at(0, b"\xdf\xbf"): return false
+	if gc_scratch_utf8(x: 2048, edit dst:)!=3 or not dst.eq_at(0, b"\xe0\xa0\x80"): return false
+	if gc_scratch_utf8(x: 65535, edit dst:)!=3 or not dst.eq_at(0, b"\xef\xbf\xbf"): return false
+	if gc_scratch_utf8(x: 65536, edit dst:)!=4 or not dst.eq_at(0, b"\xf0\x90\x80\x80"): return false
+	if gc_scratch_utf8(x: 262144, edit dst:)!=4 or not dst.eq_at(0, b"\xf1\x80\x80\x80"): return false
+	return gc_scratch_utf8(x: 1114111, edit dst:)==4 and dst.eq_at(0, b"\xf4\x8f\xbf\xbf")

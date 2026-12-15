@@ -22,7 +22,7 @@ edits = {
     'once': ('(flags&mask)==0', '(flags&mask)!=0'),
     'width': ('width=40', 'width=44'),
     'sparse': ('slots=row/c.rows+1', 'slots=row/c.rows'),
-    'amplification': ('advisory=1', 'advisory=0'),
+    'amplification': ('mask=1', 'mask=0'),
     'mover': ('var row: u32=7\n\t\t\t\twhile', 'var row: u32=6\n\t\t\t\twhile'),
 }
 text = Path('tests.lsrk').read_text()

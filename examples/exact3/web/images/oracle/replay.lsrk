@@ -1,0 +1,131 @@
+fn web_images_replay_row(tag: u32, rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var entries: FixedArray[u32,120]=fixed_new()
+	var values: FixedArray[u8,2048]=fixed_new()
+	var n: u32=0
+	var len: u32=0
+	var start: u32=0
+	var i: u32=0
+	while i<rows.len/3:
+		let next=web_media_next(enabled: true, tag:, rows:, start: i)
+		if next==0: break
+		while i<next-1:
+			start+=rows[i*3+2]
+			i+=1
+		let id=rows[i*3+1]
+		let size=rows[i*3+2]
+		let v=text.tail(start).take(size)
+		var literal: FixedArray[u8,256]=fixed_new()
+		let dec=web_media_literal(id:, value: v, edit dst: literal.as_mut_slice())
+		var written: i64=0
+		entries[n]=id
+		if dec>=0:
+			var buf: FixedArray[u8,256]=fixed_new()
+			let url=web_assets_url(source: literal.as_slice().take(as_u32(dec)), edit dst: buf.as_mut_slice())
+			var scratch: FixedArray[u8,512]=fixed_new()
+			written=web_media_quote(s: buf.as_slice().take(as_u32(url)), edit scratch: scratch.as_mut_slice(), edit dst: values.as_mut_slice().tail_mut(len))
+			entries[n+2]=1
+		else:
+			written=web_images_put(edit dst: values.as_mut_slice().tail_mut(len), pos: 0, data: v)
+		entries[n+1]=as_u32(written)
+		n+=3
+		len+=as_u32(written)
+		start+=size
+		i=next
+	return web_media_row(enabled: true, tag:, entries: entries.as_slice().take(n), values: values.as_slice().take(len), edit dst:)
+
+fn web_images_fixture(op, flags: u32, s, t: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let a=(flags&1)!=0
+	let b=(flags&2)!=0
+	let c=(flags&4)!=0
+	let d=(flags&8)!=0
+	if op==0:
+		let slot=web_img_dims_binding(tag: s, bindings: rows, count: 1)
+		if slot==0: return 0
+		if slot>rows.len/3 or rows[(slot-1)*3]!=0 or rows[(slot-1)*3+1]!=1: return -5
+		let span=web_images_name(t)
+		var dims: u64=0
+		if as_u32(span)==16 and t.eq_at(as_u32(span>>32), b"assets/photo.png"): dims=(as_u64(1200)<<32)|800
+		return web_img_dims_write(mode: flags, dims:, bindings: rows, edit dst:)
+	if op==1: return web_media_after_patch(head: a, split: b, media: c, edit dst:)
+	var side: FixedArray[u8,1]=fixed_new()
+	if op==2 or op==3: return web_media_hooks(mode: (op-2)*2, scale: a, worlds: b, media: c, views: d, edit native: side.as_mut_slice(), edit dst:)
+	if op==4: return web_media_runtime(enabled: c, edit dst:)
+	if op==5:
+		let n=web_media_wire(enabled: c, s:, edit error: side.as_mut_slice(), edit dst:)
+		if side[0]!=as_u8(flags>>4): return -5
+		return n
+	if op==6: return web_assets_hashed_path(name: s, digest: t, edit dst:)
+	if op==7: return web_assets_url(source: s, edit dst:)
+	if op==8:
+		let span=web_images_name(s)
+		if as_u32(span)==15 and s.eq_at(as_u32(span>>32),b"assets/hero.svg"):
+			return web_assets_url_for(source: s, published: b"assets/hero.abcdef123456.svg", edit dst:)
+		return web_assets_url_for(source: s, published: b"", edit dst:)
+	if op==9: return web_assets_digest(data: s, edit dst:)
+	if op==10: return web_images_number(edit dst:, pos: 0, x: web_media_read(s))
+	if op==11: return web_images_replay_row(tag: flags, rows:, text: s, edit dst:)
+	if op==12:
+		var scratch: FixedArray[u8,256]=fixed_new()
+		return web_media_quote(s:, edit scratch: scratch.as_mut_slice(), edit dst:)
+	return -4
+
+fn web_images_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var index: u32=0
+	var rows: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	while i<data.len:
+		index+=1
+		let op=data.read_u32_le(i)
+		let flags=data.read_u32_le(i+4)
+		let n=data.read_u32_le(i+8)
+		let m=data.read_u32_le(i+12)
+		let count=data.read_u32_le(i+16)/4
+		let size=data.read_u32_le(i+20)
+		i+=24
+		let s=data.tail(i).take(n)
+		i+=n
+		let t=data.tail(i).take(m)
+		i+=m
+		for j in 0..<count:
+			rows[j]=data.read_u32_le(i)
+			i+=4
+		let got=web_images_fixture(op:, flags:, s:, t:, rows: rows.as_slice().take(count), edit dst: dst.as_mut_slice().take_mut(size))
+		if got!=as_i64(size): return index
+		for j in 0..<size:
+			if dst[j]!=data[i+j]: return index
+		if size>0 and web_images_fixture(op:, flags:, s:, t:, rows: rows.as_slice().take(count), edit dst: dst.as_mut_slice().take_mut(size-1))!=-1: return index
+		i+=size
+	return 0
+
+pub fn test_web_images_refusals() -> u32:
+	var buf: FixedArray[u8,80]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	rows[0]=1
+	rows[1]=87
+	if web_media_next(enabled: true, tag: 12, rows: rows.as_slice(), start: 0)!=0: return 1
+	if web_media_literal(id: 42, value: b"\xff", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_media_literal(id: 42, value: b" \"x\" \t", edit dst: buf.as_mut_slice())!=1: return 1
+	if web_media_literal(id: 42, value: b"\"x\"!", edit dst: buf.as_mut_slice())!=-3: return 1
+	if web_media_literal(id: 42, value: b"\"x\"", edit dst: buf.as_mut_slice().take_mut(0))!=-1: return 1
+	rows[0]=42
+	rows[1]=2
+	if web_media_row(enabled: true, tag: 12, entries: rows.as_slice(), values: b"x", edit dst: buf.as_mut_slice())!=-3: return 1
+	rows[1]=1
+	rows[2]=2
+	if web_media_row(enabled: true, tag: 12, entries: rows.as_slice(), values: b"x", edit dst: buf.as_mut_slice())!=-3: return 1
+	rows[2]=0
+	if web_media_row(enabled: true, tag: 12, entries: rows.as_slice(), values: b"xy", edit dst: buf.as_mut_slice())!=-3: return 1
+	if web_media_row(enabled: true, tag: 12, entries: rows.as_slice(), values: b"\xff", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_media_row(enabled: true, tag: 12, entries: rows.as_slice().take(2), values: b"", edit dst: buf.as_mut_slice())!=-3: return 1
+	if web_img_dims_write(mode: 3, dims: 0, bindings: rows.as_slice(), edit dst: buf.as_mut_slice())!=-3: return 1
+	if web_img_dims_decode(b"<ab\xc6\x80>")!=0xffffffffffffffff: return 1
+	if web_img_dims_decode(b"<svg width='\xef\xbc\x92' height=2>")!=0xffffffffffffffff: return 1
+	if web_assets_hashed_path(name: b"\xff", digest: b"ok", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_assets_hashed_path(name: b"ok", digest: b"\xff", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_assets_hashed_path(name: b"ok", digest: b"01234567890\xc3\xa9", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_assets_url(source: b"\xff", edit dst: buf.as_mut_slice())!=-2: return 1
+	if web_assets_url_for(source: b"assets/a", published: b"\xff", edit dst: buf.as_mut_slice())!=-2: return 1
+	return 0

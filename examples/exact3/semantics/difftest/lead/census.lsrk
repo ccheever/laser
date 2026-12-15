@@ -73,6 +73,11 @@ fn dt_census_class(tag, reason: Slice[u8]) -> u32:
 pub fn dt_refusal_class(reason: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(reason)!=as_u64(reason.len): return 7
+	return dt_census_reason(reason:, bounds_only: false)
+
+// Only the six unbounded-semantics exclusions apply in comparison.
+// Other limits such as QueueFull still count as limits for the census.
+fn dt_census_reason(reason: Slice[u8], bounds_only: bool) -> u32:
 	var p: u32=0
 	while p<reason.len:
 		if dt_census_has(s: reason.tail(p), word: b"# "): p+=2
@@ -87,6 +92,8 @@ pub fn dt_refusal_class(reason: Slice[u8]) -> u32:
 			if at<0: return 0
 			p+=as_u32(at)+1
 		else:
+			if bounds_only and dt_census_eq(s: tag, word: b"TimerFireLimit"): return 0
+			if bounds_only and dt_census_eq(s: tag, word: b"QueueFull"): return 0
 			return dt_census_class(tag:, reason: rest)
 	return 0
 

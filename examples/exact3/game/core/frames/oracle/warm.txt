@@ -1,0 +1,8 @@
+instance 64 32 32 64
+instance 512 256 256 512
+writes 32 0 0 32
+writes 32 4 4 32
+writes 256 0 0 256
+writes 256 32 32 256
+entity 1000 1000 1000 1000
+entity 64000 64000 64000 64000

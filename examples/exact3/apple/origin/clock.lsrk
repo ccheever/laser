@@ -1,0 +1,45 @@
+// No finite session reading can alias the refusal word.
+@export_abi
+pub fn ao_boot(offset, elapsed: f64) -> u64:
+	let start=f64_to_bits(offset+elapsed)
+	if not os_clock(start): return 18446744073709551615
+	return start
+
+// The driver retains the eight opaque SystemTimes. Only K selects a slot.
+// State is attempts, best slot, span bits and midpoint bits.
+@export_abi
+pub fn ao_bracket(edit state: Slice[u64], before, after: f64) -> bool:
+	var span=after-before
+	if not (span>0.0): span=0.0
+	if state[0]==0 or span<f64_from_bits(state[2]):
+		state[1]=state[0]
+		state[2]=f64_to_bits(span)
+		state[3]=f64_to_bits(before+span/2.0)
+	state[0]+=1
+	return state[0]<8 and span>1.0
+
+@export_abi
+pub fn ao_wall(seconds, elapsed: f64) -> f64:
+	return seconds*1000.0-elapsed
+
+@export_abi
+pub fn ao_zone(seconds: i64) -> f64:
+	return i64_to_f64(seconds)/60.0
+
+@export_abi
+pub fn ao_local(epoch: u64) -> bool:
+	return epoch<=9223372036854775807
+
+@export_abi
+pub fn ao_live(offset, elapsed: f64) -> f64:
+	return offset+elapsed
+
+// Open requests are bits for sample wall, install elapsed, extend launch.
+// Modes are plain, wall, clocked and monotonic in that order.
+@export_abi
+pub fn ao_open(mode: u32, opened, supplied: bool) -> u32:
+	if opened or mode==0: return 0
+	var request: u32=4
+	if mode>=2: request=request|2
+	if mode!=3 and not supplied: request=request|1
+	return request
