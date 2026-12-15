@@ -398,3 +398,14 @@ of 59 refused out of 60, with only the equivalent PlanText mutation
 remaining in the current samples. The older rows and misses stay for
 comparison. The final linked witnesses include a new command failure
 test and check the count on the successful path.
+
+After the provider update the core replay has 197 differential cases
+and 34 private cases, the Plan replay two differential cases and the
+registry replay 18 differential cases and five private cases. The
+core Lean counts are 625 approved and 413 residual for each target.
+The Plan counts are 381 and 204. The latest untimed repository checks
+passed seven budget categories, 22 cap tests, issue format and 2,233
+references in 54,196 files with 328 LLP documents, zero unchecked and
+zero errors. The vendor whitespace warning above applied to an earlier
+copy. The upstream refresh fixed the blank line. The full delta passes
+git diff --check.
