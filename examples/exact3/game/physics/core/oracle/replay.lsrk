@@ -139,3 +139,19 @@ fn pc_contacts_test(a, b, expected: Slice[u8]) -> bool:
 		if result[i*3+1]!=pc_entity_key(index: expected.read_u32_le(j+8), generation: expected.read_u32_le(j+12)): return false
 		if result[i*3+2]!=as_u64(expected.read_u32_le(j+16)): return false
 	return true
+
+fn pc_geo_test(a, b: u32, d: PcPoint, found: bool, t: u64, pos, normal: PcPoint, features: u64) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 160]=fixed_new()
+	var y: FixedArray[u64, 160]=fixed_new()
+	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	if pc_geo_make(i: a, edit dst: x.as_mut_slice())==0: return false
+	var hit=pc_miss()
+	if b==99:
+		hit=pc_nearest(hull: x.as_slice(), p: d, edit work:)
+	else:
+		if pc_geo_make(i: b, edit dst: y.as_mut_slice())==0: return false
+		hit=pc_sweep(a: x.as_slice(), b: y.as_slice(), delta: d, edit work:)
+	if hit.found!=found or work.feature_tests!=features: return false
+	if f64_to_bits(hit.travel)!=t: return false
+	return pc_wide_point(a: hit.point, b: pos) and pc_wide_point(a: hit.normal, b: normal)

@@ -99,3 +99,10 @@ reconciliation consumes ordered snapshots in full. The Rust PagedMap
 skips shared pages and thus retains a cost advantage. These paths
 increase allocation and do not establish cost parity. The 36 additional
 vectors and eight mutations passed, including 3,000 pairs in Pilot.
+
+### Convex geometry
+K builds a five-word hull header, xyz triples, edge pairs and oriented faces.
+The host supplies the vertex list and storage. Nine hull fixtures exercise
+rounded, planar, spatial, degenerate and solid features. Across 360
+nearest/sweep comparisons the hit flags, travel, witness coordinates,
+normals and debug feature counts matched. Five targeted changes were caught.

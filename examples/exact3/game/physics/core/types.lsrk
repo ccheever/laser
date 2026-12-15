@@ -33,3 +33,43 @@ record PcAnchor:
 	normal: PcPoint
 	gap: f64
 	depth: f32
+
+record PcWitness:
+	found: bool
+	travel: f64
+	point: PcPoint
+	normal: PcPoint
+
+record PcQueryWork:
+	refreshed: u64
+	movers: u64
+	candidates: u64
+	parts: u64
+	feature_tests: u64
+
+record PcClosest:
+	squared: f64
+	a: PcPoint
+	b: PcPoint
+
+record PcEdgePair:
+	a: PcPoint
+	b: PcPoint
+	u: PcPoint
+	v: PcPoint
+	n: PcPoint
+	uu: f64
+	vv: f64
+	uv: f64
+	denom: f64
+
+record PcRoots:
+	valid: bool
+	first: f64
+	second: f64
+
+record PcSweep:
+	delta: PcPoint
+	radius: f64
+	target: f64
+	best: PcWitness

@@ -28,7 +28,11 @@ def compile_rs(name,link=False):
     run(*args,cwd=game)
 run("cargo","build","--offline","--locked","--release","-p","exact-game-physics-core",
     "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
-from join import join
+from join import join,reachable
+if sys.argv[1:]!=["bench"]:
+    run("cargo","build","--offline","--locked","-p","exact-game-physics-core",
+        "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
+    target=target.parent/"debug"
 body=join()
 (s/"pc.lsrk").write_text(body)
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -56,14 +60,16 @@ assert vectors
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
 def make_suite(rows):
-    suite=Path("oracle/replay.lsrk").read_text()
+    suite=(s/"shapes.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
     for i,v in enumerate(rows):
         suite+=f"\npub fn test_pc_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {v}\n"
     suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
     for i in range(len(rows)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
     return suite+"\treturn 0\n"
 def test(code,rows,negative=False):
-    (s/"suite.lsrk").write_text(code+"\n"+make_suite(rows))
+    program=code+"\n"+make_suite(rows)
+    if negative: program=reachable(program,["test_pc_"+str(i)+"()" for i in range(len(rows))])
+    (s/"suite.lsrk").write_text(program)
     r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
     try:return json.loads(r)
     except ValueError:print(r[:800]);raise

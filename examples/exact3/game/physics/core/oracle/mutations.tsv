@@ -40,3 +40,8 @@ time<=one	time<one	impact_test
 if duplicate:	if not duplicate:	impact_test
 if not earlier: return	if earlier: return	impact_test
 events[at+%2]=1	events[at+%2]=0	contacts_test
+work.feature_tests+=1	work.feature_tests+=2	geo_test
+mid-reach	mid+reach	geo_test
+squared<best.squared	squared>best.squared	geo_test
+normal: n)	normal: pc_point_zero())	geo_test
+s.target))	s.radius))	geo_test
