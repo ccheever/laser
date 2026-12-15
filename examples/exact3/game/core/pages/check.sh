@@ -81,6 +81,7 @@ cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/ed
 python3 "$g/oracle/audit.py" tests.lsrk | tee -a audit.log
 "$LASER" test tests.lsrk | tee tests.log
 ( source "$g/oracle/numeric.sh" )
+( source "$g/oracle/decode.sh" )
 ( source "$g/oracle/store.sh" )
 python3 "$g/oracle/audit.py" projection.lsrk fixture_store.lsrk | tee -a audit.log
 ( source "$g/oracle/adapter/check.sh" )
