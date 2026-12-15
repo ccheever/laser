@@ -30,6 +30,8 @@ if __name__=='__main__':
         out.write(original[original.index('    let mut source'):original.index('    let checked')])
         out.write('file\n}\n')
         out.write((root/'derives.rs').read_text()+(root/'derive_cases.rs').read_text())
+        out.write((root/'region_cases.rs').read_text())
+        out.write((root/'literal.rs').read_text()+(root/'policy_cases.rs').read_text())
         out.write((root/'call_cases.rs').read_text())
         out.write((root/'contexts.rs').read_text()+(root/'context_cases.rs').read_text())
         out.write((root/'inputs.rs').read_text())

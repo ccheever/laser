@@ -18,8 +18,8 @@ def install(lower):
     code=replace(code,'fn derive_depth(', '/// Whether an element', '')
     code=replace(code,'/// Whether an element', 'pub(crate) struct Prepared', (here.parent/'contexts.rs').read_text()+(here/'contexts.rs').read_text())
     code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here.parent/'derives.rs').read_text()+(here/'derives.rs').read_text())
-    from .calls import install_calls, transforms
-    code=transforms(install_calls(code,replace))
+    from .calls import install_calls, transforms, install_regions, install_policy
+    code=transforms(install_calls(install_policy(code,replace),replace))
     p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+(here.parent/'inputs.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
@@ -48,6 +48,7 @@ def install(lower):
     code=replace(code,'            parents: ex.instances','            svg_arm_owners:', '')
     code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
     code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here.parent/'reads.rs').read_text())
+    code=install_regions(code,replace)
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
     link='\n'.join(line for line in link.splitlines() if 'crate::tags::record(' not in line)

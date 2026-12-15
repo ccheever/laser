@@ -1,6 +1,6 @@
 # Component group
 
-Use sources.txt after the foundation prefix. All tables and scratch
+Use sources.txt after foundation, expressions, transforms and styles. All tables and scratch
 belong to one generation. See README.md for the layouts and publication
 rules. The adapter exposes install(lower) where lower is the staged src
 directory. It uses cl_ffi::ffi for the generated bindings.
@@ -14,5 +14,13 @@ and the Plan and site builder for the same generation. Keep declaration
 and body publication private until the builder succeeds. The expression
 group's general checked visitor is still partial. Its postorder code
 path alone cannot lower an arbitrary shared expression. The graphics
-hoist and child-selection pass is also absent. Wire those services to the
-visitor and use cl_styles_fold mode 3 for eligible condition graphs.
+hoist and child-selection pass is also absent. The standalone adapter now calls cl_styles_fold mode 3 through the
+same graph and link projection as styles. It also consumes the transforms
+accessibility walk and cl_expr_overrides. Keep the shared helpers only
+once in a joined build. The caller must retain occurrence IDs through
+the last requested body and discard all staged results on failure.
+For the live declaration swap, entry needs a mapping set tied to the
+reserved component definition, including its scope, slot and action
+names and their borrowed type rows. The Rust adapter still holds that
+set across visits. No K store of the corresponding live builder handles
+is available here.

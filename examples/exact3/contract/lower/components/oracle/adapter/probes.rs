@@ -44,6 +44,11 @@ fn main(){
     assert_eq!(cl_components_use(&[0,1],&[0],true,true,&mut [0],&mut d).unwrap(),7);
     assert_eq!(cl_components_slot(false,0,0,0,0,&mut d).unwrap(),1);
     assert_eq!(cl_components_failure(0,b"",b"",&mut name).unwrap(),u32::MAX);
+    assert_eq!(cl_sharing_region(0,true,true,true,&mut d).unwrap(),7);
+    assert_eq!(cl_sharing_key(1,1,1,&mut name).unwrap(),u32::MAX);
+    assert_eq!(cl_components_literal(4,64,0).unwrap(),2);
+    assert_eq!(cl_components_converge(&[1],&[],true,0,0,0,0,0,0).unwrap(),3);
+    assert_eq!(cl_components_view_reads(&[0],&[],&mut d).unwrap(),5);
     let mut links=[0];
     assert_eq!(cl_sharing_new(&[0;5],&mut t,&mut links,0,0).unwrap(),0);
     assert_eq!(t[0],1);

@@ -51,6 +51,12 @@ def tests(raw):
         elif tag in ('counts','prune'):
             a,b,want=map(words,row)
             check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='literal':
+            a,b,c,d=row
+            check=f'(cl_components_literal(mode: {a}, flags: {b}, family: {c})=={d})'
+        elif tag=='key':
+            a,b,c,d=row
+            check=f'cl_components_test_key(code: {a}, line: {b}, col: {c}, want: {lit(d)})'
         elif tag=='call':
             a,b,c,d,e,f=row
             check=f'cl_components_test_call(a: {words(a)}, b: {words(b)}, props: {c}, args: {d}, framed: {e}, frame: {f})'
@@ -90,6 +96,8 @@ def tests(raw):
     if 'derive' in checks: text+='\n'+(root/'derive.lsrk').read_text()
     if 'context' in checks: text+='\n'+(root/'context.lsrk').read_text()
     if 'call' in checks: text+='\n'+(root/'calls.lsrk').read_text()
+    if 'key' in checks: text+='\n'+(root/'regions.lsrk').read_text()
+    if 'literal' in checks: text+='\n'+(root/'policy.lsrk').read_text()
     if 'style' in checks: text+='\n'+(root/'style.lsrk').read_text()
     if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()

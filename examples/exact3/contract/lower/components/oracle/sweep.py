@@ -5,28 +5,35 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('names','projection','frames','contexts','calls'):
+    if name in ('names','projection','frames','contexts','calls','regions'):
         base=['fields','text','checksum','radix','cursor']
         prefix='\n'.join(join.joined(parent/'vendor/base'/(f+'.lsrk')).expandtabs(2) for f in base)
         prefix+='\n'+join.joined(parent/'foundation/bytes.lsrk')
+    if name=='policy':
+        from mutate import function
+        prefix+='\n'+function((group/'derives.lsrk').read_text(),'cl_components_free')
+    if name=='regions':
+        prefix+='\n'+join.joined(parent/'vendor/plan/types.lsrk').expandtabs(2)+'\n'+join.joined(parent/'tags/validation.lsrk')+'\n'+join.joined(parent/'styles/fold_budget.lsrk')
     if name=='calls':
         from folds import overrides
         prefix+='\n'+overrides(parent)
     if name=='sharing':
         operand=join.joined(parent/'foundation/operand.lsrk').split('@export_abi')[0]
         prefix=join.joined(parent/'types.lsrk')+'\n'+prefix+operand
-    tags={'calls':['call'],'contexts':['context'],'derives':['derive'],'style':['style'],'frames':['view'],'sharing':['reads','buckets'],'projection':['instances','base'],'names':['name'],'graph':['counts','prune'],'admission':['admit']}[name]
+    tags={'policy':['literal'],'regions':['key'],'calls':['call'],'contexts':['context'],'derives':['derive'],'style':['style'],'frames':['view'],'sharing':['reads','buckets'],'projection':['instances','base'],'names':['name'],'graph':['counts','prune'],'admission':['admit']}[name]
     cases=b'\n'.join(line for line in (root/'vectors.tsv').read_bytes().splitlines() if line.split(b'\t')[0].decode() in tags)
     suite,_=tests(cases)
     if name=='names':
         suite=suite[:suite.index('fn cl_components_unpack')]+suite[suite.index('pub fn test_cl_components_name_0'):]
     else:
         suite=suite[suite.index('fn cl_components_unpack'):]
-        if name in ('sharing','projection','frames','style','derives','contexts','calls'):
+        if name in ('sharing','projection','frames','style','derives','contexts','calls','regions','policy'):
             marker='fn cl_components_test_reads' if name=='sharing' else 'fn cl_components_test_instances'
             if name=='derives': marker='fn cl_components_test_derive'
             if name=='contexts': marker='fn cl_components_test_context'
             if name=='calls': marker='fn cl_components_test_call'
+            if name=='regions': marker='fn cl_components_test_key'
+            if name=='policy': marker='pub fn test_cl_components_literal_guards'
             if name=='style': marker='fn cl_components_test_style'
             if name=='frames': marker='fn cl_components_test_view'
             suite=suite[:suite.index('fn cl_components_test_graph')]+suite[suite.index(marker):]

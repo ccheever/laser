@@ -51,12 +51,14 @@ pub fn test_cl_components_style_ranges() -> bool:
   var flags: FixedArray[u32,1]=fixed_new()
   var empty: FixedArray[u32,1]=fixed_new()
   let z=empty.as_slice().take(0)
+  if cl_components_style_reads(tree: flags.as_slice(), derives: z, edit names: dst.as_mut_slice())!=5: return false
   if cl_components_numeric(tree: z, types: z): return false
   if cl_components_reads(events: z, props: flags.as_slice(), all: true, edit names: dst.as_mut_slice().take_mut(0))!=5: return false
   flags[0]=CL_NONE
   if cl_components_reads(events: z, props: flags.as_slice(), all: true, edit names: dst.as_mut_slice())!=0: return false
   if cl_components_style_reads(tree: data.as_slice(), derives: z, edit names: dst.as_mut_slice())!=5: return false
   data[1]=1
+  if cl_components_style_reads(tree: data.as_slice().take(4), derives: z, edit names: dst.as_mut_slice())!=5: return false
   if cl_components_results(tree: data.as_slice().take(4), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   data[0]=1
   if cl_components_style_reads(tree: data.as_slice(), derives: z, edit names: dst.as_mut_slice())!=5: return false

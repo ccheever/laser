@@ -6,6 +6,8 @@ fn components_oracle() {
     derive_cases(&mut file);
     context_cases(&mut file);
     call_cases(&mut file);
+    region_cases(&mut file);
+    policy_cases(&mut file);
     graph_cases(&mut file);
     view_cases(&mut file);
     style_cases(&mut file);

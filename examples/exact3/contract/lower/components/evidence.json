@@ -5,14 +5,20 @@
       "passed": 205,
       "ignored": 3,
       "reached": [
+        "cl_components_bodies",
         "cl_components_candidate",
         "cl_components_children",
+        "cl_components_contexts",
+        "cl_components_converge",
         "cl_components_counts",
+        "cl_components_declare",
         "cl_components_def_name",
         "cl_components_derives",
         "cl_components_family",
         "cl_components_frames",
         "cl_components_lifted",
+        "cl_components_literal",
+        "cl_components_numeric",
         "cl_components_prepare_with_expanded_tier",
         "cl_components_prune",
         "cl_components_reads",
@@ -20,11 +26,15 @@
         "cl_components_select",
         "cl_components_style_reads",
         "cl_components_targets",
+        "cl_components_use",
+        "cl_components_view_reads",
         "cl_sharing",
         "cl_sharing_body",
+        "cl_sharing_key",
         "cl_sharing_new",
         "cl_sharing_nodes",
-        "cl_sharing_reads"
+        "cl_sharing_reads",
+        "cl_sharing_region"
       ]
     },
     "exact-core-eval": {
@@ -41,15 +51,21 @@
     },
     "bypasses_rejected": [
       "cl_components_base",
+      "cl_components_bodies",
       "cl_components_candidate",
       "cl_components_children",
+      "cl_components_contexts",
+      "cl_components_converge",
       "cl_components_counts",
+      "cl_components_declare",
       "cl_components_def_name",
       "cl_components_derives",
+      "cl_components_failure",
       "cl_components_family",
       "cl_components_frames",
       "cl_components_instances",
       "cl_components_lifted",
+      "cl_components_literal",
       "cl_components_numeric",
       "cl_components_prepare_with_expanded_tier",
       "cl_components_project",
@@ -58,15 +74,20 @@
       "cl_components_reads",
       "cl_components_results",
       "cl_components_select",
+      "cl_components_slot",
       "cl_components_split_action",
       "cl_components_style_reads",
       "cl_components_symbol",
       "cl_components_targets",
+      "cl_components_use",
+      "cl_components_view_reads",
       "cl_sharing",
       "cl_sharing_body",
+      "cl_sharing_key",
       "cl_sharing_new",
       "cl_sharing_nodes",
-      "cl_sharing_reads"
+      "cl_sharing_reads",
+      "cl_sharing_region"
     ]
   },
   "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
@@ -77,33 +98,37 @@
   "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "0497cb8fd947a47ca427f58a991443857f63d5ffb2c6a9913a8bf85948b7b007",
-  "vectors_sha256": "03ada368ed58813baec7d1aa61724b5aca698ccacb45adcf85a5ca189d4bdb59",
+  "joined_sha256": "5aafb5bcc8ccca9be87bb8136976113b384585e6e61847d362243df8f3030a25",
+  "vectors_sha256": "80b57b95ec363b97505c08d85a1f5cfc7fb41fb3afd43a2246053239d0f2e9d3",
   "rung1": {
     "commands": [
       "laser build components.lsrk --release --lean --static-lib libcomponents.a --emit-abi abi",
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 630,
-      "residual": 381
+      "approved": 1713,
+      "residual": 1253
     },
     "wasm": {
-      "approved": 1522,
-      "residual": 461
+      "approved": 3002,
+      "residual": 1358
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 83",
+      "node oracle/wasm.js 113",
       "laser test mutant.lsrk"
     ],
-    "passed": 83,
-    "wasm": 83,
+    "passed": 113,
+    "wasm": 113,
     "cases": {
       "derive": 54,
+      "context": 66,
+      "call": 8,
+      "key": 9,
+      "literal": 45,
       "counts": 19,
       "prune": 19,
       "view": 178,
@@ -115,10 +140,21 @@
       "instances": 18,
       "base": 14
     },
-    "mutations_refused": 27,
+    "mutations_refused": 38,
     "refused": [
       "def_name",
       "derives",
+      "contexts",
+      "declare",
+      "bodies",
+      "use",
+      "failure",
+      "slot",
+      "sharing_region",
+      "sharing_key",
+      "literal",
+      "view_reads",
+      "converge",
       "counts",
       "prune",
       "candidate",

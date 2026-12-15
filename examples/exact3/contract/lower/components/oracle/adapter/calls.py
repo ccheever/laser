@@ -48,3 +48,33 @@ def transforms(code):
                         'use super::tx_tree::{index, visit_mut, Tree};\nuse crate::LowerError;').replace('use cl_ffi::*;', 'use cl_ffi::ffi::*;')
     return code.replace('crate::a11y_merge::','component_merge::')+(
         '\nmod component_pool {\n'+util+'\n}\nmod tx_tree {\n'+tree+'\n}\nmod component_merge {\n'+merge+'\n}\n')
+
+def install_regions(code,replace):
+    code=replace(code,'        let subject = self.expr_code(cond, scope, locals)?;','\n    }','''
+        let (arms,inner,_,previous)=self.region_jobs(0,tag,cond,None,"",None,span,parent,arm,order,scope,locals,svg_limit)?;
+        Ok((arms[0],arms[1],inner,previous))''')
+    code=replace(code,'        let (subject, list_ty) = self.origin_subject','\n    }','''
+        let (arms,inner,_,previous)=self.region_jobs(1,tag,list,Some(key),var,index,span,parent,arm,order,scope,locals,None)?;
+        Ok((arms[0],inner,previous))''')
+    code=replace(code,'        let (code, subject_ty) = self.typed_code','\n    }','''
+        let (arms,inner,other,_)=self.region_jobs(2,tag,subject,None,var,None,span,parent,arm,order,scope,locals,None)?;
+        Ok((arms[0],arms[1],inner,other.unwrap()))''')
+    code=replace(code,'        // When has no runtime key.', '        self.b.constant(&value)','''
+        use crate::keyframes::Limit;
+        let kind=match limit{None=>0,Some(Limit::Visits)=>1,Some(Limit::Depth)=>2,Some(Limit::Bytes)=>3};
+        let mut bytes=[0;256];
+        let span=cond.span();
+        let n=cl_ffi::ffi::cl_sharing_key(kind,span.line as u32,span.col as u32,&mut bytes).unwrap();
+        let value=if n==0 {exact_plan::Value::Unit}else{
+            exact_plan::Value::str(std::str::from_utf8(&bytes[..n as usize]).unwrap())
+        };
+''')
+    return code.replace('    pub(super) fn when_key(', (here/'regions.rs').read_text()+'\n    pub(super) fn when_key(')
+
+def install_policy(code,replace):
+    code=replace(code,"fn expr_reads<'a>",'fn initial_reads', (here/'view_reads.rs').read_text())
+    code=replace(code,'    use crate::{\n        tags::{self, AttrTarget},','\n}', '''
+    literal_facts(c,types,file,family_tokens,style_rows,|mode,flags,family|
+        cl_ffi::ffi::cl_components_literal(mode,flags,family).unwrap())''')
+    code=replace(code,'        let all_retained = contexts.iter()', '            let types = crate::components_frames::project_types', (here/'converge.rs').read_text())
+    return code+'\n'+(here.parent/'literal.rs').read_text()

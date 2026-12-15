@@ -116,3 +116,74 @@ The standalone join reads the shared transform tree, accessibility
 helpers, expression override visitor and styles fold graph from their
 own directories. The aggregate supplies those once. The staging driver
 reuses the existing graph and transform adapters with local module paths.
+
+## Region requests
+
+The region visitor consumes a kind (when, each or match) and three
+presence bits for origin, sites and route bindings. The job offers nine
+words. A successful length publishes ordered service requests.
+
+| Operation | Service |
+|---|---|
+| 1–3 | Compile the condition, the collection subject or the typed subject |
+| 4 | Bind item and optional index in the list's element scope |
+| 5–7 | Make the SVG fold key, compile the item key or emit unit |
+| 8–10 | Reserve a when, each or match region and its arms |
+| 11–12 | Publish the origin association and record the site |
+| 13–16 | Install item scope, empty scope, some scope or the second empty arm |
+| 17–18 | Save the route entry or arm if the corresponding predicate matched |
+
+The region job owns service results up to handoff. Stop before the next
+request on error. Only the condition job calls cl_sharing_key. A zero
+length is a unit constant. Otherwise store the diagnostic bytes from
+cl_styles_fold_diagnostic in the key. The styles graph evaluator runs
+in condition mode 3. The graphics visitor still supplies the branch
+selection and hoist walk.
+
+## Admission policy
+
+cl_components_literal consumes syntax mode, checked flags and the family
+reply. Modes 0–6 denote other attributes, positional values, positional
+symbols, properties, styles, shorthands and flex. The nine flag bits
+indicate any identifier, authored literal required, result identifier,
+restricted syntax, numeric sides, nonnumeric prop, weight or style under
+declared fonts, scheme shorthand and valid symbol expression. Reply
+zero accepts, one refuses, two requests the family check, three and four
+stage a style or shorthand span. Supply family 0 before lookup, then 1
+for an unbundled family or 2 for a bundled one.
+
+A view read uses a name index and a range of lexical binder IDs.
+Convergence consumes old and new keep bits by name, then body and
+retained bits by occurrence. Status 3 requests another expansion.
+Status 1 falls back to inline. On zero, project the checked types and
+publish the prepared generation only if that projection succeeds.
+
+## Reproduction and remaining ownership
+
+Run `bash check.sh` for the recorded sweep audit, fresh harvest, native
+and Wasm builds, parity, isolated faults, Cargo suites and bypass probes.
+Set RUST_TREE to the root containing contract/lower. The lane environment
+supplies the default. Run `bash check.sh bench` for the paired samples.
+Run `bash check.sh sweep` separately to regenerate all 12 kmutate reports
+in the scratch lower_components directory. The checked-in tables are
+under oracle/mutations. Compare with mutation-survivors.tsv before
+replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
+
+| Area | Implemented in K | Still supplied by the Rust overlay |
+|---|---|---|
+| Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, interned occurrence rows, expansion, template and retained-site maps |
+| Frame helpers | Closed view rules, prop and style reads, type reindexing, family requests and projection refusal | Traversal of syntax and statements, checked type equality, effect facts, class expansion, font usage and generation storage |
+| Component emission | Capture kinds, body jobs, binding order, slot rows, errors | Definition and active mapping stores, action writes, argument and code providers, builder, sites and declaration restoration |
+| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, active arm and route tables, code and type handles, Plan, SVG child selection and branch hoisting |
+
+The interface names for mapping and SVG describe entry integration.
+There is no K implementation of the live declaration swap or graphics
+hoist here. The K graph evaluator comes from styles. All allocations
+used to stage Rust references, results and instrumentation are excluded
+from production counts.
+
+The 1,097 production lines are listed in sources.txt. Scaffolding is
+2,185 lines of Rust, Python, K and JS under oracle outside adapter,
+1,101 lines in oracle/adapter and 36 lines in check.sh. The first
+count includes projection code reused at integration. Measurements,
+TSV data and imported sibling projections are excluded.

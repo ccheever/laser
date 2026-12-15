@@ -121,3 +121,51 @@ a later edit (LSR1003). A separate empty source fixed the test. A
 style mutant overriding the visited check at style.lsrk:62 exhausted
 40 seconds. The queue now also enforces the bound of one pending
 visit per declared name plus the root. All builds retain Lean.
+
+## Current ownership and results
+
+The latest overlay uses the transforms accessibility adapter for the
+component call sites, the expressions first-override index for named
+arguments and the shared styles condition evaluator for the SVG
+callbacks. No additional dependency snapshot or external runtime was
+introduced. Syntax expansion, typed requests, graphics hoisting and
+Plan mutations are still supplied by the pinned lowering host. The
+computational results above for the first overlay predate those changes.
+See README.md for the final boundaries and NOTES.md for the missing
+producer interfaces. The isolated overlay leaves some now-unused Rust
+constants and helper definitions. Cargo reports unused imports and
+dead code, including expanded_style_refusals and framed_placed.
+
+Three-arm replay and Node each passed 113 tests covering 633 Rust
+answers. The two discarded metadata tags describe source designs and
+work counters. The K literal pass matched 45 single-attribute cases.
+SVG key tests compare nine Rust diagnostics byte for byte. A separate
+pass introduced one isolated source mutation per component or sharing
+export. All 38 were refused. The K run including an additional prop
+syntax boundary used a separate Cargo output directory. Both runs used
+the same production code, Rust vectors and adapter.
+
+The combined build used oracle/groups.py assemble and join.import_records
+over 300 inputs including all 12 production files. The release static
+library reported LEAN 16160/25865 on 335a4d45. This verifies symbol and
+import compatibility only. It does not exercise a complete K entry.
+The seven paired definition name samples after warmup had wall time
+medians of 7,331,152 ns in Rust and 6,887,427 ns through K. The allocation
+counts describe that one ABI and exclude the whole compiler and builder.
+
+The default Rust run passed 205 tests, with three ignored operand-limit
+tests that passed in a second explicit run. The real exact-core-eval
+dependent passed 25 and reached cl_sharing_nodes. Default lower tests
+observed 30 of 38 exports. The base-name, failure, instance, type
+projection, purity, slot, split-action and symbol exports were covered
+by direct tests and probes only. All 38 single-export bypass probes
+failed as intended. These are generated-binding probes. They establish
+that those calls matter to their probes. They cannot demonstrate that
+every production path calls K. There is no whole-crate rung 3 claim.
+
+Generic sweeps encountered three harness issues before fault injection.
+The first shared empty loan gave LSR1003, the field named out gave
+LSR0002 and the region-only join gave "mixed indentation" on a tabbed
+Plan source. The standalone join now expands those tabs as in the root
+build. Each repeat checks the time of the new ledger so a previous
+output cannot stand in for the failed invocation.
