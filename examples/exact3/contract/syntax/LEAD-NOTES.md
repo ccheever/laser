@@ -360,3 +360,12 @@ matches byte for byte between both builds. Its SHA-256 is
 0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984.
 This is a baseline failure. Please preserve this failing check and
 its diagnostic. No shared schema change is needed.
+
+### Seventeenth merge at 2cd2451f3
+
+The revised tree harness compares stock and adapted CLI test outcomes
+and panic text. Keep the known failure visible in comparison.json.
+The spelling promotion is reflected in the aggregate ledger. No shared
+layout change is required. Compiler 9d7587d8 again accepted the same
+100 public records. The joined and imported builds agree on both
+targets, including all 115 statement traces.
