@@ -10,14 +10,6 @@
       "tests": 262,
       "faults": 27
     },
-    "fix": {
-      "command": [
-        "./check.sh"
-      ],
-      "exit": 0,
-      "tests": 43,
-      "faults": 18
-    },
     "catalog": {
       "command": [
         "./check.sh"
@@ -25,6 +17,14 @@
       "exit": 0,
       "tests": 331,
       "faults": 35
+    },
+    "fix": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 261,
+      "faults": 69
     }
   },
   "shared": {
@@ -69,10 +69,10 @@
       "parse/output.lsrk",
       "parse/refusals.lsrk",
       "parse/parse.lsrk",
-      "fix/model.lsrk",
-      "fix/findings.lsrk",
-      "fix/replace.lsrk",
-      "fix/file.lsrk",
+      "admission/atomic.lsrk",
+      "admission/fmt.lsrk",
+      "admission/check.lsrk",
+      "admission/overlays.lsrk",
       "catalog/version.lsrk",
       "catalog/help.lsrk",
       "catalog/input.lsrk",
@@ -95,12 +95,23 @@
       "catalog/archive.lsrk",
       "catalog/explain.lsrk",
       "catalog/build.lsrk",
-      "catalog/revision.lsrk"
+      "catalog/revision.lsrk",
+      "fix/model.lsrk",
+      "fix/findings.lsrk",
+      "fix/replace.lsrk",
+      "fix/file.lsrk",
+      "fix/vendor/op/json.lsrk",
+      "fix/vendor/op/diag.lsrk",
+      "fix/vendor/op/records.lsrk",
+      "fix/schedule.lsrk",
+      "fix/read.lsrk",
+      "fix/records.lsrk",
+      "fix/decode.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 3806,
-      "residual": 2287,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",
@@ -115,8 +126,8 @@
       ]
     },
     "wasm32": {
-      "approved": 3806,
-      "residual": 2287,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",

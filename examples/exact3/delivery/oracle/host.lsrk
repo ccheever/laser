@@ -94,5 +94,8 @@ pub fn test_del_bridge_buffers() -> bool:
   if dst[62]!=97 or dst[63]!=102: return false
   let s: Slice[u8]=b"\x02\x00\x00\x00ab\x02\x00\x00\x00ac\x02\x00\x00\x00ab\x01\x00\x00\x00a"
   if del_skip(s:,at: 6)!=12: return false
+  if del_key_compare(s:,a: 0,b: 6)!=1 or del_key_compare(s:,a: 6,b: 0)!=2: return false
+  if del_key_compare(s:,a: 12,b: 0)!=0: return false
+  if del_key_compare(s:,a: 18,b: 0)!=1 or del_key_compare(s:,a: 0,b: 18)!=2: return false
   if del_string_eq(s:,a: 0,b: 6) or del_string_eq(s:,a: 0,b: 18): return false
   return del_string_eq(s:,a: 0,b: 12)

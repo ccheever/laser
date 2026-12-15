@@ -39,6 +39,9 @@ presence bit so even node 0 and the largest u32 remain available.
 | wayland::run | platform boundary | Wayland owns seat, protocol, buffers, file descriptors and poll loop |
 | GTK trial desktop::run, main, session::drive, Input::{Press,Edit,Resize,Close}, Face {id,rect,kind,enabled,name,text,placeholder,secure}, Page {pixels,size,faces,edited,shown} | platform trial | GTK owns widgets, channels and display acknowledgements |
 
+The current evidence was made on compiler 335a4d45 and rustc 1.100.1;
+AUDIT-RESPONSE.md lists every stage and its counts.
+
 Use the pinned environment with the Exact3 reference checkout.
 Run `./check.sh` for checks and `./check.sh bench` for raw pairs.
 The first workload is Held::bit on mixed key codes, alternating order,
@@ -125,18 +128,40 @@ stay under the supplied target. oracle/install.py applies the partial
 module replacements and copies full replacements from oracle/adapter.
 The test build can force one generated binding at a time to fail before
 entering K. The driver requires both a passing normal run and a failing
-witness for each binding used by the adapter.
+witness for each binding used by the adapter. It also requires that
+each answer K returns is used: `LX_ALTER=name` makes a binding return a
+changed value, and `LX_ALTER=name:out` flips a bit in every element of
+each output slice after K wrote it. For every binding the tests visit,
+the harvest must then print a different row or an unmodified stock test
+must fail or hang. An adapter that calls K and then returns the Rust
+answer fails this stage (see AUDIT-RESPONSE.md, Finding F).
 
-The mutation command is `kmutate font.lsrk --root . --run 'python3 -B
-oracle/probe.py font'` in the configured environment with a scratch
-TMPDIR. Substitute the file stem in both positions. The probe resolves
-the actual dependency closure in the copy. See [research.md](research.md)
-for results, timeouts, counterexamples and limits. The intentionally
-rejected inputs under repro/ are separate from the library and tests.
+Generated inputs are compared with the stock debug crate, panics as
+refusals: oracle/generated.rs (chords, widths, wrapping, measurement,
+all Unicode scalars), oracle/geometry.rs (fill, border, invert, text,
+picture, inner, rectangle arithmetic, snap and nearest, with negative
+sizes and the i32 limits), and oracle/fonts.rs (whole BDF fonts through
+the verbatim stock build.rs body, refusal text compared exactly).
+Each runs a million inputs per entry point.
+
+The mutation command, run once per implementation file from a scratch
+TMPDIR, is
+
+```
+kmutate FILE.lsrk --root . --max 40 --jobs 2 \
+  --run 'CARGO_TARGET_DIR="$KMUTATE_ROOT/.t" ./check.sh replay >/dev/null 2>&1'
+```
+
+It replays every committed vector and private test on the three laser
+test arms. Results are in oracle/mutations/FILE.tsv and the reasoned
+survivors in mutation-survivors.tsv. A survivor that needed a vector is
+also seeded in oracle/mutations.py, so the ordinary check proves it is
+refused. The intentionally rejected inputs under repro/ are separate
+from the library and tests.
 
 Scaffolding is excluded from the port count. The eight handwritten
-adapter modules contain 779 lines. The installer adds 355 and the
-Cargo file driver adds 52. The rest of the harness, including check.sh,
-the generated-input driver, mutation probes and K checks, contains 2,804
+adapter modules contain 783 lines. The installer adds 355 and the
+Cargo file driver adds 55. The rest of the harness, including check.sh,
+the generated-input drivers, mutation probes and K checks, contains 3,912
 lines. These are wc -l counts excluding vectors, results, raw timings,
 vendored sources, reproducers and generated bindings.

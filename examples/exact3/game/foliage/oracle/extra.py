@@ -1,5 +1,7 @@
 baked('k')
 assert evidence['baked_registration']['rust']==evidence['baked_registration']['k']
+frames('k')
+assert evidence['frames']['rust']==evidence['frames']['k']
 (crate/'examples').mkdir(exist_ok=True)
 shutil.copyfile(oracle/'byte_inputs.rs',crate/'examples/port_inputs.rs')
 counts=list(map(int,cargo('run','--quiet','--example','port_inputs').split()))

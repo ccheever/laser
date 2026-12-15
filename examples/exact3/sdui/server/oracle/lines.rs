@@ -29,10 +29,7 @@ fn lines() {
     ));
     for file in [
         include_str!(env!("WIDGETS")),
-        include_str!(concat!(
-            env!("RUST_TREE"),
-            "/sdui/server/tests/charts.rs"
-        )),
+        include_str!(concat!(env!("RUST_TREE"), "/sdui/server/tests/charts.rs")),
         include_str!(concat!(
             env!("RUST_TREE"),
             "/sdui/server/tests/math_and_diagram.rs"
@@ -142,6 +139,48 @@ fn lines() {
                 "ss_check_cell(input: {},tag: {tag},value: {value},text: {})",
                 lit(&input),
                 lit(text)
+            ),
+        );
+    }
+}
+
+fn syntax_cases() {
+    let mut cases = [
+        "[",
+        "{",
+        "\"",
+        "tru",
+        r#"{"k"0}"#,
+        "[1 2]",
+        r#"{"a":1 "b":2}"#,
+        "truX",
+        "]",
+        r#""\q""#,
+        "01",
+        "1e400",
+        r#""\uDFFF""#,
+        "\"a\nb\"",
+        "{bad",
+        r#""\uD800\u0041""#,
+        "[1,]",
+        "true 0",
+        r#""\uD800""#,
+        "  {\n \"λ\": truX } ",
+        r#""\u+000""#,
+    ]
+    .map(String::from)
+    .to_vec();
+    cases.push("[".repeat(128));
+    for (i, input) in cases.iter().enumerate() {
+        let e = JsonlCompiler::new().feed_line_checked(input).unwrap_err();
+        assert_eq!(e.code, "JSON_SYNTAX");
+        test(
+            "syntax",
+            i,
+            format!(
+                "ss_check_syntax(input: {}, message: {})",
+                lit(input),
+                lit(&e.message)
             ),
         );
     }

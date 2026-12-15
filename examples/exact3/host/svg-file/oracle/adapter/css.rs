@@ -13,9 +13,8 @@ pub struct Sheet {
 }
 
 fn limit(v: usize) -> u32 {
-    // The Rust uncapped fixture explicitly uses usize::MAX.
-    if v == usize::MAX { return u32::MAX; }
-    u32::try_from(v).expect("stylesheet limit exceeds u32")
+    // A single K loan cannot contain more than u32::MAX entries.
+    u32::try_from(v).unwrap_or(u32::MAX)
 }
 fn status(v: u32) -> Result<(), Limit> {
     match v {
@@ -101,7 +100,8 @@ impl Sheet {
         classes: &[&str],
         budget: &mut usize,
     ) -> Result<Vec<&(usize, String)>, Limit> {
-        let mut info = [u32::try_from(*budget).map_err(|_| Limit::Work)?, 0];
+        let lent = limit(*budget);
+        let mut info = [lent, 0];
         let n = self.m[4] as usize;
         let mut buckets = vec![0; n * 8];
         let mut links = vec![0; self.rules.len() / 5];
@@ -128,7 +128,7 @@ impl Sheet {
                 hits.resize(info[1] as usize, 0);
                 continue;
             }
-            *budget = info[0] as usize;
+            *budget -= (lent - info[0]) as usize;
             status(rc)?;
             break;
         }

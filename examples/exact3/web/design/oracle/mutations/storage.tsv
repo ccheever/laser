@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+storage.lsrk	7	1	r.file==key.len	true	refused	10	if r.file==key.len:
+storage.lsrk	37	1	!=	==	refused	12	if added+as_u64(item.file)!=as_u64(text.len): return 2
+storage.lsrk	43	1	not	(removed)	refused	11	if not data.push(text[j]): return 1
+storage.lsrk	66	1	or	and	refused	13	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
+storage.lsrk	66	1	old.c!=item.c or old.d!=item.d or old.e!=item.e	false	refused	10	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
+storage.lsrk	73	1	==	!=	refused	10	if mode==1 or same>1: return 2
+storage.lsrk	74	1	!=	==	refused	14	if base_validate(key)!=as_u64(key.len): return 2
+storage.lsrk	75	1	cost>0xffffffffffffffff-bytes	true	refused	9	if cost>0xffffffffffffffff-bytes: return 1
+storage.lsrk	81	1	not data.push(key[i])	true	refused	13	if not data.push(key[i]): return 1
+storage.lsrk	103	1	text.len<n	false	refused	9	if text.len<n: return -2-as_i64(n)

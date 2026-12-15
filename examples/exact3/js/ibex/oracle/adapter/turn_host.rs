@@ -77,8 +77,13 @@ fn cap() {
         loop {
             let answer = match request {
                 1 => {
-                    pair = string_arg(vm, args, 0).zip(string_arg(vm, args, 1));
-                    pair.is_some()
+                    let op = string_arg(vm, args, 0);
+                    let text = string_arg(vm, args, 1);
+                    let action =
+                        crate::k::ibx_arguments(args.len() as u64, op.is_some(), text.is_some())
+                            .unwrap();
+                    pair = op.zip(text);
+                    action == 2
                 }
                 2 => {
                     loan = handle.as_ref().unwrap().try_borrow_mut().ok();

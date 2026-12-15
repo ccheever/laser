@@ -1,5 +1,5 @@
 use exact_auth_oauth::{AccountSnapshot, AccountState, AuthOutcome};
-use exact_plan::{Plan, TypesId, Value};
+use exact_plan::{FieldsId, Plan, TypesId, Value};
 use std::sync::OnceLock;
 
 pub(crate) fn tag(state: AccountState) -> u32 {
@@ -31,7 +31,6 @@ fn project(
     retryable: bool,
 ) -> Result<Value, String> {
     let fields = plan.type_(ty).fields;
-    let mut ids = fields.iter();
     let mut values = Vec::new();
     let mut error = String::new();
     let mut name = "";
@@ -52,7 +51,7 @@ fn project(
         let literal = || std::str::from_utf8(&text[..job[2] as usize]).unwrap();
         match op {
             0 => return Ok(Value::record(values)),
-            1 => name = plan.str(plan.field(ids.next().unwrap()).name),
+            1 => name = plan.str(plan.field(FieldsId(fields.start + job[1])).name),
             2 => values.push(Value::str(a)),
             3 => values.push(Value::str(b)),
             4 => values.push(Value::str(literal())),

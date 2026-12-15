@@ -156,6 +156,9 @@ fn sa_save(edit stack: Slice[u32], depth, obj, id, cursor: u32) -> bool:
 	stack[depth+2]=cursor
 	return true
 
+fn sa_stalled(current, previous: u32) -> bool:
+	return current<=previous
+
 fn sa_bad_event(event: u32) -> bool:
 	return event>=16
 
@@ -172,7 +175,7 @@ fn sa_validate_record(kind: u32, s: Slice[u8], edit text: Slice[u8], edit dst: S
 		let previous=state[0]
 		let event=base_pull(s:, edit state: state.as_mut_slice())
 		if event==0: return 0
-		if sa_bad_event(event) or state[0]<=previous: return -2
+		if sa_bad_event(event) or sa_stalled(current: state[0], previous:): return -2
 		if event!=5 or state[1]!=1: continue
 		var lookup=SaVisit(cursor: SA_FAIL, child: 0, kind: 0, written: 0)
 		let member=sa_schema(s:, p: state[3], id: kind, edit v: lookup, edit dst:)

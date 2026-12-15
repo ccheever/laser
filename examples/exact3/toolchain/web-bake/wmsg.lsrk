@@ -363,8 +363,18 @@ fn wb_formed(s: Slice[u8], idx: Slice[u32], r: WbRd, edit dst: Slice[u8], at: u3
 		n=wb_put(edit dst:, at: n, s: b" actual=")
 		return wb_bytes4(edit dst:, at: n, x: r.x, len: 4)
 	if code==WE_VERSION or code==WE_VERSION_NUM:
-		n=wb_put(edit dst:, at: n, s: b"unknown binary version: 0x")
-		if code==WE_VERSION: return wb_hex(edit dst:, at: n, x: r.x, width: 8)
+		n=wb_put(edit dst:, at: n, s: b"unknown binary version: ")
+		if code==WE_VERSION:
+			// {:#10x}: "0x" and the digits, right-aligned in 10 columns.
+			var digits: u32=1
+			var v=r.x>>4
+			while v!=0:
+				digits+=1
+				v=v>>4
+			while digits<8:
+				n=wb_put(edit dst:, at: n, s: b" ")
+				digits+=1
+		n=wb_put(edit dst:, at: n, s: b"0x")
 		return wb_hex(edit dst:, at: n, x: r.x, width: 1)
 	if code==WE_UNKNOWN_SECTION:
 		n=wb_put(edit dst:, at: n, s: b"malformed section id: ")

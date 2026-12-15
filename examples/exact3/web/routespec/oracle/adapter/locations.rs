@@ -103,7 +103,7 @@ pub(crate) fn location_rows<'a>(
 }
 
 type Checked<'a> = Result<Routes<'a>, String>;
-fn validate<'a>(plan: &Plan, raw: &'a [Route<'a>]) -> Checked<'a> {
+fn validate<'a>(plan: &Plan, raw: &'a [Route<'a>], request: i64) -> Checked<'a> {
     let bytes = project(&location_input(plan), 3, raw.len());
     let mut batch = rows(&bytes).peekable();
     let mut domains = Vec::new();
@@ -113,68 +113,112 @@ fn validate<'a>(plan: &Plan, raw: &'a [Route<'a>]) -> Checked<'a> {
             std::iter::from_fn(|| batch.next_if(|r| r.0 == 9).map(|r| r.4.into())).collect();
         domains.push((raw[id].name, StaticPages::new(items)));
     }
-    #[cfg(test)]
-    {
-        let c = &plan.facts.publication_work.location_checks;
-        c.set(c.get() + 1);
+    match request {
+        3 => Routes::with_static_pages(raw, domains),
+        #[cfg(all(test, debug_assertions))]
+        4 => Routes::observed_with_static_pages(raw, domains),
+        _ => unreachable!(),
     }
-    #[cfg(all(test, debug_assertions))]
-    if plan.facts.publication_work.routing.is_some() {
-        let t = Routes::observed_with_static_pages(raw, domains).map_err(|e| e.to_string())?;
-        let c = &plan.facts.publication_work.location_validation_visits;
-        c.set(c.get() + t.path_visits().0);
-        return Ok(t);
-    }
-    let table = Routes::with_static_pages(raw, domains).map_err(|e| e.to_string())?;
-    #[cfg(all(test, debug_assertions))]
-    {
-        let c = &plan.facts.publication_work.location_validation_visits;
-        c.set(c.get() + table.path_visits().0);
-    }
-    Ok(table)
+    .map_err(|e| e.to_string())
 }
 
+#[derive(Default)]
+struct Storage<'a> {
+    state: [u32; 3],
+    tables: [Option<Routes<'a>>; 1],
+    error: Vec<u8>,
+}
 pub(crate) struct CheckedLocations<'a> {
     rows: &'a [Route<'a>],
-    state: std::cell::Cell<u32>,
-    payload: std::cell::RefCell<Option<Checked<'a>>>,
+    storage: std::cell::RefCell<Storage<'a>>,
 }
 impl<'a> CheckedLocations<'a> {
     pub(crate) fn new(rows: &'a [Route<'a>]) -> Self {
         Self {
             rows,
-            state: Default::default(),
-            payload: Default::default(),
+            storage: Default::default(),
         }
     }
 }
 pub(crate) trait LocationLookup {
     fn checked(&self, plan: &Plan) -> Checked<'_>;
 }
+
+fn visits(_table: &Routes<'_>) -> (u64, u64) {
+    #[cfg(all(test, debug_assertions))]
+    {
+        let (validation, lookup) = _table.path_visits();
+        (validation as u64, lookup as u64)
+    }
+    #[cfg(not(all(test, debug_assertions)))]
+    (0, 0)
+}
+
 impl LocationLookup for CheckedLocations<'_> {
     fn checked(&self, plan: &Plan) -> Checked<'_> {
         #[cfg(test)]
-        let bypass = plan.facts.publication_work.rebuild_location_table as u32;
+        let work = &plan.facts.publication_work;
+        #[cfg(test)]
+        let (bypass, mut counts) = (
+            work.rebuild_location_table as u32,
+            [
+                work.location_checks.get() as u64,
+                work.location_validation_visits.get() as u64,
+            ],
+        );
         #[cfg(not(test))]
-        let bypass = 0;
-        let mut state = [self.state.get()];
-        match k::web_routespec_lookup(&mut state, bypass, 0).unwrap() {
-            0 => {
-                let reply = validate(plan, self.rows);
-                let result = 1 + reply.is_err() as u32;
-                assert_eq!(
-                    k::web_routespec_lookup(&mut state, bypass, result).unwrap(),
-                    result as i64
-                );
-                if self.state.get() != state[0] {
-                    self.payload.replace(Some(reply.clone()));
-                    self.state.set(state[0]);
-                }
-                reply
-            }
-            1 | 2 => self.payload.borrow().clone().unwrap(),
-            _ => unreachable!(),
+        let (bypass, mut counts) = (0, [0; 2]);
+        #[cfg(all(test, debug_assertions))]
+        let observe = work.routing.is_some() as u32;
+        #[cfg(not(all(test, debug_assertions)))]
+        let observe = 0;
+        let Storage {
+            state,
+            tables,
+            error,
+        } = &mut *self.storage.borrow_mut();
+        let request =
+            k::web_routespec_checked(state, &mut counts, bypass, observe, 0, 0, &[], error)
+                .unwrap();
+        #[cfg(test)]
+        work.location_checks.set(counts[0] as usize);
+        match request {
+            1 => return Ok(tables[state[1] as usize - 1].as_ref().unwrap().clone()),
+            2 => return Err(String::from_utf8(error[..state[1] as usize].to_vec()).unwrap()),
+            3 | 4 => (),
+            _ => panic!("bad location request {request}"),
         }
+        let reply = validate(plan, self.rows, request);
+        let (completion, cost, message) = match &reply {
+            Ok(t) => (1, visits(t).0, &[][..]),
+            Err(e) => (2, 0, e.as_bytes()),
+        };
+        let action = loop {
+            let code = k::web_routespec_checked(
+                state,
+                &mut counts,
+                bypass,
+                observe,
+                completion,
+                cost,
+                message,
+                error,
+            )
+            .unwrap();
+            if code != -1 {
+                break code;
+            }
+            assert!(error.len() < message.len());
+            error.resize(message.len(), 0);
+        };
+        #[cfg(test)]
+        work.location_validation_visits.set(counts[1] as usize);
+        match action {
+            5 => tables[state[1] as usize - 1] = Some(reply.as_ref().unwrap().clone()),
+            6 | 7 => (),
+            _ => panic!("bad location completion {action}"),
+        }
+        reply
     }
 }
 
@@ -182,23 +226,43 @@ pub(super) fn location_table<T>(
     plan: &Plan,
     use_table: impl FnOnce(&Routes<'_>) -> Result<T, String>,
 ) -> Result<T, String> {
-    let params;
-    let projected;
-    let table = match plan.locations {
-        Some(lookup) => lookup.checked(plan)?,
-        None => {
+    let (params, rows, local);
+    let supplied = plan.locations.is_some() as u32;
+    let mut state = [0; 3];
+    let acquired = match k::web_routespec_table(&mut state, supplied, 0, 0).unwrap() {
+        1 => plan.locations.unwrap().checked(plan),
+        2 => {
             params = location_params(plan);
-            projected = location_rows(plan, &params);
-            validate(plan, &projected)?
+            rows = location_rows(plan, &params);
+            local = CheckedLocations::new(&rows);
+            local.checked(plan)
         }
+        code => panic!("bad table request {code}"),
     };
-    #[cfg(all(test, debug_assertions))]
-    let before = table.path_visits().1;
+    let (event, before) = match &acquired {
+        Ok(t) => (1, visits(t).1),
+        Err(_) => (2, 0),
+    };
+    match k::web_routespec_table(&mut state, supplied, event, before).unwrap() {
+        3 => (),
+        4 => return Err(acquired.err().unwrap()),
+        code => panic!("bad table acquisition {code}"),
+    }
+    let table = acquired.unwrap();
     let answer = use_table(&table);
     #[cfg(all(test, debug_assertions))]
+    let counter = &plan.facts.publication_work.location_lookup_visits;
+    #[cfg(all(test, debug_assertions))]
     {
-        let c = &plan.facts.publication_work.location_lookup_visits;
-        c.set(c.get() + table.path_visits().1 - before);
+        state[2] = counter.get() as u64;
     }
-    answer
+    let event = 3 + answer.is_err() as u32;
+    let action = k::web_routespec_table(&mut state, supplied, event, visits(&table).1).unwrap();
+    #[cfg(all(test, debug_assertions))]
+    counter.set(state[2] as usize);
+    match action {
+        4 => Err(answer.err().unwrap()),
+        5 => Ok(answer.unwrap()),
+        code => panic!("bad table completion {code}"),
+    }
 }

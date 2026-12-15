@@ -1,0 +1,7 @@
+pub fn test_gn_wharf_failure() -> bool:
+	var d: FixedArray[u8, 25]=fixed_new()
+	if gn_wharf_key(index: 0,accepted: true,edit dst: d.as_mut_slice().take_mut(24))!=65535: return false
+	if gn_wharf_key(index: 7,accepted: true,edit dst: d.as_mut_slice())!=0: return false
+	if gn_wharf_key(index: 8,accepted: true,edit dst: d.as_mut_slice())!=0: return false
+	if gn_wharf_key(index: 6,accepted: false,edit dst: d.as_mut_slice())!=65534: return false
+	return d.as_slice().eq_at(0,b"Wharf's keys are distinct")

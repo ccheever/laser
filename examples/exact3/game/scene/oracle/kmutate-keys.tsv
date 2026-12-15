@@ -25,7 +25,7 @@ keys.lsrk	47	3	0	1	refused	1	if rebuild: n=0
 keys.lsrk	49	1	by_index.len/6<cap or n>cap or ids.len>cap-n	false	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
 keys.lsrk	49	1	>	>=	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
 keys.lsrk	49	1	or	and	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
-keys.lsrk	49	1	>	>=	refused	0	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	>	>=	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
 keys.lsrk	49	1	by_index.len/6<cap or n>cap or ids.len>cap-n	true	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
 keys.lsrk	49	1	or	and	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
 keys.lsrk	49	1	<	<=	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:

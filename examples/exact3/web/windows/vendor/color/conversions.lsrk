@@ -28,11 +28,13 @@ fn color_result(step: ColorStep) -> ColorTriple:
 @export_abi
 fn color_to_linear_srgb(space: u32,v: ColorTriple) -> ColorTriple:
 	certify no_alloc
+	requires space<=17
 	return color_result(color_run(t: v,space:,encode: false))
 
 @export_abi
 fn color_from_linear_srgb(space: u32,v: ColorTriple) -> ColorTriple:
 	certify no_alloc
+	requires space<=17
 	return color_result(color_run(t: v,space:,encode: true))
 
 @export_abi
@@ -44,10 +46,12 @@ fn color_components(w: ColorWide) -> ColorTriple:
 
 @export_abi
 fn color_linear_srgb(w: ColorWide) -> ColorTriple:
+	requires w.space<=17 and w.missing<=15
 	return color_to_linear_srgb(space: w.space,v: color_components(w))
 
 @export_abi
 fn color_in_srgb(w: ColorWide) -> bool:
+	requires w.space<=17 and w.missing<=15
 	return color_gamut(color_linear_srgb(w))
 
 @export_abi
@@ -59,12 +63,6 @@ fn color_srgb_to_linear(c: f64) -> f64:
 fn color_linear_to_srgb(c: f64) -> f64:
 	let t=ColorTriple(x: c,y: 0.0,z: 0.0)
 	return color_from_linear_srgb(space: COLOR_SRGB,v: t).x
-
-record ColorOptional:
-	x: f64
-	y: f64
-	z: f64
-	valid: u32
 
 @export_abi
 fn color_rec2100_from_linear_srgb(space: u32,v: ColorTriple) -> ColorOptional:
@@ -78,10 +76,12 @@ fn color_encode8(t: ColorTriple,alpha: f64,to_p3,from_p3: bool) -> ColorPixel:
 
 @export_abi
 fn color_srgb8(w: ColorWide) -> ColorPixel:
+	requires w.space<=17 and w.missing<=15
 	return color_encode8(t: color_linear_srgb(w),alpha: w.alpha,to_p3: false,from_p3: false)
 
 @export_abi
 fn color_display_p3_8(w: ColorWide) -> ColorPixel:
+	requires w.space<=17 and w.missing<=15
 	return color_encode8(t: color_linear_srgb(w),alpha: w.alpha,to_p3: true,from_p3: false)
 
 @export_abi

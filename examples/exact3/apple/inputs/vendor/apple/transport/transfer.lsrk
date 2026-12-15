@@ -44,3 +44,14 @@ pub fn at_verdict(tag: u32, edit dst: Slice[u8]) -> u64:
   if tag==20: return at_copy(edit dst:,pos: 0,value: b"QueueFull")
   if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
   return 0
+
+// Keep the original URL in the error even when the engine was passed a
+// stripped scheme. The engine supplies its own Refusal debug bytes.
+@export_abi
+pub fn at_open_error(original,detail: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=at_copy(edit dst:,pos: 0,value: b"unknown location ")
+  p=at_copy(edit dst:,pos: p,value: original)
+  p=at_copy(edit dst:,pos: p,value: b": ")
+  p=at_copy(edit dst:,pos: p,value: detail)
+  return at_copy(edit dst:,pos: p,value: b"; open exact3:///")

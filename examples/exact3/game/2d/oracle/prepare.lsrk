@@ -2,6 +2,9 @@ fn g2_check_validate(s: Slice[u8]) -> bool:
 	facets fuel
 	var glyphs: FixedArray[u32, 32]=fixed_new()
 	var pairs: FixedArray[u32, 6]=fixed_new()
+	// Glyph images use checked_mul even in an unchecked release.
+	if g2_validate_set(w: 0x80000000, h: 0x80000000, bytes: 0, line: 0, base: 0, glyphs: glyphs.as_slice().take(0), pairs: pairs.as_slice().take(0))!=284: return false
+	if g2_validate_set(w: 0x80000000, h: 0x7fffffff, bytes: 0xfffffffe00000000, line: 0, base: 0, glyphs: glyphs.as_slice().take(0), pairs: pairs.as_slice().take(0))!=285: return false
 	let n=g2_w(s:, i: 6)*8
 	let m=g2_w(s:, i: 7)*3
 	for i in 0..<n: glyphs[i]=g2_w(s:, i: 8+i)

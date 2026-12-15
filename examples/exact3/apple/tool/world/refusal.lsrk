@@ -1,0 +1,113 @@
+// Host errors carry OS text. The build chooses the context and diagnostic.
+@export_abi
+pub fn at_world_refusal(stage: u32, spawn: bool, package, target, path, detail: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if stage==5:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to spawn bake_shaders --bake-assets for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b": ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"baking multi-family assets for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b" failed")
+	if stage==6:
+		at_world_put(edit d:,edit n:,s: b"cannot read asset bundle ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if stage==7:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to spawn bake_shaders for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b": ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"baking Metal shaders for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b" (")
+			at_world_put(edit d:,edit n:,s: target)
+			at_world_put(edit d:,edit n:,s: b") failed")
+	if stage==8:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to spawn bake_shaders --verify for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b": ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"pre-embed Metal shader verification failed for ")
+			at_world_put(edit d:,edit n:,s: package)
+			at_world_put(edit d:,edit n:,s: b" (")
+			at_world_put(edit d:,edit n:,s: target)
+			at_world_put(edit d:,edit n:,s: b") at ")
+			at_world_put(edit d:,edit n:,s: path)
+	if stage==9:
+		at_world_put(edit d:,edit n:,s: b"cannot read verified shader bundle ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if stage==12:
+		at_world_put(edit d:,edit n:,s: b"cannot read ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if stage==13:
+		at_world_put(edit d:,edit n:,s: b"cannot parse ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if stage==16:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to spawn cargo for the world table: ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"the world table for ")
+			at_world_put(edit d:,edit n:,s: target)
+			at_world_put(edit d:,edit n:,s: b" did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`")
+	if stage==18:
+		at_world_put(edit d:,edit n:,s: b"unsupported Darwin platform target: ")
+		at_world_put(edit d:,edit n:,s: target)
+	if stage==19:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to run xcrun llvm-nm/nm on world archive ")
+			at_world_put(edit d:,edit n:,s: path)
+		else:
+			at_world_put(edit d:,edit n:,s: b"pre-link symbol inspection failed on ")
+			at_world_put(edit d:,edit n:,s: path)
+			at_world_put(edit d:,edit n:,s: b": ")
+			let end=at_world_trim(detail)
+			if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
+	if stage==22:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to spawn xcrun ld -r: ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"xcrun ld -r failed for ")
+			at_world_put(edit d:,edit n:,s: target)
+			at_world_put(edit d:,edit n:,s: b": ")
+			let end=at_world_trim(detail)
+			if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
+	if stage==23:
+		if spawn:
+			at_world_put(edit d:,edit n:,s: b"failed to inspect isolated world symbols via xcrun nm: ")
+			at_world_put(edit d:,edit n:,s: detail)
+		else:
+			at_world_put(edit d:,edit n:,s: b"xcrun nm -gU --no-llvm-bc failed on ")
+			at_world_put(edit d:,edit n:,s: path)
+			at_world_put(edit d:,edit n:,s: b": ")
+			let end=at_world_trim(detail)
+			if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
+	if stage==25:
+		at_world_put(edit d:,edit n:,s: b"cannot read isolated world object ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if stage==30:
+		at_world_put(edit d:,edit n:,s: b"cannot make ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		at_world_put(edit d:,edit n:,s: detail)
+	if n==0: at_world_put(edit d:,edit n:,s: detail)
+	return at_world_done(n:,limit: d.len,bad: true)

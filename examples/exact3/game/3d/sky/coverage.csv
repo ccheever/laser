@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/bounce.rs,121,src,complete,3,bounce.lsrk,"K owns four-patch validation, payload bytes, list identity, global owner actions, registration and shader edits. 48 patch rows and eight shader suffixes."
+game/3d/src/bounce_tests.rs,41,test,replayed,3,bounce.lsrk,Both original unit tests ran through the native K encoder and shader expansion.
+game/3d/src/cloud_shadow.rs,283,src,complete,3,cloud.lsrk,"K packs three vectors, tracks ownership, slots, wakeups and shader edits. 96 cloud cases and three slot widths."
+game/3d/src/ibl.rs,196,src,complete,3,ibl.lsrk,"K validates 42 EIBL inputs and standalone maps, packs the 128-byte uniform and chooses registration and text edits."
+game/3d/src/presets.rs,336,src,complete,3,presets.lsrk,"K owns all five lighting rows, shadow overrides and three or four ordered look submissions. Three unchanged tests."
+game/3d/tests/cinematic_hooks.rs,227,test,replayed,3,bounce.lsrk cloud.lsrk,All three original cases ran through K hooks in the native overlay.
+game/3d/tests/ibl_and_surface_fx.rs,733,test,replayed,3,ibl.lsrk cloud.lsrk bounce.lsrk,All five original cases ran in the overlay with K witnesses.
