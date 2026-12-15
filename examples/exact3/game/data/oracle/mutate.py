@@ -2,6 +2,9 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
+    ("pool[p+2]=0","pool[p+2]=1"), ("items[at]=seq.empty","items[at]=0"),
+    ("dst.len>255","dst.len>3"),("row.kind!=2","row.kind==2"), 
+    ("src: b\"E0002\"","src: b\"E0003\""),("x: hi, y: lo","x: lo, y: hi"),
     ("if count: why=3","if count: why=2"), ("and word>1","and word>2"),
     ("end-marker-4","end-marker-3"),("return 0x7fc00000","return 0x7fc00001"),("return 0x7ff8000000000000","return 0x7ff8000000000001"),
     ("left-=1","left=0"), ("and (src[i]&192)!=128",""),

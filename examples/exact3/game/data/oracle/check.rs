@@ -21,3 +21,4 @@ fn padded(){
     println!("hex16 {} matched",numbers().len());
 }
 mod codec;
+mod fixed;
