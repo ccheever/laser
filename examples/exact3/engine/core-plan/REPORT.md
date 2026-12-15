@@ -913,3 +913,22 @@ Mounted replay matched 8,423/8,423, including nine pooled first
 borrows and three pooled settlement reads. Components passed 2/2,
 the kept-order regression 1/1 and the allocation test 1/1. This is
 a focused result. The combined run still uses the earlier snapshot.
+
+## Source size integration hold
+
+The session adapter is now split by responsibility. In
+`session/oracle/adapter/`, `session.rs` retains the session interface
+and includes `action_bridge.rs` for action evaluation and pending
+values, `publication.rs` for publication, `command_bridge.rs` for the
+command queue and `journal_bridge.rs` for the journal projection.
+The files are 1,039, 361, 275, 131 and 126 lines respectively.
+The installer copies all four included files to the Rust overlay.
+
+The other file above 1,300 lines was `session/oracle/generate.rs`.
+It now has 1,056 lines. The 316 lines in `action_generate.rs` check
+value execution, action attribution and pending writes. The harness
+copies both it and `command_generate.rs` before invoking rustc.
+Expanding the two new includes reproduced both previous Rust sources
+byte for byte. Across the six requested extensions, the largest
+file is now `session/oracle/adapter/overlay.py` at 1,218 lines.
+The split adapter and generator are being rebuilt in scratch.
