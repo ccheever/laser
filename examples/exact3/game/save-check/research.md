@@ -1,1 +1,18 @@
 Seven calls in harness and migrations exercise save-check. The other cases directly invoke game core. The harness keeps the typed builders, captures bytes, ordered report data, hashes and identity completions and checks terminal statuses against the original. The overlay supplies the same Rust types over a K request loop. The genuine Belfry dependent fails its report assertion before invoking check. No rung 3 credit.
+
+## Completion contract
+
+The identity words use game core's frozen GcIdentity. Game data text handles hex and UTF-8. Snapshot 002 supplies byte comparison. The first call lends 5 + 2n words for n fixtures. Only K writes them. Effects 1 and 2 enumerate identities and registration. Effects 3 through 8 load and compare the ordinary and reported worlds. Effects 9 through 14 invoke the drive and check the new hash, target, save and second load. The caller must complete each effect once. The request names the live fixture, so the game retains its callback and all typed Sim values. There is no cancellation API. The adapter drops its loans and handles at exit.
+
+LoadReport is a pair of ordered vectors of unsigned fields with derived Debug and Eq. The bridge passes Debug bytes for both reports, preserving order, all counters and the development-only visited field. K compares those bytes, chooses the first failure and renders the outer diagnostic. This representation depends on the pinned Debug implementation. Reload exposes migrated counters, not a precomputed verdict. The differential generator uses the maximum counter for this existential check. Private tests inject a later nonzero counter, a pre-drive hash mismatch and a reload hash mismatch.
+
+The 18 traces include the seven calls from the original fixtures, an empty registration and ten generated successes or short saves. A second capture pass drives typed game operations on the same fixtures, with terminal text and status taken from the unmodified crate. A non-repeatable drive would need instrumentation. The other ten test files and most migration tests test core directly, so their successful Cargo runs provide no K evidence for those cases. The stock and overlay Belfry runs each failed kept_second_bell_reaches_the_pinned_summit on an extra field change, id 7553442256161566905. Both include the smoke tests with --no-fail-fast.
+
+## Baseline
+
+The workload is 1,000 full runs of one plain fixture, counting successful checks including typed game calls. Six alternated release pairs in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
+
+| Engine | Median ms | Range ms | Peak RSS range KiB |
+|---|---:|---:|---:|
+| Rust | 65.08 | 52.78–68.78 | 2304–2304 |
+| K | 65.94 | 57.47–73.57 | 2304–2304 |
