@@ -333,4 +333,35 @@ component Single:
         text `${i}`
 "#,
     ),
+    // A when arm over a list's length bounds the loop it guards; a limit
+    // outside 0..=u32::MAX is no bound.
+    (
+        "guard_limits",
+        r#"component App:
+  state items: number[] = [1]
+  action add:
+    items = items.concat([items.length + 1])
+  view:
+    column:
+      button "add" press=add
+      if items.length <= 5000000000:
+        for i in items key=i:
+          text "row"
+      if items.length < -1:
+        for i in items key=i:
+          text "row"
+      if items.length <= 10.5:
+        for i in items key=i:
+          text "row"
+      if items.length < 10.5:
+        for i in items key=i:
+          text "row"
+      if items.length < 0.5:
+        for i in items key=i:
+          text "row"
+      if items.length <= 4294967295:
+        for i in items key=i:
+          text "row"
+"#,
+    ),
 ];
