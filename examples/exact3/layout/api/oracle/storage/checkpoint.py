@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import struct
+import resource
 from run import LASER, OUT, build, join, run
 from storage.pages import tables, loans
 
@@ -97,3 +98,56 @@ def extend(data, directory):
     return {"checkpoints":completed,"unique_operations":operations,
             "complete_tables":directory["three_arm_complete_tables"]+len(completed),
             "prefix_only":sorted(prefixes.keys()-completed.keys())}
+
+
+def long_test(path, fuel):
+    # The largest input uses over 5 MiB of fixed arrays before
+    # sanitizer red zones and call frames. Restore the caller's limit.
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    wanted = 64 * 1024 * 1024
+    if hard != resource.RLIM_INFINITY:
+        wanted = min(wanted, hard)
+    grow = soft != resource.RLIM_INFINITY and soft < wanted
+    if grow:
+        resource.setrlimit(resource.RLIMIT_STACK, (wanted, hard))
+    try:
+        return json.loads(run(LASER, "test", path, "--target=native64",
+                              "--pilot-fuel", str(fuel), "--json", capture=True))
+    finally:
+        if grow:
+            resource.setrlimit(resource.RLIMIT_STACK, (soft, hard))
+
+
+def whole_owners(data, directory):
+    """Run each long history from the empty state, without a continuation."""
+    assert sha256(data).hexdigest()==Path("oracle/storage/pages.sha256").read_text().strip()
+    prefixes=directory["prefix_operations"]
+    result={}
+    source=join(["oracle/storage/pages.lsrk"])
+    fuel=200_000_000
+    for owner,table in enumerate(tables(data)):
+        if owner not in prefixes:
+            continue
+        index,pool=loans(table)
+        # One descriptor per simultaneously live page. A sliding window
+        # can visit many more distinct pages than it holds at once.
+        live=max(row[-1] for row in struct.iter_unpack("<IQQ5I",table))
+        index=min(index,81+live*8)
+        path=OUT/f"whole_owner_{owner}.lsrk"
+        path.write_text(source+f"\nfn test_la_owner_{owner}() -> u32:\n"
+                        "\tfacets no_gc, fuel\n"
+                        f"\tvar m: FixedArray[u64, {index}]=fixed_new()\n"
+                        f"\tvar slots: FixedArray[u64, {pool}]=fixed_new()\n"
+                        "\treturn la_pages_replay(edit meta: m.as_mut_slice(), "
+                        f"edit pool: slots.as_mut_slice(), data: {literal(table)})\n")
+        report=long_test(path, fuel)
+        assert report["ok"] and not report["failed"] and report["passed"]==1
+        assert report["pilot_fuel"]==fuel and report["fuel_exhausted"]==0
+        assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        result[owner]={"operations":len(table)//40,"report":report}
+        print("whole owner",owner,len(table)//40,report,flush=True)
+    assert result.keys()==prefixes.keys()
+    total=directory["three_arm_operations"]-sum(prefixes.values())+sum(row["operations"] for row in result.values())
+    complete=directory["three_arm_complete_tables"]+len(result)
+    assert total==directory["operations"] and complete==directory["tables"]
+    return {"owners":result,"unique_operations":total,"complete_tables":complete}

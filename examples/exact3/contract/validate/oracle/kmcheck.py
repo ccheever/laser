@@ -33,6 +33,7 @@ for file in files:
     output.unlink(missing_ok=True)
     job = subprocess.run(['kmutate', file, '--root', '.', '--run', run,
                           '--seed', '1', '--max', '40', '--timeout', '90',
+                          '--jobs', os.environ.get('KMUTATE_JOBS', '1'),
                           '--out', output])
     if job.returncode not in (0, 1) or not output.is_file():
         sys.exit('No mutation results for ' + file)

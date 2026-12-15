@@ -74,15 +74,20 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_42.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_43.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_44.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_45.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_45.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_46.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_47.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_48.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_49.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "ccc78597f1e6d705d02e2d37a911e575433376131ad06a751f198f7d3804cd60",
-    "vectors": 180,
-    "private_tests": 28,
-    "tests": 180,
+    "vectors_sha256": "8ccf92ab84a3c4fa5d6289f0ec4452b9f249eed7545e5a5e2842da4d1c0ea833",
+    "vectors": 185,
+    "private_tests": 33,
+    "tests": 185,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -102,7 +107,7 @@
       [
         "state[1]=state[0]",
         "state[1]=state[0]+1",
-        6
+        7
       ],
       [
         "state[3]=revision",
@@ -122,7 +127,7 @@
       [
         "expected!=actual",
         "expected==actual",
-        2
+        3
       ],
       [
         "ticket==other_ticket",
@@ -192,7 +197,7 @@
       [
         "rows[0]+=1",
         "rows[0]+=0",
-        3
+        4
       ],
       [
         "return current*2",
@@ -232,7 +237,7 @@
       [
         "if request!=0: return (item<<32)",
         "if request==0: return (item<<32)",
-        1
+        2
       ],
       [
         "previous!=0 and matched",
@@ -242,7 +247,7 @@
       [
         "if previous==count: return SE_INVALID",
         "if previous==count: return 0",
-        1
+        2
       ],
       [
         "name.len>6 and name.eq_at",
@@ -272,7 +277,7 @@
       [
         "r==SE_INVALID or bytes>4294967294",
         "false",
-        1
+        2
       ],
       [
         "rows[2]>4294967294: return SE_INVALID",
@@ -317,6 +322,31 @@
       [
         "verdict!=99 and verdict>21",
         "verdict!=99 and verdict>22",
+        1
+      ],
+      [
+        "disposition==2 and state[1]==SE_NONE",
+        "disposition==2",
+        1
+      ],
+      [
+        "expected!=99 and expected!=actual",
+        "expected!=actual",
+        2
+      ],
+      [
+        "rows[2]>=4294967294",
+        "rows[2]>4294967294",
+        1
+      ],
+      [
+        "previous!=0 and matched",
+        "matched",
+        1
+      ],
+      [
+        "if rows[pos]>26 or rows[pos+1]>99",
+        "if rows[pos]>27 or rows[pos+1]>99",
         1
       ]
     ],
@@ -476,6 +506,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 180
+    "passed": 185
   }
 }

@@ -21,6 +21,8 @@ def install(path,edit):
     replace('fn decide(rule:', '#[cfg(test)]\nfn decide(rule:')
     replace('use serde::Deserialize;', '#[cfg(test)]\nuse serde::Deserialize;')
     replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeMap;')
+    replace('use exact_core_eval::{lower as lower_eval, run as eval_run, Scope, Step, Trap};','')
+    replace('SlotsId, Stdlib, Value,','SlotsId, Stdlib,')
     replace('EventKind, HandlersRow, NodesId','EventKind, NodesId')
     a=s.index('        let (file, span) = match self')
     b=s.index('        crate::provenance::location(',a)
@@ -46,3 +48,23 @@ def install(path,edit):
     path.write_text(s)
     edit(path,'decide','''    let i=CONTROL_STRINGS.iter().position(|(name,_)| *name==rule.class).unwrap();
     decode_decision(i as u32 + 17*u32::from(absent.is_some()))''')
+    edit(path,'codes','''    let bindings: Vec<_>=node.bindings.iter().map(|id| plan.binding(id)).collect();
+    let surface=node.surface.map(|s|&plan.surfaces[s.0 as usize]);
+    let args:Vec<_>=surface.into_iter().flat_map(|s|s.args.iter()).collect();
+    let mut result=Vec::new();
+    loop {
+        let pair=k::web_control_code(bindings.len() as u32,args.len() as u32,result.len() as u64).unwrap();
+        if pair==0 {return result}
+        let binding=bindings[pair as u32 as usize-1];
+        let arg=(pair>>32) as usize;
+        let code=if arg==0 {binding.expr} else {plan.surface_args[args[arg-1].0 as usize].expr};
+        result.push((binding,code));
+    }''')
+    edit(path,"verdict<'a>",'''    let cell=&plan.facts.early_input;
+    let h=k::web_control_verdict(cell.get().is_some() as u32,0).unwrap();
+    if h==0 {
+        let value=Rc::new(classify(plan));
+        assert_eq!(k::web_control_verdict(cell.get().is_some() as u32,1).unwrap(),1);
+        assert!(cell.set(value).is_ok());
+    }
+    cell.get().unwrap()''')

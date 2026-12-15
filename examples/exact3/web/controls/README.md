@@ -8,16 +8,16 @@ items still in Rust. K entry points have the prefix `web_control_`.
 | Rust item | K counterpart | State and lifetime |
 |---|---|---|
 | admission::Decision {class, awaited, clause} | WebDecision, decision | Immutable rule strings indexed by the classification owner |
-| Admission {decision, interactive, fields, frozen}, for_plan, location | WebAdmission, admit, result origin | Document owns the verdict, first cause and ordered site maps. Projection borrows them |
+| Admission {decision, interactive, fields, frozen}, for_plan, location | WebAdmission, admit, origin, verdict | Document owns the verdict, first cause and ordered site maps. Projection borrows them |
 | hand, outside | hand, outside, reference | Wrapper takes a reference once, document retains the original |
 | writer, absent, mark, notes | writer, mark, notes | Build supplies writer availability. K owns refusal, result prefix and ordered diagnostic bytes |
 | gesture_values::slots | slots | Borrow the frozen subset of the document map, no second cache |
 | facts::unconditional, listened, ColdControls::cut | unconditional, listened, cut | Plan owns ancestry and lowered events. Cold document receives structural flags |
 | Hooks::retires, all_read, closed, blocked, door, present_repair, return_order | flags, fragment | Hook owner supplies flags, K returns selection bits and writes exact fragments |
 | facts::tested | tested | Caller lends tests in order and receives the conditional bytes |
-| ControlSource {site, tag, test_id, source, parts} | WebControlSource | Site indexes and optional string references live with the needs report |
-| Needs {early_input, early_input_source, controls, control_sources, union}, needs | WebNeeds, needs | K selects ordered sites, parts and union for each document |
-| Needs::readonly_sites, readonly_diagnostic, editable | readonly, diagnostic, editable | Iterate selected sites in order. Provenance supplies ranges |
+| ControlSource {site, tag, test_id, source, parts} | WebControlSource, source, index | Site indexes and optional string references live with the needs report |
+| Needs {early_input, early_input_source, controls, control_sources, union}, needs | WebNeeds, needs, index, complete, json, token | K selects ordered sites, parts and union for each document |
+| Needs::readonly_sites, readonly_diagnostic, editable | readonly, diagnostic, level, editable | Iterate selected sites in order. Provenance supplies ranges |
 | text::Reader::{Single,Multi,Either,Absent,Mixed}, join, input | reader_join, reader_input | Value tag with u32 handler index, no retained borrow |
 | Hooks::single_line, input_text, fresh_only, drops_controls | flags, fresh | Pure queries and one fresh flag delta returned to hooks |
 | Hooks::text_activation, text_history, text_rows | text, history, text_rows | K owns script selection and row deltas. Hooks owns the shared activation fallback |
@@ -86,16 +86,55 @@ instead name absolute rows, starting at one. Zero means absent.
   suffix. Reader values use the low byte for the tag and the next four
   bytes for an index. The document keeps all interned static strings.
 
+### Cold plan and source requests
+
+The web plan lends checked expression, slot and region references.
+`code` walks the expression ordinals, including the surface arguments
+whose origin is the first binding. `verdict` requests classification
+once. `hand` forwards the original handle to a wrapper. The plan owner
+stores the returned value in its existing generation's cell. `origin`
+selects the node, binding, handler, region or declaration lookup and
+the fallback on a miss. The source map owns file and range resolution.
+
+The cold cursor has five u32 words holding node, arm, suspended kind,
+ordinal and steps visited. `guard` accepts parent pairs and six-word
+arm rows and returns a subject handle, zero on completion, -1 for a
+known absent path or -3 for invalid state. Reply 5 starts the walk.
+Replies 0 to 4 represent an unknown value, false, true, none and some.
+The traversal budget comes from both table lengths. It spans requests.
+`cache` issues one-based value handles and prevents double publication.
+Its -1 requests a derive, -2 reports an unavailable read and -3 rejects
+a bad operation. Empty and unknown results never establish absence.
+
+The second K library uses the unchanged core-eval module roster under
+vendor/engine/core-eval. The build removes the base export annotations
+as in the upstream join. `ce_lower`, `ce_drive` and `ce_rebase` own
+bytecode, evaluation and frame growth. `request` accepts strings, slots
+and derives in a pure scope. `value` reads the completed tag. The adapter
+lends buffers, resolves requested plan rows and transports wire bytes
+without constructing a Rust evaluator Value. Neither a route object
+nor a change to the engine's private route fields is required.
+
+### Report storage
+
+`index` compacts the masks and returns the prefix length of the report.
+Each row requests its site’s tag, test ID and range. `complete` accepts
+the five range words and three lengths per site. The same five-word
+rows supply the readonly iterator, union and JSON writer. The reporter
+has no Rust label arrays or derived serializer. Base quote emits JSON.
+The Rust publisher needs a Value, so `token` uses base pull and unquote
+to drive a generic Value sink. The cursor has 135 words and lives for
+one document. Fields, UTF-8 validity and numbers come from K.
+
 ## Limits and evidence
 
-Rust retains the borrowed plan and source map, active bytecode walks,
-the initial expression evaluator and its slot and derive storage, the
-verdict cache and the report collections used by sibling Rust modules.
-K writes the JSON bytes. The adapter parses the finished bytes into
-serde_json::Value for the Rust build entry. The host also supplies the
-lowered events, node and region facts, structural hook mask, and the
-shared activation function owned by the hooks group. These are the
-boundaries of the partial rows. See NOTES.md for the remaining joins.
+The adapter still exposes Rust's plan, source map, projection and active
+instruction walks. It stores the K results as the Rust API requires
+(including Rc, OnceCell, BTreeMap and serde_json::Value). Sibling owners
+provide lowered events, node and region facts, the structural hook mask
+and shared activation. These interfaces and the allocation cost of
+transport matter when measuring an integrated web publication. The
+control logic does not replace the rest of the web crate. See NOTES.md.
 
 The 90 cases have two routes to K. The web tests use the traced adapter
 in 86 cases. The other four run an independent engine or kernel oracle.
@@ -106,9 +145,9 @@ are recorded separately. The group remains experimental.
 
 ### Scaffolding
 
-The 1,567 production K lines exclude vendor files. Under oracle, adapter/
-contains 562 Rust and 34 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,276 top-level
+The 1,740 production K lines exclude vendor files. Under oracle, adapter/
+contains 864 Rust and 70 Python lines. The harvesting and adapter paths
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,574 top-level
 Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
