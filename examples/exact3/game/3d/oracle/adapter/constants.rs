@@ -78,6 +78,9 @@ fn main() {
         let n = k::g3_particles_3d_symbol(i, &mut buf).unwrap() as usize;
         println!("particle_symbol {i} {}", std::str::from_utf8(&buf[..n]).unwrap());
     }
+    for i in 0..3 {
+        println!("vertex_format {i} {}", k::g3_vertex_layout(i).unwrap());
+    }
     for i in 0..=k::g3_list_count().unwrap() {
         let mut buf = [0u8; 32];
         let n = k::g3_list_name(i, &mut buf).unwrap() as usize;

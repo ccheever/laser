@@ -3,6 +3,6 @@ game/3d/src/shapes.rs,387,src,partial,2,vertices.lsrk shapes.lsrk,Eight primitiv
 game/3d/src/arch/mod.rs,395,src,untouched,0,,Interface published
 game/3d/src/arch/architectural.rs,478,src,untouched,0,,Interface published
 game/3d/src/arch/organic.rs,465,src,untouched,0,,Interface published
-game/3d/tests/shapes.rs,271,test,untouched,0,,Interface published
+game/3d/tests/shapes.rs,271,test,partial,0,vertices.lsrk shapes.lsrk,All ten cases reached K in a separate development probe. Joined gate pending.
 game/3d/tests/arch.rs,478,test,untouched,0,,Interface published
 game/3d/tests/arch_heightfield.rs,206,test,untouched,0,,Interface published

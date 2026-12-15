@@ -203,3 +203,15 @@ short-loan checks, six admission lanes and 17 independent sample rows
 in effects/oracle/glow.lsrk in one test with shared arrays. Separate
 tests prove with the same data. A diagnostic identifying the failed
 loop obligation would help keep the original shared setup.
+
+### Geometry replay loops
+
+The Wasm test reported `suite.test_g3_heights ... Lean cutpoint check
+failed` for the mesh loop plus the sample and digest loops. Extracting
+just the mesh body left the same failure in g3_test_height_row. The
+reproducer is a variable-length loop making completion calls on a
+writable sample slice followed by two independent digest loops in the
+same function, as in geometry/oracle/height.lsrk before splitting.
+Using a helper for sampling and another for both digest loops preserves
+the comparisons. A local diagnostic naming the proof obligation would
+make it easier to keep the three passes next to one another.

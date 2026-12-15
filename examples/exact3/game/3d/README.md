@@ -162,9 +162,9 @@ The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 919.
 Geometry currently adds 330.
-The root, sun, cluster, effects and geometry oracles outside the adapters contain 4,624
-Rust, 1,439 Python, 1,922 K and 14 JavaScript lines. The adapters contain
-2,703 Rust and 618 Python lines including templates and observers.
+The root, sun, cluster, effects and geometry oracles outside the adapters contain 4,692
+Rust, 1,443 Python, 1,951 K and 14 JavaScript lines. The adapters contain
+2,886 Rust and 661 Python lines including templates and observers.
 The five shell drivers have 45 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

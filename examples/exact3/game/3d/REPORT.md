@@ -369,3 +369,18 @@ mismatch for ix` because edit applied only to the first of two
 parameters. Both mutable loans now carry their own mode. The geometry
 gate then passed ten batches on all four arms, 325 Lean approvals and
 131 residuals per target. All 39 directed mutations were refused.
+
+All ten original shapes cases passed in development with the primitive
+module replaced. The trace recorded 60 distinct test and entry pairs,
+including sphere, cylinder and capsule for every segment count from
+3 through 256. The probe also refused 178 early returns independently.
+These checks precede the joined dependent run.
+
+The new glow sweeps rejected 40 of 40 on track sampling, 39 on owner
+rows and 37 on shader edits. The 13 initial deadline survivors fell to
+one after adding malformed loans and owner keys. Both original shader
+room survivors were caught on rerun (40 of 40). The five surviving
+changes on these reruns are covered by the effects survivor ledger.
+A first emitter sweep caught 34 of 40. The new cases exercise exact
+argument lengths, an invalid world-space flag, the binary32 value
+2^64 and unused components of a point spawn.
