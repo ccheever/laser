@@ -48,6 +48,14 @@ fn main() {
     if let Ok(data) = std::fs::read_to_string("payloads") {
         return payload_fixtures(data);
     }
+    if std::env::args().nth(1).as_deref()==Some("generated"){
+        std::panic::set_hook(Box::new(|info| {
+            if info.location().is_none_or(|p| !p.file().ends_with("refusal.rs")) {
+                eprintln!("{info}");
+            }
+        }));
+        return generated();
+    }
     std::panic::set_hook(Box::new(|_| {}));
     text::inline_cases();
     particles::install_cases();

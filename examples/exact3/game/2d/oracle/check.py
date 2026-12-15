@@ -122,9 +122,15 @@ def harvest():
         f.write('\ninclude!("../reference.rs");\n')
     (work/'modules.rs').write_text(modules)
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
-    if mode=='bench': flags+=['--cfg','benchmark','--extern','k='+str(work/'libg2_native.rlib')]
+    from generated import append as generators
+    generators(oracle,work,hud_fragments(crate))
+    flags+=['--extern','k='+str(work/'libg2_native.rlib')]
+    if mode=='bench': flags+=['--cfg','benchmark']
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
     if mode=='bench': return run('./reference')
+    total,accepted,reports=map(int,run('./reference','generated').split())
+    assert total>=1000000 and 0<accepted<total and reports>=1000000
+    evidence['generated']=dict(text=total,accepted=accepted,reports=reports)
     from delivery import delivery
     extra=delivery(run,work,crate,flags)
     run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
