@@ -61,22 +61,17 @@ producer is required for this pass.
 
 ## For the lead
 
-R6 requires one coverage row per Rust path. Please drop the five
-transforms paths from the parent coverage.csv and consume this group's
-coverage.csv. The current audit counts 2,774 lines by wc -l.
-At aa1a78cb3 the parent has stale rows for all five,
-including swipe_rows.rs at rung 0. I can only edit this directory.
+The aggregate at 74a884c05 lists the five paths only in this group's
+ledger and uses base 006. Both earlier integration requests are closed.
+The group still takes the common prefix and shared dependencies once.
+No shared record or field change is needed.
 
-The schema verifier issue from LEAD-NOTES.md is resolved here. No
-layout changes are requested. For the new entry points keep each
-four-word native cursor alive for exactly one binding operation and
-each swipe frame stack for one walk. K selects the borrowed style and
-attribute handles with cl_swipe_rows_inputs. Keep grouped, class and
-cell projections in the current syntax generation.
+Keep the four-word native cursor alive for exactly one binding operation
+and each swipe frame stack for one walk. K selects the borrowed style
+and attribute handles with cl_swipe_rows_inputs. Keep grouped, class
+and cell projections in the current syntax generation.
 
-
-The standalone join uses base snapshot 006 once in PLAN order. Please
-refresh the shared prefix in the aggregate too. Among the eight files
-we use from the parent, radix, number, pull and json differ from 006
-at aa1a78cb3. Their replacements must move together. The aggregate
-should keep using sources.txt and supply the shared dependencies once.
+The default group command writes transforms/final/evidence.json below
+CARGO_TARGET_DIR. It runs the repository gate from a full Git checkout
+and reports its absence from a staged subset. The wrapper can verify
+the joined source, vector, type and compiler hashes as before.

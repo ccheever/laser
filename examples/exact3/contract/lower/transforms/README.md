@@ -32,12 +32,18 @@ Select the pinned Rust toolchain with RUSTUP_TOOLCHAIN. Run each
 concurrent full check under a separate CARGO_TARGET_DIR. Cargo can
 release the build lock while rustdoc is still loading dependencies.
 When omitted, the target root is a new temporary directory and the
-default LASER_CACHE_DIR lives under that root.
+default LASER_CACHE_DIR lives under that root. The test profile defaults
+to CARGO_PROFILE_TEST_DEBUG=0, retaining debug assertions. Set the
+variable explicitly to request symbols. The benchmark disables release
+LTO when linking the Rust library to its standalone driver.
 
 * `./check.sh` writes fresh evidence.json in the printed scratch
   directory under CARGO_TARGET_DIR/transforms/final. The checkout
   stays unchanged. Compare this evidence with the tracked copy when
-  refreshing a pin.
+  refreshing a pin. In a full Git checkout the default command also
+  runs `npm run check`. The crate lead stages only the lowering sources
+  and base snapshots. Evidence records the unavailable repository
+  gate there.
 * `./check.sh k` builds the library and runs all replay, fault and Wasm
   checks without a Rust tree. `./check.sh replay` runs the three-arm
   replay alone.
@@ -123,7 +129,18 @@ and constructs Rust objects from K results. The linked tests still use
 the surrounding job's syntax inline operations, grouped row styling,
 class expansion, cell classification, type inference, expression compiler
 and Plan builder. These producers are outside the five source paths.
-The group check cannot run the entire lowering pipeline in K alone.
+Rust also supplies BTreeMap iteration order and the display spelling
+of Ty for diagnostics. It converts the swipe encoder's numeric and
+boolean literals to Rust values. The test adapter retries short output
+loans for native tags, swipe literals and fixed messages. An ABI trap
+fails the run. The group check cannot run the entire lowering pipeline
+in K alone.
+
+The Rust harvest checks the three committed K word lists against SVG
+owners and length props, native controls, and Plan runner and account
+sources. Builtin names use the shared tag table. The `styles` vector
+covers every StyleId bit, including IDs without an individual public
+attribute. See [the audit response](AUDIT-RESPONSE.md) for reproduction.
 
 `./check.sh` harvests vectors from a private copy of the Rust pin,
 checks byte-for-byte agreement with oracle/vectors.tsv, checks Lean,
@@ -133,12 +150,18 @@ executes the extra fixtures and checks complete syntax debug output
 against the original. The extra generated test uses the original Rust
 predicates in a separate test-only namespace. The original crate's
 tests run before installing these probes. One million iterations compare
-eight entries. The check then bypasses each export in its own process.
+nine entries. They cover module tags, fits, receives, names_case,
+prop_step for string literals, command JSON, vertical overflow, stack
+loops and route arms. The separate tree generator compares 8,192
+examples each for accessibility, chrome and swipe, including full
+syntax and diagnostics. Other exports have fixed fixtures and linked
+tests. The check then bypasses each export in its own process.
 It requires proof that the bypass ran and that a fixture failed or an
 output changed. A missing trace alone cannot satisfy that check.
 
 `oracle/mutations.sh` runs kmutate on copies of the group with the Wasm replay. It samples
 four edits per file by default. Set KMUTATE_MAX to change that bound.
+The independent audit follow-up used KMUTATE_SEED=19.
 The full check also builds a suite of independent seeded faults. Each clone changes
 one expression and calls the unchanged dependencies. Each mutant must
 fail on all three arms. Two specific guard removals must trigger their
@@ -148,11 +171,11 @@ A compiler failure earns no credit.
 ### Line accounting
 
 The five assigned Rust files contain 2,774 lines by wc -l. They are
-all implementation files. The six files in sources.txt contain 2,071
+all implementation files. The six files in sources.txt contain 2,078
 K lines. The eight base dependencies add 1,561 shared lines, counted
-separately. The adapter has 2,039 Rust lines plus 193 Python lines for installation and comparison.
-The remaining harness has 1,896 lines, counting check.sh, 866 lines
-of Rust fixtures and benchmark code, 580 lines of K replay and private
+separately. The adapter has 2,053 Rust lines plus 207 Python lines for installation and comparison.
+The remaining harness has 2,305 lines, counting check.sh, 1,107 lines
+of Rust fixtures and benchmark code, 673 lines of K replay and private
 checks, and the Python, JavaScript and shell drivers. Counts exclude
 vectors, output logs and generated bindings. Scaffolding earns no
 coverage.

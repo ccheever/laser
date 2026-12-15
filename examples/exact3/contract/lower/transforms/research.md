@@ -77,9 +77,8 @@ payloads. For invalid UTF-8 module names the expected denial follows
 the Rust str boundary. Only valid UTF-8 reaches Rust's predicate.
 This sample does not explore every Unicode scalar, pathological nesting,
 plan limit or expression variant. The K JSON pull reader and writer
-come from the base snapshot. The runner and account source vocabulary and
-the two reserved host surfaces are local subsets of exact-plan and
-contract-lower. The snapshot uses lead-provided dependencies once.
+come from the base snapshot. The runner and account vocabulary is a checked
+subset of exact-plan. Builtin surfaces use the shared tag table. The snapshot uses lead-provided dependencies once.
 Record imports let the declaration consumer name ClDeclaredView without
 copying a layout. We retained the lead's aggregate join on compiler
 2f0700f0 for the shared records and test suite.
