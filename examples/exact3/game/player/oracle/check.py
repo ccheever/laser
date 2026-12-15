@@ -50,6 +50,17 @@ for target in ['native64','wasm32']:
     e[target]['residual']=report['lean_total_sites']-report['lean_approved_sites']
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
+if sys.argv[1:]!=['bench']:
+    from adapter.audio import audio_source
+    joint=s/'joined_audio.lsrk'
+    joined=audio_source(body)
+    joint.write_text(joined)
+    e['audio_audit']=audit(joined)
+    e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
+    run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
+    run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
+    run(laser,'build',joint,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'joined_audio.wasm',cwd=s)
+    e['audio_wasm_bytes']=(s/'joined_audio.wasm').stat().st_size
 if sys.argv[1:]==['build']:
     run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()
@@ -103,14 +114,6 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
-    from adapter.audio import audio_source
-    joint=s/'joined_audio.lsrk'
-    joined=audio_source(body)
-    joint.write_text(joined)
-    e['audio_audit']=audit(joined)
-    e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
-    run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
-    run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
