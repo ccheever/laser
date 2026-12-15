@@ -18,6 +18,10 @@ listed production files. A file can wait for more than one type.
 | exact-trust | FreshnessPolicy, VerifierPolicy and VerifiedOutcome | Expose typed policy and result records and checkpoint transitions. Keep the current verifier callback contract. | `toolchain/src/catalog.rs`, `toolchain/src/publish.rs`, `toolchain/src/trust_bridge.rs`, `toolchain/src/trust_publish.rs`, `toolchain/src/trust_publish_floor.rs`, `toolchain/src/trust_publish_origin.rs` | 7,060 |
 | exact-trust | Ed25519Verifier | Make the existing verification operations callable on borrowed K signature rows without constructing a Rust verifier object. | `toolchain/src/catalog.rs`, `toolchain/src/trust_publish.rs` | 2,681 |
 | exact-filesystem | Directory | Lend the held directory identity, no-follow open and reparse completion to a K job. Expose a live NT driver. | `toolchain/src/cache_windows.rs`, `toolchain/src/local_windows.rs` | 272 |
+| ring (signing service needed) | Ed25519KeyPair | Load PKCS#8 into an owner-held key slot. Lend its public bytes, sign a message into a 64-byte loan and release the slot. Preserve invalid-key errors. | `toolchain/src/catalog.rs`, `toolchain/src/publish.rs`, `toolchain/src/trust_ledger.rs`, `toolchain/src/trust_publish.rs` | 4,115 |
+| rustls and ureq | ClientConfig and Agent | Lend a TLS configuration with the selected roots and return transport and certificate errors to the K HTTP driver. | `toolchain/src/http.rs` | 510 |
+| flate2 | GzEncoder | Provide deterministic streaming gzip output and finish results over a K byte loan. | `toolchain/src/lib.rs` | 674 |
+| tar | Archive and Entries | Expose a retained entry cursor with raw path, type, data and errors over K storage. | `toolchain/src/lib.rs` | 674 |
 
 The vendored API already supplies tc_run and the target policy used by
 payload. The trust snapshot supplies trust_parse, trust_ed25519, envelope
@@ -26,3 +30,7 @@ the grants Windows component validator are also available. The requests
 above are for the remaining retained state and platform completions.
 Raw OS descriptors remain host resources. The local XtcFileLease owns
 their K slot and generation and does not redefine Directory.
+
+The local modules/subtle-crypto port offers sc_pair_new and sc_pair_sign
+for public test vectors only. Its raw seed pair is a different contract
+from a ring PKCS#8 signing key. No private signing input is sent to it.
