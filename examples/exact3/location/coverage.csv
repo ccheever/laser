@@ -5,7 +5,7 @@ location/src/entity.rs,390,partial,entity.lsrk,check.sh,Policy conversion only. 
 location/src/lib.rs,37,partial,api.lsrk,check.sh,URL dispatch only. Rust retains other exports.
 location/src/model.rs,1395,partial,maps.lsrk model.lsrk tests.lsrk,check.sh,Table validation and typed overlap. Rust retains index and location values.
 location/src/projection.rs,167,complete,projection.lsrk values.lsrk oracle/trials.rs,check.sh,Full pane and pop traces at both widths including cold Back on 1862 fixtures.
-location/src/redirect.rs,222,untouched,,,Rust owns all behavior
+location/src/redirect.rs,222,partial,redirect.lsrk,check.sh,K validation and rewrite implemented. Differential checks pending.
 location/src/restore.rs,219,complete,restore.lsrk values.lsrk oracle/trials.rs,check.sh,Both versions. 1862 exact writer and reader fixtures. 667 corruptions.
 location/src/root_tests.rs,180,partial,tests.lsrk,check.sh,Root admission and canonical spelling. Long values and restore remain.
 location/src/s1_tests.rs,476,partial,tests.lsrk cases.lsrk,check.sh,Safe integers and fragment spellings. Restore and redirect cases remain.

@@ -5,7 +5,7 @@ cd "$LANE_ROOT/laser/examples/exact3/location"
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
 export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 (cd "$LANE_ROOT/rust" && cargo test --offline --locked --release -p exact-location)
-cat entity.lsrk store.lsrk url.lsrk maps.lsrk model.lsrk values.lsrk codec.lsrk restore.lsrk projection.lsrk api.lsrk cases.lsrk tests.lsrk > "$S/location.lsrk"
+cat entity.lsrk store.lsrk url.lsrk maps.lsrk model.lsrk values.lsrk codec.lsrk restore.lsrk projection.lsrk redirect.lsrk api.lsrk cases.lsrk tests.lsrk > "$S/location.lsrk"
 "$LASER" test "$S/location.lsrk" --target=native64
 "$LASER" build "$S/location.lsrk" --target=native64 --release --lean --emit-abi "$S/native"
 clang -std=c11 -O3 -ffp-contract=off -c "$S/native/location.c" -o "$S/location.o"
