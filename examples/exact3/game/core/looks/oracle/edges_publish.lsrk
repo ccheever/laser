@@ -105,3 +105,48 @@ pub fn test_gc_looks_projection_oversize_slot() -> bool:
 		let remove=gc_looks_projection_step(edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), compact: true, name: b"x", last: b"x", live: 1, serial: 2, stated: false)
 		if remove.status!=3 or remove.action!=0 or data[0]!=42: return false
 	return true
+
+pub fn test_gc_looks_debug_bounds() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 17]=fixed_new()
+	let name=GcSpan(first: 0, count: 1)
+	let data=GcSpan(first: 1, count: 1)
+	let refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 4)
+	var v=GcPublish(declaration: gc_publication_named(name:, shape: 1), bytes: data, refusal:, born: 9)
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b" A", v:)==GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b"~A", v:)==GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b"\x1fA", v:)!=GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b"\x7fA", v:)!=GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b"\x22A", v:)!=GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b"\x5cA", v:)!=GD_NONE: return false
+	if gc_publish_debug(edit dst: small.as_mut_slice(), blob: b" A", v:)!=GD_NONE: return false
+	if gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b" ", v:)!=GD_NONE: return false
+	v.refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 2)
+	return gc_publish_debug(edit dst: dst.as_mut_slice(), blob: b" A", v:)==GD_NONE
+
+pub fn test_gc_looks_projection_storage() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var data: FixedArray[u64, 8]=fixed_new()
+	var log: FixedArray[u64, 9]=fixed_new()
+	let name=GcSpan(first: 0, count: 1)
+	let bytes=GcSpan(first: 1, count: 1)
+	let refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 4)
+	let v=GcPublish(declaration: gc_publication_named(name:, shape: 1), bytes:, refusal:, born: 9)
+	var other=v
+	other.bytes=name
+	if gc_publish_equal(blob: b"AB", a: v, b: other): return false
+	other=v
+	other.declaration=gc_publication_named(name: bytes, shape: 1)
+	if gc_publish_equal(blob: b"AB", a: v, b: other): return false
+	if not gc_looks_write_publish(edit data: data.as_mut_slice(), at: 0, v: other): return false
+	var p=GcLooksProjection(live: 1, logged: 2, serial: 1)
+	if gc_looks_projection_begin(edit p:, edit log: log.as_mut_slice(), serial: 2): return false
+	p.logged=1
+	log[8]=1
+	if not gc_looks_projection_begin(edit p:, edit log: log.as_mut_slice(), serial: 2): return false
+	let gone=gc_publish_publication_change_withdrawn(name:)
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"A", change: gone)!=2: return false
+	p.logged=0
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"A", change: gone)!=3: return false
+	return p.logged==0 and p.live==1
