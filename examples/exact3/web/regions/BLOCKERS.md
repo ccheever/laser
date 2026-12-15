@@ -1,4 +1,4 @@
-# Web regions blockers on compiler update 4
+# Web regions blockers on compiler update 5
 
 Run `./check.sh boundaries` in the group with the lane environment.
 The seven files under `repro/` join directly to production K and
@@ -73,3 +73,9 @@ Lean certify gate failed on `cutpoint` (2 residual site(s)): cutpoint.web_region
 The required capability is verification of the bounded multiplication
 loop with runtime checks retained. No private fork of base, reduced
 proof level or compiler modification was used.
+
+**Resolved during rollout.** At 09:19 Pacific on December 15 the
+matching Lean checker replaced the previous executable. With the same
+compiler and unchanged source, the reproducer certified on a fresh
+cache, the route probe built, and the native and wasm builds passed.
+The failure above was transient. The seven missing services remain.

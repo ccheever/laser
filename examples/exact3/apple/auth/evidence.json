@@ -8,30 +8,33 @@
       "$LASER verify $WORK/aa.lsrk --lean --json",
       "$LASER build $WORK/aa.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libaa.a"
     ],
-    "sha256": "5474ea375e23bbc82fea637520ab6e6cf9f9f4aa104031940703a1d1c649ccde",
+    "sha256": "7628bc91ae776da7fb22540b6bb66c5c9f13d338924a9c612d7882b57fc465a8",
     "approved": 906,
     "residual": 440
   },
   "rung2": {
     "commands": [
+      "rustc --edition=2021 $WORK/trace.rs -Lnative=$WORK -lstatic=aa -o $WORK/trace",
+      "$WORK/trace",
       "(cd $WORK/original/apple/auth && cargo build --locked --offline -p exact-apple-auth --release --example vectors)",
       "$CARGO_TARGET_DIR/release/examples/vectors",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER build $WORK/replay.lsrk --target=wasm32 --lean --release -o $WORK/replay.wasm",
       "node oracle/wasm.js $WORK/replay.wasm",
       "$LASER test $WORK/mutants.lsrk --json",
-      "(cd $WORK/original/apple/auth && cargo rustc --locked --offline -p exact-apple-auth --release --example direct -- -Lnative=$WORK -lstatic=aa -Cmetadata=038239baa9d72464)",
+      "(cd $WORK/original/apple/auth && cargo rustc --locked --offline -p exact-apple-auth --release --example direct -- -Lnative=$WORK -lstatic=aa -Cmetadata=b532c92dfaf71ff1)",
       "$CARGO_TARGET_DIR/release/examples/direct"
     ],
-    "vectors": 603,
-    "sha256": "298281366272591916dffd53b8e81ed2003fda72b94ad6650a2703d264807130",
+    "framework_traces": 28,
+    "vectors": 635,
+    "sha256": "55705d9054118ab7ebcf13032e075e76ea1ed2e18ebdcad1e471c04b49e301bd",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 614,
-    "wasm32": 614,
+    "tests": 648,
+    "wasm32": 648,
     "rejected": [
       "cancel",
       "empty",
@@ -67,7 +70,17 @@
       "class",
       "query",
       "change",
-      "success"
+      "success",
+      "copy_empty",
+      "copy_bytes",
+      "failed_copy",
+      "drop_result",
+      "release_account",
+      "drop_value",
+      "drop_changes",
+      "delete_request",
+      "publish",
+      "transfer"
     ],
     "generated": {
       "sheet": [
@@ -85,15 +98,24 @@
       "read": [
         541211,
         458789
+      ],
+      "namespace": [
+        110580,
+        669642,
+        219778
+      ],
+      "name": [
+        669642,
+        330358
       ]
     }
   },
   "rung3": {
     "commands": [
       "(cd $WORK/integrated/apple/auth && cargo test --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 --locked --offline -p exact-apple-auth -p exact-apple-account-origin --no-run --message-format=json-render-diagnostics)",
+      "(cd $WORK/integrated/apple/auth && $CARGO_TARGET_DIR/debug/build/exact-apple-auth/a0d1c6762335db57/out/exact_apple_auth-a0d1c6762335db57 --test-threads=1 --include-ignored)",
       "(cd $WORK/integrated/apple/auth && $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e --test-threads=1 --include-ignored)",
       "(cd $WORK/integrated/apple/auth && $CARGO_TARGET_DIR/debug/build/exact-apple-auth/46f46c90624348c0/out/sheet-46f46c90624348c0 --test-threads=1 --include-ignored)",
-      "(cd $WORK/integrated/apple/auth && $CARGO_TARGET_DIR/debug/build/exact-apple-auth/a0d1c6762335db57/out/exact_apple_auth-a0d1c6762335db57 --test-threads=1 --include-ignored)",
       "(cd $WORK/integrated/apple/auth && $CARGO_TARGET_DIR/debug/build/exact-apple-auth/ae7f298d190dea9f/out/host-ae7f298d190dea9f --test-threads=1 --include-ignored)",
       "(cd $WORK/integrated/apple/account-origin && $CARGO_TARGET_DIR/debug/build/exact-apple-account-origin/4f2040928e36ef8c/out/exact_apple_account_origin-4f2040928e36ef8c --test-threads=1 --include-ignored)",
       "(cd $WORK/integrated/apple/account-origin && $CARGO_TARGET_DIR/debug/build/exact-apple-account-origin/abbe3f3fd2eb3c34/out/lifecycle-abbe3f3fd2eb3c34 --test-threads=1 --include-ignored)",
@@ -109,12 +131,22 @@
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_record_step=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e values_round_trip)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_same=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e a_failed_write)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_hold=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e a_failed_write)",
+      "(cd $WORK/integrated/apple/auth && env SKIP_aa_deadline=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e the_lease_excludes_another_handle)",
+      "(cd $WORK/integrated/apple/auth && env SKIP_sec_name=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e a_flight_excludes_another_handle)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_probe=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e a_lease_refused_before_first_unlock)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_protection=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/369dd3005f4b1d0e/out/keychain-369dd3005f4b1d0e the_lease_asks_to_be_readable)",
+      "(cd $WORK/integrated/apple/auth && env SKIP_aa_sec_step=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/a0d1c6762335db57/out/exact_apple_auth-a0d1c6762335db57 an_update_keeps)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_security=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/a0d1c6762335db57/out/exact_apple_auth-a0d1c6762335db57 an_update_keeps)",
       "(cd $WORK/integrated/apple/auth && env SKIP_aa_sec_success=1 $CARGO_TARGET_DIR/debug/build/exact-apple-auth/a0d1c6762335db57/out/exact_apple_auth-a0d1c6762335db57 an_update_keeps)"
     ],
     "auth": {
+      "exact_apple_auth": {
+        "passed": 2,
+        "cases": [
+          "security::tests::an_update_keeps_the_item_on_this_device",
+          "security::tests::seeded_an_update_of_the_value_alone_is_caught"
+        ]
+      },
       "keychain": {
         "passed": 24,
         "cases": [
@@ -153,13 +185,6 @@
           "a_sheet_opens_on_the_controllers_url_and_signs_in_through_the_keychain",
           "seeded_d_a_sheet_that_takes_its_scheme_from_the_callback_alone_is_refused",
           "the_c_entry_writes_the_scheme_or_its_refusal"
-        ]
-      },
-      "exact_apple_auth": {
-        "passed": 2,
-        "cases": [
-          "security::tests::an_update_keeps_the_item_on_this_device",
-          "security::tests::seeded_an_update_of_the_value_alone_is_caught"
         ]
       },
       "host": {
@@ -244,8 +269,11 @@
       "aa_record_step",
       "aa_same",
       "aa_hold",
+      "aa_deadline",
+      "sec_name",
       "aa_probe",
       "aa_protection",
+      "aa_sec_step",
       "aa_security",
       "aa_sec_success"
     ]

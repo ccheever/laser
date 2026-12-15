@@ -20,3 +20,7 @@ pub fn ses_carrier_wake(flags, op: u32, signal, queued: bool) -> u32:
 	if (state&7)==3 and (signal or queued):
 		return state|SES_C_POSTED|SES_C_NOTIFY
 	return state
+
+@export_abi
+pub fn ses_carrier_owned(flags: u32) -> bool:
+	return (flags&SES_C_OWNED)!=0

@@ -6,22 +6,25 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-[observed] The five original tests pass against the K generator, including the independent Bun hashes and the 11,184-draw repeat refusal. The [vectors](oracle/vectors.txt) store whole canonical values, draw counts and error categories from a scratch copy of the original with an extra test. Public queries and reduced sizes share one path. Test-only mutation helpers take the wrapped result directly. A short destination invalidates the scratch prefix and the generator dies with the call. Retry starts from the fixed seed. The Rust adapter converts the private test counter and reconstructs exact_plan::Value. The vendored logic ABI K codec and session owner handle the ten foreign calls. The ABI adapter owns raw pointers and projections. No application generation falls back to Rust.
+## Correctness and ownership
 
-[observed] Base 003 provides validation and decimal output. The local duo_tag, duo_row and duo_finish implement the fixed plan subset for caller slices because the plan arena exporter requires native storage. Vendored logic ABI supplies labi_word. The integrated build joins the unchanged ABI implementation and its plan helpers. The data seam definitions are frozen reference material. There is no shared K record across modules. Source order joins constants and the implementation, including ABI declarations, for portable builds.
+The Rust suite checks Bun reference hashes, generated row counts, repeat generation and a changed multiplier. A scratch harness also records canonical values and draw counts for alternate sizes. The integrated build compares all ten exported requests, including metadata, activation and failures. A failed call preserves the last published output and its pointer.
 
-[observed] The [feed baseline](oracle/baseline.txt) measures 50 complete Value publications per sample with heap requests counted in a separate executable. K uses 408 heap allocations including its adapter versus 3,140 in Rust. Total requested bytes are similar. K retains a 128 KiB staging buffer through decode. The conditional test path uses the same writer as release. A default Wasm stack trapped in the repeat vector. A 1 MiB stack for the replay passed. The production library uses caller storage.
+The production loan is selected by query. A feed now requests 64 KiB instead of 128 KiB. The K writer owns the seed, draw count, order and publication cursor. The local duo_tag, duo_row and duo_finish functions encode the fixed plan subset into caller storage. The general plan arena writer needs a different storage interface. Base snapshot 006 supplies validation and number formatting. The combined build uses the vendored K logic ABI, its native record owner and its host adapter. The separate seam files are reference interfaces.
 
-[inferred] A consumer accepting plan bytes directly could avoid decoding. Benchmark that separately before claiming any gain. Keep Rust in place. A checked writer library would address repeated length backpatches without changing the language. The field-name collision is covered by the existing compiler workaround. No new syntax proposal or independent reviews in this lane.
+An early writer field named short conflicted with a C keyword. The small probe now compiles. Large replay frames needed an explicit Wasm stack. Mutation testing exposed unobserved writer flags and exact-fit boundaries. The added tests exercise rejected writes, decimal sections, the last word and its period. The corpus is entirely immutable data and offered no mutation sites.
 
-## Paired samples
+[Evidence](evidence.json) records compiler `91ed8193ec878057442a32463ff2c33e4a7b57be` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 39 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 5 tests. The check rejected 4 skipped adapter entries and 24 deliberate K faults. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
 
-[observed] [Raw samples](oracle/baseline.txt) are nanoseconds per batch on macOS arm64. The driver uses optimized Rust for the measured crate and a release Lean K build with Clang at O3 and contraction disabled. Shared dependencies retain the Cargo test profile. The equality assertion precedes the warmup. A separate metered executable reports requested heap bytes and allocation calls, including growth. These are cumulative costs, excluding stack use and peak RSS.
+## Paired measurements
 
-| Workload | Rust ns/call | K with adapter ns/call | Paired change | Median interval | Rust control noise |
-|---|---:|---:|---:|---:|---:|
-| feed | 110,395.8 | 135,915.8 | +16.1% | +10.0% to +23.6% | 6.1% |
+[Raw samples](oracle/baseline.txt) include the benchmark run and two repeats of the same binary. Each run excluded a warmup pair and alternated the order of 13 measured pairs. The app uses optimized Rust and release K with Lean, Clang O3 and disabled FP contraction. Shared dependencies retain their Cargo test profile. An equality assertion precedes timing. The separate allocator run counts requested heap bytes including growth. Stack space and peak resident memory are unmeasured.
 
-[observed] After one warmup the test alternated execution order for 13 pairs. Columns show marginal medians, median paired percentage change, the third and eleventh ordered paired changes, and the median absolute difference between the Rust control and Rust as a percentage. The interval has about 97.8% coverage for a continuous median with independent samples. Shared-machine contention and serial correlation limit that interpretation.
+| Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| feed | 129,530.0 | 149,085.0 | +14.4% | +4.7% to +19.4% | 15.5% | 3,140 / 192,558 | 408 / 126,129 |
+| wire | 160,921.7 | 44,924.2 | -77.3% | -81.0% to -71.2% | 16.0% | 3,154 / 334,864 | 1 / 65,536 |
 
-[inferred] Fewer allocations did not recover the cost of building and decoding an intermediate payload. No integrated application timing or parity claim follows from this feed measurement.
+Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
+
+The feed comparison returns a structured Value on both sides. The wire comparison returns exactly the same ordered bytes. Shipping Rust constructs the Value and serializes it for that comparison. The direct K writer avoids the tree, but the existing application boundary still demands a Value. K reduces allocation traffic and is faster on wire output. Publication through the current boundary regresses. Keep Rust. A profile of the combined ABI should isolate serialization and projection before any proposal to change the writer interface.

@@ -10,5 +10,13 @@ and u32 maximum are valid. A display tick uses the u64 maximum.
 No shared record change requested. The foreign visitor, live session
 snapshot and image snapshot all reached motion through the visitor loan.
 The request cursor is per session, with operations 310 (visit), 311
-(query) and 312 (handle). The Rust facade still supplies physical storage
+(query), 312 (handle), 313 (commit), 314 (offset) and 315 (target). The Rust facade still supplies physical storage
 and the typed event and descriptor projections. See research.md.
+
+The two requested snapshot_tests.rs cases both passed with the original
+visitor and live session snapshot. The tests reached covered list refresh,
+the pointer path and overlay sampling through the gesture facade and K
+motion. The dependent image consumer also passed. Use oracle/dependent.py
+after the group build and motion facade stage to run just these six cases.
+The isolated test uses the original Rust snapshot provider. Combining it
+with the lead's snapshot adapter is a separate integration check.

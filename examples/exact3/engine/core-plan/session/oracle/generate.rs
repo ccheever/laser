@@ -69,6 +69,12 @@ impl Seed {
 }
 
 fn main() {
+    differential_parent();
+    differential_other();
+    differential_pages();
+    differential_dimensions();
+    differential_boot_order();
+    differential_viewports();
     let source = include_str!("parameters.rs").split_once("let source = r#\"").unwrap().1
         .split_once("\"#;").unwrap().0;
     let plan: Plan = contract::compile(source).unwrap();
@@ -387,4 +393,282 @@ fn demand_batches(rng: &mut Seed) -> (usize,usize) {
         count+=1;
     }
     (count,merged)
+}
+
+mod projection {include!("viewport.rs.projection");}
+mod viewport_cases {include!("viewport_cases.rs");}
+
+fn differential_viewports() {
+    use projection::{words,decode,env_words};
+    let mut rng = Seed(0xda7a55c014f2);
+    let mut changed = 0u32;
+    let mut retained = 0u32;
+    for i in 0..1_000_000 {
+        let flags = rng.next() as u32;
+        let width = rng.next() as i32;
+        let height = rng.next() as i32;
+        let ios = flags&4 != 0;
+        let body = f32::from_bits(rng.next() as u32);
+        let (inputs,_,mut reference,points,pixels) = viewport_cases::sample(flags,width,height,ios,body);
+        let [a,b,c,d]=inputs.insets;
+        let host=inputs.viewport_points.map(|p|p.map(f32::to_bits));
+        let env=inputs.layout_env.as_ref().map(env_words);
+        let mut dst=[u32::MAX;36];
+        assert!(ffi::cp_session_viewport(&[width,height,a,b,c,d],host.as_ref().map_or(&[],|p|&p[..]),
+            env.as_ref().map_or(&[],|e|&e[..]),flags,body.to_bits(),ios,&mut dst).unwrap());
+        assert_eq!(ffi::cp_session_split_pixels(width).unwrap(),pixels);
+        assert_eq!(&dst[34..],&points.map(f32::to_bits));
+        assert_eq!(&dst[..34],&words(&reference));
+        assert_eq!(words(&decode(&dst)),words(&reference));
+        let mut proposed = reference;
+        match i%7 {
+            0 => proposed.points[1] = f32::from_bits(rng.next() as u32),
+            1 => proposed.preferences ^= flags,
+            2 => proposed.fold.separating ^= true,
+            3 => proposed.fold.segments[i%4].x = f32::from_bits(rng.next() as u32),
+            4 => proposed.ios_accessibility_text_size = Some(true),
+            5 => proposed.safe_area[i%4] = -0.,
+            _ => (),
+        }
+        let host = if i%2==0 { body } else { f32::from_bits(rng.next() as u32) };
+        let mut current = words(&reference);
+        let mut old = [0xabbadaba;34];
+        let saved=reference.resize(proposed,host);
+        let n=if i%7==0 {2} else {34};
+        let code=ffi::cp_session_resize(host.to_bits(), &words(&proposed)[..n], &mut current, &mut old).unwrap();
+        assert_eq!(code, saved.is_some() as u32);
+        assert_eq!(current,words(&reference));
+        assert_eq!(old,saved.as_ref().map(words).unwrap_or([0xabbadaba;34]));
+        if saved.is_some() { changed+=1; } else { retained+=1; }
+    }
+    println!("{changed} {retained}");
+}
+
+include!("post_reference.rs");
+
+fn differential_boot_order() {
+    use std::collections::BTreeSet;
+    let mut rng = Seed(0xda7a55c014f3);
+    let mut pool = Vec::<u8>::new();
+    let mut held=0usize;
+    let mut mixed=0usize;
+    let mut guards=BTreeSet::<usize>::new();
+    let mut waits=BTreeSet::<usize>::new();
+    let mut selected=Vec::new();
+    let mut before=Vec::new();
+    let mut after=Vec::new();
+    for case in 0..1_000_000 {
+        pool.clear();
+        waits.clear();
+        guards.clear();
+        before.clear();
+        after.clear();
+        selected.clear();
+        for k in 0..4 {
+            if rng.next() & 1 != 0 { guards.insert(k); selected.push(k as u32); }
+        }
+        let router=(rng.next()&1==0).then_some(0u32);
+        let hold=(rng.next()&1==0).then_some(1u32);
+        let mut spans=[0u64;4];
+        for (d,span) in spans.iter_mut().enumerate() {
+            let at=pool.len();
+            for j in 0..(rng.next()%6) {
+                let op=if j==0 && d==0 {case as u8} else {
+                    [6,7,8,43,45,50,53,56,57,58,59,60,4,0,40,255][rng.next() as usize%16]
+                };
+                pool.push(op);
+                if matches!(op,4|40) { continue; }
+                let arg=match rng.next()%12 {
+                    0=>u32::MAX,
+                    1=>rng.next() as u32,
+                    _=>rng.next() as u32%4,
+                };
+                pool.extend(arg.to_le_bytes());
+                if op==0 {pool.extend(arg.to_le_bytes());}
+            }
+            if pool.len()>at && rng.next()%5==0 { pool.truncate(pool.len()-1); }
+            *span=((at as u64)<<32)|((pool.len()-at) as u64);
+        }
+        let mut order=[4u64,0,1,6,2,7,3,5];
+        for &id in &order {
+            let i=id as usize;
+            let wait=if i>=4 { !guards.contains(&(i-4)) } else {
+                let at=(spans[i]>>32) as usize;
+                let end=at+spans[i] as u32 as usize;
+                let value=after_guard(&pool[at..end],router,hold,&guards,&waits);
+                if value { waits.insert(i); }
+                value
+            };
+            if wait { after.push(id); } else { before.push(id); }
+        }
+        let cut=before.len();
+        if cut!=0 && !after.is_empty() { mixed+=1; }
+        held+=after.len();
+        before.extend_from_slice(&after);
+        let flag=|n:Option<u32>| n.map_or(u64::MAX,u64::from);
+        let got=ffi::cp_session_boot_order(true,flag(router),flag(hold),&pool,&spans,&selected,
+            &mut order,&mut [u64::MAX;12]).unwrap();
+        assert_eq!((got,order.as_slice()),(cut as u64,before.as_slice()),
+            "case {case} {router:?} {hold:?} {selected:?} {spans:?} {pool:?}");
+    }
+    println!("1000000 {mixed} {held}");
+}
+
+fn differential_dimensions() {
+    use exact_core::layout_seam::Constraints;
+    let mut rng=Seed(0xda7a55c014f4);
+    let mut rejected=0;
+    for i in 0..1_000_000 {
+        let mut length=|| match rng.next()%4 {
+            0 => (rng.next() as u32 & 0x7fffffff) as f32/64.,
+            1 => ((rng.next() as u32 & 32767) as f32 + 0.5)/64.,
+            2 => f32::from_bits(0x4c000000 + (rng.next()%7) as u32 - 3),
+            _ => f32::from_bits(rng.next() as u32),
+        };
+        let w=length();
+        let h=length();
+        let mut msg=[1,1,1,w.to_bits() as u64,h.to_bits() as u64,1,0];
+        let result=ffi::cp_session_bounds(true,&mut msg).unwrap();
+        match Constraints::from_points(w,h) {
+            Some(c) => assert_eq!((result,msg[0],msg[1]),(0,1,(c.width as u64)<<32 | c.height as u64),
+                "case {i} {w:?} {h:?}"),
+            None => {
+                rejected+=1;
+                assert_eq!((result,msg[0]),(5,0),"case {i} {w:?} {h:?}");
+            }
+        }
+    }
+    println!("1000000 {rejected}");
+}
+
+mod native {
+    pub use super::ffi;
+}
+
+include!("number_pages.rs");
+
+fn differential_pages() {
+    let source = r#"component App:
+  state visible = false
+  action count(cpCount: number[]):
+    visible = true
+  action flags(cpFlags: bool[]):
+    visible = false
+  action word(cpWord: string):
+    visible = true
+  view:
+    text "ok"
+"#;
+    let plan = contract::compile(source).unwrap();
+    let schema = ParamSchema::new(&plan);
+    let mut rng = Seed(0xda7a55c014f5);
+    let mut overflow = 0;
+    let mut invalid = 0;
+    for i in 0..1_000_000 {
+        let n = if i % 128 == 0 { 255 + (rng.next()%261) as usize } else { (rng.next()%17) as usize };
+        let row = if i % 13 == 0 { 1 } else if i % 11 == 0 { 2 } else { 0 };
+        let ty = plan.param(plan.actions[row].params.iter().next().unwrap()).ty;
+        let mode = (rng.next()%4) as u32;
+        let capture = mode == 0 && rng.next()%2 == 0;
+        let name: &[u8] = if capture { b"@field" } else { b"field" };
+        let at = (rng.next()%(n as u64 + 1)) as usize;
+        let mut items: Vec<_> = (0..n).map(|j| if at == j { rng.number() } else {
+            Value::Number(f64::from_bits(rng.next()))
+        }).collect();
+        if n>256 { overflow+=1; }
+        if n>256 && i%512 == 0 {
+            items[0] = Value::Number(f64::NAN);
+            items[256] = Value::Bool(false);
+            let mixed = Value::list(items);
+            let result = number_pages(&schema, mode, name, ty.0, &mixed);
+            let want = if mode == 3 { 4 } else { 1 };
+            assert!(matches!(check_value(&plan,ty,&mixed,capture), Err(ValueError::Type)));
+            if row == 2 {
+                // A scalar type rejects the list before inspecting any element.
+                assert_eq!(result, Some((want,0)), "non-list type at {i}");
+            } else {
+                assert_eq!(result, None, "mixed list at {i}");
+                let mut raw = mixed.to_bytes();
+                let mut stack = [0; 96];
+                let got = if mode == 0 {
+                    ffi::cp_session_param(name,ty.0,&schema.rows,&schema.fields,&schema.names,&mut raw,&mut stack).unwrap()
+                } else {
+                    ffi::cp_session_candidate(mode,ty.0,&schema.rows,&schema.fields,&schema.names,&mut raw,&mut stack).unwrap()
+                };
+                assert_eq!(got,want,"canonical list path at {i}");
+                if mode == 3 { assert_eq!(stack[0],1,"first item at {i}"); }
+            }
+            invalid+=1;
+            continue;
+        }
+        let visits = if row == 0 {
+            let elem = plan.type_(ty).elem.unwrap();
+            items.iter().position(|v| !v.conforms(&plan,elem)).map_or(n, |i| i+1)
+        } else if row == 1 { n.min(1) } else { 0 };
+        let value = Value::list(items);
+        let expected = match check_value(&plan,ty,&value,capture) {
+            Ok(()) => 0,
+            Err(_) if mode == 3 => 4,
+            Err(ValueError::Type) => 1,
+            Err(ValueError::NonFinite) => 2,
+            Err(ValueError::StringTooLong) => unreachable!(),
+        };
+        let (got, checked) = number_pages(&schema,mode,name,ty.0,&value).unwrap();
+        assert_eq!(got,expected,"page {i} {n} mode {mode} row {row}");
+        if mode==3 { assert_eq!(checked as usize,visits,"visits {i} {n} row {row}"); }
+    }
+    println!("1000000 {overflow} {invalid}");
+}
+
+fn differential_other() {
+    let mut rng = Seed(0xda7a55c014f6);
+    let mut same = 0;
+    for i in 0..1_000_000 {
+        let a = rng.value(5);
+        let b = if rng.next()%2 == 0 { a.clone() } else { rng.value(5) };
+        let got = ffi::cp_session_other(&mut a.to_bytes(), &mut b.to_bytes()).unwrap();
+        assert_eq!(got, (a != b) as u32, "aggregate pair {i} {a:?} {b:?}");
+        if got == 0 { same += 1; }
+    }
+    println!("1000000 {same}");
+}
+
+fn differential_parent() {
+    use exact_core_plan::WINDOWS;
+    use exact_schema::{NodeType, PropId};
+    use original::{Scan, Value as Lit};
+    let mut rng = Seed(0xda7a55c014f7);
+    let mut enabled = 0;
+    for i in 0..1_000_000 {
+        let selection = rng.next() as u32;
+        let list = NodeType::List as u32;
+        let node = if rng.next()%2 == 0 { list } else { rng.next() as u8 as u32 };
+        let mut keys = Vec::new();
+        let mut pool = Vec::new();
+        let mut expected = false;
+        for _ in 0..rng.next()%7 {
+            let key = match rng.next()%4 {
+                0 => (1<<16) | PropId::Virtualized as u64,
+                1 => rng.next() as u16 as u64,
+                _ => PropId::Virtualized as u64,
+            };
+            let code: &[u8] = match rng.next()%6 {
+                0 => &[1,0,40],
+                1 => &[0,1,0,0,0,0,0,0,0,40],
+                2 => &[1,1,1,0,40],
+                3 => &[2,1,0,0,0,40],
+                _ => &[1,1,40],
+            };
+            if selection & WINDOWS != 0 && node == list && key == PropId::Virtualized as u64
+                && matches!(Scan::default().literal(code), Ok(Lit::Bool(true))) {
+                expected = true;
+            }
+            keys.extend([key, ((pool.len() as u64)<<32) | code.len() as u64]);
+            pool.extend_from_slice(code);
+        }
+        let answer = ffi::cp_session_parent(selection,node,&pool,&keys).unwrap();
+        assert_eq!(answer, expected as u32, "parent {i} {selection} {node} {keys:?} {pool:?}");
+        if expected { enabled+=1; }
+    }
+    println!("1000000 {enabled}");
 }
