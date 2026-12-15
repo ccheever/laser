@@ -3,10 +3,12 @@
 Experimental mixed implementation at Exact3
 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. See [coverage.csv](coverage.csv)
 for file status and [research.md](research.md) for limitations. The
-library is the ordered join in `modules`. K builds without Rust source.
+ordered join in `modules` includes every local definition and the
+vendored definitions it uses, selected by `oracle/library.py`. K builds
+without Rust source.
 The matching compiler is `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`.
 Use Rust 1.100.1 for the oracle. The lane uses unchanged files from
-base snapshot 002 and the game dependencies at coordinator a4758abd.
+base snapshot 005 and the game dependencies at coordinator 57ddbe47c.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 
@@ -39,13 +41,13 @@ constants and explicitly identified host-only interfaces.
 | active_gesture, reset_input | pt_lease, pt_active and pt_schedule, session owns per-player leases, pointer geometry and bounded retired list |
 | press, press_leased, release, release_leased, release_all, release_all_leased, tap, tap_leased, axis, axis_leased, message, message_leased, set_args | pt_schedule, pt_input and pt_admit. Host encodes G::Args. Unleased methods omit the id. Publish lease and history after all Sim admissions, restore on refusal |
 | pointer, pointer_leased, drag, drag_leased, click_owner, click_owner_leased | pt_pointer, pt_gesture, pt_target and pt_owners. K validates and converts positions before admission |
-| flick_leased, detent_drag_leased, longpress_leased, longpress_owner_leased | pt_flick and pt_gesture. K schedules each phase including dwell and held end |
+| flick_leased, detent_drag_leased, longpress_leased, longpress_owner_leased | pt_flick, pt_gesture and base_round. K schedules each phase including dwell and held end |
 | observe | pt_observe, pt_channels, pt_delta. Session publishes selected channels |
 | handle_json_line | pt_parse, pt_dispatch, pt_input_request, pt_batch, pt_render and pt_envelope. Host runs ordered calls and batch children |
 | run_stdio_jsonl | pt_line. K bounds retained bytes, host supplies BufRead, Write, flush and I/O errors |
 | base64_encode, base64_decode | base_encode64 and pt_decode64. Borrowed source, publish caller buffer prefix only on success |
 | ReloadOutcome, as_str, HeldSaveReport, verify_held_save, save_bytes | pt_reload, pt_held and pt_parity. Host binds static labels and invokes core save, adoption, isolated simulation and differences |
-| CapsuleReplayReport, export_capsule_bytes, replay_capsule_bytes, compare_capsule_bytes | pt_record, pt_capsule, pt_replay, gr_search, gr_answer, pt_frames and pt_detail. Host supplies recorded frames, Replay probes, game effects and event Debug values |
+| CapsuleReplayReport, export_capsule_bytes, replay_capsule_bytes, compare_capsule_bytes | pt_record, pt_capsule, pt_replay, gr_search, gr_search_at, gr_answer, pt_frames and pt_detail. Host supplies recorded frames, Replay probes, game effects and event Debug values |
 | PixelPickReport, pick_pixel | pt_pick and vendored idp_validate, idp_rasterize_geometry_id, idp_pick. Host supplies scene data and registered owner metadata |
 
 ## Storage and failure
@@ -73,8 +75,10 @@ parsing and decoding entries. Each session has a single publisher.
 
 Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` set to the pinned tools, scratch
-directories and Exact3 root. The optional `LASER_PIN` identifies the
-compiler if no coordinator pin file is available. The run writes
+directories and Exact3 root. Without a coordinator pin file, set
+`LASER_PIN` to the commit of the compiler you are running. The check
+uses Cargo offline with the game lockfile, Node for Wasm, and the
+coordinator's `kmutate` on PATH for the per-file audit. The run writes
 `evidence.json`. It links the original crate for golden values, checks
 the committed vectors, verifies both targets, runs three-arm replay,
 executes the Wasm tests in Node and requires a named test failure for
@@ -84,6 +88,15 @@ a dev-dependency. A separate pair of scratch builds records per-case
 arguments and results. The traces remain in the printed work directory.
 Evidence stores the byte count and hash per case.
 
+The final audit samples four independent mutations per local module
+with seed 1. Run just this step with `./check.sh audit`. The probe
+follows calls and constant references from the replay tests, then
+runs the affected cases in the copied tree. Its additional guard
+test exercises the private error slot after a failed argument read.
+The sample is separate from the hand-selected mutations because the
+tool also generates syntactically invalid programs. Results go in
+`oracle/independent.tsv`. A timeout or surviving mutant fails the audit.
+
 Run `./check.sh bench` for ten alternating pairs of 5,000 base64
 encodes of the same 4,096-byte ramp. See `oracle/bench.csv` and
 `oracle/memory.csv`. The latter samples fresh child processes using
@@ -91,9 +104,9 @@ Linux VmHWM and records unavailable on other platforms.
 
 ## Scaffolding
 
-The 17 local K modules total 2,199 lines. The adapter has 1,835 Rust
+The 17 local K modules total 2,202 lines. The adapter has 1,835 Rust
 lines and 265 Python lines in `oracle/adapter`. The harness outside
-that directory has 1,909 Rust, 330 Python, 662 K and 11 JavaScript
+that directory has 1,949 Rust, 437 Python, 724 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.

@@ -5,4 +5,10 @@ cd "$(dirname "$0")"
 mkdir -p "$CARGO_TARGET_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 export WORK="$(mktemp -d "$TMPDIR/playtest.XXXXXXXX")"
-exec python3 -B oracle/check.py "$@"
+export RUST_TEST_THREADS=2
+if [[ ${1:-} != audit ]]; then
+    python3 -B oracle/check.py "$@"
+fi
+if [[ ${1:-} != bench ]]; then
+    python3 -B oracle/audit.py
+fi

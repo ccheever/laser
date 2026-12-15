@@ -17,7 +17,7 @@ byte loop catches it. The original run printed 5/5 passed on the mutant.
 The baseline workload encodes a 4096-byte repeating ramp 5000 times per
 sample including result allocation. The two arms alternate order for ten
 pairs. The initial paired run is in commit f06fc1e0. See oracle/bench.csv
-for the rerun after widening the library. Median elapsed time per 5,000
+for the most recent rerun. At checkpoint fdf906c3 the following values were recorded. Median elapsed time per 5,000
 encodes was 114.03 ms in optimized Rust and 112.56 ms in K. Both allocate
 5,464 result bytes per iteration. Rust directly fills the String. The K
 binding receives a zeroed loan. Fresh child processes reported 2,540 KiB
@@ -251,7 +251,7 @@ comparison of the assembled sources before formatting Rust helpers.
 
 ## Compiler update 2
 
-The final run and paired benchmark started after compiler 378c10b8
+The pre-interruption run and paired benchmark started after compiler 378c10b8
 and Rust 1.100.1 were in place. The earlier dynamic eq_at example
 now passes in all three arms. The byte loop remains in the oracle.
 The coordinator's silent result scan flagged an unused copy of
@@ -264,3 +264,62 @@ the empty row after the trailing newline in each Rust file. The
 scaffolding counts in the README use wc -l. All 63 vendored K files
 match their sources byte for byte. This preserves trailing blank
 lines in core/delivery/reader.lsrk and core/pose/math.lsrk.
+
+## Coordinator update 57ddbe47c
+
+The process that began on a4758abd stopped after reporting 75
+mutations. There was no final pass for that run. Resumed from
+the branch, merged the local coordinator and re-read the build
+instructions. Base 005 supersedes 002. Of the 164 unchanged K
+dependencies in vendor, 107 are from core, 16 from game/data, 8
+from ID pass, 16 from replay and 17 from base including libm. Only
+the transitive dependencies of playtest and its named ABI roots
+are joined. The join includes base fields before number and removes
+the native import already satisfied by that inclusion. This keeps
+the same definitions on both targets. The scanner preserves exported
+names, declarations, private callees and their constants.
+
+A first join reported LSR0105 for three old byte arguments to
+base_nibble and LSR0102 for eight calls to idp_copy. Explicit u32
+extension and including gpu_frame.lsrk resolve both. The updated
+replay search now supplies gr_search_at to choose the save tick.
+The previous reassessment of the remaining game boundaries still
+holds. In particular core/checkpoints.rs is untouched, game/data
+leaves static Rust derives and callback dispatch in the host, and
+replay still needs the capsule graph, recording objects and concrete
+world construction. The host also owns the event chains needed by
+the private identity tests.
+
+The gesture conversions now call base_round on raw f64 bits.
+Twenty-three inputs compare the result with libm 0.2.16 linked
+from Cargo's locked dependency and separately with platform round.
+Inputs include signed zeros, half ties and neighbors, the coordinate
+boundaries, subnormal, largest finite value and infinities. There
+were zero platform differences on this Linux host. The game oracle
+continues to call the untouched Rust implementation.
+
+The new paired codec samples give medians of 171.96 ms Rust and
+157.01 ms K. The median of K minus Rust within each pair is
+−22.27 ms. Rust ranged from 100.52 to 332.31 ms, K from 95.26
+to 253.75 ms. Both produced checksum 350000. Peak resident memory
+in separate processes was 2372 KiB Rust and 2308 KiB K. Scheduler
+contention was high, and this one workload provides no basis for
+a speed or memory claim for the integrated session.
+
+## Independent mutations
+
+A fixed sample of four faults per implementation file supplements the
+hand-selected cases. The first sample missed the first negative bottom
+edge in a rectangle union, diagnostic codes 40, 45 and 55, directory
+enumeration with insufficient space, a nonobject threshold, malformed
+UTF-8 in the raw action ABI and preserving the first error in the
+flick planner. The revised checks compare exact Rust refusal messages,
+add the negative rectangle and malformed predicate, and exercise the
+private state and short-loan contracts.
+
+The new equal-frame example initially asserted that input_difference
+on two identical frames should return None. Rust failed with
+`assertion failed: input_difference(&same, &same).is_none()`.
+The replay library removes equal frames before calling this function.
+The case now calls the original changed_frames first. Additional
+examples compare different ordinals with a common action prefix.

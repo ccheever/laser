@@ -1,5 +1,6 @@
 import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
+from library import joined
 
 here = Path.cwd()
 work = Path(os.environ["WORK"]).resolve()
@@ -9,9 +10,8 @@ game = root / 'game'
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ['bench']
 pin = Path(os.environ.get("KPORT", ".")) / 'compiler-pin'
-report = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler=pin.read_text().strip() if pin.exists() else os.environ.get(
-                  "LASER_PIN", "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
+report = dict(exact3=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              compiler=pin.read_text().strip() if pin.exists() else os.environ.get("LASER_PIN"),
               binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), commands=[], rungs={}, passed=False)
 print(work, flush=True)
@@ -36,7 +36,7 @@ def run(*args, cwd=here, negative=False, env=None):
 def rust():
     crates=['playtest','core','data','id_pass','replay']
     run('cargo','build','--offline','--locked','--release',
-        *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), cwd=game)
+        *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), '-p', 'libm', cwd=game)
     d=target/'release'
     args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
     # Cargo's build-dir layout depends on the toolchain.
@@ -46,6 +46,8 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    search=(game/"replay/src/search.rs").read_text()
+    (work/"changed.rs").write_text(search[search.index("pub(crate) fn changed_frames"):])
     stream=(src/"stdio.rs").read_text()
     (work/"difference.rs").write_text(stream[stream.index("fn input_difference("):].split("impl<G: Game")[0])
     (work/"pack.rs").write_text(Path("oracle/adapter/search.rs").read_text().split("struct Delta")[0])
@@ -71,7 +73,7 @@ def rust():
     snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
     (work/"snapshot.rs").write_text("{"+snap+"snap}")
     (work/"actionability.rs").write_text((src/"actionability.rs").read_text().split("\n",1)[1])
-    args+=["--cfg","stock"]
+    args+=["--cfg","stock","--extern",f"libm={d}/liblibm.rlib"]
     os.environ['CARGO_PKG_NAME']='exact-game-playtest'
     if bench:
         args+=['-L',work,'-lstatic=pt']
@@ -190,7 +192,10 @@ def focus(src, family):
             if name in ids:roots.append(ids[name])
     return ''.join(pieces[i] for i in sorted(active))
 def main():
-    body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    assert report["compiler"], 'set LASER_PIN to the compiler commit'
+    report["rustc"]=run("rustc","--version",cwd=game).strip()
+    assert report["rustc"].startswith("rustc 1.100.1 ")
+    body=joined()
     src=work/'pt.lsrk'
     src.write_text(body)
     report["library_sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -211,6 +216,9 @@ def main():
     (work/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
     groups=tests(raw)
+    values=[struct.unpack("<QQQ",bytes.fromhex(line.split()[1])) for line in raw.splitlines() if line.startswith("round ")]
+    errors=[abs(a-b) for _,a,b in values if a!=b]
+    report["platform_round"]=dict(inputs=len(values), different=len(errors), ulps=errors)
     print(report['vectors'],flush=True)
     replay=Path('oracle/replay.lsrk').read_text()
     suite=work/'suite.lsrk'
@@ -237,12 +245,13 @@ def main():
     print('mutations refused',len(killed),flush=True)
     integrated()
 
-try:
-    main()
-    report['passed']=True
-finally:
-    if not bench:
-        for index,entry in enumerate(report['commands']):
-            entry['rung']=1 if index<3 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
-        report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__ == "__main__":
+    try:
+        main()
+        report['passed']=True
+    finally:
+        if not bench:
+            for index,entry in enumerate(report['commands']):
+                entry['rung']=1 if index<4 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
+            report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
+            Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
