@@ -12,3 +12,12 @@ the measurements cannot establish parity for the integrated tool.
 The diagnostic pool and UTF-8 helpers come unchanged from the local diag
 experiment. Base snapshot 001 supplies text and vectors. cli/op has an
 interface only. No compiler edits or independent reviews.
+
+## Records
+
+Twelve parser cases and fourteen pattern pairs compare complete record
+trees and path predicates. Seven edits detected bad parsing or selection.
+K allocates sibling-linked nodes in caller loans, including the lines needed
+for precise problems. Whole input lines remain live for later validation.
+This costs memory on prose-heavy documents. The serializer extends the
+vendored visitor for boolean fields. The host request path needs integration.

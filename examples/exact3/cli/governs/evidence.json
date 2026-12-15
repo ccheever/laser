@@ -50,14 +50,58 @@
     {
       "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
       "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/all.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/liball.a",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/scratch/all.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
     }
   ],
   "rung1": {
     "approved": 48,
-    "residual": 25
+    "residual": 25,
+    "joined": {
+      "approved": 927,
+      "residual": 465
+    }
   },
   "rung2": {
-    "vectors": 48,
+    "vectors": 74,
     "result": {
       "ok": true,
       "passed": 1,
@@ -67,7 +111,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 398.162
+      "elapsed_ms": 380.499
     },
     "mutations": [
       [
@@ -93,7 +137,53 @@
       [
         "dst[n]=start",
         "dst[n]=end"
+      ],
+      [
+        "record",
+        "seen=seen|bit",
+        "seen=0"
+      ],
+      [
+        "record",
+        "if not gv_path_ok",
+        "if gv_path_ok"
+      ],
+      [
+        "record",
+        "if code!=3",
+        "if code!=1"
+      ],
+      [
+        "record",
+        "if old!=0: parent=0",
+        "if old==0: parent=0"
+      ],
+      [
+        "record",
+        "if other==0: let",
+        "if other!=0: let"
+      ],
+      [
+        "record",
+        "if dir: n-=1",
+        "if dir: n-=0"
+      ],
+      [
+        "record",
+        "if t[stub+2]!=0",
+        "if t[stub+2]==0"
       ]
-    ]
+    ],
+    "joined": {
+      "ok": true,
+      "passed": 26,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 3128.393
+    }
   }
 }
