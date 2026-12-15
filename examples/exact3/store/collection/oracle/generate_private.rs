@@ -42,6 +42,20 @@ pub fn generate(r: &mut crate::Stream, i: usize) {
     });
     r.alter(&mut origin, i);
     inspect("origin", &origin);
+    let mut fields = [0; 3];
+    let code = crate::k::col_origin_decode(&origin, &mut fields).unwrap();
+    match decode_head(Some(&origin)) {
+        Err(_) => assert_eq!(code, 0, "origin {origin:?}"),
+        Ok(head) => {
+            assert_eq!(fields[0], head.seq, "origin {origin:?}");
+            if let Some(op) = head.last_op {
+                assert_eq!(code, 2, "origin {origin:?}");
+                assert_eq!(fields[1..], [op.epoch, op.counter], "origin {origin:?}");
+            } else {
+                assert_eq!(code, 1, "origin {origin:?}");
+            }
+        }
+    }
     let mut shape = x.to_be_bytes().to_vec();
     shape.push(if r.pick(4) == 0 {
         i as u8
@@ -78,6 +92,11 @@ pub fn generate(r: &mut crate::Stream, i: usize) {
                 [seq, app.len() as u64, (17 + app.len() + name.len()) as u64],
                 "paged {paged:?}"
             );
+            let end = h[2] as usize;
+            let app_len = h[1] as usize;
+            assert_eq!(&paged[13..13 + app_len], app);
+            assert_eq!(&paged[17 + app_len..end], name);
+            assert_eq!(&paged[end..], digest);
             let mut dst = vec![0; paged.len()];
             assert_eq!(
                 crate::k::col_paged_encode(seq, app, name, digest, &mut dst),

@@ -13,7 +13,7 @@ def source():
 
 
 def tests(cases, literal):
-    result = ''
+    result = Path('oracle/empty.lsrk').read_text()
     for name in ['write', 'span']:
         trace = b''.join(bytes([len(row)]) + row for row in cases[name])
         template = Path('oracle/loan_'+name+'s.lsrk').read_text()
@@ -63,9 +63,11 @@ def check(laser, run, s, cases, literal):
          'if arg>18446744073709551615-price.submitted: return 3'),
     ]
     changed = s/'buffer_mutant.lsrk'
+    faults.append(('while l<r:', 'while l<=r:'))
     for i,(a,b) in enumerate(faults):
         assert src.count(a)==1, a
-        changed.write_text(src.replace(a,b)+test)
+        predicates = Path('oracle/empty.lsrk').read_text() if a=='while l<r:' else test
+        changed.write_text(src.replace(a,b)+predicates)
         run(laser,'test',changed,'--target=native64',log=f'buffer{i}.log',mutant=True)
     return dict(three_arm_tests=count, wasm_tests=wasm, mutations=len(faults),
                 repeated_vectors=len(cases['write'])+len(cases['span']))
