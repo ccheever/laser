@@ -56,8 +56,8 @@ def check(lib,game,work,rlib,deps,records,laser):
     edits.append(('data[at+2]=1-data[at+2]', 'data[at+2]=data[at+2]'))
     edits.append(('if slot+1<live: r.action=4','if slot+1>live: r.action=4'))
     for old,new in edits:
-        assert old in lib+fixture
-        path.write_text((lib+fixture).replace(old,new))
+        assert old in lib
+        path.write_text(lib.replace(old,new)+fixture)
         p=subprocess.run([laser,'test',path.name],cwd=work,capture_output=True,text=True)
         assert p.returncode and 'FAIL test_gc_looks_' in p.stdout+p.stderr,(old,p.stderr)
     return dict(cases=count,spare_records=len(trace.splitlines()),wasm=count,boundaries=[p.name for p in edges],mutations=edits,commands=['rustc messages.rs (see fixtures.py)','./messages','rustc spare.rs (see spare.py)','./spare','laser test fixture.lsrk',
