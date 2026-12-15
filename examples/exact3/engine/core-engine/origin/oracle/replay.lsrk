@@ -29,3 +29,71 @@ pub fn test_ce_origin_stalled_batch() -> bool:
 	if not ce_origin_fired(edit remaining:,edit first:,verdict:15,halted:true,at:2.0,pending:false,due:2.0): return false
 	if ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:false,at:2.0,pending:true,due:2.0): return false
 	return first==15 and remaining==0 and ce_clock_to(opened:true,cutoff:9007199254740991.0)==0
+
+fn ce_origin_write_case(opened,valid,facts,verdict,invoked:u32) -> bool:
+	var step:u32=0
+	var fallback:u32=0
+	var installed=false
+	var recorded=false
+	for i in 0..<8:
+		step=ce_apply_origin_writes(prior:step,opened:opened!=0,success:valid!=0,routed:false,facts:facts!=0)
+		if step==8: fallback+=1
+		if step==9: installed=true
+		if step==11 or step==5: recorded=true
+		if step==7: return verdict==0 and recorded and fallback==invoked
+		if step==12: return verdict==15 and recorded and installed==(facts!=0) and fallback==invoked
+		if step==13: return verdict==17 and not recorded and fallback==invoked
+	return false
+
+fn ce_origin_reply_case(seal,admission,saw,ok,verdict:u32) -> bool:
+	if ce_new_with_accounts()!=3 or not ce_account_seal(opened:true,enabled:seal==32): return false
+	let check=ce_deliver_recorded(prior:0,admitted:false)
+	if check!=1: return false
+	let op=ce_deliver_recorded(prior:check,admitted:ce_admits_reply(admission))
+	if op==4: return saw==0 and ok==0 and verdict==admission
+	if op!=2 or saw!=1: return false
+	return ce_deliver_recorded(prior:op,admitted:true)==3 and ok==1 and verdict==0
+
+fn ce_origin_field_case(opened,matches,expected:u32) -> bool:
+	var step:u32=0
+	var chosen=false
+	var verdict:u32=2
+	for i in 0..<7:
+		step=ce_type_from_host(prior:step,opened:opened!=0,chosen:,verdict:)
+		if step==3: chosen=ce_origin_field(selected:chosen,matches:matches!=0,field:true,numbered:true,covered:false)
+		if step==4: verdict=1
+		if step==5: verdict=0
+		if step==8: return expected==117
+		if step==6 or step==7: return expected==step
+	return false
+
+@export_abi
+pub fn test_ce_origin_loans() -> bool:
+	if ce_set_action_hook(opened:false,present:true)!=0: return false
+	if ce_set_action_hook(opened:true,present:true)!=1: return false
+	if ce_set_action_hook(opened:true,present:false)!=2: return false
+	if ce_new_origin(false)!=1 or ce_enable_accounts(false) or not ce_enable_accounts(true): return false
+	if ce_account_seal(opened:false,enabled:true) or ce_account_seal(opened:true,enabled:false): return false
+	if ce_wall_time(host:true,session:true)!=1 or ce_wall_time(host:false,session:true)!=2: return false
+	if ce_wall_time(host:false,session:false)!=0: return false
+	var boot:f64=1.0
+	ce_set_boot_clock(edit boot:,start:4.5)
+	var live=false
+	ce_lend_uncaptured_clock(edit uncaptured:live)
+	if not live or ce_now_ms(opened:true,now:boot)!=4.5 or ce_now_ms(opened:false,now:boot)!=0.0: return false
+	if ce_origin_field(selected:true,matches:true,field:true,numbered:true,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:false,numbered:true,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:true,numbered:false,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:true,numbered:true,covered:true): return false
+	if ce_type_from_host(prior:2,opened:true,chosen:true,verdict:0)!=4: return false
+	if ce_type_from_host(prior:4,opened:true,chosen:true,verdict:20)!=9: return false
+	if ce_type_from_host(prior:5,opened:true,chosen:true,verdict:1)!=9: return false
+	if not ce_origin_routed(routes:true,router:true,changed:true): return false
+	if ce_origin_routed(routes:false,router:true,changed:true) or ce_origin_routed(routes:true,router:false,changed:true): return false
+	if ce_origin_routed(routes:true,router:true,changed:false): return false
+	for i in 1..<7:
+		if ce_apply_origin_writes(prior:i,opened:true,success:true,routed:true,facts:false)!=i+1: return false
+	if ce_apply_origin_writes(prior:7,opened:true,success:true,routed:true,facts:false)!=0: return false
+	if ce_apply_origin_writes(prior:12,opened:true,success:false,routed:true,facts:false)!=0: return false
+	if ce_deliver_recorded(prior:3,admitted:true)!=0: return false
+	return ce_type_from_host(prior:6,opened:true,chosen:true,verdict:0)==0

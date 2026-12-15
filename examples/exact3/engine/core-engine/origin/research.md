@@ -33,3 +33,15 @@ non-progressing refusal. The public trace measures final time and verdict.
 Private replay also supplies stopped batches that the small fixture never
 produces. Session advance and the bounded firing implementation belong to
 core-plan and data respectively. This group only requests those operations.
+
+## Hooks
+
+Use a request code to consume the write, then the fallback only on a
+refusal. Window collection precedes the journal. Window application follows
+it. A second delivery of the same ticket must bypass both callback and
+delivery. The original cases pass using this bridge. The independent small
+trace uses the same three fixture sources and adds a closed write, an
+empty fallback and duplicate delivery. It compares outcomes at the method
+boundary. Core-plan still performs action evaluation, sealing, caching and
+the typed slot transaction. These are external calls, not K implementations
+in this group.

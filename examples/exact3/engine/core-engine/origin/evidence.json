@@ -12,11 +12,11 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 1,
+        "approved": 4,
         "residual": 0
       },
       "wasm32": {
-        "approved": 1,
+        "approved": 4,
         "residual": 0
       }
     },
@@ -31,14 +31,14 @@
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk"
       ],
-      "vectors": 27,
-      "tests": 3,
+      "vectors": 36,
+      "tests": 5,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 3,
+      "wasm": 5,
       "mutations": [
         [
           "changed=current!=dark",
@@ -56,6 +56,6 @@
     }
   },
   "passed": true,
-  "source_sha256": "e01474a258e725fc24f341d0e6153ef445a7065d9fe5036f2aae2692045a0d4b",
+  "source_sha256": "d5453d27aca74826ae8e7da7adcd36c04d1ac2078f81bea90b11adfbf5aa7dd4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

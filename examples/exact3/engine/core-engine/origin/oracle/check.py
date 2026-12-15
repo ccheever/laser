@@ -55,6 +55,9 @@ def tests():
         elif op=="clock":
             args=["true" if fields[0]=="1" else "false",*fields[1:]]
             labels=["opened","bits","expected","end","start"]
+        elif op in ("write","reply","field"):
+            args=fields
+            labels={"write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
         else: raise ValueError(op)
         assert len(args)==len(labels)
         params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
