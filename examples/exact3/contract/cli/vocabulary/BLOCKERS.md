@@ -48,7 +48,24 @@ See the lead's driver rows for availability. The pipe test also invokes
 the separate help and symbols commands. Rust holds the OS descriptors.
 The Linux-only /dev/full case is absent from this macOS test binary.
 
+### tests/it/docs.rs, 645 lines
+
+The missing operation is driver compilation with path-aware diagnostics.
+`laser check repro/docs.lsrk` reports `[LSR0102] Error line 4:2 (172..260):
+unknown K function` `cli_compile_path_all`. The K fixture replay reaches
+the full starter sources and the marked blocks. Rust assembles the split
+app and exercises warning policy, parser and runner effects. The original
+six tests stay enabled.
+
 ## Friction
+
+### Borrowed fixture rows
+
+A shared public row allowed a K arena in the replay to own guide fields.
+Passing `rows.as_slice()` for an arena of records gave
+`[LSR0107] unknown Arena method` `as_slice`. Passing the borrowed
+`Arena[CliVDocBlock]` to the sibling worked. I wanted the same slice
+projection as for an arena of bytes.
 
 ### Imported no-allocation proof
 

@@ -1,0 +1,83 @@
+// Test replay for the pinned LF guide corpus. Openings start at column zero.
+// The driver still has to compile the blocks and assemble marked fragments.
+fn cli_v_doc_scan(src: Slice[u8], edit rows: Arena[CliVDocBlock]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var line: u32=0
+	var start: u32=0
+	var info: u32=0
+	var head: u32=0
+	var body: u32=0
+	var marker=CLI_V_NONE
+	var last: u32=0
+	var section: u32=0
+	while pos<src.len:
+		line+=1
+		let end=cli_v_end(s: src, at: pos, c: 10)
+		let fence=end-pos>=3 and src.eq_at(pos,b"```")
+		if start!=0:
+			if fence and end-pos==3:
+				if not rows.push(CliVDocBlock(line: start, info:, head:, body:, stop: pos, marker:, last:, section:)): return false
+				start=0
+				marker=CLI_V_NONE
+		else if fence:
+			start=line
+			info=pos+3
+			head=end
+			body=end+1
+		else:
+			if end>pos and src[pos]==35: section=rows.len
+			marker=CLI_V_NONE
+			if end-pos>=16 and src.eq_at(pos,b"<!-- check: ") and src.eq_at(end-4,b" -->"):
+				marker=pos+12
+				last=end-4
+		if end==src.len: break
+		pos=end+1
+	return start==0
+
+fn cli_v_doc_field(edit dst: Slice[u8], edit w: CliVWriter, src: Slice[u8], a, b: u32) -> unit:
+	if a!=CLI_V_NONE:
+		cli_v_byte(edit dst:, edit w:, c: 1)
+		cli_v_raw(edit dst:, edit w:, s: src.tail(a).take(b-a))
+	cli_v_byte(edit dst:, edit w:, c: 0)
+
+fn cli_v_doc_check(src, expected: Slice[u8], count: u32) -> bool:
+	facets fuel
+	var rows: Arena[CliVDocBlock]=arena_new(0)
+	if not cli_v_doc_scan(src:, edit rows:): return false
+	if rows.len!=count: return false
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.fill(expected.len,0): return false
+	var w=cli_v_writer()
+	for i in 0..<rows.len:
+		let b=rows.at(i)
+		for j in 0..<4:
+			cli_v_byte(edit dst: buf.as_mut_slice(), edit w:, c: as_u8((b.line>>(8*j))&255))
+		cli_v_doc_field(edit dst: buf.as_mut_slice(), edit w:, src:, a: b.info, b: b.head)
+		cli_v_doc_field(edit dst: buf.as_mut_slice(), edit w:, src:, a: b.body, b: b.stop)
+		cli_v_doc_field(edit dst: buf.as_mut_slice(), edit w:, src:, a: b.marker, b: b.last)
+		for k in 0..<2:
+			var id=CLI_V_NONE
+			if k==0: id=cli_v_previous(src:, rows:, at: i, key: b"contract")
+			else: id=cli_v_previous(src:, rows:, at: i, key: b"forma")
+			if id==CLI_V_NONE:
+				cli_v_byte(edit dst: buf.as_mut_slice(), edit w:, c: 0)
+			else:
+				let prev=rows.at(id)
+				cli_v_doc_field(edit dst: buf.as_mut_slice(), edit w:, src:, a: prev.body, b: prev.stop)
+	return w.n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn cli_v_recipe_check(name, expected: Slice[u8], count: u32) -> bool:
+	facets fuel
+	let key=cli_v_recipe_id(name)
+	if key==CLI_V_NONE: return false
+	let id=key+1
+	let src=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id:)).take(cli_v_size(t: CLI_RECIPES, id:))
+	return cli_v_doc_check(src:, expected:, count:)
+
+fn cli_v_pattern_check(name, expected: Slice[u8]) -> bool:
+	let key=cli_v_lookup(t: CLI_PATTERNS, stride: 2, name:)
+	if key==CLI_V_NONE: return false
+	let id=key+1
+	let src=CLI_PATTERNS.tail(cli_v_start(t: CLI_PATTERNS, id:)).take(cli_v_size(t: CLI_PATTERNS, id:))
+	return cli_v_eq(a: src, b: expected)

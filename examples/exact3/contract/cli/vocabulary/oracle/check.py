@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage, command_replay, integration, csv, bypass as probes
+import replay, stage, command_replay, integration, csv, bypass as probes, documents
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -123,6 +123,7 @@ def check():
         (work/'fault.lsrk').write_text(mutant+'\n'+cases)
         run(2,laser,'test','fault.lsrk',mutant=True)
 
+    documents.check(root,work,rust,run,report)
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
     command_replay.failures(root,work,run)
