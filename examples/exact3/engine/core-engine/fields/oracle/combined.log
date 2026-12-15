@@ -1,0 +1,181 @@
+check combined.lsrk: FAILED (27489.98 ms, 130 diags, 1986/7100 checks deleted)
+  [LSR0101] Error line 2635:1 (349039..349191): unknown type `EaReplyEpoch`
+  [LSR0101] Error line 2635:1 (349039..349191): unknown type `EaConstruction`
+  [LSR0101] Error line 2902:1 (359945..360050): unknown type `CeWriter`
+  [LSR0102] Error line 2453:2 (342563..342604): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2507:2 (344262..344340): unknown identifier `EA_WRONG_SESSION`
+  [LSR0102] Error line 2508:2 (344342..344379): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2535:2 (345270..345318): unknown identifier `EA_DROPPED`
+  [LSR0102] Error line 2536:2 (345320..345355): unknown identifier `EA_OUT_OF_ORDER`
+  [LSR0102] Error line 2537:2 (345357..345375): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2540:2 (345483..345557): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2541:2 (345559..345607): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2542:2 (345609..345645): unknown identifier `EA_OUT_OF_ORDER`
+  [LSR0102] Error line 2567:2 (346127..346145): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2577:2 (346591..346665): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2579:2 (346759..346782): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2628:2 (348742..348797): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2629:2 (348799..348848): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2630:2 (348850..348902): unknown identifier `EA_OWNER_GONE`
+  [LSR0102] Error line 2631:2 (348904..348934): unknown identifier `EA_ENDED`
+  [LSR0102] Error line 2632:2 (348936..349017): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2633:2 (349019..349037): unknown identifier `EA_ACCEPTED`
+  [LSR0101] Error line 2635:1 (349039..349191): unknown type `EaReplyEpoch`
+  [LSR0101] Error line 2635:1 (349039..349191): unknown type `EaConstruction`
+  [LSR0102] Error line 2636:2 (349193..349269): unknown K function `ea_check_construction`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2641:2 (349478..349600): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2642:2 (349602..349620): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2648:2 (349846..349924): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2648:2 (349846..349924): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2649:2 (349926..349965): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2650:2 (349967..350013): unknown identifier `EA_QUEUE_FULL`
+  [LSR0102] Error line 2651:2 (350015..350031): unknown identifier `EA_QUEUED`
+  [LSR0102] Error line 2655:2 (350121..350156): unknown identifier `EA_OUT_OF_ORDER`
+  [LSR0102] Error line 2658:2 (350192..350208): unknown identifier `EA_QUEUED`
+  [LSR0102] Error line 2662:2 (350329..350359): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2663:2 (350361..350406): unknown identifier `EA_WRONG_SESSION`
+  [LSR0102] Error line 2664:2 (350408..350438): unknown identifier `EA_ENDED`
+  [LSR0102] Error line 2665:2 (350440..350474): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2666:2 (350476..350589): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2666:2 (350476..350589): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2667:2 (350591..350609): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2673:2 (350885..350931): unknown identifier `EA_QUEUE_FULL`
+  [LSR0102] Error line 2674:2 (350933..350972): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2675:2 (350974..351010): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2676:2 (351012..351119): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2676:2 (351012..351119): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2690:2 (351357..351373): unknown identifier `EA_QUEUED`
+  [LSR0102] Error line 2715:2 (352233..352275): unknown identifier `EA_QUEUE_FULL`
+  [LSR0102] Error line 2716:2 (352277..352332): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2717:2 (352334..352399): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2717:2 (352334..352399): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2718:2 (352401..352484): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2718:2 (352401..352484): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2733:2 (352886..352902): unknown identifier `EA_QUEUED`
+  [LSR0102] Error line 2736:2 (353002..353039): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2737:2 (353041..353085): unknown identifier `EA_OWNER_GONE`
+  [LSR0102] Error line 2754:2 (353955..354002): unknown identifier `EA_APP_REFUSED`
+  [LSR0102] Error line 2756:2 (354031..354064): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2764:3 (354289..354307): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2765:2 (354309..354340): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2769:2 (354429..354460): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2774:2 (354562..354580): unknown identifier `EA_ACCEPTED`
+  [LSR0102] Error line 2794:3 (355257..355285): unknown identifier `CE_BAD`
+  [LSR0102] Error line 2796:2 (355314..355349): unknown identifier `CE_SPACE`
+  [LSR0102] Error line 2809:2 (355682..355739): unknown K function `ce_untyped`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2818:2 (356207..356265): unknown identifier `EA_REPLY_REFUSED`
+  [LSR0105] Error line 2818:2 (356207..356265): argument `rows` of `ce_valid`: expected `Slice[u64]`, found `Slice[u8]`
+  [LSR0102] Error line 2819:2 (356267..356319): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2820:2 (356321..356391): unknown K function `ea_reading`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2863:3 (357770..357825): unknown identifier `EA_COMMIT_REFUSED`
+  [LSR0102] Error line 2864:3 (357828..357892): unknown identifier `EA_DELAYED`
+  [LSR0102] Error line 2865:2 (357894..357942): unknown identifier `EA_COMMIT_REFUSED`
+  [LSR0105] Error line 2868:2 (358005..358038): argument `rows` of `ce_valid`: expected `Slice[u64]`, found `Slice[u8]`
+  [LSR0102] Error line 2868:2 (358005..358038): unknown identifier `CE_BAD`
+  [LSR0102] Error line 2869:2 (358040..358073): unknown identifier `CE_SPACE`
+  [LSR0102] Error line 2880:2 (358544..358592): unknown identifier `CE_BAD`
+  [LSR0102] Error line 2882:3 (358658..358696): unknown K function `ce_constraint`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2883:3 (358699..358727): unknown identifier `CE_BAD`
+  [LSR0101] Error line 2902:1 (359945..360050): unknown type `CeWriter`
+  [LSR0102] Error line 2905:4 (360132..360204): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2907:4 (360216..360284): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2908:3 (360287..360344): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2909:3 (360347..360411): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2910:2 (360413..360511): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2913:4 (360615..360692): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2915:4 (360704..360782): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2916:3 (360785..360851): unknown K function `ce_debug_string`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2917:3 (360854..360897): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2919:3 (360926..360997): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2920:3 (361000..361066): unknown K function `ce_debug_string`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2921:3 (361069..361136): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2922:3 (361139..361207): unknown K function `ce_uint`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2923:3 (361210..361275): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2924:3 (361278..361346): unknown K function `ce_uint`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2925:3 (361349..361392): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2926:2 (361394..361462): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2927:2 (361464..361533): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2928:2 (361535..361602): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2930:3 (361618..361697): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2931:3 (361700..361768): unknown K function `ce_uint`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2932:3 (361771..361814): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2934:2 (361888..361972): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2935:2 (361974..362060): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2936:2 (362062..362119): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2937:2 (362121..362162): unknown K function `ce_byte`
+    hint: Declare the function or import it from its defining module.
+  [LSR0105] Error line 2942:2 (362355..362440): argument `rows` of `ce_valid`: expected `Slice[u64]`, found `Slice[u8]`
+  [LSR0105] Error line 2942:2 (362355..362440): argument `rows` of `ce_valid`: expected `Slice[u64]`, found `Slice[u8]`
+  [LSR0102] Error line 2942:2 (362355..362440): unknown identifier `CE_BAD`
+  [LSR0102] Error line 2943:2 (362442..362469): unknown K function `ce_writer`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2946:3 (362603..362675): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2947:3 (362678..362736): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2948:3 (362739..362846): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2954:3 (363070..363136): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2955:3 (363139..363197): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2956:3 (363200..363276): unknown K function `ce_put`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2958:3 (363304..363395): unknown K function `ce_chain`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 2959:3 (363398..363426): unknown identifier `CE_UNCHANGED`
+  [LSR0102] Error line 3055:3 (366859..366937): unknown K function `route_hinge`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 3339:2 (376581..376635): unknown K function `base_fnv64`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 9787:2 (635451..635534): unknown K function `base_padded`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 9823:2 (636799..636869): unknown K function `sc_rel_has`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 9857:2 (637875..637924): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9858:2 (637926..638000): unknown K function `sc_symbol`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 9859:2 (638002..638034): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9860:2 (638036..638118): unknown K function `base_padded`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 9861:2 (638120..638145): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9885:2 (638962..638992): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9890:3 (639140..639164): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9894:3 (639301..639331): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9912:3 (639922..639963): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 9968:6 (641705..641729): unknown identifier `SC_SHORT`

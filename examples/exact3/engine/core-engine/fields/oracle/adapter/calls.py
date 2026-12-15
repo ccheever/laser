@@ -8,13 +8,13 @@ def body(code, name, replacement):
 
 
 def publication(code):
-    code=accounting(code)
+    code=keyed(accounting(code))
     code=body(code,'header_flags', '''
     let declaration=site.declaration;
     let appearance=row.layout.map_or(0, |l| l.appearance as u32);
     let flags=fields_bindings::ce_header_flags(SELECT,appearance,declaration,true).unwrap();
     if flags==0 { return 0; }
-    let section=exact_core_plan::Site::section_header(plan,exact_plan::NodesId(declaration));
+    let section=fields_section(plan,declaration);
     fields_bindings::ce_header_flags(SELECT,appearance,declaration,section).unwrap()''')
     code=body(code,'editor_flags', '''
     let tag=row.properties.owned(StringProperty::SemanticTag).unwrap().unwrap_or_default();
@@ -43,6 +43,8 @@ def publication(code):
 
 
 def carried(code):
+    from . import reader
+    code=reader.install(code,body)
     code=columns(code)
     code=body(code,'button_policy', '''
     use exact_core::scene_delta::columns::Value;
@@ -212,3 +214,38 @@ def accounting(code):
     let n=fields_bindings::ce_fault(tag,reason,&mut dst).unwrap();
     assert!(n>0);
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()''')
+
+
+def keyed(code):
+    from pathlib import Path
+    code=body(code,'repeated_site(','''
+        let mut cache=[0;2];
+        #[cfg(exact_host_appkit)]
+        let slot=self.repeated.borrow().get(&declared.0).copied();
+        #[cfg(not(exact_host_appkit))]
+        let slot:Option<Option<(Kind,Site)>>=None;
+        if let Some(hit)=slot {
+            cache=[1,(u64::from(declared.0)<<32)|u64::from(hit.is_some())];
+        }
+        let lookup=|cache:&mut [u64],supplied,handle| fields_bindings::ce_repeated_site(
+            SELECT,cfg!(exact_host_appkit),declared.0,supplied,handle,cache).unwrap();
+        let found=lookup(&mut cache,false,0);
+        if found>=0 {return slot.unwrap()}
+        assert_eq!(found,-1);
+        #[cfg(test)]
+        self.repeated_reads.set(self.repeated_reads.get()+1);
+        let value=self.fields_declared(declared);
+        let stored=lookup(&mut cache,true,u32::from(value.is_some()));
+        assert!(stored>=0);
+        #[cfg(exact_host_appkit)]
+        if cache[0]!=0 {self.repeated.borrow_mut().insert(declared.0,value);}
+        value''')
+    code=body(code,'holds(','''
+        fields_bindings::ce_fields_keyed_present(node,self.nodes.contains_key(&node),
+            self.backs.contains(&node)).unwrap()''')
+    code=body(code,'walked_with_key(','''
+        self.fields_apply(host.node,true,host.row.properties.string(
+            StringProperty::NavigationBack).is_some(),key,host.outlet);''')
+    code=body(code,'put(','''
+        self.fields_apply(node,false,false,keyed.map(|p|p.0),keyed.map(|p|p.1));''')
+    return code+'\n'+Path('oracle/adapter/plan.rs').read_text()
