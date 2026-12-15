@@ -108,8 +108,8 @@ mod delivery;
 mod wire {
     include!("adapter/plan.rs");
 }
-mod scans;
-mod values;
+pub(crate) mod scans;
+pub(crate) mod values;
 mod tool_wire {
     include!("adapter/tool_wire.rs");
 }

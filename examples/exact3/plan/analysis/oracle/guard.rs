@@ -6,19 +6,28 @@ std::thread_local! {
     static PROBED: std::cell::RefCell<std::collections::BTreeSet<&'static str>>
         = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
 }
-fn measure<T>(f: impl FnOnce() -> T) -> Option<T> {
-    let before = CALLS.get();
-    let value = f();
-    (CALLS.get() != before).then_some(value)
-}
 fn audited<T>(entry: &'static str, body: impl FnOnce() -> T) -> T {
-    let value = measure(body).unwrap_or_else(|| panic!("K bypass in {entry}"));
-    // Inject an early return of the exact correct answer. The same guard
-    // must reject this invocation even though output comparison cannot.
+    let mut body = Some(body);
+    let mut invoke = |early: Option<T>| {
+        let before = CALLS.get();
+        let value = match early {
+            Some(answer) => answer,
+            None => body.take().unwrap()(),
+        };
+        if CALLS.get() != before {
+            Ok(value)
+        } else {
+            Err(value)
+        }
+    };
+    let value = invoke(None).unwrap_or_else(|_| panic!("K bypass in {entry}"));
+    // On the first visit, inject an early return of the exact correct
+    // answer into this entry. Its normal guard must reject the bypass.
     #[cfg(pa_probe)]
     if PROBED.with_borrow_mut(|probed| probed.insert(entry)) {
-        assert!(measure(|| &value).is_none());
+        let answer = invoke(Some(value)).err().expect("undetected K bypass");
         eprintln!("REJECTED_BYPASS {entry}");
+        return answer;
     }
     value
 }

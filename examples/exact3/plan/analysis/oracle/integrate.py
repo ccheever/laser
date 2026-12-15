@@ -184,3 +184,9 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
         got=adapted/expected.name
         assert got.read_bytes()==expected.read_bytes(),expected
         evidence.setdefault('integrated_replay',[]).append(expected.stem)
+    run(3,*opt,src/'oracle/generated.rs',*flags(release,deps+' exact_plan_analysis'),
+        '--extern','adapted=libadapted.rlib','-o','generated')
+    generated=probe(run(3,'./generated'))
+    print(generated,flush=True)
+    evidence['generator']=generated.splitlines()
+    assert int(re.search(r'^rounds (\d+)$',generated,re.M)[1])>=1_000_000
