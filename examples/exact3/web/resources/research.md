@@ -13,3 +13,11 @@ The baseline workload is the entire fixture with both options enabled.
 Alternate optimized calls on identical inputs, verify equality before timing,
 record five pairs and output capacities. These observations on a loaded
 machine cannot establish a speed advantage.
+
+Heading validation uses the existing kernel bridge as an input provider.
+The adapter forwards lower and finite results, with K choosing which to
+request. The Plan still caches outlet_key. The adapter materializes all
+child ranges for a navigation query, including arms K skips. That can cost
+more than Rust's early return. It needs integrated timing before adoption.
+The private K tests establish checked state transitions and malformed
+frame rejection. They do not substitute for the compiled-plan oracle.

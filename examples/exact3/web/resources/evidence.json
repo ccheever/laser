@@ -13,12 +13,12 @@
       "$LASER build $TMPDIR/webresources.lsrk --release --lean --target=wasm32 -o $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 19,
-      "residual": 15
+      "approved": 72,
+      "residual": 25
     },
     "wasm32": {
-      "approved": 19,
-      "residual": 15
+      "approved": 72,
+      "residual": 25
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -27,7 +27,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
     ],
-    "passed": 85,
+    "passed": 88,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/resource.rs,1498,src,partial,1,each.lsrk,each_runtime only. Extracted Rust oracle pending crate integration
-web/src/resource_heading.rs,113,src,untouched,0,,Awaiting replay
+web/src/resource_heading.rs,113,src,partial,1,heading.lsrk,K fold and arm traversal. Plan fact and bridge adapter pending integration
 web/src/resource_tests.rs,19,test,untouched,0,,Awaiting replay
 web/tests/bar.rs,57,test,untouched,0,,Awaiting replay
 web/tests/feed.rs,371,test,untouched,0,,Awaiting replay
