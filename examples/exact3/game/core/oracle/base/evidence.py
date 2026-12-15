@@ -11,6 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from samples import samples
+from receipts import collect
 
 g = Path(__file__).resolve().parents[2]
 
@@ -88,11 +89,7 @@ bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
-groups = {}
-for group in text('checks').splitlines():
-    path = g / group / 'evidence.json'
-    if path.is_file():
-        groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
+groups = collect(g, text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
 probes = {}
 if 'delivery' in groups:
     results = text('delivery-audit/probe.log').splitlines()

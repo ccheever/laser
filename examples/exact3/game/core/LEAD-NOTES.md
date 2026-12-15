@@ -623,3 +623,16 @@ The 11:58 snapshot reached the final pin comparison with 1,014
 clock, hook and resource operations, then stopped at
 `compiler-pin /dev/fd/63 differ: byte 1, line 1`. I am rerunning
 World at 9d7587d8. No mixed-pin receipt will be used.
+
+### Pose and World follow-up
+
+The 12:18 snapshot passed Pose including the three previous
+observer failures, 238 blocks, 54 mutations, 887 Core tests with
+19 ignored and 16 Drift tests. The one expected failure from the
+extra ignored fallback-contract run remains visible in its log.
+
+The same snapshot stopped World at the final pin comparison.
+The newer standalone World run began on 9d7587d8. The aggregate
+now checks that every executed group has a receipt at both exact
+pins before replacing the root receipt. The previous post-write
+ledger comparison remains in place.

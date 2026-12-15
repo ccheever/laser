@@ -979,7 +979,7 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,447 lines of oracle/base code and 1,006 lines of oracle/adapter
+The 1,464 lines of oracle/base code and 1,006 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 590
 lines forward Rust calls, 43 exercise the adapter and 373 prepare
 and run the overlay and bypass checks.
@@ -997,7 +997,9 @@ awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
 the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0)
-and the current pin. A
-combined result still requires an exact compiler and receipt match.
+and the current pin. Before the root check writes a new receipt,
+[the collector](oracle/base/receipts.py) requires a receipt for each
+executed group with the same compiler and Exact3 revision. The
+strict ledger then checks all receipt hashes against that run.
 These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.
