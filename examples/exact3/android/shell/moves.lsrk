@@ -1,0 +1,78 @@
+// Pointers 0..31 keep the latest and, in the upper bank, the farthest
+// excursion. Link 0 is null. Header words are tail, length and link touches.
+// A link i has previous at 1+2*i and next at 2+2*i.
+fn ash_splice(edit links: Slice[u32], src, dst: u32) -> bool:
+	let prev=links[1+2*src]
+	let next=links[2+2*src]
+	var left=prev
+	var right=next
+	if dst!=0:
+		links[1+2*dst]=prev
+		links[2+2*dst]=next
+		links[2]=links[2]+%2
+		left=dst
+		right=dst
+	else:
+		links[1]-=1
+	if prev!=0:
+		links[2+2*prev]=right
+		links[2]=links[2]+%1
+	if next!=0:
+		links[1+2*next]=left
+		links[2]=links[2]+%1
+	else: links[0]=left
+	return true
+
+// 0 first, 1 keep, 2 replace, 3 merge. Return the transfer operation
+// for the host's opaque sample slot. Only this owner changes the links.
+@export_abi
+pub fn ash_append(edit links: Slice[u32], id, slot: u32) -> u32:
+	let cell=id+1
+	if slot==1:
+		let relocated=ash_splice(edit links: links, src: cell, dst: cell+32)
+	if slot>=2:
+		let removed=ash_splice(edit links: links, src: cell, dst: 0)
+	if slot==3:
+		let released=ash_splice(edit links: links, src: cell+32, dst: 0)
+	let tail=links[0]
+	if tail!=0:
+		links[2+2*tail]=cell
+		links[2]=links[2]+%1
+	links[1+2*cell]=tail
+	links[2+2*cell]=0
+	links[2]=links[2]+%1
+	links[0]=cell
+	links[1]+=1
+	return slot
+
+@export_abi
+pub fn ash_previous(links: Slice[u32], cell: u32) -> u32:
+	if cell==0: return links[0]
+	return links[1+2*cell]
+
+@export_abi
+pub fn ash_move_slot(older, duplicate, kept, farther: bool) -> u32:
+	if older or duplicate: return 4
+	if not kept and farther: return 1
+	if kept and not farther: return 3
+	return 2
+
+// The high bit of the small result charges one slot. Keep can fall
+// back to replace. A first sample without credit refuses the whole batch.
+@export_abi
+pub fn ash_fit(slot, spare: u32) -> u32:
+	if slot>=2: return slot
+	if spare!=0: return slot+8
+	if slot==1: return 2
+	return 4
+
+@export_abi
+pub fn ash_pointer(phase: u32, held, valid, canceled: bool, spare: u32) -> u32:
+	if held and (phase==2 or phase==3):
+		if not valid: return 4
+		return 2
+	if valid:
+		if phase==0 and not held and spare>=2: return 1
+		if phase==1 and held: return 3
+	if canceled: return 5
+	return 0

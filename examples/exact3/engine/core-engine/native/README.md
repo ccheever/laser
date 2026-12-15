@@ -55,7 +55,7 @@ selected by RUSTUP_TOOLCHAIN. Point RUST_TREE at the reference checkout.
 When a lane environment is available its rust directory is the default.
 The join reads the modules list and uses scratch under CARGO_TARGET_DIR.
 The compiler, checker, cache and kmutate are supplied by the environment.
-The recorded run used K 378c10b8 and rustc 1.100.1. The evidence
+The audit rerun used K 2f0700f0 and rustc 1.100.1. The evidence
 includes both source pins, the compiler binary digest and rustc version.
 
 * `./check.sh` builds, checks against the committed vectors, runs
@@ -63,11 +63,20 @@ includes both source pins, the compiler binary digest and rustc version.
   It exits nonzero on the pinned contract fixture error. It separately
   runs the engine integration targets with the external fixture rebuilt
   by exact_core_link in scratch and restores that fixture afterward.
-  Only the pinned run can qualify for rung 3.
+  Only the pinned run can qualify for rung 3. The default check also
+  runs the seeded million-input comparisons against the original Rust
+  code in scratch. See [the audit response](AUDIT-RESPONSE.md).
 * `./check.sh k` builds both targets with Lean and runs three-arm and
-  WebAssembly replay. `./check.sh oracle` checks the Rust traces byte
-  for byte. `./check.sh mutations` runs one seed per implementation
-  file. `./check.sh integrated` uses the library from the K stage.
+  WebAssembly replay using committed inputs. This stage needs no Rust
+  checkout. `./check.sh oracle` regenerates the Unicode tables from the
+  selected toolchain and compares the Rust traces byte for byte.
+  `./check.sh mutations` tries the three review faults and five seeded
+  faults per implementation file using the affected tests in each
+  copy. Only exact entries in [the equivalence ledger](mutation-survivors.tsv)
+  can survive. `./check.sh integrated` uses the library from the K stage.
+  It first checks the stock failures. In scratch it disables the K
+  calls, requires actual test failures, restores the adapter and runs
+  the removed-child regression and unmodified suites.
   The individual stages write JSON under CARGO_TARGET_DIR/native.
 * `./check.sh join` applies the lead’s join recipe to paint, engine and
   native, then verifies, builds and runs the shared source on native64.
@@ -76,8 +85,8 @@ includes both source pins, the compiler binary digest and rustc version.
   [Samples](baseline.txt) report times in nanoseconds and buffer capacity
   in bytes. The hardware was shared with other builds.
 
-The adapter directory has 1,309 source lines including its installer.
-Other oracle and check sources have 1,529 lines including tests,
+The adapter directory has 1,341 source lines including its installer.
+Other oracle and check sources have 2,360 lines including tests,
 measurement, the fixture generator and the runner. Counts exclude
 vector data, vendored dependencies and generated bindings. Neither
 scaffolding count contributes to ported Rust lines.

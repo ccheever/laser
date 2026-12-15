@@ -1,0 +1,33 @@
+{
+  "color/arithmetic.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "color/channels.lsrk": {
+    "refused": 40
+  },
+  "color/fold.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "color/icon.lsrk": {
+    "refused": 40
+  },
+  "color/index.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "color/mix.lsrk": {
+    "refused": 40
+  },
+  "color/params.lsrk": {
+    "refused": 40
+  },
+  "color/placement.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "color/view.lsrk": {
+    "refused": 40
+  }
+}

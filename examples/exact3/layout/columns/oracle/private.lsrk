@@ -580,10 +580,10 @@ fn test_lc_parallel_breaks() -> bool:
 	boxes[3]=b
 	if lc_parallel_edges(boxes:,id: 1,depth: 1)!=0: return false
 	f.direction=2
-	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,later: true,holds: false)!=106: return false
-	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 100,index: 0,later: true,holds: false)!=0: return false
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,earlier: false,later: true,holds: false)!=106: return false
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 100,index: 0,earlier: false,later: true,holds: false)!=0: return false
 	f.direction=0
-	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,later: false,holds: false)!=0: return false
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,earlier: false,later: false,holds: false)!=0: return false
 	f.display=1
 	f.position=1
 	b.height=1
@@ -1199,7 +1199,7 @@ fn test_lc_piece_checks() -> bool:
 	var boxes: Arena[LcBox]=arena_new(0)
 	if not boxes.push(root) or not boxes.push(f) or not boxes.push(c) or not boxes.push(c): return false
 	let base=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
-	if lc_check_sides(boxes:,cut: base,f:,p: root,top: 0,bottom: 50,index: 0,later: false,holds: false)!=0: return false
+	if lc_check_sides(boxes:,cut: base,f:,p: root,top: 0,bottom: 50,index: 0,earlier: false,later: false,holds: false)!=0: return false
 	if lc_divisible(boxes:,cut: base,f:,top: 0,bottom: 50,continues: true,has_open: false)!=0: return false
 	c.overflow=lc_rect(w: 8,h: 0)
 	boxes[2]=c

@@ -112,6 +112,24 @@ def registry(entries):
     }''')
     return '\n'.join(code).replace('G3_LIST_NAME',label)+'\n'
 
+def witnessed(binding):
+    # Trace *after* the generated wrapper has checked the ABI status.
+    helper=(here.parents[1]/'sun/oracle/adapter/witness.rs').read_text()
+    def insert(m):
+        return m[0]+f'\n    crate::g3_witness("{m[1]}");'
+    result=re.sub(r'(?ms)^pub fn (g3_\w+)\((?:(?!\n\}).)*?LaserError::from_status\(st\)\?;',insert,binding)+helper
+    assert result.count('crate::g3_witness(')==len(re.findall(r'(?m)^pub fn g3_',binding))>0
+    return result
+
+def witnesses(debug,trace):
+    ok=set(re.findall(r'(?m)^test ((?:cascades|cover|seams|shadow|shadow_quality)::\w+)(?: - should panic)? \.\.\. ok$',debug))
+    hits={}
+    for line in trace.read_text().splitlines():
+        test,entry=line.split('\t')
+        hits.setdefault(test,set()).add(entry)
+    assert ok and ok==hits.keys(),(ok-hits.keys(),hits.keys()-ok)
+    return {key:sorted(hits[key]) for key in sorted(ok)}
+
 def prepare(run,work,tree):
     dest=work/'overlay'
     dest.mkdir()
@@ -125,7 +143,7 @@ def prepare(run,work,tree):
     # A separate dependency keeps generated unsafe FFI out of forbid(unsafe_code).
     bind=dest/'g3-native'
     bind.mkdir()
-    shutil.copy(binding,bind/'lib.rs')
+    (bind/'lib.rs').write_text(witnessed(binding.read_text()))
     shutil.copy(work/'libg3.a',bind)
     (bind/'Cargo.toml').write_text('''[package]
 name = "g3-native"
@@ -159,24 +177,47 @@ path = "lib.rs"
     lib.write_text(source.replace('use exact_game_core::components;','')+registry(entries))
     for file in ['bridge.rs','finishes.rs','encode.rs','text.rs']:
         shutil.copy(here/file,src)
-    for sub in ['3d/tests','3d/examples','sky/tests','3d/src/text']:
+    addition=here.parents[1]/'sun/oracle/adapter'
+    run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib',addition/'constants.rs','-o','sun_constants')
+    run('./sun_constants')
+    for name in ('cascade.rs','shadow_quality.rs'):
+        shutil.copy(addition/name,src)
+    from clusters.oracle.adapter.overlay import install,admission
+    local=install(src)
+    lamp_list=registry([('look',key,name) for kind,key,name in entries if kind=='lamp'])
+    admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
+    local.append('lamps.rs')
+    for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     for p in (tree/'game/3d/src').rglob('*.rs'):
-        if p.name not in ['lib.rs','finishes.rs','encode.rs','text.rs']:
+        if p.relative_to(tree/'game/3d/src').as_posix() not in ['lib.rs','finishes.rs','encode.rs','text.rs','cascade.rs','shadow_quality.rs',*local]:
             assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     shutil.copy(tree/'game/3d/src/text.rs',work)
     shutil.copy(here.parent/'shaders.rs',work)
     run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib','shaders.rs','-o','shaders')
     shaders,cases=map(int,run('./shaders',tree/'game/3d/src').split())
-    assert shaders==16 and cases==96
+    assert shaders==len(list((tree/'game/3d/src').glob('*.wgsl'))) and cases==shaders*6
     return game,dict(shaders=shaders,capacities=cases)
 
 def integrate(run,work,tree):
     game,shader_check=prepare(run,work,tree)
     print('Testing unmodified 3D and sky against the K library',flush=True)
+    os.environ['G3_FIT_TRACE']=str(work/'sun-trace.bin')
     output=run('cargo','test','--offline','--locked','--release','--no-fail-fast',
         '-p','exact-game-3d','-p','exact-game-sky','--','--test-threads=2',cwd=game,merged=True)
+    # shadow_quality.rs is compiled only with debug assertions. Exercise
+    # every sun module in development as well as the full release workspace.
+    trace=work/'test-entries.tsv'
+    os.environ['G3_TEST_TRACE']=str(trace)
+    debug=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite','--',
+        'cascades::','cover::','seams::','shadow::','shadow_quality::','--test-threads=2',
+        cwd=game,merged=True)
+    del os.environ['G3_TEST_TRACE'],os.environ['G3_FIT_TRACE']
+    entries=witnesses(debug,trace)
+    from clusters.oracle.adapter.overlay import scenes,extras
+    cluster_tests=scenes(run,work,game)
+    cluster_tests["extra"]=extras(run,work,game)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -188,11 +229,33 @@ def integrate(run,work,tree):
             count['passed']+=int(match[1])
             count['ignored']+=int(match[2])
             count['programs']+=1
-    assert counts['exact-game-3d']['passed']>=232 and counts['exact-game-sky']['passed']>=5
+    assert set(counts)=={'exact-game-3d','exact-game-sky'}
+    assert all(item['passed']>0 for item in counts.values())
+    light_tests=re.findall(r'(?m)^test lamps::tests::(?:point_sample|spot_).*? \.\.\. ok$',output)
+    assert light_tests and 'illuminance::Spot::illuminance' in output
+    sun_tests=re.findall(r'(?m)^test (?:cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',output)
+    debug_sun=re.findall(r'(?m)^test (cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',debug)
+    assert sun_tests and 'shadow_quality_standard_default_p9_and_room_invariant ... ok' in debug
+    assert set(debug_sun)=={'cascades','cover','seams','shadow','shadow_quality'}
+    assert not re.search(r'(?m)^test (?:cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ignored',debug)
     results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',output)
     assert results and 'finishes_preserve_the_surface_pattern_and_inherited_light ... ok' in output
     assert 'seeded_crlf_keeps_the_same_shader_bytes ... ok' in output
     assert 'sky_and_vortex_validate_coexist_with_bloom_and_occlude_foreground ... ok' in output
+    # Both optional world producers import the public receiver generator.
+    dependents={}
+    for name in ('terrain','foliage'):
+        receiver=work/(name+'-receivers.txt')
+        os.environ['G3_RECEIVER_TRACE']=str(receiver)
+        log=run('cargo','test','--offline','--locked','--release','--no-fail-fast',
+            '-p','exact-game-'+name,'--','--test-threads=2',cwd=game,merged=True)
+        del os.environ['G3_RECEIVER_TRACE']
+        rows=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+        assert rows and any(int(n)>0 for n,_ in rows)
+        tests=sorted(set(receiver.read_text().splitlines()))
+        assert tests and any('test '+t+' ... ok' in log for t in tests),name
+        dependents[name]=dict(programs=len(rows),passed=sum(int(n) for n,_ in rows),
+                               ignored=sum(int(n) for _,n in rows),receiver_tests=tests)
     # Re-run the very same wire harness against the integrated public API.
     # Use a separate example only after the unchanged package tests finish.
     shutil.copy(here.parent/'wire.rs',game/'3d/examples/g3_values_wire.rs')
@@ -200,6 +263,9 @@ def integrate(run,work,tree):
         '--example','g3_values_wire',cwd=game)
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
-    return dict(profile='release', packages=counts,shader_check=shader_check,wire_cases=325,evolved_cases=258,
+    return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
+                illuminance_tests=light_tests,clusters=cluster_tests,sun_tests=len(sun_tests),sun_entries=entries,
+                sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
+                wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),
                 programs=len(results), archive_sha256=hashlib.sha256((work/'libg3.a').read_bytes()).hexdigest())

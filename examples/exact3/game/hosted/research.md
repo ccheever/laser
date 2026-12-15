@@ -11,6 +11,16 @@ the entire original hosted source directory before the adapter is installed.
 Generated bindings and build output remain in scratch. The crate excludes
 wasm32 at its root.
 
+The standalone and full runs used a fresh archive of commit
+`af68a25c55e23b21becd44d22763fb16e22d4eb6` on macOS arm64. The first
+run had both Rust tree variables unset. The full run supplied the pinned
+tree explicitly. All 73 crate files retained the same SHA-256 digests and
+modification times through both runs. After archiving, a whitespace
+check prompted removal of one trailing blank line in envelope.lsrk.
+The K-only rerun passed all 236 tests and produced byte-identical native
+libraries and bindings. Other changes were confined to documentation,
+timings and the recorded evidence. Linux x86-64 was unavailable here.
+
 The 236 compact rows break down as follows.
 
 | Rust harness | Rows | Exercise |
@@ -23,10 +33,10 @@ The first two programs link the original public crate. The last includes
 the unedited private Rust publication module to reach values a healthy
 Publish cannot produce. Replay generates K calls from the recorded inputs
 and checks expected values, lengths, refusals and progress. Several timing
-rows share one history. The resulting suite includes 228 tests with the
+rows share one history. The resulting suite includes 236 tests with the
 private checks. All passed under native optimization, forced checks with
-ASan and UBSan, and Pilot. Lean approved 1,152 of 2,090 CheckIr sites.
-The other 938 retain runtime checks. No assembly proof or general proof of
+ASan and UBSan, and Pilot. Lean approved 1,158 of 2,100 CheckIr sites.
+The other 942 retain runtime checks. No assembly proof or general proof of
 termination is implied.
 
 A second experiment instruments disposable copies of the five test files.
@@ -41,7 +51,7 @@ nondeterministic durations. A case start alone says nothing about calls
 that do not use a traced method. The full traces are native evidence.
 Only the compact replay and private tests run on all three K builds.
 
-The final integration pass removes every instrumented copy. Original
+The integration pass restores all five original test files before running them. Original
 hosted tests pass with debug observer (46), shipping release (38) and
 release observer (44). These counts overlap. The union matches all 47 distinct test function
 names in the five pinned files. The release contract checks
@@ -49,6 +59,43 @@ the presence or absence of observer instrumentation. The full Drift test
 selection passes 16 cases and the Greybox gamepad target passes three.
 The latter exercises real pad delivery. Other dependents were outside this
 integration sample.
+
+## Differential inputs and bypass checks
+
+[The generator](oracle/grammar.rs) links a native adapter and a second,
+verbatim copy of the pinned Rust implementation in a disposable example.
+Probes appended to the reference modules expose private entry points.
+The seed is 729427207985. A discrepancy stops the comparison and prints
+the failing input. Counts include repeated grammar shapes and values.
+They describe comparisons, not unique byte strings.
+
+| Operation | Compared | Refused by both |
+|---|---:|---:|
+| Saved JSON object | 1,000,000 | 737,392 |
+| Canonical binary value | 1,000,000 | 349,146 |
+| Hexadecimal SHA-256 | 1,000,000 | 689,719 |
+| Origin and remaining command | 1,000,000 | 0 |
+| Hosted load | 1,000,000 | 998,046 |
+| Bundle digest | 1,000,000 | 500,000 |
+
+The JSON cases include 32,000 levels of nesting, duplicate members,
+escapes, lone surrogates, malformed UTF-8 and sizes around 65,536 bytes.
+Numeric inputs include arbitrary floating-point bits. The writer rejects
+nonfinite values and compares all successful encodings byte for byte.
+The origin parser always returns a pair. The load generator supplies
+a complete simulation every 512th case. Other cases deliberately omit it
+to probe refusal order among header tags, lengths, settings, queue,
+record and simulation. Successful loads compare origin, focus and
+returning duration. A separate sequence compared 305 public call results,
+including 215 refusals with exact text. The custom record counter at
+u64::MAX produced the same panic and preserved output in both executions.
+
+[The native control](oracle/witness.py) records each generated foreign call
+after it returns. The original suites and a replay of the public boundary
+answers reached all 51 bindings. The harness then returns an error before
+one call at a time and reruns the exact test that reached it. Every skip
+must print the selected entry and fail that test. The additional probe
+exercises haptics and custom record calls. It earns no original test credit.
 
 ## Where the work lives
 
@@ -82,10 +129,13 @@ The host lends schema words, a traversal stack and backing byte storage.
 The K scanner validates UTF-8, skips raw JSON values and preserves their
 spelling. Tests cover duplicate names, ignored members, numeric widths,
 escapes, nesting, exact record charge and undersized output buffers.
-Loaned per-call arrays still have u32 element counts. The adapter assumes
-the supplied schema and backing table fit those counts, as do the tested
-game fixtures. The experiment did not stress allocation failure or an
-unbounded collection of waiting values.
+Loaned per-call arrays have u32 element counts. K checks the existing
+count and the requested growth as u64 before conversion. Infallible
+observer and field builders latch an oversized loan for refusal on a
+fallible operation. The single-loan limit remains a portability boundary
+for unusually large native collections. Tests exercise arithmetic at
+u32::MAX and u64::MAX without allocating such collections. Allocation
+failure and a multi-gigabyte collection of waiting values remain untested.
 
 ## Dependencies and local helpers
 
@@ -110,25 +160,35 @@ short-lived helper calls and numbered request/completion protocols.
 A mismatched default Apple SDK caused a linker failure. The driver selects
 the compatible installed SDK through a system receipt. A second release
 link failure disappeared after separating the benchmark target and giving
-the adapter its own explicit link declaration.
+the adapter its own explicit link declaration. To avoid stale Cargo
+link-search paths on repeat runs, the adapter names its archive by content
+hash and resolves the package directory when the build script runs.
 
 ## Negative controls
 
 The survey runs kmutate on all seven implementation files with seed 731
-and ten samples per file. The command first checks an unchanged copy.
+and 40 samples per file. The command first checks an unchanged copy.
 For each fault the harness runs tests whose transitive K declarations
 reach that change. If no test reaches it, the full suite runs. Additional
-fixed mutations must produce an actual three-arm test failure. The final
-run rejected all 70 sampled faults and all 24 fixed faults. None timed
-out. These samples do not exhaust all branches or all combinations of effects.
+fixed mutations must produce an actual three-arm test failure. The
+[evidence](evidence.json) separates the randomized sample from the 24
+directed faults. Of 280 sampled changes, 277 were refused and three
+preserved behavior. Those three involved the remaining section length,
+the last strictly stale tick and the nonzero length of a printed number.
+No fault timed out. All 24 directed faults failed a named test. Neither
+set exhausts all branches or effect sequences.
 
-Early survivors exposed missing checks for observer probes on a hit,
+Early survivors exposed missing checks for observer costs on a hit,
 maximum lengths in each save section, skipped settings, invalid raw UTF-8,
 overlapping state slots, the last byte in the record budget and the comma
-between fields. The corresponding checks are committed. The earlier
-[scanner survivor](mutation-survivors.tsv) changed the rejection of zero.
-A successful member value always ends after its start. Current survey
-counts refer to the final sources, whose sampled positions can differ.
+between fields. The larger sample also exposed an invalid-tag test whose
+extra trailing byte masked the corrupted tag. The new tests use a valid
+53-byte envelope for each tag change and a separate 54-byte input to test
+trailing data. Further cases cover short scatter windows, nested nonfinite
+numbers, escaped key charges, retention, a reused world and a half-tick
+clock phase. The [exceptions](mutation-survivors.tsv) give an invariant
+for each equivalent change, including a historical scan-end comparison.
+The check rejects unlisted survivors and timeouts.
 
 ## Timing and memory
 
@@ -140,12 +200,12 @@ lifetime counters. A third run calls the same Rust function for noise
 control. [Raw rows](oracle/baseline.txt) give round, pushes, Rust ns, K ns,
 Rust bytes, K bytes and repeated Rust ns. Round zero warms the programs.
 
-For rounds 1 through 12 the medians were 0.760 ms for Rust and 1.236 ms
-for K. The median paired K/Rust ratio was 1.565. A percentile bootstrap
+For rounds 1 through 12 the medians were 0.638 ms for Rust and 0.788 ms
+for K. The median paired K/Rust ratio was 1.071. A percentile bootstrap
 of 20,000 resamples of the twelve ratios with seed 731 gives an approximate
-95% interval of 0.732 to 2.686. The repeated Rust/Rust ratio was 1.573
-with interval 0.932 to 3.847. These results on the shared machine are
-inconclusive. Retained object size plus deque capacity was 24,624 bytes
+95% interval of 1.047 to 1.305. The repeated Rust/Rust ratio was 0.980
+with interval 0.865 to 1.002. The K path was slower on this run. The
+machine was shared and the sample is small. Retained object size plus deque capacity was 24,624 bytes
 for Rust and 24,632 bytes for K. This excludes allocator metadata,
 transient stack and the rest of the world. No claim about whole-game
 latency or memory follows. Shipping Rust remains unchanged.

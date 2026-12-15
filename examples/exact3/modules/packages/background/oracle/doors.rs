@@ -9,6 +9,7 @@ use exact_pkg_background::{native::*, schema, PACKAGE_ID};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+const FLAGS: (bool, bool, bool) = (false, true, false);
 struct Door(ModuleDoor, HostCoordinatorRegistry);
 impl Door {
     fn new(session: u64) -> Self {
@@ -41,9 +42,9 @@ impl Door {
                 args,
                 owner,
                 CallOrigin::App,
-                false,
-                true,
-                false,
+                FLAGS.0,
+                FLAGS.1,
+                FLAGS.2,
                 None,
                 None,
             )
@@ -121,7 +122,8 @@ impl Trace {
         let mut id = 0;
         if !self.host.is_destroyed() {
             let admission = mirror.admit(op, &args, owner);
-            effects.push(json!(["admit", admission]));
+            let request = json!(["admit", cmd[1], PACKAGE_ID, FLAGS.0, FLAGS.1, FLAGS.2]);
+            effects.push(json!(["admit", admission, request]));
             if let Ok((req, waiter)) = admission {
                 id = req;
                 if waiter.is_none() {

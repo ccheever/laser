@@ -115,3 +115,11 @@ pub fn eod_text(request: u32, edit dst: Slice[u8]) -> u32:
 	if request==EOD_COMPILE: return eod_copy(text: b"app.contract", edit dst:)
 	if request==EOD_CHANGED: return eod_copy(text: b"the app's source changed since launch; restart the session", edit dst:)
 	return 0
+
+// The host lends a window at a time. Remaining byte counts can exceed
+// the width of a slice. Only matching windows consume the next loan.
+@export_abi
+pub fn eod_compare_next(running, again: u64, equal: bool) -> u32:
+	if not equal or running!=again: return eod_trace_next(request: EOD_COMPARE, ok: false)
+	if running==0: return eod_trace_next(request: EOD_COMPARE, ok: true)
+	return EOD_COMPARE

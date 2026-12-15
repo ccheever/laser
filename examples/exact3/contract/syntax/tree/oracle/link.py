@@ -6,7 +6,7 @@ from pathlib import Path
 
 oracle = Path(__file__).resolve().parent
 program = sys.argv[1]
-assert program in {"bench", "vectors"}
+assert program in {"bench", "vectors", "fuzz"}
 deps = set()
 syntax = []
 for line in Path("artifacts.jsonl").read_text().splitlines():

@@ -9,6 +9,8 @@ fn main() {
     atlas();
     boundaries();
     inputs();
+    replies();
+    refusals();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -630,5 +632,127 @@ fn inputs() {
         host.stroke(key, Held::default(), false).unwrap();
         host.frame().unwrap();
         println!("edit {before} {} {}", hex(key), hex(host.field_text(id)));
+    }
+}
+
+fn replies() {
+    use exact_plan::Value;
+    for value in [
+        Value::Number(-0.0),
+        Value::Number(1.5),
+        Value::Number(f64::from_bits(0x7ff8_0000_0000_0001)),
+        Value::Bool(false),
+        Value::Bool(true),
+        Value::str(""),
+        Value::str("é\0"),
+        Value::str("from the worker thread"),
+        Value::Unit,
+        Value::Option(None),
+        Value::some(Value::Unit),
+        Value::list(vec![]),
+        Value::record(vec![]),
+        Value::list(vec![Value::Unit, Value::Unit]),
+        Value::record(vec![Value::Unit]),
+    ] {
+        use exact_plan::Value::*;
+        let (kind, payload) = match &value {
+            Number(v) => (0, v.to_bits()),
+            Bool(v) => (1, u64::from(*v)),
+            HeapStr(_) => (2, 0),
+            InlineStr(_) => (3, 0),
+            Unit => (4, 0),
+            Option(v) => (5, u64::from(v.is_some())),
+            List(v) => (6, v.len() as u64),
+            Record(v) => (7, v.len() as u64),
+        };
+        let bytes = value
+            .to_bytes()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        println!(
+            "reply {kind} {payload} {} x{bytes}",
+            hex(value.as_str().unwrap_or_default())
+        );
+    }
+}
+
+// In the pinned dev profile intermediate integer overflow panics.
+// Compare that outcome separately from misses, clamping and empty output.
+fn refusals() {
+    use exact_linux::{frame::faded, Frame, Rect};
+    use std::panic::{catch_unwind, set_hook, take_hook};
+    let hook = take_hook();
+    set_hook(Box::new(|_| {}));
+    let hole = Frame {
+        width: 1,
+        height: 1,
+        pixels: vec![],
+    };
+    let wide = Frame {
+        width: u32::MAX,
+        height: 0,
+        pixels: vec![],
+    };
+    let edge = Rect {
+        x: i32::MAX,
+        y: i32::MAX,
+        w: 1,
+        h: 1,
+    };
+    let flat = Rect { x: 0, w: 1, ..edge };
+    let short = |id| {
+        use exact_linux::frame::{Clip, SQUARE};
+        let mut frame = Frame {
+            width: 2,
+            height: 1,
+            pixels: vec![0],
+        };
+        let bounds = frame.bounds();
+        let clip = Clip::to(Rect {
+            w: if id == 21 { 1 } else { 2 },
+            ..bounds
+        });
+        match id {
+            16 | 17 => frame.fill(bounds, SQUARE, clip, if id == 16 { 0 } else { 255 }),
+            18 | 21 => frame.invert(bounds, SQUARE, clip),
+            _ => frame.picture(
+                &exact_linux::Picture {
+                    width: 1,
+                    height: 1,
+                    pixels: vec![if id == 19 { 0 } else { 255 }],
+                },
+                bounds,
+                clip,
+            ),
+        }
+    };
+    let cases = [
+        catch_unwind(|| hole.pixel(0, 0)).is_err(),
+        catch_unwind(|| hole.pixel(1, 0)).is_err(),
+        catch_unwind(|| hole.scaled(65536)).is_err(),
+        catch_unwind(|| hole.scaled(65535)).is_err(),
+        catch_unwind(|| wide.scaled(2)).is_err(),
+        catch_unwind(|| wide.scaled(1)).is_err(),
+        catch_unwind(|| edge.contains(i32::MAX, 0)).is_err(),
+        catch_unwind(|| edge.contains(0, 0)).is_err(),
+        catch_unwind(|| flat.contains(0, i32::MAX)).is_err(),
+        catch_unwind(|| flat.contains(1, i32::MAX)).is_err(),
+        catch_unwind(|| edge.inset([0, 0, 0, 1])).is_err(),
+        catch_unwind(|| edge.intersect(edge)).is_err(),
+        catch_unwind(|| faded(255, 0x01010101)).is_err(),
+        catch_unwind(|| faded(255, 0x01010102)).is_err(),
+        catch_unwind(|| Frame::new(65536, 65536, 0)).is_err(),
+        catch_unwind(|| Rect::snap(-2147483648., 0., 4294967296., 1.)).is_err(),
+        catch_unwind(|| short(16)).is_err(),
+        catch_unwind(|| short(17)).is_err(),
+        catch_unwind(|| short(18)).is_err(),
+        catch_unwind(|| short(19)).is_err(),
+        catch_unwind(|| short(20)).is_err(),
+        catch_unwind(|| short(21)).is_err(),
+    ];
+    set_hook(hook);
+    for (i, refused) in cases.into_iter().enumerate() {
+        println!("guard {i} {refused}");
     }
 }

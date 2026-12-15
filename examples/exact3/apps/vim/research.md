@@ -74,26 +74,48 @@ assertion rejects the fault. The check records the individual outcomes.
 This checks the listed entry points. Other adapter branches may still
 escape. The generated inputs sample the named operations only.
 
+## Archived replay
+
+I ran the check on Linux x86-64 from a git archive with Rust 1.100.1
+and Laser 2f0700f0. The standalone build passed with RUST_TREE unset.
+I did not test a macOS host. The benchmark reports peak child RSS in
+KiB, including any larger footprint before exec. It uses Python resource
+usage and normalizes the macOS byte count.
+
+The native comparison matched 1,000,000 documents and 1,000,000 searches.
+The whitespace check matched all 1,112,064 Unicode scalars.
+The guard tests exercise the maximum u32 count and its successor.
+The check caught all 31 attempted early returns after the control
+reproduced the reference. A separate generated C test unit recorded
+entry into all 48 application functions. Entry counts cannot establish
+that every branch ran.
+
+Clearing the public lines vector exposed a subtraction at zero in the
+K clamp. The check compares all twelve edit outcomes, including the five
+Rust panics that the adapter must restore from a K refusal. Private tests
+also exercise exact yank capacity and byte movement in undo history.
+
 ## Results at the pin
 
-The three native arms and Wasm each passed 155 tests. All 11 seeded
-mutations failed parity. The adapter matched 150 reference vectors.
-The main K unit has 430 sites approved by Lean and 353 residual sites.
+The three native arms and Wasm each passed 167 tests. All 11 seeded
+mutations failed parity. The adapter matched 162 reference vectors.
+The main K unit has 444 sites approved by Lean and 354 residual sites.
 
-In pairs 1 through 9 the Rust median was 288,072 ns per batch
-and the K median was 37,662,615 ns. The median paired K/Rust
-ratio was 139.38, with observed range 115.77 to 150.85. The joint peak
-was 2,328 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 271,648 ns per batch
+and the K median was 22,824,058 ns. The median paired K/Rust
+ratio was 79.03, with observed range 6.01 to 152.61. The joint peak
+was 10,752 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
 
 ## Sampled mutations
 
-The private boundary suite passed 4 more tests on all three native arms
+The private boundary suite passed 7 more tests on all three native arms
 and on Wasm. Its results are separate in evidence.json.
 
 The original kmutate logs in oracle/kmutate cover 4 K files. Of 92
-sampled changes, 91 were refused immediately, 1 survived and
-0 timed out. The expanded checks rejected 1 on replay. See
-oracle/rechecked.tsv for the individual outcomes.
+sampled changes, 81 were refused immediately, 11 survived and
+0 timed out. The expanded checks rejected 9 on replay. See
+oracle/rechecked.tsv for the individual outcomes. The remaining 2
+changes preserve behavior for the reasons in mutation-survivors.tsv.
 These are samples. They cannot establish full branch coverage.

@@ -12,7 +12,7 @@ pub fn run() {
         let mut reply = Vec::new();
         run_stdio_jsonl(&mut s, Cursor::new(input), &mut reply).unwrap();
         let reply = String::from_utf8(reply).unwrap();
-        let mut row = vec![input.len() as u8];
+        let mut row = vec![u8::try_from(input.len()).unwrap()];
         row.extend(input);
         for line in reply.lines() {
             row.push(if line.contains("not valid UTF-8") {

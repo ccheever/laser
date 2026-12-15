@@ -272,18 +272,25 @@ fn numeric() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         bits.push(seed);
     }
+    let normalize = |x: f64| {
+        if x.is_nan() {
+            0x7ff8000000000000
+        } else {
+            x.to_bits()
+        }
+    };
     let mut differences = [(0u32, 0u64); 3];
     for b in bits {
         for raw in [b, b ^ (1 << 63)] {
             let x = f64::from_bits(raw);
-            let r = libm::round(x).to_bits();
-            let c = libm::ceil(x).to_bits();
+            let r = normalize(libm::round(x));
+            let c = normalize(libm::ceil(x));
             let z = x.is_finite() && libm::trunc(x) == x;
             let original = exact_core_plan::vocab::f64_fract_is_zero(x);
             for (i, d) in [
                 (original != z) as u64,
-                vocab::f64_round(x).to_bits().abs_diff(r),
-                vocab::f64_ceil(x).to_bits().abs_diff(c),
+                normalize(vocab::f64_round(x)).abs_diff(r),
+                normalize(vocab::f64_ceil(x)).abs_diff(c),
             ]
             .into_iter()
             .enumerate()

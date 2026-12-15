@@ -132,6 +132,13 @@ fn main() {
         0,
         false,
     );
+    audit(
+        "table_last_prose",
+        &json!({"opcodes":[],"tables":[{"A":1,"_p":2}]}),
+        2,
+        0,
+        false,
+    );
     audit("last_prose", &json!({"A":1,"_last":true}), 0, 0, false);
     audit(
         "missing_name",

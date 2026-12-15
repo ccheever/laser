@@ -105,12 +105,12 @@ def hud_fragments(crate):
 pub(super) fn layout_checks(){
     let position=Vec2::new(3.5,11.);
     let size=14.0;
-    for text in ['''+literal+''',"","\\n"," A  B","λé\\n?","  hi\\n\\n     y","a\\n ",&"z".repeat(257)]{
+    for text in ['''+literal+''',"","\\n"," A  B","λé\\n?","  hi\\n\\n     y","a\\n ","~\\x7f\\u{80}",&"z".repeat(257)]{
         for alignment in [Alignment::Start,Alignment::Center,Alignment::End]{
             let mut all=Vec::<u8>::new();
 '''+body+'''
             let hash=all.iter().fold(0u64,|h,c|(h^u64::from(*c)).wrapping_mul(0x100000001b3));
-            let mut w=vec![alignment as u32,text.len() as u32,count,hash as u32,(hash>>32) as u32];
+            let mut w=vec![alignment as u32,u32::try_from(text.len()).unwrap(),count,hash as u32,(hash>>32) as u32];
             let mut bytes=text.as_bytes().to_vec();
             bytes.extend([0;3]);
             w.extend(bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));

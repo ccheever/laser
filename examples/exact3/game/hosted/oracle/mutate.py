@@ -20,7 +20,7 @@ def survey(work):
     for src in sorted(Path('.').glob('*.lsrk')):
         out = work / (src.stem + '.tsv')
         args = ['kmutate', src.name, '--root', '.', '--run', './oracle/fault.sh ' + src.name,
-                '--max', '10', '--seed', '731', '--timeout', '60', '--out', str(out)]
+                '--max', '40', '--jobs', '2', '--seed', '731', '--timeout', '60', '--out', str(out)]
         if out.exists():
             out.unlink()
         result = subprocess.run(args, env=child, text=True, stdout=subprocess.PIPE,
@@ -30,7 +30,7 @@ def survey(work):
         if not out.exists():
             raise RuntimeError(args)
         rows = read(out)
-        assert len(rows) == 10 and '0 timed out' in result.stdout, result.stdout
+        assert len(rows) == int(args[args.index('--max')+1]) and '0 timed out' in result.stdout, result.stdout
         refused = sum(r['result'] == 'refused' for r in rows)
         equivalent = []
         for row in rows:

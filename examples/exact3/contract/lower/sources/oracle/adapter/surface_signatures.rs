@@ -42,7 +42,7 @@ impl SurfaceType {
     fn checked(args: &[Ty], shapes: &Shapes) -> Vec<Self> {
         let mut types = args.to_vec();
         let mut names = vec![];
-        let roots: Vec<_> = (0..args.len() as u32).collect();
+        let roots: Vec<_> = (0..crate::pack::count(args.len())).collect();
         let (mut rows, mut edges) = (vec![], vec![]);
         let mut i = 0;
         while i < types.len() {
@@ -57,15 +57,15 @@ impl SurfaceType {
             rows.extend([
                 crate::pack::ty(ty),
                 carrier,
-                edges.len() as u32 / 2,
-                fields.len() as u32,
+                crate::pack::count(edges.len()) / 2,
+                crate::pack::count(fields.len()),
             ]);
             for (name, t) in fields {
                 let id = types.iter().position(|v| *v == t).unwrap_or_else(|| {
                     types.push(t);
                     types.len() - 1
                 });
-                edges.extend([names.len() as u32, id as u32]);
+                edges.extend([crate::pack::count(names.len()), crate::pack::count(id)]);
                 names.push(name);
             }
             i += 1;
@@ -107,10 +107,10 @@ impl Lowerer<'_> {
         let checked = instance.and_then(|i| self.types.components[0].surface_arguments(i, span));
         match cl_ffi::cl_surface(
             form,
-            args.len() as u32,
+            crate::pack::count(args.len()),
             capture,
             instance.is_some(),
-            checked.map_or(u32::MAX, |c| c.len() as u32),
+            checked.map_or(u32::MAX, |c| crate::pack::count(c.len())),
         )
         .unwrap()
         {
@@ -131,7 +131,6 @@ impl Lowerer<'_> {
             0 => (),
             _ => unreachable!(),
         }
-        crate::pack::reached("surface_signatures");
         let signature = capture.then(|| SurfaceType::checked(checked.unwrap(), &self.types.shapes));
         let mut codes = Vec::new();
         for arg in args {

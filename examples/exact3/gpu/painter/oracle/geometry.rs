@@ -184,8 +184,9 @@ pub fn harvest() {
         let path = Path::rect(side, side, side, side);
         let mut words = vec![n, sigma.to_bits()];
         words.extend(pack::path_words(&path, id));
-        let cost = blur_samples(&path, sigma, n, n).unwrap_or(u64::MAX);
-        vector(6, &words, cost, cost, Some(vec![]));
+        let value = blur_samples(&path, sigma, n, n);
+        let cost=value.unwrap_or(u64::MAX);
+        vector(6, &words, cost, cost, value.map(|_| vec![]));
         if n == 8 && cost <= BLUR_SAMPLES {
             let m = crate::private_blur::blur(&path, FillRule::NonZero, sigma, n, n);
             let mut answer = vec![0; 10];

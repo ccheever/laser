@@ -1,18 +1,25 @@
 file	line	was	became	reason
 lib.lsrk	9	>	>=	Assigning remaining to need when equal preserves the quota.
+modal.lsrk	5	4	5	The extra store to dst[4] is overwritten from src[6] before any read and both loans have at least eleven words.
 modal.lsrk	9	>	>=	Clamping an exact i32 maximum leaves it unchanged.
+modal.lsrk	9	2147483647	2147483646	The threshold change clamps exactly one extra integer, the maximum, to itself.
 modal.lsrk	10	<	<=	Clamping an exact i32 minimum leaves it unchanged.
-observations.lsrk	10	>=	>	At equal gap and units the subtraction gives zero.
-observations.lsrk	10	<=	<	Zero units returns zero for both positive and nonpositive gaps.
-observations.lsrk	11	<=	<	At zero gap subtracting zero returns the original units.
+observations.lsrk	12	<=	<	Zero units yields zero both above and below bottom.
+observations.lsrk	12	<=	<	At y equal to bottom minus units the subtraction returns zero.
+observations.lsrk	13	>=	>	At y equal to bottom the subtracted gap is zero.
 state.lsrk	6	not space and not viewport	false	With neither option present both writes are skipped and mask remains zero.
 table.lsrk	5	>	>=	If span equals u32::MAX minus x the checked sum is u32::MAX.
-table.lsrk	42	>	>=	At equality assigning end to x leaves x unchanged.
-table.lsrk	45	>	>=	At equality assigning rows minus row to covers leaves covers unchanged.
-table.lsrk	54	>	>=	The assignment at exactly 4096 keeps the same count.
-table.lsrk	77	>	>=	The assignment at exactly 4095 keeps the same start.
-text_edit.lsrk	84	block[at]<128	false	For ASCII base_scalar returns at plus one in its high word. Its low word cannot be the failure sentinel.
-unmount.lsrk	6	>	>=	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
-unmount.lsrk	6	8	7	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
-leaf/reservation.lsrk	29	>	>=	Only the second comparison survives. The previous line returned for equal slot and generation. The other mutation (id>=slot) is rejected by the same-slot next-generation lookup.
-leaf/reservation.lsrk	38	true	false	The private header writer's return is discarded at every call. Its four stores are unchanged.
+table.lsrk	77	>	>=	At equality assigning end to x leaves x unchanged.
+table.lsrk	114	>	>=	The assignment at exactly 4095 keeps the same start.
+text_edit.lsrk	92	block[at]<128	false	For ASCII base_scalar returns at plus one in its high word. Its low word cannot be the failure sentinel.
+unmount.lsrk	6	>	>=	At eight left already equals the cap.
+unmount.lsrk	6	8	7	The threshold change affects only left equal to eight which is already the cap.
+flush.lsrk	13	<	<=	At zero the assignment leaves the baseline zero.
+flush.lsrk	13	0	1	Only zero is added to the negative integer range and is assigned zero.
+flush.lsrk	14	>	>=	At equality base already equals height.
+math.lsrk	78	cursor==0	true	Cursors 1 and 2 overwrite child before descending. At cursor 3 no further descent occurs.
+math.lsrk	88	cursor==3	true	The additional pick at cursor 0 is discarded when cursor 1 assigns total from the first child.
+terminal.lsrk	13	<	<=	For raw zero rounded is zero and its integer negation is zero.
+terminal.lsrk	14	>	>=	Clamping an exact maximum yields that same integer.
+terminal.lsrk	18	>=	>	Infinity divided by either finite cell width still meets the ratio cap and returns the input bits.
+terminal.lsrk	21	>=	>	Exactly 2^52 round-trips through i64 and multiplication by the power-of-two cell size.

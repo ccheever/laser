@@ -130,16 +130,15 @@ fn trace(initial: u32, ops: &[(u32, u32)]) {
                     _ => unreachable!(),
                 };
                 if let Err(e) = result {
-                    reason = 1 + [
-                        "view mismatch",
-                        "history mismatch",
-                        "future keep",
-                        "boundary mismatch",
-                        "state mismatch",
-                    ]
-                    .iter()
-                    .position(|prefix| e.starts_with(prefix))
-                    .unwrap() as u32;
+                    reason = match e {
+                        "view mismatch: use this view's keep" => 1,
+                        "history mismatch: use a keep from this simulation's history" => 2,
+                        "history mismatch: transfer a keep from the source simulation" => 2,
+                        "future keep: use this view's keep at or before the world's tick" => 3,
+                        "boundary mismatch: keep the view at the source simulation's current boundary" => 4,
+                        "state mismatch: transfer between equal saved boundaries" => 5,
+                        _ => panic!("unknown refusal: {e}"),
+                    };
                 }
             }
             11 => s = Sim::load::<Scene>(&s.save()).unwrap(),
@@ -266,6 +265,12 @@ pub fn record() {
         }
         trace(seed % 8, &ops);
     }
+    // Reject the wrong view before history and history before the future
+    // tick. Neither failure may install any part of the sidecar.
+    trace(1, &[(7, 0), (2, 2), (0, 0), (9, 0), (8, 0), (11, 0),
+               (10, 1), (10, 0), (10, 4)]);
+    // The generation and configuration check precedes unequal save bytes.
+    trace(1, &[(0, 0), (9, 0), (2, 1), (10, 4)]);
     machine::record();
 }
 mod machine {

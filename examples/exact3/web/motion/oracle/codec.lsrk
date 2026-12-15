@@ -30,6 +30,6 @@ pub fn test_wm_codec() -> bool:
 			p+=8
 		if wm_codec_case(a: a.as_slice().take(n), edit b: b.as_mut_slice())!=m: return false
 		for j in 0..<m:
-			if b[j]!=v.read_u64_le(p): return false
+			if not wm_test_equal(x: b[j],y: v.read_u64_le(p),number: a[0]==90 and j>0): return false
 			p+=8
 	return p==v.len

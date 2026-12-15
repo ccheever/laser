@@ -25,7 +25,7 @@
     let mut dst=vec![0;bytes.len()+256];
     loop {
         let r=crate::ks::gc_saves_write(identity.logic,identity.content,p.hz,p.tick,p.seed,
-            args_shape.as_bytes(),&arguments,&sealed,p.allocator,columns.len() as u32,&descriptors,
+            args_shape.as_bytes(),&arguments,&sealed,p.allocator,super::save_count(columns.len()),&descriptors,
             shapes.as_bytes(),values.as_bytes(),&[],false,false,true,input.as_bytes(),
             p.messages,p.cues,p.digest,caps.as_bytes(),&mut tags,&mut dst).unwrap();
         if r.status==3 {

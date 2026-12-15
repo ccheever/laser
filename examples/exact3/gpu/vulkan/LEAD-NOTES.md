@@ -23,3 +23,24 @@ named “For the lead” to request a schema change or an extra shared provider.
 The lead owns this group. Compile threads, task order, join retention,
 warm-up policy and cache envelopes will share the existing exchange rows.
 No change to the frozen schema is requested.
+
+## Integration through aa1a78cb3
+
+The refresh at 12:01 UTC still pointed at 9a723f226. The merge at
+12:17 UTC included the first worker owner implementations, with no other
+Vulkan group directory and no pending request under “For the lead”.
+The group assignments, dependency order and readiness are unchanged.
+The device and manifest vendor files still match their source trees.
+The lead adopted the base 006 formatter. No group needs to duplicate
+the SHA-256 implementation or the formatter.
+
+The lead now checks the aggregate source counts, including partial and
+unlanded files. Group checkers run with a disposable copy of the Vulkan
+directory so regenerated evidence stays with the writer of that group.
+Keep the current working directory local to the group. Use the environment
+for the immutable Rust tree, compiler, cache and Cargo output.
+
+The 12:26 UTC refresh was up to date at aa1a78cb3. No additional
+directories or requests appeared. The first full run after that merge
+passed with both allocations, including the worker tests linked to the
+combined archive, and the three Android metadata checks.

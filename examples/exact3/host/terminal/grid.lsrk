@@ -193,6 +193,7 @@ pub fn term_grid_render(mode,cols,rows,depth: u32,data,prev: Slice[u8],prior,cur
 						current=style
 				n=term_append(edit dst:,at: n,s: data.tail(begin).take(mid-begin))
 				j+=1
+			if j<=x: return bad
 			x=j
 		if mode==0:
 			var pos=first
@@ -222,3 +223,49 @@ pub fn term_grid_render(mode,cols,rows,depth: u32,data,prev: Slice[u8],prior,cur
 				n=term_append(edit dst:,at: n,s: b"\x1b[5 q\x1b[?25h")
 			n=term_append(edit dst:,at: n,s: b"\x1b[?2026l")
 	return (as_u64(at)<<32)|as_u64(n)
+
+// A link id indexes externally lent, immutable text. Bit 32 requests
+// append. Preserve the u16 id cast on insertion at the table limit.
+@export_abi
+pub fn term_grid_intern(url,data: Slice[u8],ends: Slice[u32]) -> u64:
+	facets fuel
+	if not term_grid_link_valid(url): return 0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>data.len: return 0xffffffffffffffff
+		if end-start==url.len and data.eq_at(start,url):
+			if (i&65535)==65535: return 0xfffffffffffffffe
+			return as_u64((i&65535)+1)
+		start=end
+	return 0x100000000|((as_u64(ends.len)+1)&65535)
+
+// One mutable byte per cell indicates continuation. Return the outer
+// span whose old glyphs must be blanked before a fill or a put.
+@export_abi
+pub fn term_grid_assign(edit row: Slice[u8],start,end: u32,wide,empty: bool) -> u64:
+	facets fuel
+	if start>=end or end>row.len: return 0xffffffffffffffff
+	var left=start
+	while left>0 and row[left]!=0: left-=1
+	var right=end
+	while right<row.len and row[right]!=0: right+=1
+	for i in left..<right:
+		row[i]=0
+		if wide and i>=start and i<end and (empty or i>start): row[i]=1
+	return (as_u64(left)<<32)|as_u64(right)
+
+@export_abi
+pub fn term_grid_blit(src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=src.len
+	if dst.len<n: n=dst.len
+	if n==0: return 0
+	for i in 0..<n: dst[i]=src[i]
+	if src.len>n and src[n]!=0:
+		dst[n-1]=0
+		return 1
+	if dst.len>n and dst[n]!=0:
+		dst[n]=0
+		return 2
+	return 0

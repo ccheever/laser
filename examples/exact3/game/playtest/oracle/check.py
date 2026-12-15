@@ -1,4 +1,4 @@
-import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
+import csv, os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
 from library import joined
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +18,8 @@ report = dict(exact3=os.environ["EXACT3_PIN"],
 print(work, flush=True)
 
 def clean(text):
-    for key, path in [('WORK',work), ('TARGET',target), ('RUST_TREE',root),
+    for key, path in [('WORK',work), ('TARGET',target), ('TARGET',os.environ['CARGO_TARGET_DIR']),
+                      ('RUST_TREE',root),
                       ('LASER',laser), ('PORT',here)]:
         text=text.replace(str(path), '$'+key)
     return text
@@ -30,6 +31,8 @@ def run(*args, cwd=here, negative=False, env=None):
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if cmd==[str(work/'generated')] and p.returncode:
+        print(p.stdout,flush=True)
     if (p.returncode!=0)!=negative:
         entry['output']=clean(p.stdout[-4000:])
         print(entry['output'])
@@ -109,7 +112,7 @@ def generated():
     overlay(src)
     args=rust_args()
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
-        work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
+        work/'fast.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
     args+=['-L',f'dependency={work}','--extern',f'pt={work}/libfastpt.rlib']
     run(*args,'--crate-type=rlib','--crate-name=ported',src/'lib.rs','-o',work/'libported.rlib',cwd=game)
     args+=['--extern',f'ported={work}/libported.rlib']
@@ -224,7 +227,8 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"])
+    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
@@ -250,6 +254,42 @@ def focus(src, family):
         for name in re.findall(r'\b(\w+)\(',pieces[i]):
             if name in ids:roots.append(ids[name])
     return ''.join(pieces[i] for i in sorted(active))
+def inventory(suite):
+    # This is static reachability. Binding coverage comes from the live
+    # traces and the failed skip experiments, never from this graph.
+    calls={name:set(re.findall(r"\b(\w+)\(", text)) for name,text in
+           re.findall(r"^(?:pub )?fn (\w+)\((.*?)(?=^(?:pub )?fn |\Z)",suite,re.M|re.S)}
+    local={name for path in here.glob("*.lsrk") for name in
+           re.findall(r"^(?:pub )?fn (\w+)\(",path.read_text(),re.M)}
+    def reached(roots):
+        seen=set()
+        todo=list(roots)
+        while todo:
+            name=todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            todo.extend(calls.get(name,set())-seen)
+        assert not local-seen, sorted(local-seen)
+        return len(local & seen)
+    report["reachable"]=dict(local=len(local),
+        replay=reached(name for name in calls if name.startswith("test_pt_")),
+        adapter=reached(report["skip_rejected"]))
+    with open("coverage.csv") as f:
+        rows=list(csv.DictReader(f))
+    files={p.relative_to(root).as_posix() for folder in ("src","tests")
+           for p in (game/"playtest"/folder).rglob("*.rs")}
+    assert len(files)==len(rows) and files=={r["rust_path"] for r in rows}
+    counts=collections.Counter()
+    for r in rows:
+        path=root/r["rust_path"]
+        lines=path.read_bytes().count(b"\n")
+        assert int(r["rust_lines"])==lines,path
+        assert r["kind"]!="test" or r["status"]=="replayed",path
+        assert all(Path(k).exists() for k in r["k_paths"].split()),path
+        counts[r["status"]]+=lines
+    report["coverage"]=dict(files=len(rows),lines=counts)
+
 def main():
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
@@ -270,7 +310,19 @@ def main():
     raw=rust()
     if bench:
         print(raw,end='')
-        Path('oracle/bench.csv').write_text(raw)
+        (work/'bench.csv').write_text(raw)
+        memory=['arm,checksum,peak_rss_kib']
+        for arm in ['rust','k']:
+            with (work/(arm+'.checksum')).open('wb') as out:
+                pid=os.posix_spawn(str(work/'stock'),[str(work/'stock'),arm],os.environ,
+                                   file_actions=[(os.POSIX_SPAWN_DUP2,out.fileno(),1)])
+                _,status,usage=os.wait4(pid,0)
+                assert status==0
+            checksum=(work/(arm+'.checksum')).read_text().strip()
+            rss=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
+            memory.append(f'{arm},{checksum},{rss}')
+        print('\n'.join(memory))
+        (work/'memory.csv').write_text('\n'.join(memory)+'\n')
         return
     (work/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
@@ -289,7 +341,7 @@ def main():
     print(wasm,flush=True)
     total=suite.read_text().count('pub fn test_')
     assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
-    generated()
+    shutil.copy(work/'abi/pt.rs',work/'fast.rs')
     # The Rust build gets its configured two jobs. Each K loop is serial.
     with ThreadPoolExecutor(max_workers=2) as pool:
         comparison=pool.submit(integrated)
@@ -297,18 +349,21 @@ def main():
         mutations(body,replay,groups,total,wasm)
         independent.result()
         comparison.result()
+    inventory(suite.read_text())
 
 def audit(body):
+    generated()
     guard=work/'guard.lsrk'
-    guard.write_text(focus(body+Path('oracle/audit.lsrk').read_text(),'guard'))
-    assert '1/1 passed' in run(laser,'test',guard)
+    guard.write_text(focus(joined(['gd_fields'])+Path('oracle/audit.lsrk').read_text(),'guard'))
+    total=guard.read_text().count("pub fn test_")
+    assert total>0 and f'{total}/{total} passed' in run(laser,'test',guard)
     wasm=work/'guard.wasm'
     run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
-    assert run('node','oracle/wasm.mjs',wasm).startswith('1 ')
+    assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
     result=run('python3','-B','oracle/audit.py')
     print(result.splitlines()[-1],flush=True)
-    table=Path('oracle/independent.tsv').read_bytes()
-    report['independent']=dict(guard=1,guard_wasm=1,seed=1,per_file=4,
+    table=(work/'independent.tsv').read_bytes()
+    report['independent']=dict(guard=total,guard_wasm=total,seed=1,per_file=4,
         refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
 
 def mutations(body,replay,groups,total,wasm):
@@ -338,4 +393,4 @@ if __name__ == "__main__":
             for index,entry in enumerate(report['commands']):
                 entry['rung']=1 if index<4 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
             report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
-            Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+            (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

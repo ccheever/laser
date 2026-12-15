@@ -142,7 +142,7 @@ mod input {
                         .unwrap()
                         .to_le_bytes(),
                 );
-                row.push(head.len() as u8);
+                row.push(u8::try_from(head.len()).unwrap());
                 emit("frames", &row);
                 if ordinal == "0" {
                     break;

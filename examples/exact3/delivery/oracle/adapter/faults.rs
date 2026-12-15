@@ -53,7 +53,7 @@ pub fn symbolicate(record:&FaultRecord,archive:&SymbolArchive)->Result<Symbolica
     }
     let mut s=packet::SiteInput::from(record,archive);
     let mut count=[0];
-    let request=k::del_fault_request(s.kind,s.ids.len() as u32,&mut count).unwrap();
+    let request=k::del_fault_request(s.kind,u32::try_from(s.ids.len()).expect("delivery count exceeds the u32 ABI"),&mut count).unwrap();
     s.load(request,record,archive);
     let mut ordinals=vec![0;count[0] as usize];
     let n=k::del_sites(s.kind,s.module,count[0],&s.ids,&s.keys,&mut ordinals).unwrap() as usize;

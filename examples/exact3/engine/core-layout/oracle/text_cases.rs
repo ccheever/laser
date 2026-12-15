@@ -1,5 +1,6 @@
 fn text_cases() {
     use exact_core_layout::{comparison, copy_trace};
+    emit(9, &[1, 0], &copy_trace("", true));
     for (piece, count, grid) in [
         ("I\r\n日本語\n\n", 301, true),
         ("long caption\n", 512, false),

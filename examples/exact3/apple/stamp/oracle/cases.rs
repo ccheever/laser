@@ -28,6 +28,46 @@ pub fn classify(req: &ClassifyRequest<'_>) -> Result<PlanClassification, StampEr
             .replace(&*req.app_dir.to_string_lossy(), "$APP"),
     );
     if let Ok(c) = &answer {
+        for reason in &c.native_reasons {
+            if reason.path.as_deref() != Some("app.json") {
+                continue;
+            }
+            let Some(pointer) = reason.key.as_deref() else {
+                continue;
+            };
+            let tag = match reason.kind.as_str() {
+                "unknown_manifest_key" => 1,
+                "raw_plist_or_entitlements_refused" => 2,
+                "manifest_native_binary" if pointer == "/link" => 7,
+                "manifest_native_binary" => 3,
+                "ota_store_requires_native_binary" => 4,
+                "ibex_runtime_unlinked" => 5,
+                "sqlite_unlinked" => 6,
+                _ => continue,
+            };
+            let obj: serde_json::Value = serde_json::from_str(&input.2).unwrap();
+            let scope = if pointer.starts_with("/host/ios/") {
+                3
+            } else if pointer.starts_with("/host/") {
+                2
+            } else if pointer.starts_with("/app/") {
+                1
+            } else {
+                0
+            };
+            let key = pointer.rsplit('/').next().unwrap();
+            let value = match tag {
+                4 => obj.pointer(pointer).unwrap().as_str().unwrap().to_owned(),
+                7 => obj.pointer(pointer).unwrap().to_string(),
+                _ => String::new(),
+            };
+            for (part, text) in [reason.kind.as_str(), &reason.detail, pointer]
+                .into_iter()
+                .enumerate()
+            {
+                vector("classify",format!("ast_reason_match(tag: {tag},scope: {scope},part: {part},key: {},value: {},expected: {})",lit(key),lit(&value),lit(text)));
+            }
+        }
         vector(
             "classify",
             format!(
@@ -512,4 +552,105 @@ pub fn observe_template(
 fn frame(d: &mut Vec<u8>, s: &[u8]) {
     d.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     d.extend(s);
+}
+
+pub fn directory_cases() {
+    use exact_apple_stamp::fs_confined::*;
+    use std::fs;
+    use std::os::unix::{
+        ffi::OsStrExt,
+        fs::{symlink, PermissionsExt},
+    };
+    use std::path::Path;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let src = root.join("source");
+    let dst = root.join("dest");
+    for (i, name) in [
+        b"z".as_slice(),
+        b"b/3",
+        b"b/2",
+        b"a\\b",
+        b"\xff",
+        b"\xfe",
+        b"b-",
+    ]
+    .iter()
+    .enumerate()
+    {
+        write_file_mode(
+            &src.join(std::ffi::OsStr::from_bytes(name)),
+            &vec![0; i + 1],
+            i % 2 == 1,
+        )
+        .unwrap();
+    }
+    copy_dir_confined(&src, &dst, true).unwrap();
+    let (n, list) = dir_bytes(&dst).unwrap();
+    assert_eq!(n, 28);
+    trace("walk", &format!("{list:?}"));
+    assert_eq!(
+        fs::metadata(dst.join("b/3")).unwrap().permissions().mode() & 511,
+        493
+    );
+    fs::write(src.join("_CodeSignature"), b"").unwrap();
+    let check = |code: u32, err: StampError| {
+        let msg = err.message.replace(root.to_str().unwrap(), "$ROOT");
+        let path = msg.split(char::from(96)).rev().nth(1).unwrap();
+        trace("fs_error", &format!("{} {msg}", err.code));
+        vector(
+            "fs_confined",
+            format!(
+                "ast_message_match(code: {code},path: {},expected: {})",
+                lit(path),
+                lit(msg.as_bytes())
+            ),
+        );
+    };
+    check(96, copy_dir_confined(&src, &dst, true).unwrap_err());
+    copy_dir_confined(&src, &dst, false).unwrap();
+    symlink("b", src.join("link")).unwrap();
+    check(91, copy_dir_confined(&src, &dst, false).unwrap_err());
+    check(91, join_confined(&src, Path::new("link/..")).unwrap_err());
+    check(91, read_no_follow(&src.join("link")).unwrap_err());
+    check(92, read_no_follow(&src).unwrap_err());
+    check(
+        93,
+        write_file_mode(&src.join("link"), b"", false).unwrap_err(),
+    );
+    check(
+        95,
+        copy_dir_confined(&src.join("link"), &dst, false).unwrap_err(),
+    );
+    check(97, join_confined(&src, Path::new("b/..")).unwrap_err());
+    check(98, clean_relative("/a").unwrap_err());
+    check(99, clean_relative("./").unwrap_err());
+    assert_eq!(dir_bytes(&src).unwrap().0, n);
+    let missing = src.join("missing");
+    let e = read_no_follow(&missing).unwrap_err();
+    assert_eq!(e.code, "stamp.io");
+    assert!(e.message.starts_with("stat "));
+    let e = write_file_mode(&src.join("z/a"), b"", false).unwrap_err();
+    assert_eq!(e.code, "stamp.io");
+    assert!(e.message.starts_with("mkdir "));
+}
+
+pub fn drawings(plan: &exact_plan::Plan) {
+    let (records, rejected) = wire::drawings(plan);
+    let words: Vec<u8> = records.into_iter().flat_map(u32::to_le_bytes).collect();
+    let (status, answer) = match exact_vector::bake(plan) {
+        Ok(v) => (0, v),
+        Err(e) => (32, e.into_bytes()),
+    };
+    vector(
+        "vectors",
+        format!(
+            "ast_draw_matches(words: {},errors: {},status: {status},expected: {})",
+            lit(words),
+            lit(rejected),
+            lit(&answer)
+        ),
+    );
+    let got = exact_apple_stamp::vectors::bake(plan);
+    trace("svg", &format!("{got:?}"));
 }

@@ -1,5 +1,5 @@
 pub(crate) fn check_regions(&self, regions: usize, at: Span) -> Result<(), crate::LowerError> {
-    let mut bytes = [0; 224];
+    let mut bytes = [0; 256];
     let n = cl_ffi::cl_sites_check_regions(
         regions.try_into().unwrap(),
         self.regions.len().try_into().unwrap(),

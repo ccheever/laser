@@ -5,7 +5,7 @@
 [observed] The [entry point](check.sh) joins the files in [modules](modules).
 The game oracle is Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The compiler moved during this lane. The [evidence](evidence.json)
-records the rollout pin read for the run, the executable SHA-256,
+records the compiler pin exported for the run, the executable SHA-256,
 the game rustc version and the host. The first 47 cases checked only
 the low count word. A second checkpoint replayed 2,408 cases in 38
 groups. The current suite extends both, with a separate single digest
@@ -29,8 +29,10 @@ limbs, sign and exponent. A trait supplies the private fault query for
 the rounding calls with NONE. [public.rs](oracle/public.rs) records real
 receipt reads, successful and refused charges, failed sample updates,
 repair, settlement, tile replacement, shape changes, errors and poses.
-Together with seeded ranges and the fixed script this adds 2,804
-vectors. The 3,888 packets pass in 62 groups plus one test of private
+The [level probes](oracle/levels.rs) use the development profile.
+The private driver also constructs dyadics with extreme exponents for
+the original Rust order method. Together with seeded ranges and the
+fixed script this adds 2,838 vectors. The 3,922 packets pass in 63 groups plus one test of private
 state and misuse on optimized native, ASan/UBSan with checks, Pilot
 and wasm32. The digest is computed in K from the script inputs.
 The native text including its newline matched the Cargo example.
@@ -39,7 +41,7 @@ Node read the same u64, 0x40daebf9e7dd8a75, from the wasm ABI.
 [observed] An additional standalone build used only the joined source
 in a fresh directory with RUST_TREE and EXACT3_BASE unset. The command
 `laser build rigid.lsrk --release --lean --target=wasm32 -o rigid.wasm`
-produced 142,086 bytes. WebAssembly.Module.imports returned an empty
+produced 148,034 bytes. WebAssembly.Module.imports returned an empty
 array. The native and wasm examples can compute the digest without
 access to a Rust runtime or the test vectors.
 
@@ -77,16 +79,16 @@ game/tiles/vendor/game/collide. This keeps tiles and rigid on a single
 copy of the records and functions. Base snapshot 004 supplies FNV and
 radix formatting. No types file was edited. There is no local substitute
 for another game's rigid logic. Signed checked dyadics, heap sorting
-and the merge cursors are local K implementations of work done by Rust
+and the range sweep are local K implementations of work done by Rust
 integer operations, Vec sorting and iterators. There is no external
 crate dependency.
 
-[inferred] One cursor per input range trades allocation simplicity for
-more work on sparse disjoint lists. Each emitted key scans all the
-ranges. Rust merges active spans. This port can lose time on large
-range sets. The ABI also incurs page lookups and separate calls for
-samples, corners and callbacks. The count benchmark cannot estimate
-those costs. The Rust code remains the shipping implementation.
+[observed] The audit exposed a quadratic scan in the earlier merge.
+The new implementation reuses consumed start events for the active set,
+sorts Y spans at each membership change and emits batches without
+rescanning all inputs per point. See [the audit response](AUDIT-RESPONSE.md)
+for the disjoint singleton measurements. The inclusive count benchmark
+below covers a different operation.
 
 ## Friction and failed runs
 
@@ -137,18 +139,24 @@ times per pair. It alternates Rust-first and K-first, checks the same
 checksum and uses black_box on the input and output. Release Rust and
 clang -O3 with contraction off ran in one process. In the
 [12 raw pairs](oracle/bench.txt), the median elapsed times per
-1,048,576 calls were 964,458 ns for Rust and 1,616,562.5 ns for K.
-The median paired K/Rust ratio was 1.68. A descriptive 95% bootstrap
-interval was 1.65 to 1.71, using 10,000 resamples of 12 paired ratios
+1,048,576 calls were 971,292 ns for Rust and 1,606,624.5 ns for K.
+The median paired K/Rust ratio was 1.66. A descriptive 95% bootstrap
+interval was 1.44 to 1.67, using 10,000 resamples of 12 paired ratios
 with replacement, Python Random(1).choices, sorted median indices 249 and 9749.
-The order split gave 1.68 Rust-first and 1.68 K-first. The machine
+The order split gave 1.66 Rust-first and 1.62 K-first. The machine
 was shared. Neither kernel allocates, the input is 65,536 bytes and
 the joint maximum RSS was 2,064,384 bytes. That is a process figure,
 with no attribution to either section. The K call crosses the ABI for
 each range and Rust can inline. This baseline shows a regression on
 this workload and does not isolate its cause.
 
-## First pinned audit
+## Historical runs before the independent audit
+
+The observations below refer to earlier implementations and test sets.
+The [audit response](AUDIT-RESPONSE.md) and [evidence](evidence.json)
+record the new implementation and compiler run.
+
+### First pinned audit
 
 [observed] The first pinned run used compiler
 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1.
@@ -177,7 +185,7 @@ development and 59 in release plus the two dependent checks per profile.
 and seven Rust tests and fixtures replayed, all at rung 3. The test
 files are oracle material and do not count as K implementation lines.
 
-## Independent audit preparation
+### Independent audit preparation
 
 [observed] The initial full rerun passed on the rollout compiler at
 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1. The silent
@@ -238,15 +246,14 @@ baselines passed. Of the 61, 54 were then refused and seven had
 [equivalence arguments](mutation-survivors.tsv). The retests include both
 operands when the text is ambiguous. For example the upper-case formatting
 flag is immaterial in decimal mode, while changing the radix is detected.
-These are incremental results. The command `./check.sh wide` runs the full
-wider sample again on the current source. The regular evidence uses the
-12-site cap. Counts include compiler refusals. Neither sample exhausts
+These are incremental results. That run used the 12-site cap by default. A separate
+wide command now regenerates the larger sample from the current files. Counts include compiler refusals. Neither sample exhausts
 possible changes.
 
-## Clean checkout results
+### Earlier clean checkout results
 
 [observed] I extracted commit 528d0e7bb with git archive. The full
-[run](evidence.json) recorded rustc 1.100.1 (20ddd0171 2026-11-25),
+run at that commit recorded rustc 1.100.1 (20ddd0171 2026-11-25),
 the rollout commit and the hashes of the executable and joined source.
 Both targets approved 1,675 of 2,566 sites with Lean, leaving 891 runtime
 checks. All 134 local functions were entered in the supplementary
@@ -268,3 +275,39 @@ the interactive wrapper, outside check.sh. I inspected the completed
 command log, compared the source hash, reran the directory comparison
 and reran the benchmark from the archive. Both directory comparisons
 were empty. The committed records were copied out of scratch separately.
+
+## Follow-up to the independent audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) maps findings F1
+through F6 to changes, reproductions and measured outcomes. The four
+refuted rows were marked partial before changing the implementation.
+The new K packets for operations 17, 21 and 22 each exited 1 against
+the old implementation and 0 after the fixes. The old native ABI
+reported `rc=2 ok=0 ord=99` for both exponent probes. It now returns
+`rc=0 ok=1 ord=2`. Rust's own order method generated the expected words.
+
+[observed] The first decoded-span test wrote the wrong two offsets.
+Both libraries failed `before.min.y.is_nan() && before.max.y.is_nan()`.
+Correcting the offsets to 56 and 60 made the original Rust test pass
+and exposed the old adapter's failure at the final comparison. Compiling
+the nonfinite-level generator against release Rust produced
+`Unrepresentable`, since that profile disables injected faults.
+The development build now supplies those vectors. An isolated vector
+generation helper initially omitted its package list (`NameError: name
+'pkgs' is not defined`). It used the runner's package list on retry.
+
+[observed] The first sweep test used a reserved identifier
+(`LSR0002: expected binding name; found out`). The test now calls its
+buffer chunk. A second guard tried to edit the grid while holding
+an empty slice of it (`LSR1003: aliasing conflict on grid`). The
+empty loan now comes from independent storage.
+
+[observed] Commit 826aab8cf passed the full wide check from an archive
+with private, initially empty Cargo and Laser directories. The
+[run record](evidence.json) gives the compiler and Rust versions.
+Native64 and wasm32 each approved 1,695 of 2,664 sites with Lean and
+retained 969 runtime checks. All 51 nonzero command statuses belong
+to deliberate changes rejected by the K tests. The 616-trial automatic
+run and the 41 binding probes are separate. The archive directory
+comparison was empty. All [coverage rows](coverage.csv) are unique
+across the port. The second audit is still pending.

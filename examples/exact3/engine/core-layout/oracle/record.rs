@@ -81,6 +81,7 @@ fn bench(input: &[Track]) {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("generated") {return generated::run()}
     use Breadth::*;
     use Track::*;
     let columns = include!("columns.in");

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/shapes/src/geometry.rs,177,src,complete,3,geometry.lsrk vendor/base/libm/roots.lsrk vendor/unit/lib.lsrk mask.lsrk,Raw coordinates and clipped projections
 layout/shapes/src/lib.rs,266,src,complete,3,lib.lsrk model.lsrk spans.lsrk edge.lsrk mask.lsrk,All variants and flows plus sorting and edge selection
-layout/shapes/src/polygon.rs,152,src,complete,3,polygon.lsrk spans.lsrk vendor/base/libm/roots.lsrk,One libm 0.2.16 tangent on both targets. All eight regressions pass
+layout/shapes/src/polygon.rs,152,src,complete,3,polygon.lsrk spans.lsrk vendor/base/libm/roots.lsrk,One libm 0.2.16 tangent on both targets. Eight tangent regressions and both round 3 endpoint guards checked
 layout/shapes/tests/exclusions.rs,175,test,replayed,3,oracle/vectors.lsrk,Seven tests and all 32 original calls harvested

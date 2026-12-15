@@ -64,15 +64,6 @@ out = subprocess.run([laser,"check",probe],capture_output=True,text=True)
 assert out.returncode and "LSR0102" in out.stdout+out.stderr
 commands[rung].append("laser check undeclared.lsrk (expect LSR0102)")
 compiler = dict(environment=env["K_PIN"], sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest())
-if "KPORT" in env:
-    doc=Path(env["KPORT"])/"COMPILER.md"
-    versions=re.findall(r"^Pin: ([0-9a-f]{8,40})", doc.read_text(), re.M)
-    if versions:
-        pin=subprocess.run(["git","rev-parse","--verify",versions[-1]+"^{commit}"],cwd=root,capture_output=True,text=True)
-        if pin.returncode==0:
-            compiler["deployment_note"]=pin.stdout.strip()
-            commands[rung].append("git rev-parse --verify "+versions[-1]+"^{commit}")
-
 rustc = run("rustc","--version").strip()
 proof = {}
 for target in ("native64", "wasm32"):
@@ -119,18 +110,36 @@ def span(v):
     return 1 if v=="None" else int(v[5:-1])
 put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
 put(src/"bin/columns.in",columns)
-put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/turn_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
+put(src/"bin/record.rs",join(["oracle/record.rs","oracle/generated.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/turn_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n// "+hashlib.sha256(production.encode()).hexdigest()+"\n")
+(src/"lib.rs").touch()  # The benchmark can share the target directory with another path copy.
 run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
     "--","--extern","cl_abi="+str(abi/"libcl_abi.rlib"),cwd=ref)
 exe = Path(env["CARGO_TARGET_DIR"])/"release/record"
 if bench:
     print(run(exe,"bench"),end="")
     sys.exit()
+generated=json.loads(run(exe,"generated"))
+assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
+generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
+                      "cl_reservation_at","cl_reservation_write","cl_res_change"]
+(work/"generated.json").write_text(json.dumps(generated))
 vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
-if (root/"oracle/vectors.txt").read_text()!=vectors:
-    raise SystemExit("oracle changed, inspect $work/vectors.txt")
+committed=(root/"oracle/vectors.txt").read_text()
+def native_row(line):
+    row=list(map(int,line.split()))
+    if row[0]==8 and set(row[4:6])=={0,2147483648}:
+        return bool(row[3]&65536)==(platform.machine() in ("x86_64","AMD64"))
+    return True
+from compare import compare
+compare("".join(line for line in committed.splitlines(True) if native_row(line)),vectors)
+native_rows=len(vectors.splitlines())
+(work/"bridge.json").unlink(missing_ok=True)
+run(sys.executable,"oracle/integrate.py","bridge",cwd=root)
+bridge=json.loads((work/"bridge.json").read_text())
+assert bridge["compared"]==native_rows
+vectors=committed
 suite=production+"\n"+orphan_source()+join(["oracle/poll_replay.lsrk","oracle/undo_replay.lsrk","oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
 for index,line in enumerate(vectors.splitlines()):
@@ -145,13 +154,13 @@ unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
 assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.values())
-run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","replay.wasm")
+run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","replay.wasm")
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
 mutations={}
 # One mutation test, one wasm build and at most two Cargo jobs.
 pool=ThreadPoolExecutor(max_workers=2)
-for result_file in ("integration.json","sweep.json"):
+for result_file in ("integration.json","sweep.json","hand.done"):
     (work/result_file).unlink(missing_ok=True)
 integration_run=pool.submit(subprocess.run,[sys.executable, "oracle/integrate.py"])
 sweep_run=pool.submit(subprocess.run,[sys.executable, "oracle/sweep.py"])
@@ -162,8 +171,11 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
         common=audit.suite(group[-1],ops)
         continue
     name,a,b=line.split(" | ")
-    assert production.count(a)==1,(name,a)
-    assert common.count(a)==1,(name,a)
+    # Shared predicates in the packed and live representations are faulted separately.
+    if name in ("reservation conditional", "reservation cleared"):
+        assert production.count(a)==common.count(a)==2
+    else:
+        assert production.count(a)==common.count(a)==1,(name,a)
     mutant=common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
@@ -171,12 +183,13 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     assert name not in mutations, name
     mutations[name]=bad["failed"]
     print(name,bad["failed"],file=sys.stderr)
+(work/"hand.done").touch()
 del tests["elapsed_ms"]
-result=dict(rust=env["EXACT3_PIN"],laser=compiler.get("deployment_note",env["K_PIN"]),compiler=compiler,rustc=rustc,host=platform.platform(),
+result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
-                   "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,tests=tests,
-                            wasm=wasm,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
+                   "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
+                            wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()

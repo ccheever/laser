@@ -19,12 +19,12 @@ declaration module. The nested float records still need the join in
 [oracle/join.py](oracle/join.py). Defining the convergence predicate
 before its caller removed the one forward-call residual in Lean.
 
-The vendor tree at 9a723f226 contains 242 unchanged K files from math,
+The vendor tree at aa1a78cb3 contains 274 unchanged K files from math,
 data, core, collide, spatial, physics/core and physics/sources, plus the
 math license. Only the math and physics/core dependencies reached by
-rotation are linked. No provider stand-in is needed. The source port
-has windows and types. Other terrain functions and the other groups'
-K implementations are still needed for the full step.
+rotation and mesh are linked. Neither needs a provider stand-in. The
+physics-sources snapshot includes terrain, selection, slots, transactions,
+windows and types. Joining the full step still needs the terrain group.
 
 ## Differential evidence
 
@@ -94,10 +94,10 @@ alone use the native K object. Across the 3D crate, both runs gave 459
 passed, 2 failed and 165 ignored. All 16 rotation cases passed. The
 physics-hulls dependent gave 4 passed, 0 failed and 1 ignored on both.
 The test names, targets, statuses and failure text match after removing
-thread IDs. The [evidence](evidence.json) retains the failed assertions
-and the actual split commands. The integrated native object was identical
-to the final build by SHA-256. Only the Lean approval count in the
-generated header and Rust binding comments changed.
+thread IDs. The [evidence](rotation/evidence.json) retains the failed assertions
+and commands from a continuous rotation run on compiler 2f0700f0. This
+run built the K object and binding before starting Cargo. It reproduced
+the same two failures seen in the earlier separate runs.
 
 | Failed stock and adapted comparison | Actual bytes | Fixture bytes | First differing offset |
 |---|---:|---:|---:|

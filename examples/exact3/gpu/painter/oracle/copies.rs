@@ -37,7 +37,7 @@ pub fn copy_cases() {
             .map(|x| format!("{x:02x}"))
             .collect()
     }
-    for i in 0..28u32 {
+    for i in 0..30u32 {
         let fractional = i % 4 == 0;
         let op = if fractional {
             CompositeOp::SourceOut
@@ -60,7 +60,7 @@ pub fn copy_cases() {
             ],
             6 => vec![span(0, 0, 8, false), span(256, 0, 8, false)],
             7 => vec![],
-            9 | 10 | 11 => vec![span(0, 0, 1, false)],
+            9 | 10 | 11 | 29 => vec![span(0, 0, 1, false)],
             12 => (0..240).map(|_| span(0, 0, 64, true)).collect(),
             _ => (0..20)
                 .map(|j| {
@@ -88,6 +88,7 @@ pub fn copy_cases() {
             Ink::Solid([1.; 4])
         };
         let mut plan = Copies::default();
+        if i == 29 {plan.spent.copies=4095;}
         if i == 9 {
             plan.spent.copies = 4096;
         }

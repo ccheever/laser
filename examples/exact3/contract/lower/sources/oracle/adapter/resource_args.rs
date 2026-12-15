@@ -47,7 +47,7 @@ impl Lowerer<'_> {
             let mounts = crate::pack::index(owned.iter().map(|o| o.name.as_str()), &r.name)
                 .and_then(|j| owned[j].shown.as_ref());
             let secret = self.source_secrets.get(&r.source).cloned();
-            let argc = u32::try_from(r.args.len()).unwrap();
+            let argc = crate::pack::count(r.args.len());
             let plan = self.b.plan();
             let f = plan.fetch_named(&r.source);
             let flags = [
@@ -107,11 +107,10 @@ impl Lowerer<'_> {
                 &document,
                 flags,
                 argc,
-                r.identity.map_or(u32::MAX, |v| v as u32),
+                r.identity.map_or(u32::MAX, crate::pack::count),
                 &mut ops,
             )
             .unwrap();
-            crate::pack::reached("resource_args");
             let error = |reason, extra: &[u8]| {
                 let mut msg =
                     vec![0; 512 + extra.len() + r.name.len() + r.source.len() + method.len()];
@@ -226,7 +225,7 @@ impl Lowerer<'_> {
                         cursor.as_ref().unwrap(),
                         scope,
                     )?,
-                    10 => self.b.set_resource_context(id, arg as u16),
+                    10 => self.b.set_resource_context(id, arg.try_into().unwrap()),
                     reason => {
                         return Err(error(reason, secret.as_deref().unwrap_or("").as_bytes()));
                     }

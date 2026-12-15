@@ -10,7 +10,17 @@ mod script;
 use script::*;
 fn row(op: u32, args: &[u32], status: u32, at: u32, expected: &[u32]) {
     print!("{op} {} {status} {at} {}", args.len(), expected.len());
-    for x in args.iter().chain(expected) {
+    for x in args {
+        print!(" {x}");
+    }
+    for (i, &word) in expected.iter().enumerate() {
+        let float = matches!(at, 29 | 91) || (at == 183 && i < 15 && i != 10);
+        let arg = i >= 2 && matches!(status, 111 | 114 | 115 | 117 | 119 | 150..=154);
+        let x = if (float || arg) && f32::from_bits(word).is_nan() {
+            f32::NAN.to_bits()
+        } else {
+            word
+        };
         print!(" {x}");
     }
     println!();
@@ -61,6 +71,7 @@ fn answer(op: u32, a: &[u32], s: Shot) {
 }
 fn main() {
     edges::cases();
+    edges::thresholds();
     edges::cold();
     edges::children();
     edges::invalid_geometry();

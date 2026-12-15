@@ -170,5 +170,73 @@
   [
     "dest=ps_pose(a: target, i: 0, planar: false)",
     "dest=ps_pose(a: target, i: 0, planar: true)"
+  ],
+  [
+    "base|29",
+    "base|28"
+  ],
+  [
+    "PsCause.Embedded: return 6",
+    "PsCause.Embedded: return 5"
+  ],
+  [
+    "fields[2]=as_u64(e.payload)",
+    "fields[2]=0"
+  ],
+  [
+    "if prior==kind:",
+    "if prior!=kind:"
+  ],
+  [
+    "if not success: return 8",
+    "if success: return 8"
+  ],
+  [
+    "if known: return code+4",
+    "if known: return code+3"
+  ],
+  [
+    "if completed==2: return 3",
+    "if completed==2: return 2"
+  ],
+  [
+    "if phase==1:\n\t\tif ok: return 2",
+    "if phase==1:\n\t\tif ok: return 5"
+  ],
+  [
+    "if op==7 or op==10: return 1",
+    "if op==7 or op==10: return 0"
+  ],
+  [
+    "if completed==1: return 2\n\treturn 3",
+    "if completed==1: return 1\n\treturn 3"
+  ],
+  [
+    "if state[0]<n: state[1]=1",
+    "if state[0]<=n: state[1]=1"
+  ],
+  [
+    "state[4]=as_u64(n)+5",
+    "state[4]=as_u64(n)+4"
+  ],
+  [
+    "if receipt!=owner: return 0",
+    "if receipt==owner: return 0"
+  ],
+  [
+    "if pieces!=2: return 0",
+    "if pieces==2: return 0"
+  ],
+  [
+    "if count>0xffffffff: return false",
+    "if count>=0xffffffff: return false"
+  ],
+  [
+    "return low_subshape<0xfffffffe and holds",
+    "return low_subshape<=0xfffffffe and holds"
+  ],
+  [
+    "if ids[i]==id: return i",
+    "if ids[i]!=id: return i"
   ]
 ]

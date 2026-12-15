@@ -1,0 +1,100 @@
+fn core_sir_pack(edit dst: Slice[u8], pos, word, width: u32) -> u32:
+	facets no_gc, fuel
+	let put=core_codec_write(edit dst:, pos:, width:, bits: as_u64(word))
+	return pos+width
+
+fn core_sir_value_write(v: CoreStyleValue, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=core_sir_width(v.tag)
+	dst[pos]=as_u8(v.tag)
+	var at=pos+1
+	if n<=4: return core_sir_pack(edit dst:, pos: at, word: v.a, width: n)
+	if n==9:
+		dst[at]=1
+		at+=1
+	var width: u32=4
+	if n==5: width=1
+	if n==6 or n==10: width=2
+	at=core_sir_pack(edit dst:, pos: at, word: v.a, width:)
+	at=core_sir_pack(edit dst:, pos: at, word: v.b, width: 4)
+	if n==10: at=core_sir_pack(edit dst:, pos: at, word: v.c, width: 4)
+	return at
+
+fn core_sir_rule_len(r: CoreStyleRule) -> u32:
+	var n=12+core_sir_width(r.value.tag)
+	if (r.flags&8)!=0: n+=4
+	if r.form==10: n+=3
+	if r.form==11: n+=1
+	return n
+
+fn core_sir_write(r: CoreStyleRule, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=core_sir_rule_len(r)
+	if pos>dst.len or n>dst.len-pos: return 0
+	var at=core_sir_pack(edit dst:, pos:, word: n-2, width: 2)
+	at=core_sir_pack(edit dst:, pos: at, word: r.specificity, width: 2)
+	at=core_sir_pack(edit dst:, pos: at, word: r.order, width: 4)
+	at=core_sir_pack(edit dst:, pos: at, word: r.property, width: 2)
+	dst[at]=as_u8(r.flags)
+	at+=1
+	if (r.flags&8)!=0: at=core_sir_pack(edit dst:, pos: at, word: r.attribute, width: 4)
+	if r.form!=0:
+		dst[at]=as_u8(r.form)
+		at+=1
+		if r.form==10: at=core_sir_pack(edit dst:, pos: at, word: r.token, width: 2)
+	return core_sir_value_write(v: r.value, edit dst:, pos: at)
+
+fn core_sir_from_words(src: Slice[u32]) -> CoreStyleRule:
+	let v=CoreStyleValue(tag: src[7], a: src[8], b: src[9], c: src[10])
+	return CoreStyleRule(specificity: src[0], order: src[1], property: src[2], flags: src[3], attribute: src[4], form: src[5], token: src[6], value: v)
+
+@export_abi
+pub fn core_sir_write_rule(src: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if src.len!=11: return 0
+	let r=core_sir_from_words(src)
+	if not core_sir_rule_valid(r): return 0
+	return core_sir_write(r:, edit dst:, pos: 0)
+
+@export_abi
+pub fn core_sir_header(count, body: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<12: return false
+	let a=core_sir_pack(edit dst:, pos: 0, word: CORE_SIR_MAGIC, width: 4)
+	let b=core_sir_pack(edit dst:, pos: a, word: count, width: 4)
+	let c=core_sir_pack(edit dst:, pos: b, word: body, width: 4)
+	return true
+
+@export_abi
+pub fn core_sir_write_sub(code, ordinal: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<8: return false
+	let a=core_sir_pack(edit dst:, pos: 0, word: code, width: 4)
+	let b=core_sir_pack(edit dst:, pos: a, word: ordinal, width: 4)
+	return true
+
+fn core_sir_size(ir: CoreStyleIr, rules: Arena[CoreStyleRule]) -> u64:
+	facets no_gc, fuel
+	var size=12+as_u64(ir.subscriptions.count)*8
+	let count=ir.rules.count
+	for i in 0..<count:
+		size+=as_u64(core_sir_rule_len(rules.at(ir.rules.offset+i)))
+	return size
+
+// The caller loans the final output buffer. Reserve all bytes before
+// publishing the header, including the sorted inverse.
+fn core_sir_encode(ir: CoreStyleIr, rules: Arena[CoreStyleRule], subs: Arena[CoreStyleSubscription], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=core_sir_size(ir:, rules:)
+	if size>as_u64(dst.len): return 0
+	let count=ir.rules.count
+	if not core_sir_header(count:, body: as_u32(size)-12, edit dst:): return 0
+	var pos: u32=12
+	for i in 0..<count:
+		pos=core_sir_write(r: rules.at(ir.rules.offset+i), edit dst:, pos:)
+	let entries=ir.subscriptions.count
+	for i in 0..<entries:
+		let e=subs.at(ir.subscriptions.offset+i)
+		pos=core_sir_pack(edit dst:, pos:, word: e.code, width: 4)
+		pos=core_sir_pack(edit dst:, pos:, word: e.rule, width: 4)
+	return pos
