@@ -213,3 +213,18 @@ The cache still needs the page and census owners to expose the fields
 listed in [NOTES](NOTES.md). The active walk, engine settlement,
 closure and projection providers remain dependencies for the other
 three partial source files. The ledger keeps their exact boundaries.
+
+[observed] The [final check](evidence.json) at 335a4d45 reproduced
+all counts and failed names in the two dependents, both assigned suites
+and all 88 web suites. All 40 seeded faults were refused without a
+timeout. The default command exits 1 because web and routes exit 101.
+The [diagnostics](oracle/failures.txt) give each panic site and the
+first line of its message, truncated at 400 characters. The route
+comparison includes pristine Rust output, and the separate cold-entry
+control exercised the same browser startup path.
+
+[decision] Stop at the provider boundaries above. Two complete rows and
+four partial rows have rung 2 evidence for the behavior tested. Both test
+files have replay coverage at rung 1. There is no rung 3 claim. Keep
+shipping Rust until the remaining providers exist, every integration
+case passes, and the integrated comparison establishes parity.
