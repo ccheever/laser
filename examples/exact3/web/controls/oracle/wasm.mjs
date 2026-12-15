@@ -75,9 +75,13 @@ function compare(name,inputs,want,answer) {
     assert.equal(Number(run(name,...args,output)),answer);
     for(let j=0;j<want.length;j++) assert.equal(ram.readUInt32LE(at+j*4),want[j]);
 }
+assert.equal(run('level'),BigInt(records('level.tsv')[0]));
 for (const line of records('needs.jsonl')) {
     const [,doc,rows,want,union]=JSON.parse(line);
     compare('needs',[doc,rows],want,union);
+    const index=[(union&512)?34:0,0,0,0,0,0];
+    want.forEach((mask,id)=>{if(mask)index.push(id,mask,0,0,0)});
+    compare('index',[union,34,want],index,index.length);
 }
 for (const line of records('admit.jsonl')) {
     const [,x,want]=JSON.parse(line);
@@ -100,6 +104,17 @@ for (const line of records('cold.tsv')) {
     const [name,...args]=line.split(' ');
     const expected=args.pop()==='true';
     assert.equal(run(name,...args.map(Number)),expected?1n:0n,line);
+    if (name==='unmatched') {
+        reset();
+        const [kind,v,arm]=args.map(Number);
+        const nodes=slice([0,1]),arms=slice([0,0,kind,0,arm,17]);
+        const cursor=slice([1,0,0,0,0]);
+        const request=run('guard',nodes,arms,5,cursor);
+        assert.equal(request,kind?17n:0n,line);
+        const tag=run('value',...[[4,0],[1,0],[1,1],[3,0],[5,4]][v]);
+        assert.equal(Number(tag),v);
+        if (request) assert.equal(run('guard',nodes,arms,v,cursor),expected?-1n:0n,line);
+    }
 }
 const tests=Object.keys(k).filter(n=>n.startsWith('laser_test_web_'));
 for(const name of tests) {
@@ -108,4 +123,27 @@ for(const name of tests) {
     assert.equal(ram[start],1,name);
     calls++;
 }
-console.log(JSON.stringify({calls,bytes:binary.length,private:tests.length}));
+const result = {calls,bytes:binary.length,private:tests.length};
+if (process.argv.includes('--events')) {
+    // EventKind press, change and input. A route may lower input to press.
+    // The saved route-input bit gives that press a reader only on text.
+    let lowered = 0;
+    for (const [kind,route] of [[0,0],[0,1],[1,0],[37,0]]) {
+        ram.writeUInt32LE(0,start);
+        assert.equal(k.laser_web_events_lower(kind,0,start),0);
+        const row=ram.readUInt32LE(start);
+        assert.equal(row&1,1);
+        lowered++;
+        const carried=(row>>>8)&255;
+        const bits=Number(carried===1) | (Number(carried===2)<<1) | (route<<2);
+        for (const text of [0,1]) {
+            reset();
+            const event=slice(Buffer.from([bits]));
+            const expected=kind===37 || kind===1 || Boolean(route && text);
+            assert.equal(run('listened',text,event),expected?1n:0n);
+        }
+    }
+    result.event_lowerings=lowered;
+    result.listener_checks=calls-result.calls;
+}
+console.log(JSON.stringify(result));

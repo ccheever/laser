@@ -84,6 +84,15 @@ failed eight then six and ignored 21. Two file lookup failures vary
 across runs. No stock comparison for the entire package was made.
 The source of every broad-suite failure has not been isolated.
 
+The new full check ran 88 web targets with 1,034 passed, 50 failed
+and 250 ignored. The only previously failing web test to change was
+every_browser_fixture_script_parses_without_a_browser, which passed.
+The dependent passed 83, failed eight and ignored 21. The two returning
+file lookup failures were routes_history_blocking and
+seeded_url_lowering_compares_every_engine_url_row. The full check
+exited 1 after recording the results. The old failure logs are available
+at 114c120c0. The current run has fresh_run set in evidence.json.
+
 ## Differential and mutation checks
 
 The 744 committed rows comprise 267 extracted or modeled vectors, 189
@@ -117,6 +126,15 @@ both scripts must fail on an output comparison. Earlier survivors led
 to new cases for marker bounds, missing numeric payload bytes, short
 buffers, selector escapes and declaration refusals. See the per-file
 tables and mutation-survivors.tsv for the final sample.
+
+The first complete sample missed a mutation at ink.lsrk line 54
+that set the reads bit unconditionally. I added a scheme boundary
+with plain ancestors to test_web_modes_path. The repeated ink run
+refused all 40 faults, including that mutation. The independent
+./check.sh k run with RUST_TREE unset reran all 766 cases after this
+test change. The final tables include 437 refusals and 13 equivalent
+changes across 450 mutations. No production file or Rust fixture
+changed during the run.
 
 ## Measurement
 

@@ -31,6 +31,8 @@ crate=work/rel
 name=('exact-pkg-' if rel.parent.name=='packages' else 'exact-module-')+root.name
 oracle=root/'oracle'
 def pin(filename, key):
+    if key in os.environ:
+        return os.environ[key]
     if 'KPORT' in os.environ:
         file=Path(os.environ['KPORT'])/filename
         if file.is_file():
@@ -78,6 +80,7 @@ def build():
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d,'--static-lib',d/'libport.a')
 
 
+report['base']=(root/'vendor/base/SNAPSHOT').read_text().strip()
 report['rustc']=run('rustc','--version').strip()
 assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
 report['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -91,7 +94,7 @@ examples.mkdir(exist_ok=True)
 if not bench:
 
     for item in oracle.glob('*.rs'):
-        if item.name != 'bench.rs': shutil.copyfile(item,examples/item.name)
+        if item.name not in ('bench.rs','boundary.rs','compare.rs'): shutil.copyfile(item,examples/item.name)
     if (oracle/'harvest.py').exists():
         from harvest import harvest
         harvest(crate,examples)
@@ -101,6 +104,8 @@ if not bench:
     vectors+=canonical((oracle/'private.lsrk').read_text())
     count = vectors.count('pub fn test_')
     assert count>0
+    symbols=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',body)
+    assert len(symbols)==len(set(symbols))
     report['source_sha256'] = sha(body)
     two = report['rung2'] = dict(vectors=differential,private=count-differential,sha256=sha(vectors),commands=[],refused=[])
     commands = two['commands']
@@ -151,6 +156,9 @@ def integrate():
         shutil.copyfile(d/'port.rs',source/'k.rs')
         link.write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=port");}\n')
         dependent={'receipts':'exact-pkg-notifications','doubles':'exact-pkg-oauth'}.get(root.name,'exact-module-registry')
+        from probe import generated, bypass
+        if (oracle/'compare.rs').exists():
+            generated(crate,work,rust,rel,name,oracle,cargo,run,info)
         for key,pkg in [('crate',name),('dependent',dependent)]:
             result=cargo('test','--lib','-p',pkg)
             info[key]=re.findall(r'test (\S+) \.\.\. ok',result)
@@ -158,6 +166,7 @@ def integrate():
             info[key+'_ignored']=re.findall(r'test (\S+) \.\.\. ignored',result)
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
             print(pkg,len(info[key]),'passed',len(info[key+'_ignored']),'ignored')
+        bypass(crate,work,name,files,cargo,info)
     finally:
         for p in files:
             original=rust/rel/'src'/p.name
@@ -189,12 +198,15 @@ fn main(){
     cargo('rustc','--release','-p',name,'--example','baseline','--','-Lnative='+str(d),'-lstatic=port')
     exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
     def sample(arm):
-        out=subprocess.run(['/usr/bin/time','-l',exe,arm],text=True,capture_output=True,check=True)
+        flag='-l' if sys.platform=='darwin' else '-v'
+        out=subprocess.run(['/usr/bin/time',flag,exe,arm],text=True,capture_output=True,check=True)
+        if flag=='-v':
+            return [int(out.stdout),1024*int(re.search(r'Maximum resident set size .*?:\s*(\d+)',out.stderr)[1])]
         return [int(out.stdout),int(re.search(r'(\d+)\s+maximum resident set size',out.stderr)[1])]
     sample('k')
     sample('rust')
     pairs=[{arm:sample(arm) for arm in (['k','rust'] if i%2 else ['rust','k'])} for i in range(7)]
-    result=dict(workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
+    result=dict(compiler_pin=report["compiler_pin"],rustc=report["rustc"],workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
                 medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
     print(json.dumps(result,indent=2))
     (oracle/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')

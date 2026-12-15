@@ -7,20 +7,21 @@ def retry(work,r):
     import subprocess, sys, tempfile, shutil
     cmd=[sys.executable,'-B',str(Path('oracle/mutant.py').resolve())]
     p=Path(r['file'])
-    lines=p.read_text().splitlines(keepends=True)
+    source=Path('plan')/p if p.name=='resource.lsrk' else p
+    lines=source.read_text().splitlines(keepends=True)
     index=int(r['line'])-1
     line=lines[index]
     was=r['was']
     assert was in line
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         root=Path(tmp)
-        for f in Path('order').read_text().split()+['order','oracle/state.lsrk']:
+        for f in Path('order').read_text().split()+['order','oracle/state.lsrk','plan/resource.lsrk']:
             shutil.copyfile(f,root/Path(f).name)
         for at in [-1]+[i for i in range(len(line)) if line.startswith(was,i)]:
             if at>=0:
                 lines[index]=line[:at]+r['became']+line[at+len(was):]
                 (root/p).write_text(''.join(lines))
-            result=subprocess.run(cmd,cwd=root,capture_output=True,text=True)
+            result=subprocess.run(cmd,cwd=root,capture_output=True,text=True,env=dict(os.environ,WEB_MUTATION=p.stem))
             if result.returncode!=(0 if at<0 else 41):
                 raise RuntimeError(f'{p} line {index+1} col {at} exit {result.returncode}'+result.stderr[-600:])
 
@@ -34,6 +35,7 @@ def audit(work,files):
     summary={}
     for file in files:
         p=Path(file+'.lsrk')
+        if file=='resource': p=Path('plan')/p
         data=rows(work/(file+'.tsv'))
         text=p.read_text().splitlines()
         assert len(data)==40
@@ -106,7 +108,7 @@ def assemble(work,integrated=True):
     assert faults['seeds']['refused']==[f[0] for f in requested]
     out['rung2']['commands'].extend(['./check.sh seeds','./check.sh mutations'])
     out['rung2']['refused']=faults['seeds']['refused']
-    out['rung2']['kmutate']=dict(seed=41,files=audit(work/'mutations',[f[:-5] for f in files if f!='imports.lsrk']))
+    out['rung2']['kmutate']=dict(seed=41,files=audit(work/'mutations',['resource']+[f[:-5] for f in files if f!='imports.lsrk']))
     assert out['rung1']['plan']==whole['rung1']['plan']
     if not integrated:
         Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
@@ -122,11 +124,13 @@ def assemble(work,integrated=True):
             if name in out['rung3']['failed_suites']:
                 suite['output']='oracle/failures/'+name+'.txt'
             elif name=='exact-static-web':
-                assert suite['summaries']==88
+                assert suite['summaries']==len(out['rung3']['targets'])+2
     if not {'unit','root-assets'}.intersection(out['rung3'].get('failed_suites',[])):
         check_trace(out['rung3'])
     if (work/'doc-retry.json').exists():
         out['rung3']['doc_retry']=read('doc-retry')
+    if (work/'storage-retry.json').exists():
+        out['rung3']['storage_retry']=read('storage-retry')
     if 'failure' in whole: out['failure']=whole['failure']
     Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
     if 'failure' in out: raise RuntimeError(out['failure'])

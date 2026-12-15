@@ -50,6 +50,8 @@ def comparison(r):
         lines.append(call(events=used-1))
     if size:
         lines.append(call(cap=size-1))
+    initial=r.get("preload")
+    lines.append(f"for(uint32_t i=0;i<{n};i++)rows[i]={77 if initial is None else initial};")
     lines.append(call(size))
     lines.extend(f"if(dst[{j}]!={v})return 1;" for j,v in enumerate(words))
     lines.append(f"if(rows[{n}]!=92||grouped[{used}]!=86||dst[{size}]!=71)return 1;")

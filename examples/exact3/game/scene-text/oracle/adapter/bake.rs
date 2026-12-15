@@ -3,8 +3,8 @@
     let mut ends=vec![];
     for p in &verdict.parts{
         own.push(u8::from(!p.entities.is_empty()));
-        for u in &p.uses{edges.push(b.by_name[u.part.as_str()] as u32)}
-        ends.push(edges.len() as u32);
+        for u in &p.uses{edges.push(u32::try_from(b.by_name[u.part.as_str()]).map_err(|_| "part index exceeds ABI")?)}
+        ends.push(u32::try_from(edges.len()).map_err(|_| "include count exceeds ABI")?);
     }
     let mut memo=vec![0;own.len()];
     assert!(st_k::st_emitting(&own,&ends,&edges,&mut memo).unwrap());

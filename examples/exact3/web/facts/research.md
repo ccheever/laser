@@ -43,8 +43,10 @@ checks only for those children, preserving source order and escaping
 the path independently of the expression. Demand is set only when the
 whole result fits. The maximum, visit and helper writers use the same
 case distinctions as the original entry points. The inline-script
-escape in web_facts_list_quote stands in for sanitize::escape_inline_script
-until its owner lands. The JSON quoting step is unchanged base 006.
+escape is the sanitize owner's web_escape_inline_script, applied to the
+base 006 JSON quoting of the path. The standalone check inlines the
+sanitize source and its contract URL files unchanged (oracle/peers). The
+joined build already holds them, so it drops the sanitize import.
 The resource owner's extended decision and the expression owner's
 finite helper bytes remain inputs. The comparison gets them directly
 from the original web crate. The publication tests still require those
@@ -55,3 +57,24 @@ JSON strings. Python splitlines also split those scalars and corrupted
 the vector stream. The reader now uses only ASCII LF as a record end.
 The native generated binding lives in a separate rlib to preserve the
 reference crate's ban on unsafe Rust.
+
+## Long-list hints
+
+The probe builds every source of web/tests/list_decl.rs and further
+sources for constant `if` arms, three routes, derive chains, projected
+derives, overflow on scroll views and a literal list of 200. It records
+the release build's own `long_list_hints` and rebuilds the inputs with
+compile_publication, route documents, boot and regions::selection. A
+direct collect_cached over those inputs must equal the build, so the
+harvest cannot drift from publication. Six extra sources are refused by
+the compiler itself (fractional and negative range, uppercase and padded
+overflow words, a computed overflow, a negative height); K tests the
+range float rule and the trim and case folding directly instead.
+
+serde_json::Value maps are key-ordered, so `"hint"` precedes `"rows"`
+although Hint declares rows first. The first K draft wrote struct order
+and failed exactly the 19 hinted cases. The range count reads the IEEE
+fields of the literal with integer operations, so no rounding is
+involved. Records cannot hold slices (LSR1001), so every helper takes
+the eleven tables as parameters. A loop whose end is read through a
+record's slice fails the Lean cutpoint check; ends now come from locals.

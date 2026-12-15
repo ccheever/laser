@@ -1,0 +1,174 @@
+// A computation borrows a private draft. Words 0..8 use the named
+// start layout. 9..15 hold alignment, family, slant, numeric, light,
+// dark and direction. 16..19 hold appearance, opacity, body reads
+// and inset visibility. 20..23 are written and implied masks.
+// Box values are indexed by property. Extended properties and custom
+// declarations share a separate sorted token arena.
+const CORE_COMPUTED_WORDS: u32=232
+
+fn core_box_get(fields: Slice[u32], p: u32) -> CoreStyleValue:
+	let i=20+4*p
+	return CoreStyleValue(tag: fields[i], a: fields[i+1], b: fields[i+2], c: fields[i+3])
+
+fn core_box_put(edit fields: Slice[u32], p: u32, v: CoreStyleValue) -> unit:
+	let i=20+4*p
+	fields[i]=v.tag
+	fields[i+1]=v.a
+	fields[i+2]=v.b
+	fields[i+3]=v.c
+
+fn core_box_default(p: u32) -> CoreStyleValue:
+	if p<=2 or (p>=19 and p<=22) or (p>=32 and p<=35) or p==48: return core_style_word(tag: 3, a: 0)
+	if p==6: return core_style_word(tag: 5, a: 0)
+	if p==7: return core_style_word(tag: 6, a: 0)
+	if p==8: return core_style_word(tag: 7, a: 3)
+	if p==12: return core_style_keyword(1)
+	if p==13: return core_style_word(tag: 13, a: 0x3f800000)
+	if p==47: return core_style_word(tag: 13, a: 0)
+	if p>=36 and p<=39: return core_style_word(tag: 13, a: 0x40400000)
+	if p==11 or p==24 or p==25 or (p>=28 and p<=31) or p>=49: return core_style_word(tag: 1, a: 0)
+	if p==14 or p==23 or p==26 or p==27 or (p>=40 and p<=46): return core_style_keyword(0)
+	return core_style_none()
+
+fn core_compute_begin(parent, env: Slice[u32], edit fields: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<24:
+		fields[i]=0
+	fields[0]=env[2]
+	fields[1]=env[3]
+	fields[13]=255
+	if parent.len>=24:
+		for i in 0..<16:
+			fields[i]=parent[i]
+		fields[3]=fields[3]&0xf7
+	fields[2]=4095
+	fields[17]=255
+	for p in 1..<53:
+		let put=core_box_put(edit fields:, p:, v: core_box_default(p))
+
+fn core_style_mark(p: u32, implied: bool, edit fields: Slice[u32]) -> unit:
+	if p>64: return
+	var word=20+(p-1)/32
+	if implied: word+=2
+	fields[word]=fields[word]|(1<<((p-1)%32))
+
+fn core_style_author(kind: u32, edit fields: Slice[u32]) -> unit:
+	let control=kind==3 or ((kind==2 or kind==5) and fields[16]!=2)
+	let written=fields[20]
+	var stop: u32=0
+	var high: u32=0
+	if control:
+		stop=~written
+		high=~fields[21]
+	let unauthored=stop|fields[22]
+	if (unauthored&4)!=0: fields[3]=fields[3]&0xfd
+	if (stop&4)!=0: fields[2]=fields[2]&0xfffe
+	if (unauthored&8)!=0: fields[3]=fields[3]&0xfe
+	if (unauthored&32768)!=0: fields[4]=0
+	if (stop&32768)!=0:
+		fields[5]=0
+		fields[6]=0
+		fields[2]=fields[2]&0xffdf
+	if (written&32768)==0: fields[3]=fields[3]&0xf7
+	if (written&16384)!=0:
+		fields[3]=fields[3]|64
+	else:
+		if (unauthored&16384)!=0: fields[3]=fields[3]&0xbf
+	if (stop&16384)!=0:
+		fields[9]=0
+		fields[2]=fields[2]&0xffef
+	if (high&0x100000)!=0:
+		fields[7]=0
+		fields[8]=0
+		fields[2]=fields[2]&0xffbf
+	if (high&0x200000)!=0:
+		fields[11]=0
+		fields[2]=fields[2]&0xff7f
+	if (high&0x400000)!=0:
+		fields[12]=0
+		fields[2]=fields[2]&0xfeff
+	if (high&0x800000)!=0:
+		fields[10]=0
+		fields[2]=fields[2]&0xfdff
+	if (fields[22]&16)!=0: fields[3]=fields[3]&0xfb
+
+fn core_computed_font(v: CoreStyleValue, parent: u32, edit fields: Slice[u32]) -> u32:
+	var points: f64=0.0
+	let size=f32_from_bits(parent)
+	if v.tag==1 or v.tag==17: fields[2]=fields[2]&0xfffd
+	if v.tag==1: points=i32_to_f64(as_i32(v.a))/64.0
+	if v.tag==17: points=f32_to_f64(f32_from_bits(v.a))
+	if v.tag==13: points=f32_to_f64(size*f32_from_bits(v.a))
+	if v.tag==2 or v.tag==9:
+		var share=v.a
+		if v.tag==9:
+			points=i32_to_f64(as_i32(v.a))/64.0
+			share=v.b
+		points=points+f32_to_f64(size)*i32_to_f64(as_i32(share))/10000.0
+		if points<0.0: points=0.0
+	let result=core_range_font_size(f64_to_bits(points))
+	if result==CORE_FONT_REFUSED: return 34
+	fields[0]=as_u32(result>>32)
+	fields[1]=as_u32(result)
+	fields[3]=fields[3]|1
+	return CORE_OK
+
+fn core_style_apply(p: u32, v: CoreStyleValue, edit fields: Slice[u32], edit tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	if p==64:
+		fields[17]=as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(v.a)*255.0+0.5)))
+		return CORE_OK
+	if p>=57:
+		if p==58 and v.tag==17: return core_set_extension(edit tokens:, p:, v: core_style_word(tag: 13, a: v.a))
+		return core_set_extension(edit tokens:, p:, v:)
+	if p==3:
+		fields[2]=fields[2]&0xfffe
+		fields[3]=(fields[3]&0xcf)|2
+		fields[13]=v.a
+		fields[14]=v.b
+		if v.tag==18: fields[3]=fields[3]|16
+		if v.tag==19: fields[3]=fields[3]|32
+		return CORE_OK
+	if p==5:
+		fields[2]=fields[2]&0xfffb
+		fields[3]=fields[3]|4
+		fields[15]=v.a
+		return CORE_OK
+	if p==15:
+		fields[2]=fields[2]&0xffef
+		fields[9]=v.a
+		return CORE_OK
+	if p==16:
+		fields[2]=fields[2]&0xffdf
+		fields[4]=v.a
+		fields[5]=v.a
+		fields[6]=1
+		fields[3]=fields[3]|8
+		return CORE_OK
+	if p==17:
+		fields[16]=v.a
+		return CORE_OK
+	if p==53:
+		let leading=core_set_leading(tag: v.tag, value: v.a)
+		if leading==CORE_FONT_REFUSED: return CORE_MALFORMED_STYLE
+		fields[7]=as_u32(leading)
+		fields[8]=as_u32(leading>>32)
+		fields[2]=fields[2]&0xffbf
+		return CORE_OK
+	if p>=54:
+		if p==54: fields[11]=v.a
+		if p==55: fields[12]=v.a
+		if p==56: fields[10]=v.a
+		fields[2]=fields[2]&~(1<<(p-47))
+		return CORE_OK
+	if p==9:
+		for i in 28..<32:
+			let put=core_box_put(edit fields:, p: i, v:)
+		return CORE_OK
+	if p==10:
+		let row=core_box_put(edit fields:, p: 24, v:)
+		let col=core_box_put(edit fields:, p: 25, v:)
+		return CORE_OK
+	if p>=19 and p<=22 and v.tag==1 and v.a==0x80000000: return CORE_MALFORMED_STYLE
+	let put=core_box_put(edit fields:, p:, v:)
+	return CORE_OK

@@ -1,0 +1,31 @@
+fn cl_values_test_overflow(text: Slice[u8], end: u32, raw: Slice[u8], flags: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,256]=fixed_new()
+  let size=raw.len/4
+  for i in 0..<size:
+    rows[i]=raw.read_u32_le(i*4)
+  var pairs: FixedArray[u64,128]=fixed_new()
+  var tmp: FixedArray[u64,128]=fixed_new()
+  let r=cl_overflow(text:, end:, rows: rows.as_slice().take(size), edit cases: pairs.as_mut_slice(), edit next: tmp.as_mut_slice())
+  if as_u32(r>>32)!=flags: return false
+  if cl_overflow_may_scroll(flags)!=((flags&1)!=0): return false
+  if cl_overflow_may_scroll_y(flags)!=((flags&2)!=0): return false
+  let y=cl_overflow_scrolls_y(flags)
+  if (flags&12)==12 and y!=CL_NONE: return false
+  if (flags&12)==4 and y!=0: return false
+  if (flags&12)==8 and y!=1: return false
+  let count=as_u32(r)*2
+  var p: u32=0
+  for j in 0..<count:
+    if expected.len-p<4: return false
+    let n=expected.read_u32_le(p)
+    p+=4
+    let pair=pairs[j]
+    if n==CL_NONE:
+      if pair!=CL_VALUES_UNKNOWN: return false
+    else:
+      if pair==CL_VALUES_UNKNOWN or n>expected.len-p: return false
+      let word=text.take(as_u32(pair)).tail(as_u32(pair>>32))
+      if not cl_same(a: word, b: expected.tail(p).take(n)): return false
+      p+=n
+  return p==expected.len

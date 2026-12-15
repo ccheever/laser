@@ -2,8 +2,8 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 46 Rust files (25,967 physical lines
 at fa6a2bcc). One writer owns each named subdirectory, its own order file,
-oracle, coverage rows and reports. The lead owns payload/, storage/, the aggregate
-files here, oracle/, vendor/ and the integration build. Leave api/ to
+oracle, coverage rows and reports. The lead owns the directories marked
+lead, the aggregate files here, oracle/, vendor/ and the integration build. Leave api/ to
 exact-toolchain-api. Merge group coverage by Rust path only after rerunning
 the checks. No credit for an interface, a vendor copy or an overlay.
 
@@ -148,3 +148,37 @@ this graph in a disposable copy of the Rust workspace. An absent group
 is pending. A landed implementation without a build recipe or check
 is a reported integration failure. Group evidence remains with its
 writer. The lead records the aggregate result separately.
+
+
+Signing lists role_support in its order. It begins a separate private
+module, trust_role. Resolve the public digest and origin imports to
+that module when it is in the graph. Otherwise use the standalone
+base and trust files. This keeps one native export per name and gives
+the private trust queue access to the original parser and writers.
+The Ed25519 verifier remains a sibling module. The signing and joined
+evidence pin both modules by digest.
+
+Archive lists parts before layout and size. The pure membership
+predicate in archive/parts.lsrk is also included in transport's
+isolated build. The joined build reads that source once. It has no
+dependency on the archive installer or on transport, so the delivery
+and installation calls still run in GROUPS.tsv order.
+
+### Archive structure and name ownership
+
+Archive borrows decoded keys in the original map order, owns their
+uppercase forms and the probe table until both validation passes
+finish and releases them on any refusal. Use xtc_archive_plan first,
+xtc_archive_windows when requested, then xtc_archive_manifest. The
+archive-only graph includes payload for its target diagnostics.
+The grants path module uses the vendor's SHA-256, text, paths and
+codec sources with the shared base text imports. No shared type changed.
+
+### Optional part and bootstrap boundaries
+
+Use xtc_parts_install for the complete preflight and per-part loop.
+The Rust interface retains physical child results and the deadline,
+and executes the commands in archive/README.md. Run xtc_bootstrap on
+the raw arguments before using any decoded flag or operand index.
+The app pin selector takes a decoded value view. Host filesystem
+operations and JSON input decoding remain open work.

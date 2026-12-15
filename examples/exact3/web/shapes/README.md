@@ -1,36 +1,104 @@
-# Static web shapes
+# Web shapes
 
-Experimental group under [PLAN](../PLAN.md). The table specifies the target
-interface. [Coverage](coverage.csv) tracks the subset with evidence.
-Run `./check.sh` with the port environment and RUST_TREE pointing at the
-pinned workspace. `./check.sh replay` uses the committed vectors alone.
-`./check.sh bench` compares a batch of view declarations.
+This is a partial experiment under [PLAN](../PLAN.md). Use the shipping
+Rust implementation. [Coverage](coverage.csv) and [evidence](evidence.json)
+track five source files and three Rust test files. No row claims an
+integrated pass.
 
-| Rust item | K interface | Owner and transfer |
-|---|---|---|
-| shapes::Site, level, Shapes, select, site, selected | web_shapes_read, WebShapes | K checks columns and ordered sibling runs, builds group and lookup rows for the plan |
-| Shapes::action, row, text | web_shapes_action, web_shapes_row, web_shapes_text | K interns body and action pairs, returns a reference expression |
-| Shapes::data, runtime | web_shapes_data, web_shapes_runtime | K emits group data and functions from the selected rows |
-| ViewFunctions, constant, declare, declare_named | WebViewFunctions, web_shapes_declare | K numbers and writes declarations, census commits bodies in call order and mirrors template constants |
-| ViewFunctions::callback, compute, read, read_with | web_shapes_compute, web_shapes_reader | K lays out parameters and environment reads in declaration order |
-| ViewFunctions::retained, take | web_shapes_retained, web_shapes_take | K selects a single token helper per batch and drains the batch |
-| environment, inputs, capture | web_shapes_environment, web_shapes_inputs, web_shapes_capture | K orders lexical names and joins dependency lists |
-| SCOPE, LEAF, HOST, kept, arguments | web_shapes_hooks | K owns hook selection, unique occurrence checks, failure order and substitutions |
-| component_factories::dynamic_numeric_style | web_shapes_style | K checks printer and derive facts and emits CSS expressions |
-| ensure_factory, emit_use_call | web_component_factories_emit | K chooses definition scope, body requests, captures, argument order, action currying and occurrence key. Census publishes definitions once |
-| tests::collect_function_spans | Rust test helper | OXC checks generated JS and feeds chunk ratchets in tests only |
-| view-arms::emit | web_shapes_arms | K creates conditional, option and keyed calls, declarations and selector or window deltas for census |
-| markup::row module, Readers, inspect, deferred_refusal, check_baked, is_empty | WebRowPlan, web_markup_row | K classifies paths and authored rows and separates deferred, live and baked sites |
-| Bake, prepare, deferred_refusal, content | web_shapes_bake | K indexes baked rows and subjects, transfers site content to projection |
-| source_binding, children, subject, tables, finish | web_shapes_source_binding, web_shapes_children, web_shapes_subject, web_shapes_tables, web_shapes_finish | K selects, escapes and drains ordered tables, page owner commits activation offsets |
-| markup::Content, content, settled_content | web_shapes_content | K resolves text and builds ordered nodes from Markdown pieces |
-| Content::links_allowed, html, rows | web_shapes_links, web_shapes_html, web_shapes_descriptors | K visits links, numbers nodes and emits escaped HTML and descriptors |
+## Checks
 
-The caller lends plan facts, scope, UTF-8 spans and exclusive scratch for
-one call. Only a nonnegative writer count publishes that prefix. Discard
-scratch and retry capacity refusal (-1) with fresh space. Invalid UTF-8
-(-2) and malformed requests (-3) publish nothing. No borrow survives.
-The stock crate and its tests stay unchanged in the reference tree.
+Source the port environment, export RUST_TREE pointing to the pinned
+Exact3 checkout and run `./check.sh`. It uses Cargo offline with the
+lockfile. It stages isolated copies in CARGO_TARGET_DIR/shapes-work,
+traces the assigned cases, checks the committed bytes, exercises native
+and Wasm builds, seeds mutations and runs the linked web and
+exact-web-routes-check suites. An integration failure stays red even when
+the stock rerun fails at the same location. See [research](research.md)
+for the experiment and [handoff](NOTES.md) for dependencies.
 
-At the first slice the Rust harness has 44 lines and the bridge has 22 lines.
-Only the declaration writer has evidence. See research.md for the timing rule.
+| Command | Scope |
+|---|---|
+| `./check.sh replay` | K alone on committed vectors, including optimized, ASan/UBSan and Pilot |
+| `./check.sh generate` | One million seeded documents, byte slices, instruction lists and activation programs against Rust |
+| `./repro/check.sh` | Three probes for unresolved dependencies and a Rust URL control |
+| `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
+| `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
+| `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
+| `./check.sh pages` | Nine pairs of identical library test processes for linked and stock web, including page publication and startup |
+| `./oracle/audit.sh *.lsrk` | Seed 41, one job, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
+| `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
+
+## Interface and ownership
+
+The public K dispatch is `web_shapes_emit(op, a, e, t, edit d)`. The
+three entry points in PLAN share its validation. Helpers stay in one
+module. The caller lends u32 facts, cumulative UTF-8 endpoints beginning
+at zero, the byte store and exclusive scratch for one call. K checks
+every field separately. A nonnegative count publishes only that prefix.
+Discard drafts on -1 capacity, -2 malformed UTF-8 or -3 malformed
+framing or opcode. A domain refusal is a successful tagged reply with
+the diagnostic text. No arena or borrow survives the call. The census
+owns accepted definitions, selectors and window deltas.
+
+| Rust item | K counterpart and current split |
+|---|---|
+| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings. Rust still traverses ancestry, resolves plan identities, stores maps and converts JSON values |
+| Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_intern assigns names from the lookup result. The published BTreeMap and outer text wrapper remain Rust |
+| Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. Rust retains the guarded HTML data sink and JSON storage |
+| ViewFunctions, constant, declare, declare_named | web_shapes_constant, web_shapes_declare and web_shapes_named write names, mirrored route constants and declarations. The host applies the requested appends |
+| ViewFunctions::callback, compute, read, read_with | web_shapes_reader writes parameters, lexical locals and reader bodies. Rust supplies expression bytes and publishes the declaration |
+| ViewFunctions::retained, take | web_shapes_batch chooses whether to request the retained token and drains all declaration bytes. Rust stores the batch and resets the retained flag on transfer |
+| environment, inputs, capture | web_shapes_environment, web_shapes_inputs, web_shapes_capture choose and order carriers, dependency lists and captures |
+| SCOPE, LEAF, HOST, kept, arguments | web_shapes_kept splits and rewrites kept and region sections. web_shapes_hooks applies ordered unique replacements with the first error. Rust still provides public hook arrays and the arguments selection guard |
+| component_factories::dynamic_numeric_style | web_shapes_numeric asks for bytecode and lowering. web_bindings_style supplies the numeric flag. web_shapes_style emits CSS for accepted printers |
+| ensure_factory, emit_use_call | web_shapes_definition chooses cache hits and carrier layout. web_shapes_factory_requests orders scope callbacks. web_shapes_site, web_shapes_argument, web_shapes_curry, web_shapes_factory and web_component_factories_emit produce site names, guards, callbacks, definitions and use expressions. Rust forwards external callbacks and applies the requested census changes |
+| tests::collect_function_spans | Rust test helper using OXC. The joined probe separately checks web_check_chunk_ratchets with K declarations |
+| view-arms::emit | web_shapes_requests decides key, tab, gate and route requests. web_shapes_arms performs inherited-scope checks and writes framed declarations, route selectors, lazy deltas or the diagnostic. Rust forwards callbacks on the requested scope |
+| markup::row, Readers, inspect, deferred_refusal, check_baked, is_empty | web_shapes_path, web_shapes_frame, web_markup_row, web_shapes_authored, web_shapes_live, web_shapes_element and web_shapes_refusal select the reader or diagnostic. web_shapes_defer and web_shapes_bake order deferred and live changes. Rust still parses the authored tree, extracts plan facts and stores the maps |
+| Bake, prepare, deferred_refusal, content | web_shapes_entries emits key and child pairs and table arrays. Rust looks up exact_plan::Value answers, supplies JSON keys and retains the per-site cache |
+| source_binding, children, subject, tables, finish | web_shapes_entries and web_shapes_tables write subject names, children and the ordered script. Rust supplies binding facts, selected IDs and activation references |
+| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and performs URL resolution |
+| Content::links_allowed, html, rows | web_shapes_content and web_shapes_metrics format style values, visit links and emit keyed preorder HTML and JS. Rust applies link predicates and records accepted hrefs |
+
+## Vector contract
+
+Each tab-separated row holds the opcode, decimal fact words, decimal
+endpoints, input hex, output hex and output byte count. Each nonempty
+answer runs one byte short first. Wasm also checks a sentinel after the
+loan. The trace records the test case before deduplication. Extra fixtures
+run pinned Rust function bodies over controlled dependency responses.
+The trace overlay preserves the Rust decisions under comparison. It
+adds observations and supplementary tests to a scratch copy, so it is
+distinct from the uninstrumented stock controls.
+
+| Opcode | Input and reply |
+|---|---|
+| 1 | Body count and two strings to name and declaration |
+| 2–5 | Constant, named function, view batch and action/body index facts to declarations or publication commands |
+| 6–9 | Instructions, node flags, lexical effects and property facts to candidate decisions |
+| 10 | Scope, region and window facts to N, S, W or E, count, ten-digit lengths, bodies and expression |
+| 11 | Key scope, tab, route and gate request order |
+| 20–23 | Printer, action, definition and use facts to CSS, JS, declaration or framed helper and call |
+| 24–28 | Factory layout, printer and argument facts to lookup requests, site names and callback order |
+| 30–33 | Piece table, reader properties, lowered and fixed facts, or IEEE bits to content, lookup, outcome or decimal pair |
+| 34 | Raw href, role and atom flags to rejection, resolve request or link decision |
+| 40–44 | Instructions, frame chain, row facts, refusal or table inputs to path, region, live or baked decision, message or JS |
+| 45–49 | Baked and deferred state, row content and authored facts to removals, table data or diagnostics |
+| 50–52 | Runtime and hook pairs, candidate properties or group and body data to replacement, sibling runs or runtime |
+| 53–59 | Lexical, dependency, reader, action and selected-site facts to environment, input array, capture, declaration or expression |
+| 60–61 | Live row candidates and scoped activation programs to the selected node, replacement runtime or error |
+
+The handwritten Rust, Python staging and test harness are scaffolding.
+Only the production K files named in coverage.csv count toward the port.
+
+The 14 production K files total 1,731 lines, excluding vendors. Scaffolding
+includes 392 Rust lines under oracle/adapter, 2,055 more in oracle,
+1,416 Python lines including injected Rust, 46 Node lines, and 97 K
+fixture lines in oracle. The small dependency probes live under repro.
+Generated test functions and ABI bindings stay in scratch. The adapter
+still supplies substantive Rust for the three partial source rows.
+
+Use `./check.sh focused` for the 17 assigned linked cases after a
+differential build. The default check runs the full suites and the
+mutation sample. For the latter, `python3 -B oracle/audit.py` also
+compares every survivor to the explanations in mutation-survivors.tsv.

@@ -27,18 +27,20 @@ the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The individual ledger passes at a7ac1f59c.
-[Looks](looks/coverage.csv) now replays spare.rs. Delivery, Content,
-Looks, Frames, History and Views have 9d7587d8 receipts. Eleven
-groups still report 2f0700f0. The highest rungs from zero through
-three contain 12, 0, 53 and 101 files respectively.
+unported methods. The individual ledger includes the World run at b7979ac57,
+including all cases in scratch_boundaries.rs.
+The 17:18 merge moved input/contacts.rs to partial and registry.rs
+to rung 2. Delivery, Pages, Content, Looks, Queue, Frames, History,
+Views and World have 9d7587d8 receipts. Eight groups report
+2f0700f0. The current compiler is 91ed8193. The highest rungs
+from zero through three contain 12, 0, 54 and 100 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 26 | 4,952 |
-| Partial | 50 | 24,407 |
-| Replayed | 78 | 20,649 |
+| Complete | 25 | 4,804 |
+| Partial | 50 | 24,429 |
+| Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
 | Untouched | 12 | 5,073 |
 | Total | 166 | 55,081 |

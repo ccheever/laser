@@ -3,6 +3,7 @@ use exact_toolchain::{
     Refusal, Result,
 };
 use serde_json::{json, Value};
+mod auth;
 mod driver;
 mod generated;
 #[allow(dead_code, unused_imports)]
@@ -244,8 +245,10 @@ fn fixed() {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("generated") {
         generated::run();
+        auth::generated();
     } else {
         fixed();
+        auth::fixed();
     }
 }
 
@@ -298,6 +301,11 @@ fn signed_case() {
     .unwrap();
     let cp = sign_origin_checkpoint(&root, &targets, stamp.as_deref(), 0, 0, &[&t]).unwrap();
     assert!(check(HEADER, &cp, true));
+    auth::origin(
+        &exact_trust::parse_root(&root).unwrap().1,
+        exact_trust::sha256_bytes(&root),
+        &cp,
+    );
     let (payload, row, _) = parse_checkpoint_with_header(&cp, HEADER).unwrap();
     assert_eq!(format(HEADER, &row, true), payload);
 }

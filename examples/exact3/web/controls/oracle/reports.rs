@@ -113,6 +113,32 @@ fn compare() {
         let mut rows = [0, 0, 0, 0, 0, 0, seed as u32, 32, 0, 0, 0];
         let field = i % 4;
         rows[[1, 8, 9, 10][field]] = len;
+        // Include malformed escapes, invalid UTF-8, framing errors, and
+        // nested containers. Only unsigned counts occur in reports.
+        let mut doc =
+            serde_json::to_vec(&serde_json::json!([{"n":seed,"s":String::from_utf8_lossy(&raw)}]))
+                .unwrap();
+        match i % 7 {
+            0 => doc.pop().map(|_| ()).unwrap(),
+            1 => {
+                doc.extend_from_slice(&raw);
+            }
+            2 => {
+                doc[1] = 255;
+            }
+            3 => {
+                doc = vec![34, 92, (i / 7) as u8, 34];
+            }
+            4 => {
+                doc = vec![34, (i / 7) as u8, 34];
+            }
+            5 => {
+                doc.extend_from_slice(b"\n  ");
+            }
+            _ => {}
+        }
+        let reference = serde_json::from_slice::<serde_json::Value>(&doc).ok();
+        assert_eq!(host_value(&doc), reference, "token {i}: {doc:?}");
         let Ok(s) = String::from_utf8(raw.clone()) else {
             invalid += 1;
             assert_eq!(
@@ -161,7 +187,12 @@ fn compare() {
         );
         if n >= 0 {
             assert_eq!(want, out[..cap], "{i} {raw:?}");
+            assert_eq!(
+                host_value(&out[..cap]).unwrap(),
+                serde_json::to_value(&report).unwrap(),
+                "{i} {raw:?}"
+            );
         }
     }
-    println!("{{\"inputs\":1000000,\"invalid_utf8\":{invalid}}}");
+    println!("{{\"inputs\":1000000,\"token_inputs\":1000000,\"invalid_utf8\":{invalid}}}");
 }

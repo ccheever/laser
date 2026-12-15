@@ -1,0 +1,65 @@
+// Rows at 13 are the derives, thunks and states, each pointing to
+// the syntax provider's operand walk. Follow an alias at most once.
+// The worklist holds row positions. Mark before enqueueing.
+fn ct_ca_reads(p: Slice[u32],a,name: Slice[u8],row: u32,edit h: Slice[u32]) -> bool:
+	let count=p[2]
+	for i in 0..<count: h[i]=0
+	h[count]=row
+	var top=count+1
+	while top>count:
+		top-=1
+		let source=h[top]
+		var j=p[source+2]
+		while j<p[source+3]:
+			let at=j
+			j+=3
+			if p[at]!=1: continue
+			let key=a.tail(p[at+1]).take(p[at+2])
+			if ct_ag_eq(a: key,b: name): return true
+			for i in 0..<count:
+				let pos=13+4*i
+				if not ct_ag_eq(a: key,b: a.tail(p[pos]).take(p[pos+1])): continue
+				if h[i]==0:
+					h[i]=1
+					h[top]=pos
+					top+=1
+				break
+	return false
+
+fn ct_ca_shown(key: Slice[u8]) -> u32:
+	for i in 0..<key.len:
+		if key[i]==35: return i
+	return key.len
+
+fn ct_ca_request_msg(p: Slice[u32],a,name: Slice[u8],row,at,of,site: u32,edit dst: Slice[u8]) -> u64:
+	let ident=a.tail(p[row]).take(p[row+1])
+	let state=ident.take(ct_ca_shown(key: ident))
+	let request=name.take(ct_ca_shown(key: name))
+	let child=a.tail(p[at]).take(p[at+1])
+	let parent=a.tail(p[of]).take(p[of+1])
+	for i in 0..<p[4]:
+		let m=p[12]+2*i
+		if ct_ag_eq(a: name,b: a.tail(p[m]).take(p[m+1])):
+			return ct_ag_msg(code: site,fmt: b"`state $a` in `$b` starts from a prop that reads the mutation `$c` of `$d`: with no `if`, `match` or `for` between the two, they start together, and a state's initializer runs once, before its instance's requests are asked, so it would see only `none`. Read the prop in a `derive` or in the view, or use `$b` inside an `if` that waits for the answer",a: state,b: child,c: request,d: parent,edit dst:)
+	return ct_ag_msg(code: site,fmt: b"`state $a` in `$b` starts from a prop that reads the resource `$c` of `$d`: with no `if`, `match` or `for` between the two, they start together, and a state's initializer runs once, before its instance's requests are asked, so it would see only its placeholder. Read the prop in a `derive` or in the view, set the state from an action that runs once the answer is there, or use `$b` inside an `if` that waits for the answer",a: state,b: child,c: request,d: parent,edit dst:)
+
+// Resume at the first unpublished state. A selector names the row
+// and whether to use its instance's location or the declaration.
+@export_abi
+pub fn ct_calls_request(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if h.len<2*p[2]+1: return 0xffffffffffffffff
+	for i in p[0]..<p[1]:
+		if i>=p[5] or i>=p[6]: break
+		let owner=p[8]+3*i
+		let instance=p[p[9]+i]
+		let row=p[7]+4*i
+		for j in 0..<p[3]:
+			let req=p[11]+6*j
+			if p[req+2]!=p[owner] or p[req+3]!=p[owner+1] or p[req+4]!=p[owner+2]: continue
+			if p[req+5]==instance: continue
+			let name=a.tail(p[req]).take(p[req+1])
+			if not ct_ca_reads(p:,a:,name:,row:,edit h:): continue
+			let at=p[10]+3*instance
+			let of=p[10]+3*p[req+5]
+			return ct_ca_request_msg(p:,a:,name:,row:,at:,of:,site: 1+2*i+p[at+2],edit dst:)
+	return 0

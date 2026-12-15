@@ -1,0 +1,76 @@
+from "policy.lsrk" import xtc_target
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+from "ascii.lsrk" import base_ascii_eq
+
+@export_abi
+pub fn xtc_archive_digest(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst: hash.as_mut_slice())!=32: return false
+	return base_hex(s: hash.as_slice(),edit dst:)==64
+
+@export_abi
+pub fn xtc_archive_hex(s: Slice[u8], n: u64) -> bool:
+	facets no_gc, fuel
+	if as_u64(s.len)!=n: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+	return true
+
+@export_abi
+pub fn xtc_archive_safe(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<name.len:
+		let c=name[i]
+		if c==92 or c==58 or c==0: return false
+		if c==47:
+			if not xtc_archive_segment(s: name.tail(start).take(i-start)): return false
+			start=i+1
+	return xtc_archive_segment(s: name.tail(start))
+
+fn xtc_archive_segment(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	if s.len==1 and s[0]==46: return false
+	if s.len==2 and s.eq_at(0,b".."): return false
+	return true
+
+@export_abi
+pub fn xtc_archive_executable(path,target: Slice[u8], mode: u32, unix: bool) -> bool:
+	facets no_gc, fuel
+	if xtc_target(target)!=3: return unix and (mode&73)!=0
+	if path.len<5: return false
+	let pos=path.len-4
+	if path[pos]!=46 or path[pos-1]==47: return false
+	return base_ascii_eq(a: path.tail(pos+1),b: b"exe")
+
+// The low word is the byte count. The high word selects the lifetime
+// slot for the static return type. No path spelling lives in the host.
+fn xtc_archive_literal(id: u32, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len>=s.len:
+		for i in 0..<s.len:
+			dst[i]=s[i]
+	return (as_u64(id)<<32)|as_u64(s.len)
+
+@export_abi
+pub fn xtc_archive_entry(component: u32, target: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if xtc_target(target)==3:
+		if component==0: return xtc_archive_literal(id: 12,s: b"bin/exact.exe",edit dst:)
+		if component==1: return xtc_archive_literal(id: 13,s: b"bin/bun.exe",edit dst:)
+		if component==10: return xtc_archive_literal(id: 14,s: b"rust/bin/rustc.exe",edit dst:)
+		if component==4: return xtc_archive_literal(id: 15,s: b"libexec/exact-web-bake.exe",edit dst:)
+	if component==0: return xtc_archive_literal(id: component,s: b"bin/exact",edit dst:)
+	if component==1: return xtc_archive_literal(id: component,s: b"bin/bun",edit dst:)
+	if component==2: return xtc_archive_literal(id: component,s: b"session/web/helper.mjs",edit dst:)
+	if component==3: return xtc_archive_literal(id: component,s: b"motion.wasm",edit dst:)
+	if component==4: return xtc_archive_literal(id: component,s: b"libexec/exact-web-bake",edit dst:)
+	if component>=5 and component<=7: return xtc_archive_literal(id: component,s: b"apple/manifest.json",edit dst:)
+	if component==8: return xtc_archive_literal(id: component,s: b"android/manifest.json",edit dst:)
+	if component==9: return xtc_archive_literal(id: component,s: b"game/manifest.json",edit dst:)
+	if component==10: return xtc_archive_literal(id: component,s: b"rust/bin/rustc",edit dst:)
+	if component==11: return xtc_archive_literal(id: component,s: b"symbols/manifest.json",edit dst:)
+	return 0

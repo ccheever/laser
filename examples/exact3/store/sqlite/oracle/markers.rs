@@ -44,6 +44,12 @@ fn case(path: &str, b: &[u8], unit: usize, staged: bool) {
 }
 pub fn vectors() {
     let id = "cafecafecafecafecafecafecafecafe";
+    // Check both ends of each ASCII interval with a valid nested log.
+    for ch in ['0', '9', ':', '`', 'a', 'f', 'g', 'A'] {
+        let leaf = format!("{}{ch}", "a".repeat(31));
+        case(&format!("{leaf}/l0"), &header(3, 2), 0, false);
+        case(&format!("{leaf}.stage/l0"), &header(3, 2), 0, false);
+    }
     for version in [0, 1, 2, 3, 4, 5, 257] {
         let v = header(version, 2);
         for (path, unit) in [("0", 0), ("1", 0), ("0", 6), ("0", 7), ("1", 1)] {

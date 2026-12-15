@@ -14,10 +14,10 @@ file containing the replaced operation. See research.md for test limits.
 | File | K owns | Rust still owns |
 |---|---|---|
 | params.rs | Component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
-| params/rewrite.rs | Word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST traversal, extracting classes, style and argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, helper and expression visitor, style and keyframe walks, Site allocation and publication |
-| scale.rs | Nine base names and measurements, CSS alternatives, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
-| var_tokens.rs | Declaration zip and hiding, call and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal and publication |
+| params/rewrite.rs | Expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST traversal, extracting classes, style and argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
+| scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
+| var_tokens.rs | Declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal and publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -31,15 +31,15 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 16 production files in sources.txt total 1,887 lines. The six
+The 18 production files in sources.txt total 2,041 lines. The six
 unchanged files in vendor.txt add 854 lines in standalone mode. The
 aggregate reads those dependencies from the lead using base.txt.
 
 Scaffolding is excluded from implementation counts. The four Rust
-drivers have 2,177 lines and the adapter Rust files 1,009. The two
-adapter Python scripts have 235 lines, the other Python scripts 475.
-The K replay has 668 lines, five reproducers 44, the shell scripts 26
-and the Wasm runner 13. There are 576 fixed vector records. The build
+drivers have 2,457 lines and the adapter Rust files 1,098. The two
+adapter Python scripts have 242 lines, the other Python scripts 506.
+The K replay has 805 lines, five reproducers 44, the shell scripts 26
+and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
 ## Reproduction
@@ -80,23 +80,28 @@ sign of zero.
   export CL_SESSION_TMP="$LANE_ROOT/tmp"
   python3 -B oracle/adapter/supplement.py --session
   ```
-* `./check.sh generated` compares 45 result groups over one million
+* `./check.sh generated` compares 50 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  46 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 49 forwarding sites. Each ABI entry must also
+  51 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 54 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
+  A separate control corrupts the returned token name after the call.
+  A comparison that ignores the changed bytes fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
 * `python3 -B oracle/mixed.py` after a full check reuses its native
   build for a separate differential probe. It tests 20,000 sets of
   declarations with 42 queries each, including empty and repeated
-  spellings. This is additional to the generated comparison groups.
+  spellings. It also checks 100,000 scale strings and ten depth and length
+  cases up to 100,000 repetitions. These probes run separately from the
+  generated comparison groups.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh library` builds the static library and ABI in
   CARGO_TARGET_DIR/cl_params_library. Neither mode reads Rust.
   `./check.sh harvest` replaces the vectors from the oracle.
   `./check.sh bench` measures optimized token names in alternating order
-  and checks indexed tables at 1,000 and 2,000 declarations.
+  and checks indexed tables at 1,000 and 2,000 declarations. It compares
+  one-shot display output at 2,000, 20,000 and 100,000 names.
 * `./oracle/mutations.sh` samples 40 changes per group file with
   seed 1245. Each trial builds against the lead's same foundation.
   Each copy executes the K tests with laser run. The 15-second deadline

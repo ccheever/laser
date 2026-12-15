@@ -24,10 +24,14 @@ def generate(data,extra):
         if not extra:
             if '::' not in name or 'dash' in name or 'path_budget' in name: continue
             if any(len(b)!=1 or len(b[0])>1500 or not a.startswith('C ') for a,b,c in group): continue
-        short=False
+        single=short=False
         steps=''
         for row,lists,result in group:
             if row.startswith('I '):
+                single='"s" 1 1 1 ' in row
+                if single:
+                    steps+='\tif cp_add_image(edit h: h.as_mut_slice(),source: b"s",width: 1,height: 1,count: 1,handle: 0)!=0: return false\n'
+                    continue
                 short='"a" 2 1 2 ' in row
                 assert extra and (short or '"a" 2 2 4 ' in row)
                 if short:
@@ -55,6 +59,7 @@ def generate(data,extra):
         prefix='extra' if extra else 'trace'
         init=''.join(f'\tpixels[{i}]={v}\n' for i,v in enumerate([0xff1e140a,0x32000014,0x7c1e3c5a,0xff000000])) if extra else ''
         if short: init='\tpixels[0]=4278190335\n\tpixels[1]=4294901760\n'
+        if single: init='\tpixels[0]=4278650889\n'
         cases.append(f"""
 // {name}
 pub fn test_cp_{prefix}{len(cases)}() -> bool:

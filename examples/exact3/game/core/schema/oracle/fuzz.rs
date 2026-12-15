@@ -44,7 +44,15 @@ struct Strings {
     a: Str<255>,
     b: Str<255>,
 }
-components! {saved: [Item, Numbers, Strings]}
+#[derive(Clone, Copy, Data)]
+struct Source(u32);
+#[derive(Clone, Copy)]
+struct Output;
+impl Rebuild for Output {
+    const READS: &'static [u64] = &[Source::ID];
+    fn rebuild(_: &mut World, _: Cleared<'_>) {}
+}
+components! {saved: [Item, Numbers, Strings], derived: [Output], resources: [Source]}
 fn item(r: &mut Stream, out: &mut Vec<u8>) {
     out.push(r.pick(2) as u8);
     let tag = r.pick(3) as u32;
@@ -345,7 +353,8 @@ fn admission(r: &mut Stream, names: &[&'static str]) -> u32 {
         .map(|i| {
             let cols = match i % 5 {
                 0 => &list().columns[..1],
-                1 => &list().columns[1..],
+                1 => &list().columns[1..3],
+                2 | 3 => &list().columns[3..],
                 _ => &[][..],
             };
             &*Box::leak(Box::new(List {
@@ -354,7 +363,11 @@ fn admission(r: &mut Stream, names: &[&'static str]) -> u32 {
                 path: "fuzz",
                 columns: cols,
                 looks: &[],
-                resources: &[],
+                resources: if matches!(i % 5, 2 | 4) {
+                    list().resources
+                } else {
+                    &[]
+                },
                 cues: &[],
                 deadlines: None,
             }))
@@ -383,6 +396,11 @@ fn admission(r: &mut Stream, names: &[&'static str]) -> u32 {
                 k.code == 0 && k.columns as usize == c && k.resources as usize == s
             }
             Err(SimError::Shape { .. }) => k.code == if hz == 0 { 1 } else { 2 },
+            Err(SimError::DerivedReadsUnknown { name, id }) => {
+                k.code == 6
+                    && wire.names.get(k.first as usize) == Some(&name)
+                    && wire.words.get(k.second as usize * 4 + 1) == Some(&id)
+            }
             Err(SimError::DuplicateList { name }) => {
                 k.code == 3 && wire.names.get(k.first as usize) == Some(&name)
             }

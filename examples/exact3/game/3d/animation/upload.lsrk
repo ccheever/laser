@@ -1,0 +1,90 @@
+from "types.lsrk" import G3Progress, G3Upload
+
+fn g3_anim_refuse(code: u32) -> G3Progress:
+	return G3Progress(status: code, detail: 0, completed: 0, remaining: 0)
+
+// Both buffers have independent 128 MiB ceilings. Prove the product
+// fits before multiplying even when both API dimensions are u32::MAX.
+@export_abi
+pub fn g3_animation_build(instances, models, vertices, rows: u32, registered: bool) -> G3Progress:
+	if registered: return g3_anim_refuse(1)
+	if instances==0 or rows==0: return g3_anim_refuse(2)
+	let slots=as_u64(instances)+as_u64(models)
+	if slots>134217728/48/as_u64(rows): return g3_anim_refuse(2)
+	let weights=as_u64(vertices)*20+4
+	if weights>134217728: return g3_anim_refuse(2)
+	return G3Progress(status: 0, detail: as_u32(slots), completed: slots*as_u64(rows)*48, remaining: weights)
+
+// Marking is idempotent until the pending row has been evaluated. Slots
+// in the active dirty list are in increasing order. At frame start this
+// list is detached, but the marks remain live through evaluation.
+@export_abi
+pub fn g3_animation_mark(i, n: u32, marked, visible: bool, edit dirty: Slice[u32]) -> G3Progress:
+	facets fuel
+	if n>dirty.len: return g3_anim_refuse(1)
+	if marked or not visible: return G3Progress(status: 0, detail: n, completed: 0, remaining: 0)
+	if n==dirty.len: return g3_anim_refuse(2)
+	var left: u32=0
+	var right=n
+	while left<right:
+		let mid=left+(right-left)/2
+		if dirty[mid]<i: left=mid+1
+		else: right=mid
+	if left<n and dirty[left]==i: return g3_anim_refuse(1)
+	for j in 0..<(n-left): dirty[n-j]=dirty[n-j-1]
+	dirty[left]=i
+	return G3Progress(status: 0, detail: n+1, completed: 1, remaining: as_u64(left))
+
+// Begin a view, refreshing its instance and model rows when the weight
+// revision changes. A new view with no weights still stages its poses.
+@export_abi
+pub fn g3_animation_frame(fresh: bool, weights, revision: u64) -> G3Progress:
+	var at=weights
+	var action: u32=0
+	if fresh or weights!=revision:
+		at=0
+		action=1
+	if at!=revision: action=action|2
+	return G3Progress(status: 0, detail: action, completed: at, remaining: revision)
+
+@export_abi
+pub fn g3_animation_visible(live, scoped: bool, scope, view: u64) -> bool:
+	return live and (not scoped or scope==view)
+
+@export_abi
+pub fn g3_animation_write(fresh, known: bool, old_revision, revision: u64, old_phase, phase: u32) -> bool:
+	return fresh or not known or old_revision!=revision or old_phase!=phase
+
+// Only the explicitly bound world rows and the inverse-bound joint
+// matrices consume GPU storage. Check every selected node before writing.
+@export_abi
+pub fn g3_palette_stage(slot, stride, nodes: u32, selected, words: Slice[u32], edit dst: Slice[u8]) -> G3Progress:
+	facets fuel
+	if words.len%12!=0 or nodes>words.len/12: return g3_anim_refuse(1)
+	let count=as_u64(selected.len)+as_u64(words.len/12-nodes)
+	if count>as_u64(stride): return g3_anim_refuse(2)
+	let row=as_u64(slot)*as_u64(stride)
+	if row>as_u64(dst.len/48) or count>as_u64(dst.len/48)-row: return g3_anim_refuse(2)
+	for i in 0..<selected.len:
+		if selected[i]>=nodes: return g3_anim_refuse(1)
+	let start=as_u32(row)*48
+	var pos=start
+	for i in 0..<selected.len:
+		let at=selected[i]*12
+		pos+=g3_palette_encode(words: words.tail(at).take(12), edit dst: dst.tail_mut(pos))
+	pos+=g3_palette_encode(words: words.tail(nodes*12), edit dst: dst.tail_mut(pos))
+	return G3Progress(status: 0, detail: as_u32(count), completed: as_u64(start), remaining: as_u64(pos))
+
+// Detail 0 skips an empty write, 1 adds a run, 2 extends the last run.
+@export_abi
+pub fn g3_palette_run(has_last: bool, last_start, last_end, start, end: u64) -> G3Progress:
+	if start>end: return g3_anim_refuse(1)
+	if start==end: return g3_anim_refuse(0)
+	if has_last and last_end==start: return G3Progress(status: 0, detail: 2, completed: last_start, remaining: end)
+	return G3Progress(status: 0, detail: 1, completed: start, remaining: end)
+
+@export_abi
+pub fn g3_palette_write(weights: bool, start, end: u64) -> G3Upload:
+	if weights: return G3Upload(offset: 0, bytes: end)
+	if start>end: return G3Upload(offset: 0, bytes: 0)
+	return G3Upload(offset: start, bytes: end-start)
