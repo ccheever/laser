@@ -1,7 +1,7 @@
 # Engine worker in Laser K
 
 Experimental port of `exact-engine-worker`. The reference stays in Exact3.
-See [coverage](coverage.csv) and the [last run](evidence.json).
+See [coverage](coverage.csv), the [audit response](AUDIT-RESPONSE.md) and the [last run](evidence.json).
 
 ## Interface and ownership
 
@@ -77,10 +77,10 @@ hooks. The generated FFI module alone has an unsafe allowance. The adapter
 neither polls for queue credit nor maintains a separate FIFO. State and
 slot position are K outputs. Foreign objects never cross the K ABI.
 
-The implementation has 430 K lines. The 1,468 vendor lines are unchanged
-engine API files and their base dependencies. The adapter has 638 Rust
-lines plus 30 Python lines. The remaining harness, including check.sh,
-has 1,589 source lines. These counts exclude generated bindings, vectors,
+The implementation has 430 K lines. The 1,548 vendor lines are unchanged
+engine API files and their base dependencies. The adapter has 619 Rust
+lines plus 31 Python lines. The remaining harness, including check.sh,
+has 2,012 source lines. These counts exclude generated bindings, vectors,
 documentation and the borrowed reference declarations.
 
 ## Reproduction
@@ -89,17 +89,31 @@ Set `RUST_TREE` to the pinned Exact3 checkout. Supply `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `EXACT3_PIN`,
 `K_PIN` and the pinned Cargo toolchain as in [PORTING.md](../../PORTING.md).
 Use an offline Cargo cache containing the locked workspace dependencies.
-The check also needs Python 3, Node, Clang, wasm-ld and kmutate. A
-missing wasm-ld on PATH can be supplied by the Rust sysroot. Run the
-commands sequentially because they share one scratch overlay.
+The check also needs Python 3, Node, Clang, ar, a WebAssembly linker and
+kmutate. Set `WASM_LD` to select a linker. Otherwise the check looks for
+the Rust sysroot's rust-lld, then wasm-ld or wasm-ld-N on PATH. Both
+spellings are made available to Clang in the build directory.
+Run the commands sequentially because they share one scratch overlay.
+
+The base files must match the newest published snapshot under
+`../../base/snapshot` or `BASE_SNAPSHOTS`. An isolated copy uses the
+[committed hashes](oracle/base.json). All generated K tests use committed
+data. The worker has no parser or codec. Its clock accepts finite
+nonnegative inputs and preserves their bits, including both signed zeros.
+NaNs are compared by class. The expected result is refusal for every NaN.
 
 - `./check.sh` builds both targets, compares the saved and newly observed
   schedules, runs the original tests and checks seeded failures. It writes
   `$CARGO_TARGET_DIR/worker-check/evidence.json` only after all checks pass.
   The same directory holds mutations.tsv and each bypass failure log.
 - `./check.sh k` runs the K and Wasm suites without a Rust source tree.
-- `./check.sh replay` runs the shorter mutation suite, with prefixes of
-  long schedules. The full check also replays every long schedule to its end.
+- `./check.sh replay` tests the implementation in the current copy.
+  It runs the three-arm prefix, boundary and capacity tests first. On
+  success it compiles and compares all saved native transitions. The full
+  check also runs long three-arm tests, Wasm, live Rust and the adapter.
+- `./check.sh harvest` regenerates the stock schedules in scratch. To
+  refresh the corpus, review and copy `observed.json.z` from the build
+  directory to `oracle/traces.json.z`, then run the full check again.
 - `./check.sh bench` prints twelve alternating pairs for the workload below
   and saves bench.json under the same build directory.
 
