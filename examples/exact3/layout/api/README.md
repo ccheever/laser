@@ -67,8 +67,9 @@ operation and a passing test in an otherwise Rust subsystem.
   chooses fallback insets and caps, and commits the edited LaHostStyle
   projection on request 0. Request 9 refuses it. Stop before the next
   completion to cancel. All unmentioned style fields stay with the caller.
-  The core-only adapter uses the Rust tree and length services. A separate
-  joined test runs the K length resolver and scroll projection.
+  In the adapter Rust lends a calculation table and style fields. The K
+  lengths group resolves every request. The tree and leaf callbacks still
+  come from Rust. A joined test also runs the K scroll projection.
 
 ## State and publication
 
@@ -1079,7 +1080,10 @@ Use `./check.sh build` for the joined build with no Rust tree.
 The full check also runs each landed group's check in GROUPS.tsv order
 and tests the lead slice in isolation. The joined replay resolves all 1,024
 host style inputs through la_lengths_host_root without supplied answers.
-It also checks the views inset against core, then uses the computed inset
+Another 1,320 stock cases include authored decimal percentages, linear
+expressions, comparisons, invalid rows and sizing keywords. The adapter
+joins core and lengths to exercise these together. The all-group replay
+also checks the views inset against core, then uses the computed inset
 for all 480 stock forwarding requests. [LEAD-NOTES.md](LEAD-NOTES.md)
 describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
 The root writes evidence.json. A failed group check keeps its exit code
@@ -1103,6 +1107,13 @@ keys and tag 23 resumes hash writes. The separate marks.xz corpus keeps
 stateful operations in order. Each mark record carries five u32 words
 for command, index, generation, result and count after the command. Each
 table starts with a u32 operation count.
+
+The digest in oracle/roots.sha256 covers the stock 149-word style records.
+Words 0–90 describe the table mode, axes, extents and authored fields.
+Words 91–125 hold five seven-word calculation rows. The last 23 words give
+the top layer, diagnostic and edited fields or unchanged input on refusal.
+The host receives no results from Rust during this replay. The projection
+keeps the original authored payload for unchanged tags.
 
 The separate maps.xz corpus starts each session with a u32 count. Each
 command has eight u32 words for the operation, key identity, hash, input,
@@ -1143,11 +1154,11 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh | 18 |
-| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 1000 |
-| oracle/*.py excluding bench.py | 938 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, check.mjs | 533 |
-| oracle/adapter sources | 1100 |
+| check.sh | 25 |
+| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
+| oracle/*.py excluding bench.py | 1070 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs | 573 |
+| oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1310 |
 | core/tests.lsrk | 317 |

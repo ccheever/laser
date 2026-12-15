@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/host.rs,166,src,complete,3,shared.lsrk vendor/layout/unit/lib.lsrk core/host.lsrk core/tests.lsrk,K owns measurement and offers. Style projection publishes only after all requested lengths resolve. External measure and length services supply replies.
+layout/api/src/host.rs,166,src,complete,3,shared.lsrk vendor/layout/unit/lib.lsrk core/host.lsrk core/tests.lsrk,K owns measurement and offers. Style projection publishes only after all requested lengths resolve. The measurement callback supplies replies. Joined lengths resolves the style.
 layout/api/src/lib.rs,109,src,partial,3,shared.lsrk core/lib.lsrk core/map.lsrk vendor/base/table.lsrk,Rung 3 for DefaultHasher initialization and streaming FNV writes. K map and set operations under evaluation.
 layout/api/src/pages.rs,1237,src,partial,3,shared.lsrk core/pages.lsrk core/marks.lsrk core/radix.lsrk core/dense.lsrk core/slots.lsrk core/retire.lsrk core/loans.lsrk,Rung 3 for PageKey and NodeMarks. K controls directory and handle loans and retirement. Long Pilot replays pending. Adapter stores generic V and backs contiguous loans.
 layout/api/src/ratio.rs,71,src,complete,3,shared.lsrk core/ratio.lsrk vendor/layout/unit/lib.lsrk,Raw binary32 classification and bounded integer transfer.
