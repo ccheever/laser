@@ -20,7 +20,8 @@ def restore(source,root,tree):
 def install(root,tree,target,run,record):
     for name,spec in groups(root):
         if 'install' not in spec:continue
-        run(['bash','./check.sh','build'],root/name,rung=1)
+        if run is not None:
+            run(['bash','./check.sh','build'],root/name,rung=1)
         work=target/('apple-unit-'+name)
         with (tree/'apple/src/lib.rs').open('a') as f:
             f.write(f'\n#[allow(dead_code,unused_imports)] #[path="{work}/abi/unit.rs"] mod k_{name};\n')

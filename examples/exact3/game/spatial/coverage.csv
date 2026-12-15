@@ -10,7 +10,7 @@ game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk 
 game/spatial/src/members.rs,212,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
 game/spatial/src/members_tests.rs,66,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,439,src,complete,3,front.lsrk near.lsrk rounds.lsrk,Live nearest frontiers and pruning. K groups matching keys and controls picks and heap credit. Rust lends slices and forwards index and work-counter callbacks.
-game/spatial/src/overlap.rs,85,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,Hashed cell and coarse lists with recycled adjacency segments. Rust lends u32-addressed buffers and invokes the callback.
+game/spatial/src/overlap.rs,85,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,K maps full u32 entity IDs to sparse slots and selects ordered query refusals. Rust lends u32-addressed buffers and forwards callbacks and typed panic payloads.
 game/spatial/src/query.rs,947,src,partial,3,query.lsrk policy.lsrk batch.lsrk order.lsrk,Live filtering and result ordering plus packed queries. Rust lends typed request slices and retains callback and ray-first orchestration.
 game/spatial/src/search.rs,367,src,complete,3,rounds.lsrk search.lsrk shape.lsrk,Value cursors for keys and rays. K orders and compares keys and dispatches jobs. Rust forwards callbacks and accumulates index work.
 game/spatial/src/shape.rs,357,src,complete,3,shape.lsrk points.lsrk roots.lsrk,K geometry with target-specific signed-zero slab ties. Rust supplies platform flags and converts arrays. Integrated on Darwin arm64.
@@ -34,6 +34,6 @@ game/spatial/tests/spatial/main.rs,490,test,partial,2,oracle/harvest.py oracle/c
 game/spatial/tests/spatial/meter.rs,36,test,replayed,3,meter.lsrk oracle/meter.lsrk,All test capability methods. K requests registration and work operations with a borrowed key slot. Engine retains the actual key.
 game/spatial/tests/spatial/reach.rs,238,test,partial,1,oracle/large.py search.lsrk,Native corner worlds. Held cell and queued key bounds in Rust
 game/spatial/tests/spatial/saves.rs,236,test,partial,1,oracle/large.py batch.lsrk,Native survey results. Engine owns simulation hash and save bytes
-game/spatial/tests/spatial/selection.rs,118,test,partial,1,oracle/large.py near.lsrk,Native single and batched results at both sizes. Rust owns the warm-index exact-work bound and fault injection.
+game/spatial/tests/spatial/selection.rs,118,test,replayed,2,oracle/selection.lsrk front.lsrk rounds.lsrk,All 200 requests per warm lattice in one run. K compares identities and distance bits plus exact calls and entries and shared cell counts for both modes and rejects ExactEach. Regular lattice layout only.
 game/spatial/tests/spatial/walks.rs,296,test,partial,2,oracle/extra.py shape.lsrk,Ball boundary replay. Other index and corruption laws remain Rust
 game/spatial/tests/spatial/work.rs,232,test,partial,1,oracle/large.py batch.lsrk,Native queries after refresh. Engine revision and work counters remain Rust

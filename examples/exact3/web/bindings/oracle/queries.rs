@@ -199,6 +199,7 @@ fn queries() -> Vec<serde_json::Value> {
     probe_styles(&mut results);
     probe_rows(&mut results);
     probe_constants(&mut results);
+    probe_versions(&mut results);
     stops::probe_proofs(&mut results);
     stops::probe_print(&mut results);
     stops::probe_refusals(&mut results);

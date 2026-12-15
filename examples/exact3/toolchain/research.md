@@ -1137,3 +1137,543 @@ runs reached K scans in each recovery case and both origin unit
 tests. They made 5,314 and 22,654 calls respectively. Actual power
 failure, post-exposure recovery decisions and drop handling remain
 outside the coverage of this scan.
+
+### Six groups on 91ed8193
+
+The 18:45 UTC run passed all six differential checks. The joined
+library reported 5,423 approved obligations and 2,629 residuals.
+All 96 stock toolchain cases passed, with 84,133 calls across 90 of
+93 required entries. The same three external calls were absent.
+All 93 individual omissions and the two global controls were detected.
+The CLI made 25 calls across seven functions and passed 166 tests.
+The same push.evolution-refused fixture failed at fixtures.rs:237.
+The archive retention test still exercised Python alone. The gate
+returned 1. combined.json ties this run to the six groups, their
+sources, and the failed joined evidence.
+
+### Update receipts, cache rollback and app exchange
+
+The loader, updater and cache guard still live in the scratch Rust
+workspace. The overlay replaces the status text, saved-receipt
+comparison, clock and pin checks, five-field trust comparison, trust
+state codec, cache confirmation and drain, and exchange finish and
+restore. See client/README.md for the lifetimes of the byte buffers,
+operation state, errors and displaced file. The original updater
+still controls the outer transaction, locks, downloads and activation.
+
+The native differential harness compiled the original private
+SavedReceipt, the age calculation and stored-state codec directly
+from the pin. It called the public Rust renderer and head comparator.
+The cache and exchange trials supplied file observations to extracted
+Rust methods. The 868 fixed cases include 191 saved receipts, 64 pin
+and age decisions, 145 summaries, 39 head pin checks, 148 cache traces,
+38 trust encodes, 171 trust decodes and 72 distinct exchange traces.
+The latter exhaust four initial identity classes and all 17-bit
+failure masks in the model, folding identical observations. Compare
+the full operation order, which error is returned and whether the
+commit guard ran. A late checkpoint error can take precedence over
+a failed sync. A later rewrite can require keeping both files.
+
+On 91ed8193 the client gate passed three-arm and optimized Wasm replay,
+one private suite, eight million generated comparisons, 168 targeted
+assertion failures and 36 of 36 sampled refusals. The first sampled
+writer pass missed inconsistent history and offset loans. Direct
+invalid-loan tests caught both edits on the rerun. Targeted seed 120
+initially trapped when a mutant accepted eight words. Checking the
+nine-word initialization before the short input exposed a wrong return
+instead. The initial witness for seed 122 never supplied status 3.
+The harvested unreadable-stage trace does. The final run accepted
+only a failing numbered assertion for every edit.
+
+The separate Unix overlay including client passed 96 of 96 and made
+85,488 calls across 93 of 102 required bindings. All 102 omission
+controls and both global controls failed as expected. The six HTTP
+and confined-path tests made 3,086 calls and the two trust-path tests
+made 34 calls in separate runs. Their individual symbol maps live in
+client/oracle/case-replay.json. Five client entries were covered by
+the differential program alone. Updating the trust loader also moved
+the last release hex decode inside K. The adapter audit still lists
+the unused external decoder along with the three earlier misses.
+
+### Withdrawal, expiration and read-only anchors
+
+The K scan walks commits in reverse. At each match it marks the
+intervening rows back to the nearest prior equal commit. A range
+already covered by a later pair can be omitted because that later
+pair ends after the current row. The pinned comparison includes
+all strings of lengths zero through five on a three-name alphabet,
+nested and overlapping pairs, empty names, UTF-8 names and a run of
+65 equal commits. It compares flags with the extracted Rust loops.
+Input order, byte offsets and flags are distinct loans. The host
+still supplies rows and record lookup. Worst-case lookup time remains
+quadratic. The catalog summary truncates hashes at Unicode scalar
+boundaries. The anchors read enrolled app state without changing
+its floors. The file path gives a fresh state after the host returns
+a verified root. Page encoding, history traversal, threshold checks
+and publication still run in Rust.
+
+The 659 observations include 367 withdrawal cases, 147 time windows,
+70 anchor transcripts, 48 summaries, 18 decimal cases and nine digests.
+The clock oracle initially let edit 21 survive because an absent
+time always carried zero. The private replay now supplies an ignored
+nonzero time with clock checking disabled. Six million generated
+comparisons and all 66 targeted edits passed. Sixteen of eighteen
+samples were refused. The two equality edits in rows.lsrk cannot
+change the endpoint or make zero exceed 300. See the survivor ledger.
+
+The direct toolchain overlay passed all 96 tests and reached 100 of
+109 required symbols in 87,800 calls. The nine external misses are
+unchanged from client. The audit rejected 109 single omissions,
+one complete skip and a stale executable. All ten catalog unit tests
+and the enrolled anchor case used catalog K functions. The latter
+made 16 calls to xtc_catalog_anchor. The direct per-case results
+are in catalog/oracle/case-replay.json.
+
+## Rotating keys and crash recovery
+
+Both original test files were byte identical in the scratch workspace.
+The four R38 cases made 2,404 K calls in isolation. The three crash
+cases made 4,637. All seven reached both the origin marker and scan
+operations. Original Cargo, joined Cargo and the individual replays
+all passed. The call totals include other linked K operations. They
+do not imply that K performs the entire recovery protocol.
+
+The trace captured 311 marker inputs and 122 sequence merges. The
+original tests generate fresh keys, so the harness verifies the saved
+433 inputs and captures 433 new ones, retaining case identity and
+comparing each answer with the pinned Rust function. The initial
+fourth edit survived. No live merge presented an older sequence.
+Two observed floors now supply six controls for rollback, equal
+retries and a one-bit digest conflict. These are separate from the
+observations. The recorded run checked 77 distinct assertions with
+native release, sanitizers and Wasm. Each of seven Wasm edits failed
+an assertion. See [rotation evidence](rotation/evidence.json).
+
+## Publishing and signer floors
+
+The publisher binary reuses the same K archive and generated bindings
+as the library. The driver has no second dispatch table. It asks K for
+an arm and gives the original Rust effect the borrowed argument strings.
+The differential harness retains the pinned match patterns and guards
+and substitutes observable tags for effect bodies. It checks exact
+Rust refusal triples for the checked increment, policy and signer floor.
+
+One early run trapped on a freshness string shorter than the prefix.
+An explicit length guard before each eq_at fixed it. The first call
+audit also found that repair entered the origin implementation but
+no publishing operation. K now computes the lower time bound using
+the signed head before origin recovery. Both publisher cases with
+a trust bridge reached the new entry. The two in-file qualification
+tests are checked from their cfg(test) boundary. Their surrounding
+production source changes in scratch.
+
+On 91ed8193 the publisher alone certified 367 checks and retained
+195 residual checks. The three execution modes and Wasm agreed on
+672 vectors plus the private suite. Twelve million generated inputs
+agreed. Two early mutation attempts trapped on guard removal. The
+final 101 edits each failed an assertion. All 24 independently sampled
+edits were refused. The [individual runs](publish/oracle/case-replay.json)
+recorded 3 ledger calls, 4,241 total calls in the three publisher cases,
+and 235 total calls in the two qualification cases. All six entered a
+publisher operation. The full stock suite passed 96 cases with 108 of
+121 required entries called. Populated ledger input, stage naming and
+the binary entry point account for four new missing calls.
+
+### Trust backup receipt
+
+The next publisher build verified 453 sites and left 243 residual.
+The reference extracted both the original encoder and receipt comparison.
+Each case first compared all 225 bytes, with a nonzero K destination
+to detect padding errors. It then varied one of the four counters,
+three digests, timestamp tag or padding, length, signer presence or
+signed bytes. The receipt must be validated before a missing signer
+is classified. Loading can accept a more recent floor while still
+requiring a new backup. Equal counters require the identical receipt
+digest. The original K signer-floor comparison handles monotonicity.
+
+Eighty new vectors and one million generated cases brought publishing
+to 752 fixed, one private and thirteen million generated comparisons.
+The final check rejected 139 deliberate mutations by assertion and 30
+independent samples. All six publisher cases reached K. The joined
+overlay passed 96 tests with 87,844 calls to 110 of 123 bindings.
+It wrote one receipt and checked two. Every one of the 123 single
+omissions, a complete skip and a stale artifact failed the audit.
+
+## Closing the hourly retention gap
+
+The Rust test only started pack_test.py. A helper linked to the same
+K library now accepts the retention count and archive name loans from
+a scratch pack.py. The Python record loader remains the original.
+The sidecar uses the generated bindings after instrumentation. The
+fingerprint includes the scratch Python implementation. The harness
+checks byte identity of both test files. No Rust or Python test was
+added to the original count.
+
+The hourly case ran 27 Python tests with two existing platform skips.
+It made eight limit and seven membership calls. All 31 archive and
+eight target cases reached K in isolation. The run recorded 25,089
+archive calls and 7,401 target calls. The full toolchain run passed
+96 cases with 87,879 calls to 112 of 125 bindings. Early success in
+any single binding, a stale artifact and a complete skip were detected.
+The 13 previously uncalled bindings remain uncalled.
+
+The new standalone corpus contributes 55 limit decisions and 123
+archive membership decisions from the original packer. All 1,696
+archive vectors plus the private suite passed the three execution
+modes and Wasm. The 14 added targeted edits each failed their chosen
+assertion. All six sampled changes to the retention source were refused.
+This resolves the earlier Python-only gap. Windows PATH lookup and
+junctions still need their native hosts.
+
+### Publication stage and actual files
+
+The pinned origin.rs and the K driver both ran against identical host
+imports. The controlled oracle compared sequences of calls, confirmed
+byte prefixes, visible rename state and refusal triples. A short write
+followed by a failure exercises cleanup after several acknowledgements.
+A write error combined with an unlink failure tests preservation of the
+first error. The second run compared 16 pairs of fresh directories,
+including the mode and contents left after replacement, cancellation,
+a destination directory, a link, a non-directory handle and a 65,537-byte
+write. The link target was unchanged and no stage name leaked.
+
+Publishing now has 898 fixed vectors, one private suite, fourteen million
+generated comparisons, 197 targeted refusals and 36 independent samples
+refused. The publisher certified 514 sites with 250 residual. The joined
+workspace passed all 96 tests and counted 87,864 calls to 112 of 126
+bindings. The original tests never call this new stage entry. Its
+evidence comes from the controlled and live comparisons. Platform
+mapping, backing storage and refusal text still cross the Rust bridge.
+
+## Compiler 335a4d45
+
+The seven small graphs in the lane blocker log now compile for edit,
+flag, nested and arena. Private helper imports, sums and owner methods
+are still refused. The record test reads the declarations in the
+unchanged types.lsrk. It calls a sibling with each of the 26 record
+types, checks the original 145 fields, then edits and checks them all.
+It also checks signatures for immutable and mutable slices of each
+row type in separate modules. A native Rust harness calls the generated
+bindings with empty inputs, empty outputs and two distinct rows. It
+checks every copied field, the unchanged neighbor and both refusals.
+The value and edit tests run under laser test and on Wasm.
+
+At e9af9bcb9 the seven alternating [process pairs](oracle/bench-335a4d45.txt)
+for 500,000 unsigned Mach-O checks had median times of 7.251 ms for K,
+3.056 ms for Rust and 3.143 ms for the second Rust control. Median
+process peak RSS was 6,062,080 bytes for K and 6,045,696 bytes for each
+Rust process. These single-operation figures include the ABI call.
+They say nothing about end-to-end packing or downloading.
+
+### Reading concatenated archives
+
+K consumes every member in order, validates the optional fields and
+checksums and counts the output before requesting memory. The second
+pass writes into an isolated suffix of the output loan. A grow request
+carries the preceding verified prefix. A corrupt member never publishes
+that prefix. A bounded read that reaches the cap refuses before exposing
+more bytes. This matches the pinned read path under Read::take.
+
+Base snapshot 006 supplies CRC32. The four vendor/asset-bake modules
+supply the bit reader, stored blocks, fixed and dynamic Huffman tables
+and code decoders. The public asset decoder expects a zlib envelope
+and a known raw size. The toolchain uses the same private helpers but
+a local block loop and gzip framing. A malformed back-reference
+initially returned a DEFLATE error in K and a checksum error in Rust.
+The pinned streaming reader starts with zero-filled history. The K
+reader now models the leading zeros and subsequent overlap separately
+for each member. A sampled edit at exactly ten header bytes survived
+the original truncation cases. Ten invalid bytes exercise the complete
+header rejection and now catch that change.
+
+The K reader contributes 209 fixed cases and one million generated
+comparisons against flate2. Direct native cases cover 65,535 and 65,536
+nonzero bytes before a filename terminator. The joined suite reached
+the new entry 151 times. Rust still handles gzip encoding, reading
+tar fields and manifest deserialization.
+
+### Backup evidence
+
+The K job verifies legacy signatures by requesting rows one at a time.
+For length-bound receipts it requests the same hash observation as Rust
+before comparing the selected prefix. The oracle compares the prefix
+length, the complete receipt bytes and the result or refusal. K also
+checks the entire backup command output before accepting a confirmation
+line. A valid line followed by malformed UTF-8 must fail. Three explicit
+vectors rebuild space-padded responses at 65,535, 65,536 and 65,537
+bytes in every test mode. The native comparison also covers two million
+generated cases. The invoking process and receipt-file effects remain
+in Rust.
+
+### Optional trust-state reads
+
+The pinned load function receives controlled inputs through its normal
+read interface. K and Rust request the same path, 32 KiB cap and
+invalid-file code. The completion distinguishes absence, an error and
+the bytes to decode. Thirteen live Unix pairs include a leaf symlink,
+a directory symlink, a non-file, malformed bytes and the exact size
+boundary. The test also compares one million generated completions.
+The loader and codec select the five diagnostic messages in K. The
+adapter still transfers fields to the trust crate's Rust structure.
+
+### Catalog history index
+
+The first catalog implementation scanned backward for each commit.
+The new sibling uses three K arenas. It holds the commit byte spans
+in XtcSpan rows, the most recent row in a linear-probing table and
+one link per row to the prior equal commit. A matching hash alone
+never authorizes withdrawal. The stored span must match the complete
+incoming name. Reverse traversal marks each covered suffix once.
+Expected lookup cost is linear over the history. Colliding input can
+still force quadratic probing. The caller supplies sorted heads and
+materializes the final pins.
+
+The first 659 observations were retained. Eight more include a table
+where all 32 distinct names start in slot 127, forcing wraparound, then
+repeat in reverse. Two native comparisons use 4,096 distinct commits
+and the same inputs followed by every seventeenth commit. One proposed
+fault always stored the first slot index. A history repeating the first
+entry did not expose it. Repeating the second entry after a different
+commit catches this mistake. The group check now mutates the sibling
+itself and restores its exact bytes after each refusal.
+
+### Catalog row checks
+
+The pinned derive_rows callback can fail. A sequence gap must prevent
+the read, and wrong record bytes must prevent the parse. The two-word
+job now makes those requests in order. Base SHA-256 covers the original
+record bytes including any whitespace. Decoding the expected digest
+requires lowercase hex. The parsed core must match the complete string.
+The Rust driver still borrows the heads, returns the callback or parser
+error unchanged, and materializes pins and part maps.
+
+The isolated harness calls the original derive_rows function. It compares
+the requested sequence list and the first refusal or resulting core
+digest and byte count. The first attempt omitted the required parts map
+in the input record. Even the intended success cases failed. Adding the
+empty map restored a positive control. The fixed cases cover nineteen
+variants at three positions, including a read failure and successful
+hashing followed by a parser refusal. Each of the 29 additional seeded
+edits failed the corresponding Wasm comparison. A million generated
+rows vary the digest and the nineteen variants. The largest index and
+short job and reason loans are checked inside K.
+
+### Hourly qualification
+
+The original Hourly::passed_legs returns a BTreeSet only if every
+command passes, all counters agree, every unit is nonempty and at
+least one tuple is covered with no repetition. K now checks that
+decision and orders the tuples by the varying fields. A heap over the
+caller-provided ordinal buffer avoids allocating strings or rebuilding
+the repeated scope for each unit. The output stays private until the
+last extraction. The Rust bridge creates the caller's set from the
+accepted rows. Combining multiple hosts and checking the independent
+requirements manifest still happen in Rust.
+
+The harness lifts the original Hourly method and compares both the
+returned set and the ordinal order. Native checks include 1,024 and
+4,097 descending units, together with one million generated records.
+The 77 fixed cases include empty and NUL-containing names, different
+scopes, incomplete records, failed commands and rotated inputs.
+An early comparison can reject equal rows before extraction. Omitting
+that shortcut leaves the final equality check, which still rejects
+each duplicate. The other surviving edit is unreachable after the
+shortcut. See publish/mutation-survivors.tsv.
+
+Two earlier mutation selectors matched new functions as well as their
+original targets. The catalog run stopped on the ambiguity before
+changing either site. The selectors now include the following ticket
+assignment or the exact passed-status literal. Both still produce the
+original edits. The component writer also has a private round trip at
+the longest spelling, debug-symbols, which caught three sampled changes
+missed by the payload-only replay.
+
+The first publisher overlay placed LegInput after the qualification
+test module. The Rust tests passed but the independent case collector
+rejected the modified file suffix with `changed tests in qualification`.
+The overlay now puts the helper before impl Hourly. All 8,767 bytes
+from the test marker to the end of the file match the pin. The audit
+still compares the full suffix.
+
+### Signer and timestamp limits
+
+A missing timestamp hash is legal when merging legacy floors. The
+same absence is a conflict when a retained marker claims the exact
+checkpoint sequence. The guards therefore have separate comparisons.
+The signer guard first checks the active domain, channel, version and
+pinned chain member. In ordinary mode a missing migration or a stale
+floor fails before either merge. In repair mode the targets merge can
+succeed before a timestamp conflict. Rust retains the changed targets
+even on that error. K updates the outputs in that order and moves the
+clock last.
+
+The harness runs the three original functions from trust_publish_floor
+with public Rust metadata. It compares every modified counter and hash,
+the refusal ID and the exact diagnostic bytes. There are 186 fixed
+signer observations and 45 timestamp cases, including u64 limits,
+multiple failures and non-ASCII labels. Two million generated inputs
+vary the counters and hash suffixes. The private test also refuses
+19 malformed loans. The sibling graph still uses Rust to authenticate
+the metadata and select the matching snapshots.
+
+A wide test helper with four loops passed the three test builds but
+failed the Lean cutpoint check on Wasm. A standalone reduction in the
+lane's friction log shows that removing one spare array changes the
+proof outcome. Splitting the copy and comparison loops keeps the full
+argument list, buffers, state checks and refusal assertions.
+
+### Rename, final sync and recovery
+
+A failed rename preserves its source as well as any other staged
+metadata. A failed sync has no rename source to preserve. The finish
+job distinguishes those outcomes and invokes observer hooks in the
+same position as the instrumented Rust installation. An observer
+failure after rename has the same recovery obligations as a directory
+sync failure. At destruction, a missing directory produces no requests.
+Otherwise the job consumes each remaining stage even if a preceding
+unlink failed.
+
+The harness uses the original four methods with a recorded host.
+It compares requests, returned errors and the stages left in the
+prepared handle. The 184 fixed operation traces include the test
+hooks, ordinary calls without hooks and errors at every unlink.
+Another 64 observations vary the two kinds of irreversible commitment,
+all sixteen combinations of retained or failed names, empty names and
+the root version limits. The forward message uses the original cause
+and preserves failed and held stage names in order. An empty string
+still occupies a slot. K disarms the owned stages only after writing
+the complete message.
+
+Two million generated comparisons and all 248 new fixed observations
+matched. The unmodified Rust suite made 3,763 finish and cleanup calls
+and 120 forward recovery calls in the direct trial. The adapter retains
+the actual file descriptors and owns the outer choice of whether a
+root or checkpoint has been exposed. Immutable linking, replacement of
+witness files and timestamp unlink still run in Rust.
+
+### Independent test and mutation observations
+
+The archive collector now launches all compiled cases separately.
+It compares every test source with the pin and checks the test module
+through end of file for local, HTTP and qualification. This distinction
+matters when an overlay replaces production functions earlier in the
+same file. Appending a line to each of those modules, payload_tests
+and tests/archive in a disposable copy triggered five refusals.
+
+On macOS, fifteen cases supplement the earlier 81. They are the nine
+payload cases, the loopback fetch, three local tests and two HTTP tests.
+The trust-store remedy case in http.rs requires Linux. The working
+directory test in local.rs requires Windows. The collector checks the
+number of declared tests and the number of executable tests separately.
+All 96 cases in seventeen suites reached the linked K library in the
+individual run. The sum of those call counts was 89,244. The ordinary
+parallel test run recorded 89,229 calls. In particular the live FIFO
+reader polls until a deadline. Two runs of the HTTP cases had 141
+and 151 calls. The gate checks the results, selected operation counts
+and which bindings were reached. It does not require identical totals
+for a variable number of polls.
+
+The nine implementation groups have 1,411 distinct mutation selectors
+within their respective graphs. Seven further mutations target rotation
+traces. The independent kmutate run sampled six edits in each of 84 K
+files. At compiler 335a4d45 it found 492 refusals and twelve equivalent
+changes. The corresponding mutation-survivors.tsv rows explain the
+two PE changes, one target policy change, two storage changes, two
+transport changes, two archive changes, one origin change and two
+qualification changes. The sweep logs include the original source line
+and the modified expression. No malformed build counts as a successful
+targeted comparison.
+
+Storage through publish now share a fault runner. Each job copies the
+private modules too, since some changes target the catalog sibling and
+the signing graph needs its private test functions. A change with a
+previously observed input must fail the same numbered assertion, looked
+up by the SHA-256 of the current input row. Everything else runs the
+whole replay. The two workers have private source and Wasm directories.
+A negative trial rejected a build failure, a different assertion and a
+surviving change. A two-edit trial in each of eight groups then matched
+the expected sixteen refusals, including a catalog sibling edit.
+The combined driver also compares the actual compiler and checker
+binaries between groups to detect a deployment during a long run.
+
+A second [seven-pair run](oracle/bench-335a4d45-origin.txt) after the
+origin changes measured 9.607 ms for K, 5.334 ms for Rust and 5.429 ms
+for the Rust control per 500,000 checks. Median peak process RSS was
+6,062,080 bytes in K and 6,045,696 in each Rust arm. Other checks were
+active on the shared host. The Rust control varied from 3.064 to
+9.061 ms. The difference between the two baseline runs is too noisy
+to attribute to the origin changes.
+
+### Rotation after moving the signer checks
+
+The first aggregate after moving signer enforcement passed seven stock
+and seven linked cases, then stopped at the rotation count comparison.
+The preparation case had 21 external merge calls where the original
+record showed 23. The two missing merges now run inside the signer.
+Regenerating the original inputs would have hidden that difference.
+
+The scratch recorder now captures each signer input and published
+result. It checks the binding log for exactly one entry per actual
+call, including the signer. In the observed run, 311 marker, 120 merge
+and 53 signer calls agreed with those logs. One successful repair with
+a floor combined both merges. The reference recomputed the new floors
+from the captured inputs. Both hashes and sequences agreed. The two
+logical operations bring the total to the original 433 without adding
+any host calls. The committed rotation vectors are unchanged.
+
+Five separate trace edits changed a published target digest, changed a
+timestamp sequence, removed a signer, removed the proposed floor and
+removed a merge. Each edit failed before replay. With the original
+trace, 433 pinned and 433 fresh operations plus six controls gave 77
+distinct assertions on all three builds and Wasm. All seven seeded
+faults were detected.
+
+## Joined result at 335a4d45
+
+The full `./check.sh` run used Rust 1.100.1 at Exact3 fa6a2bcc.
+Each of the nine separate group commands returned zero. The linked
+payload run passed its differential checks. The native joined build
+certified 6,210 sites and kept 2,969 checks. Across the nine
+implementation groups, the three K builds and Wasm agreed on 8,283
+fixed inputs and nine private protocol tests. The native generators
+compared 86 million inputs. All 1,411 targeted edits were refused.
+Rotation separately refused seven edits. The 92 vendor K files were
+byte-identical to their origins, including base snapshot 006.
+
+Each of the 96 unchanged Unix tests passed and reached K in isolation.
+The ordinary run made 91,762 completed calls through 124 bindings.
+The isolated cases made 91,777 calls. Moving the scratch directory
+changes the number of path components visited. For example the two
+earlier linked runs differed by 2,504 xtc_entered_step calls. The
+identity checks on the test files, source graph, linked artifact and
+five case reports all agreed. The binding controls rejected each
+single missing call, a complete bypass and one stale artifact.
+
+The integration phase still returns 1. The uncalled host entries were
+xtc_admit_step, xtc_client_confirm, xtc_client_step, xtc_ledger_accept,
+xtc_ledger_line, xtc_publish_main, xtc_publish_name, xtc_publish_stage,
+xtc_release_decode, xtc_release_read_reason, xtc_roots_text,
+xtc_update_age, xtc_update_receipt and xtc_update_text. K-internal
+calls to the release decoder do not exercise its host binding.
+The separate oracles do not replace evidence from a caller.
+
+The exact-cli dependent made 31 K calls through nine bindings.
+It passed 166 cases and failed every_cli_id_is_produced_by_its_fixture
+at cli/tests/fixtures.rs:237. The unchanged Rust fixture has the same
+failure. Its persisted-state wording differs from the message emitted
+at cli/src/ops/release.rs:990. The earlier packed web trial had 1,041
+passes, 46 failures and 250 ignored cases, including missing Node
+tools and size or digest mismatches. See [CLI output](oracle/cli-diagnostics.json)
+and [web output](oracle/web-failures.json). Neither dependent qualifies
+the toolchain for rung 3.
+
+The [inventory](oracle/inventory.csv) contains 46 original files with
+25,967 physical lines. Rung 2 covers the tested portions of 28 partial
+source files and 14 replayed tests, together 25,487 lines. Four files
+with 480 lines stay at zero. The remaining Windows tests need NT
+lock streams, reparse points, a native x86-64 bootstrap, cmd.exe and
+where.exe. The Unix side of the lookup helper ran. No file earns a
+higher rung. Rust still owns parts of archive creation and decoding,
+typed state, signing, network execution, durable installation, catalog
+verification and recovery. The per-file notes name the remaining
+boundary. Crash injection demonstrates process recovery only.

@@ -21,8 +21,14 @@ floats still need the join. No local dependency substitutes in this slice.
 The first native test failed at link time on the SDK's arm64e.x1 target.
 On Darwin the check puts Apple's linker on the test path. It retains
 optimization, forced checks and both sanitizers. The recorded differential
-compares NaNs by class and all other outputs by bit pattern, including negative zero. Neither a Lean approval nor equality on the
-finite traces implies equality outside these inputs.
+compares NaNs by class. Other committed answers are checked by bit
+pattern. For a tie between opposite zeros K picks negative zero for the
+minimum and positive zero for the maximum. That matches the observed
+arm64 Rust reductions. The x86 audit found a second-operand tie rule
+instead. Rust allows both signs in a tie. Four arm64 observations in
+oracle/zero.bin test this K choice independently of Rust regeneration.
+The portable harvest includes the reported mixed-sign union in the
+orientation where both observed Rust targets agree.
 
 The initial release run in oracle/baseline.txt pairs 102,800 calls per
 sample. Rust was faster in eight of nine pairs. Combined peak RSS was
@@ -38,9 +44,15 @@ checks malformed saved contacts and reference transitions. The initial
 40-fault sample on slots missed the two tests for distinct live features
 and distinct occupied numbers. A two-feature contact now exercises both.
 The chosen packed five-word name row avoids retaining any pointer. The
-adapter still owns the PagedMap backing and materializes scratch rows for
-lookups. The scans are linear, validation is quadratic and this can regress
-large active sets. No integrated timing claim.
+adapter still owns PagedMap storage. It projects occupied entries once per
+provisional table. K orders occupied IDs, advances a monotonic cursor
+and uses an open-addressed name directory. Resizing rebuilds the directory
+from live and appended rows. Validation sorts twice, then counts each
+contact reference by binary search. For n slots and p contacts this uses
+O(n) temporary words and O((n+p) log(n+1)) work. Hash lookups have expected
+constant cost at the adapter's load factor. Colliding keys can still
+force a linear probe. Inserting an out-of-order live feature in the typed
+reverse list can also shift entries.
 
 The binding API returns the first refusal before proceeding to the next
 world read. The revision flags separate snapshot reuse, replacement,
@@ -88,7 +100,7 @@ transient charges, required bytes, dirty bit and sticky failure. The
 caller drops it on provider refusal. The state machine validates sorted
 inputs before reading and stages changes. The Rust driver settles writes
 only after the host solve succeeds. A new attempt clears a prior refusal. One risk
-is tie ordering on malformed input. K insertion sort is stable and Rust
+is tie ordering on malformed input. K breaks equal keys by source index and Rust
 uses unstable sorting before duplicate rejection. Competing errors on
 large sets of duplicate owners have no differential proof.
 
@@ -108,13 +120,17 @@ do not supply a separate three-arm reference vector for every tier hook.
 The dependency snapshot contains the unchanged declarations used from
 game/math, game/collide/rigid and game/physics/core. The remaining type
 snapshots come from game/core, game/tiles, game/collide and game/data.
-The join uses gm_ math, rg_meets and pc_limits_scratch_bytes. No local
+The join uses gm_ math, rg_meets, pc_capacity and pc_limits_scratch_bytes. No local
 replacement dependency or external Rust library is required for these
 functions. The open producer, Data, PagedMap and World operations listed
 in README.md are gaps. K uses local packed rows and binary search for
-private indexes, and insertion sort for owner and candidate lists. These
-are linear-space algorithms with quadratic worst-case work. Large-row
-performance, u32 slice limits and fuel exhaustion remain risks.
+private indexes. Indirect heapsort orders owner and pair keys in
+O(n log n) time. K permutes the key rows in cycles. The host moves each
+typed payload once into the output. Root, base, pair and region indices
+are prepared once. For opaque saved and meeting rows, ps_seek requests
+one midpoint at a time. Slice lengths must still fit u32 and loops use
+fuel. The scaling probe measures native K calls including the bridge,
+excluding world traversal and caller-side allocations.
 
 ## What the checks establish
 
@@ -144,7 +160,7 @@ I limited these rows to rung 1 because only selected calls from the
 fixtures were captured for three-arm replay. No full dependent passed.
 A matching failure is still a failure for rung 3.
 
-## Updated toolchain
+## Earlier toolchain measurements
 
 Before the latest steering pass on 2f0700f0, the joined library passed Lean with 239 of 471
 sites approved and 232 runtime checks left. The whole test driver initially
@@ -153,13 +169,13 @@ calls explicitly allowed a separate cursor assertion at each step. The
 Node test uses the emitted wasm module and checks the first failed test
 index, in addition to direct word-for-word comparison of the 905 vectors.
 
-The repeated release run in oracle/baseline-current.txt had nine matching
+The earlier release run at b61370560 had nine matching
 digests. Median Rust time was 3,352,333 ns and median K time 7,214,292 ns
 for the same 102,800 operations. Rust won eight pairs and combined peak
 RSS was 2,473,984 bytes. Other lanes were active and individual samples
 varied considerably. The benchmark includes crossing the K ABI.
 
-## Mutation study
+## Earlier mutation study
 
 The initial five kmutate samples each tried 40 faults. Refusals were
 37 windows, 38 slots, 39 transaction, 38 selection and 40 terrain.
@@ -170,7 +186,7 @@ The initial samples preceded the toolchain refresh. The final two
 samples used the updated toolchain. These are 280 attempts, with
 overlap between samples.
 
-The five equivalent changes are described in mutation-survivors.tsv.
+The five historical equivalences are preserved in Git at b61370560.
 Additional assertions cover all nine other survivors. They check two
 live features, two independent patch references, the high-water mark at
 equality, continuity in depth, a fixed frame with stale payloads, absence
@@ -185,7 +201,7 @@ final two regression cases and four named faults were checked in a
 separate portable replay with the same library and window-vector digests.
 The earlier evidence remains in Git history. No Rust input or production K source changed between those two runs.
 
-## Steering audit
+## Earlier steering audit
 
 On 2f0700f0 the compiler accepted the exact joined library. The silent
 findings list did not name this crate. There was no eq_at, arena_new,
@@ -225,8 +241,7 @@ parsing the byte stream in K, field migration or general decoder coverage.
 
 The new kmutate samples rejected all 40 changes each for interface,
 providers, tier and hooks. Windows rejected 37 of 40. The remaining three
-are the same corner permutations and fixed-identity path documented in
-mutation-survivors.tsv. The shared declarations supplied no mutation
+are the same corner permutations and fixed-identity path documented in the earlier ledger at b61370560. The shared declarations supplied no mutation
 sites. The samples and historical runs overlap. The new samples alone
 give 197 refusals, three equivalent changes and no timeouts.
 
@@ -245,7 +260,7 @@ nested inside live producer or solver loans and the Data operations of
 registered rows and shared pages. The line ranges and diagnostics are in
 the lane's BLOCKERS.md. The examples are outside the K join.
 
-## Integrated rerun after steering
+## Earlier integrated rerun after steering
 
 The full check on the joined library recorded 60 rejected named faults.
 Every rejection named a failing K test. All 15 additional bypass probes
@@ -254,3 +269,46 @@ tests passed 2/2. The stock and adapter totals in the table above were
 reproduced on all 1,051 cases with identical failure operand digests.
 Both ignored wide draws passed separately. The check exited 1 with the
 dependent gate still red. No row has been promoted to rung 3.
+
+## Independent audit follow-up on 91ed8193
+
+The complete review response is in AUDIT-RESPONSE.md. The new collector
+adds 256 reflected and rotated placements and sweeps plus the reported
+signed-zero union. The K-only run from a Git export exercised 158 tests
+in native, ASan/UBSan, Pilot and wasm and matched the primary 1,162
+window observations and four separate zero cases. Lean approved 374 sites
+and kept 434 runtime checks. All 12 vendor sources matched the parent
+game ports and the license matched base snapshot 006.
+
+The nine paired samples in oracle/baseline-current.txt now cover 128,400
+window calls apiece. Every digest matched. Median elapsed times were
+4.023 ms for Rust and 12.851 ms for K. The combined peak RSS was
+2,572,288 bytes. The measurement includes a bridge crossing per call.
+The host was shared. The previous run used a smaller, different corpus.
+
+The separate algorithm probe allocates input and workspace outside the
+timed portions and checks the result against a known descending input,
+its complete permutation, the sequence of IDs from zero and the expected
+contact validation. It repeats the same sizes on every full check.
+The ordered-index trial still checks one million generated inputs through
+the Rust encoder and decoder. Its verdict concerns already decoded rows.
+
+The native scaling samples below are milliseconds from the recorded full
+run. Each row is one observation. They describe this host and input order.
+
+| Rows | Order | Pairs | Unique | Intern all | Validate |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 0.009 | 0.009 | 0.003 | 0.004 | 0.024 |
+| 1,000 | 0.052 | 0.053 | 0.017 | 0.019 | 0.152 |
+| 4,000 | 0.255 | 0.263 | 0.079 | 0.068 | 0.799 |
+| 16,000 | 1.981 | 2.237 | 0.486 | 0.747 | 4.075 |
+
+The full check from the Git export reproduced the package totals in the
+table above, including identical operands on all three failed assertions.
+It rejected all 72 named faults. The last nine each exercise a survivor
+from the fresh sample. The complete run and the no-Rust run used the same
+joined source and vectors. Two subsequent harness-only changes derive
+kernel and hook counts from the actual fixtures and parse the timing
+columns without Python 3.10's strict zip. I reran the harvest and native
+probe with both changes. They reproduced all 1,162 rows, both kernel and
+both hook observations, and all one million ordered-index outcomes.

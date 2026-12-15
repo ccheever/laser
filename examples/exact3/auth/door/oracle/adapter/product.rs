@@ -24,7 +24,7 @@ pub struct Product {
 impl Product {
     pub fn opener(self) -> Opener {
         Rc::new(move |selection, launched| {
-            let mut job = [0; 3];
+            let mut job = [0; 7];
             let mut id = Some(launched.app_id);
             let mut selection = Some(selection);
             let (mut origin, mut platform, mut result) = (None, None, None);
@@ -33,6 +33,9 @@ impl Product {
                     &mut job,
                     self.session,
                     launched.epoch,
+                    self.viewport.width.to_bits(),
+                    self.viewport.height.to_bits(),
+                    self.viewport.font.to_bits(),
                     matches!(result, Some(Ok(_))),
                     cfg!(not(target_os = "android")),
                 )
@@ -52,7 +55,11 @@ impl Product {
                             selection.take().unwrap(),
                             job[1],
                             platform.take().unwrap(),
-                            self.viewport,
+                            Viewport {
+                                width: f32::from_bits(job[3].try_into().unwrap()),
+                                height: f32::from_bits(job[4].try_into().unwrap()),
+                                font: f32::from_bits(job[5].try_into().unwrap()),
+                            },
                             origin.take().unwrap(),
                         ));
                     }
@@ -78,7 +85,7 @@ impl<'a, B: LeasedBackend + 'static> AccountDoor<'a, B> {
         backend: &'a SharedStore<B>,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Result<Self, String> {
-        Self::open(config, backend, product.opener(), wake)
+        Self::from_product(config, product, backend, None, Some(Self::open), wake)
     }
 }
 
@@ -90,6 +97,62 @@ impl<'a, B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'a
         directories: Directories<D>,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Result<Self, String> {
-        Self::open_in(config, backend, directories, product.opener(), wake)
+        Self::from_product(config, product, backend, Some(directories), None, wake)
+    }
+
+    fn from_product(
+        config: DoorConfig,
+        product: Product,
+        backend: &'a SharedStore<B>,
+        mut directories: Option<Directories<D>>,
+        mut native: Option<
+            fn(
+                DoorConfig,
+                &'a SharedStore<B>,
+                Opener,
+                Arc<dyn Fn() + Send + Sync>,
+            ) -> Result<Self, String>,
+        >,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Result<Self, String> {
+        let mut job = [0; 2];
+        let mut product = Some(product);
+        let mut args = Some((config, wake));
+        let mut opener = None;
+        let mut result = None;
+        loop {
+            match ad_bindings::ad_launch(
+                &mut job,
+                native.is_some(),
+                directories.is_some(),
+                matches!(result, Some(Ok(_))),
+            )
+            .unwrap()
+            {
+                1 => opener = Some(product.take().unwrap().opener()),
+                2 => {
+                    let (config, wake) = args.take().unwrap();
+                    result = Some(native.take().unwrap()(
+                        config,
+                        backend,
+                        opener.take().unwrap(),
+                        wake,
+                    ));
+                }
+                3 => {
+                    let (config, wake) = args.take().unwrap();
+                    result = Some(Self::open_in(
+                        config,
+                        backend,
+                        directories.take().unwrap(),
+                        opener.take().unwrap(),
+                        wake,
+                    ));
+                }
+                4 => return Ok(result.unwrap().unwrap()),
+                5 => return Err(result.unwrap().err().unwrap()),
+                _ => unreachable!("invalid product launch"),
+            }
+        }
     }
 }

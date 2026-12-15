@@ -1,0 +1,38 @@
+# Response to the independent bindings audit
+
+The audit confirmed the evaluator against Rust. Three faulty versions
+also passed. On the refreshed evaluator I reproduced M1, M3 and M7
+against the original Wasm suite. Each passed all 4,954 calls.
+
+| Finding | Regression test and change |
+|---|---|
+| F1 · M1 | [Constant probes](oracle/constants.rs) unwrap Some(5), None and Unit. The [generator](oracle/generated.rs) also pairs Some with Unwrap at one and two levels. |
+| F2 · M3 | The Rust compiler supplies empty and one-byte literals and both empty and nonempty delimiters for splitting abc. The generated reader loads a real empty string from its plan. [Private tests](oracle/private.lsrk) also check truncated and oversized wire spans. |
+| F3 · M7 | Compile lists of 125, 126 and 400 copies of 0.5. The [native harvest](oracle/stage.py) calls the actual doubling adapter and compares returned values with Rust. The [K replay](oracle/replay.py) and [Wasm runner](oracle/wasm.mjs) lend 256 step words, one word short of the Rust instruction count times two, and exactly enough. The other loans stay large to isolate lowering. |
+| F4 | Replaced callback, expressions, lib, traps, types, value and wire with the [pinned provider files](oracle/vendor.json). The [inventory](oracle/inventory.py) hashes each copy and checks base files against the newest snapshot. |
+| F5 · M13 | The private row tests compare ab to cd and ab to ab through a borrowed key. The main replay continues comparing full dynamic output slices. |
+| F6 | [check.py](oracle/check.py) runs the unmodified module and the [audit faults](oracle/faults.py) with both Rust corpora and both private suites on Wasm. M1, M3 and M7 must also fail laser test. The original seeded faults and export bypass checks remain. |
+
+The dirty memo test observes slot zero after the call (M5). A length
+of 4,294,967,278 starting at 24 distinguishes the wrapping guard (M10)
+on malformed metadata. Two more programs first load and pop Unit,
+then read it again through 62 or 63 initializers (M12). Treating Unit
+as final would incorrectly admit the second program at depth 64.
+
+## Rerun
+
+The first reharvest on 335a4d45 passed 951 tests on native O3,
+ASan/UBSan and Pilot. All 14 audit faults were refused by Wasm.
+M1, M3 and M7 also failed the generated laser test suite. The
+[queries](oracle/queries.json) contain 42 constant cases including
+3 versus 2 for the split expressions, 5 versus refusal for Unwrap,
+and list lengths 125, 126 and 400 (256, 258 and 806 step words).
+Both the original Rust and the linked adapter returned Unit for the
+62-initializer chain and None for 63.
+
+The follow-up version set increased the [replay](differential.json)
+to 984 tests, 244 byte results and 3,251 query rows. All 14 audit faults,
+46 other mutations and 29 export bypasses were refused. The integrated
+[provider trial](combined.json) passed 22 derive calls into the new K
+set. The full bindings source stays partial because Rust still discovers
+dependencies and publishes first-use definitions and retained views.

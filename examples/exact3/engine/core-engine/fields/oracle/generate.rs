@@ -83,6 +83,9 @@ fn window(text: &str) {
 
 fn md(input: &str, w: &mut Vec<u32>, out: &mut Vec<u8>) {
     let expected = fields::markdown_text(input);
+    if input.len()>64 {
+        assert_eq!(paged_text(input),expected,"small Markdown loans {input:?}");
+    }
     loop {
         let got = k::ce_markdown_text(input.as_bytes(), w, out)
             .unwrap_or_else(|e| panic!("{input:?}: {e:?}"));
@@ -101,6 +104,8 @@ fn md(input: &str, w: &mut Vec<u32>, out: &mut Vec<u8>) {
 fn xst(data: &[u8]) {
     let mut index = vec![0; 1 + data.len() / 38];
     let rc = k::ce_site_read(data, b"abc", &mut index).unwrap();
+    let paged = paged::read(data, b"abc");
+    assert_eq!(paged.as_ref().err().copied().unwrap_or(0),rc,"paged XST {data:?}");
     match site_impl::DevelopmentSites::read(data, b"abc") {
         Err(e) => {
             assert!(matches!(rc, 2 | 3), "{data:?} status {rc}");
@@ -110,10 +115,12 @@ fn xst(data: &[u8]) {
         }
         Ok(mut map) => {
             assert_eq!(rc, 0, "{data:?}");
+            let mut paged = paged.unwrap();
             let mut files = vec![0; index.len()];
             for id in [2, 0, u32::MAX, 1, 2] {
                 let mut row = [0; 4];
                 let status = k::ce_site_node(data, &index, id, &mut files, &mut row).unwrap();
+                assert_eq!(paged.lookup(data,id), (status==0).then_some(row));
                 if let Some(site) = map.node_site(id) {
                     let s = site.source;
                     assert_eq!((status, row), (0, [id, s.file, s.start, s.end]), "{data:?}");
@@ -122,6 +129,7 @@ fn xst(data: &[u8]) {
                 }
             }
             let paths = map.sources();
+            assert_eq!(paged.sources(data),paths);
             assert_eq!(files[0] as usize, paths.len(), "{data:?}");
             for (i, path) in paths.iter().enumerate() {
                 let span = k::ce_site_sources(data, &files, i as u32).unwrap();
@@ -511,6 +519,16 @@ pub fn run(count: u64) {
     for tag in 0..=255 {
         xst(&table(&entry(tag, u64::MAX, b"p", [0, 1, 1, 1, 1, 1])));
     }
+    for n in [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 16385] {
+        let plan = vec![21; n];
+        let mut data = b"XST\x01".to_vec();
+        data.extend(site_impl::digest(&plan));
+        data.extend(entry(0,1,&vec![b'a'; n+1], [1,2,1,1,1,2]));
+        data.extend(site_impl::digest(&data));
+        let mut paged = paged::read(&data,&plan).unwrap();
+        assert_eq!(paged.lookup(&data,1), Some([1,0,1,2]));
+        assert_eq!(paged.sources(&data),vec!["a".repeat(n+1)]);
+    }
     scaling();
 }
 
@@ -554,5 +572,35 @@ fn scaling() {
             assert_eq!((tables[i], keys[i]), (r.table, r.key));
         }
         println!("sort\t{n}\t{}\t{}", rust.as_nanos(), laser.as_nanos());
+    }
+
+    // Stable ties across pages, equal keys on different unknown tables,
+    // and all eight bytes varying on random keys.
+    for n in [1, 2, 3, 31, 257, 1_000, 10_000, 100_000] {
+        let mut state = 0x6d5a3b91981eu64;
+        let mut rows = Vec::new();
+        for i in 0..n {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let (table, key) = if i % 4 == 0 {
+                (u32::MAX - (i % 7), 5)
+            } else {
+                (ord[(state >> 32) as usize % ord.len()], state)
+            };
+            rows.push(exact_scene::Removal::new(key, table));
+        }
+        let (mut t, mut k): (Vec<_>,Vec<_>) = rows.iter().map(|r| (r.table, r.key)).unzip();
+        let (mut paged_t, mut paged_k) = (t.clone(), k.clone());
+        let start = Instant::now();
+        helpers::sort_removals(&mut rows);
+        let rust = start.elapsed();
+        let start = Instant::now();
+        assert_eq!(k::ce_sort_removals(&ord, &mut t, &mut k).unwrap(), 0);
+        let laser = start.elapsed();
+        super::fields_sort(&ord, &mut paged_t, &mut paged_k, if n<32 {1} else {137});
+        for (i,r) in rows.iter().enumerate() {
+            assert_eq!((t[i], k[i]), (r.table, r.key));
+            assert_eq!((paged_t[i], paged_k[i]), (r.table, r.key));
+        }
+        println!("random_sort\t{n}\t{}\t{}", rust.as_nanos(), laser.as_nanos());
     }
 }

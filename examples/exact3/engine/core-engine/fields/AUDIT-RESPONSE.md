@@ -1,5 +1,116 @@
 # Fields audit response
 
+## Review of 7ed7c602af on 15 December 2026
+
+The reviewer reproduced the four rung 2 rows, found no differing test
+input and rejected all 13 sampled mutations. Findings 2 and 3 concerned
+inferred limits. I checked the limits separately and kept the four
+confirmed coverage rows. See REPORT.md for the new measurements and
+the remaining limits. The sections below the six responses describe
+earlier versions of the adapter.
+
+### 1. Private copy of the Markdown reader
+
+I refreshed entry.lsrk and included stream.lsrk in the standalone
+assembly. All 21 private Markdown files compare byte for byte with
+their providers at b6a8643bd7. The fields path uses the pieces reader
+(op 7). The new op 3 branch has its dependency in both joins.
+The snapshot check matches base 006 on every file. The stale-base
+ledger named no fields files.
+
+### 2. Input lengths
+
+The minimal repro in BLOCKERS.md verifies both sides of the u32
+slice limit with the update 6 native binding. The following changes
+reduce the places where that limit is visible.
+
+* The XST reader passes SHA-256 state from page to page. K uses wide
+  offsets for record framing, slot selection and lookup. Each path
+  has a u32 length in the file. Header and suffix are separate loans.
+  The frame test accepts 4,294,967,332 bytes and fails one byte short
+  with a maximum-length path. It tests the length computation without
+  constructing that record. The generated comparison sends the same
+  inputs to Rust, the short reader and the paged reader.
+* K sorts bounded runs and merges pages with stable ties. The adapter
+  uses at most 1,048,576 rows per input loan. The generator also uses
+  tiny pages and compares the full sequence with the Rust result.
+* K classifies long literal and bold words and identifies independent
+  paragraphs. The comparison covers the five large documents, five
+  forced window cases and 39,304 triples of paragraph fragments.
+  A full block that cannot be split still has to fit the upstream
+  reader's u32 word storage. This part of finding 2 remains open.
+  The comparison does not establish equivalence for arbitrarily
+  large documents or failed allocations.
+
+### 3. Last merge in the partition fallback
+
+I removed the depth-based success return. The loop explicitly finishes
+when the last row has consumed all runs. The former return followed the
+merge for bit 31. A nonfinal row can only consume consecutive set bits
+starting at bit zero. Reaching bit 31 with that bit set would require
+index 0xffffffff, outside any u32-length slice. On the final row,
+subtracting the last set bit leaves split zero. I found no input on
+which the old guard cut a merge short.
+
+test_ce_fields_binary_partition checks key and rank partitions for
+each length from 1 to 33. The publication recheck denies the first
+temporary row to exercise the fallback and catches both seeded edits
+of its rank decision. No multi-billion-row run was allocated.
+
+### 4. Adapter output use and Keyed
+
+The navigation overlay now stores IDs and keys in flat columns.
+The K functions in publication_helpers.lsrk search and edit them.
+Rust maintains the external reference types at the slots selected
+by K. The navigation probe checks insertion, replacement, bucket
+counts, removal and external edits. The shared scene payload
+maps are separate and remain Rust-owned.
+
+The default and native checks perturb the actual K result after a
+successful call for editor flags, removal order, Markdown output and
+fault text. Each comparison must fail. A second control calls K and
+returns the stock answer. Traces and equality then pass but the
+required sensitivity to the perturbation disappears. See
+discard_rejected in both JSON files. This covers the four named
+outputs. A return trace alone still cannot establish output use
+elsewhere. The worker, library and native checks each require every
+observed binding name and reject removing each one separately.
+
+### 5. Sorting time
+
+K now detects ordered and strictly reversed inputs, then uses stable
+byte passes for mixed data. Temporary allocation failure selects the
+bounded-stack partition code. The 100,000-row mixed sample took
+6.91 ms in K and 27.13 ms in Rust on this shared host. The generator
+compares every pair, including tied unknown tables. See scaling in
+evidence.json and the space costs in research.md.
+
+### 6. Evidence
+
+I ran the complete check on compiler 335a4d45 and reran the affected
+groups after adding tests. The full engine command still fails for
+the stock fixture and the four separate oracle tests still need Lake.
+See REPORT.md for the successes, failures and negative controls.
+The three-arm and Wasm replays require the deliberately seeded faults
+to fail tests. The nine fresh kmutate sweeps and their retests are
+under oracle/mutations. The first pass rejected 346 of 360 changes.
+The 14 survivors produced 15 column replays. Ten failed, including
+the first comparison with 128 on Markdown line 70 and the alphabet
+guard on line 71. The second comparison with 128 on line 70 is
+redundant given that alphabet guard. The five equivalent positions
+are documented in mutation-survivors.tsv along with the older sides
+example. The recheck now matches each exception by column as well
+as by file and line.
+
+I checked the nine implementation files for the update 4 forms.
+There is no match-arm break, negation of an unsigned variable or
+direct byte-literal length read. The Markdown error test reads
+MD_ERR before calling md_flatten and has a test that checks the
+unchanged arena cursor on that path. The pinned compiler accepted
+the field accesses and call results on both targets.
+
+---
+
 ## Second review at 3b5476346
 
 ### A. Markdown workspace overflow
@@ -161,11 +272,9 @@ all three site mutations and all five projection mutations.
 The two remaining changes are equivalent for the reasons in
 mutation-survivors.tsv. The first keyboard loop cannot start a step
 at the end of the chord. Rendering a node ID always emits at least one
-digit or reports failure. The archived TSV files and column replays
-are in oracle/mutations. Under compiler 9d7587d8 the updated Markdown
-file rejected all 40 new trials. The eight unchanged implementations
-retain their original samples. I reran all 18 candidate positions
-under both 9d7587d8 and 91ed8193. Only the two equivalents remain.
+digit or reports failure. The earlier samples are available in the branch history. Under compiler 9d7587d8 the updated Markdown
+file rejected all 40 new trials. That run retained the original samples from the other eight files. I reran all 18 candidate positions
+under both 9d7587d8 and 91ed8193. Only those two equivalents remained in the earlier sweep.
 
 ## Ownership and scope
 

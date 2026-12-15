@@ -1,0 +1,75 @@
+fn forma_ttrim(s: Slice[u8]) -> u64:
+	let a=forma_skip(s:,start: 0,stop: s.len)
+	return as_u64(a)|(as_u64(forma_trim(s:,start: a,end: s.len)-a)<<32)
+
+fn forma_tinitial(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let word=b"initial"
+	if s.len!=word.len: return false
+	for i in 0..<word.len:
+		if forma_vlower(s[i])!=word[i]: return false
+	return true
+
+@export_abi
+pub fn forma_theme_probe_colour(s: Slice[u8],tail: bool) -> bool:
+	let span=forma_ttrim(s:)
+	let v=s.tail(as_u32(span)).take(as_u32(span>>32))
+	if v.len==0 or (tail and forma_tinitial(s: v)): return false
+	if forma_import_reference(s:)!=0: return false
+	if tail: return true
+	let parsed=color_parse(s)
+	return parsed.tag!=0
+
+fn forma_tkind_name(kind,pos: u32,edit dst: Slice[u8]) -> u32:
+	if kind==1: return forma_add(edit dst:,pos:,s: b"length")
+	if kind==2: return forma_add(edit dst:,pos:,s: b"box-shadow")
+	return forma_add(edit dst:,pos:,s: b"family")
+
+fn forma_tmix(kind: u32,coloured: bool,pos: u32,edit dst: Slice[u8]) -> u32:
+	if kind==0: return forma_add(edit dst:,pos:,s: b"not a colour, nor a length, shadow or family by its name and value")
+	let h=forma_add(edit dst:,pos:,s: b"a ")
+	let p=forma_tkind_name(kind:,pos: h,edit dst:)
+	if coloured: return forma_add(edit dst:,pos: p,s: b" here and a colour in another block: a token is one kind")
+	let q=forma_add(edit dst:,pos: p,s: b" here, and another block's value is no ")
+	let r=forma_tkind_name(kind:,pos: q,edit dst:)
+	return forma_add(edit dst:,pos: r,s: b": a token is one kind")
+
+fn forma_tnot(s: Slice[u8],row,meta,kind,pos: u32,tail,coloured: bool,edit dst: Slice[u8]) -> u32:
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	let span=forma_ttrim(s: value)
+	let v=value.tail(as_u32(span)).take(as_u32(span>>32))
+	if v.len==0: return forma_add(edit dst:,pos:,s: b"an empty value")
+	if tail and forma_tinitial(s: v): return forma_add(edit dst:,pos:,s: b"`initial` makes the variable invalid on its side")
+	let found=forma_import_reference(s: value)
+	if found!=0:
+		let a=as_u32(found)
+		let p=forma_add(edit dst:,pos:,s: b"`")
+		let q=forma_add(edit dst:,pos: p,s: value.tail(a).take(as_u32(found>>32)-a))
+		return forma_add(edit dst:,pos: q,s: b"` is no colour where this block reads it")
+	if s.read_u32_le(meta+12)!=0:
+		let parsed=color_parse(value)
+		if parsed.tag!=0:
+			let p=forma_add(edit dst:,pos:,s: b"a colour Forma does not fold yet: ")
+			return forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(meta+12)+4).take(forma_count(s:,field: meta+12)))
+	if tail: return forma_add(edit dst:,pos:,s: b"not a colour")
+	return forma_tmix(kind:,coloured:,pos:,edit dst:)
+
+fn forma_tfwhy(s: Slice[u8],row,meta,kind,pos: u32,tail,coloured: bool,edit dst: Slice[u8]) -> u32:
+	let fate=s.read_u32_le(meta+4)
+	if fate==1:
+		var p=forma_add(edit dst:,pos:,s: b"its name is `")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+		p=forma_add(edit dst:,pos: p,s: b"`'s (")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(meta+8)+4).take(forma_count(s:,field: meta+8)))
+		return forma_add(edit dst:,pos: p,s: b")")
+	if fate==2:
+		if tail: return forma_add(edit dst:,pos:,s: b"declared again later for the same block, which wins")
+		return forma_add(edit dst:,pos:,s: b"declared again later for the same theme block, which wins")
+	if fate==3: return forma_tnot(s:,row:,meta:,kind:,pos:,tail:,coloured:,edit dst:)
+	if fate==4: return forma_add(edit dst:,pos:,s: b"not a theme key: read only where a theme key names it")
+	if fate==5: return forma_add(edit dst:,pos:,s: b"an alias chain longer than 256")
+	var p=forma_add(edit dst:,pos:,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"` is no colour in `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(meta+8)+4).take(forma_count(s:,field: meta+8)))
+	return forma_add(edit dst:,pos: p,s: b"`, where it is set too, so it makes no token")

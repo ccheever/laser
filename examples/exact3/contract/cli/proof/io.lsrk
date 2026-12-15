@@ -1,0 +1,26 @@
+// Path bytes are opaque until a diagnostic asks for lossy display.
+@export_abi
+pub fn cli_proof_parent(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let end=cli_parent(path)
+	if end==0 or end==4294967295: return cli_proof_put(pos: 0, text: b".", edit dst:)
+	return cli_proof_put(pos: 0, text: path.take(end), edit dst:)
+
+@export_abi
+pub fn cli_proof_io(path, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(reason)!=as_u64(reason.len): return -2
+	var pos: i64=0
+	var at: u32=0
+	while at<path.len:
+		let value=base_scalar(path, at)
+		let next=as_u32(value>>32)
+		if as_u32(value)==4294967295:
+			pos=cli_proof_put(pos:, text: b"\xef\xbf\xbd", edit dst:)
+			if next==0: break
+			at+=next
+		else:
+			pos=cli_proof_put(pos:, text: path.tail(at).take(next-at), edit dst:)
+			at=next
+		if pos<0: return pos
+	pos=cli_proof_put(pos:, text: b": ", edit dst:)
+	return cli_proof_put(pos:, text: reason, edit dst:)

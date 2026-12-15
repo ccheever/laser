@@ -9,15 +9,34 @@ def offline(cmd):
         cmd=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]+cmd
     return cmd
 
-def suites(work,ref,run,full=False):
+def totals(output):
+    # Some tests print the complete stdout of nested libtest invocations.
+    # Only the last result per Cargo target counts in the enclosing suite.
+    result=dict(passed=0,failed=0,ignored=0,failures=[])
+    for group in re.split(r'(?m)^     Running |^   Doc-tests ',output):
+        summaries=re.findall(r'(?m)^test result: [^\n]*?(\d+) passed; (\d+) failed; (\d+) ignored;',group)
+        if not summaries: continue
+        for key,value in zip(('passed','failed','ignored'),summaries[-1]):
+            result[key]+=int(value)
+        if int(summaries[-1][1]):
+            failures=group.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+            result['failures']+=re.findall(r'(?m)^    (\S+)$',failures)
+    result['failures'].sort()
+    return result
+
+def suites(work,ref,run,full=False,prepared=False):
     label='reference' if ref else 'linked'
-    tree=prepare(work,ref,run)
+    tree=work/'workspace' if prepared else prepare(work,ref,run)
     (tree/'target').mkdir(exist_ok=True)
     trace=work/'capture.jsonl'
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     if ref:
         trace.write_text('')
         env['MUTATION_TRACE']=str(trace)
+    elif not full:
+        trace=work/'calls.tsv'
+        trace.write_text('')
+        env['MUTATION_CALLS']=str(trace)
     tests=[('templates',['-p','exact-static-web','--lib','--','mutation::']),
            ('saves',['-p','exact-static-web','--test','collection','--test','saves'])]
     if full:
@@ -31,12 +50,11 @@ def suites(work,ref,run,full=False):
         with log.open('w') as out:
             rc=subprocess.run(cmd,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT).returncode
         output=log.read_text()
-        counts={k:sum(map(int,re.findall(r'test result: [^\n]*?(\d+) '+k,output))) for k in ['passed','failed','ignored']}
+        counts=totals(output)
         results[key]=dict(counts,exit=rc,command=' '.join(cmd))
         print(key,results[key],flush=True)
         if rc or not counts['passed']:
             print(output[-2000:],flush=True)
-            results[key]['failures']=re.findall(r'(?m)^test (.*) \.\.\. FAILED$',output)
             if 'error[E' in output: break
     (work/(label+('-full' if full else '')+'.json')).write_text(json.dumps(results))
     return results
@@ -44,3 +62,22 @@ def suites(work,ref,run,full=False):
 if __name__=='__main__':
     data=suites(Path(os.environ['TMPDIR']),sys.argv[1]=='reference',lambda *a:subprocess.run(a,check=True),sys.argv[1]=='full')
     sys.exit(int(any(r['exit'] or not r['passed'] for r in data.values())))
+
+def hourly(work,stock=False):
+    """The ignored engine product is the slow publication test in this group."""
+    cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--test','saves',
+         '--','--ignored','--exact','saves_hourly_engine_product','--nocapture']
+    print(' '.join(cmd),flush=True)
+    label='stock-hourly' if stock else 'hourly'
+    trace=work/(label+'-calls.tsv')
+    trace.write_text('')
+    log=work/(label+'.log')
+    with log.open('w') as out:
+        rc=subprocess.run(offline(cmd),cwd=work/('stock' if stock else 'workspace'),env=dict(os.environ,
+            MUTATION_CALLS=str(trace),NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'),
+            stdout=out,stderr=subprocess.STDOUT).returncode
+    from collections import Counter
+    calls=Counter(line.split('\t')[1] for line in trace.read_text().splitlines())
+    result=dict(totals(log.read_text()),exit=rc,command=' '.join(cmd),calls=calls)
+    (work/(label+'.json')).write_text(json.dumps(result))
+    return result

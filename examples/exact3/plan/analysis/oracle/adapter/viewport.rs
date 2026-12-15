@@ -106,12 +106,24 @@ impl Viewport {
     }
 }
 pub fn even_segments(x: f64, y: f64, c: u32, r: u32, gap: f64) -> Result<Vec<[f64; 4]>, String> {
-    let d = run(3, &grid(x, y, c, r, gap));
-    if d[0] != 0 {
-        return Err(String::from_utf8(d[1..].into()).unwrap());
+    let mut input = grid(x, y, c, r, gap);
+    let mut out = Vec::new();
+    loop {
+        let d = run(if cfg!(debug_assertions) { 10 } else { 3 }, &input);
+        if d[0] == 1 {
+            return Err(String::from_utf8(d[1..].into()).unwrap());
+        }
+        assert_eq!((d.len() - 1) % 32, 0);
+        out.extend(
+            d[1..]
+                .chunks_exact(32)
+                .map(|a| std::array::from_fn(|i| f64::from_bits(super::bits(&a[i * 8..])))),
+        );
+        if d[0] == 0 {
+            return Ok(out);
+        }
+        assert_eq!(d[0], 2);
+        input.truncate(32);
+        input.extend(u64::try_from(out.len()).unwrap().to_le_bytes());
     }
-    Ok(d[1..]
-        .chunks_exact(32)
-        .map(|a| std::array::from_fn(|i| f64::from_bits(super::bits(&a[i * 8..]))))
-        .collect())
 }

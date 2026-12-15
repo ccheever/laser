@@ -52,12 +52,13 @@ fn advance_clock_ms() {
     due[..n as usize * 4]
         .chunks_exact(4)
         .map(|x| {
-            let label = &mut self.labels[x[0] as usize];
+            let row = crate::k::ibx_delivery(x).unwrap();
+            let label = &mut self.labels[row.slot as usize];
             ScheduledTimer {
-                id: x[1],
-                fire_at_ms: x[2] as i64,
-                repeat_ms: (x[3] != 0).then_some(x[3] as i64),
-                label: if x[3] == 0 {
+                id: row.id,
+                fire_at_ms: row.deadline,
+                repeat_ms: (row.keep != 0).then_some(row.period),
+                label: if row.keep == 0 {
                     label.take().unwrap()
                 } else {
                     label.clone().unwrap()
@@ -96,7 +97,8 @@ fn new() {
             detail: format!("invalid allowed origin: {raw}"),
         };
         let used = u32::try_from(keys.len()).map_err(|_| invalid())?;
-        let size = u32::try_from(key.len()).ok()
+        let size = u32::try_from(key.len())
+            .ok()
             .and_then(|n| used.checked_add(n))
             .and_then(|n| n.checked_add(4))
             .ok_or_else(invalid)?;

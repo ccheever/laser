@@ -38,3 +38,95 @@ A grouped edit parameter made dst read-only. Spelling out both modes
 fixed the diagnostic. The initial standalone sanitize staging also used
 a literal backslash-n for the export boundary. Matching an actual newline
 fixed the extraction. Neither change touched shared source.
+
+## Nodes and query order
+
+An eager array of booleans is insufficient when the provider can itself
+trigger admission. K asks for the next turn and publication fact using
+a pair of bit sets. The provider retains the plan and the replies.
+The negative path can now stop before an unrelated provider runs.
+Some single-node facts in the adapter are still collected eagerly.
+Provider calls and callbacks need integrated comparison to establish
+that all census side effects occur in order.
+
+The K ordinal tables operate on original strings without looking for
+delimiters inside an expression. Each fragment template is committed.
+The Rust oracle compiles the original format strings with marker arguments
+that contain a placeholder and a multibyte character. One anchor initially
+matched the separator in params.join rather than the following format
+literal. Selecting the second string at that site fixed the harness.
+A duplicated test name caused LSR0102 before execution. The renamed
+test and the new query test both passed in the 286-case run.
+
+The initial independent mutation at decisions.lsrk line 12 changed
+the conjunction in the select test to disjunction and survived. A button
+and a select both have six bytes. The new checks include both tags with
+the Value property. This is a real missing negative case.
+
+The isolated graph imports WebScope from the frozen types file.
+There is no second declaration. Local helpers implement hook uniqueness,
+in-place replacement, percent encoding, stable order and projection of
+the kernel's heading role and level. The Rust bridge still checks the
+values before K consumes them. Shared base 006 owns UTF-8 validation,
+JSON string quoting, hexadecimal digits and decimal formatting.
+
+The hook error is now checked against all the recorded Rust messages.
+The diagnostic table in events precedes its import, which native module
+parsing rejected with "place native imports before all declarations".
+Moving imports to the front of the isolated copy preserves the original
+function and data declarations. The shared join already does this.
+
+The first nodes mutation at line 27 changed an equality in the condition
+for returning a turn result. The first tests used a control and a reach
+event together. The new test distinguishes ordinary, control and reach
+events with independent flags.
+
+## Timing and memory
+
+In the 335a4d45 paired run the medians per thousand calls were
+309,013,625 ns for Rust and 2,817,226,667 ns for K, about 9 times
+as long. See baseline.txt. Each input is 4,557 bytes and the outputs
+match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
+K used a 4,685-byte destination, and the joint benchmark reached
+2,128 KiB RSS. Output capacity does not measure intermediate allocation,
+and the joint peak cannot be attributed to either implementation.
+K checks UTF-8 and scans and shifts one destination repeatedly. The
+loaded host and this isolated operation give no whole-page speed result.
+
+## Integrated evidence
+
+The original test profile took 252m 52s to build offline with two jobs
+on this host. The original library ran all 61 resource tests with
+ignored tests included. Two joined-visit browser requests failed to
+resolve the checkout's playwright-core and the other 59 passed.
+
+A scratch rustc metadata check against the pinned test dependencies
+accepted the adapter. A separate attempt to link bar before Cargo
+finished rebuilding those dependencies in scratch stopped with E0460
+for exact_kernel_style. That attempt supplies no execution evidence.
+
+The scratch adapter records the test thread name on the first observed
+successful entry through the live probe, heading fold or a byte writer.
+A missing name is inconclusive for a worker-thread fixture. Even complete
+name coverage only establishes contact with K, not full page ownership.
+Compiled providers, the mutable plan caches and the census remain Rust.
+
+The 335a4d45 compiler can pass borrowed arenas across modules and
+specialize a private visitor on a known K function. The missing
+providers here need the captured expression environment and mutable
+census, or a host callback. A static operation alone cannot supply them.
+The children and navigation loops already own their working arenas in K.
+
+## Compiled reference data
+
+The test module in oracle/plans.rs runs beside the original source files.
+The seven Contract inputs cover the root site, feed, reuse, item and
+constructor sources, initializer state and dialog commands. The initial
+Cargo harvest produced 14 runtime edits, 28 repeat-key selections, 11
+quoted strings and 20 projections of kernel heading metadata. The expanded
+test binary built with the locked Cargo dependencies reproduced those 73
+records byte for byte and exercised the actual private heading reader
+seven more times, once without a level and once per HTML level. The
+source uses the same role and aria-level syntax as the Contract heading
+test. The K replay receives the lowered values. It earns no credit for
+compilation, bridge conversion or parsing the input Contract.

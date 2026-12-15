@@ -16,6 +16,13 @@ k=Path('joined.lsrk').read_text()
 ids=set(re.findall(r'b"([a-z0-9-]+)\|',k))
 driver+="\nfn static_id(id:&str)->&'static str{match id{\n"+''.join(f'"{id}"=>"{id}",\n' for id in sorted(ids))+'_=>panic!("unknown id {id}"),}}\n'
 (parser/"decl_k.rs").write_text(driver)
+for target,anchor,field in [
+    (src/"parser.rs", "struct Parser<'src> {", "decl_tokens: std::cell::OnceCell<decl_k::Packed>,"),
+    (parser/"migration.rs", "lines: Vec::new(),", "decl_tokens: Default::default(),"),
+]:
+    source=target.read_text()
+    assert source.count(anchor)==1
+    target.write_text(source.replace(anchor,anchor+"\n            "+field))
 with (src/"parser.rs").open("a") as f:f.write("\nmod decl_k;\n")
 for file in ["component","params","source_decl","decls","properties","sequence","tool"]:
     (parser/(file+".rs")).write_text("")
@@ -29,7 +36,10 @@ if os.environ.get("CS_DECL_TRACE"):
     d=parser/"decl_k.rs"
     s=d.read_text().replace("p.pos = d.base + d.a[1] as usize;", "record(&d,op,&replies,&dst,r.status,r.value);\n            p.pos = d.base + d.a[1] as usize;")
     s=s.replace("// RECORD_LOOKUP","record(self,op,replies,&dst,r.status,r.value);")
-    d.write_text(s+"\n"+(path/"record.rs").read_text())
+    s=s.replace("// PACKED","packed(size);").replace("// START_STEP","let start=state[3];")
+    s=s.replace("// VISIT_STEP","visited(op,start,d.a[1]);").replace("// VISIT_CLAUSE","visited(304,0,flags&3);")
+    s=s.replace("record(self,op,", "visited(op,0,self.a[1]); record(self,op,")
+
     # Only the differential copy has fault switches and private observers.
     with (src/"parser.rs").open("a") as out:
         out.write((path.parent/"probe.rs").read_text())
@@ -37,12 +47,12 @@ if os.environ.get("CS_DECL_TRACE"):
         out.write((path.parent/"observe_edit.rs").read_text())
     def inject(match):
         name=match[1]
-        answer={"at_write":"false", "clause_ahead":"false",
+        answer={"tool":"Ok(())", "at_write":"false", "clause_ahead":"false",
                 "view_write_error":"error", "implicit_collection_key":"None"}.get(
                     name,'Err(SyntaxError{id:"skipped", message:String::new(), span:self.peek().span})')
         return match[0]+'\nif std::env::var("CS_DECL_SKIP").as_deref()==Ok("'+name+'"){return '+answer+';}'
     entries=r'pub\(super\) fn (\w+)\([^{}]*\) -> [^{]+\{'
-    instrumented=re.sub(entries,inject,d.read_text())
+    instrumented=re.sub(entries,inject,s)+"\n"+(path/"record.rs").read_text()
     Path("entries").write_text("".join(name+"\n" for name in re.findall(entries,driver)))
     d.write_text(instrumented+"""
 pub(super) fn verify_wire_lengths() {
@@ -54,3 +64,10 @@ pub(super) fn verify_wire_lengths() {
 """)
     with (src/"parser.rs").open("a") as out:
         out.write("\n/// Check the ABI length boundary without allocating a huge loan.\npub fn verify_wire_lengths(){decl_k::verify_wire_lengths()}\n")
+
+        out.write("""
+/// Completed K calls for this production.
+pub fn visits(entry:&str)->u64 {decl_k::visits(entry)}
+/// Reset and return packed words, cursor progress and calls.
+pub fn take_work()->(u64,u64,u64){decl_k::work()}
+""")

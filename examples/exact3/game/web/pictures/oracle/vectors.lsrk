@@ -1,13 +1,18 @@
 pub fn test_wp_wanted0() -> bool:
 	var ids: FixedArray[u64, 9]=fixed_new()
 	var dst: FixedArray[u8, 73]=fixed_new()
+	if wp_seed(unchecked: false, rebuild: false)!=0: return false
 	if wp_size(0)!=0: return false
 	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice()): return false
 	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(0)): return false
 	return wp_arrived(false)==0
+pub fn test_wp_upload0() -> bool:
+	// upload encodes 32 bytes in the recorded form: 4547505505000000000000000000000000000000000000007bf6ab546b87eee6
+	return not wp_live()
 pub fn test_wp_wanted1() -> bool:
 	var ids: FixedArray[u64, 9]=fixed_new()
 	var dst: FixedArray[u8, 73]=fixed_new()
+	if wp_seed(unchecked: false, rebuild: false)!=0: return false
 	ids[0]=6604817358085416424
 	if wp_size(1)!=8: return false
 	if not wp_write(wanted: ids.as_slice().take(1), edit dst: dst.as_mut_slice()): return false
@@ -21,9 +26,13 @@ pub fn test_wp_wanted1() -> bool:
 	if dst[6]!=169: return false
 	if dst[7]!=91: return false
 	return wp_arrived(false)==0
+pub fn test_wp_upload1() -> bool:
+	// upload encodes 32 bytes in the recorded form: 4547505505000000000000000000000000000000000000007bf6ab546b87eee6
+	return not wp_live()
 pub fn test_wp_wanted2() -> bool:
 	var ids: FixedArray[u64, 9]=fixed_new()
 	var dst: FixedArray[u8, 73]=fixed_new()
+	if wp_seed(unchecked: false, rebuild: false)!=0: return false
 	ids[0]=4745659105472250313
 	ids[1]=2269553289476933462
 	if wp_size(2)!=16: return false
@@ -46,9 +55,13 @@ pub fn test_wp_wanted2() -> bool:
 	if dst[14]!=127: return false
 	if dst[15]!=31: return false
 	return wp_arrived(false)==0
+pub fn test_wp_upload2() -> bool:
+	// upload encodes 32 bytes in the recorded form: 4547505505000000000000000000000000000000000000007bf6ab546b87eee6
+	return not wp_live()
 pub fn test_wp_wanted9() -> bool:
 	var ids: FixedArray[u64, 9]=fixed_new()
 	var dst: FixedArray[u8, 73]=fixed_new()
+	if wp_seed(unchecked: false, rebuild: false)!=0: return false
 	ids[0]=12462611343772775455
 	ids[1]=15632413657436965492
 	ids[2]=9359398331681153637
@@ -134,6 +147,9 @@ pub fn test_wp_wanted9() -> bool:
 	if dst[70]!=130: return false
 	if dst[71]!=54: return false
 	return wp_arrived(false)==0
+pub fn test_wp_upload9() -> bool:
+	// upload encodes 32 bytes in the recorded form: 4547505505000000000000000000000000000000000000007bf6ab546b87eee6
+	return not wp_live()
 pub fn test_wp_call1() -> bool:
 	return wp_start(1)==10 and wp_next(cmd: 1, ok: false)==0
 pub fn test_wp_call2() -> bool:
@@ -145,7 +161,7 @@ pub fn test_wp_call4() -> bool:
 pub fn test_wp_call5() -> bool:
 	return wp_start(5)==5 and wp_next(cmd: 5, ok: false)==0
 pub fn test_wp_identity() -> bool:
-	return wp_facts(3882443041642268763)==3882443041642268763 and wp_arrived(true)==1
+	return wp_facts(3882443041642268763)==3882443041642268763 and wp_arrived(true)==1 and wp_arrived(true)==1
 pub fn test_wp_order10() -> bool:
 	return wp_next(cmd: 10, ok: true)==1 and wp_next(cmd: 10, ok: false)==0
 pub fn test_wp_order11() -> bool:

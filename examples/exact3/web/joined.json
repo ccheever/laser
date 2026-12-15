@@ -48,7 +48,8 @@
   "held": {
     "styles": "support/printer.lsrk forks motion declarations under upstream names (LEAD-NOTES.md, styles)",
     "windows": "stale vendor/color and vendor/num snapshots differ from edits (LEAD-NOTES.md, windows)",
-    "modules": "preview.lsrk refused by 9d7587d8: u64 shifted by u32, then Lean cutpoints (LEAD-NOTES.md, modules)"
+    "modules": "preview.lsrk refused by 9d7587d8: u64 shifted by u32, then Lean cutpoints (LEAD-NOTES.md, modules)",
+    "history": "vendor/web/routing_bytes.lsrk is an older copy of routing/bytes.lsrk (LEAD-NOTES.md, history)"
   },
   "checks": {
     "inventory": 0,
@@ -73,7 +74,6 @@
       "expressions",
       "derives",
       "routespec",
-      "history",
       "routing",
       "pages",
       "events",
@@ -150,6 +150,8 @@
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
       "facts/list_hint.lsrk",
+      "facts/snapshot.lsrk",
+      "facts/address.lsrk",
       "images/imports.lsrk",
       "images/bytes.lsrk",
       "images/img_dims.lsrk",
@@ -252,7 +254,8 @@
       "census/refusals.lsrk",
       "census/entries.lsrk",
       "census/sites.lsrk",
-      "lower/joined/digest.lsrk",
+      "census/claims.lsrk",
+      "lower/vendor/base/006/digest.lsrk",
       "lower/vendor/plan/code/bytecode.lsrk",
       "lower/expr_calls.lsrk",
       "lower/expr_analysis.lsrk",
@@ -286,6 +289,10 @@
       "expressions/page.lsrk",
       "expressions/arguments.lsrk",
       "expressions/group.lsrk",
+      "expressions/entry.lsrk",
+      "expressions/finish.lsrk",
+      "expressions/walk.lsrk",
+      "expressions/frames.lsrk",
       "derives/leaf.lsrk",
       "derives/runtime.lsrk",
       "derives/selection.lsrk",
@@ -300,21 +307,6 @@
       "routespec/locations.lsrk",
       "routespec/codec_emit.lsrk",
       "routespec/guards.lsrk",
-      "history/bytes.lsrk",
-      "history/route_fragments.lsrk",
-      "history/route_instances.lsrk",
-      "history/route_kept.lsrk",
-      "history/route_moves.lsrk",
-      "history/route_scroll.lsrk",
-      "history/route_scroll_facts.lsrk",
-      "history/route_scroll_tree.lsrk",
-      "history/route_split.lsrk",
-      "history/route_window.lsrk",
-      "history/settings_shape.lsrk",
-      "history/tab_keys.lsrk",
-      "history/web_keep.lsrk",
-      "history/web_persist.lsrk",
-      "history/web_settings.lsrk",
       "routing/bytes.lsrk",
       "routing/document.lsrk",
       "routing/expressions.lsrk",
@@ -328,8 +320,13 @@
       "routing/scripts.lsrk",
       "routing/session.lsrk",
       "routing/startup.lsrk",
+      "routing/tables.lsrk",
       "routing/transport.lsrk",
+      "pages/common.lsrk",
+      "pages/head.lsrk",
+      "pages/native_route.lsrk",
       "pages/root.lsrk",
+      "pages/static_pages.lsrk",
       "events/arguments.lsrk",
       "events/bytes.lsrk",
       "events/commands.lsrk",
@@ -422,10 +419,14 @@
       "bindings/vendor/engine/core-regions/delivered.lsrk",
       "bindings/rows.lsrk",
       "bindings/style.lsrk",
+      "bindings/selection.lsrk",
       "shapes/arms.lsrk",
+      "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
+      "shapes/column.lsrk",
       "shapes/environment.lsrk",
       "shapes/factories.lsrk",
+      "shapes/kept.lsrk",
       "shapes/links.lsrk",
       "shapes/markup.lsrk",
       "shapes/metrics.lsrk",
@@ -433,12 +434,20 @@
       "shapes/shapes.lsrk",
       "shapes/views.lsrk",
       "shapes/writer.lsrk",
+      "css/normalize.lsrk",
       "css/numeric.lsrk",
+      "css/properties.lsrk",
       "nodes/bytes.lsrk",
+      "nodes/elements.lsrk",
+      "nodes/idref.lsrk",
+      "nodes/props.lsrk",
+      "nodes/registry.lsrk",
       "active/live_reader.lsrk",
       "resources/each.lsrk",
       "resources/heading.lsrk",
       "sources/carrier.lsrk",
+      "surfaces/assets.lsrk",
+      "surfaces/module.lsrk",
       "surfaces/template.lsrk",
       "mutation/gates.lsrk",
       "regions/bytes.lsrk",
@@ -462,21 +471,21 @@
     "sha256": {
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "53b0b1322de26e020c3d4ed5cb7858b202e2f46b2fe2d82baf723f04e5dc189c"
+      "webjoined.lsrk": "42fd88044b06ca4f3fea54f2522b61ea0df3ac9e5e7be4b0a0c04bd234773038"
     },
     "native64": {
-      "approved": 20277,
-      "residual": 11443
+      "approved": 19785,
+      "residual": 11260
     },
     "wasm32": {
-      "approved": 20277,
-      "residual": 11443
+      "approved": 19785,
+      "residual": 11260
     },
     "public_functions": {
       "embed": 10,
       "chunks": 13,
       "sanitize": 16,
-      "facts": 24,
+      "facts": 35,
       "images": 36,
       "draw": 21,
       "records": 32,
@@ -484,28 +493,27 @@
       "edits": 46,
       "timers": 17,
       "data": 37,
-      "census": 36,
+      "census": 37,
       "lower": 54,
-      "expressions": 30,
+      "expressions": 39,
       "derives": 7,
       "routespec": 9,
-      "history": 36,
-      "routing": 43,
-      "pages": 1,
-      "events": 90,
-      "controls": 48,
+      "routing": 53,
+      "pages": 38,
+      "events": 99,
+      "controls": 52,
       "hooks": 1,
-      "viewport": 24,
-      "bindings": 26,
+      "viewport": 33,
+      "bindings": 28,
       "shapes": 1,
-      "css": 1,
-      "nodes": 2,
+      "css": 2,
+      "nodes": 18,
       "active": 1,
       "resources": 7,
       "sources": 2,
-      "surfaces": 2,
+      "surfaces": 5,
       "mutation": 1,
-      "regions": 49,
+      "regions": 66,
       "split": 1,
       "transaction": 1,
       "projection": 0,
@@ -515,20 +523,21 @@
     },
     "embed": {
       "calls": 189,
-      "bytes": 2456886
+      "bytes": 2427333
     }
   },
   "failures": [
     "held out of the joined build: styles: support/printer.lsrk forks motion declarations under upstream names (LEAD-NOTES.md, styles)",
     "held out of the joined build: windows: stale vendor/color and vendor/num snapshots differ from edits (LEAD-NOTES.md, windows)",
-    "held out of the joined build: modules: preview.lsrk refused by 9d7587d8: u64 shifted by u32, then Lean cutpoints (LEAD-NOTES.md, modules)"
+    "held out of the joined build: modules: preview.lsrk refused by 9d7587d8: u64 shifted by u32, then Lean cutpoints (LEAD-NOTES.md, modules)",
+    "held out of the joined build: history: vendor/web/routing_bytes.lsrk is an older copy of routing/bytes.lsrk (LEAD-NOTES.md, history)"
   ],
   "coverage": [
     {
       "rung": 0,
       "status": "partial",
-      "files": 9,
-      "lines": 4814
+      "files": 8,
+      "lines": 3607
     },
     {
       "rung": 0,
@@ -539,38 +548,38 @@
     {
       "rung": 0,
       "status": "untouched",
-      "files": 156,
-      "lines": 72854
+      "files": 148,
+      "lines": 68739
     },
     {
       "rung": 1,
       "status": "partial",
-      "files": 29,
-      "lines": 20103
+      "files": 32,
+      "lines": 22232
     },
     {
       "rung": 1,
       "status": "replayed",
-      "files": 22,
-      "lines": 7872
+      "files": 20,
+      "lines": 7668
     },
     {
       "rung": 2,
       "status": "complete",
-      "files": 47,
-      "lines": 10264
+      "files": 52,
+      "lines": 14032
     },
     {
       "rung": 2,
       "status": "partial",
       "files": 50,
-      "lines": 26518
+      "lines": 24736
     },
     {
       "rung": 2,
       "status": "replayed",
-      "files": 17,
-      "lines": 5959
+      "files": 20,
+      "lines": 7370
     }
   ]
 }

@@ -35,6 +35,7 @@ sc_header
 sc_history
 sc_history_name
 sc_initialize
+sc_insert
 sc_joined
 sc_line_at
 sc_look

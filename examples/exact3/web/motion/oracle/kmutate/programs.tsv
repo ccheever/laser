@@ -1,3 +1,7 @@
 file	line	class	was	became	result	seconds	source
-programs.lsrk	109	1	i==21 or i==25	false	refused	10	if i==21 or i==25: header[i]=u32_to_f64(as_u32(a[i+20]))
-programs.lsrk	128	1	a[50]>16	false	refused	15	if a[50]>16: nh=68
+programs.lsrk	51	1	kind<=2	false	refused	11	if kind<=2:
+programs.lsrk	71	1	s[g+48]==4	true	refused	12	else if s[g+48]==4:
+programs.lsrk	109	1	i==21 or i==25	false	refused	9	if i==21 or i==25: header[i]=u32_to_f64(as_u32(a[i+20]))
+programs.lsrk	109	1	==	!=	refused	8	if i==21 or i==25: header[i]=u32_to_f64(as_u32(a[i+20]))
+programs.lsrk	128	1	a[50]>16	false	refused	10	if a[50]>16: nh=68
+programs.lsrk	155	1	kind==10 or kind==11	false	refused	7	else if kind==10 or kind==11: return wm_typed(edit s:,node:,a:)

@@ -1,0 +1,44 @@
+file	line	was	became	test_or_equivalence
+stage.lsrk	111	<	<=	equivalent
+stage.lsrk	114	bad>=16	true	test_host_stage_error_37
+stage.lsrk	115	bad==0	true	test_host_stage_error_37
+stage.lsrk	115	bad==0	false	test_host_stage_skip_scratch
+stage.lsrk	118	>=	>	equivalent
+stage.lsrk	160	code==21	false	test_host_stage_error_35
+stage.lsrk	168	code==29	false	test_host_stage_error_36
+launch.lsrk	73	tag>5	false	test_host_design_errors
+launch.lsrk	154	<	<=	test_host_design_errors
+launch.lsrk	159	base_pull(s:, edit state: st.as_mut_slice())==3	true	equivalent
+launch.lsrk	163	event>=16	false	test_host_design_errors
+selection.lsrk	8	tag==0	false	test_host_identity_target
+identity.lsrk	101	>=	>	test_host_debug_truncation
+identity.lsrk	142	w.failed	false	test_host_debug_truncation
+build.lsrk	18	>	>=	test_host_splice_empty_sides
+build.lsrk	72	false	true	test_host_publication_reader
+build.lsrk	72	r.bad or w.failed	false	test_host_publication_reader
+build.lsrk	100	not	(removed)	test_host_publication_reader
+build.lsrk	119	r.bad or w.failed	false	test_host_step_reader
+build.lsrk	119	or	and	test_host_step_reader
+build.lsrk	129	not	(removed)	test_host_step_reader
+build.lsrk	158	or	and	test_host_truncated_build_order
+build_json.lsrk	7	>	>=	test_host_json_input_limits
+build_json.lsrk	7	r.bad or n>src.len-r.pos	false	test_host_json_input_limits
+build_json.lsrk	34	and	or	test_host_json_input_limits
+build_json.lsrk	34	not	(removed)	test_host_json_input_limits
+build_json.lsrk	42	i!=0	false	test_host_json_selection_separator
+build_json.lsrk	67	and	or	test_host_json_selection_separator
+build_json.lsrk	82	true	false	test_host_json_input_limits
+build_json.lsrk	102	not	(removed)	test_host_json_input_limits test_host_step_reader
+build_json.lsrk	102	and	or	test_host_json_input_limits
+build_json.lsrk	109	>	>=	test_host_json_input_limits
+lease.lsrk	57	expires>now	false	test_host_contention_clock
+lease.lsrk	177	host_equal(a: key, b: b"holder")	true	test_host_lease_tuple_0
+lease.lsrk	194	event>=16 or event==0	false	equivalent
+lease.lsrk	194	>=	>	equivalent
+lease.lsrk	205	==	!=	test_host_lease_tuple_0
+lease.lsrk	206	index==3	true	test_host_lease_tuple_0
+lease.lsrk	209	event!=5	false	equivalent
+lease.lsrk	215	field==10	false	test_host_lease_tuple_0
+lease.lsrk	233	event!=9 or (field==5 and st[6]!=0)	false	test_host_lease_tuple_1
+lease.lsrk	237	event!=6	false	equivalent
+lib.lsrk	78	tag==13	false	test_host_reply_verb

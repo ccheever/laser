@@ -1,0 +1,557 @@
+{
+  "identity": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "tests": "e7b9c0f71ff0ae7efe5c6ac7307d0dc4ef684c213b64b5829637af50e3915eec",
+    "sources": {
+      "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
+      "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
+      "values.lsrk": "540e0da286db05c59bd5c9164a12e75822d3ffbf7d1120dca5e63d330af795fa",
+      "pin.lsrk": "0eed0e16de4b43f5221132c1fe9592d43cb5a44d516fa8827835ca3c805758ea",
+      "candidates.lsrk": "d60baf23e8b011b57a2934fd3f376e378b254c44c79ecaae749de9cce7d0b60a",
+      "select.lsrk": "94a5d475de98d96f2284902a8fa70fc14bf2bd52977166207a3b266db8d2569f",
+      "simulator.lsrk": "d6d6c6c2c56d32b73a8d6f295c143fb6ff9be99c3ccc1bbc005e7acecd482a6b",
+      "events.lsrk": "491a1c9d87c876606a20b9a9fa1a0b9d0c0caf92ceb1cea4ba18eecae1f78443",
+      "memory.lsrk": "753fe0cf7350e7cd7e25f301893713a484a3f3fe4f3dbec1f4382a52e7176c71",
+      "leases.lsrk": "1a003766f35a1d716088556f7604a2e8f2651c8a1da0de5c0a38da0ee2e47620",
+      "commands.lsrk": "ab3053c8b979ed921d2a0da4c66dfbdc18691dd3398a130b4f9e8a495e0e59cd",
+      "lifecycle.lsrk": "0755bf17ca59a60ab7ab06da785d8576dd5de23528506add40654bab5a292c85",
+      "human.lsrk": "9e55c950628237391a64f09b9bf54e87e25fec2d1ecb2a137aa16a30d9dd7aaa",
+      "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6"
+    },
+    "joined": "0785e94d95a9aae8410c3937413e37c701edaf1e428f9b28711e7f183bb6f80e"
+  },
+  "results": {
+    "interactive.lsrk": [
+      {
+        "file": "interactive.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "while i>0:"
+      },
+      {
+        "file": "interactive.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if s[i]==10:"
+      },
+      {
+        "file": "interactive.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "scan and s[i]==58",
+        "became": "true",
+        "result": "refused",
+        "source": "else if scan and s[i]==58:"
+      },
+      {
+        "file": "interactive.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "scan and s[i]==58",
+        "became": "false",
+        "result": "refused",
+        "source": "else if scan and s[i]==58:"
+      }
+    ],
+    "common.lsrk": [
+      {
+        "file": "common.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "n<0",
+        "became": "true",
+        "result": "refused",
+        "source": "if n<0: return at_devices_bad"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "return a.len>=b.len and a.eq_at(0,b)"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "73",
+        "class": "1",
+        "was": "not v.ok",
+        "became": "true",
+        "result": "refused",
+        "source": "if not v.ok: return false"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "return true"
+      }
+    ],
+    "values.lsrk": [
+      {
+        "file": "values.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "return (token.tag==5 or token.tag==6) and token.hi-token.lo==key.len and b.eq_at(token.lo,key)"
+      },
+      {
+        "file": "values.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "values.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "code==16",
+        "became": "true",
+        "result": "refused",
+        "source": "if code==16: return at_devices_put(edit d:, p:, s: b\"EOF while parsing a list\")"
+      },
+      {
+        "file": "values.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "s[i]==10",
+        "became": "false",
+        "result": "refused",
+        "source": "if s[i]==10:"
+      }
+    ],
+    "pin.lsrk": [
+      {
+        "file": "pin.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "runtime",
+        "became": "true",
+        "result": "refused",
+        "source": "if runtime: return at_devices_put(edit d:, p: 0, s: at_devices_runtime)"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_devices_contains(b:, t:, list: all, value: device) or not at_devices_contains(b:, t:, list: supported, value: device):"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len) or base_validate(id)!=as_u64(id.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device)",
+        "became": "false",
+        "result": "refused",
+        "source": "if at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device): return 0"
+      }
+    ],
+    "candidates.lsrk": [
+      {
+        "file": "candidates.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "return a.inventory and at_devices_cmp(b:, x: t.at(a.sim.runtime), y: t.at(c.sim.runtime))<0"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "if n>ids.len-i: return 2"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "base_validate(part)!=as_u64(n)",
+        "became": "true",
+        "result": "refused",
+        "source": "if base_validate(part)!=as_u64(n): return 2"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "160",
+        "class": "1",
+        "was": "not at_devices_sort(b:, t:, edit rows:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_devices_sort(b:, t:, edit rows:): return 0xffffffffffffffff"
+      }
+    ],
+    "select.lsrk": [
+      {
+        "file": "select.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "at_devices_eq(b:, token: n, key: q)",
+        "became": "false",
+        "result": "refused",
+        "source": "if at_devices_eq(b:, token: n, key: q): return 2"
+      },
+      {
+        "file": "select.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if u.hi-u.lo>=q.len and base_ascii_eq(a: b.tail(u.lo).take(q.len), b: q): return 1"
+      },
+      {
+        "file": "select.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "n.hi-n.lo>=q.len",
+        "became": "true",
+        "result": "refused",
+        "source": "if n.hi-n.lo>=q.len:"
+      },
+      {
+        "file": "select.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "r.pro and pro==at_devices_bad",
+        "became": "true",
+        "result": "refused",
+        "source": "if r.pro and pro==at_devices_bad: pro=r.ordinal"
+      }
+    ],
+    "simulator.lsrk": [
+      {
+        "file": "simulator.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if done[5]!=0 and done[4]!=1 and job[4]==1: job[4]=3"
+      },
+      {
+        "file": "simulator.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if phase==1: return at_devices_request(edit job:, phase: 2, op: 25, count: 20000000)"
+      },
+      {
+        "file": "simulator.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if base_validate(answer)!=as_u64(answer.len): return 2"
+      },
+      {
+        "file": "simulator.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "used==pids.len",
+        "became": "false",
+        "result": "refused",
+        "source": "if used==pids.len: return at_devices_bad"
+      }
+    ],
+    "events.lsrk": [
+      {
+        "file": "events.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
+        "became": "true",
+        "result": "refused",
+        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
+        "became": "false",
+        "result": "refused",
+        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "tag>=16",
+        "became": "true",
+        "result": "refused",
+        "source": "if tag>=16:"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if process.tag==10 or (process.tag==9 and process.bits<=0x7fffffffffffffff): pid[0]=as_i32(process.bits)"
+      }
+    ],
+    "memory.lsrk": [
+      {
+        "file": "memory.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if udid.len>=d.len or base_validate(udid)!=as_u64(udid.len): return at_devices_bad"
+      },
+      {
+        "file": "memory.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "kind==1",
+        "became": "false",
+        "result": "refused",
+        "source": "if kind==1:"
+      },
+      {
+        "file": "memory.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if kind==1:"
+      },
+      {
+        "file": "memory.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if phase==3:"
+      }
+    ],
+    "leases.lsrk": [
+      {
+        "file": "leases.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "now>18446744073709548015",
+        "became": "false",
+        "result": "refused",
+        "source": "if now>18446744073709548015: return at_devices_bad"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "job[8]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "phase==1",
+        "became": "true",
+        "result": "refused",
+        "source": "if phase==1:"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if phase==3 or phase==1:"
+      }
+    ],
+    "commands.lsrk": [
+      {
+        "file": "commands.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "op==3",
+        "became": "false",
+        "result": "refused",
+        "source": "else if op==3: n=at_devices_put(edit d:, p: n, s: c)"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "not at_devices_arg(id) or not at_devices_arg(bundle)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_devices_arg(id) or not at_devices_arg(bundle): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_devices_arg(id) or not at_devices_arg(identifier): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while p<paths.len:"
+      }
+    ],
+    "lifecycle.lsrk": [
+      {
+        "file": "lifecycle.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "lifecycle.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "job[2]==0",
+        "became": "true",
+        "result": "refused",
+        "source": "if job[2]==0: return at_devices_discard(edit job:)"
+      },
+      {
+        "file": "lifecycle.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "lifecycle.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "phase==1",
+        "became": "false",
+        "result": "refused",
+        "source": "if phase==1:"
+      }
+    ],
+    "human.lsrk": [
+      {
+        "file": "human.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "p==at_devices_bad",
+        "became": "false",
+        "result": "refused",
+        "source": "if p==at_devices_bad: return p"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "job[17]>=as_u64(hits.len)",
+        "became": "true",
+        "result": "refused",
+        "source": "if job[17]>=as_u64(hits.len): return 1"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if done[5]!=0 and base_find(s: reply, needle: b\"current state: Booted\", start: 0)<0: return at_devices_end(edit job:, error: done[5])"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "83",
+        "class": "1",
+        "was": "phase==4 and done[5]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if phase==4 and done[5]!=0: return at_devices_request(edit job:, phase: 5, op: 21, count: 0)"
+      }
+    ],
+    "tree.lsrk": [
+      {
+        "file": "tree.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "job.len<21",
+        "became": "true",
+        "result": "refused",
+        "source": "if job.len<21: return 1"
+      },
+      {
+        "file": "tree.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "job[8]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "tree.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "tree.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "which==2",
+        "became": "false",
+        "result": "refused",
+        "source": "if which==2: return at_simulator_free_first(name:, edit d:)"
+      }
+    ]
+  }
+}

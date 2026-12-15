@@ -51,13 +51,13 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 185 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 33 private checks. The public cases are committed as
+The 187 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 35 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-51 directed mutations failed at least one test. Wasm ran all 185 tests.
-Lean approved 1,050 sites and retained 584 runtime checks.
+53 directed mutations must fail at least one test. Wasm executes the same suite.
+Lean approved 1,051 sites and retained 583 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
@@ -110,10 +110,10 @@ deterministic checkpoint predicate one million times per arm. The two
 arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
-The median took
-2.424 ms in Rust and 4.708 ms in K. The median paired change was
-+94.3%, ranging from +63.6% to +120.2%.
-Peak RSS was 2,304 KiB in Rust and 2,304 KiB in K. Each call
+On compiler 91ed8193 the median took
+6.707 ms in Rust and 8.051 ms in K. The median paired change was
++47.6%, ranging from -45.8% to +838.4%.
+Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
@@ -190,3 +190,16 @@ check both sides of the foreign-slot and row limits and exercise
 invalid dispatch and replay inputs. Seed 491 added checks for initial
 presentation and staged versus direct editing. See AUDIT-RESPONSE.md
 and oracle/review491.tsv for the individual outcomes.
+
+## Third audit and compiler update 5
+
+The launch and replay example now prints the disposition returned by
+send_journaled, the token result, the diagnostic ID and whether the copy
+was made in the bad manifest case. A separate observer in the scratch
+adapter counts presence of the effect of se_checkpoint, se_directory
+and se_token. A flipped decision can affect the requests even when
+the reply is identical. No observation runs in the paired build.
+The standalone run detected all 34 modified returns and all 34 early
+exits. It matched one million generated inputs. All 53 directed
+changes produced a test failure on compiler 91ed8193. The same engine
+implementation gained one approval relative to compiler 9d7587d8.

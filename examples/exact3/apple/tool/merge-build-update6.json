@@ -1,0 +1,101 @@
+{
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "base": {
+    "diagnostics/vendor/base/006/fields.lsrk": "006",
+    "diagnostics/vendor/base/006/json.lsrk": "006",
+    "diagnostics/vendor/base/006/number.lsrk": "006",
+    "diagnostics/vendor/base/006/pull.lsrk": "006",
+    "diagnostics/vendor/base/006/radix.lsrk": "006",
+    "diagnostics/vendor/base/digest.lsrk": "006",
+    "diagnostics/vendor/base/text.lsrk": "006",
+    "symbols/vendor/base/radix.lsrk": "006",
+    "symbols/vendor/base/text.lsrk": "006",
+    "vendor/base/ascii.lsrk": "006",
+    "vendor/base/cursor.lsrk": "006",
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/pull.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/plan/vendor/base/table.lsrk": "006",
+    "vendor/vector/vendor/base/number.lsrk": "006"
+  },
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "records": {
+    "records": 97,
+    "edited": 97,
+    "fields": 646,
+    "native": 97,
+    "wasm": 97,
+    "commands": [
+      "laser test records.lsrk",
+      "laser build records.lsrk --release --lean --target=wasm32 -o records.wasm",
+      "node oracle/wasm.js records.wasm 97"
+    ]
+  },
+  "joined": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "selection",
+      "seeds"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "1a5b999e68fb5a5aab5359c19fa3f92bf105365321b221d224be0c8f6b9ecc4e",
+    "approved": 8242,
+    "residual": 4957,
+    "sources": 237
+  },
+  "checks": {
+    "controls": {
+      "command": "python3 -B oracle/check.py build",
+      "exit": 0
+    },
+    "diagnostics": {
+      "command": "diagnostics/check.sh build",
+      "exit": 0
+    },
+    "symbols": {
+      "command": "symbols/check.sh build",
+      "exit": 0
+    },
+    "selection": {
+      "command": "selection/check.sh build",
+      "exit": 0
+    },
+    "seeds": {
+      "command": "seeds/check.sh build",
+      "exit": 0
+    }
+  },
+  "failures": [],
+  "selection": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "commands": [
+      "./check.sh build (from apple/tool)"
+    ],
+    "scope": "Clean rerun of the checked-in vectors and private assertions. No mutation or adapter results included.",
+    "vectors": 4599,
+    "private_checks": 5,
+    "native": 4604,
+    "wasm": 4604,
+    "sha256": "5106be914ee33902827e3809d45e060c00e72e81a5d7db1fbe6181ef1b9cc978",
+    "library": {
+      "approved": 6147,
+      "residual": 3956
+    },
+    "wasm_tests": {
+      "approved": 83814,
+      "residual": 24843
+    },
+    "ruling_cases": 640,
+    "style_jobs": 6880,
+    "clock_inputs": 4
+  }
+}

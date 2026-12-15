@@ -192,3 +192,30 @@ pub fn budgets(){
     ] {budget(&bad,1,0,134217728);}
     for j in ["{}","{\"animations\":true}","{\"animations\":[null]}"] {budget(j,0,0,134217728);}
 }
+
+// Probe the getter contracts independently of the preorder tree layout.
+pub fn getters(){
+    for value in ["null","true","false","0","-0.0","1.25","-3","4294967295","4294967296","1e60",
+        r#""🚲""#,r#""name""#,"[]","[2,4]","[null]","[2,3,4]","[1.5,true]",r#"{"x":1}"#]{
+        let raw=format!("{{\"prop\":{value}}}");
+        let root=gltf_json::parse(raw.as_bytes()).unwrap();
+        for field in ["absent","prop"]{
+            let j=root.get(field);
+            let mut v=vec![j.absent()as u32];
+            let text=j.text();
+            v.push(text.is_ok()as u32);
+            for result in [j.list(),j.optional_list()]{v.push(result.map_or(u32::MAX,|a|a.len()as u32));}
+            for result in [j.index(),j.index_or(123)]{
+                v.extend([result.is_ok()as u32,result.unwrap_or_default()as u32]);
+            }
+            for result in [j.float(),j.float_or(-1.0)]{v.push(result.map_or(u32::MAX,f32::to_bits));}
+            v.push(j.flag().map_or(u32::MAX,|b|b as u32));
+            v.push(j.at(1).is_ok()as u32);
+            let floats=j.floats([2.25,-3.0]);
+            v.push(floats.is_ok()as u32);
+            v.extend(floats.unwrap_or_default().map(f32::to_bits));
+            println!("getter {} {} {} {}",hex(raw.as_bytes()),hex(field.as_bytes()),
+                hex(&v.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>()),hex(text.unwrap_or_default().as_bytes()));
+        }
+    }
+}

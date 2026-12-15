@@ -1,0 +1,7 @@
+fn apply(x: u32, accept: fn(u32) -> bool) -> bool:
+	let later=accept
+	return later(x)
+fn even(x: u32) -> bool:
+	return (x&1)==0
+pub fn test_even() -> bool:
+	return apply(2, even) and not apply(1, even)

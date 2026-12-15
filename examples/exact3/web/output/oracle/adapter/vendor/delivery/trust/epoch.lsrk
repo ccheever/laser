@@ -1,0 +1,133 @@
+// Epoch entries are byte-exact UTF-8 labels, including those that did
+// not come from a parsed root. The high half of a span holds its length.
+const TRUST_UNKNOWN: u64=18446744073709551615
+fn trust_span(at,n: u32) -> u64:
+  facets no_gc
+  return (as_u64(n)<<32)|as_u64(at)
+
+fn trust_label_less(data: Slice[u8],a,b: u64) -> bool:
+  facets no_gc, fuel
+  let x=as_u32(a)
+  let y=as_u32(b)
+  let n=as_u32(a>>32)
+  let m=as_u32(b>>32)
+  for i in 0..<n:
+    if i==m: return false
+    if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+  return n<m
+
+fn trust_initial_epoch(data: Slice[u8],start: u32,edit r: FixedArray[u64,56]) -> u32:
+  facets no_gc, fuel
+  r[20]=as_u64(start)
+  if r[11]==TRUST_UNKNOWN: return start
+  if r[11]>as_u64((data.len-start)/4): return 0
+  let count=as_u32(r[11])
+  var p=start
+  for i in 0..<count:
+    if data.len-p<4: return 0
+    let n=data.read_u32_le(p)
+    p+=4
+    if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+    if i<32: r[24+i]=trust_span(at: p,n:)
+    p+=n
+  return p
+
+fn trust_epoch_has(data: Slice[u8],r: FixedArray[u64,56],size: u32,label: u64) -> bool:
+  facets no_gc, fuel
+  var p=as_u32(r[20])
+  for i in 0..<size:
+    var other: u64=0
+    if size>32:
+      let n=data.read_u32_le(p)
+      other=trust_span(at: p+4,n:)
+      p+=4+n
+    else:
+      other=r[24+i]
+    if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+  return false
+
+// Parsed timestamp rows are 64 hex digits, space, 64 digits, newline.
+// A caller-built VerifiedRoot supplies counted labels and binary keys.
+fn trust_overlap(data: Slice[u8],r: FixedArray[u64,56],root: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+  var p=as_u32(root[21])
+  let count=as_u32(root[18])
+  for i in 0..<count:
+    var n: u32=64
+    var gap: u32=66
+    if root[30]!=0:
+      n=data.read_u32_le(p)
+      p+=4
+      gap=32
+    if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+    if i+1<count: p+=n+gap
+  return false
+
+fn trust_union(data: Slice[u8],root: Slice[u64],edit r: FixedArray[u64,56]) -> u64:
+  facets no_gc, fuel
+  if r[11]>32: return TRUST_UNKNOWN
+  var size=as_u32(r[11])
+  var p=as_u32(root[21])
+  let count=as_u32(root[18])
+  for i in 0..<count:
+    var n: u32=64
+    var gap: u32=66
+    if root[30]!=0:
+      n=data.read_u32_le(p)
+      p+=4
+      gap=32
+    let label=trust_span(at: p,n:)
+    if i+1<count: p+=n+gap
+    if trust_epoch_has(data:,r:,size:,label:): continue
+    if size==32: return TRUST_UNKNOWN
+    r[24+size]=label
+    size+=1
+  for i in 1..<size:
+    var j=i
+    while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+      let saved=r[24+j]
+      r[24+j]=r[23+j]
+      r[23+j]=saved
+      j-=1
+  return as_u64(size)
+
+fn trust_write_epoch(data: Slice[u8],r: FixedArray[u64,56],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  // More than 32 IDs can only survive as the unmodified input list.
+  if r[11]>32: return true
+  var p: u32=8384
+  let count=as_u32(r[11])
+  for i in 0..<count:
+    let label=r[24+i]
+    let n=as_u32(label>>32)
+    if dst.len-p<4 or n>dst.len-p-4: return false
+    for j in 0..<4:
+      dst[p+j]=as_u8(n>>(j*8))
+    let _=trust_copy(edit dst:,p: p+4,src: data,at: as_u32(label),n:)
+    p+=4+n
+  return true
+
+fn trust_advance(floor,issued,now: u64) -> u64:
+  facets no_gc
+  var t=issued
+  if now<t: t=now
+  if t<floor: return floor
+  return t
+
+fn trust_future(issued,now: u64) -> bool:
+  facets no_gc
+  return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+
+fn trust_identity(data,s: Slice[u8],m: Slice[u64],edit r: FixedArray[u64,56],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=352
+  for i in 0..<2:
+    let n=as_u32(data.read_u64_le(48+i*8))
+    let at=as_u32(m[3+i*2])
+    let len=as_u32(m[4+i*2])
+    if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+      let _=trust_copy(edit dst:,p: 64,src: s,at:,n: len)
+      return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+    p+=n
+  return 0

@@ -94,3 +94,11 @@ fn vectors() {
     }
     writeln!(f, "\treturn true").unwrap();
 }
+
+#[test]
+fn first_location() {
+    let headers = [("locations".into(),"miss".into()), ("LocATion".into(),"first".into()),
+                   ("location".into(),"later".into())];
+    assert_eq!(find_header(&headers,"location"),Some("first"));
+    assert_eq!(find_header(&headers[..1],"location"),None);
+}
