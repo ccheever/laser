@@ -23,3 +23,6 @@ graph.lsrk	145	pending_budget
 literal.lsrk	106	literal_branch
 literal.lsrk	158	press_event
 literal.lsrk	166	tint_binding
+name_guards.lsrk	45	merge_runs
+name_guards.lsrk	68	non_boolean
+name_guards.lsrk	116	unindexed_route
