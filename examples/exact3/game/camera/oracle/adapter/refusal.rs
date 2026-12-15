@@ -4,6 +4,7 @@ use exact_game_core::{
     Lens,
 };
 
+#[cfg(test)]
 fn frame_lens(l: Lens) -> ! {
     let mut a = [0; 50];
     a[..5].copy_from_slice(&lens(l));

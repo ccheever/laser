@@ -86,6 +86,7 @@ fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice
 		if op==1 and s.fault==9 and s.has:
 			let c=s.last
 			return cam_publish(edit s:, op:, a:, shot: c, moving: false, hook: true)
+		if a[14]!=0: return 29
 		if not cam_matches(s:, t:, tick: t.world_tick):
 			return cam_ask(edit s:, phase: 1, slot: 0, request: 13)
 	if points.len%3!=0: return 255
@@ -139,3 +140,23 @@ fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice
 		s.want=fit.focus
 		s.want_h=fit.height
 	return cam_publish(edit s:, op:, a:, shot: c, moving:, hook: true)
+
+// A query completion appends one sample to borrowed storage. The low word
+// is the used length. A nonzero high word requests more space and a retry.
+// Raw bits preserve even the sign of a zero supplied by WorldPose.
+@export_abi
+pub fn cam_collect(edit dst: Slice[u32], used: u32, row: Slice[u32]) -> u64:
+	facets fuel
+	if used>dst.len or (row.len!=3 and row.len!=1): return 0xffffffffffffffff
+	let end=as_u64(used)+as_u64(row.len)
+	if end>0xffffffff: return 0xffffffffffffffff
+	if end>as_u64(dst.len):
+		var capacity: u64=24
+		while capacity<end: capacity=capacity*2
+		if capacity>0xffffffff: capacity=0xffffffff
+		return (capacity<<32)|as_u64(used)
+	dst[used]=row[0]
+	if row.len==3:
+		dst[used+1]=row[1]
+		dst[used+2]=row[2]
+	return end

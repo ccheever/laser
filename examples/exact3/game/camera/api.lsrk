@@ -17,6 +17,7 @@ fn cam_run(edit s: CamState, op: u32, a, points: Slice[u32]) -> u32:
 @export_abi
 pub fn cam_call(state: Slice[u32], edit dst: Slice[u32], op: u32, a, points: Slice[u32]) -> u32:
 	if state.len<CAM_WORDS or dst.len<CAM_WORDS or a.len<50: return 255
+	if op==34 and points.len<CAM_WORDS: return 255
 	var s=cam_load(state)
 	let status=cam_run(edit s:, op:, a:, points:)
 	if status>=100:

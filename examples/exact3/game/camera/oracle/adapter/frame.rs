@@ -1,23 +1,33 @@
 use crate::{driver::*, pack::*};
 use exact_game_core::*;
-use exact_game_math::{Quat, Vec3};
+use exact_game_math::Quat;
+#[cfg(test)]
+use exact_game_math::Vec3;
 
-fn collect<C: Stored>(w: &Read, dst: &mut Vec<Vec3>) -> u64 {
-    dst.clear();
+fn query<C: Stored>(w: &Read, dst: &mut Vec<u32>) {
+    let mut batch = Batch::default();
     w.query::<(&WorldPose, &C)>()
-        .for_each_entity(|e, (p, _)| dst.push(w.admit_world_pose(e, p).translation));
+        .for_each_entity(|e, (p, _)| batch.append(&v(w.admit_world_pose(e, p).translation)));
+    *dst = batch.finish();
+}
+
+#[cfg(test)]
+fn collect<C: Stored>(w: &Read, dst: &mut Vec<Vec3>) -> u64 {
+    let mut words = Vec::new();
+    query::<C>(w, &mut words);
+    *dst = words.chunks_exact(3).map(vec3).collect();
     dst.len() as u64
 }
 #[derive(Clone)]
 pub struct Frame {
     m: Machine,
-    collect: fn(&Read, &mut Vec<Vec3>) -> u64,
+    collect: fn(&Read, &mut Vec<u32>),
 }
 impl Frame {
     pub fn new<C: Stored>(l: Lens) -> Self {
         Self {
             m: Machine::lens(3, l),
-            collect: collect::<C>,
+            collect: query::<C>,
         }
     }
     pub fn rotation(mut self, r: Quat) -> Self {
@@ -56,10 +66,7 @@ impl Frame {
     fn run(&self, op: u32, w: &Read, t: &RigTick, p: Option<Shot>) -> Option<Shot> {
         self.m.run(op, Some((w, t)), p, |req, _, _, values| {
             assert_eq!(req, 13);
-            let mut rows = Vec::new();
-            (self.collect)(w, &mut rows);
-            values.clear();
-            values.extend(rows.into_iter().flat_map(v));
+            (self.collect)(w, values);
         })
     }
 }

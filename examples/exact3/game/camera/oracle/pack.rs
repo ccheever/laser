@@ -23,16 +23,16 @@ pub fn lens(l: Lens) -> [u32; 5] {
         l.shift().y.to_bits(),
     ]
 }
-pub fn shot(s: Shot) -> Vec<u32> {
+pub fn shot(s: Shot) -> [u32; 17] {
     let p = s.camera.pose;
-    [
-        v(p.translation).as_slice(),
-        &q(p.rotation),
-        &v(p.scale),
-        &lens(s.camera.lens),
-        &[s.cut as u32, s.moving as u32],
-    ]
-    .concat()
+    let mut out = [0; 17];
+    out[..3].copy_from_slice(&v(p.translation));
+    out[3..7].copy_from_slice(&q(p.rotation));
+    out[7..10].copy_from_slice(&v(p.scale));
+    out[10..15].copy_from_slice(&lens(s.camera.lens));
+    out[15] = s.cut as u32;
+    out[16] = s.moving as u32;
+    out
 }
 pub fn vec3(a: &[u32]) -> Vec3 {
     Vec3::new(f(a[0]), f(a[1]), f(a[2]))

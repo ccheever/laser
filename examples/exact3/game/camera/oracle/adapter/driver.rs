@@ -63,13 +63,17 @@ impl Machine {
         let mut a = [0; 50];
         a[..params.len()].copy_from_slice(params);
         a[49] = op;
-        let mut prior=self.words.get();
-        if let Some(shared)=&self.shared {
-            if matches!(op,27..=29){prior=command(&prior,34,&a,&*shared.lock().unwrap()).1}
+        let mut prior = self.words.get();
+        if let Some(shared) = &self.shared {
+            if matches!(op, 27..=29) {
+                prior = command(&prior, 34, &a, &*shared.lock().unwrap()).1
+            }
         }
-        let (req,next)=command(&prior,op,&a,&[]);
-        if let Some(shared)=&self.shared {
-            if matches!(op,27..=29){*shared.lock().unwrap()=next}
+        let (req, next) = command(&prior, op, &a, &[]);
+        if let Some(shared) = &self.shared {
+            if matches!(op, 27..=29) {
+                *shared.lock().unwrap() = next
+            }
         }
         self.words.set(next);
         if req == 23 {
@@ -86,31 +90,43 @@ impl Machine {
     ) -> Option<Shot> {
         let mut state = self.words.get();
         let mut a = [0; 50];
-        if let Some((w, t)) = view {
+        if let Some((_, t)) = view {
             input(&mut a, *t, prev);
-            if matches!(state[0], 2..=4) {
-                a[9..11].copy_from_slice(&wide(w.revision().0));
-                if state[0] == 3 {
-                    a[11..13].copy_from_slice(&wide(w.tick().0))
-                }
-                a[13] = (self.world.borrow().as_ref() == Some(w.world_instance())) as u32;
-            }
+            a[14] = 1;
         }
         let mut values = self.values.borrow_mut();
+        let mut staged = None::<Vec<u32>>;
         if let Some(shared) = &self.shared {
             if op == 1 || op == 4 {
-                state = command(&state,34,&a,&*shared.lock().unwrap()).1
+                state = command(&state, 34, &a, &*shared.lock().unwrap()).1
             }
         }
         loop {
-            let (req, next) = command(&state, op, &a, &values);
+            let (req, next) = command(&state, op, &a, staged.as_deref().unwrap_or(&values));
             state = next;
+            if matches!(req, 28 | 29) {
+                let w = view.unwrap().0;
+                a[9..11].copy_from_slice(&wide(w.revision().0));
+                if req == 29 {
+                    a[11..13].copy_from_slice(&wide(w.tick().0))
+                }
+                a[13] = (self.world.borrow().as_ref() == Some(w.world_instance())) as u32;
+                a[14] = 0;
+                continue;
+            }
+            if matches!(req, 13 | 14) {
+                host(req, &state, &mut a, staged.get_or_insert_with(Vec::new));
+                continue;
+            }
             if req == 19 {
                 host(req, &state, &mut a, &mut values)
             }
             if matches!(req, 0 | 1 | 19) {
                 if state[3] == u32::MAX {
                     *self.world.borrow_mut() = Some(view.unwrap().0.world_instance().clone())
+                }
+                if let Some(batch) = staged {
+                    *values = batch
                 }
                 self.words.set(state);
                 if let Some(shared) = &self.shared {
@@ -209,4 +225,30 @@ pub fn project<R: Rig>(
 ) {
     assert_eq!(req, 17);
     put(a, kids[s[3] as usize].project(w, t))
+}
+
+// Vec only supplies the requested writable loan. K chooses its length,
+// growth and row layout.
+#[derive(Default)]
+pub struct Batch {
+    data: Vec<u32>,
+    used: u32,
+}
+impl Batch {
+    pub fn append(&mut self, row: &[u32]) {
+        loop {
+            let result = ffi::cam_collect(&mut self.data, self.used, row).unwrap();
+            assert_ne!(result, u64::MAX, "camera query exceeds the ABI word limit");
+            self.used = result as u32;
+            let requested = (result >> 32) as usize;
+            if requested == 0 {
+                return;
+            }
+            self.data.resize(requested, 0);
+        }
+    }
+    pub fn finish(mut self) -> Vec<u32> {
+        self.data.truncate(self.used as usize);
+        self.data
+    }
 }

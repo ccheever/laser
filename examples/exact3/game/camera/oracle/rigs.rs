@@ -62,6 +62,7 @@ fn answer(op: u32, a: &[u32], s: Shot) {
 fn main() {
     edges::cases();
     edges::cold();
+    edges::children();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());

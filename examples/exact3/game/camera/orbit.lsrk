@@ -29,6 +29,7 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		s.tmp=gm_v3_add(a: cam_vec(a:, i: 16), b: s.offset)
 		return cam_ask(edit s:, phase: 2, slot: 0, request: 11)
 	if s.phase==2:
+		if a[14]!=0: return 28
 		var y=s.yaw
 		var p=s.pitch
 		if a[15]!=0:

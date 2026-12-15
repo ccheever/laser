@@ -47,7 +47,6 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		if s.phase==1:
 			s.cursor=0
 			s.choice=a[16]
-			s.tracking=false
 			if s.ready: s.choice=s.live
 			let prior=s.choice
 			let switch_cut=cam_switch(edit s:, choice: a[16])

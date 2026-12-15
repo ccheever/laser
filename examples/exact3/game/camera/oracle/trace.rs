@@ -17,10 +17,14 @@ thread_local! {
         BufWriter::new(std::fs::File::create(format!("{root}/{name}")).unwrap())
     });
 }
-fn output(op:u32,s:Shot){
-    let mut bits=pack::shot(s);
-    for x in &mut bits[..15] { if f32::from_bits(*x).is_nan(){*x=0x7fc00000;} }
-    save(op,&bits)
+fn output(op: u32, s: Shot) {
+    let mut bits = pack::shot(s);
+    for x in &mut bits[..15] {
+        if f32::from_bits(*x).is_nan() {
+            *x = 0x7fc00000;
+        }
+    }
+    save(op, &bits)
 }
 fn save(op: u32, words: &[u32]) {
     FILE.with_borrow_mut(|file| {
@@ -78,7 +82,7 @@ impl<T: Rig + Clone> Rig for Observe<T> {
     fn step(&mut self, w: &Read, t: &RigTick) -> Shot {
         input(1, t);
         let s = self.0.step(w, t);
-        output(10,s);
+        output(10, s);
         s
     }
     fn reframe(&self, w: &Read, t: &RigTick) -> Option<Camera> {
@@ -86,8 +90,9 @@ impl<T: Rig + Clone> Rig for Observe<T> {
         let c = self.0.reframe(w, t);
         save(
             11,
-            &c.map(|c| pack::shot(Shot::new(c, false, false)))
-                .unwrap_or_default(),
+            c.map(|c| pack::shot(Shot::new(c, false, false)))
+                .as_ref()
+                .map_or(&[][..], |s| s.as_slice()),
         );
         c
     }
@@ -95,7 +100,7 @@ impl<T: Rig + Clone> Rig for Observe<T> {
         input(3, t);
         save(12, &pack::shot(previous));
         let s = self.0.reframe_shot(w, t, previous);
-        output(13,s);
+        output(13, s);
         s
     }
     fn cut(&mut self) {

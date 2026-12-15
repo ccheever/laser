@@ -229,8 +229,10 @@ impl<R: Rig> Shake<R> {
             m: Machine::new(&[4, lo, hi, 1]),
             kids: vec![Child::new(inner)],
             read: Arc::new(move |w, _, v| {
-                v.clear();
-                w.query::<&C>().for_each(|c| v.push(read(c).to_bits()))
+                let mut batch = Batch::default();
+                w.query::<&C>()
+                    .for_each(|c| batch.append(&[read(c).to_bits()]));
+                *v = batch.finish();
             }),
         }
     }

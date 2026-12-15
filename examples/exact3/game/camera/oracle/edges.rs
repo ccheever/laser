@@ -342,3 +342,59 @@ pub fn cold() {
         answer(1, &a, empty.step(&w, &at))
     }
 }
+
+pub fn children() {
+    println!();
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let at = view(7);
+    let a = args(at);
+    let mut missing = a.clone();
+    missing[15] = 0;
+    let blend = Blend::between(Still(0), Still(1), 5, Curve::Linear);
+    set(5, &[5, 5, 0, 1]);
+    row(2, &a, 17, 3, &[1]);
+    row(2, &missing, 17, 3, &[0]);
+    assert!(blend.reframe(&sim.world(), &at).is_none());
+    row(2, &missing, 1, 0, &[]);
+    let mut shake = Shake::new::<Trauma>(Still(0), hero, |x| x.0, 12);
+    sim.edit(|w| w.require_mut::<Trauma>(hero).0 = 0.7);
+    set(5, &[4, 12, 0, 0]);
+    let child = [&a[..], &shot(still(0))].concat();
+    for _ in 0..2 {
+        row(1, &a, 16, 3, &[0]);
+        row(1, &child, 14, 0, &[]);
+        answer(
+            1,
+            &[&a[..], &[0.7f32.to_bits()]].concat(),
+            shake.step(&sim.world(), &at),
+        );
+        row(2, &a, 17, 3, &[0]);
+        let c = shake.reframe(&sim.world(), &at).unwrap();
+        row(2, &child, 0, 183, &shot(Shot::new(c, false, false))[..15]);
+    }
+    let mut d = Director::new(vec![Box::new(Still(0)), Box::new(Still(1))], mode_of)
+        .blend(5, Curve::Linear);
+    set(5, &[6, 2]);
+    set(30, &[5, 0]);
+    for (i, pick) in [0u8, 1, 0].into_iter().enumerate() {
+        sim.edit(|w| w.require_mut::<Mode>(hero).0 = pick);
+        let w = sim.world();
+        row(1, &a, 15, 0, &[]);
+        row(1, &[&a[..], &[pick as u32]].concat(), 16, 3, &[0]);
+        row(1, &child, 16, 3, &[1]);
+        answer(1, &[&a[..], &shot(still(1))].concat(), d.step(&w, &at));
+        row(2, &a, 17, 3, &[0]);
+        if i == 1 {
+            row(2, &child, 17, 3, &[1]);
+        }
+        let c = d.reframe(&w, &at).unwrap();
+        row(
+            2,
+            &[&a[..], &shot(still(pick as u32))].concat(),
+            0,
+            183,
+            &shot(Shot::new(c, false, false))[..15],
+        );
+    }
+}

@@ -48,6 +48,7 @@ fn cam_shake(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, values: Slice
 		return cam_ask(edit s:, phase: 1, slot: 0, request: 17)
 	if s.phase==1:
 		if a[15]==0: return 1
+		if a[14]!=0: return 28
 		s.first=cam_input(a)
 		if op==1: s.steps=s.steps+%1
 		if op==1 or not cam_matches(s:, t:, tick: t.tick):

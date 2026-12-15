@@ -1,5 +1,6 @@
-#[cfg(test)] use exact_game_core::{Camera,Curve,Lens,math::Pose};
 use crate::{abi::ffi, driver::*, pack::*, refusal};
+#[cfg(test)]
+use exact_game_core::{math::Pose, Camera, Curve, Lens};
 use exact_game_core::{Insets, Rect, Size};
 use exact_game_math::{Quat, Vec3};
 
@@ -30,7 +31,13 @@ fn pose(translation: Vec3, rotation: Quat) -> Pose {
     }
 }
 #[cfg(test)]
-pub(crate) fn blend_camera(a: Camera, b: Camera, c: Curve, (el, dur): (u32, u32), near: bool) -> Camera {
+pub(crate) fn blend_camera(
+    a: Camera,
+    b: Camera,
+    c: Curve,
+    (el, dur): (u32, u32),
+    near: bool,
+) -> Camera {
     let mut args = [0; 50];
     args[..4].copy_from_slice(&[c as u32, el, dur, near as u32]);
     args[16..33].copy_from_slice(&shot(crate::Shot::new(a, false, false)));
