@@ -640,3 +640,56 @@ The sort run overlapped the archive manifest scan. A repository
 check overlapped the frame build and ended before timed frames.
 Every integrated interval included zero. Peak RSS rose by 80 to
 128 KiB across the four workloads.
+
+## Third audit and compiler 335a4d45
+
+[observed] A native call and a read of its result are insufficient
+evidence of substitution. In the reviewer's F2 edit, black_box kept
+the call and all the inputs. Both counters stayed unchanged. Injecting
+a different colour *after* the call exposed the returned Rust value.
+The experiment in [the response](AUDIT-RESPONSE.md) now backs the
+MIR check with a test of what reaches the caller. The normal binding
+has no substitution and neither benchmark includes it.
+
+[observed] The arithmetic profile is part of the atlas interface.
+Plain rustc -O wraps the byte product. The pinned game workspace
+enables overflow checks even under Cargo release. I used the original
+methods and a common refusal sink in all three configurations. The
+reported input also crosses the linked Cargo release boundary.
+Supplying the mode costs one boolean at the constructor, flat planner
+and fill, and colour lookup. The constructor uses one u64 output
+word for the expected byte count. Glyph image validation always uses
+checked multiplication. The two APIs require different outcomes on
+the same dimensions. New guards cover a full 128-byte layout, the
+129th byte, image overflow, invalid cell precedence and the last
+representable four-byte pixel in a u32 window.
+
+[observed] The borrowed row representation removed two conversions
+from every custom layout. Each prepared glyph uses eight u32 words
+and each kerning pair uses three. Rust retains two boxed slices per
+set. The previous layout reconstructed both temporary vectors for
+each call. The new representation keeps the arrays supplied to K
+during preparation and reuses them by shared borrow. This saves the
+two nonempty temporary allocations and their copies by inspection.
+The frame comparison below does not isolate that saving. Calls still
+cross the scalar and slice ABI. Registered callbacks, scoped reports
+and render ids outlive internal K loans. The negative probes and the
+remaining work are listed in [the blockers](BLOCKERS.md).
+
+[observed] A three-word page cursor selects the fixture and alternates
+between the target and resolved frame of each pair. K calculates the
+next byte extent and writes a length-prefixed frame to the lent tail.
+Only a final cursor can request page publication. The host retains
+the frame objects, calls the GPU encoder and reserves the output.
+This adds no heap allocation inside K. The external fixture, encoded
+vectors and outer packet still consume host memory.
+
+[observed] The new [sort samples](oracle/order-round3.csv) share the
+65,536-byte input and eight-byte accumulator. The three medians for
+524,288 calls were 786,208 ns for optimized Rust, 776,750 ns for K
+and 786,542 ns for repeated Rust. All 21 triples returned the same
+digest. K's paired change was −0.59% [−1.24%, +11.99%]. The control
+gave +0.03% [−0.13%, +0.13%]. The 95% intervals use 5,000 bootstrap
+resamples of paired ratios with seed 2031. The run overlapped the
+clean check. Neither loop allocates per call. Both use forced call
+boundaries. Shipping Rust can inline.
