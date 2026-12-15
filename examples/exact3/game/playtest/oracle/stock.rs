@@ -30,9 +30,18 @@ fn codec(src:&[u8], decode:bool) {
 }
 
 fn main() {
+    pixel::run();
     json::run();
+    messages::run();
     looks();
     game::gestures();
+    game::leases::run();
+    game::advance::run();
+    game::advance::directory();
+    game::advance::schedules();
+    game::advance::dispatch();
+    game::stream::run();
+    game::formatted::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
     let corrupt=fixture.split("base64_encode(b\"").nth(1).unwrap().split('"').next().unwrap();
     codec(corrupt.as_bytes(),false);
@@ -56,6 +65,7 @@ fn looks() {
     use exact_game_core::{Entity,Owner};
     use std::rc::Rc;
     let mut snap:LookSnapshot=include!(concat!(env!("WORK"),"/snapshot.rs"));
+    selection::run(snap.clone());
     let targets:Vec<_>=snap.seen.iter().map(|s|s.owner.clone()).collect();
     for mode in 0..7{
         for target in std::iter::once(None).chain(targets.iter().map(Some)){
@@ -94,6 +104,10 @@ fn looks() {
 }
 
 mod game {
+    pub mod formatted { use super::*; include!("render.rs"); }
+    pub mod stream { use super::*; include!("stream.rs"); }
+    pub mod advance { use super::*; include!("clock.rs"); }
+    pub mod leases { use super::*; include!("lease.rs"); }
     use exact_game_playtest::*;
     include!(concat!(env!("WORK"),"/game.rs"));
     include!(concat!(env!("WORK"),"/flick.rs"));
@@ -161,3 +175,9 @@ mod game {
     }
 }
 mod json;
+mod selection;
+mod clock { include!("adapter/clock.rs"); }
+mod messages;
+mod actionability{pub(crate) use super::original::group_owner_actionability;}
+mod render {include!("adapter/render.rs");}
+mod pixel;

@@ -1,0 +1,4 @@
+// The publication selects one link root. Use the same exact module
+// name comparison as PROJECTED, including the length check.
+pub fn ch_projected(root: Slice[u8]) -> bool:
+	return root.len==20 and root.eq_at(0, b"projected_collection")

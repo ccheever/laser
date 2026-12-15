@@ -1,10 +1,16 @@
 #!/bin/bash
 set -eu
-source /Users/ccheever/k-port/lanes/store-operation/lane-env.sh
 cd "$(dirname "$0")"
-export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust/store/operation" TMPDIR="$LANE_ROOT/scratch"
+. ./env.sh
+# Build without the oracle checkout. Recheck generation in check.sh.
 cat sha256.lsrk schema.lsrk > "$S/table.lsrk"
 "$LASER" build "$S/table.lsrk" --lean --release --target=native64 --emit-abi "$S/gen" > "$S/table.log"
-clang -std=c11 -O3 -ffp-contract=off -I"$S/gen" "$S/gen/table.c" table.c -o "$S/table"
-"$S/table" "$S/types.rs" < "$R/tables/operation.json" > "$S/constants.lsrk"
-cat "$S/constants.lsrk" receipt.lsrk sha256.lsrk wire.lsrk form.lsrk snapshot.lsrk evaluate.lsrk agent.lsrk tests/*.lsrk > "$S/op.lsrk"
+{
+    cat constants.lsrk
+    # Do not export the base modules' standalone entry points in this library.
+    sed '/^@export_abi$/d' vendor/base/text.lsrk vendor/base/codec.lsrk
+    cat receipt.lsrk sha256.lsrk wire.lsrk form.lsrk snapshot.lsrk evaluate.lsrk agent.lsrk tests/*.lsrk
+} > "$S/op.lsrk"
+"$LASER" build "$S/op.lsrk" --release --lean --target=native64 --emit-abi "$S/abi" > "$S/build"
+cat "$S/op.lsrk" bridge.lsrk > "$S/operation.lsrk"
+"$LASER" build "$S/operation.lsrk" --release --target=native64 --lean --emit-abi "$S/integration" > "$S/integrate.log"

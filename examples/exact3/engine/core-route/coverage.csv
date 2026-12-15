@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-route/src/lib.rs,865,src,partial,2,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,strict and web URL vectors. Route values at rung 1
-engine/core-route/tests/queries.rs,425,test,untouched,0,,pending
-engine/core-route/tests/support/mod.rs,108,test,untouched,0,,pending
-engine/core-route/tests/url_tables.rs,506,test,untouched,0,,pending
-engine/core-route/tests/urls.rs,156,test,untouched,0,,pending
+engine/core-route/src/lib.rs,865,src,partial,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,22 crate and 25 evaluator tests. Host retains callback identity and public table projection
+engine/core-route/tests/queries.rs,425,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk,14 unmodified Rust tests
+engine/core-route/tests/support/mod.rs,108,test,replayed,3,declarations.lsrk,reference and variants exercised by all suites
+engine/core-route/tests/url_tables.rs,506,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,6 unmodified Rust tests
+engine/core-route/tests/urls.rs,156,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk,2 unmodified Rust tests

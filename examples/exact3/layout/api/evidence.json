@@ -13,22 +13,25 @@
       "core/host.lsrk",
       "core/lib.lsrk",
       "core/pages.lsrk",
-      "core/marks.lsrk"
+      "core/marks.lsrk",
+      "core/radix.lsrk",
+      "core/dense.lsrk",
+      "core/slots.lsrk"
     ],
     "targets": {
       "native64": {
-        "approved": 218,
-        "total": 273,
-        "residual": 55
+        "approved": 355,
+        "total": 585,
+        "residual": 230
       },
       "wasm32": {
-        "approved": 218,
-        "total": 273,
-        "residual": 55
+        "approved": 355,
+        "total": 585,
+        "residual": 230
       }
     },
-    "symbols": 539,
-    "sha256": "8a377de58ba49f132812331957bd23df2a8776a644d171b18a80bdb40e9b8f5a",
+    "symbols": 599,
+    "sha256": "832bfdf12ce40ba838ce06cde3912740850f90b6e2afe7e8b9e40e88dffdcb06",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -89,9 +92,12 @@
     "core/host.lsrk",
     "core/lib.lsrk",
     "core/pages.lsrk",
-    "core/marks.lsrk"
+    "core/marks.lsrk",
+    "core/radix.lsrk",
+    "core/dense.lsrk",
+    "core/slots.lsrk"
   ],
-  "joined_sha256": "8a377de58ba49f132812331957bd23df2a8776a644d171b18a80bdb40e9b8f5a",
+  "joined_sha256": "832bfdf12ce40ba838ce06cde3912740850f90b6e2afe7e8b9e40e88dffdcb06",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
@@ -419,26 +425,26 @@
     ],
     "native64": {
       "core": {
-        "approved": 218,
-        "total": 273,
-        "residual": 55
+        "approved": 355,
+        "total": 585,
+        "residual": 230
       },
       "layout": {
-        "approved": 510,
-        "total": 704,
-        "residual": 194
+        "approved": 647,
+        "total": 1016,
+        "residual": 369
       }
     },
     "wasm32": {
       "core": {
-        "approved": 218,
-        "total": 273,
-        "residual": 55
+        "approved": 355,
+        "total": 585,
+        "residual": 230
       },
       "layout": {
-        "approved": 510,
-        "total": 704,
-        "residual": 194
+        "approved": 647,
+        "total": 1016,
+        "residual": 369
       }
     }
   },

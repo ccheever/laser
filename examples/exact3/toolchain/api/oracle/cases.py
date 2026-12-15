@@ -93,3 +93,8 @@ for ty,v in [
 emit('sdk_version')
 for name,n in [('tag-at',8),('profile-at',5),('status-at',2)]:
     for i in range(n+1):emit(name,i)
+# T2 includes the first non-host tag (numeric id 4).
+for h in targets[4:]+['bogus','ios-arm64']:
+    emit('platform',host=h,target='web')
+    emit('ios',host=h)
+update(a,b,manifest,[['\u0085','storage.sqlite\u2028']])

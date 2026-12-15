@@ -1,16 +1,151 @@
 use exact_js_intl_collator::*;
-fn main(){
+fn main() {
+    more();
     println!("\n@export_abi\npub fn test_jc_magic() -> bool:\n\tfacets no_gc, fuel");
-    let mut blobs=vec![b"NOT_ICU".to_vec(),vec![],b"EXICU02\0".to_vec(), b"EXICU02\0\0\0".to_vec()];
+    let mut blobs = vec![
+        b"NOT_ICU".to_vec(),
+        vec![],
+        b"EXICU02\0".to_vec(),
+        b"EXICU02\0\0\0".to_vec(),
+    ];
     for i in 0..8 {
-        let mut b=b"EXICU02\0\0\0".to_vec();
-        b[i]^=1;blobs.push(b);
+        let mut b = b"EXICU02\0\0\0".to_vec();
+        b[i] ^= 1;
+        blobs.push(b);
     }
-    for b in blobs{
-        let error=CollatorCatalogue::from_postcard(&b).err();
-        let valid=error.as_deref()!=Some("invalid icu.postcard magic header");
-        let text:String=b.iter().map(|c|format!("\\x{c:02x}")).collect();
+    for b in blobs {
+        let error = CollatorCatalogue::from_postcard(&b).err();
+        let valid = error.as_deref() != Some("invalid icu.postcard magic header");
+        let text: String = b.iter().map(|c| format!("\\x{c:02x}")).collect();
         println!("\tif jc_header(b\"{text}\")!={valid}: return false");
+    }
+    println!("\treturn true");
+}
+fn bytes(s: &str) -> String {
+    format!(
+        "b\"{}\"",
+        s.bytes().map(|b| format!("\\x{b:02x}")).collect::<String>()
+    )
+}
+fn more() {
+    let blob = exact_js_intl_pack::pack_collator(None).unwrap();
+    let mut c = CollatorCatalogue::from_postcard(&blob).unwrap();
+    use CollatorSensitivity::*;
+    for (i, (tag, a, b, s, numeric)) in [
+        ("en-US", "a", "b", Variant, false),
+        ("en-US-x-a", "a2", "a10", Base, true),
+        ("en-US", "item2", "item10", Variant, true),
+        ("sv", "ö", "z", Variant, false),
+        ("en-US", "ö", "z", Variant, false),
+        ("en-US", "A", "a", Case, false),
+        ("en-u-kf-upper", "A", "a", Case, false),
+        ("en-u-kn-true", "item2", "item10", Base, false),
+        ("en-u-kn-false", "item2", "item10", Base, false),
+        ("en-u-ca-gregory-kn", "item2", "item10", Base, false),
+        ("en-u-kn-true-kn-false", "item2", "item10", Base, false),
+        ("en-1901-1901", "a", "a", Case, false),
+        ("en-t-k0", "a", "a", Case, false),
+        ("en", "é", "e", Accent, false),
+        ("en", "é", "e", Base, false),
+        ("en", "e\u{301}", "é", Variant, false),
+        ("en-u-kn", "item2", "item10", Variant, false),
+        ("en", "a", "", Base, false),
+        ("en", "a2", "a10", Variant, false),
+        ("", "a", "b", Variant, false),
+        ("en--GB", "a", "b", Base, false),
+        ("en-u", "a", "b", Base, false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let x = c.compare(
+            tag,
+            &CollatorOptions {
+                sensitivity: s,
+                numeric,
+            },
+            a,
+            b,
+        );
+        let code = match x {
+            Ok(y) => y as i32 + 2,
+            Err(e) if e.ends_with("invalid") => 11,
+            Err(e) if e.ends_with("subtag") => 12,
+            Err(e) if e.ends_with("extension") => 13,
+            _ => panic!(),
+        };
+        println!("\n@export_abi\npub fn test_jc_order_{i}() -> bool:\n\tfacets no_gc, fuel\n\tif jc_test_pair(tag: {}, a: {}, other: {}, option: {})!={code}: return false\n\treturn true",bytes(tag),bytes(a),bytes(b),s as u32+4*numeric as u32);
+    }
+    let opts = CollatorOptions::default();
+    for (i, marker) in [
+        0x1b97d363u32,
+        0xee2aab00,
+        0x96bbc16b,
+        0xc26da1f2,
+        0x232d47c9,
+        0x6819b266,
+        0x011ad855,
+        0x77f84ee8,
+        0xbe508063,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut damaged = blob.clone();
+        let at = damaged
+            .windows(4)
+            .rposition(|w| w == marker.to_be_bytes())
+            .unwrap();
+        damaged[at] ^= 1;
+        let mut original = CollatorCatalogue::from_postcard(&damaged).unwrap();
+        let msg = original.compare("ja", &opts, "a", "b").unwrap_err();
+        assert_eq!((original.cache_len(), original.formatter_builds()), (0, 0));
+        println!("\n@export_abi\npub fn test_jc_missing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 256]=fixed_new()");
+        println!("\tif jc_missing(tag: b\"ja\", status: {}, edit dst: dst.as_mut_slice())!={}: return false\n\treturn dst.as_slice().eq_at(0,{})",8+i,msg.len(),bytes(&msg));
+    }
+    println!("\n@export_abi\npub fn test_jc_provider() -> bool:\n\tfacets no_gc, fuel\n\tif jc_default_options()!={}: return false\n\tvar table: FixedArray[u32, 32]=fixed_new()",opts.sensitivity as u32+4*opts.numeric as u32);
+    for suffix in [
+        vec![],
+        vec![0],
+        vec![0, 0],
+        vec![0, 0, 255],
+        vec![1, 0, 0],
+        vec![1, 2, 4],
+        vec![0, 1, 1, 2, 3, 4, 2],
+        vec![0, 1, 1, 2, 3, 4, 0, 2],
+        vec![0, 1, 1, 2, 3, 4, 0, 0, 1, 1, 255, 0, 0],
+        vec![255; 10],
+    ] {
+        let mut b = b"EXICU02\0".to_vec();
+        b.extend(suffix);
+        let msg = CollatorCatalogue::from_postcard(&b)
+            .err()
+            .unwrap_or_default();
+        let code = if msg.is_empty() {
+            0
+        } else if msg.contains("end of buffer") {
+            2
+        } else if msg.contains("varint") {
+            3
+        } else if msg.contains("Option") {
+            4
+        } else if msg.contains("bool") {
+            5
+        } else if msg.contains("utf-8") {
+            6
+        } else {
+            panic!("{msg}")
+        };
+        if code != 0 {
+            println!(
+                "\tif not jc_message(status: {code}, want: {}): return false",
+                bytes(&msg)
+            );
+        }
+        let text: String = b.iter().map(|c| format!("\\x{c:02x}")).collect();
+        println!(
+            "\tif jc_open(b: b\"{text}\", edit table: table.as_mut_slice())!={code}: return false"
+        );
     }
     println!("\treturn true");
 }

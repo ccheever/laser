@@ -60,6 +60,12 @@ def fixtures():
     cases=[function(n) for n in re.findall(r'(?m)^fn ((?:closure_isolates|seeded_offline_preflight|seeded_closure)\w*)\(',code)]
     assert len(cases)==3
     a+='\n'.join(cases)+'\nfn harvested_closure_cases(){'+''.join(f.split(' {')[0][3:]+';' for f in cases)+'}\n'
+    export=(orig/'export.rs').read_text()
+    a+=export[export.index("    fn sample_schema()"):export.index("    #[test]")]+'\n'
+    native=code[code.index("fn names_of"):].replace("#[test]","").replace("codegen::generate_", "generate_").replace("println!(", "eprintln!(")
+    names=re.findall(r'(?m)^fn (\w+)\(\) \{',native)
+    assert len(names)>=10
+    a+=native+'\nfn harvested_native(){'+''.join(n+'();' for n in names)+'}\n'
     return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
 
@@ -71,11 +77,28 @@ def replay(i,v):
     name,src,ok,value = v
     b = value.encode()
     n = len(b) if ok else -3-len(b)
+    size=max(1,len(b))
+    prep,extra='',''
+    if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):
+        size+=len(src)*3
+    if name.startswith(('generate_kotlin','generate_swift6','generate_rust')): size+=len(src)*2
+    if name in ('protocol_routes','apple_access','android_permissions'):
+        prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), '
+        size=max(size, len(src)*2)
+    if name=='parse_read':
+        size=max(size+512,len(src)*6)
+        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), '
+    if name=='export_declaration_json':
+        size=max(size,len(src)*2,256)
+        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
     return f'''@export_abi
 pub fn test_ms_{name}_{i}() -> bool:
   facets no_gc, fuel
-  var buf: FixedArray[u8, {max(1,len(b),len(src)*2+len(b) if name in ("target_schema_digest","host_support_table_generate","release_check") else 0)}]=fixed_new()
-  let result=ms_{name}(s: {literal(src)}, edit dst: buf.as_mut_slice())
+  var buf: FixedArray[u8, {size}]=fixed_new()
+{prep}  let result=ms_{name}(s: {literal(src)}, {extra}edit dst: buf.as_mut_slice())
   if result!={n}: return false
   return buf.as_slice().eq_at(0, {literal(b)})
 '''
@@ -106,6 +129,10 @@ def proof(target):
 
 if not bench:
     (examples/'fixtures.inc').write_text(fixtures())
+    local=(orig/'local.rs').read_text()
+    libsrc=(orig/'lib.rs').read_text()
+    (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
+    shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
@@ -167,7 +194,9 @@ if not bench:
             if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
                 a=p.read_text().split('#[cfg(test)]')[-1]
                 b=(src/p.relative_to(orig)).read_text().split('#[cfg(test)]')[-1]
-                if p.name in ['lib.rs','local.rs']: continue
+                if p.name in ['lib.rs','local.rs']:
+                    assert 'mod tests;' in a and 'mod tests;' in b
+                    continue
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
         os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')

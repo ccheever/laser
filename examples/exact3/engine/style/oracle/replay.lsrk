@@ -1,0 +1,99 @@
+fn es_name(s: Slice[u8], id,a,b,c: u32) -> bool:
+	var near: FixedArray[u32, 3]=fixed_new()
+	if es_property(s:, edit near: near.as_mut_slice())!=id: return false
+	return near[0]==a and near[1]==b and near[2]==c
+
+fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
+	var buf: FixedArray[u8, 700]=fixed_new()
+	var t: FixedArray[u32, 400]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var records: FixedArray[u32, 25]=fixed_new()
+	var cost: FixedArray[u64, 1]=fixed_new()
+	if es_parse(s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
+	if as_u32(r)!=0: return expect==10+as_u32(r)
+	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
+	if visits!=cost[0]: return false
+	if v==0: return expect==6
+	if as_u32(v)>3: return expect==4
+	return expect==as_u32(v)
+
+// Private evaluator continuation and cursor boundaries.
+pub fn test_es_guards() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 1, number: 1.0)!=1: return false
+	if state[2]!=1: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 3, number: 0.0)!=2: return false
+	return es_resolve(edit state: state.as_mut_slice(), count: 2, guards: 2, inputs: 1, result: 2, number: 0.0)==0
+
+pub fn test_es_guard_errors() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 1, number: 0.5)!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 1, inputs: 0, result: 0, number: 0.0)!=4: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 0, number: 0.0)!=1: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 1, number: 0.0)!=5: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 2, number: 0.0)!=1: return false
+	return es_resolve(edit state: s.as_mut_slice(), count: 2, guards: 2, inputs: 0, result: 3, number: 0.0)==6
+
+pub fn test_es_reads() -> bool:
+	var seen: FixedArray[u8, 3]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<3:
+		if es_reads(op: 7, arg: 1, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if stack[0]!=1: return false
+	if es_reads(op: 256, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=4: return false
+	if es_reads(op: 6, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if es_reads(op: 60, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=2: return false
+	if es_reads(op: 52, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=3: return false
+	var ends: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		ends[i]=i
+	var order: FixedArray[u32, 3]=fixed_new()
+	let n=es_order(names: b"bab", ends: ends.as_slice(), edit order: order.as_mut_slice())
+	return n==2 and order[0]==1 and order[1]==0
+
+pub fn test_es_eval_requests() -> bool:
+	let s=b"{\"rows\":{\"7\":{\"winner\":[10,2],\"candidates\":[{}],\"guards\":[[30,4]],\"inputs\":[{\"name\":\"on\",\"code\":[60,8]}]}},\"program\":[0,255]}"
+	var b: FixedArray[u8, 192]=fixed_new()
+	var t: FixedArray[u32, 240]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_program(b: b.as_slice(), t: t.as_slice(), edit bytes: dst.as_mut_slice())!=2 or dst[1]!=255: return false
+	var st: FixedArray[u32, 8]=fixed_new()
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 0, edit state: st.as_mut_slice(), event: 10, number: 0.0)!=10: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 10, number: 0.0)!=11: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 11, number: 0.0)!=12: return false
+	if st[5]!=10 or st[6]!=2: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 1, number: 0.0)!=1: return false
+	if st[5]!=30 or st[6]!=4: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 3, number: 0.0)!=2: return false
+	if st[5]!=60 or st[6]!=8 or st[7]==0: return false
+	return es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 4, number: 0.0)==8
+
+pub fn test_es_declarations() -> bool:
+	if es_trace(source: 1, node: 1, sites: 0, known: true, mapped: true, platform: false)!=8: return false
+	if es_trace(source: 1, node: 1, sites: 10, known: true, mapped: true, platform: false)!=7: return false
+	if es_trace(source: 1, node: 1, sites: 14, known: true, mapped: true, platform: false)!=5: return false
+	if es_trace(source: 1, node: 1, sites: 8, known: true, mapped: true, platform: false)!=6: return false
+	if es_trace(source: 1, node: 1, sites: 0, known: false, mapped: true, platform: true)!=2: return false
+	if es_overlay(origin: 4, winner: true, condition: true, applying: false)!=11: return false
+	if es_overlay(origin: 5, winner: true, condition: false, applying: false)!=9: return false
+	if es_overlay(origin: 6, winner: true, condition: true, applying: true)!=10: return false
+	if es_binding(chosen: 1, first: 2, modes: true, selected: true, links: true)!=1: return false
+	if es_binding(chosen: 1, first: 1, modes: false, selected: true, links: true)!=2: return false
+	if es_binding(chosen: 1, first: 1, modes: true, selected: false, links: false)!=3: return false
+	if es_trace_start(supplied: false, stage: 3, ok: false)!=6: return false
+	if es_trace_start(supplied: true, stage: 3, ok: false)!=5: return false
+	if es_suffix(row: 75, points: false, value: b"#445566")!=2: return false
+	if es_suffix(row: 28, points: false, value: b"0")!=1: return false
+	return es_suffix(row: 28, points: false, value: b"auto")==0
+
+pub fn test_es_bytecode() -> bool:
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	if es_walk(code: b"\x06\x01\x00\x00\x00", edit cursor: cursor.as_mut_slice(), edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if cursor[1]!=1 or cursor[0]!=5: return false
+	cursor[0]=0
+	if es_walk(code: b"\x06\x01", edit cursor: cursor.as_mut_slice(), edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=5: return false
+	return cursor[0]==0

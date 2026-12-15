@@ -180,3 +180,46 @@ the Rust duration including the binding. The combined process reached
 memory footprint under `/usr/bin/time -l`. These process measurements
 cannot attribute memory to either implementation. Timing covers only
 one digest workload and includes interference from other host activity.
+
+## Parser integration follow-up
+
+K now retains the integer significand and decimal scale used by pinned
+serde_json 1.0.157. Twenty integer cutoffs express the binary64 overflow
+decision for decimal powers 289 through 308. The Rust sweep searches for
+each transition independently and tests both adjacent values. Longer
+exponents report the first i32 overflow. The two numeric counterexamples
+above now match. The staged policy_parse.rs reads a K document, including
+grant rows, presence, entitlements and package limits. The integration
+check compares the entire typed result or error for every policy vector.
+Origin parsing still shares the limitations of the lib.rs implementation.
+
+The first unsupported-method mutation bypassed the guard, trapping with
+`integer overflow: -1 outside Scalar(U32)`. The initial evidence run
+refused publication with `assert len(refused) == len(mutants)`. Changing
+the mutation to reject GET produced a nonzero mismatch on all three arms.
+The original trap remains in the lane log. The unmutated code passed.
+
+## Host normalization follow-up
+
+The joined module now uses the unchanged base 002 text snapshot for
+validation, byte comparison, scalar decoding and ASCII case conversion.
+The base JSON reader lacks serde_json error positions and the digest
+module lacks incremental SHA-256. Both needs remain local.
+
+The pinned ICU4X 2.4.0 and idna_adapter 1.2.2 data are committed as
+`ucd.lsrk`. The offline extractor in `oracle/unicode.inc` enumerates
+Unicode scalars, combining classes, canonical pairs and contextual flags.
+It never calls a grants API and runs only when revising the data. K
+performs lookup, canonical ordering, composition, joiner and bidi checks,
+and Punycode decoding and encoding. The previously divergent decomposed
+accent and its invalid pre-encoded spelling now match. The new host
+tests cover opaque schemes, Hangul, Arabic, Greek, input trimming and
+forbidden decoded bytes. The 4,112-byte escaped-host probe initially gave
+`invalid international domain name` because decoding used a 4 KiB
+temporary. Caller loans now hold decoded and normalized bytes, and two
+large inputs run in the native sweep.
+
+Typed native operations now carry eight hex digits of length before
+each UTF-8 word under tag 256. This keeps even an empty word distinct
+from an empty set. Validated JSON still uses compact comma-separated
+words, since that schema excludes commas.

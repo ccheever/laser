@@ -1,0 +1,7 @@
+// The runtime reserves the whole prefix. The app carrier below uses
+// a finite list of plan-owned names instead.
+@export_abi
+pub fn ibx_signature(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return false
+	return name.len<5 or not name.eq_at(0,b"exact")

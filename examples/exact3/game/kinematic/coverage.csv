@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/kinematic/examples/kinematic_bench.rs,99,example,partial,1,walk.lsrk,Motion generator. Rust owns timers simulation and queries
+game/kinematic/examples/kinematic_bench.rs,99,example,partial,2,walk.lsrk,Motion generator. Rust owns timers simulation and queries
 game/kinematic/examples/kinematic_digest.rs,9,example,partial,2,walk.lsrk,Final digest only. Host supplies simulated world and script hashes
 game/kinematic/examples/kinematic_digest_wasm.rs,12,example,partial,2,walk.lsrk,Wasm replay of final digest only
-game/kinematic/src/character.rs,1108,src,partial,2,character.lsrk walk.lsrk,K drives walks slides steps and pushes. Rust serves world queries and anchors
-game/kinematic/src/character/placement.rs,91,src,partial,1,walk.lsrk,Placement via K from admitted world translation. Unit tests retained
-game/kinematic/src/lib.rs,451,src,partial,1,lib.lsrk,Restore policy and seeds. Core owns registration and snapshot storage
-game/kinematic/src/refusal.rs,89,src,partial,1,refusal.lsrk,K checks parameters and returns codes. Rust formats and raises
+game/kinematic/src/character.rs,1108,src,partial,2,character.lsrk walk.lsrk,"K orders walks and drives slides, steps, anchors and pushes. Rust serves queries, support and publication"
+game/kinematic/src/character/placement.rs,91,src,partial,1,walk.lsrk,K builds admitted pose. Rust checks the world and hosts the two original unit tests
+game/kinematic/src/lib.rs,451,src,partial,1,lib.lsrk,Registration flags restore work accounting and seeds. Core publishes hooks and holds checkpoints
+game/kinematic/src/refusal.rs,89,src,partial,2,refusal.lsrk,K checks parameters and returns codes. Rust formats and raises
 game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,K handles pair sort phases and limit. Rust still owns paged maps and observation lifetime
-game/kinematic/tests/allocations.rs,343,test,untouched,0,,pending
-game/kinematic/tests/common/script.rs,246,test,untouched,0,,pending
-game/kinematic/tests/kinematic/bodies.rs,540,test,untouched,0,,pending
-game/kinematic/tests/kinematic/carry.rs,332,test,untouched,0,,pending
-game/kinematic/tests/kinematic/digest.rs,129,test,untouched,0,,pending
-game/kinematic/tests/kinematic/ground.rs,131,test,untouched,0,,pending
-game/kinematic/tests/kinematic/limits.rs,532,test,untouched,0,,pending
-game/kinematic/tests/kinematic/main.rs,134,test,untouched,0,,pending
-game/kinematic/tests/kinematic/offsets.rs,85,test,untouched,0,,pending
-game/kinematic/tests/kinematic/paged.rs,237,test,untouched,0,,pending
-game/kinematic/tests/kinematic/pairs.rs,306,test,untouched,0,,pending
-game/kinematic/tests/kinematic/riding.rs,230,test,untouched,0,,pending
-game/kinematic/tests/kinematic/skin.rs,287,test,untouched,0,,pending
-game/kinematic/tests/kinematic/sources.rs,629,test,untouched,0,,pending
-game/kinematic/tests/kinematic/triggers.rs,664,test,untouched,0,,pending
-game/kinematic/tests/kinematic/walking.rs,643,test,untouched,0,,pending
+game/kinematic/tests/allocations.rs,343,test,replayed,3,oracle/adapter/run.py,5 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/common/script.rs,246,test,replayed,3,oracle/adapter/run.py,Shared harness exercised by the traced native suite. No standalone cases
+game/kinematic/tests/kinematic/bodies.rs,540,test,replayed,3,oracle/adapter/run.py,15 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/carry.rs,332,test,replayed,3,oracle/adapter/run.py,10 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/digest.rs,129,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/ground.rs,131,test,replayed,3,oracle/adapter/run.py,2 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/limits.rs,532,test,replayed,3,oracle/adapter/run.py,12 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/main.rs,134,test,replayed,3,oracle/adapter/run.py,Shared harness exercised by the traced native suite. No standalone cases
+game/kinematic/tests/kinematic/offsets.rs,85,test,replayed,3,oracle/adapter/run.py,2 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/paged.rs,237,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/pairs.rs,306,test,replayed,3,oracle/adapter/run.py,9 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/riding.rs,230,test,replayed,3,oracle/adapter/run.py,6 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/skin.rs,287,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/sources.rs,629,test,replayed,3,oracle/adapter/run.py,11 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/triggers.rs,664,test,replayed,3,oracle/adapter/run.py,10 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/walking.rs,643,test,replayed,3,oracle/adapter/run.py,19 native cases observed calling K in the mixed overlay. See evidence.json

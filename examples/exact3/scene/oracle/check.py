@@ -31,6 +31,8 @@ def save():
     if not bench and not build:
         dest.write_text(json.dumps(results,indent=2)+"\n")
 
+clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER").replace(env["TMPDIR"],"$TMPDIR").replace(env.get("RUST_TREE") or str(src),"$RUST_TREE").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+
 def run(n, label, cmd, allow_failure=False):
     print("Running",label,flush=True)
     arg=[str(x) for x in cmd]
@@ -38,7 +40,6 @@ def run(n, label, cmd, allow_failure=False):
     with log.open("w") as f:
         status=subprocess.run(arg,stdout=f,stderr=subprocess.STDOUT).returncode
     output=log.read_text(errors="replace")
-    clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER")
     item={"stage":label,"argv":[clean(x) for x in arg],"exit":status,"log":log.name}
     results["rungs"][str(n)].append(item)
     if status:
@@ -70,9 +71,10 @@ def integration():
     cases=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",out)
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
-    item["diagnostics"]=[x[:500] for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
-    item["packages"]=["exact-scene","exact-painted"]
-    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-painted --lib --tests"
+    item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
+    item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
+    item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
+    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
     return item["exit"]
 
@@ -109,7 +111,7 @@ assert item["matches"]
 print(*item["matches"],sep="\n")
 run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","production.wasm"])
 run(2,"wasm-replay",[laser,"build","replay.lsrk",*wasm_args,"-o","scene.wasm"])
-item,out=run(1,"wasm-run",["node",src/"oracle/run.js"])
+item,out=run(1,"wasm-run",["node",src/"oracle/run.js",*join.vectors])
 item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
 assert item["passed"]>=len(join.vectors)
 print(out.strip())
@@ -120,8 +122,8 @@ print(out.strip())
 results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))
 assert len({r["rust_path"] for r in rows})==len(rows)==46
-tested = {"presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
-          "native_build":"traits","entry_index":"tabs","pixel_grid":"frames","producer":"trace",
+tested = {"native_source":"ui","motion_source":"motion_source","shadow_source":"shadow_source","exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
+          "native_build":"traits","entry_index":"tabs","pixel_grid":"placements","producer":"trace",
           "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
           "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",
           "walk_stub":"roles","vector_build":"catalogue"}
@@ -133,7 +135,13 @@ for r in rows:
     if r["rung"]=="2":
         backing=[Path(p).stem for p in r["k_paths"].split() if Path(p).stem in tested]
         assert backing and all(m in item["modules"] and tested[m] in results["vectors"] for m in backing),r
-        results["row_vectors"][r["rust_path"]]=sorted(set(tested[m] for m in backing))
+        groups=set(tested[m] for m in backing)
+        if "row_pairs" in backing: groups.add("image_pairs")
+        if "vector_build" in backing: groups.add("features")
+        if "snapshot" in backing: groups.add("refresh")
+        if "text" in backing: groups.add("rich")
+        if "pixel_grid" in backing: groups.add("frames")
+        results["row_vectors"][r["rust_path"]]=sorted(groups)
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2
 results["coverage"]={k:Counter(r[k] for r in rows) for k in ("status","rung")}

@@ -19,3 +19,55 @@ host	label: b"typescript"	label: b"type"
 host	line>left	line>=left
 host	bytes[offset+i]	bytes[i]
 host	kind==384, edit dst:	kind==512, edit dst:
+turn_host	steps[1]=steps[1]+1	steps[1]=steps[1]+2
+turn_host	if answer!=1: return 8	if answer!=1: return 7
+turn_host	if answer==1: next=1	if answer==1: next=2
+runtime	name.len<5	name.len<=5
+carrier	b"exactTime"	b"exactClock"
+carrier	and not module_row	and module_row
+carrier	and not fetch	and fetch
+local	op[j]==46	op[j]==45
+local	if not send	if send
+local	b"poll"	b"poll_"
+local	b"{}")!=0: return 4	b"{}")!=0: return 5
+intl	b"medium"	b"mid"
+intl	lower>122	lower>121
+intl	value<=21.0	value<21.0
+web_events	step&63	step&127
+web_events	return budget or memory	return budget and memory
+web_events	if once: return 2	if once: return 1
+web_events	if not live: return 0	if not live: return 2
+capsec	epoch!=current	epoch==current
+web_events	return backing	return backing+1
+typed	count>row[4]	count>=row[4]
+typed	if cursor[7]<=1: return 2	if cursor[7]<=1: return 1
+typed	count!=row[3]	count==row[3]
+typed	if d==64: return 1	if d==63: return 1
+typed	if kind!=row[0]: return 2	if kind!=row[0]: return 1
+typed	if pos!=bytes.len: return 1	if pos==bytes.len: return 1
+typed	if tag>7: return 1	if tag>7: return 2
+response	state[2]>headroom-state[1]	state[2]>=headroom-state[1]
+response	if state[3]==2:	if state[3]==1:
+response	next=5	next=7
+response	tail[j]=chunk[j]	tail[j]=0
+response	next=8	next=4
+origins	scheme>4	scheme>3
+origins	meta>>32	meta>>33
+origins	if decision==0: return used	if decision==0: return 0
+origins	if key.len==0: return 3	if key.len==0: return 1
+actor	mode==1 or mode==3	mode==1 or mode==2
+actor	draws==0	draws==1
+actor	state[4]=2	state[4]=1
+turn_host	if event==2: return 0	if event==2: return 1
+turn_host	if event==1: return 1	if event==1: return 0
+turn_host	if stage==1 and fault	if stage==1 and not fault
+turn_host	if stage==4 and not fault	if stage==4 and fault
+turn_host	return 1000	return 999
+turn_host	not memory and promise	memory and promise
+turn_host	IbxCallStep.Borrow,ok:	IbxCallStep.Invoke,ok:
+turn_host	return 10	return 9
+turn_host	b"this call has	b"that call has
+local	ids[slot]=0	ids[slot]=1
+local	ids[0]+=1	ids[0]+=2
+local	ids[1]!=0 and unsettled	ids[1]!=0 or unsettled
+local	if ok: dst[n+1]=43	if ok: dst[n+1]=45

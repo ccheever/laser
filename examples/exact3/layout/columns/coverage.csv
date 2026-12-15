@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/columns/src/balance.rs,219,src,partial,1,balance.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut.rs,1304,src,partial,1,scan.lsrk cut.lsrk pieces.lsrk owner.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/edges.rs,113,src,partial,1,edges.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/leading.rs,101,src,partial,1,edges.lsrk cut.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/resume.rs,141,src,partial,1,record.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/scope.rs,416,src,partial,1,scope.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/intrinsic.rs,111,src,partial,2,intrinsic.lsrk,Admission replayed and sizing integrated. Request selection in adapter
+layout/columns/src/balance.rs,219,src,partial,1,balance.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/cut.rs,1304,src,partial,1,scan.lsrk cut.lsrk pieces.lsrk owner.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/cut/edges.rs,113,src,partial,1,edges.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/cut/leading.rs,101,src,partial,1,edges.lsrk cut.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/cut/resume.rs,141,src,partial,1,record.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/cut/scope.rs,416,src,partial,1,scope.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/intrinsic.rs,111,src,partial,2,intrinsic.lsrk,Admission and sizing replays. Host maps Block requests
 layout/columns/src/lib.rs,1239,src,partial,2,lib.lsrk tracks.lsrk owner.lsrk frame.lsrk,Frame plus admission replay. Adapter retains startup projections
-layout/columns/src/positioned_flow.rs,279,src,partial,1,positioned_flow.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/record.rs,181,src,partial,1,record.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/scope.rs,196,src,partial,1,scope.lsrk lib.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/tests/dispatch.rs,119,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
-layout/columns/tests/hostile.rs,722,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
-layout/columns/tests/intrinsic.rs,185,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
+layout/columns/src/positioned_flow.rs,279,src,partial,1,positioned_flow.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/record.rs,181,src,partial,1,record.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/src/scope.rs,196,src,partial,1,scope.lsrk lib.lsrk,Integrated and observed. Awaiting expanded gate
+layout/columns/tests/dispatch.rs,119,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting mutation gate
+layout/columns/tests/hostile.rs,722,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting mutation gate
+layout/columns/tests/intrinsic.rs,185,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting mutation gate

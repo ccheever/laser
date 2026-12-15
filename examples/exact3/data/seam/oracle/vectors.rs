@@ -17,10 +17,28 @@ fn main() {
     requests::vocab();
     boundary::harvest();
     boundary::codecs();
-    let tests = include_str!(concat!(env!("LANE_ROOT"), "/rust/data/seam/src/request_tests.rs"));
-    let section = tests.split("fn preload_names_follow").nth(1).unwrap().split("#[test]").next().unwrap();
-    let mut cases: Vec<_> = section.split('"').skip(1).step_by(2)
-        .filter(|s| !s.starts_with("https:")).map(|s| s.replace("\\n", "\n")).collect();
+    state::harvest();
+    session::harvest();
+    fetch::harvest();
+    fetch::project();
+    let tests = include_str!(concat!(
+        env!("LANE_ROOT"),
+        "/rust/data/seam/src/request_tests.rs"
+    ));
+    let section = tests
+        .split("fn preload_names_follow")
+        .nth(1)
+        .unwrap()
+        .split("#[test]")
+        .next()
+        .unwrap();
+    let mut cases: Vec<_> = section
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|s| !s.starts_with("https:"))
+        .map(|s| s.replace("\\n", "\n"))
+        .collect();
     assert_eq!(cases.len(), 11);
     let mut seed = 42u32;
     for n in 0..32 {
@@ -33,15 +51,25 @@ fn main() {
     }
     for name in cases {
         let ok = Request::get("https://example.test").preload(&name).is_ok();
-        println!("seam_request_http_preload({})=={ok}",lit(name));
+        println!("seam_request_http_preload({})=={ok}", lit(name));
     }
 }
 
-#[path = "adapter/wire.rs"]
-mod wire;
 #[path = "request.rs"]
 mod requests;
-fn bytes(call: String,expected: &[u8]){
-    println!("{call}=={} and gr_eq(a: buf.as_slice().take({}),b: {})",expected.len(),expected.len(),lit(expected));
+#[path = "adapter/wire.rs"]
+mod wire;
+fn bytes(call: String, expected: &[u8]) {
+    println!(
+        "{call}=={} and gr_eq(a: buf.as_slice().take({}),b: {})",
+        expected.len(),
+        expected.len(),
+        lit(expected)
+    );
 }
 mod boundary;
+mod fetch;
+mod session;
+mod state;
+#[path = "adapter/values.rs"]
+mod values;

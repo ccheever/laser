@@ -1,0 +1,17 @@
+rem | f32_from_bits(raw)*rem | f32_from_bits(raw)+rem
+fit | tag>=7 | tag>=8
+percent | tag==5 or tag==9 | tag==5
+fraction | tag==6 | tag==11
+minmax | if track.pair | if not track.pair
+first repeat | else if mode==0 | else if mode!=4
+position | first=fixed | first=0
+fixed order | plain+=7 | plain+=0
+repeat order | repeat+=7 | repeat+=0
+short record | if src.len%5!=0 | if src.len%5==3
+short header | if dst.len<3 | if dst.len<2
+short output | if n>(dst.len-3)/7 | if n>(dst.len-3)/6
+bad form | form>3 | form>4
+low tag | src[p+1]>=10 | src[p+1]>10
+high tag | high>10 | high>11
+size | form==0 and high!=10 | form==4 and high!=10
+missing max | form==1 and high==10 | form==4 and high==10

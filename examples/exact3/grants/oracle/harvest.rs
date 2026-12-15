@@ -354,6 +354,12 @@ thread_local! {
 }
 pub fn policy(s: &str) {
     let p = rp::AppGrantPolicy::parse_json(s);
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(std::path::Path::new(env!("GR_WORK")).join("typed.jsonl"))
+        .unwrap();
+    writeln!(file, "{}", json!([s, format!("{p:?}")])).unwrap();
     if let Ok(v) = &p {
         POLICIES.with(|m| m.borrow_mut().insert(format!("{v:?}"), s.into()));
     }
@@ -526,8 +532,8 @@ pub fn binding(p: &ResolvedPolicy, principal: &str, cap: &str) {
 #[test]
 fn fixtures_and_seed() {
     let fixture: Value = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/grants/tests/fixtures/grants.json"
+        env!("RUST_TREE"),
+        "/grants/tests/fixtures/grants.json"
     )))
     .unwrap();
     for entry in fixture.as_array().unwrap() {
@@ -580,6 +586,55 @@ fn fixtures_and_seed() {
         "http:/example.test/",
         "https://xn--.test",
         "https://xn--a.test",
+        "https://éxample.com",
+        "https://á.example",
+        "https://Å.example",
+        "https://Å.example",
+        "https://bücher.example",
+        "https://BÜCHER.example",
+        "https://faß.de",
+        "https://Σίσυφος.example",
+        "https://한.example",
+        "https://हिन्दी.example",
+        "https://مثال.إختبار",
+        "https://例え.テスト",
+        "https://́xample.com",
+        "https://a\u{200d}b.com",
+        "https://a\u{200c}b.com",
+        "https://a\u{00ad}b.com",
+        "https://aא.test",
+        "https://1א.test",
+        "https://123.مثال",
+        "https://א1١.com",
+        "https://à̕.example",
+        "https://xn--fa-hia.de",
+        "https://xn--e1afmkfd.xn--p1ai",
+        "no-scheme",
+        "custom:path",
+        "custom://EXAMPLE.com:123/x",
+        "file:///path",
+        "custom://é.test:88/x",
+        "custom://example.org",
+        "file://server/name",
+        "https://x.org:65536",
+        "https://x.org:65535",
+        "https://x.org:0",
+        "https://",
+        "https://%ff.example",
+        "https://a%2fb.org",
+        "https://127.1",
+        "https://[::1]:7/",
+        "  https://ExAMPle.COM  ",
+        "htt\tps://exa\nmple.com",
+        "https://a..b",
+        "https://.example",
+        "https://user:pass@site.example/path",
+        "https://[::ffff:192.0.2.1]",
+        "https://xn--example-tge.com",
+        "https://xn--abc-.test",
+        "https://a%2Eb.com",
+        "https://%65%CC%81xample.com",
+        "https://a.b.:",
         "https://xn--bcher-kva.example",
     ] {
         origin(s);
@@ -632,6 +687,190 @@ fn fixtures_and_seed() {
         r#"{"version":0e999}"#,
     ] {
         policy(bad);
+    }
+    // Exercise all decimal exponents that can straddle the binary64 limit.
+    for power in 289..=308 {
+        let factor = format!("1e{power}").parse::<f64>().unwrap();
+        let (mut lo, mut hi) = (1u64, u64::MAX);
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if (mid as f64 * factor).is_infinite() {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        for first in [lo - 1, lo, lo + 1] {
+            policy(&format!(r#"{{"version":{first}e{power}}}"#));
+        }
+    }
+    for num in [
+        "1.7976931348623157e308",
+        "1.7976931348623158e308",
+        "1.79769313486231589e308",
+        "1.7976931348623158079e308",
+        "1e99999999999999999",
+        "1e2147483647",
+        "1e2147483648",
+        "0.0e999999999999999999",
+        "1e-999999999999999999",
+        "-0",
+        "18446744073709551615999e288",
+        "18446744073709551616.999",
+        "0.000001e315",
+        "0.000001e314",
+        "18446744073709551616",
+    ] {
+        policy(&format!(r#"{{"version":{num}}}"#));
+    }
+    for text in [
+        "null",
+        "{}",
+        r#"{"version":1,"unexpected":0}"#,
+        r#"{"version":1,"version":2}"#,
+        r#"{"version":1,"app":null}"#,
+        r#"{"version":1,"packages":[]}"#,
+        r#"{"version":1,"packages":{"":{}}}"#,
+        r#"{"version":1,"packages":{"app":{}}}"#,
+        r#"{"version":1,"limits":0}"#,
+        r#"{"version":1,"packages":{"x\n":{}}}"#,
+        r#"{"version":1,"app":[]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"\uD83D\uDE00"}]}"#,
+        r#"{"version":1,"app":"\ud800z"}"#,
+        r#"{"version":1,"app":"\ud800\u0000"}"#,
+        r#"{"version":1,"app":"\udfff"}"#,
+        r#"{"version":1,"app":"\q"}"#,
+        "{\"version\":1,\"app\":\"\x01\"}",
+    ] {
+        policy(text);
+    }
+    for d in [126, 127, 128] {
+        policy(&format!("{}{}", "[".repeat(d), "]".repeat(d)));
+    }
+    for spec in [
+        json!(0),
+        json!({"unrecognized":0}),
+        json!({"grants":false}),
+        json!({"allowImporters":1}),
+        json!({"allowImporters":[""]}),
+        json!({"allowImporters":[0]}),
+        json!({"injectGlobals":{}}),
+        json!({"injectGlobals":["unknown"]}),
+        json!({"injectGlobals":[true]}),
+        json!({"grants":[{"cap":"device.camera","target":"x"}]}),
+        json!({"limits":false}),
+    ] {
+        policy(&json!({"version":1,"packages":{"x":spec}}).to_string());
+    }
+    for fam in [
+        "net.fetch",
+        "native.module",
+        "fs.read",
+        "fs.write",
+        "env.read",
+        "unknown",
+    ] {
+        for spec in [
+            json!(false),
+            json!({"x":1}),
+            json!({"maxConcurrent":4294967296u64}),
+            json!({"maxConcurrent":4294967295u64}),
+            json!({"maxRequestBytes":0}),
+            json!({"maxResponseBytes":0}),
+            json!({"maxBytesOut":1}),
+            json!({"maxCalls":-1}),
+            json!({"maxCalls":u64::MAX}),
+        ] {
+            policy(&json!({"version":1,"limits":{(fam):spec}}).to_string());
+        }
+    }
+    for cap in ["net.fetch", "net.websocket"] {
+        for target in [
+            json!(1),
+            json!({}),
+            json!({"kind":"?"}),
+            json!({"kind":"scheme"}),
+            json!({"kind":"scheme","scheme":"ftp"}),
+            json!({"kind":"scheme","scheme":"wss:"}),
+            json!({"kind":"localNetwork","loopback":null}),
+            json!({"kind":"localNetwork","extra":1}),
+            json!({"kind":"origin"}),
+            json!({"kind":"origin","origin":"https://a@b"}),
+            json!({"kind":"origin","origin":"https://*.x.org"}),
+            json!({"kind":"origin","origin":"https://x.org"}),
+            json!({"kind":"subdomains","origin":"wss://*.example.org"}),
+            json!({"kind":"subdomains","origin":"https://*.example.org"}),
+            json!({"kind":"subdomains","origin":"https://*.com"}),
+        ] {
+            policy(&json!({"version":1,"app":[{"cap":cap,"target":target}]}).to_string());
+        }
+    }
+    for cap in [
+        "fs.read",
+        "fs.write",
+        "sqlite.open",
+        "secret.keep",
+        "storage.kv",
+        "env.read",
+        "native.module",
+        "net.fetch",
+        "net.websocket",
+        "device.camera",
+        "runtime.demo",
+        "other",
+    ] {
+        for entry in [json!({"cap":cap}), json!({"cap":cap,"unknown":1})] {
+            policy(&json!({"version":1,"app":[entry]}).to_string());
+        }
+    }
+    for entry in [
+        json!(1),
+        json!({}),
+        json!({"cap":"fs.read","path":"\n"}),
+        json!({"cap":"fs.write","path":"bundle:/foo"}),
+        json!({"cap":"fs.read","path":"home:/"}),
+        json!({"cap":"sqlite.open","path":"relative"}),
+        json!({"cap":"env.read","name":"="}),
+        json!({"cap":"secret.keep","name":"exact.presence.x"}),
+        json!({"cap":"secret.keep","name":"X"}),
+        json!({"cap":"storage.kv","scope":"."}),
+        json!({"cap":"device.camera","target":""}),
+        json!({"cap":"native.module","module":"."}),
+    ] {
+        policy(&json!({"version":1,"app":[entry]}).to_string());
+    }
+    for list in [
+        json!(0),
+        json!([]),
+        json!([1]),
+        json!([""]),
+        json!(["?"]),
+        json!(["get"]),
+        json!(["GET", "GET", "HEAD"]),
+        json!(["a", "b", "a"]),
+        json!(["a".repeat(65)]),
+    ] {
+        policy(&json!({"version":1,"app":[{"cap":"net.fetch","target":{"kind":"localNetwork"},"methods":list}]}).to_string());
+        policy(
+            &json!({"version":1,"app":[{"cap":"native.module","module":"demo","ops":list}]})
+                .to_string(),
+        );
+    }
+    for obj in [
+        json!(1),
+        json!({}),
+        json!({"other":0}),
+        json!({"policy":"unknown"}),
+        json!({"policy":"user-presence","optional":0}),
+        json!({"policy":"user-presence","platform":0}),
+        json!({"policy":"user-presence","platform":[1]}),
+        json!({"policy":"user-presence","platform":["?"]}),
+        json!({"policy":"user-presence","platform":["apple.orWatch"],"optional":true}),
+    ] {
+        policy(
+            &json!({"version":1,"app":[{"cap":"secret.keep","name":"k","presence":obj}]})
+                .to_string(),
+        );
     }
     let mut seed = 3650401u32;
     for i in 0..64 {

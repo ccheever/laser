@@ -156,6 +156,67 @@ fn capacity() {
     let mut words = [0; 8];
     let mut costs = [0.; 6];
     let mut ends = [77; 2];
+    let init = k::balance_new(5, &[3, 4], 192, 2, &mut [0; 1], &mut costs).unwrap();
+    let step = k::balance_step(&init, 1, 0, false, 0., &mut [7; 8], &mut costs, &mut ends).unwrap();
+    assert_eq!((init.status, step.status, ends), (5, 5, [77; 2]));
+    let g = [3, 4];
+    for (count, greedy, status) in [
+        (0, &g[..], 3),
+        (5, &[3, 5], 3),
+        (u32::MAX, &[1, u32::MAX - 1], 6),
+        (2_000_000_000, &[1, 2, 1_999_999_999], 6),
+    ] {
+        let bad = k::balance_new(count, greedy, 192, 3, &mut words, &mut costs).unwrap();
+        assert_eq!(bad.status, status);
+        assert_eq!(
+            k::balance_step(&bad, 1, 0, false, 0., &mut words, &mut costs, &mut ends)
+                .unwrap()
+                .status,
+            status
+        );
+    }
+    let short = k::balance_new(5, &g, 192, 2, &mut words, &mut costs[..5]).unwrap();
+    assert_eq!(short.status, 5);
+    assert_eq!(
+        k::balance_step(&short, 1, 0, false, 0., &mut words, &mut costs, &mut ends)
+            .unwrap()
+            .status,
+        5
+    );
+    let fresh = k::balance_new(5, &g, 192, 2, &mut words, &mut costs).unwrap();
+    for (nw, nc, ne) in [(1, 6, 2), (8, 5, 2), (8, 6, 1)] {
+        let short = k::balance_step(
+            &fresh,
+            1,
+            0,
+            false,
+            0.,
+            &mut words[..nw],
+            &mut costs[..nc],
+            &mut ends[..ne],
+        )
+        .unwrap();
+        assert_eq!((short.status, ends), (4, [77; 2]));
+    }
+    for table in [false, true] {
+        let job = k::balance_new(5, &g, 192, 2, &mut words, &mut costs).unwrap();
+        let short =
+            k::balance_poll(&job, 1, 0, &[0.], table, &mut words, &mut costs, &mut ends).unwrap();
+        assert_eq!((short.status, ends), (4, [77; 2]));
+        let retry = k::balance_poll(
+            &short,
+            0,
+            short.spent,
+            &[0.; 25],
+            table,
+            &mut words,
+            &mut costs,
+            &mut ends,
+        )
+        .unwrap();
+        assert_eq!((retry.status, ends), (0, [1, 4]));
+        ends.fill(77);
+    }
     for g in [&[4, 4][..], &[4, 3], &[3], &[]] {
         assert_eq!(
             k::balance_new(5, g, 0, 2, &mut words, &mut costs)
@@ -250,6 +311,32 @@ fn bench() {
 }
 fn main() {
     fit();
+    let mut table = [0.; 25];
+    table[2] = 3.;
+    table[14] = 3.;
+    select(&table, &[3, 4], 192, true);
+    let high = 1usize << 32;
+    for n in [high, high + 1] {
+        let expected = reference::select(n, &[n - 1], LayoutUnit::ZERO, 0, &mut |_, _| panic!());
+        let mut ends = [0];
+        assert_eq!(
+            k::balance_wide(n as u64, &[(n - 1) as u64], 0, &mut ends).unwrap(),
+            0
+        );
+        assert_eq!(ends[0] as usize, expected[0]);
+    }
+    for (g, limit, capacity, status) in [
+        (&[][..], 0, 1, 3),
+        (&[1, 1], 0, 1, 3),
+        (&[1], 0, 1, 3),
+        (&[1 << 32], 1, 1, 6),
+        (&[1 << 32], 0, 0, 5),
+    ] {
+        assert_eq!(
+            k::balance_wide((1u64 << 32) + 1, g, limit, &mut [0][..capacity]).unwrap(),
+            status
+        );
+    }
     capacity();
     select(&[0., 1.5, 3.01, 4.51, 6.01, 6.51], &[2, 4, 5], 192, false);
     select(&[0., 1., 2., 3., 4., 6., 7.], &[3, 5, 6], 192, false);
@@ -290,7 +377,7 @@ fn main() {
     for at in 0..32 {
         polls += trace(101, &[50, 100], 2, 8, Some(at));
     }
-    println!("73 selections, 555 poll schedules, {polls} polls, invalid and capacity retry passed");
+    println!("74 selections and 2 wide skips, 555 poll schedules, {polls} polls, invalid and capacity retry passed");
     if std::env::args().any(|s| s == "bench") {
         bench();
     }

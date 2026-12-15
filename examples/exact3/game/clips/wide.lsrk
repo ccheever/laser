@@ -51,3 +51,28 @@ fn gcx_unsigned(x: f64) -> u64:
 		return as_u64(f64_to_i64_sat(x-9223372036854775808.0))|0x8000000000000000
 	if x<=0.0: return 0
 	return as_u64(f64_to_i64_sat(x))
+
+fn gcx_sum(a, b: GcxWide) -> GcxWide:
+	let r=gcx_add(a:, b: b.lo)
+	return GcxWide(lo: r.lo, hi: r.hi+%b.hi)
+
+fn gcx_difference(a, b: GcxWide) -> GcxWide:
+	var high=a.hi-%b.hi
+	if a.lo<b.lo: high=high-%1
+	return GcxWide(lo: a.lo-%b.lo, hi: high)
+
+// For a blend the divisor is at most 3 * 65535 * 2^32. Thus a partial
+// remainder can always double in one word, even with the incoming bit.
+fn gcx_divide(n: GcxWide, den: u64) -> GcxDiv:
+	if n.hi==0: return GcxDiv(quotient: n.lo/den, remainder: n.lo%den)
+	var r=n.hi%den
+	var q: u64=0
+	var bits=n.lo
+	for i in 0..<64:
+		r=(r<<1)|(bits>>63)
+		bits=bits<<1
+		q=q<<1
+		if r>=den:
+			r=r-den
+			q=q|1
+	return GcxDiv(quotient: q, remainder: r)

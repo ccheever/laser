@@ -572,3 +572,15 @@ pub fn test_ibx_budget_6() -> bool:
 		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
 	if usage[0]!=18446744073709551615 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=4: return false
 	return true
+@export_abi
+pub fn test_ibx_release_0() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: true, active: 2)==1
+@export_abi
+pub fn test_ibx_release_1() -> bool:
+	return ibx_release(epoch: 6, current: 7, held: true, active: 2)==2
+@export_abi
+pub fn test_ibx_release_2() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: false, active: 2)==2
+@export_abi
+pub fn test_ibx_release_3() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: true, active: 0)==0

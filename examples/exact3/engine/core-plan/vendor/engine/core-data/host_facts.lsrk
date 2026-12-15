@@ -1,0 +1,33 @@
+const CD_MAX_SURFACE_BYTES: u64=16777216
+
+@export_abi
+pub fn cd_host_is_host_resource(source: Slice[u8]) -> bool:
+	if cd_eq(a: source, b: b"exactTime"): return true
+	if cd_eq(a: source, b: b"exactDelivery"): return true
+	if cd_eq(a: source, b: b"exactActivities"): return true
+	if cd_eq(a: source, b: b"exactSurface"): return true
+	return cd_eq(a: source, b: b"exactPage")
+
+@export_abi
+pub fn cd_host_surface_name(argc: u32, code: Slice[u8]) -> u32:
+	if argc!=1 or code.len!=6: return CD_NONE
+	if code[0]!=2 or code[5]!=40: return CD_NONE
+	return code.read_u32_le(1)
+
+@export_abi
+pub fn cd_host_reads_window(source, schema: Slice[u8], changed: bool, old, next, before, after: u32) -> bool:
+	if not cd_eq(a: source, b: b"exactPage") or schema.len<4: return false
+	let count=schema.read_u32_le(0)
+	var field=cd_empty_field()
+	field.end=4
+	for i in 0..<count:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return false
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		let diff=old^next
+		if cd_eq(a: name, b: b"hasFocus") and (not changed or (diff&1)!=0): return true
+		if cd_eq(a: name, b: b"visibilityState") and (not changed or (diff&2)!=0): return true
+		if cd_eq(a: name, b: b"persisted") and (not changed or (diff&4)!=0): return true
+		if cd_eq(a: name, b: b"restores") and (not changed or before!=after): return true
+	return false

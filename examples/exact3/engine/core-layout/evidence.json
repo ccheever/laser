@@ -1,0 +1,89 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "k_sha256": "c5d87eef3777f753784d5709e96ac140a1de9a4e7b9799508d0d3a6ee1fae7d9",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify cl.lsrk --target=native64 --lean",
+        "laser verify cl.lsrk --target=wasm32 --lean",
+        "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
+        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl --out-dir abi"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 32,
+          "residual": 16
+        },
+        "wasm32": {
+          "approved": 32,
+          "residual": 16
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib",
+        "$CARGO_TARGET_DIR/release/record",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node ./oracle/wasm.cjs replay.wasm",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json"
+      ],
+      "vectors": {
+        "1": 34
+      },
+      "tests": {
+        "ok": true,
+        "passed": 35,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "wasm": 35,
+      "mutants_failed_cases": {
+        "rem": 13,
+        "fit": 6,
+        "percent": 6,
+        "fraction": 7,
+        "minmax": 33,
+        "first repeat": 32,
+        "position": 19,
+        "fixed order": 33,
+        "repeat order": 32,
+        "short record": 1,
+        "short header": 1,
+        "short output": 1,
+        "bad form": 1,
+        "low tag": 1,
+        "high tag": 1,
+        "size": 1,
+        "missing max": 1
+      }
+    },
+    "3": {
+      "commands": [],
+      "passed": 0
+    }
+  }
+}

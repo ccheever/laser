@@ -6,13 +6,15 @@ The [plan](PLAN.md) assigns one writer per group. Entries below reserve
 names for the entire crate. An interface entry alone confers no coverage.
 ## Lead implementation
 
-The lead owns the frozen schema and the first group in the plan. K
+The lead owns the frozen schema, lex and cursor groups. K
 recognizes the grammar, computes every raw and logical token, decodes
 strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
-The remaining module exports still lead to Rust. Parsing, tree building,
-expansion, rewriting and the source formatter are other groups.
+K also owns lossless tree construction from grammar events, raw delimiter
+grouping, child order and node addresses. The [cursor notes](cursor/README.md)
+describe the representation. Grammar event production and most parsing,
+expansion, rewriting and source formatting still use Rust.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -721,13 +723,15 @@ and alternatives. Associated methods are qualified by receiver.
 
 ## Reproduction
 
-In the pinned lane run the following in Bash.
-
-```bash
-source /home/ccheever/k-port/lanes/contract-syntax-lead/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/contract/syntax"
-./check.sh
-```
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
+to the compiler, checker and writable cache and build directories.
+Use K_PIN and EXACT3_PIN for the corresponding commits or use the pin
+files in KPORT. Set RUST_TREE to the pinned Exact3 root. From this
+directory run './check.sh'. For a standalone K build use './check.sh build'
+without RUST_TREE. Both commands assemble the production sources from
+GROUPS.tsv in [plan](PLAN.md) order, verify the module with Lean and
+build native64 and wasm32. The full command runs each landed group's
+check, then the original lex suite. See LEAD-NOTES.md for join details.
 
 The check prints a fresh scratch directory first. The pinned compiler,
 Lean checker, Rust workspace, offline Cargo cache, Node and Python 3
@@ -753,9 +757,15 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,544 lines in check.sh and
-the top level of oracle/, plus 249 lines in oracle/adapter/. The
-compiler emits bindings in scratch. None of these lines count as ported.
+Scaffolding measured with wc -l comprises 1,766 lines in check.sh and
+the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
+check and oracle add 891 lines, including its adapter. The compiler
+emits bindings in scratch. None of these lines count as ported.
+
+Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
+cycles the lead can point it at private scratch to reuse passing lex
+parity logs keyed by all generated program bytes, shard, host platform
+and compiler pin. The evidence records the number of reused shards.
 
 Run `./check.sh bench` separately for the sole workload, tokenizing
 apps/forma-starter/app.contract. Each timed sample covers 2,000 calls

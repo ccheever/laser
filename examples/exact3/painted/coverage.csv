@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-painted/src/lib.rs,250,src,partial,2,scene.lsrk projection.lsrk format.lsrk,Rust supplies scene facts and Debug atoms and materializes public values
+painted/src/lib.rs,250,src,partial,2,scene.lsrk projection.lsrk format.lsrk debug.lsrk paint.lsrk,K renders both views from typed fields. Rust still provides derived Snapshot facts and materializes public values
 painted/tests/acceptance.rs,172,test,replayed,2,projection.lsrk,All painted inputs captured. Size checks are scene only
 painted/tests/browser.rs,64,test,untouched,,,Ignored by stock. No painted calls
 painted/tests/changes.rs,278,test,replayed,2,projection.lsrk,All painted inputs captured including refusals

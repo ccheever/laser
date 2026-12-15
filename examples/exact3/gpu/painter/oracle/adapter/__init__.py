@@ -1,3 +1,4 @@
+from . import driver
 from . import engine
 from pathlib import Path
 import os,re,shutil,subprocess
@@ -103,6 +104,7 @@ def integrate(s,r,run,e):
         bytes.truncate(usize::try_from(n).unwrap());
         bytes""")
     engine.install(src,replace)
+    driver.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-gpu-painter-ignored','gpu'),('exact-canvas-painter','.')]:

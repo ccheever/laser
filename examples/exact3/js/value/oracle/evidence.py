@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from vectors import d, records
 
-port = Path(os.environ['KPORT'])
+port = d
 def read(path):
     return (d/path).read_text()
 

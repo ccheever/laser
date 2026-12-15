@@ -139,3 +139,95 @@ allocation by operation, and compare to a matched optimized Rust index.
 No new language change is proposed. The known compiler issues already
 have shared reproductions. The lane brief excludes outside agents and
 reviewers. Astra, Fable and Neon seats remain open.
+
+## Native record imports at dc92ac9b
+
+All 30 grid exchange records qualify. The consumer in oracle/groups.py
+constructs each once with distinct field values and checks all 198 reads.
+The three modes passed, including signed fields. names/edge.lsrk and its
+caller each import GdLine directly. Neither needs a copy or a join for this
+scalar call. The schema hash guards the original layouts. Layout API records
+include private nested values and booleans. Returning a shared value or
+taking one across a call fails LSR0203. The owner and --target still require
+one file. The lead recorded the four small failures and the nested example
+in the lane's BLOCKERS.md. The combined check builds a native archive from
+the production join, rejects duplicate declarations and runs group scripts
+in GROUPS.tsv order. A successful join alone cannot catch a missing call
+compiled as zero. Keep the executable tests for nonzero branches.
+
+## Geometry and style
+
+The first 7,431 comparisons cover every style conversion, both axes,
+all ten writing and direction combinations on both sides, and every
+AlignSelf fallback for Standard(Auto). Another 606 cover TRBL index
+selection, size conversion, saturated offsets, scrollable and empty
+rectangles, alignment precedence, mixed auto margins and baselines.
+All 8,037 passed on the three laser test arms and in Node on Wasm.
+Seventeen designated mutations failed. The first attempt to extend the
+suite had an ambiguous mutation anchor (`!=reversed`). Scoping it to
+SELF_END made the mutation unique again. Unmodified solver and block
+tests passed with the listed K calls active. A preliminary integration
+harness omitted RUST_TREE and failed before building. A subsequent run
+shared Cargo outputs with the earlier names-only overlay and failed to
+link `_laser_gd_align_content`, `_laser_gd_alignment_bits`, `_laser_gd_as_self`
+and `_laser_gd_justify_content`. The symbols were present in libgeo.a.
+An isolated --target-dir fixed the link and is now part of the check.
+
+The adapter packs scalar results and applies the permutation returned
+by K to Rust values of generic type T. The same pair of TRBL indices
+works for units, optional insets and unresolved lengths. No child hold
+changes ownership. K keeps the full i64 origin through offset adjustment
+and narrows only at conversion to physical coordinates. Layout units and
+writing directions use the unchanged dependency implementations. The
+positive scroll-extent predicate in gd_union locally substitutes for the
+missing API views function has_scrollable_area. The geometry group uses
+lu_narrow directly for tracks::unit.
+
+### Baseline for the first geometry slice
+
+On this shared arm64 machine, 15 alternating pairs per workload gave
+the following median changes with the 4th and 12th ordered observations
+as a distribution-free interval for the median (96.5% under iid pairs).
+These are process high-water marks in bytes, median of three per arm.
+
+| Workload | K time change | Interval | Rust repeat change | Rust RSS | K RSS |
+|---|---|---|---|---|---|
+| 524,288 alignment calls | +106.86% | +105.27 to +159.62% | -0.01% | 2,588,672 | 2,588,672 |
+| 128 fresh 4 by 4 solves | +4.51% | +3.95 to +5.15% | -0.86% | 3,866,624 | 3,817,472 |
+
+The section includes the FFI call and result decoding. Its Rust control
+compiles the pinned style module unchanged. The integrated control uses
+the release grid crate and a real LayoutJob with the grid solver test
+leaf. The experimental solver substitutes only style and the covered
+geometry functions. Both aggregate credit and every child rectangle
+contribute to the checksum. No named-line adapter is linked in this
+comparison. Raw pairs are in geometry/oracle/{alignment,solve}.csv.
+The adapters move small values repeatedly, including two calls per union.
+Neither workload supports adoption. Keep Rust. Defer optimization to
+the integrated pass and rerun the affected workloads then.
+
+### Sizing decisions and remaining dependency work
+
+Another 400 Rust comparisons cover intrinsic and stretch decisions,
+unit saturation, scroll and gutter effects, writing-dependent edges,
+cyclic baselines, ratio eligibility and error propagation. The harness
+calls the stock private grid routines with the same styles used to collect
+API length replies. K owns selection, clamping and error precedence. The
+API lanes still owe the full length and style table producers. Until they
+land, the focused test supplies LaResolvedLength and reads_basis results
+from Rust. It does not claim a port of the producer. The seven additional
+mutations were rejected. The 8,437 total includes the earlier 8,037.
+The arithmetic for SizeKeyword evaluation, specified border size, gutter
+extent and length tag checks in limits.lsrk substitutes for API lengths,
+views and tree helpers. Replace these local equivalents as they land.
+
+At a4758abd the joined build stopped with `duplicate declarations in
+grid join: gd_keyword`. The two isolated groups had passed independently.
+I renamed geometry's helper to gd_intrinsic_value. The native join then
+passed with 727 approved and 242 residual sites. The expanded unit
+dependency failed the geometry Wasm build with `call to undeclared
+function 'laser_arena_fill_sized'`. Unit distribution contains two arena
+users. Geometry uses only types and lib, so its standalone builds now
+select those files on both targets. The native crate join includes all
+three. The percentage source and the appended API storage records are
+unchanged upstream files. The 8,437 Wasm comparisons passed again.

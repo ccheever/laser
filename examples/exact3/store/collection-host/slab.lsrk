@@ -1,0 +1,2 @@
+pub fn ch_slab() -> bool:
+	return ch_projected(b"projected_collection")

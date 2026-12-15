@@ -1,15 +1,14 @@
 fn wire(&self) -> String {
-    serde_json::to_string(self).unwrap()
+    crate::wire::Rows::instance_json(self)
 }
 pub fn child(&self, parent: u64, site: u32, row: Option<String>, inc: u64) -> Self {
     let suffix = Self::new(parent, site, row.into_iter().collect(), inc);
-    serde_json::from_str(&crate::engine::run(
+    crate::wire::Rows::instance_from_json(&crate::engine::run(
         &format!("{} {}", self.wire(), suffix.wire()),
         15,
         0,
         0,
     ))
-    .unwrap()
 }
 pub fn owner_key(&self) -> u64 {
     crate::engine::run(&self.wire(), 12, 0, 0).parse().unwrap()
@@ -25,8 +24,8 @@ pub fn reload_compatible_with_slots(&self, other: &Self, left: &[&str], right: &
         "{} {} {} {}",
         self.wire(),
         other.wire(),
-        serde_json::to_string(left).unwrap(),
-        serde_json::to_string(right).unwrap()
+        crate::wire::Rows::slots_json(left),
+        crate::wire::Rows::slots_json(right)
     );
     crate::engine::run(&data, 14, 0, 0) == "1"
 }

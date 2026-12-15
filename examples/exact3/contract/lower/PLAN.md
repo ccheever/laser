@@ -114,3 +114,54 @@ collections with an isolated descriptor and warnings with a borrowed tree.
 | elements | 1,499 | attributes, components, graphics, sites, groups, design_rows | nodes, element_step and region dispatch. Own work stack, ancestor restore points, children, arm lists and ordered node publication. |
 | diagnostics | 2,571 | foundation, warnings_layout, warnings_navigation, warnings_content, term, tags | warnings, warnings_with_text_styles, lint, lint_unused and variants. Own traversal schedule, suppression, style uses, cap and merged order. |
 | entry | 3,868 | elements, diagnostics, collections, locales, vocabulary | lower, lower_all, lower_at_tier and all variants, package queries, lower_body, lower_with_sites and finish_lower_result. Own job lifetime, capture, fallback, final validation and publication. |
+
+## Dependency boundary
+
+Use the Cs document, Ct checked generation, Ks projections, Forma and
+Plan schemas in vendor unchanged. Load the top-level copy of each
+dependency once even if two snapshots carry it. Translate statuses at the
+caller. For example KsResult 1 is capacity and maps to ClProgress 2.
+Analysis succeeds with an empty Analysis marker and the checked generation
+kept alive. A fixture of borrowed rows is sufficient for standalone group
+checks. Each writer records where full lowering still needs the producer.
+The delivery and filesystem interfaces use one pending operation and an
+ordered completion history. When replaying requests, keep completed byte
+ranges and the first error through cleanup. A suspended reader must never
+run a completed operation twice.
+
+## Joining foundation
+
+The lead and group writers use the same order. From this directory,
+`python3 -B oracle/join.py` writes base fields, text, checksum, radix, cursor, frozen declarations and
+foundation as a single module to stdout without a Rust tree. For a build
+that already includes the first two, append `python3 -B oracle/join.py
+--body` instead. All K code lives in the committed .lsrk files. Use the
+generated ABI for hosted tests. Keep shared K callers on the original
+function names. No ABI pointer survives a call.
+
+* `cl_operand(n, width, edit result)` requires one u64 slot. Status 0
+  publishes the value, 1 publishes the maximum, 2 and 5 leave the buffer
+  alone. Widths are unsigned 8, 16, 32 or 64. `cl_next_local(count)`
+  returns the assigned slot in the high word and new count in the low
+  word. High word CL_NONE refuses and leaves the count alone.
+* `cl_err` and `cl_err_one` take the ID, message, five span words, byte
+  storage and nine row words. On success each publishes one row.
+  `cl_err` returns 2 for capacity and 5 for invalid input. `cl_err_one`
+  returns CL_NONE on either failure. `ClLowerError` is the indexed form.
+  `ClDiagnostic` flattens its two ranges and span for a synchronous call.
+  `cl_merge_refusals` takes a shared byte pool, row words, fatal split,
+  limit and output ordinals. `cl_distinct_errors` uses the end as split.
+  `cl_keep_first` ranks the same format. A count of CL_NONE discards all
+  staged output. Equal errors compare ID, source, line, column and text.
+* `cl_warning_rank_rank` returns 0 through 3, or CL_NONE on invalid text.
+  `cl_warning_rank_one_scheme_line` takes the closing line, concatenated
+  sites and exclusive byte ends, then two disjoint buffers for insertion
+  and final text. Returns final length or CL_NONE. Provide at least one
+  site. The display and local-limit functions use the same length result.
+* `cl_style_names_lookup` returns the declaration ordinal or CL_NONE.
+  `cl_style_entry` writes three leading bytes for name length, origin
+  length and AttrTarget tag, then one count byte, StyleId bytes, name
+  and origin. `cl_style_names_renamed_token` returns a pair ordinal or
+  CL_NONE. `cl_rename_entry` writes old and new lengths then both strings.
+  `cl_press_refusal` writes the diagnostic and returns its length, 0
+  for acceptance and CL_NONE on bad input or insufficient space.

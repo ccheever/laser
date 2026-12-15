@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/starter/2d/examples/drive.rs,11,example,untouched,0,,Interface only
+game/starter/2d/examples/schema.rs,7,example,untouched,0,,Interface only
+game/starter/2d/src/lib.rs,198,src,partial,1,game.lsrk,Default stride
+game/starter/2d/src/main.rs,23,src,untouched,0,,Interface only
+game/starter/2d/tests/game.rs,202,test,untouched,0,,Interface only

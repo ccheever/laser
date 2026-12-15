@@ -2,7 +2,7 @@
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The [plan](PLAN.md) assigns all 53 source and 23 test files. The lead
-implements the core group. [Coverage](coverage.csv) distinguishes working
+implements the core group, including grammar. [Coverage](coverage.csv) distinguishes working
 K from the interface below. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
@@ -218,8 +218,64 @@ denotes a function prefix. See coverage.csv for implementation status.
 From this directory run `./check.sh` with the lane environment, or
 `./check.sh bench` for nine paired samples and peak resident memory.
 The runner sources lane-env.sh and keeps artifacts under scratch.
+It validates [group assignments](GROUPS.tsv), probes the shared records,
+runs each landed check in a scratch copy in dependency order, and verifies
+and archives the combined production sources. Core integration evidence
+covers only the files listed in its bypass list. Group checks and the
+combined library have separate results in the combined section.
 It projects the pinned Cargo workspace to Forma and contract-lower
 and removes only other members' dev dependencies to avoid unrelated
 uncached Git sources. Cargo runs offline and locked. The timing and test
 builds use release with LTO off. LLVM ar supplies deterministic archives.
 See [evidence](evidence.json) for the exact commands, pins and counts.
+
+## Core entry points
+
+The scalar scanner accepts UTF-8 bytes. A span is half-open, measured
+in bytes. The caller owns storage and the K producers decide which
+prefix is valid. They never keep borrowed text or pointers.
+
+| Entry after `forma_` | Input and result |
+|---|---|
+| is_ident, is_name | One byte slice. The ASCII grammar rejects invalid UTF-8 as well. |
+| split_comment | Return the comment start or the source length. |
+| split_top | Take the separator scalar. Low word ends the left part, high word begins the right. All ones minus one means absent. |
+| words, lines | Return the required number of rows. Each word has start and end. Each line has tag, start, end, indent, line and column. Tag 1 requests indent_words. If short, retry with the required capacity before publishing. The split and row interfaces reserve u64 max for invalid UTF-8. |
+| unquote, tight_equals, indent_words | Low word holds the byte count, high word 0 for success, 1 for error text, 2 for requested capacity, 3 for invalid input. |
+| rewrite_request, rewrite_append, previous | Starting at zero, request the next name span. Supply the unmatched prefix and actual callback answer to append. Resume after the span with the previous output scalar. A span at the end flushes the tail. |
+| subset, selector_limit | The cursor is a u32 slice. Set first for a new search. Read 1 as a new pick, 0 as exhaustion, 2 as short storage, 3 as a malformed continuation. The reimport consumer applies the search limit. |
+| work_begin, work_end, work_left, import_measure_work | Borrow four zero-initialized u64 cells per job. Enter and leave nested scopes in order. Save the remaining units at entry and measure before leaving. |
+| spend, spent, work_message | Status 0 accepts, 1 refuses and 2 rejects a malformed loan. Read the latched refusal separately from the remaining credit. |
+| size, copy_charge, tree | Consume preorder triples of node kind, payload length or child count, and key length. Charge before publishing an object. An adapter projects the borrowed serde tree into triples. |
+
+## What runs today
+
+K implements the lexer, the subset cursor and the import budget in
+`core/`. The scratch adapter replaces the production bodies of lex.rs,
+selectors.rs and budget.rs. It retains the public Rust shapes, conversions,
+thread-local storage for the borrowed job cells, closure calls, and
+projection of existing serde trees. The byte buffers, iterator loan,
+typed Vec and String results at the Rust API remain caller allocations.
+K owns the scan, order, status, positions, continuation, accounting and
+publication decisions for these operations. The plan's other ten
+groups still run Rust, including the checker, real import and export
+paths, editor and file operations. Passing the suites exercises the three
+substitutions only. No standalone test file is claimed as replayed.
+
+The runner executes the public Rust oracle and imports the original
+private modules by path into the scratch examples. It re-harvests the
+recorded hex vectors on every full run. No source fixture is rewritten.
+Native consumers stage the flat sibling graph in scratch. The runner
+adds a stronger no_alloc claim to the staged decimal digit helper for
+the caller's Lean proof. Source copies in vendor remain unchanged.
+The three-arm replay, foreign ABI and Wasm use one deterministic join.
+See [research](research.md) for the comparison and limitations.
+
+| Scaffolding | Handwritten lines |
+|---|---:|
+| Rust adapter including the 25-line shared JSON projection | 238 |
+| Other Rust examples, K replay and smoke entry, Python and Node runner | 1104 |
+| Shell launcher | 8 |
+
+Counts exclude generated bindings, vector data, the Cargo lockfile and
+vendored dependencies. Scaffolding contributes zero ported rows.

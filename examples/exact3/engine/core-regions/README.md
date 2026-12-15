@@ -34,4 +34,56 @@ Portable indices are u32, byte accounting u64. Validate text at intake.
 An ordinary refusal publishes only the indicated prefix. Drop unpublished
 scratch on a trap and treat its charge as unknown. Join shared sources in
 the order in `order`. Source the lane environment and run `./check.sh`
-or `./check.sh bench` here. Scaffolding starts at zero lines.
+or `./check.sh bench` here.
+
+## Implemented ownership
+
+The six rows are partial. Only the following portions bypass Rust.
+The API table above also lists the work still needed for full ownership.
+
+| Module | K work at runtime | Remaining owner |
+|---|---|---|
+| gated | `cr_gate` selects hold, keep or descent and parent requirements. `cr_branch` checks Bool and Option. | Rust supplies Gate and Sole callbacks and walks the live tree. `cr_gated_render` tests a flat stand snapshot only. |
+| lib | `cr_typed`, `cr_numbered`, `cr_charge` and `cr_refused` control keys, duplicate ordinals and budget checks. | Rust stages values, scopes, reads and survivor selection. Core owns the Turn, keyed text and published rows. |
+| mounted | `cr_sites_mount` and `cr_node` maintain a sorted table. `cr_handler`, `cr_invocation` and `cr_named_event` select the handler, argument requests, payload and JSON spans. | Rust owns Names, evaluator programs and errors. serde_json and PlanShapes still convert the individual typed arguments. |
+| template | `cr_address`, `cr_decimal`, `cr_next`, `cr_interval`, `cr_layout_parent`, `cr_literal_argument` and `cr_external` own formatting, scanning, topology and two instruction predicates. | Rust builds the forest and manages rendering, bindings, windows and callbacks. |
+| template/components | `cr_component_scopes` and `cr_component_fills` own capture selection and the reachable outlet fixed point. | Rust lowers calls and keeps captured values, lazy reads and initialized component slots alive. |
+| template/delivered | `cr_resource`, `cr_own`, `cr_runs`, `cr_fresh` and `cr_delivered` check bytecode, validate runs, reject collisions and order requests. | Rust checks list identity, runs keys, answers Kept queries, stages values and falls back to whole matching. |
+
+The adapter lends backing arrays, translates representations and performs
+the retained operations above. Only K mutates site and count tables.
+Discard staged keys and spans on failure. Only a successful walk hands
+the candidate to the caller. The adapter assumes validated plans and
+u32-addressable tables. Generated ABI failures abort the experiment.
+
+## Reproduction
+
+Use the pins in [evidence.json](evidence.json). Outside the lane supply
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUST_TREE` pointing at the pinned Rust checkout. Use a private
+target directory in writable scratch. The runner uses its parent for
+two disposable source copies and the generated library. Use an offline
+Cargo registry with the pinned dependencies, Python 3, Node and LLVM.
+
+`./check.sh` regenerates [the vectors](oracle/vectors.lsrk), requires
+byte equality with the pinned answers, then runs the three K arms,
+[mutations](oracle/mutations.tsv), Lean, native library build, Wasm
+and integrated tests. The original tests stay unchanged. The adapter
+also regenerates the vector stream for comparison. The release timing
+command runs a separate address round trip. See [research](research.md)
+for memory, failed attempts, remaining blockers and interpretation.
+
+## Scaffolding
+
+These lines are excluded from ported code. Per-file counts are in
+`evidence.json`. Generated bindings and scratch copies are excluded.
+
+| Files | Lines |
+|---|---:|
+| check.sh | 15 |
+| oracle/run.py, integrate.py and wasm.js | 203 |
+| oracle/vectors.rs and bench.rs | 969 |
+| oracle/vectors.lsrk and private.lsrk | 1,638 |
+| oracle/mutations.tsv | 34 |
+| oracle/adapter, including projection helpers and overlay | 607 |
+| Total | 3,466 |

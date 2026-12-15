@@ -1,4 +1,7 @@
-vendor/base/001/text.lsrk
+vendor/base/003/text.lsrk
+vendor/base/003/fields.lsrk
+vendor/base/003/number.lsrk
+vendor/base/003/cursor.lsrk
 vendor/data/text.lsrk
 drive.lsrk
 report.lsrk
@@ -6,6 +9,15 @@ program.lsrk
 types.lsrk
 why.lsrk
 feedback.lsrk
-vendor/base/002/order.lsrk
+vendor/base/003/order.lsrk
 shrink.lsrk
 sweep.lsrk
+run/types.lsrk
+start.lsrk
+run.lsrk
+run/observe.lsrk
+run/rollback.lsrk
+run/replay.lsrk
+wasm.lsrk
+example.lsrk
+plan.lsrk

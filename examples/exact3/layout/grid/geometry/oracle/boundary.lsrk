@@ -1,0 +1,121 @@
+// Scalar boundaries exercise the actual record functions on all targets.
+fn gd_pack_units(a, b: i32) -> u64:
+	return as_u64(as_u32(a))|(as_u64(as_u32(b))<<32)
+
+@export_abi
+fn gd_edges_bits(mode, direction, axis: u32, t, r, b, l: i32) -> u64:
+	let s=gd_sides(top: t, right: r, bottom: b, left: l)
+	let v=gd_logical_sides(writing: LaWriting(mode:, direction:), s:, axis:)
+	return gd_pack_units(a: v.first, b: v.second)
+
+@export_abi
+fn gd_size_bits(mode, physical: u32, a, b: i32) -> u64:
+	let writing=LaWriting(mode:, direction: 0)
+	if physical==1:
+		let s=gd_physical_size(writing:, size: LaUnitPair(first: a, second: b))
+		return gd_pack_units(a: s.width, b: s.height)
+	let v=gd_logical_size(writing:, size: LaLayoutSize(width: a, height: b))
+	return gd_pack_units(a: v.first, b: v.second)
+
+@export_abi
+fn gd_point_bits(mode, direction: u32, pi, pb, ci, cb: i32, i, b: i64) -> u64:
+	let p=gd_physical_offset(writing: LaWriting(mode:, direction:), parent: LaUnitPair(first: pi, second: pb), child: LaUnitPair(first: ci, second: cb), inline_pos: i, block_pos: b)
+	return gd_pack_units(a: p.x, b: p.y)
+
+@export_abi
+fn gd_rect_bits(part: u32, ax, ay, aw, ah, bx, by, bw, bh, dx, dy: i32) -> u64:
+	var rect=gd_border_box(LaLayoutSize(width: aw, height: ah))
+	if part<2:
+		let a=LaLayoutRect(x: ax, y: ay, width: aw, height: ah)
+		let b=LaLayoutRect(x: bx, y: by, width: bw, height: bh)
+		rect=gd_union(a:, b:, offset: LaLayoutPoint(x: dx, y: dy))
+	if (part&1)==0: return gd_pack_units(a: rect.x, b: rect.y)
+	return gd_pack_units(a: rect.width, b: rect.height)
+
+fn gd_probe_item(axis, align, safe, margins: u32, before, after: i32, origin: i64, size: i32) -> GdItemGeometry:
+	var item=GdItemGeometry(align_inline: 0, align_block: 0, safe: as_u8(safe<<axis), margin_inline_start: 0, margin_inline_end: 0, margin_block_start: 0, margin_block_end: 0, has_margin: as_u8(margins<<(axis*2)), space: 0, origin_inline: 0, origin_block: 0, size_inline: 0, size_block: 0, fit_inline: 0)
+	if axis==0:
+		item.align_inline=align
+		item.margin_inline_start=before
+		item.margin_inline_end=after
+		item.origin_inline=origin
+		item.size_inline=size
+	else:
+		item.align_block=align
+		item.margin_block_start=before
+		item.margin_block_end=after
+		item.origin_block=origin
+		item.size_block=size
+	return item
+
+@export_abi
+fn gd_offset_bits(axis, align, safe, margins: u32, before, after: i32, origin: i64, size, child: i32) -> u64:
+	let item=gd_probe_item(axis:, align:, safe:, margins:, before:, after:, origin:, size:)
+	return as_u64(gd_item_geometry_offset(item:, axis:, child_size: child))
+
+@export_abi
+fn gd_baseline_bits(axis, align, margins, pm, pd, cm, cd, flags: u32, first, last, size: i32) -> u64:
+	let item=gd_probe_item(axis:, align:, safe: 0, margins:, before: 0, after: 0, origin: 0, size:)
+	let lines=LaBaselines(first: LaOptionalUnit(present: (flags&1)!=0, raw: first), last: LaOptionalUnit(present: (flags&2)!=0, raw: last))
+	return gd_item_geometry_baseline(item:, parent: LaWriting(mode: pm, direction: pd), child: LaWriting(mode: cm, direction: cd), axis:, size:, lines:)
+
+fn gd_unpack_align(bits: u32) -> LaGridAlignment:
+	return LaGridAlignment(tag: bits&255, align_self: (bits>>8)&255, safe: (bits>>16)!=0)
+
+@export_abi
+fn gd_item_bits(pm, pd, cm, cd, axis, items, self_align, justify, align, justify_default, align_default: u32) -> u64:
+	let r=gd_pick_alignment(parent: LaWriting(mode: pm, direction: pd), child: LaWriting(mode: cm, direction: cd), axis:, items:, self_align:, justify: gd_unpack_align(justify), align: gd_unpack_align(align), justify_default: gd_unpack_align(justify_default), align_default: gd_unpack_align(align_default))
+	return as_u64(r.align_self)|(as_u64(r.safe)<<8)
+
+fn gd_probe_length(tag: u32) -> LaLengthValue:
+	if tag==0: return la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 0)
+	if tag<=5: return la_host_length(tag: LA_LENGTH_VALUE_KEYWORD, word: tag-1)
+	if tag==6: return la_host_length(tag: LA_LENGTH_VALUE_PX, word: 0x80000000)
+	if tag==7: return la_host_length(tag: LA_LENGTH_VALUE_PX, word: 0x41200000)
+	return la_host_length(tag: LA_LENGTH_VALUE_PERCENT, word: 0x3f000000)
+
+@export_abi
+fn gd_keywords_bits(pref, low, high, flags: u32, a, b, l, h, edges: i32) -> u64:
+	let r=gd_apply_container_inline_keywords(preferred: gd_probe_length(pref), minimum: gd_probe_length(low), maximum: gd_probe_length(high), ignore_bounds: (flags&1)!=0, ignore_preferred: (flags&2)!=0, raw: LaMinMaxSizes(min_content: a, max_content: b), limits: LaUnitPair(first: l, second: h), edges:)
+	return gd_pack_units(a: r.min_content, b: r.max_content)
+
+@export_abi
+fn gd_overflow_bits(x, y, mode: u32, top, right, bottom, left: i32) -> u64:
+	let g=gd_sides(top:, right:, bottom:, left:)
+	if gd_non_scrolling(overflow: LaIndexPair(first: x, second: y), gutter: g, writing: LaWriting(mode:, direction: 0)): return 1
+	return 0
+
+@export_abi
+fn gd_row_bits(ratio, tag, leaf: u32) -> u64:
+	if gd_ratio_depends(ratio: ratio!=0, inline_tag: tag, leaf:): return 1
+	return 0
+
+@export_abi
+fn gd_cyclic_bits(mode, flags, size, low, high, reads: u32) -> u64:
+	let lines=LaBaselines(first: LaOptionalUnit(present: (flags&1)!=0, raw: 1), last: LaOptionalUnit(present: (flags&2)!=0, raw: 2))
+	if gd_cyclic_baseline(mode:, lines:, last: (flags&4)!=0, size: gd_probe_length(size), minimum: gd_probe_length(low), maximum: gd_probe_length(high), reads:): return 1
+	return 0
+
+@export_abi
+fn gd_box_bits(mode, direction: u32, top, right, bottom, left, a, b, c, d: i32) -> u64:
+	let edges=gd_box_edges(writing: LaWriting(mode:, direction:), border: gd_sides(top:, right:, bottom:, left:), padding: gd_sides(top: a, right: b, bottom: c, left: d))
+	return gd_pack_units(a: edges.first, b: edges.second)
+
+fn gd_probe_reply(code: i32) -> LaResolvedLength:
+	if code==-1: return gd_none()
+	if code==-2: return LaResolvedLength(ok: false, diagnostic: LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE, value: LaOptionalUnit(present: false, raw: 0))
+	return gd_some(code)
+
+@export_abi
+fn gd_fit_bits(clamp, pref, low, high, sizing: u32, edges, gutter, offer, a, b, pref_raw, low_raw, high_raw: i32) -> u64:
+	let minimum=gd_probe_length(low)
+	let maximum=gd_probe_length(high)
+	let min_reply=gd_probe_reply(low_raw)
+	let max_reply=gd_probe_reply(high_raw)
+	var value=gd_none()
+	if clamp!=0:
+		value=gd_clamp_stretch(minimum:, maximum:, min_reply:, max_reply:, sizing:, edges:, gutter:, size: offer)
+	else:
+		value=gd_resolve_fit_inline_width(preferred: gd_probe_length(pref), minimum:, maximum:, pref_reply: gd_probe_reply(pref_raw), min_reply:, max_reply:, sizing:, edges:, gutter:, offer:, sizes: LaMinMaxSizes(min_content: a, max_content: b))
+	if not value.ok: return (as_u64(1)<<32)|as_u64(value.diagnostic)
+	return as_u64(as_u32(value.value.raw))

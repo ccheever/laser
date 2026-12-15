@@ -1,0 +1,23 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "source_sha256": "9e83589c8da137e52e26455bae4f5f18fce6d2f55185b5c8022a1dffb4ddba40",
+    "commands": [
+      "laser verify views.lsrk --target={native64,wasm32} --lean --json",
+      "laser build views.lsrk --target=native64 --release --lean --emit-abi . --static-lib libviews.a --json",
+      "laser build views.lsrk --target=wasm32 --release --lean -o views.wasm --json"
+    ],
+    "native64": {
+      "approved": 842,
+      "total": 1461,
+      "residual": 619
+    },
+    "wasm32": {
+      "approved": 842,
+      "total": 1461,
+      "residual": 619
+    }
+  }
+}

@@ -1,36 +1,7 @@
-// Adapted from examples/grapheme/kernel.lsrk.in. Only the byte count
-// is needed to validate file input, including non-ASCII comments.
-fn tt_utf8_width(text: Slice[u8], i: u32) -> u32:
-	facets no_gc
-	let a=as_u32(text[i])
-	if a<128: return 1
-	if a<194 or a>244 or text.len-i<2: return 0
-	let b=as_u32(text[i+1])
-	if (b&192)!=128: return 0
-	if a<224: return 2
-	if text.len-i<3: return 0
-	let c=as_u32(text[i+2])
-	if (c&192)!=128: return 0
-	let tail=((b&63)<<6)|(c&63)
-	if a<240:
-		let cp=((a&15)<<12)|tail
-		if cp<2048 or not tt_is_scalar(cp): return 0
-		return 3
-	if text.len-i<4: return 0
-	let d=as_u32(text[i+3])
-	if (d&192)!=128: return 0
-	let cp=((a&7)<<18)|(tail<<6)|(d&63)
-	if cp<65536 or cp>1114111: return 0
-	return 4
-
+// Use the shared UTF-8 validator from base snapshot 002.
 fn tt_utf8(text: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var i: u32=0
-	while i<text.len:
-		let width=tt_utf8_width(text:, i:)
-		if width==0: return false
-		i+=width
-	return true
+	return base_validate(text)==as_u64(text.len)
 
 // Test-only UCD reader. Positions and limits are byte offsets into the
 // caller's UTF-8 file. Fields in the UCD grammar are ASCII.
@@ -310,6 +281,11 @@ fn tt_mismatch(prop, cp, actual, expected: u32, s, aliases: Slice[u8], dict: Sli
 fn tt_has_defaults(prop: u32) -> bool:
 	return prop<=11 and prop!=7
 
+fn tt_finish_reader(checked, seed_result, prop: u32) -> u32:
+	if checked!=1112064: return 0x110006
+	if seed_result!=prop: return 0x110007
+	return 0x110000
+
 // The test driver lends UTF-8 files and one reusable dense column.
 // Report the first differing scalar or a distinct fixture error.
 @export_abi
@@ -334,6 +310,5 @@ fn tt_roundtrip(prop: u32, s, aliases: Slice[u8], edit values: Slice[u32]) -> u3
 		let actual=tt_lookup(prop:, cp:)
 		if tt_mismatch(prop:, cp:, actual:, expected: values[cp], s:, aliases:, dict:, n:)!=0: return cp
 		checked+=1
-	if checked!=1112064: return 0x110006
-	if tt_mismatch(prop:, cp: 65, actual: tt_seed(prop), expected: values[65], s:, aliases:, dict:, n:)!=prop: return 0x110007
-	return 0x110000
+	let seed_result=tt_mismatch(prop:, cp: 65, actual: tt_seed(prop), expected: values[65], s:, aliases:, dict:, n:)
+	return tt_finish_reader(checked:, seed_result:, prop:)

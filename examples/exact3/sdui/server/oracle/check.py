@@ -1,15 +1,14 @@
 from pathlib import Path
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
-root=Path(os.environ["LANE_ROOT"])
-pin=Path(os.environ["KPORT"])
-rust=root/"rust/sdui/server"
-work=Path(tempfile.mkdtemp(dir=root/"scratch"))
+rust=Path(os.environ["RUST_TREE"]).resolve()/"sdui/server"
+work=Path(tempfile.mkdtemp())
 laser=os.environ["LASER"]
-evidence=dict(exact3=(pin/"exact3-pin").read_text().strip(),compiler=(pin/"compiler-pin").read_text().strip(),
+evidence=dict(exact3=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              compiler=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
               host=platform.platform(),commands=[],rung1={},rung2={},rung3=dict(dependents=0,passed=0))
 def run(*args,negative=False):
     args=list(map(str,args))
-    cmd=" ".join(args).replace(str(work),"$WORK").replace(str(root),"$LANE_ROOT").replace(laser,"$LASER")
+    cmd=" ".join(args).replace(str(work),"$WORK").replace(str(rust.parents[1]),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(laser,"$LASER")
     evidence["commands"].append(cmd)
     p=subprocess.run(args,text=True,capture_output=True)
     if (p.returncode==0)==negative:
@@ -37,23 +36,39 @@ os.environ.update(MATH_CASES=str(work/"math.rs"),MATH_MEASURER=str(work/"measure
 party=(rust/"tests/first_party.rs").read_text().split("fn seeded_missed_delta_action_response")[1]
 (work/"session.rs").write_text("{"+party[party.index("let digest"):party.index("let skel_id")]+"compiled}")
 os.environ["SESSION_CASE"]=str(work/"session.rs")
+first=(rust/"tests/first_party.rs").read_text()
+probe=first[first.index('let mut tmpl = ScreenTemplate::new("esc"'):]
+(work/"manifest.rs").write_text(first[first.index("fn sample_manifest"):first.index("#[test]")]+
+    "fn escaping()->(EnvelopeManifest,exact_sdui_server::CompiledScreen){"+
+    probe[:probe.index("let rust_consts")]+probe[probe.index("let manifest ="):probe.index("let ts =")]+"(manifest,compiled)}")
+os.environ["MANIFEST"]=str(work/"manifest.rs")
+example=(rust/"examples/sdui_demo_server.rs").read_text()
+def extract(a,b):
+    start=example.index(a)
+    return example[start:example.index(b,start)]
+(work/"example.rs").write_text(extract("fn parse_query(","fn read_request(")+extract("fn request_host_name(","fn handle_app_client(")+"fn site_file(path:&str)->&str {"+extract("let rel = match path","if let Some(bytes) = ctx.site_files")+"rel}\n")
+os.environ["EXAMPLE"]=str(work/"example.rs")
+evidence["rustc"]=run("rustc","--version").strip()
 artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
     for path in item.get("filenames",[]):
-        if path.endswith(".rlib"):
+        if path.endswith((".rlib",".so",".dylib")):
             flag="-Ldependency="+str(Path(path).parent)
             if flag not in deps: deps.append(flag)
-            if item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector"]:
+            if path.endswith(".rlib") and item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector","exact_engine_wire"]:
+                if any(x.startswith(item["target"]["name"]+"=") for x in deps): continue
                 deps+=["--extern",item["target"]["name"]+"="+path]
+os.environ.update(WIDGETS=str(rust/"tests/widgets.rs"),CTX=str(work/"ctx.lsrk"))
 vectors=rustc("vectors")
+vectors=(work/"ctx.lsrk").read_text()+vectors
 saved=Path("oracle/vectors.txt")
 if "record" in sys.argv: saved.write_text(vectors)
 assert saved.read_text()==vectors, "reference drift"
 src=work/"server.lsrk"
 modules=Path("order").read_text().split()
 def join():
-    return "\n".join(Path(m+".lsrk").read_text() for m in modules)
+    return "\n".join(re.sub(r"^from .* import .*\n", "", Path(m+".lsrk").read_text(), flags=re.M) for m in modules)
 src.write_text(join())
 abi=work/"abi"
 run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libss.a")
@@ -89,10 +104,10 @@ assert r["wasm"]==vectors.count("pub fn test_ss_")
 if "smoke" in sys.argv: sys.exit()
 from mutate import mutations
 table=[line.split("\t") for line in Path("oracle/mutations.tsv").read_text().splitlines()]
-for i in range(0,len(table),10):
-    batch=table[i:i+10]
+for i in range(0,len(table),20):
+    batch=table[i:i+20]
     mutant=work/f"mutant{i}.lsrk"
-    base=join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"
+    base=join()+"\n"+(work/"ctx.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()+"\n"
     mutant.write_text(base+mutations(base+vectors,batch))
     result=json.loads(run(laser,"test",mutant,"--json",negative=True))
     assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)

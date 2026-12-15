@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/sound/src/encoder.rs,110,src,complete,3,encoder.lsrk,Audio and session requests via facade
+game/sound/src/lib.rs,12,src,complete,3,encoder.lsrk,Public Sound facade

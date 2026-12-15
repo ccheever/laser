@@ -3,7 +3,7 @@ use crate::json::{self, Json, Number};
 use crate::{Shape, k};
 use exact_plan::Value;
 
-fn receive(s: &mut &[u8], tag: u8) -> Json {
+pub(crate) fn receive(s: &mut &[u8], tag: u8) -> Json {
     match tag {
         3 => Json::String(String::from_utf8(bytes(s).to_vec()).unwrap()),
         4 => Json::Array(
@@ -75,7 +75,7 @@ pub fn encode(v: &Value, ty: &Shape) -> Result<Json, String> {
     let b = call(|dst| k::jv_transfer(2, &value, &spec, dst).unwrap())?;
     Ok(receive(&mut &b[1..], b[0]))
 }
-fn loan(b: &mut Vec<u8>, key: &str, j: &Json) {
+pub(crate) fn loan(b: &mut Vec<u8>, key: &str, j: &Json) {
     blob(b, key.as_bytes());
     let (tag, bits) = match j {
         Json::Null => (0, 0),

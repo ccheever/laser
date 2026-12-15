@@ -3,3 +3,15 @@ q.count>=q.capacity	q.count>q.capacity
 level>1000	level>=1000
 previous+%1	previous+%2
 counts.at(12)+%1	counts.at(12)+%2
+lead<delay	lead<=delay
+error< -ply_resync	error<= -ply_resync
+ply_skip: u64=8	ply_skip: u64=7
+lead+8	lead+7
+current==expected	current!=expected
+rate!=active	rate==active
+if remaining>512	if remaining>514
+if not gd_utf8(data): return v	if true: return v
+if cap<32	if cap<31
+bytes>r.maximum	bytes>=r.maximum
+result==0: d.applied	result!=0: d.applied
+meta[at]=arrived	meta[at]=0

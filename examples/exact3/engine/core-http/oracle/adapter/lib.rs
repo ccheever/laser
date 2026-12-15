@@ -6,7 +6,7 @@ mod k {
 mod json;
 use alloc::{vec, vec::Vec};
 use exact_core::{
-    codec::{KeyedIndex, WireKind},
+    codec::WireKind,
     keyed::{KeyedCollection, KeyedEdit, KeyedReceipt, ReceiptBase, Scalar},
     CoreFault, SlotId,
 };
@@ -173,24 +173,41 @@ impl<'a> StreamingJsonDecoder<'a> {
         let (start, keys) = (old.order().counters().tree_steps, old.key_operations());
         let desc = descriptors(old);
         let mut seen = vec![0; self.names.len()];
-        let (mut grammar, mut state, mut cost) = ([0; 5], [0; 11], [0; 5]);
+        let (mut grammar, mut state, mut cost) = ([0; 5], [0; 14], [0; 7]);
         cost[0] = self.fallback_budget as u64;
         let schema = old.schema();
         let field = schema.key_field;
         let mut fields = vec![Scalar::Null; self.names.len()];
-        let ids: Vec<SlotId> = old.iter().collect();
-        let slots: Vec<u64> = ids
-            .iter()
-            .map(|x| ((x.slot as u64) << 32) | x.generation as u64)
-            .collect();
-        let id = |rank: u32| ids[rank as usize - 1];
-        let row = |rank| old.row(id(rank)).ok_or(CoreFault::StaleBase);
-        let n = slots.len();
+        let n = old.order().len() as usize;
+        let mut cursor = old.iter();
+        let mut slots = vec![0u64; n];
+        let mut hashes = vec![0; n + 1];
+        let mut nodes = vec![0; 4 * (n + 1)];
+        let mut storage = Vec::new();
+        let mut index = |key: &Scalar, rank: u32, cost: &mut [u64]| {
+            key.with_bytes(|b| loop {
+                let q = k::http_index(
+                    old.base().session,
+                    b,
+                    rank,
+                    &mut hashes,
+                    &mut nodes,
+                    &mut storage,
+                    cost,
+                )
+                .unwrap();
+                if q != u32::MAX {
+                    return Ok::<u32, CoreFault>(q);
+                }
+                storage.try_reserve(b.len())?;
+                storage.resize(storage.capacity(), 0);
+            })
+        };
         let mut links = vec![0; 4 * (n + 1)];
         let mut runs = vec![0; 2 * n];
         let mut work = vec![0; 2 * n + 1];
         let mut actions = vec![0; n];
-        let mut index = KeyedIndex::new(old.base().session);
+
         let mut inserts = alloc::collections::VecDeque::new();
         let mut reply = 0;
         loop {
@@ -234,59 +251,84 @@ impl<'a> StreamingJsonDecoder<'a> {
                         )
                         .unwrap();
                         answer = 0;
-                        match op {
-                            3 => return Err(CoreFault::BudgetExceeded),
-                            20 => {
-                                answer = fields[field].with_bytes(|b| index.lookup(b)).unwrap_or(0)
-                                    as u32
+                        let id = |rank: u32| -> SlotId {
+                            let packed = slots[rank as usize - 1];
+                            SlotId {
+                                slot: (packed >> 32) as u32,
+                                generation: packed as u32,
                             }
+                        };
+                        match op {
+                            30 => {
+                                let next = cursor.next();
+                                let (slot, generation) =
+                                    next.map_or((0, 0), |v| (v.slot, v.generation));
+                                k::http_slot(
+                                    next.is_some(),
+                                    slot,
+                                    generation,
+                                    &mut state,
+                                    &mut slots,
+                                )
+                                .unwrap();
+                            }
+                            31 => return Err(CoreFault::StaleBase),
+                            3 => return Err(CoreFault::BudgetExceeded),
+                            20 => answer = index(&fields[field], 0, &mut cost)?,
                             21 => {
-                                let key = &row(state[0] + 1)?.fields()[field];
+                                let key =
+                                    &old.row(id(state[13])).ok_or(CoreFault::StaleBase)?.fields()
+                                        [field];
                                 prior = Some(key);
                                 answer = same(key, &fields[field]) as u32
                             }
                             22 => answer = old.has_key(&fields[field]) as u32,
-                            23 => {
-                                answer =
-                                    prior.unwrap().with_bytes(|b| -> Result<u32, CoreFault> {
-                                        if let Some(q) = index.lookup(b) {
-                                            return Ok(q as u32);
-                                        }
-                                        index.insert(b, state[0] as usize + 1)?;
-                                        Ok(state[0] + 1)
-                                    })?;
-                            }
+                            23 => answer = index(prior.unwrap(), state[0] + 1, &mut cost)?,
                             24 => {
-                                let prior = row(state[4])?;
-                                let mut equal = true;
-                                for (a, b) in prior.fields().iter().zip(&fields) {
-                                    cost[3] += 1;
-                                    if !same(a, b) {
-                                        equal = false;
-                                        break;
+                                let slot = id(state[13]);
+                                let current = old.row(slot).ok_or(CoreFault::StaleBase)?.fields();
+                                let mut i = 0;
+                                loop {
+                                    let decision = current[i].with_bytes(|a| {
+                                        fields[i].with_bytes(|b| {
+                                            k::http_difference(
+                                                i as u32,
+                                                fields.len() as u32,
+                                                a,
+                                                b,
+                                                &mut cost,
+                                            )
+                                            .unwrap()
+                                        })
+                                    });
+                                    match decision {
+                                        0 => i += 1,
+                                        1 => break,
+                                        2 => {
+                                            sink(KeyedEdit::Update {
+                                                id: slot,
+                                                fields: core::mem::replace(
+                                                    &mut fields,
+                                                    vec![Scalar::Null; self.names.len()],
+                                                ),
+                                            })?;
+                                            break;
+                                        }
+                                        _ => unreachable!(),
                                     }
-                                }
-                                if !equal {
-                                    sink(KeyedEdit::Update {
-                                        id: id(state[4]),
-                                        fields: core::mem::replace(
-                                            &mut fields,
-                                            vec![Scalar::Null; self.names.len()],
-                                        ),
-                                    })?
                                 }
                                 break;
                             }
                             25 => {
                                 inserts.try_reserve(1)?;
                                 inserts.push_back(KeyedEdit::Insert {
-                                    at: grammar[2],
+                                    at: k::http_hold(&mut grammar).unwrap(),
                                     fields: core::mem::replace(
                                         &mut fields,
                                         vec![Scalar::Null; self.names.len()],
                                     ),
                                 });
-                                grammar[4] += 1;
+
                                 break;
                             }
                             26 | 27 => {
@@ -294,11 +336,11 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 if op == 26 {
                                     sink(KeyedEdit::MoveBefore {
                                         id: slot,
-                                        anchor: (state[10] != 0).then(|| id(state[10])),
+                                        anchor: (state[13] != 0).then(|| id(state[13])),
                                     })?
                                 }
                             }
-                            28 => sink(KeyedEdit::Delete(id(state[9])))?,
+                            28 => sink(KeyedEdit::Delete(id(state[13])))?,
                             29 => break,
                             _ => unreachable!(),
                         }
@@ -313,7 +355,7 @@ impl<'a> StreamingJsonDecoder<'a> {
             fields: cost[4],
             old_rows: cost[2],
             order_steps: old.order().counters().tree_steps - start,
-            key_operations: index.operations() + old.key_operations() - keys,
+            key_operations: cost[5] + old.key_operations() - keys,
             comparisons: cost[3],
             fallback_entries: cost[1],
         });
@@ -321,3 +363,4 @@ impl<'a> StreamingJsonDecoder<'a> {
         Ok(IngestionCounters)
     }
 }
+pub use k::http_probe;

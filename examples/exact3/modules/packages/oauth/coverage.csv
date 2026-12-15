@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/oauth/src/lib.rs,710,src,untouched,0,,Rust reference
-modules/packages/oauth/src/native.rs,816,src,untouched,0,,Rust reference
-modules/packages/oauth/src/tests.rs,1211,test,untouched,0,,Rust reference
+modules/packages/oauth/src/lib.rs,711,src,partial,3,codec.lsrk schema.lsrk claims.lsrk lib.lsrk origin.lsrk table.lsrk wire.lsrk,K checks claims and origins and drives URLs and reducer. Rust projects tokens and serde values.
+modules/packages/oauth/src/native.rs,817,src,partial,3,codec.lsrk native.lsrk,K owns epochs and refresh flight decisions. Rust dispatches door and OAuthEdge calls and supplies entropy and Debug.
+modules/packages/oauth/src/tests.rs,1212,test,partial,2,oracle/vectors.rs,All nine run integrated. Differential projections exclude external effects and random values.

@@ -1,0 +1,24 @@
+record TrRoad:
+	half: f32
+	verge: f32
+	offset: f32
+	width: f32
+	depth: f32
+	amp: f32
+	freq: f32
+	curve: f32
+
+@export_abi
+pub fn tr_default() -> TrRoad:
+	return TrRoad(half: 2.8, verge: 1.6, offset: 1.05, width: 0.48, depth: 0.065, amp: 0.42, freq: 0.022, curve: 0.0)
+
+@export_abi
+pub fn tr_validate(r: TrRoad) -> u32:
+	if not (gm_finite(r.half) and gm_finite(r.verge) and gm_finite(r.offset) and gm_finite(r.width) and gm_finite(r.depth) and gm_finite(r.amp) and gm_finite(r.freq) and gm_finite(r.curve)): return 1
+	if r.half<=0.0 or r.verge<0.0 or r.width<=0.0: return 2
+	return 0
+
+@export_abi
+pub fn tr_center(r: TrRoad, z: f32) -> f32:
+	let f: f32=0.015
+	return r.curve*gm_sin(z*f)

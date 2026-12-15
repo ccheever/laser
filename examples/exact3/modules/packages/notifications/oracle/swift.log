@@ -1,0 +1,63 @@
+exact-pkg-notifications 12 passed 2 ignored
+exact-module-registry 10 passed 0 ignored
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/integrate.py", line 5, in <module>
+    exec(s[:s.index('if not bench:')]+'''report=json.loads(evidence.read_text())
+  File "<string>", line 125, in <module>
+  File "<string>", line 110, in integrate
+  File "<string>", line 69, in cargo
+  File "<string>", line 50, in run
+RuntimeError: cargo test --offline --locked --lib -p exact-pkg-notifications -- --ignored --test-threads=1
+warning: profile package spec `exact-forma` in profile `dev` did not match any packages
+warning: profile package spec `exact-route` in profile `dev` did not match any packages
+warning: unused import: `VecDeque`
+ --> modules/packages/notifications/src/native.rs:9:34
+  |
+9 | use std::collections::{BTreeMap, VecDeque};
+  |                                  ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::BTreeMap`
+  --> modules/packages/notifications/src/lib.rs:11:5
+   |
+11 | use std::collections::BTreeMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `exact-pkg-notifications` (lib test) generated 2 warnings (run `cargo fix --lib -p exact-pkg-notifications --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs ($LANE_ROOT/scratch/target/debug/deps/exact_pkg_notifications-536dc8cdbecc3fc7)
+error: test failed, to rerun pass `-p exact-pkg-notifications --lib`
+annot find 'Some' in scope
+ 70 |     )
+ 71 |   }
+ 72 |   if let Some(sepRange) = trimmed.range(of: "://") {
+    |          `- error: cannot find 'Some' in scope
+ 73 |     let afterScheme = trimmed[sepRange.upperBound...]
+ 74 |     if let pathStart = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }),
+
+$LANE_ROOT/rust/modules/packages/notifications/swift/ExactNotifications.swift:74:24: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+ 72 |   if let Some(sepRange) = trimmed.range(of: "://") {
+ 73 |     let afterScheme = trimmed[sepRange.upperBound...]
+ 74 |     if let pathStart = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }),
+    |                        `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+ 75 |       afterScheme[pathStart] == "/"
+ 76 |     {
+
+$LANE_ROOT/rust/modules/packages/notifications/swift/ExactNotifications.swift:79:9: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+ 77 |       let pathTail = afterScheme[pathStart...]
+ 78 |       let rawPath =
+ 79 |         pathTail.split(whereSeparator: { $0 == "?" || $0 == "#" }).first.map(String.init) ?? ""
+    |         `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+ 80 |       if exactHasDotSegmentTraversal(rawPath) {
+ 81 |         throw ModuleCallError.invalidArgument(
+
+
+
+failures:
+    swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization
+    tests::swift_adapter_typechecks_against_generated_stub
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.20s
+
+

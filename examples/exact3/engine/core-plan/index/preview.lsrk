@@ -1,0 +1,37 @@
+// One loan covers the whole batch. No observer can see the temporary
+// sums. Save a path before each changed leaf and replay in reverse even
+// on a malformed request or a refused allocation. No writes on a no-op.
+fn cp_height_preview_total_height(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], positions: Slice[u32], heights: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if as_u64(positions.len)*8!=as_u64(heights.len): return 8
+	var log: Arena[CpIndexUndo]=arena_new(0)
+	var status: u32=0
+	for i in 0..<positions.len:
+		let row=positions[i]
+		if row>=s.length:
+			status=8
+			break
+		let at=s.start+s.base+s.head+row
+		let old=nodes.at(at)
+		let value=heights.read_u64_le(i*8)
+		s.entries+=1
+		if f64_from_bits(value)==f64_from_bits(old.bits): continue
+		var p=at-s.start
+		while p>0:
+			let here=s.start+p
+			if not log.push(CpIndexUndo(at: here, old: nodes.at(here))):
+				status=6
+				break
+			p=p/2
+		if status!=0: break
+		nodes[at].bits=value
+		let updated=cp_index_update(edit s:, edit nodes:, at: at-s.start)
+	let total=cp_index_total(edit s:, nodes:)
+	msg[0]=f64_to_bits(total)
+	while log.len>0:
+		let last=log.len-1
+		let entry=log.at(last)
+		let dst=entry.at
+		nodes[dst]=entry.old
+		log.pop()
+	return status

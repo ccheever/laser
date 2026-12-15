@@ -1,0 +1,42 @@
+{
+  "target": "x86_64-unknown-linux-gnu",
+  "execution": "Linux 6.8.0-117-generic in a local offline arm64 VM, x86_64 userspace through Rosetta",
+  "toolchain": "rustc 1.97.0, release thin LTO, Zig 0.17.1 cc -target x86_64-linux-musl -O3 -ffp-contract=off, static musl link",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "files_sha256": {
+    "oracle/vectors.x86_64.bin": "d45f24e8d4c2bab4004a3c8bfbf62e61c22f85acd2a82e16b4db4ca48bbf1e45",
+    "oracle/cases_x86_64.lsrk": "78388a6560ceca56199146bd01835f83e63c8827ddcf1e4bc2c1a4954349511e",
+    "oracle/compare.rs": "30c98d614b2130e7e1b35ad580cbe616770e9a191062fdfbc82ae06fb2733bd8",
+    "oracle/harvest.rs": "07d972cd42c5acc33fc6abf2a18cf8bd4946fc7a2874d3132aff0450f2e56a9d"
+  },
+  "joined_replay_sha256": "83b8202ef54a140ad03c296b8b70d01a492d3be07cf3893529a9a5753f201158",
+  "binaries_sha256": {
+    "probe": "f9b3c056a8d7085f4fffa86ceccb3b888d34c880653a8e59b0b908b8c5fb4f44",
+    "compare": "f3cb3c4daf58564db6ab6da59a6076289146537f6843dbeb681bc8e9548919e2",
+    "replay": "9bd72178622119c5ece7bf4d7dc8bdf2c227358db551a50991a489c0cbfea118"
+  },
+  "vector_bytes": 204228,
+  "vector_count": 3500,
+  "test_blocks": 123,
+  "test_mode": "native optimized C from Laser --release --lean --target=native64 --emit-abi",
+  "log": [
+    "Linux guest ready",
+    "compared 204228 bytes",
+    "finished /probe exit=0",
+    "Matched 29 raw ABI triples",
+    "Matched 34 ABI refusals and 15 mix-space mappings both ways",
+    "Matched 32768 hue arcs",
+    "Matched 444 named cases",
+    "Matched 331 fixtures, 12 profiles, 18 space names, 9990 UTF-8 mutations of 10000 and 2048 decimal triples",
+    "Matched 30000 libm probes",
+    "Matched 2048 triples across 18 spaces and 15 interpolation spaces",
+    "Matched 15360 missing-mask pairs and 32768 random mixes",
+    "Matched 1872 interpolation method parses",
+    "finished /compare exit=0",
+    "Linux x86_64 replay 123/123",
+    "finished /replay exit=0",
+    "[    1.838879] reboot: Power down"
+  ]
+}

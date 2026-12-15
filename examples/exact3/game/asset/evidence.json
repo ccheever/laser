@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "77468bf49dacf85acc2e1e250d89b5a5dcbd6546c3d0e113fce9f8b7ac883a82",
+  "source_sha256": "2371feadbe5ac3912ff8f3f017a496234324ffd2221edee546da389f1c4021c9",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,36 +10,57 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 591,
-      "residual": 720,
-      "functions": 124
+      "approved": 1061,
+      "residual": 1398,
+      "functions": 209
     },
     "wasm32": {
-      "approved": 591,
-      "residual": 720,
-      "functions": 124
+      "approved": 1061,
+      "residual": 1398,
+      "functions": 209
     }
   },
   "2": {
     "commands": [
       "cargo build --offline --locked -p exact-game-asset -p exact-game-core",
+      "python3 oracle/harvest.py",
       "rustc oracle/vectors.rs + run",
       "python3 oracle/replay.py",
       "laser test suite.lsrk --target=native64",
+      "cargo build --target wasm32-unknown-unknown --offline --locked -p exact-game-asset --example asset_refusals_wasm --release",
       "node oracle/wasm.mjs",
       "python3 oracle/mutate.py"
     ],
     "vectors": {
-      "wire": 148,
+      "wire": 159,
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "seeded": 16,
+      "paint": 4,
+      "delivery": 4,
+      "bundle": 176,
+      "transfer": 2,
+      "facts": 5,
+      "decl": 3,
+      "rectangle": 3,
+      "errors": 20,
+      "compose": 3,
+      "writer": 1,
+      "schema": 6,
+      "registration": 1,
+      "verdicts": 1,
+      "model_verdicts": 1,
+      "motion_counts": 1,
+      "variants": 16,
+      "levels": 24,
+      "geometry": 1,
       "model": 398,
       "motion": 22,
       "chain": 268
     },
-    "parity_tests": 34,
-    "wasm": "wasm32 34 passed",
+    "parity_tests": 63,
+    "wasm": "wasm32 63 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
       "refused model",
       "refused motion",
@@ -48,11 +69,50 @@
       "refused lookup",
       "refused pcm",
       "refused pixel",
-      "refused chain"
-    ]
+      "refused chain",
+      "refused levels",
+      "refused variants",
+      "refused facts",
+      "refused decl",
+      "refused rectangle",
+      "refused schema",
+      "refused registration",
+      "refused errors",
+      "refused bundle",
+      "refused credit",
+      "refused admission",
+      "refused publication",
+      "refused cancel",
+      "refused animated",
+      "refused writer",
+      "refused compose",
+      "refused example",
+      "refused seeded",
+      "refused geometry",
+      "refused paint",
+      "refused header"
+    ],
+    "vector_count": 1148,
+    "vectors_sha256": "58d1c56911cc4e93b66f41e25c9e42c4ec237320c28bedd2a7b5f99092a31dbd",
+    "mutation_count": 29
   },
   "3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)",
+      "bash oracle/adapter/run.sh (same Cargo tests in source overlay)",
+      "python3 oracle/integrated.py"
+    ],
+    "packages": {
+      "exact-game-asset": {
+        "passed": 60,
+        "ignored": 2,
+        "case_sha256": "2350b696e3e8d703b5ea6723633e383f107f922da54c9a6482dfb66caf71f656"
+      },
+      "exact-game-clips": {
+        "passed": 99,
+        "ignored": 4,
+        "case_sha256": "bc4008dbd677a3b97c117d1644c25aa2c91f86341b660a00c1a1e19e9e265722"
+      }
+    }
   }
 }

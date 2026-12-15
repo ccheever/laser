@@ -4,7 +4,7 @@ tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
 tactic	identity	0x03020100	0x02030100
 attempts	duplicates	code==0 or (seen&mask)!=0: return -1	code==0 or (seen&mask)==9: return -1
 attempts	emptyTail	if attempt==0: return -1	if attempt==255: return -1
-attempts	separator	word: b", "	word: b","
+attempts	separator	"if i!=0: p=ks_append(edit dst:, pos: p, word: b"", "")"	"if i!=0: p=ks_append(edit dst:, pos: p, word: b"","")"
 attempts	none	at: start+4)==text.len	at: start+4)!=text.len
 attempts	flipOrder	(code<<shift)	(code<<0)
 attempts	capacity	-2-as_i64(count)	-1-as_i64(count)
@@ -13,7 +13,7 @@ ratio	lone	h=0x3f800000	h=0x40000000
 ratio	negative	bits>0x80000000	bits>=0x80000000
 ratio	repeated	if (flags&1)!=0: return bad	if (flags&1)==0: return bad
 ratio	slash	text[p]==47:	text[p]==58:
-ratio	css	s: b" / "	s: b"/"
+ratio	css	"s: b"" / """	"s: b""/"""
 ratio	preferred	f32_from_bits(w)/f32_from_bits(h)	f32_from_bits(w)*f32_from_bits(h)
 ratio	natural	or ks_aspect_ratio_preferred(value)==0	and ks_aspect_ratio_preferred(value)==0
 ratio	content	and ks_aspect_ratio_preferred(value)!=0	or ks_aspect_ratio_preferred(value)!=0
@@ -26,7 +26,7 @@ basis	nan	if x!=x: return h	if x!=x: return w
 basis	width	(unit&1)==0	(unit&1)!=0
 length	pixelLimit	value>limit	value>=0.0
 length	zero	c>=49 and c<=57	c>=48 and c<=57
-length	px	pattern: b"px"	pattern: b"pt"
+length	px	"pattern: b""px"""	"pattern: b""pt"""
 length	doubleRound	num_css_f64(number)	num_css_f32(number)
 length	case	c+=32	c+=31
 length	suffix	if end-first<len:	if end-first<len+2:
@@ -38,3 +38,21 @@ diagnostic	interrupt	if completion==1: return newline	if completion==1: return r
 diagnostic	failedFormat	if completion!=0: return release	if completion==0: return release
 diagnostic	unlock	op: 4, key: 0	op: 5, key: 0
 diagnostic	zeroWrite	written==0 or	written==10 or
+pretty	outer	PositionTryFallbacks(	Fallbacks(
+pretty	indent	pretty and items.len>0	pretty and items.len==0
+basis	invalid	if index>=10	if index>10
+basis	invalidBasis	if unit>=10	if unit>10
+pretty	debugDuplicates	(mask&seen)!=0	(mask&seen)==9
+ratio	invalid	value.flags>3	value.flags>4
+attempts	duplicatePayload	(seen&mask)!=0 or code==0	(seen&mask)==9 or code==0
+tactic	sides	return ks_block_tactic_from_sides(packed)	return packed
+attempts	cssHole	(seen&mask)!=0 or code==0	(seen&mask)!=0 or code==4
+attempts	debugHole	code==0 or (mask&seen)!=0	code==4 or (mask&seen)!=0
+attempts	lastByte	if end<=as_u64(dst.len)	if end<as_u64(dst.len)
+diagnostic	cancelBefore	"if op==0:
+		if completion!=0: return done"	"if op==0:
+		if completion==1: return done"
+diagnostic	pastEnd	offset>=text.len	offset>text.len
+diagnostic	chunkUTF8	if not num_utf8(text):	if num_utf8(text):
+diagnostic	overrun	written>text.len-offset	written>text.len
+ratio	shortCss	if p>as_u64(dst.len): return -2-as_i64(p)	if p>as_u64(dst.len): return -1-as_i64(p)

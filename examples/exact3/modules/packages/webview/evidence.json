@@ -1,0 +1,110 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "setup": [
+    "cargo run --offline --locked --quiet -p exact-pkg-webview --example vectors"
+  ],
+  "source_sha256": "bad778ce377105a7fc359a51e4e629167f7daa58da12bfe7cdfea0a7216bb485",
+  "rung2": {
+    "vectors": 260,
+    "sha256": "a378fd833954ae5b12b0d14ae56b97c362209fdafd1921cc23223b29fbc7181c",
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json"
+    ],
+    "refused": [
+      "if quarantined: return 14|if quarantined: return 0",
+      "if main_frame: return 0|if main_frame: return 6",
+      "url.len==11|url.len>=11",
+      "return b+32|return b",
+      "if s.len<prefix.len: return false|if s.len<prefix.len: return true",
+      "if a.scheme!=8|if a.scheme==8",
+      "port>65535|port>=65535",
+      "if bracket and not closed|if bracket and closed",
+      "if a.scheme==b.scheme and a.port==b.port|if a.scheme!=b.scheme and a.port==b.port",
+      "if not wv_same(a: attr|if wv_same(a: attr",
+      "or allow.len!=0|or allow.len==0",
+      "needle: b\"svg+xml\"|needle: b\"svg+zzz\"",
+      "(mask&bit)==0|(mask&bit)!=0",
+      "return mask==63|return mask==31",
+      "if not matches: return 7|if matches: return 7",
+      "nonce[i]!=45|nonce[i]!=95",
+      "if (flags&1)==0|if (flags&1)!=0",
+      "if count!=0: return 27|if count==0: return 27",
+      "if not crash and wv_valid|if crash and wv_valid",
+      "if crash: return 14|if crash: return 7",
+      "if op==3 or op==1|if op==3 or op==0",
+      "name.len>64|name.len>=64",
+      "value.len>128|value.len>=128",
+      "needle: b\"expression(\"|needle: b\"expression!\"",
+      "needle: b\"image-set(\"|needle: b\"image-set!\"",
+      "if not gesture|if gesture",
+      "bytes>WV_EVENT_BYTES|bytes>=WV_EVENT_BYTES",
+      "count>=WV_RATE|count>WV_RATE",
+      "if not wv_member|if wv_member",
+      "if h<48.0|if h<1.0",
+      "WV_HEIGHT: f32=0.60|WV_HEIGHT: f32=0.50",
+      "now-state[4]<WV_INTERVAL|now-state[4]<=WV_INTERVAL",
+      "state[5]=0|state[5]=1",
+      "if op==4: return 15|if op==4: return 0"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 260
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/wv.lsrk --target=native64 --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwv.a",
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node ./oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 194,
+      "residual": 96
+    },
+    "wasm32": {
+      "approved": 194,
+      "residual": 96
+    },
+    "wasm_tests": 260
+  }
+}

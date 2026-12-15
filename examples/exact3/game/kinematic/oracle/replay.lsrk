@@ -55,3 +55,22 @@ fn kin_sensors(expected: Slice[u8], again: u32) -> bool:
 	for j in 0..<expected.len:
 		if pairs.at(j)!=as_u64(expected.at(j)): return false
 	return as_u32(kin_phase(was: true, now: true))==again
+
+fn kin_bench_case(i, x, y, z: u32) -> bool:
+	let m=kin_motion(i)
+	return f32_to_bits(m.x)==x and f32_to_bits(m.y)==y and f32_to_bits(m.z)==z
+
+fn kin_value(data: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(data.read_u32_le(i*4))
+
+fn kin_check_case(data: Slice[u8], planar, present, parent, transform: bool) -> u32:
+	var c=kin_character_new(radius: kin_value(data:, i: 0), height: kin_value(data:, i: 1))
+	c.slope=kin_value(data:, i: 2)
+	c.step=kin_value(data:, i: 3)
+	c.snap=kin_value(data:, i: 4)
+	c.skin=kin_value(data:, i: 5)
+	if planar:
+		c=kin_character_in_plane(c:, normal: GMV3(x: kin_value(data:, i: 6), y: kin_value(data:, i: 7), z: kin_value(data:, i: 8)))
+	var motion=gm_v3_zero()
+	motion.x=kin_value(data:, i: 9)
+	return kin_refusal(c:, motion:, present:, parent:, transform:)

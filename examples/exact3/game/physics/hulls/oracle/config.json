@@ -1,0 +1,11 @@
+{
+  "name": "physics-hulls",
+  "dir": "physics/hulls",
+  "dependent": "exact-game-cairn",
+  "libs": [
+    "exact-game-physics-3d",
+    "exact-game-math",
+    "exact-game-data"
+  ],
+  "pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+}

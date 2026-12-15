@@ -38,3 +38,19 @@ example	if size>GR_MAX_CAPSULE_BYTES: return 900	if size>GR_MAX_CAPSULE_BYTES: r
 legacy	if error!=0 or end!=3:	if error!=0 or end!=4:
 limit	return as_i64(end)	return as_i64(end)+1
 start	return as_u32(n[0])	return as_u32(n[0])+1
+slots	index: free, pin: old	index: free, pin: pin
+slots	return 4294967296+as_u64(at)	return as_u64(at)
+slots	if not thins: return state	if thins: return state
+pause	if i!=pause:	if i==pause:
+pause	return a.pos==was.len and b.pos==now.len	return a.pos==was.len
+attempt	a.clock=a.original	a.clock=a.begin
+attempt	a.frontier=a.old_frontier	a.frontier=a.original
+attempt	a.undo_frame=1	a.undo_frame=0
+attempt	a.steps=a.clock-a.begin	a.steps=0
+slots	state.need=(size+1)*3	state.need=(size+1)*2
+receipt	dst[pos]=5	dst[pos]=3
+receipt	if result.size>dst.len: return result	if result.size>=6: return result
+descriptor	if kind==13: d.slots=0x4321	if kind==13: d.slots=0x4231
+descriptor	d.code=140+kind	d.code=141+kind
+frames	if same: return 3	if same: return 15
+probe	p.code=987	p.code=986

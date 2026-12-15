@@ -23,17 +23,17 @@ shutil.copy(d/'abi/seam.rs',lib/'lib.rs')
 with (root/'data/seam/Cargo.toml').open('a') as f:f.write('\nseam-k={path="../../bindings"}\n')
 with (src/'lib.rs').open('a') as f:f.write('\nmod wire;\n')
 adapter=Path(__file__).parent
-(src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text())
+(src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text()+(adapter/'values.rs').read_text())
 changed=[]
 def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
     text=path.read_text()
     start=text.index(scope) if scope else 0
-    sig=re.search(r'(?m)^( *)(?:pub )?fn '+name+r'(?:<[^>]+>)?\(',text[start:])
+    sig=re.search(r'(?m)^( *)(?:pub(?:\(super\))? )?fn '+name+r'(?:<[^>]+>)?\(',text[start:])
     assert sig,(name,file)
     begin=text.index('{',start+sig.end())+1
     end=text.index('\n'+sig[1]+'}',begin)
-    assert '#[test]' not in text[begin:end] and start+sig.start()<text.find('#[cfg(test)]') if '#[cfg(test)]' in text else True
+    assert '#[test]' not in text[begin:end] and '#[test]' not in text[:begin]
     path.write_text(text[:begin]+'\n'+sig[1]+'    '+body+text[end:])
     changed.append(f'{file}/{scope}/{name}')
 
@@ -72,6 +72,12 @@ replace('failure','seam_error','let reason=reason.unwrap_or("");match seam_k::se
 replace('failure','exposed_code','let word=crate::wire::text(8+self.reason.len(),|b|seam_k::seam_failure_exposed_code(self.code as u32+1,self.reason.as_bytes(),b));[self.reason.as_str(),self.code.name()].into_iter().find(|s|*s==word).unwrap()')
 import boundary
 boundary.install(replace)
+import state
+state.install(replace)
+import auth
+auth.install(replace)
+import fetch
+fetch.install(replace)
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

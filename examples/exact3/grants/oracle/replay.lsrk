@@ -120,7 +120,8 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id>=21 and id<=23: return gr_algebra(id:,a:,b:,num:)==yes
 	if id==19: return gr_under(host: a,suffix: b)==yes
 	if id==20:
-		let r=gr_origin_text(s: a,edit host: x.as_mut_slice(),edit dst: y.as_mut_slice())
+		var clean: FixedArray[u8,2048]=fixed_new()
+		let r=gr_origin_text(s: a,edit host: x.as_mut_slice(),edit dst: y.as_mut_slice(),edit clean: clean.as_mut_slice())
 		if (r>>32)!=0: return gr_answer(z:,ok: false,s: y.as_slice().take(as_u32(r>>32)))
 		return gr_answer(z:,ok: true,s: y.as_slice().take(as_u32(r)))
 	return false

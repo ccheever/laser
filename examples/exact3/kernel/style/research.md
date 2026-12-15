@@ -119,7 +119,7 @@ checksum. Nine rotating-order triples of 140,000 calls had medians
 of 20.749 ms stock, 13.374 ms K overlay and 20.898 ms repeat stock.
 The median paired time change was −35.55%, with the third and seventh
 ordered changes −38.94% and −33.52%. Median maximum RSS was 2,342,912,
-2,260,992 and 2,342,912 bytes respectively. [Raw pairs](baseline.json)
+2,260,992 and 2,342,912 bytes respectively. [First raw pairs](oracle/first-baseline.json)
 include whole-process peak memory, not allocation counts.
 
 [inferred] The K overlay changes the representation from a nested list
@@ -155,7 +155,7 @@ completions, including a split scalar. Synthetic failure, cancellation
 and interruption tests exercise request order. The latter traces do
 not prove that the OS will interrupt writes at those exact offsets.
 
-[observed] In the final diagnostic replay the integrated example
+[observed] In the first diagnostic replay the integrated example
 matched the Rust corpus, including the five stderr captures, and
 survived the closed stream. All 1,314 inputs matched across the
 three arms. Nine replay tests passed again in Wasm. All 40 seeded
@@ -164,3 +164,98 @@ approved 354 sites and retained 183. The release library Wasm
 was 42,306 bytes. The K-only build also ran without either RUST_TREE
 or LANE_ROOT. Keep lib.rs at partial rung 2 because this diagnostic
 has a dedicated probe and the root module is still being assembled.
+
+## Public formatting and handoff
+
+[observed] Opaque attempt bytes changed the derived Rust Debug output.
+K now writes the same compact and alternate nested lists, including
+the empty form. The adapter forwards its formatting flag and retries
+with the K-reported length. There are ten paired Debug vectors. Short
+buffers, malformed attempts, invalid ratio flags and invalid viewport
+ordinals also have direct K probes. The Rust test file inputs for
+group 01 are in oracle/harvest.rs and oracle/vectors.txt. At b35eb3e2
+the separate adapter comparison still included the Rust pixel helper
+in both processes. The unmodified tests already called K at runtime.
+The new adapter comparison uses the same pixel forwarder as the
+integrated module. Only the reference executable includes the
+original helper. Both suites must also reach their pinned test counts.
+
+[observed] PLAN.md assigns all 80 files exactly once. The 91 files
+in vendor/ match the providers byte for byte at the second merge.
+The integration branch supplies the plan and part of group 01.
+Implementations and adapters for groups 02–18 have not yet arrived
+in this checkout. The root reexports and five other cases in the
+grammar and recursion suite depend on them. The integrated library
+therefore retains Rust outside the measured calls. No separate test
+file is marked replayed. The other groups' coverage must come from
+their own checks and from another combined run after assembly.
+
+## Repeat baseline
+
+[observed] The [repeat](baseline.json) used the same 7,000 warmup
+and 140,000 timed calls per process with the final K formatting code.
+All 27 processes agreed on the seven results and the checksum. Median
+durations were 17.203 ms for stock, 11.415 ms for the K overlay and
+16.314 ms for repeat stock. Median peak RSS was 2,342,912, 2,277,376
+and 2,342,912 bytes in that order. The paired median change in time
+was −34.13%. The range was −47.76% to +33.37%. K took longer in
+one pair. The amount of variation between stock runs and the lack of
+a whole-crate workload limit what can be inferred from this result.
+
+## Lead checkpoint
+
+[observed] The [combined check](evidence.json) matched 1,324 Rust
+vectors. All 14 tests passed on optimized native, forced-check ASan
+and UBSan, Pilot and Wasm in Node. All 56 seeded changes produced
+mismatches. An exhaustive check of the private representation found
+15 valid one-byte attempts and 241 refusals in each of CSS, compact
+Debug and alternate Debug. The boundary tests also cover exact-size
+writes, invalid packed sides, a cursor past the last byte and
+cancellation before requesting the lock.
+
+[observed] Native and Wasm each approved 377 sites and retained 184.
+The standalone library Wasm measured 45,175 bytes. The three native
+modules for fallbacks approved 66 sites and retained 16. Both stock
+and integrated builds passed 153 style and 30 SVG tests. The separate
+adapter run matched all vectors, including the 197 pixel calls and
+five stderr captures, and survived a closed stream.
+
+[observed] The 80 rows cover 25,696 listed Rust lines. At the highest
+rung per file, three are complete at 3 (362 lines), one partial at
+3 (1,088), one partial at 2 (67) and 75 untouched (24,179). No row
+is at 1 or 4. The partial counts are file sizes. They give no estimate
+of how many lines of those two files have been replaced.
+
+## Shared import experiment
+
+[observed] With compiler dc92ac9b the complete frozen types file works
+as a native sibling. oracle/layouts.py stages it byte for byte and emits
+a second module that constructs each of 125 records, reads all 424
+fields and compares distinct values including a negative i32 and wide
+u64s. A third module imports both KsSpan and the scalar check. Native
+Lean approved 127 of 128 sites in the initial library probe. The three
+test arms accepted the positive case and refused a changed KsSpan count.
+A parent-relative import failed. Group builds can stage sibling files
+and use native imports in tests. For record-valued calls and explicit
+Wasm targets the standalone source is still required. Names and layouts
+are unchanged. See the lane blocker report for the minimal programs.
+
+## Combined checks and refreshed providers
+
+[observed] After merging a4758abd, the existing combined run still
+passed 56 mutation probes and 183 tests in each suite pair. The
+updated num uses base_validate. The earlier local Unicode matcher now
+calls base_scalar and base_whitespace from snapshot 003. The handoff
+retains the ASCII matcher since the comparison is against a lowercase
+literal in an unallocated byte window. The unchanged native provider
+includes all Unicode casing tables. For the joined build select only
+the functions used. A first edit failed with
+`NameError: name 'base_text' is not defined`. After the path fix the
+full provider version exited 137 during ratio mutations with an empty
+log. The cause of the exit was not established. No test was removed.
+
+[observed] Group checks run sequentially in a disposable copy under
+CARGO_TARGET_DIR to preserve the writers' files. The combined build
+assembles their production files in GROUPS.tsv order and rejects
+duplicates and unbound style calls. Each group retains its own evidence
+and coverage. No other writer had landed at a4758abd.

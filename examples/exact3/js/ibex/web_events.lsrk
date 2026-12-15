@@ -1,0 +1,21 @@
+// Snapshot and dispatch each start a separate polling interval.
+// The VM performs the requested charge before touching an entry.
+@export_abi
+pub fn ibx_poll(step: u64) -> u64:
+	if (step&63)==0: return 64
+	return 0
+
+@export_abi
+pub fn ibx_stored(length, backing: u32) -> u32:
+	if length<backing: return length
+	return backing
+
+@export_abi
+pub fn ibx_listener(live, once: bool) -> u32:
+	if not live: return 0
+	if once: return 2
+	return 1
+
+@export_abi
+pub fn ibx_propagate(budget, memory: bool) -> bool:
+	return budget or memory

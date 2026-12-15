@@ -1,0 +1,257 @@
+fn gd_read64(buf: Slice[u8], i: u32) -> u64:
+	return as_u64(buf.read_u32_le(i))|(as_u64(buf.read_u32_le(i+4))<<32)
+
+fn gd_check_unit(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/12
+	for j in 0..<n:
+		let i=j*12
+		if gd_unit(as_i64(gd_read64(buf:, i:)))!=as_i32(buf.read_u32_le(i+8)): return false
+	return n>0 and n*12==buf.len
+
+fn gd_vector_wide(buf: Slice[u8], i: u32) -> GdWide:
+	return GdWide(lo: gd_read64(buf:, i:), hi: as_i64(gd_read64(buf:, i: i+8)))
+
+fn gd_check_math(buf: Slice[u8], op, stride: u32) -> bool:
+	facets fuel
+	let n=buf.len/stride
+	for j in 0..<n:
+		let i=j*stride
+		if op==1:
+			let w=gd_add_fr_weight(acc: gd_vector_wide(buf:, i:), weight: gd_vector_wide(buf:, i: i+16))
+			let expect=gd_vector_wide(buf:, i: i+32)
+			if w.lo!=expect.lo or w.hi!=expect.hi: return false
+		if op==2:
+			let raw=gd_share(total: as_i64(gd_read64(buf:, i:)), weight: gd_vector_wide(buf:, i: i+8), denominator: gd_vector_wide(buf:, i: i+24))
+			if raw!=as_i64(gd_read64(buf:, i: i+40)): return false
+		if op==3:
+			var r=gd_fr_remainder_default()
+			let carry=buf.read_u32_le(i)
+			if carry!=0: r.carry=carry
+			let raw=gd_fr_remainder_expand(edit rem: r, space: as_i64(gd_read64(buf:, i: i+8)), factors: gd_vector_wide(buf:, i: i+16), weight: gd_vector_wide(buf:, i: i+32), base: as_i32(buf.read_u32_le(i+48)))
+			if raw!=as_i32(buf.read_u32_le(i+56)) or r.carry!=buf.read_u32_le(i+64): return false
+	return n>0 and n*stride==buf.len
+
+fn gd_check_select(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/24
+	for j in 0..<n:
+		let i=j*24
+		let at=gd_track_select(index: as_i64(gd_read64(buf:, i:)), count: buf.read_u32_le(i+8), present: buf.read_u32_le(i+12)!=0, implicit_count: buf.read_u32_le(i+16))
+		if at!=buf.read_u32_le(i+20): return false
+	return n>0 and n*24==buf.len
+
+fn gd_check_value(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/48
+	for j in 0..<n:
+		let i=j*48
+		var c=gd_contribution_default()
+		c.minimum=as_i32(buf.read_u32_le(i+4))
+		c.explicit_minimum=as_i32(buf.read_u32_le(i+8))
+		c.min_content=as_i32(buf.read_u32_le(i+12))
+		c.max_content=as_i32(buf.read_u32_le(i+16))
+		c.has_fixed_max=as_u8(buf.read_u32_le(i+20))
+		c.fixed_max=as_i32(buf.read_u32_le(i+24))
+		let got=gd_intrinsic_stage_value(stage: buf.read_u32_le(i), c:, constrained: buf.read_u32_le(i+28)!=0, max_content: buf.read_u32_le(i+32)!=0, spanning: buf.read_u32_le(i+36)!=0, flexible: buf.read_u32_le(i+40)!=0)
+		if got!=as_i32(buf.read_u32_le(i+44)): return false
+	return n>0 and n*48==buf.len
+
+fn gd_vector_track(buf: Slice[u8], i: u32) -> GdTrack:
+	var t=gd_track_collapsed()
+	t.min_tag=buf.read_u32_le(i)
+	t.min_raw=as_i32(buf.read_u32_le(i+4))
+	t.min_weight_lo=gd_read64(buf:, i: i+8)
+	t.max_tag=buf.read_u32_le(i+16)
+	t.max_raw=as_i32(buf.read_u32_le(i+20))
+	t.max_weight_lo=gd_read64(buf:, i: i+24)
+	t.base=as_i32(buf.read_u32_le(i+32))
+	t.has_limit=as_u8(buf.read_u32_le(i+36))
+	t.limit=as_i32(buf.read_u32_le(i+40))
+	t.growing_limit_group=buf.read_u32_le(i+44)
+	t.collapsed=0
+	return t
+
+fn gd_check_stage(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/124
+	for j in 0..<n:
+		let i=j*124
+		let t=gd_vector_track(buf:, i:)
+		let stage=buf.read_u32_le(i+48)
+		let target=as_i32(buf.read_u32_le(i+52))
+		let flexible=buf.read_u32_le(i+56)!=0
+		let proposed=as_i64(gd_read64(buf:, i: i+60))
+		let group=buf.read_u32_le(i+68)
+		if gd_intrinsic_stage_next(stage)!=buf.read_u32_le(i+72): return false
+		if gd_intrinsic_stage_grows_base(stage)!=(buf.read_u32_le(i+76)!=0): return false
+		if gd_intrinsic_stage_affected(stage:, t:, flexible:, spanning: false)!=(buf.read_u32_le(i+80)!=0): return false
+		if gd_intrinsic_stage_affected(stage:, t:, flexible:, spanning: true)!=(buf.read_u32_le(i+84)!=0): return false
+		if gd_intrinsic_stage_preferred(stage:, max_tag: t.max_tag)!=(buf.read_u32_le(i+88)!=0): return false
+		if gd_intrinsic_stage_size(stage:, track: t)!=as_i32(buf.read_u32_le(i+92)): return false
+		let lim=gd_intrinsic_stage_single_track_limit(stage:, track: t, target:, flexible:)
+		if lim.present!=buf.read_u32_le(i+96) or lim.value!=as_i64(as_i32(buf.read_u32_le(i+100))): return false
+		var single=t
+		let _=gd_intrinsic_stage_apply_single_track_base(stage:, edit track: single, target:, flexible:)
+		if single.base!=as_i32(buf.read_u32_le(i+104)): return false
+		var result=t
+		let _=gd_intrinsic_stage_apply(stage:, edit track: result, proposed:, group:)
+		if result.base!=as_i32(buf.read_u32_le(i+108)) or result.has_limit!=as_u8(buf.read_u32_le(i+112)): return false
+		if result.limit!=as_i32(buf.read_u32_le(i+116)) or result.growing_limit_group!=buf.read_u32_le(i+120): return false
+	return n>0 and n*124==buf.len
+
+fn gd_vector_length(buf: Slice[u8], i: u32) -> LaLengthValue:
+	let p=LaAuthoredPercentage(coeff_lo: buf.read_u32_le(i+8), coeff_hi: buf.read_u32_le(i+12), exponent: as_i32(buf.read_u32_le(i+16)))
+	return LaLengthValue(tag: buf.read_u32_le(i), word: buf.read_u32_le(i+4), percent: p)
+
+fn gd_vector_spec(buf: Slice[u8], i: u32) -> LaGridTrackSize:
+	let lengths=LaLengthPair(first: gd_vector_length(buf:, i: i+8), second: gd_vector_length(buf:, i: i+28))
+	return LaGridTrackSize(tag: buf.read_u32_le(i), lengths:, fr: f32_from_bits(buf.read_u32_le(i+4)), min_max: LaIndexPair(first: 0, second: 1))
+
+fn gd_case_track(buf: Slice[u8], i: u32) -> bool:
+	facets fuel
+	let basis=LaOptionalUnit(present: buf.read_u32_le(i)!=0, raw: as_i32(buf.read_u32_le(i+4)))
+	let comparisons=buf.read_u32_le(i+8)!=0
+	let a=gd_vector_spec(buf:, i: i+16)
+	let b=gd_vector_spec(buf:, i: i+64)
+	var spec=a
+	if buf.read_u32_le(i+12)!=0: spec.tag=LA_GRID_TRACK_SIZE_MIN_MAX
+	let diagnostic=buf.read_u32_le(i+112)
+	let cyclic=buf.read_u32_le(i+116)
+	let want=gd_vector_track(buf:, i: i+120)
+	var data: FixedArray[u32, 448]=fixed_new()
+	let n=buf.read_u32_le(i+176)
+	for j in 0..<n:
+		data[j]=buf.read_u32_le(i+180+j*4)
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	if not sizes.push(a) or not sizes.push(b) or not sizes.push(spec): return false
+	let explicit=GdTrackIndex(present: 1, repeated: 0, index: 2)
+	let implicit=LaSpan(start: 2, count: 1)
+	let calc=data.as_slice().take(n)
+	let r=gd_track_new(index: 0, count: 1, explicit:, implicit:, basis:, calc:, comparisons:, sizes:)
+	let absent=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	let pat=gd_track_new(index: -1, count: 3, explicit: absent, implicit:, basis:, calc:, comparisons:, sizes:)
+	let pt=pat.track
+	let rt=r.track
+	if pat.diagnostic!=r.diagnostic or pat.cyclic!=r.cyclic or pt.base!=rt.base or pt.max_tag!=rt.max_tag: return false
+	let c=gd_counting_breadth(track: spec, basis:, calc:, comparisons:, sizes:)
+	if c.diagnostic!=buf.read_u32_le(i+168) or c.raw!=as_i64(buf.read_u32_le(i+172)): return false
+	if r.diagnostic!=diagnostic or r.cyclic!=cyclic: return false
+	if diagnostic==0:
+		let t=r.track
+		if t.min_tag!=want.min_tag or t.min_raw!=want.min_raw or t.min_weight_lo!=0 or t.min_weight_hi!=0: return false
+		if t.max_tag!=want.max_tag or t.max_raw!=want.max_raw or t.max_weight_lo!=want.max_weight_lo or t.max_weight_hi!=0: return false
+		if t.base!=want.base or t.has_limit!=want.has_limit or t.limit!=want.limit: return false
+		if t.start!=0 or t.collapsed!=0 or t.fr_frozen!=0 or t.growing_limit_group!=0: return false
+	return true
+
+fn gd_check_track(buf: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<buf.len:
+		if not gd_case_track(buf:, i:): return false
+		let n=buf.read_u32_le(i+176)
+		i=i+180+n*4
+	return i==buf.len and i>0
+
+fn gd_check_plan(buf: Slice[u8]) -> bool:
+	facets fuel
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var plan=gd_planned_tracks_default(0)
+	var i: u32=0
+	while i<buf.len:
+		let op=buf.read_u32_le(i)
+		let index=buf.read_u32_le(i+4)
+		let value=as_i64(as_i32(buf.read_u32_le(i+8)))
+		if op==0:
+			if not gd_planned_tracks_ensure_len(edit plan:, len: index, edit cells:): return false
+		if op==1:
+			if not gd_planned_tracks_or_insert(edit plan:, index:, value:, edit cells:): return false
+		if op==2:
+			if not gd_planned_tracks_max_insert(edit plan:, index:, value:, edit cells:): return false
+		if op==3:
+			let v=gd_planned_tracks_pop(edit plan:, edit cells:)
+			if v.present!=(buf.read_u32_le(i+28)!=0) or v.index!=buf.read_u32_le(i+32) or v.value!=as_i64(as_i32(buf.read_u32_le(i+36))): return false
+		if op==4: plan.generation=4294967295
+		if cells.len!=buf.read_u32_le(i+12) or plan.generation!=buf.read_u32_le(i+16): return false
+		if plan.dirty_count!=buf.read_u32_le(i+20) or gd_planned_tracks_is_empty(plan)!=(buf.read_u32_le(i+24)!=0): return false
+		i+=40
+		let size=cells.len
+		for j in 0..<size:
+			let c=cells.at(j)
+			if c.stamp!=buf.read_u32_le(i) or c.value!=as_i64(as_i32(buf.read_u32_le(i+4))): return false
+			i+=8
+	return i==buf.len and i>0
+
+fn gd_check_spread(buf: Slice[u8]) -> bool:
+	facets fuel
+	let first=buf.read_u32_le(0)
+	let end=buf.read_u32_le(4)
+	let range=GdRange(start: first, end:)
+	let stage=buf.read_u32_le(8)
+	let target=as_i32(buf.read_u32_le(12))
+	let gap=as_i32(buf.read_u32_le(16))
+	let flexible=buf.read_u32_le(20)!=0
+	let group=buf.read_u32_le(24)
+	var s=gd_spread_new(range:, stage:, target:, gap:, flexible:, group:, slot: 0)
+	var entries: Arena[GdSpreadEntry]=arena_new(0)
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plan=gd_planned_tracks_default(0)
+	var i: u32=28
+	for j in 0..<end:
+		var t=gd_track_collapsed()
+		if j>=first:
+			t=gd_vector_track(buf:, i:)
+			i+=48
+		if not tracks.push(t): return false
+	let length=buf.read_u32_le(i)
+	let initial=buf.read_u32_le(i+4)
+	i+=8
+	if not gd_planned_tracks_ensure_len(edit plan:, len: length, edit cells:): return false
+	for j in 0..<initial:
+		let index=buf.read_u32_le(i)
+		let value=as_i64(as_i32(buf.read_u32_le(i+4)))
+		if not gd_planned_tracks_or_insert(edit plan:, index:, value:, edit cells:): return false
+		i+=8
+	while i<buf.len:
+		let a=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+		if a.status!=buf.read_u32_le(i)+1 or a.visits!=buf.read_u32_le(i+4): return false
+		if s.cursor!=buf.read_u32_le(i+8) or s.space!=as_i64(gd_read64(buf:, i: i+12)): return false
+		if s.phase!=buf.read_u32_le(i+20) or s.targets!=buf.read_u32_le(i+24): return false
+		if plan.dirty_count!=buf.read_u32_le(i+28): return false
+		i+=32
+		if a.status==2:
+			while not gd_planned_tracks_is_empty(plan):
+				let v=gd_planned_tracks_pop(edit plan:, edit cells:)
+				if not v.present or v.index!=buf.read_u32_le(i) or v.value!=as_i64(as_i32(buf.read_u32_le(i+4))): return false
+				i+=8
+			return i==buf.len
+	return false
+
+pub fn test_gd_track_retry() -> bool:
+	facets fuel
+	var plan=gd_planned_tracks_default(0)
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var entries: Arena[GdSpreadEntry]=arena_new(0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var s=gd_spread_new(range: GdRange(start: 0, end: 1), stage: 0, target: 7, gap: 0, flexible: false, group: 2, slot: 0)
+	if gd_planned_tracks_ensure_len(edit plan:, len: 4097, edit cells:): return false
+	if cells.len!=0 or plan.generation!=0: return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 1, edit cells:): return false
+	if gd_planned_tracks_or_insert(edit plan:, index: 1, value: 2, edit cells:): return false
+	let missing=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	if missing.status!=0 or s.cursor!=0 or plan.dirty_count!=0: return false
+	var t=gd_track_collapsed()
+	if t.min_tag!=0 or t.max_tag!=0 or t.base!=0 or t.has_limit!=1 or t.limit!=0 or t.collapsed!=1 or t.fr_frozen!=0 or t.growing_limit_group!=0 or t.start!=0: return false
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_AUTO
+	t.has_limit=0
+	t.collapsed=0
+	if not tracks.push(t): return false
+	let refused=gd_spread_advance(edit s:, t:, edit entries:, capacity: 0)
+	if refused.status!=0 or entries.len!=0 or s.space!=7 or s.cursor!=0: return false
+	let retry=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 4096, edit cells:): return false
+	if cells.len!=4096: return false
+	return retry.status==1 and s.cursor==1 and entries.len==1 and plan.dirty_count==0

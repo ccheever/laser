@@ -2,7 +2,7 @@
 from pack import rows
 import json,os,pathlib,struct,collections,sys
 from pathlib import Path
-S=Path(os.environ['LANE_ROOT'])/'scratch'
+S=Path(os.environ['GR_WORK'])
 names=Path('order').read_text().split()
 lib='\n'.join(Path(n+'.lsrk').read_text() for n in names)
 (S/'grants.lsrk').write_text(lib)
@@ -43,3 +43,5 @@ assert not missing, missing
 tests.append(Path('private_tests.lsrk').read_text())
 (S/'test.lsrk').write_text('\n'.join(tests))
 print('events',len(events),'tests',len(tests)-5,'pending',dict(missing))
+from audit import audit
+audit((S/'test.lsrk').read_text())

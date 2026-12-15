@@ -3,6 +3,8 @@ from .page import page
 from .holds import holds
 from .life import life
 from .query import queries
+from .advice import advice
+from .paged import paged
 import re
 import shutil
 
@@ -213,6 +215,8 @@ fn main() {
 }
 ''')
     queries(src, stock, replace, body)
+    paged(src, stock, replace, body)
+    (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):
             if p.is_file():

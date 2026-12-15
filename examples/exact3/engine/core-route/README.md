@@ -18,3 +18,37 @@ Run ./check.sh with the lane environment. Use ./check.sh bench for paired sample
 | ActiveSplitLayout, ColumnRect, Entry, HingeRect, Router, SplitSpec, StackPresentation, Table, ViewportGeometry, WidthClass, PLACEHOLDER_VISIT_BIT | route geometry and region values, high bit | exact-route re-exports |
 
 Lend bytes only for the duration of a call. Discard candidate state on trap.
+
+## Realized boundary
+
+The web, patterns, entity and redirect operations are modes 1, 3, 4–6
+and 7 of cr_canonical. The adapter packs immutable Plan columns and
+lends a fresh location region. The location cursor and refusal are in
+words 0–4. The router has a separate region, with a retained prefix
+through word h[4] exclusive. Copy that prefix into each candidate.
+K builds and checks the table, owns the route operations and emits
+positional snapshots. A short loan latches a retry. Only project a
+result after capacity success. cr_run dispatches the value and selected
+stack operations. The adapter maps the selected offsets back to a
+Rust borrow. It retains the one Rc identity and callback result.
+Published table and metadata are Rust projections. Direct re-exports
+still use the Rust exact-route dependency at the Rust boundary.
+
+Scaffolding comprises 607 Rust adapter lines, 424 Rust capture and
+comparison lines, 44 benchmark lines, 248 Python lines, 77 C lines, 62 JavaScript
+lines and 66 K test helper lines. Generated bindings live in scratch.
+Run ./check.sh for both replays and the overlay. See research.md for
+scope, concurrency assumptions and timing. Rust remains in production.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE to the tools, caches and pinned Exact3 checkout. The lane
+environment supplies defaults. The recorded compiler pin is dc92ac9b
+unless overridden with LASER_PIN. The evidence also identifies the
+executable by SHA-256. Use ./check.sh build for standalone native64 and
+wasm32 builds without Rust sources. In the commands in evidence.json,
+CRATE is this directory and K_OUT is CARGO_TARGET_DIR/exact3-k followed
+by the package name. The scratch workspace replaces the original body
+and retains the original tests. The gate exits with failure if any
+required Rust test fails, after writing the results.

@@ -3,9 +3,9 @@ import os
 import re
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT'])
-src = root / 'rust/js/value/tests/it'
-out = root / 'scratch'
+root = Path(os.environ['RUST_TREE'])
+src = root / 'js/value/tests/it'
+out = Path(os.environ['JV_OUT'])
 with (out / 'fixtures.rs').open('w') as dest:
     for name in ['json', 'decode', 'rows', 'slab']:
         s = (src / (name + '.rs')).read_text()

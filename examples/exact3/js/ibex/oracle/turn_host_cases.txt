@@ -1,0 +1,281 @@
+@export_abi
+pub fn test_ibx_callback_0() -> bool:
+	facets no_gc, fuel
+	let slot=ibx_binding(slot: 0,event: 0)
+	if ibx_binding(slot:,event: 2)!=0: return false
+	if ibx_callback(stage: 0,ok: ibx_binding(slot:,event: 0)==1)!=6: return false
+	var msg: FixedArray[u8,96]=fixed_new()
+	if ibx_turn_text(key: 6,edit dst: msg.as_mut_slice())!=60: return false
+	if msg[0]!=116: return false
+	if msg[1]!=104: return false
+	if msg[2]!=105: return false
+	if msg[3]!=115: return false
+	if msg[4]!=32: return false
+	if msg[5]!=99: return false
+	if msg[6]!=97: return false
+	if msg[7]!=108: return false
+	if msg[8]!=108: return false
+	if msg[9]!=32: return false
+	if msg[10]!=104: return false
+	if msg[11]!=97: return false
+	if msg[12]!=115: return false
+	if msg[13]!=32: return false
+	if msg[14]!=110: return false
+	if msg[15]!=111: return false
+	if msg[16]!=32: return false
+	if msg[17]!=116: return false
+	if msg[18]!=117: return false
+	if msg[19]!=114: return false
+	if msg[20]!=110: return false
+	if msg[21]!=32: return false
+	if msg[22]!=104: return false
+	if msg[23]!=111: return false
+	if msg[24]!=115: return false
+	if msg[25]!=116: return false
+	if msg[26]!=59: return false
+	if msg[27]!=32: return false
+	if msg[28]!=109: return false
+	if msg[29]!=97: return false
+	if msg[30]!=107: return false
+	if msg[31]!=101: return false
+	if msg[32]!=32: return false
+	if msg[33]!=105: return false
+	if msg[34]!=116: return false
+	if msg[35]!=32: return false
+	if msg[36]!=119: return false
+	if msg[37]!=105: return false
+	if msg[38]!=116: return false
+	if msg[39]!=104: return false
+	if msg[40]!=32: return false
+	if msg[41]!=99: return false
+	if msg[42]!=97: return false
+	if msg[43]!=108: return false
+	if msg[44]!=108: return false
+	if msg[45]!=95: return false
+	if msg[46]!=119: return false
+	if msg[47]!=105: return false
+	if msg[48]!=116: return false
+	if msg[49]!=104: return false
+	if msg[50]!=95: return false
+	if msg[51]!=116: return false
+	if msg[52]!=117: return false
+	if msg[53]!=114: return false
+	if msg[54]!=110: return false
+	if msg[55]!=95: return false
+	if msg[56]!=104: return false
+	if msg[57]!=111: return false
+	if msg[58]!=115: return false
+	if msg[59]!=116: return false
+	return ibx_pump_charge()==1000
+@export_abi
+pub fn test_ibx_callback_1() -> bool:
+	facets no_gc, fuel
+	let slot=ibx_binding(slot: 0,event: 1)
+	if ibx_binding(slot:,event: 2)!=0: return false
+	if ibx_callback(stage: 0,ok: ibx_binding(slot:,event: 0)==1)!=1: return false
+	if ibx_callback(stage: 1,ok: false)!=7: return false
+	var msg: FixedArray[u8,96]=fixed_new()
+	if ibx_turn_text(key: 7,edit dst: msg.as_mut_slice())!=47: return false
+	if msg[0]!=95: return false
+	if msg[1]!=95: return false
+	if msg[2]!=101: return false
+	if msg[3]!=120: return false
+	if msg[4]!=97: return false
+	if msg[5]!=99: return false
+	if msg[6]!=116: return false
+	if msg[7]!=95: return false
+	if msg[8]!=116: return false
+	if msg[9]!=117: return false
+	if msg[10]!=114: return false
+	if msg[11]!=110: return false
+	if msg[12]!=95: return false
+	if msg[13]!=104: return false
+	if msg[14]!=111: return false
+	if msg[15]!=115: return false
+	if msg[16]!=116: return false
+	if msg[17]!=32: return false
+	if msg[18]!=116: return false
+	if msg[19]!=97: return false
+	if msg[20]!=107: return false
+	if msg[21]!=101: return false
+	if msg[22]!=115: return false
+	if msg[23]!=32: return false
+	if msg[24]!=97: return false
+	if msg[25]!=110: return false
+	if msg[26]!=32: return false
+	if msg[27]!=111: return false
+	if msg[28]!=112: return false
+	if msg[29]!=101: return false
+	if msg[30]!=114: return false
+	if msg[31]!=97: return false
+	if msg[32]!=116: return false
+	if msg[33]!=105: return false
+	if msg[34]!=111: return false
+	if msg[35]!=110: return false
+	if msg[36]!=32: return false
+	if msg[37]!=97: return false
+	if msg[38]!=110: return false
+	if msg[39]!=100: return false
+	if msg[40]!=32: return false
+	if msg[41]!=97: return false
+	if msg[42]!=32: return false
+	if msg[43]!=116: return false
+	if msg[44]!=101: return false
+	if msg[45]!=120: return false
+	if msg[46]!=116: return false
+	return ibx_pump_charge()==1000
+@export_abi
+pub fn test_ibx_callback_2() -> bool:
+	facets no_gc, fuel
+	let slot=ibx_binding(slot: 0,event: 1)
+	if ibx_binding(slot:,event: 2)!=0: return false
+	if ibx_callback(stage: 0,ok: ibx_binding(slot:,event: 0)==1)!=1: return false
+	if ibx_callback(stage: 1,ok: true)!=2: return false
+	if ibx_callback(stage: 2,ok: false)!=8: return false
+	var msg: FixedArray[u8,96]=fixed_new()
+	if ibx_turn_text(key: 8,edit dst: msg.as_mut_slice())!=67: return false
+	if msg[0]!=116: return false
+	if msg[1]!=104: return false
+	if msg[2]!=101: return false
+	if msg[3]!=32: return false
+	if msg[4]!=116: return false
+	if msg[5]!=117: return false
+	if msg[6]!=114: return false
+	if msg[7]!=110: return false
+	if msg[8]!=32: return false
+	if msg[9]!=104: return false
+	if msg[10]!=111: return false
+	if msg[11]!=115: return false
+	if msg[12]!=116: return false
+	if msg[13]!=32: return false
+	if msg[14]!=105: return false
+	if msg[15]!=115: return false
+	if msg[16]!=32: return false
+	if msg[17]!=98: return false
+	if msg[18]!=111: return false
+	if msg[19]!=114: return false
+	if msg[20]!=114: return false
+	if msg[21]!=111: return false
+	if msg[22]!=119: return false
+	if msg[23]!=101: return false
+	if msg[24]!=100: return false
+	if msg[25]!=32: return false
+	if msg[26]!=98: return false
+	if msg[27]!=121: return false
+	if msg[28]!=32: return false
+	if msg[29]!=105: return false
+	if msg[30]!=116: return false
+	if msg[31]!=115: return false
+	if msg[32]!=32: return false
+	if msg[33]!=99: return false
+	if msg[34]!=97: return false
+	if msg[35]!=108: return false
+	if msg[36]!=108: return false
+	if msg[37]!=101: return false
+	if msg[38]!=114: return false
+	if msg[39]!=59: return false
+	if msg[40]!=32: return false
+	if msg[41]!=114: return false
+	if msg[42]!=101: return false
+	if msg[43]!=108: return false
+	if msg[44]!=101: return false
+	if msg[45]!=97: return false
+	if msg[46]!=115: return false
+	if msg[47]!=101: return false
+	if msg[48]!=32: return false
+	if msg[49]!=105: return false
+	if msg[50]!=116: return false
+	if msg[51]!=32: return false
+	if msg[52]!=98: return false
+	if msg[53]!=101: return false
+	if msg[54]!=102: return false
+	if msg[55]!=111: return false
+	if msg[56]!=114: return false
+	if msg[57]!=101: return false
+	if msg[58]!=32: return false
+	if msg[59]!=116: return false
+	if msg[60]!=104: return false
+	if msg[61]!=101: return false
+	if msg[62]!=32: return false
+	if msg[63]!=99: return false
+	if msg[64]!=97: return false
+	if msg[65]!=108: return false
+	if msg[66]!=108: return false
+	return ibx_pump_charge()==1000
+@export_abi
+pub fn test_ibx_callback_3() -> bool:
+	facets no_gc, fuel
+	let slot=ibx_binding(slot: 0,event: 1)
+	if ibx_binding(slot:,event: 2)!=0: return false
+	if ibx_callback(stage: 0,ok: ibx_binding(slot:,event: 0)==1)!=1: return false
+	if ibx_callback(stage: 1,ok: true)!=2: return false
+	if ibx_callback(stage: 2,ok: true)!=3: return false
+	if ibx_callback(stage: 3,ok: false)!=9: return false
+	return ibx_pump_charge()==1000
+@export_abi
+pub fn test_ibx_callback_4() -> bool:
+	facets no_gc, fuel
+	let slot=ibx_binding(slot: 0,event: 1)
+	if ibx_binding(slot:,event: 2)!=0: return false
+	if ibx_callback(stage: 0,ok: ibx_binding(slot:,event: 0)==1)!=1: return false
+	if ibx_callback(stage: 1,ok: true)!=2: return false
+	if ibx_callback(stage: 2,ok: true)!=3: return false
+	if ibx_callback(stage: 3,ok: true)!=4: return false
+	if ibx_callback(stage: 4,ok: true)!=5: return false
+	return ibx_pump_charge()==1000
+@export_abi
+pub fn test_ibx_pump_0() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==0
+@export_abi
+pub fn test_ibx_pump_1() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=8: return false
+	return steps[1]==0
+@export_abi
+pub fn test_ibx_pump_2() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==1
+@export_abi
+pub fn test_ibx_pump_3() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 2)!=7: return false
+	return steps[1]==1
+@export_abi
+pub fn test_ibx_pump_4() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==2

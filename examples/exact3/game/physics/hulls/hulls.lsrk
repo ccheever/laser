@@ -1,0 +1,6 @@
+const HU_SIDES: u32=24
+
+@export_abi
+pub fn hu_dimensions(radius,height: f32) -> u32:
+	if not (gm_finite(radius) and radius>0.0 and gm_finite(height) and height>0.0): return 1
+	return 0

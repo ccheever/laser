@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/leaf.rs,1257,src,partial,1,metrics.lsrk memo.lsrk table.lsrk sizing.lsrk frame.lsrk,Frame and storage verify. Integrated validation pending
+layout/api/tests/leaf.rs,608,test,replayed,1,oracle/replay.lsrk,All twelve fixtures through adapter. Mutation gate pending

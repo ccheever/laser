@@ -39,6 +39,7 @@ file prefix after ks_. No adapter logic earns file credit.
 | ratio | `AspectRatio` (`auto`, `ratio`) | `KsAspectRatio` | value caller |
 | ratio | `AspectRatio::parse`, `AspectRatio::css`, `AspectRatio::preferred`, `AspectRatio::defers_to_natural`, `AspectRatio::content_box` | `ks_aspect_ratio_parse`, `ks_aspect_ratio_css`, `ks_aspect_ratio_preferred`, `ks_aspect_ratio_defers_to_natural`, `ks_aspect_ratio_content_box` | value caller |
 | position_try | `PositionTryFallbacks` | `KsPositionTryFallbacks` | value caller |
+| position_try | `PositionTryFallbacks::fmt` (Debug) | `ks_position_try_fallbacks_debug` | value caller |
 | position_try | `BlockTactic` | `KsBlockTactic` | value caller |
 | position_try | `PositionTryFallbacks::parse`, `PositionTryFallbacks::css` | `ks_position_try_fallbacks_parse`, `ks_position_try_fallbacks_css` | value caller |
 | position_try | `BlockTactic::from_sides`, `BlockTactic::sides` | `ks_block_tactic_from_sides`, `ks_block_tactic_sides` | value caller |
@@ -447,7 +448,7 @@ published immutable prefix. Scoped scratch dies with the call.
 |---|---|
 | ks_block_tactic_from_sides, ks_block_tactic_sides | One u32 with top in the low byte. All ones rejects invalid permutations. The Rust const accessor exposes the bytes already returned by K. |
 | ks_position_try_fallbacks_parse | One byte per attempt. Read pairs of bits starting at the low end. Zero terminates, 1 is block, 2 inline, 3 start. Empty means none. |
-| ks_position_try_fallbacks_css, ks_aspect_ratio_css | Return the UTF-8 byte count. Like the attempt parser, -1 means invalid, -2 minus the required size requests a retry. Discard the whole scratch prefix on failure. |
+| ks_position_try_fallbacks_css, ks_position_try_fallbacks_debug, ks_aspect_ratio_css | Return the UTF-8 byte count. Like the attempt parser, -1 means invalid, -2 minus the required size requests a retry. Discard the whole scratch prefix on failure. |
 | ks_aspect_ratio_parse, ks_aspect_ratio_preferred | Flags 1 for auto and 2 for a pair. No flags rejects syntax. Components are binary32 bits. A zero preferred result means absent. |
 | ks_viewport_parse, ks_viewport_unit_all, ks_viewport_unit_name | Wire ordinal minus 14. Invalid unit is all ones, name is little-endian ASCII padded with zeros. Rust keeps the declared enum, constant list and static string references. |
 | ks_viewport_unit_basis, ks_style_parse_pixel_length | Receive and return raw binary32 words. The pixel parser uses all ones for invalid input. |
@@ -458,6 +459,16 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 344 Rust lines and the adapters have 257. The benchmark
+The harness has 370 Rust lines and the adapters have 275. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
+
+## Group builds
+
+[Assignments](GROUPS.tsv) use the dependency order in [PLAN.md](PLAN.md).
+The root check runs each available group check in an isolated copy, then
+builds the combined production sources. A group's SOURCES.txt lists its
+ordered paths. The default is the sorted set of its top-level K files.
+Standalone builds skip the Rust checks. The native import probe exercises
+the full shared layout file, and Wasm uses one joined source. See the
+[lead notes](LEAD-NOTES.md) for current decisions.

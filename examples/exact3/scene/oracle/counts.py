@@ -2,8 +2,8 @@
 from collections import Counter
 
 def counts(name,data):
-    if name in ("keys","frames","trace","tabs"):
-        width={"keys":20,"frames":72,"trace":60,"tabs":81}[name]
+    if name in ("keys","frames","trace"):
+        width={"keys":20,"frames":72,"trace":60}[name]
         assert len(data)%width==0
         return {"cases":len(data)//width}
     cursor=0
@@ -19,12 +19,63 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
+        if name=="placements":
+            def wide():
+                n=word()
+                advance(4)
+                return n
+            op=wide()
+            if op==0:
+                result["updates"]+=1
+                advance(16)
+                advance(24*wide())
+                for _ in range(4): advance(8*wide())
+            elif op==1:
+                result["frames"]+=1
+                advance(80)
+            elif op==2:
+                result["removals"]+=1
+                advance(16)
+            else:
+                assert op==3
+                result["resets"]+=1
+            continue
+        if name=="tabs":
+            span()
+            advance(4)
+            advance(word()*40+1)
+            continue
         if name=="positions":
             n=word()
             advance(4+n*8+8+(n+3)*80)
             result["selections"]+=(n+3)*4
             continue
-        if name=="measure":
+        if name.endswith("_source"):
+            advance(4)
+            advance(4*word())
+            span()
+            continue
+        if name=="features":
+            advance(4)
+            for _ in range(3): advance(4*word())
+            continue
+        if name=="refresh":
+            span()
+            advance(4)
+            advance(8*word())
+            result["refusals"]+=word()
+            advance(8)
+            continue
+        if name=="ui":
+            span()
+            span()
+            span()
+        elif name=="emit":
+            span()
+            span()
+        elif name=="rich":
+            advance(2*word()+12)
+        elif name=="measure":
             start=cursor
             advance(8)
             for _ in range(word()):
@@ -39,15 +90,26 @@ def counts(name,data):
             span()
             advance(4)
         elif name=="tiers":
-            if word()==0:
+            tag=word()
+            if tag==2:
+                result["swift"]+=1
+                span()
+                advance(4)
+            elif tag==0:
                 advance(36)
             else:
                 result["scopes"]+=1
                 advance(8*word())
                 advance(4*word())
-        elif name=="pairs":
+        elif name in ("pairs","image_pairs"):
             advance(word()*4)
-            if word()!=0xffffffff: result["indexed"]+=1
+            if word()!=0: result["seeds"]+=1
+            if word()!=0xffffffff: result["measured"]+=1
+            calls=word()
+            if calls!=0xffffffff:
+                result["indexed"]+=1
+                result["requests"]+=calls
+                advance(8*calls)
             n=word()
             result["replacements"]+=n
             advance(8*n)

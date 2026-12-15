@@ -1,0 +1,11 @@
+# Double study
+
+The schedule trial expands indices into a caller-supplied u32 buffer. K orders original, swap, and duplicate rows. Rust materializes opaque elements by index. The harness checks row counts, lengths, order and repeated entries with 14 deterministic vectors and two edits. The timing includes the copy back into nested vectors. See oracle/baseline.json for raw pairs and RSS.
+
+The original broad false-to-true mutation hit an unused JSON literal in the vendored parser, not the K Bool default. The first run reported {"ok":true,"passed":55,"failed":0}. Qualifying the seed with the output writer targets the intended branch. The separate private probes cover request sequencing and refusal.
+
+## Session replay
+
+The expanded harness links the original crate, runs all four test functions with probes in a scratch copy, and replays selected values and schedules. A separate run overlays the library only and passes the four unchanged tests and the nine OAuth tests. The final comparison covers 55 differential vectors plus two private tests across all three arms and Wasm. It refused 17 edits. Lean approved 720 sites with 368 residual checks. The effect loop requests authority before dispatch, and the replay branch consumes the reducer result without publishing its effects. The clock snapshots and orders the due set before firing. The adapter still owns the public concrete Rust maps, callback invocations and JSON value conversion. A complete all-K reducer trace would require the external reducer and module door. The vectors check hashes of snapshots recorded at checkpoints, not an independent all-K construction of the same snapshots.
+
+The schema, engine API and door K sources are vendored. The door has no complete lease or callback host yet. Local stand-ins are the admission code mapping and the command loop. Base 002 provides scalar processing, JSON quoting, SHA-256 and comparison. The local schema table uses length-prefixed fields with a caller-sized explicit expansion stack. The published L0 map images use local sorted byte pairs from the notification trial. The reset mask preserves durable data and the clock. The generic Rust element and externally mutable public collections are limitations of the current ABI. The index benchmark was faster in this sample, with no parity inference for session work.

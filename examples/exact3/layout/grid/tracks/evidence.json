@@ -1,0 +1,21 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $WORK/tracks.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libtracks.a --json",
+    "$LASER build $WORK/session.lsrk --release --lean --owner GdTrackSession --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json"
+  ],
+  "rung3": null,
+  "rung1": {
+    "approved": 420,
+    "residual": 111,
+    "sha256": "773cc50791f7112e0df329e43c48d8a88e8a3294a25f6f98d7abc0341a5b0ffa",
+    "owner": {
+      "approved": 430,
+      "residual": 135,
+      "sha256": "cae3eb1f74d12b6816d7284c329b635a892205b07dbbdab9c50b36e012866b4f"
+    }
+  },
+  "rung2": null
+}

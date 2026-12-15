@@ -1,0 +1,26 @@
+fn gc_tree_replay_cursor(v: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<v.len:
+		let pair=gc_world_children(first: v.read_u64_le(i+8), last: v.read_u64_le(i+16))
+		let neighbor=v.read_u64_le(i+24)
+		var taken=gc_tree_next(front: pair.front, back: pair.back, next: neighbor)
+		if v[i]!=0:
+			taken=gc_tree_next_back(front: pair.front, back: pair.back, prev: neighbor)
+		if taken.value!=v.read_u64_le(i+32): return false
+		if taken.front!=v.read_u64_le(i+40) or taken.back!=v.read_u64_le(i+48): return false
+		i+=56
+	return true
+
+pub fn test_gc_tree_cursors() -> bool:
+	return gc_tree_replay_cursor(GC_TREE_CURSORS)
+
+fn gc_tree_replay_validation(v: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 28]=fixed_new()
+	var seen: FixedArray[u32, 4]=fixed_new()
+	let n=v.len/8-3
+	for i in 0..<n: rows[i]=v.read_u64_le(24+i*8)
+	let data=rows.as_slice()
+	let r=gc_tree_check(rows: data.take(n), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
+	return r.entity==v.read_u64_le(0) and as_u64(r.rule)==v.read_u64_le(8) and r.dead==v.read_u64_le(16)

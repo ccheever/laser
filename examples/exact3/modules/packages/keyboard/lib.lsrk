@@ -1,0 +1,6 @@
+// Compare the complete operation name including embedded zero bytes.
+@export_abi
+pub fn kb_reduce(kind: u32, name: Slice[u8]) -> u32:
+	if kind==1 and name.len==7 and name.eq_at(0,b"dismiss"): return 1
+	if kind==2 and name.len==16 and name.eq_at(0,b"keyboard-metrics"): return 2
+	return 0

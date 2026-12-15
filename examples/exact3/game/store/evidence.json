@@ -4,7 +4,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
-  "source_sha256": "9b148b4f45248f061d0b01e4ba5d41b6ed8adc7f1838933791fec990fca67d2c",
+  "source_sha256": "a60495a5657681e550a4ffee0f00aff737a63e725fa3dc609d4fc15cbf697461",
   "rung2": {
     "vectors": {
       "rounded": 281,
@@ -22,10 +22,15 @@
       "marks": 64,
       "query": 48,
       "dense": 13,
-      "permute": 184
+      "permute": 184,
+      "advice": 12,
+      "roots": 1038,
+      "columns": 26,
+      "cursor": 756,
+      "paged": 108
     },
-    "sha256": "0b0dfa5c3df94c1eb13dfd523cd2f5e6f0203b0761c3851d73b21696c050209c",
-    "tests": 16,
+    "sha256": "af40cbe9e7dee3050436625d342a2e4f7f8e786bcb7d732592c36c58269f9dca",
+    "tests": 21,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -92,31 +97,54 @@
       "dense_skip",
       "query_seed",
       "query_page",
-      "query_complement"
+      "query_complement",
+      "refusal_plan",
+      "refusal_empty",
+      "refusal_row",
+      "refusal_query",
+      "refusal_whole",
+      "refusal_prior",
+      "refusal_generation",
+      "refusal_bytes",
+      "refusal_capacity",
+      "hash_entity",
+      "hash_component",
+      "hash_fold",
+      "hash_page",
+      "hash_empty",
+      "hash_tail",
+      "paged_identity",
+      "paged_length",
+      "cursor_gap",
+      "cursor_first",
+      "cursor_end",
+      "paged_path",
+      "paged_height",
+      "paged_limit"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 193,
-      "residual": 79,
-      "functions": 90
+      "approved": 296,
+      "residual": 90,
+      "functions": 110
     },
     "wasm32": {
-      "approved": 193,
-      "residual": 79,
-      "functions": 90
+      "approved": 296,
+      "residual": 90,
+      "functions": 110
     }
   },
   "joined": {
-    "declarations": 346,
-    "source_sha256": "1dfbf4842acb0dbca16f653d89b8a93c9ab73048e59e40dda8e74a88e534eda6",
+    "declarations": 368,
+    "source_sha256": "a86ec2e7d356adf7182ea7f4a7689a505b9c168231a0bf7713eb63b1aca64bff",
     "native64": {
-      "approved": 228,
-      "residual": 95,
-      "functions": 104
+      "approved": 331,
+      "residual": 106,
+      "functions": 124
     }
   },
-  "wasm_tests": 16,
+  "wasm_tests": 21,
   "page": {
     "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
     "rejected": [
@@ -214,7 +242,7 @@
     }
   },
   "rung3": {
-    "scope": "Base operations, page slots, hold decisions, allocator, marks, query matching and run boundaries. Other Rust bodies still linked.",
+    "scope": "Base operations, page slots, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
     "tests": {
       "store": {
         "passed": 370,
@@ -227,6 +255,13 @@
         "failed": 0
       }
     }
+  },
+  "totals": {
+    "portable_rows": 3341,
+    "three_arm_tests": 33,
+    "bounded_three_arm_tests": 13,
+    "wasm_tests": 34,
+    "rejected": 103
   },
   "commands": {
     "oracle": [
@@ -294,7 +329,30 @@
       "$LASER test $LANE_ROOT/scratch/store-check/dense_skip.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/query_seed.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/query_page.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/query_complement.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/query_complement.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_plan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_row.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_query.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_whole.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_prior.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_generation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refusal_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_entity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_component.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_fold.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_page.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hash_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_gap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/cursor_end.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_path.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_height.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/paged_limit.lsrk --json"
     ],
     "rung1": [
       "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",

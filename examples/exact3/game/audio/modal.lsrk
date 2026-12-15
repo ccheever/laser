@@ -94,3 +94,18 @@ pub fn ga_crossings(rate: u32, pcm: Slice[i32]) -> f32:
 		let b=pcm[i]
 		if (a<0 and b>=0) or (a>0 and b<=0): count+=1
 	return ga_real(count)*ga_half/(ga_real(n)/ga_real(rate))
+
+@export_abi
+pub fn ga_impact_defaults(edit params: Slice[u64]) -> u32:
+	params[0]=ga_bits(0.25)
+	params[1]=48000
+	return 2
+
+@export_abi
+pub fn ga_modal_finish(material, requested: u32, duration, size, force: f32, edit mix: Slice[f32], edit pcm: Slice[i32]) -> u64:
+	let shape=ga_impact(rate: requested, duration:)
+	let frames=as_u32(shape)
+	if mix.len!=frames or pcm.len<frames: return 0
+	let made=ga_synthesize(material:, rate: as_u32(shape>>32), size_scale: size, force:, edit mix:, edit pcm:)
+	if made!=frames: return 0
+	return shape

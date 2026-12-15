@@ -18,16 +18,24 @@ fn canvas_text_run(s: Slice[u8],size,letter,word,x,y,max_width: f64,limited,rtl:
 	var raw: FixedArray[f64,11]=fixed_new()
 	let _=canvas_estimate(chars: n,spaces:,size:,letter:,word:,edit raw: raw.as_mut_slice())
 	dst[0]=raw[0]
-	if not canvas_finite(x) or not canvas_finite(y): return 1
-	if limited and (not canvas_finite(max_width) or max_width<=0.0): return 1
+	if not canvas_position(raw: raw.as_slice(),x:,y:,max_width:,limited:,rtl:,align:,baseline:,edit dst: dst.tail_mut(1)): return 1
+	return 5+n
+
+// Resolve a host engine's completed measurement without remeasuring text.
+@export_abi
+fn canvas_position(raw: Slice[f64],x,y,max_width: f64,limited,rtl: bool,align,baseline: u32,edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if raw.len!=11 or dst.len<4: return false
+	if not canvas_finite(x) or not canvas_finite(y): return false
+	if limited and (not canvas_finite(max_width) or max_width<=0.0): return false
 	var width=raw[0]
 	var scale=1.0
 	if limited and max_width<width:
 		scale=max_width/width
 		width=max_width
-	dst[1]=x-width*canvas_align_fraction(align:,rtl:)
-	dst[2]=y+canvas_baseline_shift(raw: raw.as_slice(),baseline:)
-	dst[3]=scale
-	dst[4]=0.0
-	if rtl: dst[4]=1.0
-	return 5+n
+	dst[0]=x-width*canvas_align_fraction(align:,rtl:)
+	dst[1]=y+canvas_baseline_shift(raw:,baseline:)
+	dst[2]=scale
+	dst[3]=0.0
+	if rtl: dst[3]=1.0
+	return true

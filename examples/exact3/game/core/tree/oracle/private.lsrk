@@ -1,0 +1,18 @@
+// The store has already admitted the bytes on a load. Check the private
+// reservation boundary, including the output canary on a short loan.
+pub fn test_gc_tree_runs() -> bool:
+	let bytes=b"\x02\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00"
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=42
+	if true:
+		let loan=ids.as_mut_slice()
+		let r=gc_tree_relation(bytes:, edit indices: loan.take_mut(2))
+		if r.count!=3 or r.status!=2: return false
+	if ids[0]!=42: return false
+	let r=gc_tree_relation(bytes:, edit indices: ids.as_mut_slice())
+	if r.checked!=12 or r.offset!=20 or r.status!=0: return false
+	if ids[0]!=1 or ids[1]!=2 or ids[2]!=65536: return false
+	let bad=gc_tree_relation(bytes: b"\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
+	let wrap=gc_tree_relation(bytes: b"\x01\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
+	let tiny=gc_tree_relation(bytes: b"abc", edit indices: ids.as_mut_slice())
+	return bad.status==1 and wrap.status==1 and tiny.status==1 and ids[0]==1

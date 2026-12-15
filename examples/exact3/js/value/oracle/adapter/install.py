@@ -2,13 +2,14 @@
 from pathlib import Path
 import shutil, os
 
-root = Path(os.environ['LANE_ROOT'])
-dst = root/'scratch/integrated'
+root = Path(os.environ['RUST_TREE'])
+out = Path(os.environ['JV_OUT'])
+dst = out/'integrated'
 if not dst.exists():
-    shutil.copytree(root/'rust', dst, symlinks=True)
-src = root/'rust/js/value/src'
+    shutil.copytree(root, dst, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
+src = root/'js/value/src'
 here = dst/'js/value/src'
-shutil.copy(root/'scratch/adapter-build/value.rs', here/'k.rs')
+shutil.copy(out/'adapter-build/value.rs', here/'k.rs')
 shutil.copy('oracle/plan.rs', here/'table.rs')
 (here/'lib.rs').write_text((src/'lib.rs').read_text()+'\n#[allow(unused)] mod k;\nmod table;\n')
 tests = (src/'declared.rs').read_text()
@@ -18,9 +19,8 @@ shutil.copy('oracle/adapter/bridge.rs', here/'bridge.rs')
 with (here/'lib.rs').open('a') as lib:
     lib.write('mod bridge;\n')
 decode = (src/'decode.rs').read_text()
-begin = decode.index('{', decode.index('pub fn from_json_text('))
-end = decode.index('\n}', begin)
-(here/'decode.rs').write_text(decode[:begin+1] + '\n    crate::bridge::from_text(text, shape)' + decode[end:])
+(here/'decode.rs').write_text(Path('oracle/adapter/decode.rs').read_text() +
+                              '\n' + decode[decode.index('#[cfg(test)]\nmod tests'):])
 # Preserve the pinned Rust constants, enums, SlabColumn and RowMeta verbatim.
 slab = (src/'slab.rs').read_text()
 items = slab[slab.index('pub const SLAB_MAGIC'):slab.index('impl ColumnKind')]
@@ -40,22 +40,45 @@ def replace(s, fn, expr, indent=''):
 lib = (here/'lib.rs').read_text()
 lib = replace(lib, 'from_json', 'transfer::native(j, shape, false)')
 lib = replace(lib, 'project_json', 'transfer::native(j, shape, true)')
+lib = (lib[:lib.index('impl PartialEq for RecordFields')] +
+       lib[lib.index('impl Deref'):lib.index('impl PartialEq for Shape')] +
+       Path('oracle/adapter/shapes.rs').read_text() +
+       lib[lib.index('impl Shape {'):lib.index('pub(crate) fn from_lean')] +
+       lib[lib.index('#[allow(unused)] mod k;'):])
+lib = lib.replace('Plan, TypeKind,', 'Plan,').replace('use std::rc::Rc;', '').replace(
+    'use std::collections::{HashMap, HashSet};','')
 (here/'lib.rs').write_text(lib)
 json = (src/'json.rs').read_text()
 json = replace(json, 'reply', 'crate::transfer::tree(bytes, Some(shape))')
 json = replace(json, 'encode', 'crate::transfer::encode(v, shape)')
 json = replace(json, 'decode', 'crate::transfer::decode(j, shape)')
-json = replace(json, 'write', 'crate::transfer::write(self, out)', '    ')
-(here/'json.rs').write_text(json + '''
-pub(crate) fn received(pairs:Vec<(String, Json)>) -> Json {
-    Json::Object(Object(pairs))
-}
-''')
+# Keep public representations, constructor conversions and formatting glue.
+def section(a,b):
+    return json[json.index(a):json.index(b)]
+items = json[:json.index('impl Object {')].replace('use exact_num::Piece;', '')
+items = items.replace('Clone, PartialEq, Default)]\npub enum Json','Default)]\npub enum Json')
+items = items.replace('Copy, PartialEq)]','Copy)]')
+(here/'json.rs').write_text(items + Path('oracle/adapter/json.rs').read_text()
+    + section('impl FromIterator','impl Json {')
+    + section('impl fmt::Display','impl Index<usize>')
+    + section('impl PartialEq<bool>', 'impl PartialEq<str>')
+    + section('impl From<bool>', 'impl From<i64>')
+    + section('impl From<f64>', 'impl From<Json>')
+    + json[json.rindex('#[cfg(test)]'):])
 parse = (src/'parse.rs').read_text()
 parse = replace(parse, 'parse', 'crate::transfer::tree(bytes, None).map(|r|r.fields)')
 codes = parse.split('enum Code {', 1)[1].split('}', 1)[0]
 arms = ''.join(f'{i} => Code::{name.strip()},\n' for i, name in
                enumerate(codes.strip().rstrip(',').split(','), 1))
+parse = (parse[:parse.index('impl Code')].replace('{Json, Number, Object}','Json')
+    + """impl fmt::Display for Error {
+    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
+        let msg = crate::bridge::call(|dst|crate::k::jv_display(self.code as u32+1,
+            self.line as u64,self.column as u64,dst).unwrap()).unwrap();
+        f.write_str(std::str::from_utf8(&msg).unwrap())
+    }
+}
+""" + parse[parse.index('impl std::error'):parse.index('/// What a caller')])
 (here/'parse.rs').write_text(parse + '''
 pub(crate) fn received(tag:u8,line:usize,column:usize) -> Error {
     let code = match tag {

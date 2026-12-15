@@ -10,12 +10,12 @@ output, cursor, generation, missed frames, used slots, credit and next
 fetch. The checks written before the replay rule remain as private
 invariants and now also compare captured bytes.
 
-The 15 three-arm tests passed. Ten source mutations had to compile and
+The 16 three-arm tests passed. Eleven source mutations had to compile and
 cause a test failure. Native comparisons matched 100000 intervals, 24
 tracks, 1200 header probes, 7 invalid metadata inputs, 5120 queue
 operations and 2400 scheduler periods with mixes. Four original tests and
 26 audio-player tests passed with the music feature and the K adapter.
-Lean approved 419 of 496 native sites, leaving 77 residual. The portable
+Lean approved 422 of 499 native sites, leaving 77 residual. The portable
 suite passed 14 Wasm checks with 455 of 536 sites approved. A residual
 site still needs a runtime check.
 
@@ -52,3 +52,20 @@ were Rust 2727041, K 2036083, K 2059750, Rust 2709833, Rust 2718917,
 K 2079416. Every sum was 367500000. The paired process reported 1966080
 bytes maximum RSS and 1278384 bytes peak footprint. These are process
 totals. The run predates compiler update 1 and covers the clock only.
+
+## Audit after the workaround list
+
+The original Arena budget could differ between Pilot and native. The
+encoder now checks a caller limit before fill. The one-block case asks
+for 556 bytes with an eight-byte loan and checks the old byte and length.
+The two-block case exercises 1071 and 1072. Both tests passed on all
+three arms. The 770048-sample local uses 3080192 bytes. The Wasm build
+reserves an 8 MiB stack and exercises the session on that instance.
+
+The joined source audit found no unknown calls, duplicate declarations,
+dynamic eq_at calls, signed i64 views or exported arena descriptors.
+The Wasm stack is passed with two linker arguments. The first launcher
+trial used the Xcode toolchain executable directly and printed
+`fatal error: 'string.h' file not found`. Capturing clang from PATH
+before adding the shim fixed SDK discovery. All 30 integrated tests
+passed again. The standalone build passed without the Rust tree variable.

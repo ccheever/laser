@@ -1,0 +1,5 @@
+verifier.len<43|verifier.len<=43
+verifier.len>128|verifier.len>=128
+if c==61: continue|if c==61: return -2
+if bits>0:|if bits>2:
+return diff==0|return diff!=0

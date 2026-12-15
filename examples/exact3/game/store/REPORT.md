@@ -1,0 +1,47 @@
+# Entity store lane report
+
+This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The public interface, nine-writer plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
+
+## Coverage
+
+| Highest rung | Files | Physical Rust lines in those files |
+|---|---:|---:|
+| 3 | 19 | 6,709 |
+| 2 | 0 | 0 |
+| 1 | 0 | 0 |
+| 0 | 42 | 11,876 |
+| 4 | 0 | 0 |
+| Total | 61 | 18,585 |
+
+One complete source file (present_work.rs), 17 partial sources and one replayed Rust test file (tests/hash.rs) reached rung 3 for the behavior in coverage.csv. The totals count input files and their full lengths. Only the named operations of a partial row run in K. Twelve source files, 28 test files and two examples remain untouched. The ledger excludes harnesses, adapter, vendor and generated bindings.
+
+K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Two generated native owner bindings hold the long-lived slab and hold stacks. Rust still owns the physical typed rows and many of the algorithms around them.
+
+## Reproduction and results
+
+Source the lane's lane-env.sh and run `./check.sh` from laser/examples/exact3/game/store. The pinned Rust tree is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The active compiler is `dc92ac9bdf9c69cb80b57c2959c232341494323a`. All Cargo runs used the lockfile and offline mode.
+
+* The oracle regenerated 3,341 portable vector rows, four capture traces with 360 operations and 288 nested hold pairs. The committed answers matched. The main three-arm suite passed 21 portable, seven page and five hold tests under optimized native, ASan/UBSan and Pilot. The separate bounded-storage replay passed seven page and six hold tests. These share cases with the native owners. All 103 seeded mutations compiled and failed replay.
+* Lean approved 296 sites with 90 residual in each portable target, 19 with six residual in the native slab owner, and 27 with ten residual in the native hold owner. A separate joined transition check approved 331/437. These approvals overlap. Residual checks remain in the code.
+* Node ran 34 Wasm exports successfully. The two arena-backed builds failed. Both bounded-storage variants executed with caller buffers.
+* The stock and adapted development runs each passed 370 exact-game-store tests with five ignored and 887 exact-game-core tests with 19 ignored. No failures. The driver checks the Rust test trees against the reference. Generic host bodies remain linked. No end-to-end release, Miri or Wasm game workspace claim.
+* `npm run check` passed the repository budgets, 22/22 cap tests, issue format and reference checks.
+
+## Costs and failures
+
+The initial `./check.sh bench` result at `c4feb280` records 11 optimized pairs after two warmups for a million rounded keys. The median paired K time was 20.47% higher and the Rust repeat changed by −0.53%. Each process peaked at 1,998,848 bytes RSS. This measures the scalar boundary and common process image, with no whole-store speed or memory conclusion.
+
+Both dynamic Wasm attempts report `wasm32 clang failed (exit status: 1)` and `error: unknown type name 'LaserArena'`. The first dependent run failed with `header mutation 26 allocated 132 times, past the fixed bound of 128` and `test result: FAILED. 20 passed; 1 failed`. Lazy creation of K sessions and storing addresses only for cached blocks brought the unchanged check to `most allocations made by one header mutation: 125`.
+
+The first adapter for fallback refusals removed the table that the judge reads from src/refusal.rs. It reported ``272  FAILS: uncoded: names `Transform` alone`` and `test result: FAILED. 0 passed; 2 failed; 1 ignored`. The adapter now preserves the six unmodified templates as source data. K still renders the messages. The Rust formatter is absent.
+
+Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. The native archiver reported `illegal option -- D`, the first replay reported `wasm32 Lean certify gate failed (0/7 sites Lean-certified)`, and a checked product failed to link with `undefined symbol: __multi3`. The first page budget check reported `FAIL test_gs_reserve: pilot=Ok(1) arm1=test_gs_reserve 0 0 arm2=test_gs_reserve 0 0`. A slice invariant gave `K_ALLOC_UNKNOWN gs_holds_release → gs_truncate → unknown provider`. Two early mutations survived with `"ok":true,"passed":1,"failed":0`. Extra high-half products and a private scan-start assertion now catch both. No tests or thresholds were relaxed.
+
+## Blockers and next ownership boundaries
+
+* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
+* The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
+* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. The native arena byte budget differs from Pilot before growth. K enforces logical capacity separately.
+
+Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.

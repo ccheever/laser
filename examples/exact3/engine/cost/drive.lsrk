@@ -1,0 +1,119 @@
+// The driver publishes a list of synchronous requests. Capitals open a
+// measured phase, '.' closes it. Only the drive owns a pending ticket.
+// o open, g GET list, d GET detail, m PATCH note, h PATCH refresh
+// l list, x changed, y all changed, i detail, j edited detail
+// r/t/s/f find row/title/save/refresh, p press, e edit, b back
+// z drain setup, v publish, a mark journal, n finish Notes, w finish Rows.
+const EC_BLOCKED: Slice[u8]=b"blocked-publication"
+@export_abi
+pub fn ec_run(turn: u32, edit ops: Slice[u8]) -> u32:
+	facets fuel
+	if turn<1 or turn>7: return EC_SHORT
+	var pos: u32=0
+	if turn!=1: pos=ec_put(edit dst: ops, pos:, s: b"oglz")
+	if turn>=5 or turn==2 or turn==3: pos=ec_put(edit dst: ops, pos:, s: b"rpdiz")
+	if turn==2 or turn==3: pos=ec_put(edit dst: ops, pos:, s: b"spmigbz")
+	if turn==6 or turn==7: pos=ec_put(edit dst: ops, pos:, s: b"tez")
+	if turn==4: pos=ec_put(edit dst: ops, pos:, s: b"r")
+	if turn==5: pos=ec_put(edit dst: ops, pos:, s: b"t")
+	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"s")
+	pos=ec_put(edit dst: ops, pos:, s: b"a")
+	if turn==1: pos=ec_put(edit dst: ops, pos:, s: b"Oogl.")
+	if turn==2: pos=ec_put(edit dst: ops, pos:, s: b"Lx.")
+	if turn==3: pos=ec_put(edit dst: ops, pos:, s: b"Ll.")
+	if turn==4: pos=ec_put(edit dst: ops, pos:, s: b"Ppd.vDi.")
+	if turn==5: pos=ec_put(edit dst: ops, pos:, s: b"Te.")
+	if turn==6: pos=ec_put(edit dst: ops, pos:, s: b"Bb.")
+	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"Spm.vMjg.vRx.")
+	return ec_put(edit dst: ops, pos:, s: b"vn")
+
+@export_abi
+pub fn ec_phase(op: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==79: return ec_put(edit dst:, pos: 0, s: b"open+list-reply")
+	if op==76: return ec_put(edit dst:, pos: 0, s: b"list-reply")
+	if op==80: return ec_put(edit dst:, pos: 0, s: b"press")
+	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
+	if op==84: return ec_put(edit dst:, pos: 0, s: b"type")
+	if op==66: return ec_put(edit dst:, pos: 0, s: b"back")
+	if op==83: return ec_put(edit dst:, pos: 0, s: b"send")
+	if op==77: return ec_put(edit dst:, pos: 0, s: b"mutation-reply")
+	if op==82: return ec_put(edit dst:, pos: 0, s: b"refresh-reply")
+	if op==86: return ec_put(edit dst:, pos: 0, s: b"layout+scene")
+	if op==65: return ec_put(edit dst:, pos: 0, s: b"acknowledge")
+	if op==75: return ec_put(edit dst:, pos: 0, s: EC_BLOCKED)
+	return EC_SHORT
+
+@export_abi
+pub fn ec_work(count: u32, method, url, expected, suffix: Slice[u8]) -> bool:
+	facets fuel
+	if count!=1 or base_compare(a: method, b: expected)!=0 or url.len<suffix.len: return false
+	return base_compare(a: url.tail(url.len-suffix.len), b: suffix)==0
+
+@export_abi
+pub fn ec_verdict(stage, code: u32) -> bool:
+	if stage==1: return code==EA_QUEUED
+	if stage==2: return code==EA_IDLE
+	return code==EA_ACCEPTED
+
+// A zero slot means vacant. A u64 stores every u32 identity plus one.
+// ABI rows are packed (tag,key), with 0 for Node, 1 for by-node side,
+// 2 for another side, and 3+table for removals. Scene Table::Node is 0.
+@export_abi
+pub fn ec_changed(rows: Slice[u64], edit slots: Slice[u64]) -> u32:
+	facets fuel
+	if slots.len<rows.len: return EC_SHORT
+	for i in 0..<slots.len: slots[i]=0
+	var count: u32=0
+	for i in 0..<rows.len:
+		let tag=as_u32(rows[i]>>32)
+		if tag==2 or tag>3: continue
+		let key=as_u32(rows[i])
+		let stored=as_u64(key)+1
+		var index=(key*%2654435761)%slots.len
+		while slots[index]!=0 and slots[index]!=stored:
+			index+=1
+			if index==slots.len: index=0
+		if slots[index]==0:
+			slots[index]=stored
+			count+=1
+	return count
+
+// A result of zero ends a drain. One requests apply and acknowledge,
+// two inserts a blocked take, three refuses an unexpected second take.
+@export_abi
+pub fn ec_batch(found, blocked, probe: bool, bytes: u64, changed: u32, edit totals: Slice[u64]) -> u32:
+	requires totals.len>=3
+	if not found: return 0
+	if probe: return 3
+	totals[0]+=bytes
+	totals[1]+=as_u64(changed)
+	totals[2]+=1
+	if blocked: return 2
+	return 1
+
+@export_abi
+pub fn ec_present(completed: u32) -> bool:
+	return completed<64
+
+@export_abi
+pub fn ec_finish(reads, writes: u32, edit totals: Slice[u64]) -> bool:
+	if totals.len<2: return false
+	totals[0]+=as_u64(reads)
+	totals[1]+=as_u64(writes)
+	return true
+
+@export_abi
+pub fn ec_argument(op: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==114: return ec_put(edit dst:, pos: 0, s: b"row-1")
+	if op==115: return ec_put(edit dst:, pos: 0, s: b"save")
+	if op==116: return ec_put(edit dst:, pos: 0, s: b"title")
+	if op==102: return ec_put(edit dst:, pos: 0, s: b"refresh")
+	if op==103: return ec_put(edit dst:, pos: 0, s: b"/notes")
+	if op==100 or op==109: return ec_put(edit dst:, pos: 0, s: b"/notes/1")
+	if op==104: return ec_put(edit dst:, pos: 0, s: b"/refresh")
+	if op==101: return ec_put(edit dst:, pos: 0, s: b"Note 1x")
+	if op==105: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}")
+	if op==106: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}")
+	return ec_put(edit dst:, pos: 0, s: b"/")

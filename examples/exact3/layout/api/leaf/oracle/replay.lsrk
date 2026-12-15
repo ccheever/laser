@@ -1,0 +1,23 @@
+fn la_leaf_word(b: Slice[u8], i: u32) -> u64:
+	let lo=b.read_u32_le(i)
+	let hi=b.read_u32_le(i+4)
+	return (as_u64(hi)<<32)|as_u64(lo)
+
+fn la_leaf_replay(b: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<b.len:
+		var w: FixedArray[u64, 160]=fixed_new()
+		var d: FixedArray[u64, 48]=fixed_new()
+		let n=as_u32(b[p])
+		let expected=as_u32(b[p+1])
+		p+=2
+		for i in 0..<n:
+			w[i]=la_leaf_word(b:, i: p)
+			p+=8
+		let count=la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())
+		if count!=expected: return false
+		for i in 0..<count:
+			if d[i]!=la_leaf_word(b:, i: p): return false
+			p+=8
+	return p==b.len

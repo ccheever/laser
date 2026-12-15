@@ -8,8 +8,13 @@ pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) ->
 	if padded:
 		if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
 		pitch=stride
-	if pitch>limit/as_u64(height): return r
-	r.expected=pitch*%as_u64(height)
+	// Split the pitch into limbs. A quotient guard with UINT64_MAX
+	// can lower back to an unavailable wide product in Wasm.
+	let high=(pitch>>32)*%as_u64(height)
+	let low=(pitch&0xffffffff)*%as_u64(height)
+	if high>0xffffffff or (low>>32)>0xffffffff-high: return r
+	r.expected=(high<<32)+%low
+	if r.expected>limit: return r
 	r.packed=row*%as_u64(height)
 	r.status=0
 	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
@@ -129,3 +134,13 @@ pub fn idp_visibility(extent: u32, visible, translucent, blocked: bool) -> u32:
 	if visible: return 2
 	if translucent and not blocked: return 3
 	return 4
+
+@export_abi
+pub fn idp_viewport(w, h, rw, rh: u32) -> bool:
+	return w==rw and h==rh
+
+@export_abi
+pub fn idp_readback(present, rgba: bool) -> u32:
+	if not present: return 1
+	if not rgba: return 2
+	return 0

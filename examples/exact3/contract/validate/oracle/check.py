@@ -103,6 +103,7 @@ two['tests']=msg.strip()
 save()
 msg=run(two,'python3',root/'oracle/replay.py',prefix,root/'oracle/seeds.json',log='mutations.log').stdout
 two['native']=n
+two['workspace_probes']=n*10
 two['mutations']=msg.splitlines()[1:]
 assert len(two['mutations'])==len(json.loads((root/'oracle/seeds.json').read_text()))
 save()
@@ -111,6 +112,8 @@ for variant in ['adapter','stock']:
     before,_,after=r.stdout.partition('cargo test --no-fail-fast -p exact-session-verify')
     result=stats(after)
     if variant=='adapter':three['crate']=stats(before)
+    if variant=='adapter' and 'public vectors via Rust adapter' in before:
+        three['public_vectors']=int(re.search(r'(\d+) public vectors via Rust adapter',before).group(1))
     three[variant]=result
     three[variant]['cargo_commands']=re.findall('^cargo .+$',r.stdout,re.M)
     if r.returncode:

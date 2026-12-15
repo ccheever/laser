@@ -43,8 +43,8 @@ def check_owner(group, work, run, verify, digest):
     assert raw == (here/'vectors.csv').read_text()
     info = dict(vectors_sha256=digest(raw), rejected=[])
     tests = (here/'replay.lsrk').read_text() + payload(group, raw, info)
-    src = Path('types.lsrk').read_text()+'\n'+(Path(group)/(transitions+'.lsrk')).read_text()
-    owner = src+'\n'+(Path(group)/'owner.lsrk').read_text()
+    src = Path('types.lsrk').read_text()+'\n'+((Path('base/page') if group == 'page' else Path(group))/(transitions+'.lsrk')).read_text()
+    owner = src+'\n'+((Path('base/page') if group == 'page' else Path(group))/'owner.lsrk').read_text()
     suite = work/(group+'-tests.lsrk')
     suite.write_text(src+'\n'+tests)
     laser = os.environ['LASER']

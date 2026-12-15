@@ -8,3 +8,4 @@ stream.lsrk	head==first and not found	head==first and found
 schedule.lsrk	return d-%(cursor%d)	return d
 schedule.lsrk	if sum>one:	if sum> -one:
 layers.lsrk	if next.target!=0 or next.elapsed<next.duration:	if next.target!=0:
+owned.lsrk	size>as_u64(limit)	size>0xffffffff

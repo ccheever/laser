@@ -1,4 +1,4 @@
-// Link only the unmodified reference. Each hex line is one little-endian case.
+// Capture with the stock library, then replay through the adapter. Each line is one case.
 use exact_kernel_style::position_try::BlockTactic;
 
 fn emit(group: &str, data: &[u8]) {
@@ -25,6 +25,7 @@ fn main() {
     viewports();
     ratios();
     fallback_cases();
+    pretty_cases();
     tactic(BlockTactic::default().sides());
     for i in 0u32..625 {
         tactic([1, 5, 25, 125].map(|d| ((i / d) % 5) as u8));
@@ -185,7 +186,6 @@ fn ratios() {
 use exact_kernel_style::ratio::AspectRatio;
 
 mod pixel {
-    use exact_num::css_f64 as parse_css_number;
     include!("pixel.inc");
 }
 
@@ -340,5 +340,31 @@ fn diagnostic_cases() {
             .output()
             .unwrap();
         assert!(output.status.success() && output.stdout.is_empty());
+    }
+}
+
+fn pretty_cases() {
+    use exact_kernel_style::position_try::PositionTryFallbacks;
+    for text in [
+        "none",
+        "flip-start",
+        "flip-block flip-start",
+        "flip-inline, flip-block flip-start",
+        "flip-inline flip-start flip-block, flip-block, flip-start flip-inline",
+    ] {
+        let list = PositionTryFallbacks::parse(text).unwrap();
+        for pretty in [false, true] {
+            let printed = if pretty {
+                format!("{list:#?}")
+            } else {
+                format!("{list:?}")
+            };
+            let mut bytes = vec![pretty as u8];
+            bytes.extend((text.len() as u32).to_le_bytes());
+            bytes.extend((printed.len() as u32).to_le_bytes());
+            bytes.extend(text.as_bytes());
+            bytes.extend(printed.as_bytes());
+            emit("pretty", &bytes);
+        }
     }
 }

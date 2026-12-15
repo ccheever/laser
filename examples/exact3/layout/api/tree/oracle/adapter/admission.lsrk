@@ -1,0 +1,95 @@
+// The Rust boundary supplies just the fields the admission rule reads.
+fn la_tree_wire_keyword(encoded: u32) -> LaLengthValue:
+	var v=la_tree_init_length_value()
+	if encoded!=0:
+		v.tag=5
+		v.word=encoded-1
+	return v
+
+fn la_tree_wire_pair(data: Slice[u32], at: u32) -> LaLengthPair:
+	return LaLengthPair(first: la_tree_wire_keyword(data[at]), second: la_tree_wire_keyword(data[at+1]))
+
+@export_abi
+pub fn la_tree_project_admission(data: Slice[u32]) -> u32:
+	var s=la_box_style_default()
+	var host=s.host
+	s.display=data[0]
+	s.writing=LaWriting(mode: data[1], direction: data[2])
+	host.size=la_tree_wire_pair(data:, at: 5)
+	s.min_size=la_tree_wire_pair(data:, at: 7)
+	host.max_size=la_tree_wire_pair(data:, at: 9)
+	s.host=host
+	s.flex_basis=la_tree_wire_keyword(data[11])
+	var t=la_tree_init_text_style()
+	t.white_space=data[3]
+	var h: FixedArray[u64, 16]=fixed_new()
+	if data[12]!=0:
+		t.properties=LaOptionalId(present: true, id: 0)
+		t.line_height=LaOptionalUnit(present: data[13]!=0, raw: 0)
+		let amount=LaLengthValue(tag: data[14], word: data[15], percent: la_tree_init_authored_percentage())
+		let indent=LaTextIndent(amount:, hanging: data[16]!=0, each_line: data[17]!=0)
+		let transform=LaTextTransform(text_case: data[18], full_width: data[19]!=0, full_size_kana: data[20]!=0)
+		let tab=LaTabSize(tag: data[22], spaces: f32_from_bits(data[23]), length: as_i32(data[24]))
+		let p=LaTextProperties(indent:, has_tab_size: data[21]!=0, tab_size: tab, transform:, has_line_height_number: data[25]!=0, line_height_number: f32_from_bits(data[26]))
+		let _=la_tree_write_text_properties(edit m: h.as_mut_slice(), at: 0, v: p)
+	return la_tree_admission(s:, t:, class: data[4], h: h.as_slice())
+
+@export_abi
+pub fn la_tree_project_uses(display, position: u32, authored: bool, items, unread: u32) -> u64:
+	var m: FixedArray[u64, 30]=fixed_new()
+	m[25]=as_u64(items)
+	m[26]=as_u64(unread)
+	m[27]=as_u64(display)
+	m[28]=as_u64(position)
+	m[29]=la_tree_bit(authored)
+	let u=la_tree_uses(m: m.as_slice(), r: 0)
+	return (as_u64(u.second)<<32)|as_u64(u.first)
+
+@export_abi
+pub fn la_tree_project_walk(parent: bool, old, fresh: u32, child: bool) -> u32:
+	let w=la_tree_refusal_walk(parent: as_u32(la_tree_bit(parent)), old:, fresh:, child: as_u32(la_tree_bit(child)))
+	if w.parent==0: return 0
+	if w.child==0: return 1
+	if w.mark: return 3
+	return 2
+
+// One borrowed ancestor at a time. Stop before asking the Rust tree
+// for the next immutable projection. 0 done, 1 write flag, 2 visit, 3 yield.
+@export_abi
+pub fn la_tree_refusal_request(next, flag: bool, credit: u64) -> u32:
+	if not next: return 0
+	if credit==0: return 3
+	if flag: return 1
+	return 2
+
+@export_abi
+pub fn la_tree_refusal_visit(count, display, old, fresh: u32, parent: bool, edit reply: Slice[u32]) -> u32:
+	let after=count-old+fresh
+	reply[0]=after
+	if display==1 or not parent: return 0
+	if (count==0)==(after==0): return 1
+	if after!=0: return 3
+	return 2
+
+@export_abi
+pub fn la_tree_project_visible(display, count: u32) -> u32:
+	if display==1: return 0
+	return count
+
+@export_abi
+pub fn la_tree_project_search(display, count: u32, local: bool, words: Slice[u64], start, children: u32, root: bool) -> u32:
+	facets fuel
+	if la_tree_project_visible(display:, count:)!=0:
+		if local: return 0xfffffffe
+		let at=la_tree_project_next(words:, start:)
+		if at<children: return at
+	if root: return 0xffffffff
+	return 0xfffffffd
+
+@export_abi
+pub fn la_tree_project_replace(old, fresh, same: bool) -> u32:
+	var bits: u32=0
+	if old: bits=bits|1
+	if fresh: bits=bits|2
+	if not same: bits=bits|4
+	return bits

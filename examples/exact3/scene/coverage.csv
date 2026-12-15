@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-scene/build.rs,1161,build,partial,2,tier.lsrk,Core tier and raising rules. Rust owns schema compilation and generated output
-scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
+scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,Core tiers and feature filtering. Rust owns schema compilation and remaining code generation
+scene/codegen_exgl.rs,995,src,complete,2,exgl.lsrk vendor/base/codec.lsrk exgl_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk,Placement and alignment. Rust emits source and parses schema
-scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk,Motion wire runtime. Rust generates readers
-scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk,Shadow wire runtime. Rust generates readers
-scene/native_build.rs,88,src,partial,2,native_build.lsrk,Commands and field tokens. Rust emits source and formats errors
+scene/codegen_layout.rs,127,src,complete,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors
+scene/codegen_motion.rs,860,src,complete,2,motion.lsrk shadow.lsrk motion_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
+scene/codegen_shadow.rs,410,src,complete,2,shadow.lsrk shadow_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
+scene/native_build.rs,88,src,complete,2,native_build.lsrk native_source.lsrk,Core and field event ordering and admission enums plus Rust command and UIKit trait source on typed schema tokens
 scene/src/apply_bench_tests.rs,121,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_growth_tests.rs,498,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Full side ownership and retained work counters remain Rust
@@ -16,24 +16,24 @@ scene/src/entry_index.rs,317,src,partial,2,entry_index.lsrk,Rebuilt coverage eff
 scene/src/headers.rs,15,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/images.rs,86,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/lib.rs,164,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
-scene/src/pixel_grid.rs,131,src,partial,2,pixel_grid.lsrk,Grid math invalidation and restoration in K. Rust retains sparse snapshot slot ownership
-scene/src/pixel_grid_tests.rs,112,test,complete,1,pixel_grid_tests.lsrk,All three cases on K slot trees
+scene/src/pixel_grid.rs,131,src,complete,2,pixel_grid.lsrk,Stable sparse keys and invalidation on a validated forest with caller loans
+scene/src/pixel_grid_tests.rs,112,test,replayed,2,pixel_grid.lsrk pixel_grid_tests.lsrk,All three Rust fixtures including private removals and chain updates
 scene/src/presented_stack.rs,133,src,complete,2,presented_stack.lsrk,Optional indexed and linear selection with counted work and duplicate visits
 scene/src/producer.rs,411,src,partial,2,producer.lsrk,Coalescing take acknowledgement and refusal on table identities. Rust retains table diff ownership walks and callbacks
 scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core resolve and inert ancestry. Rust owns traversal hit tests and platform behavior
 scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans
 scene/src/reorder_payload.rs,192,src,complete,2,reorder_payload.lsrk,Staged UTF-8 tuple parser and inline test
 scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. Rust retains table packing traits and presentation
-scene/src/row_pairs.rs,736,src,partial,2,row_pairs.lsrk,Core shape collection and sorted lookups. Callback results supplied by index. Rust owns image dispatch
-scene/src/row_pairs_tests.rs,467,test,replayed,2,row_pairs.lsrk,All eight fixture inputs and four negative controls. Private Rust work counter stays in Rust
+scene/src/row_pairs.rs,736,src,complete,2,row_pairs.lsrk,Core and image matching with callback requests and counted visits. Linear equality searches replace hash buckets
+scene/src/row_pairs_tests.rs,467,test,replayed,2,row_pairs.lsrk,All eight core and image cases including measured visits and four fault seeds per catalogue
 scene/src/sides.rs,341,src,partial,2,sides.lsrk,Text arena decode and stage. Other side rows and diff remain Rust
-scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node and Text changes. Rust owns incremental storage and other sides.
+scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node Text and Refresh changes. Rust owns incremental storage and other sides
 scene/src/snapshot_reference_tests.rs,149,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optional presence
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk shadow.lsrk motion.lsrk,Role and producer protocol plus two wire fixtures. Many integration cases remain Rust
-scene/src/text.rs,47,src,partial,2,text.lsrk,No_std measurement request and completion. Rich exact-schema styles and platform implementation remain external
+scene/src/text.rs,47,src,complete,2,text.lsrk vendor/schema/types.lsrk,Hosted and no_std measurement requests with ordered runs and explicit platform completion
 scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
-scene/tests/apply.rs,303,test,partial,2,snapshot.lsrk read.lsrk,Eleven apply and resolve cases. Excludes walked and refresh catalogue
+scene/tests/apply.rs,303,test,replayed,2,snapshot.lsrk read.lsrk vector_build.lsrk,All 14 inputs including walked revisions and 32 catalogue masks and native refresh flags
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
 scene/tests/kotlin_layout.rs,35,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
@@ -42,6 +42,6 @@ scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Platform source generat
 scene/tests/kotlin_layout/jvm.rs,386,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/tests/tier.rs,267,test,partial,2,tier.lsrk,Tier and scope inputs from all seven fixtures. Swift source assertions remain Rust
-scene/tests/unbound_tabs.rs,38,test,partial,2,entry_index.lsrk,Native coverage fixtures. Whole installation in Rust.
-scene/vector_build.rs,54,src,partial,2,vector_build.lsrk,Projection of typed schema slots. JSON parsing and output remain Rust
+scene/tests/tier.rs,267,test,replayed,2,tier.lsrk,All seven fixtures including the generated Swift source and six diagnostic controls
+scene/tests/unbound_tabs.rs,38,test,replayed,2,entry_index.lsrk read.lsrk snapshot.lsrk,Both original trees and native entry fixtures through apply and inert
+scene/vector_build.rs,54,src,complete,2,vector_build.lsrk,Selection and headers over an immutable schema with nullable u64 version triples and indexed row overrides

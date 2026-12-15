@@ -10,7 +10,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "47259a9ca707c76e7c37794cf0e3bc7a927cbeef457938fce8241552aad7c311",
+  "library_sha256": "3408541647336f5012f6cd020bbd84a72afef9a03853236acc72a8eba02dc9f7",
   "rungs": {
     "1": {
       "commands": [
@@ -19,14 +19,14 @@
         "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
       ],
       "native64": {
-        "approved": 88,
-        "residual": 163,
-        "total": 251
+        "approved": 249,
+        "residual": 227,
+        "total": 476
       },
       "wasm32": {
-        "approved": 88,
-        "residual": 163,
-        "total": 251
+        "approved": 249,
+        "residual": 227,
+        "total": 476
       }
     },
     "2": {
@@ -36,14 +36,25 @@
         "Pilot",
         "wasm32"
       ],
+      "boundary_cases": 3,
       "commands": [
         "bash oracle/record.sh $out",
         "bash oracle/scratch/record.sh $out",
         "python3 oracle/scratch/vectors.py",
+        "bash oracle/resources/record.sh $out",
+        "python3 oracle/resources/assemble.py",
+        "laser test res_tests.lsrk --target=native64",
+        "python3 oracle/resources/mutate.py",
+        "bash oracle/lending/record.sh $out",
+        "python3 oracle/lending/assemble.py",
+        "laser test lend_tests.lsrk --target=native64",
+        "python3 oracle/lending/mutate.py",
         "python3 oracle/assemble.py",
         "laser test tests.lsrk --target=native64",
         "python3 oracle/mutate.py",
         "laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm",
+        "laser build res_driver.lsrk --lean --release --target=wasm32 -o res_driver.wasm",
+        "laser build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm",
         "node oracle/wasm.mjs"
       ],
       "counts_by_operation": {
@@ -91,21 +102,32 @@
           "6": 24
         }
       },
-      "events_per_arm": 3153,
+      "events_per_arm": 4206,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
         "game/core/tests/staged.rs",
-        "game/core/src/scratch.rs"
+        "game/core/tests/boundary.rs",
+        "game/core/tests/lending.rs",
+        "game/core/src/scratch.rs",
+        "game/core/src/resources.rs"
       ],
-      "fixture_cases": 4,
-      "mutations_rejected": 43,
+      "lending_cases": 3,
+      "lending_traversals": {
+        "a_nearest_search_sees_earlier_writes": 1,
+        "a_writer_stays_live_across_a_function_reading_another_row": 1,
+        "other_rows_read_live_values_in_a_write_loop": 1,
+        "seeded": 36
+      },
+      "lending_vectors_sha256": "44b174d31e15d86b8b876c255c8a3ccde2050d33ec942b9183ed9e5d90d81282",
+      "mutations_rejected": 89,
       "mutations_survived": 0,
-      "native_tests": 7,
+      "native_tests": 14,
       "partial": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
-        "game/core/src/scratch.rs"
+        "game/core/src/scratch.rs",
+        "game/core/src/resources.rs"
       ],
       "rejected": [
         "epoch",
@@ -150,9 +172,63 @@
         "breaks",
         "release",
         "immutable",
-        "abort"
+        "abort",
+        "lending_size",
+        "lending_end",
+        "lending_busy",
+        "lending_active",
+        "lending_generation",
+        "lending_target",
+        "lending_gap",
+        "lending_current",
+        "lending_skip",
+        "lending_ordinal",
+        "lending_write",
+        "lending_release",
+        "resource_rate",
+        "resource_tick",
+        "resource_order",
+        "resource_wait",
+        "resource_result",
+        "resource_restore_gate",
+        "resource_panic",
+        "resource_unwind",
+        "resource_generation",
+        "resource_retire",
+        "resource_capacity",
+        "resource_overflow",
+        "resource_exclusive",
+        "resource_hold",
+        "resource_drop",
+        "resource_restore",
+        "resource_immutable",
+        "resource_frozen",
+        "resource_content",
+        "resource_conflict",
+        "resource_empty",
+        "resource_serial",
+        "resource_admission",
+        "resource_ticket",
+        "resource_acquire",
+        "resource_consume",
+        "resource_cow",
+        "resource_full",
+        "resource_mark",
+        "resource_invalid",
+        "resource_digest",
+        "resource_flag",
+        "resource_width",
+        "resource_sealed"
       ],
-      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison",
+      "resource_events": {
+        "a_hook_that_writes_the_world_is_refused": 4,
+        "a_panicking_hook_drops_no_capability": 4,
+        "rates": 15,
+        "seeded_resource_transactions": 972,
+        "the_hook_runs_once_at_each_boundary_after_the_tick_number": 19
+      },
+      "resource_vectors_sha256": "4f01b77e7ec70f0dcc660fed0984bfe85ed83ade8a8234e9713b1cd426ec7c26",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries and Value lending",
       "scratch_events": 989,
       "scratch_rust": {
         "ignored": 1,
@@ -277,6 +353,7 @@
       },
       "scratch_vectors_sha256": "70ae19d8e77a10c1485ea6368bc8bc7ea36cc10cc0d0c8ac3e6f17df57c623f9",
       "seeded_worlds": 24,
+      "staging_cases": 4,
       "staging_events": 2164,
       "vectors_sha256": "8fe146e544c60aaa9faa3badbc26c67fe0c704b8cfecde6a65d868c16f581fdc"
     }

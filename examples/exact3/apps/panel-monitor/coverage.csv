@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/panel-monitor/build.rs,10,build,untouched,0,,Interface only
+apps/panel-monitor/src/flipper.rs,140,src,partial,2,flipper.lsrk,Percent encoding only
+apps/panel-monitor/src/lib.rs,148,src,untouched,0,,Interface only
+apps/panel-monitor/src/main.rs,35,src,untouched,0,,Interface only
+apps/panel-monitor/tests/flipper.rs,47,test,untouched,0,,Interface only
+apps/panel-monitor/tests/monitor.rs,135,test,untouched,0,,Interface only

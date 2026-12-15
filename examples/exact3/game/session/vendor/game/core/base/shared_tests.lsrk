@@ -1,0 +1,13 @@
+pub fn test_gc_span_limits() -> bool:
+	facets no_gc
+	if not gc_span_fits(span: GcSpan(first: 0, count: 0), limit: 0): return false
+	if gc_span_fits(span: GcSpan(first: 7, count: 0), limit: 6): return false
+	if gc_span_fits(span: GcSpan(first: 4294967295, count: 1), limit: 4294967295): return false
+	return gc_span_fits(span: GcSpan(first: 1, count: 4294967294), limit: 4294967295)
+
+pub fn test_gc_phase_checked() -> bool:
+	facets no_gc
+	var phase=GcPhase(bits: 0)
+	if not gc_checked_phase(bits: 65535, edit phase:): return false
+	if gc_checked_phase(bits: 65536, edit phase:): return false
+	return phase.bits==65535

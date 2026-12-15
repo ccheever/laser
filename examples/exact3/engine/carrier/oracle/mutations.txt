@@ -1,0 +1,20 @@
+if not list: return 2 => if not list: return 1
+if completion==2: return 1 => if completion==2: return 2
+if completion==3: return 2 => if completion==3: return 3
+if count>67108864 or count>s.len-i => if count>67108864 or count>=s.len-i
+if i!=s.len: => if i==s.len:
+if value[0]>255 => if value[0]>256
+if state==3: return 4 => if state==3: return 5
+if stage==4: return 1 => if stage==4: return 0
+if not open: return 1 => if not open: return 0
+exact-carrier { => exact_carrier {
+if retire: return 19 => if retire: return 18
+if stopped: return 17 => if stopped: return 18
+if event==4 and error => if event==4 and not error
+if not known: return 256 => if not known: return 258
+>=0.5: return as_u32(n)+1 => >0.5: return as_u32(n)+1
+if state==8 and event==1 => if state==8 and event==2
+if state==9 or state==10 => if state==9 or state==12
+CARGO_BUILD_JOBS => CARGO_BUILD_FAKE
+span[0]=j => span[0]=j+1
+state[8]+=8 => state[8]+=7

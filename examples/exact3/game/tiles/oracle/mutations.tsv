@@ -1,0 +1,19 @@
+tolerance	bottom>=top-0.00001	bottom>top-0.00001
+direction	down and	true and
+negative chunk	shr_arith(v,3)	v/8
+solid	)==GT_SOLID	)!=GT_SOLID
+one way	&GT_ONE_WAY)!=0	&GT_ONE_WAY)==0
+space	rows.len-used<GT_ROW	rows.len-used<1
+flag limit	value>0xfffff	value>1048576
+duplicate	book[j*2]==ch	book[j*2]!=ch
+extent	x>2147483647-as_i32(width)	x>=2147483647-as_i32(width)
+ragged	line.width!=width	line.width==width
+unknown	value==GT_NONE: return -3	value==GT_NONE: return -2
+CRLF	text[i-1]==13	text[i-1]==12
+write order	row=top	row=y
+ray starts inside	hit.normal=co_zero()	hit.normal=co_basis(0)
+directional filter	dy<zero	dy>zero
+touching overlap	near.d<=shape.radius	near.d<shape.radius
+coordinate tie	gt_less(x:,y:,u: a,v: b))	gt_less(x: a,y: b,u: x,v: y))
+distance	d<old or	d>old or
+fringe	fringe: f64=0.0	fringe: f64=1.0

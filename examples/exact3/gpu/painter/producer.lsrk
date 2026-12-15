@@ -1,0 +1,81 @@
+// Submit one request for the current queue head. The first six input
+// words are instance bytes, glyph staging, atlas bytes, step count,
+// atlas base and tile count. Next come span width, prefix, x, mask and
+// shading flags, copy group flag and charges, glyph flag and estimated
+// charge, tile flag and mask length. An empty batch releases its loan.
+// Return 0 release, 1 sample span, 2 place glyph, 3 emit tile, 4 flush.
+@export_abi
+pub fn gp_work(src: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if src.len!=18 or dst.len!=5: return 5
+	let used=src[0]
+	let glyphs=src[1]
+	let atlas=src[2]
+	let empty=src[3]==0
+	if src[6]!=0:
+		let prefix=src[7]
+		if prefix>=src[6]: return 5
+		let masked=src[9]!=0
+		let w=gp_span_width(instances: used,uploads: glyphs,atlas:,remaining: src[6]-prefix,masked:,shaded: src[10]!=0)
+		if w==0: return 4
+		if src[11]!=0 and not empty:
+			if not gp_group(instances: used,uploads: glyphs,atlas:,extra: src[12],coverage: src[13]): return 4
+		dst[0]=src[8]+prefix
+		dst[1]=w
+		dst[2]=4294967295
+		if masked: dst[2]=src[4]+atlas
+		dst[3]=gp_advance(width: src[6],leading: prefix,taken: w)
+		dst[4]=src[11]
+		return 1
+	if src[14]!=0:
+		if not gp_glyph_fits(instances: used,uploads: glyphs,atlas:,estimate: src[15],empty:): return 4
+		return 2
+	if src[16]!=0:
+		if not gp_mask_room(count: src[5],used:,glyphs:,atlas:,mask: src[17]): return 4
+		dst[2]=src[4]+atlas
+		return 3
+	return 0
+
+// 0 emit, 1 discard oversize glyph, 2 retry after retirement.
+@export_abi
+pub fn gp_placed(status,format,x,y,charge: u32,edit staging: u32,edit dst: Slice[u32]) -> u32:
+	if status!=0: return status
+	if dst.len!=2 or format>1 or x>65535 or y>65535: return 3
+	dst[0]=32+format
+	dst[1]=x|(y<<16)
+	if charge>4294967295-staging: staging=4294967295
+	else: staging=staging+charge
+	return 0
+
+// Per tile: halo size, interior, left and top halo, canvas size,
+// radius, tint flag and color, mask flag and origin, padded weights.
+// Uniform values are emitted as two successive 256-byte slots.
+@export_abi
+pub fn gp_pair(src: Slice[u32],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if src.len!=54 or dst.len!=128 or src[0]==0 or src[1]==0: return false
+	var fields: FixedArray[u32,55]=fixed_new()
+	for i in 0..<2:
+		fields[2+i]=f32_to_bits(gp_float(src[i]))
+		fields[4+i]=128
+		fields[8+i]=src[i]-1
+	fields[10]=src[10]
+	for i in 0..<36:
+		fields[16+i]=src[18+i]
+	var row: FixedArray[u32,64]=fixed_new()
+	if not gp_uniform(src: fields.as_slice(),edit dst: row.as_mut_slice()): return false
+	for i in 0..<64:
+		dst[i]=row[i]
+	for i in 0..<4:
+		fields[i]=f32_to_bits(gp_float(src[2+i]))
+		fields[12+i]=src[12+i]
+	for i in 0..<2:
+		fields[4+i]=src[8+i]
+		fields[6+i]=src[6+i]-%src[2+i]
+	fields[11]=src[11]
+	fields[52]=src[17]
+	fields[53]=src[4]
+	fields[54]=src[16]
+	if not gp_uniform(src: fields.as_slice(),edit dst: row.as_mut_slice()): return false
+	for i in 0..<64:
+		dst[64+i]=row[i]
+	return true

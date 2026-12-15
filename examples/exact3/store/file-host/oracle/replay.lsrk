@@ -14,7 +14,10 @@ fn fh_replay_service(v: FixedArray[u64, 38]) -> bool:
 	if as_u64(s.held)!=v[33] or as_u64(s.seed)!=v[34]: return false
 	if fh_service(edit s:, op: 6, request: r, charge: c, flag: false)!=v[35]: return false
 	if fh_service(edit s:, op: 7, request: r, charge: c, flag: false)!=v[36]: return false
-	return fh_service(edit s:, op: 8, request: r, charge: c, flag: false)==v[37]
+	if fh_service(edit s:, op: 8, request: r, charge: c, flag: false)!=v[37]: return false
+	if fh_service(edit s:, op: 9, request: r, charge: c, flag: false)!=v[23]: return false
+	if fh_service(edit s:, op: 10, request: r, charge: c, flag: false)!=v[24]: return false
+	return fh_service(edit s:, op: 11, request: r, charge: c, flag: false)==v[25]
 
 fn fh_replay_row(tag: u32, v: FixedArray[u64, 38]) -> bool:
 	facets no_gc, fuel
@@ -72,4 +75,14 @@ pub fn test_fh_refused_window() -> bool:
 	lengths[2]=1
 	if fh_measure(edit request: r, lengths: lengths.as_slice()): return false
 	if fh_measure(edit request: r, lengths: lengths.as_slice().take(3)): return false
-	return r.bytes==18446744073709551600 and r.entries==9
+	if r.bytes!=18446744073709551600 or r.entries!=9: return false
+	r=FhRequest(bytes: 0, entries: FH_MAX)
+	if fh_measure(edit request: r, lengths: lengths.as_slice()): return false
+	return r.bytes==0 and r.entries==FH_MAX
+
+@export_abi
+pub fn test_fh_initial() -> bool:
+	let s=fh_service_default()
+	if s.owed!=0 or s.fraction!=0 or s.rewrite_priced!=0 or s.jumped!=0: return false
+	if s.bulk_need!=0 or s.light_need!=0 or s.bulk_extent!=0 or s.light_extent!=0: return false
+	return s.space==0 and s.waits==0 and s.held==0 and s.seed==0

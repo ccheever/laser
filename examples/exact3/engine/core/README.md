@@ -9,26 +9,29 @@ in [evidence.json](evidence.json). The brief counts newline-separated
 segments including the trailing empty segment, 39,628 across 94 files
 (39,534 newline characters).
 
-## Run the lead checks
+## Build and check
 
-From this directory run `./check.sh`. The lane entry point sources
-`lane-env.sh`, creates a scratch directory, builds the unmodified
-`exact-core` with Cargo offline and locked, and generates the vectors.
-It runs K verification, replay, mutations, native and Wasm bindings,
+Run `./check.sh build` from this directory for the native production
+join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
+Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
+The gate creates scratch directories under the Cargo target, builds
+the original crate offline and locked, and generates vectors. It checks
+imports, runs each landed group's check in a scratch copy, builds the
+joined crate and runs replay, mutations, native and Wasm bindings,
 the adapter suites and stock Rust controls. It writes [evidence.json](evidence.json)
 after each phase. Any failing suite makes the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
 
-The lead scope is group A and the common definitions. Other groups in
-the public inventory remain assigned to their own writers. Use
-[coverage.csv](coverage.csv) to distinguish implemented bodies from
-declarations. The root check reads the live compiler pin. Native sources
-join `types.lsrk` once, followed by the copied base text file and the
-lead sources in the order recorded in the verification entry. The shared
-file is frozen at commit `c4524635`. It includes private nested records,
-sums and record-valued functions.
+[GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
+the integration order. The lead owns the common definitions, group A
+and storage. Use the root and group coverage ledgers for actual claims.
+Native sources join `types.lsrk` once, followed by base snapshot 002
+and the production sources in the order recorded by the build. The
+shared file is frozen at commit `c4524635`. See [PLAN.md](PLAN.md) for
+the importable subset, group manifests and integration procedure.
 
 ### Lead ownership and limits
 
@@ -59,6 +62,13 @@ sums and record-valued functions.
   bounded buffers to the same viewport algorithm. Native byte and slot
   arenas require runtime support absent on this Wasm target.
 
+- Storage owns handles for word payloads, persistent sparse directories,
+  ordered maps, binary records, keyed indices and byte-table rows.
+  See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
+  These owners have separate differential checks. The integrated adapter
+  still uses Rust's generic storage. The table aligns byte offsets.
+  Rust provides physical alignment and a borrow of the actual row.
+
 ### Evidence boundaries
 
 The harness harvests both window tests directly, including every explicit
@@ -76,8 +86,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,435 lines of harness and measurement
-code outside `oracle/adapter/`, which has 365 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 1,651 lines of harness and measurement
+code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
+The storage check and its oracle contribute another 1,305 lines.
 These counts exclude generated code. Neither is counted as ported source.
 
 ## Interface contract

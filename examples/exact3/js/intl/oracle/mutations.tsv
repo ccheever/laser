@@ -46,9 +46,41 @@ format	tmp[point+1+precision]>=53	tmp[point+1+precision]>53
 format	if i<start: start=i	if i>start: start=i
 format	if (i==1)==alpha:	if (i==0)==alpha:
 format	if upper and cp==105	if upper and cp==106
-format	if not upper and cp==73	if not upper and cp==74
+format	if turkic and cp==73	if turkic and cp==74
 format	if hit!=0: return as_i64(hit)	if hit==99: return as_i64(hit)
 format	state[first+j+INTL_STRIDE]	state[first+j]
 format	if n==1 and ext!=120:	if n==1 and ext==120:
 format	state[0]=state[0]+1	state[0]=state[0]+2
 format	first+next_power==319	first+next_exp==319
+blob	hash>>(24-i*8)	hash>>(i*8)
+blob	return intl_valid_values(src:, t:, default_at:)	return true
+format	epoch%1000<0	epoch%1000>0
+format	if seconds<as_i64(db.read_u64_le	if seconds<=as_i64(db.read_u64_le
+format	fields[5]=(days+4)	fields[5]=(days+3)
+format	if d!=0 and t==4: variant=1	if d==0 and t==4: variant=1
+format	if fields[1]<1950 or fields[1]>2049	if fields[1]<1950 or fields[1]>2449
+format	if mz==0 or	if mz!=0 or
+format	if minutes%60!=0:	if minutes%60==0:
+format	if at==0: return -6	if at==0: return -7
+format	if lang==0x746c:	if lang==0x746d:
+format	if lang==0x7968:	if lang==0x7969:
+format	if cp==931 and before	if cp==932 and before
+format	if upper and lang==0x6c65:	if upper and lang==0x6c66:
+format	if (slots&128)!=0:	if (slots&128)==0:
+format	+(cp&63)	+(cp&62)
+format	if ids.len==0 or ids[0]!=8:	if ids.len==0 or ids[0]!=7:
+catalogue	if date: return 3	if date: return 2
+catalogue	return 64|(as_u64(256)	return 32|(as_u64(256)
+format	if kind==4: return INTL_KOREA	if kind==4: return INTL_CHINA
+format	if kind==7: return intl_jan(year+78)+80	if kind==7: return intl_jan(year+78)+81
+format	var ny=days-1373427	var ny=days-1373426
+format	var epoch: i64=103605	var epoch: i64=103606
+format	var d=226895	var d=226896
+format	if kind==13: epoch-=1	if kind==13: epoch-=2
+format	iso=as_i64(INTL_UMM_YEARS	iso=1+as_i64(INTL_UMM_YEARS
+format	var y=iso+543	var y=iso+544
+format	y=iso-1911	y=iso-1912
+format	if stamp>day: break	if stamp>=day: break
+format	if code==21 and value==1	if code==21 and value==2
+format	if code==19 and value>0	if code==19 and value>20
+format	if duplicate and not unicode:	if duplicate and unicode:

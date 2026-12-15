@@ -4,7 +4,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
-      "command": "cargo build --offline --locked --release -p exact-game-collide -p exact-game-core -p exact-game-math -p exact-game-data",
+      "command": "cargo build --offline --locked --release -p exact-game-collide -p exact-game-core -p exact-game-math -p exact-game-data -p exact-game-spatial",
       "exit": 0
     },
     {
@@ -104,24 +104,64 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "e148e025d2f601f0205ef6f50ded0d70806d3bf2428f9d69353225df92242ffa",
+  "source_sha256": "c51b6b9b7bc6d0d79fc77e43500b66a5108924246e6560a80095ef5e1aa95e1e",
   "native64": {
-    "lean_approved_sites": 479,
-    "lean_total_sites": 528,
-    "residual": 49
+    "lean_approved_sites": 729,
+    "lean_total_sites": 875,
+    "residual": 146
   },
   "wasm32": {
-    "lean_approved_sites": 479,
-    "lean_total_sites": 528,
-    "residual": 49
+    "lean_approved_sites": 729,
+    "lean_total_sites": 875,
+    "residual": 146
   },
-  "vectors": 154,
-  "three_arm_passed": 154,
-  "wasm_passed": 154,
+  "vectors": 201,
+  "three_arm_passed": 201,
+  "wasm_passed": 201,
   "mutations": [
     [
       "x^0x80000000",
@@ -146,7 +186,7 @@
     [
       "n.d<=x.radius+y.radius",
       "n.d<x.radius+y.radius",
-      6
+      13
     ],
     [
       "state: u32=2",
@@ -156,7 +196,7 @@
     [
       "d.x*s.x",
       "d.x*s.x*2.0",
-      30
+      32
     ],
     [
       "return raw-1",
@@ -192,6 +232,56 @@
       "return 309",
       "return 308",
       1
+    ],
+    [
+      "if same: return 2",
+      "if same: return 0",
+      1
+    ],
+    [
+      "if bits==0: y=0",
+      "if bits==0: y=1",
+      1
+    ],
+    [
+      "-co_floor(-x)-1.0",
+      "-co_floor(-x)",
+      6
+    ],
+    [
+      "if v>=2: w=w+1.0",
+      "if v>=2: w=w+0.25",
+      7
+    ],
+    [
+      "result=result|2",
+      "result=result|0",
+      1
+    ],
+    [
+      "on!=prior",
+      "on==prior",
+      2
+    ],
+    [
+      "h.normal=co_zero()",
+      "h.normal=co_basis(0)",
+      11
+    ],
+    [
+      "h.point=x.core.p",
+      "h.point=co_zero()",
+      8
+    ],
+    [
+      "return x*x+y*y+z*z+w*w",
+      "return x*x+y*y+z*z",
+      66
+    ],
+    [
+      "pos: p,tag:,bits:,data: b\"\"",
+      "pos: p,tag:,bits: 0,data: b\"\"",
+      9
     ]
   ],
   "integration": {

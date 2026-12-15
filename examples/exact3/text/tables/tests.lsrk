@@ -26,7 +26,13 @@ fn test_tt_ucd_rows() -> bool:
 	if not tt_rows(prop: 1, s:, aliases:, dict:, n:, defaults: false, edit values:): return false
 	if values[65]!=TT_LB_AL: return false
 	let bad=b"0041 ; MissingAlias"
-	if tt_rows(prop: 1, s: bad, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if not tt_rows(prop: 1, s: bad, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if values[65]!=TT_INVALID: return false
+	let overwritten=b"# @missing: 0041; Bogus\x0a0041 ; Bogus\x0a0041 ; AL"
+	if not tt_rows(prop: 1, s: overwritten, aliases:, dict:, n:, defaults: true, edit values:): return false
+	if values[65]!=TT_BAD_DEFAULT: return false
+	if not tt_rows(prop: 1, s: overwritten, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if values[65]!=TT_LB_AL: return false
 	let broken=b"0041 ; XX"
 	if not tt_rows(prop: 1, s: broken, aliases:, dict:, n:, defaults: false, edit values:): return false
 	return tt_mismatch(prop: 1, cp: 65, actual: tt_lookup(prop: 1, cp: 65), expected: values[65], s:, aliases:, dict:, n:)==1

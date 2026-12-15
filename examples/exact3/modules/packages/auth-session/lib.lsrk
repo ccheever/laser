@@ -1,0 +1,37 @@
+fn au_port(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	if s.len>0 and s[0]==43: start=1
+	if start>=s.len: return false
+	var port: u32=0
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return false
+		port=port*10+(as_u32(s[i])-48)
+		if port>65535: return false
+	return true
+
+fn au_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	var diff: u8=0
+	for i in 0..<a.len:
+		diff=diff|(a[i]^b[i])
+	return diff==0
+
+@export_abi
+pub fn au_grant(callback, grant: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if au_equal(a: callback,b: grant): return true
+	var n: u32=0
+	if grant.eq_at(0,b"http://127.0.0.1") or grant.eq_at(0,b"http://localhost"): n=16
+	if grant.eq_at(0,b"http://[::1]"): n=12
+	if n==0 or callback.len<=n: return false
+	if grant.len>n and grant[n]!=47: return false
+	if callback[n]!=58 or not au_equal(a: callback.take(n),b: grant.take(n)): return false
+	let rest=callback.tail(n+1)
+	for i in 0..<rest.len:
+		if rest[i]==47:
+			if not au_port(rest.take(i)): return false
+			if grant.len==n: return rest.len-i==1
+			return au_equal(a: rest.tail(i),b: grant.tail(n))
+	return false

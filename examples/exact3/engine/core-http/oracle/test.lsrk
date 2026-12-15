@@ -28,3 +28,107 @@ fn http_numeric(s: Slice[u8], kind, code: u32, bits: u64) -> bool:
 		i+=as_u32(state[8])
 		if result!=HTTP_MORE: return result==code and state[9]==bits
 	return false
+
+// A failed host operation must stop before the next request.
+pub fn test_http_probe_stop() -> bool:
+	var state: FixedArray[u32,13]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	for stop in 1..<6:
+		state[0]=0
+		for i in 0..<stop:
+			if http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=10+i: return false
+		if http_probe(reply: 0, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=2: return false
+		if http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=2: return false
+	state[0]=4
+	return http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice().take_mut(21))==2
+
+fn http_look(s: Slice[u8], at: u32) -> u32:
+	if at==s.len: return HTTP_EOF
+	return as_u32(s[at])
+
+fn http_skip_trial(s: Slice[u8], base, status, next: u32) -> bool:
+	var stack: FixedArray[u32,66]=fixed_new()
+	var at: u32=0
+	var result: u32=0
+	while result==0:
+		result=http_skip_gate(base:, stack: stack.as_slice())
+		if result!=0: break
+		while http_space(http_look(s:, at:)): at+=1
+		let op=http_skip(c: http_look(s:, at:), base:, edit stack: stack.as_mut_slice())
+		if op==16:
+			at+=1
+			continue
+		if op==0: continue
+		if op==10:
+			var state: FixedArray[u64,5]=fixed_new()
+			var raw: FixedArray[u8,12]=fixed_new()
+			var chunk: FixedArray[u8,64]=fixed_new()
+			while result==0:
+				result=http_string(c: http_look(s:, at:), limit: 64, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
+				at+=as_u32(state[3])
+		else if op==11:
+			var number: FixedArray[u64,10]=fixed_new()
+			while result==0:
+				result=http_number(c: http_look(s:, at:), kind: 0, limit: 64, edit st: number.as_mut_slice())
+				at+=as_u32(number[8])
+		else if op>=12 and op<=14:
+			var word: FixedArray[u8,5]=fixed_new()
+			let n=http_literal(kind: op, edit dst: word.as_mut_slice())
+			for i in 0..<n:
+				let step=http_token(op: 5, c: http_look(s:, at:), wanted: as_u32(word[i]))
+				if (step&8)!=0: at+=1
+				result=step&7
+				if result!=1: break
+		else:
+			result=op
+			break
+		if result==1: result=0
+	return result==status and http_look(s:, at:)==next
+
+fn http_array_trial(s: Slice[u8], maximum, status, next: u32, expected: Slice[u8]) -> bool:
+	var at: u32=0
+	var array: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,4]=fixed_new()
+	var number: FixedArray[u64,10]=fixed_new()
+	var result: u32=0
+	while result==0:
+		while http_space(http_look(s:, at:)): at+=1
+		let op=http_value(kind: 4, c: http_look(s:, at:), maximum:, edit array: array.as_mut_slice())
+		if op==15:
+			for j in 0..<10: number[j]=0
+			while result==0:
+				result=http_number(c: http_look(s:, at:), kind: 4, limit: 64, edit st: number.as_mut_slice())
+				at+=as_u32(number[8])
+			if result==HTTP_END:
+				result=http_byte(value: number[9], edit array: array.as_mut_slice(), edit buf: buf.as_mut_slice())
+				if result==1: result=0
+		else if op==16 or op==18: at+=1
+		else if op==17:
+			at+=1
+			if not http_same(a: buf.as_slice().take(array[1]), b: expected): return false
+			result=HTTP_END
+		else: result=op
+	return result==status and http_look(s:, at:)==next
+
+fn http_word_trial(s, word: Slice[u8], status, next: u32) -> bool:
+	var pos: FixedArray[u32,1]=fixed_new()
+	var cursor: FixedArray[u64,2]=fixed_new()
+	var step=http_word(tailbytes: word, c: 257, edit pos: pos.as_mut_slice())
+	while (step&7)==0:
+		if http_cursor(action: 0, byte: 0, edit cursor: cursor.as_mut_slice())!=257: return false
+		let c=http_cursor(action: 1, byte: http_look(s:, at: as_u32(cursor[1])), edit cursor: cursor.as_mut_slice())
+		if http_cursor(action: 0, byte: 0, edit cursor: cursor.as_mut_slice())!=c: return false
+		step=http_word(tailbytes: word, c:, edit pos: pos.as_mut_slice())
+		if (step&8)!=0:
+			let _=http_cursor(action: 2, byte: 0, edit cursor: cursor.as_mut_slice())
+	return (step&7)==status and http_look(s:, at: as_u32(cursor[1]))==next
+
+pub fn test_http_chunk_retry() -> bool:
+	var st: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	if http_append(part: b"abc", maximum: 3, name: true, edit buf: buf.as_mut_slice().take_mut(2), edit st: st.as_mut_slice())!=6: return false
+	if st[0]!=0 or st[1]!=0: return false
+	if http_append(part: b"abc", maximum: 3, name: true, edit buf: buf.as_mut_slice(), edit st: st.as_mut_slice())!=1: return false
+	if http_append(part: b"x", maximum: 3, name: false, edit buf: buf.as_mut_slice(), edit st: st.as_mut_slice())!=2: return false
+	if http_append(part: b"x", maximum: 3, name: true, edit buf: buf.as_mut_slice(), edit st: st.as_mut_slice())!=0: return false
+	return st[1]==1 and st[0]==3 and buf.as_slice().eq_at(0,b"abc")

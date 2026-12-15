@@ -1,0 +1,244 @@
+{
+  "scope": "21 pure operations in geometry.rs and logical.rs",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    "laser build $TMPDIR/geometry/geo.lsrk --release --lean --emit-abi $TMPDIR/geometry --static-lib $TMPDIR/geometry/libgeo.a --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser build $TMPDIR/geometry/geo.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/release.wasm --json",
+    "node geometry/oracle/wasm.mjs $TMPDIR/geometry/release.wasm $TMPDIR/geometry.bin",
+    "laser build $TMPDIR/geometry/geo.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/forced.wasm --json",
+    "node geometry/oracle/wasm.mjs $TMPDIR/geometry/forced.wasm $TMPDIR/geometry.bin",
+    "laser test $TMPDIR/geometry/points.lsrk --json",
+    "laser test $TMPDIR/geometry/rest.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json"
+  ],
+  "stock_with_one_extra": {
+    "passed": 193,
+    "failed": 0,
+    "ignored": 21
+  },
+  "distinct": 190830,
+  "by_operation": {
+    "18": 165300,
+    "19": 2186,
+    "3": 4967,
+    "10": 1729,
+    "5": 6099,
+    "1": 3006,
+    "4": 6099,
+    "11": 245,
+    "15": 338,
+    "6": 120,
+    "20": 10,
+    "13": 115,
+    "16": 15,
+    "17": 233,
+    "12": 172,
+    "7": 60,
+    "8": 25,
+    "9": 77,
+    "2": 5,
+    "21": 24,
+    "14": 5
+  },
+  "sha256": "36634bb9340b00494cab08dce1c0bf6e8b47e9e205d7275dff4a590812149ce6",
+  "native": {
+    "lean_approved": 213,
+    "lean_total": 267,
+    "checks_emitted": 53
+  },
+  "wasm": {
+    "release": {
+      "lean_approved": 213,
+      "lean_total": 267,
+      "wasm_bytes": 20167,
+      "checks_emitted": 53
+    },
+    "forced": {
+      "lean_approved": 213,
+      "lean_total": 267,
+      "wasm_bytes": 20446,
+      "checks_emitted": 75
+    }
+  },
+  "tests": {
+    "points": {
+      "passed": 83,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "rest": {
+      "passed": 160,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "mutations": {
+    "axis map": {
+      "before": "inline_low: 3,inline_high: 1",
+      "after": "inline_low: 1,inline_high: 3",
+      "failed": 1
+    },
+    "sideways": {
+      "before": " or mode==LA_WRITING_MODE_SIDEWAYS_RL",
+      "after": " or mode==LA_WRITING_MODE_SIDEWAYS_LR",
+      "failed": 3
+    },
+    "read top": {
+      "before": "i==0: return s.top",
+      "after": "i==0: return s.left",
+      "failed": 1
+    },
+    "logical pair": {
+      "before": "first: size.height,second: size.width",
+      "after": "first: size.width,second: size.height",
+      "failed": 1
+    },
+    "physical pair": {
+      "before": "width: block_size,height: inline_size",
+      "after": "width: inline_size,height: block_size",
+      "failed": 1
+    },
+    "final size": {
+      "before": "lb_physical_size(mode:,inline_size:,block_size:)",
+      "after": "lb_physical_size(mode:,inline_size: 0,block_size:)",
+      "failed": 1
+    },
+    "origin": {
+      "before": "b: block_start),b: child_width",
+      "after": "b: block_start),b: 0",
+      "failed": 2
+    },
+    "static point": {
+      "before": "child_width: rect_width",
+      "after": "child_width: 0",
+      "failed": 1
+    },
+    "orthogonality": {
+      "before": "vertical(parent)!=",
+      "after": "vertical(parent)==",
+      "failed": 2
+    },
+    "relative delta": {
+      "before": "a: 0,b: delta.x",
+      "after": "a: 1,b: delta.x",
+      "failed": 1
+    },
+    "child basis": {
+      "before": "first: basis.second,second: basis.first",
+      "after": "first: basis.first,second: basis.second",
+      "failed": 1
+    },
+    "child context": {
+      "before": "result.new_formatting_context=true",
+      "after": "result.new_formatting_context=false",
+      "failed": 1
+    },
+    "fallback": {
+      "before": "basis.second,fallback: result.available.second",
+      "after": "basis.second,fallback: available.first",
+      "failed": 1
+    },
+    "join": {
+      "before": "b: b.negative",
+      "after": "b: 0",
+      "failed": 4
+    },
+    "margin": {
+      "before": "a: b,b: 0),negative:",
+      "after": "a: b,b: 1),negative:",
+      "failed": 2
+    },
+    "sum": {
+      "before": "a: s.positive,b: s.negative",
+      "after": "a: s.positive,b: 0",
+      "failed": 2
+    },
+    "fixed": {
+      "before": "or position==LA_POSITION_FIXED",
+      "after": "or position==LA_POSITION_STATIC",
+      "failed": 4
+    },
+    "isolation": {
+      "before": "align_content!=LA_ALIGN_CONTENT_NORMAL",
+      "after": "align_content==LA_ALIGN_CONTENT_NORMAL",
+      "failed": 3
+    },
+    "columns": {
+      "before": "if replaced or not (count or width)",
+      "after": "if not (count or width)",
+      "failed": 1
+    },
+    "scroll": {
+      "before": "overflow==LA_OVERFLOW_HIDDEN",
+      "after": "overflow==LA_OVERFLOW_CLIP",
+      "failed": 3
+    },
+    "solver": {
+      "before": "return LA_SOLVER_GRID",
+      "after": "return LA_SOLVER_TABLE",
+      "failed": 1
+    },
+    "inline": {
+      "before": "return clear==LA_CLEAR_SIDE_NONE",
+      "after": "return clear!=LA_CLEAR_SIDE_NONE",
+      "failed": 1
+    },
+    "point": {
+      "before": "return LaLayoutPoint(x:,y:)",
+      "after": "return LaLayoutPoint(x: y,y: x)",
+      "failed": 1
+    },
+    "translation": {
+      "before": "a: p.x,b: d.x",
+      "after": "a: p.x,b: d.y",
+      "failed": 2
+    },
+    "float": {
+      "before": "LA_FLOAT_SIDE_INLINE_START: return direction==LA_DIRECTION_LTR",
+      "after": "LA_FLOAT_SIDE_INLINE_START: return direction!=LA_DIRECTION_LTR",
+      "failed": 1
+    },
+    "clear": {
+      "before": "LA_CLEAR_SIDE_RIGHT: return not on_left",
+      "after": "LA_CLEAR_SIDE_RIGHT: return on_left",
+      "failed": 1
+    }
+  }
+}

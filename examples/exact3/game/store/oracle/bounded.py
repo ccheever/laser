@@ -42,7 +42,7 @@ def fixture(body):
 
 
 def bounded(group, src, tests):
-    helpers = (Path(group)/'bounded.lsrk').read_text()
+    helpers = ((Path('base/page') if group == 'page' else Path(group))/'bounded.lsrk').read_text()
     code = helpers + '\n' + storage(src)
     cases = ''.join(map(fixture, re.split(r'(?=^(?:pub )?fn )', tests, flags=re.M)))
     if group == 'holds':

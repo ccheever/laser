@@ -46,11 +46,17 @@ macro_rules! export {
 }
 #[macro_export]
 macro_rules! export_draw {
-    ($data:ty)=>{
+    ($data:ty) => {
         #[no_mangle]
-        pub unsafe extern "C" fn exact_logic_draw(s:usize,p:usize,len:u32)->u32{
-            if $crate::export_guard(3,s as u64,p as u64,len)==0{return 1}
-            unsafe{(&mut *(s as *mut $crate::Session<$data>)).exported_draw(std::slice::from_raw_parts(p as *const u8,len as usize)).is_err() as u32}
+        pub unsafe extern "C" fn exact_logic_draw(s: usize, p: usize, len: u32) -> u32 {
+            if $crate::export_guard(3, s as u64, p as u64, len) == 0 {
+                return 1;
+            }
+            unsafe {
+                (&mut *(s as *mut $crate::Session<$data>))
+                    .exported_draw(std::slice::from_raw_parts(p as *const u8, len as usize))
+                    .is_err() as u32
+            }
         }
     };
 }

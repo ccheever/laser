@@ -1,0 +1,27 @@
+a_hook_that_writes_the_world_is_refused 11 0
+a_hook_that_writes_the_world_is_refused 10 0 0 60 1015580809 0 0 0 1 0
+a_hook_that_writes_the_world_is_refused 10 0 0 60 1015580809 1 0 1 2 0
+a_hook_that_writes_the_world_is_refused 11 0
+a_panicking_hook_drops_no_capability 11 0
+a_panicking_hook_drops_no_capability 10 0 0 60 1015580809 0 0 0 1 0
+a_panicking_hook_drops_no_capability 10 0 0 60 1015580809 0 1 2 2 0
+a_panicking_hook_drops_no_capability 11 0
+the_hook_runs_once_at_each_boundary_after_the_tick_number 11 0
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 0 60 1015580809 0 0 0 1 0
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 1 60 1015580809 0 0 0 2 1
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 2 60 1015580809 0 0 0 3 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 2 60 1015580809 0 0 0 4 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 12 3 0 1 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 11 0
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 1 2 60 1015580809 0 0 0 1 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 1 2 60 1015580809 0 0 0 2 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 12 1 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 1 2 60 1015580809 0 0 0 3 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 1 2 60 1015580809 0 0 0 4 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 12 3 2 2 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 3 60 1015580809 0 0 0 5 3
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 2 60 1015580809 0 0 0 6 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 10 0 2 60 1015580809 0 0 0 7 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 12 6 0 1 2 2 3 2
+the_hook_runs_once_at_each_boundary_after_the_tick_number 11 0
+the_hook_runs_once_at_each_boundary_after_the_tick_number 11 0

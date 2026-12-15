@@ -1,0 +1,14 @@
+"""Select intact dependency declarations for the portable single-file build."""
+from pathlib import Path
+def joined():
+    sections=[]
+    for path in Path('sources.order').read_text().split():
+        src=Path(path).read_text()
+        if path.startswith('vendor/data/'):
+            src=src[:src.index('fn gd_digits')]+src[src.index('fn gd_copy'):src.index('@export_abi\npub fn gd_text')]
+        if path.startswith('vendor/core/wire'):
+            src=src[:src.index('record GcEventsReader')]
+        sections.append(src)
+    return '\n'.join(sections)
+if __name__=='__main__':
+    print(joined())

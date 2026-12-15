@@ -1,20 +1,27 @@
 from pathlib import Path
-import os, shutil, subprocess
+import os, shutil
 
-lane = Path(os.environ["LANE_ROOT"])
-work = lane / "scratch"
+work = Path(os.environ["TMPDIR"]).resolve()
+def rust_tree():
+    return Path(os.environ["RUST_TREE"]).resolve(strict=True)
+
 overlay = work / "overlay"
 src = overlay / "js/ibex/src"
 
 
 def reset():
     (src.parent / "build.rs").unlink(missing_ok=True)
-    if not overlay.exists():
-        subprocess.run(["cp", "-cR", lane / "rust", overlay], check=True)
-    shutil.copytree(lane / "rust/js/ibex/src", src, dirs_exist_ok=True)
+    shutil.copytree(rust_tree()/"js/ibex/src", src, dirs_exist_ok=True)
 
 
 def harvest():
+    rust = rust_tree()
+    if overlay.exists():
+        shutil.rmtree(overlay)
+    def ignore(path, files):
+        return {n for n in files if n==".git" or (n=="target" and Path(path)==rust)
+                or (Path(path)/n).resolve()==work}
+    shutil.copytree(rust,overlay,symlinks=True,ignore=ignore)
     reset()
     inputs = (src / "wire/string_tests.rs").read_text()
     inputs = inputs.replace("    let frame =", """
@@ -42,13 +49,16 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    replace_bodies('typed')
+    replace_bodies('response')
     engine()
     hosts()
+    dispatch()
 
 
 def replace_bodies(stem):
     import re
-    path = src / (stem + '.rs')
+    path = src / {'typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
     code = path.read_text()
     patch = Path('oracle/adapter',stem+'.rs').read_text()
     for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
@@ -64,11 +74,30 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='origins':
+            with (src/'actor.rs').open('a') as f:
+                print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
+            continue
+        if name == 'response':
+            cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
+            extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
+            with (src/'capsec_carriers.rs').open("a") as f:
+                print('#[cfg(test)] mod responses { use super::*; mod harvest {',extra,'}}',file=f)
+            continue
+        if name == 'typed':
+            fixtures=(src.parent/'tests/carrier_direct_bytes.rs').read_text()
+            extra += fixtures[fixtures.index('struct Fixture {'):fixtures.index('/// Reference oracle')]
+            extra += 'fn refusals()->Vec<Vec<u8>> {\n'
+            extra += fixtures[fixtures.index('    // 1. Contract'):fixtures.index('    for (label, payload) in &cases')]
+            extra += 'cases.into_iter().map(|(_,bytes)| bytes).collect() }\n'
+            with (src/'wire/harvest.rs').open("a") as f:
+                print('mod typed {',extra,'}',file=f)
+            continue
         if name == 'lib':
             inputs = (src.parent/'tests/ibc_fuzz.rs').read_text()
             extra += 'use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};\n'
             extra += inputs[inputs.index('fn function(name_str'):inputs.index('/// Each artifact loads')]
-        with (src/(name+'.rs')).open("a") as f:
+        with (src/('carrier/local.rs' if name=='local' else name+'.rs')).open("a") as f:
             print('#[cfg(test)] mod harvest {',extra,'}',file=f)
 
 
@@ -88,22 +117,22 @@ def engine():
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
         print(Path("oracle/adapter/message.rs").read_text(),file=f)
-    change('actor', [('''    now_ms: i64,
-    next_timer_id: u64,
-    timers: BTreeMap<u64, ScheduledTimer>,''','''    clock: [u64; 6],
+    path=src/'actor.rs'
+    code=path.read_text().split('fn parse_actor_origin(')[0]
+    fields=code[code.index('    mode: ExecutionMode,'):code.index('\n}',code.index('pub struct IbexActorRuntime'))]
+    code=code.replace(fields,"""    engine: Option<IbexEngine>,
+    keys: Vec<u8>,
+    clock: [u64; 6],
     slots: Vec<u64>,
-    labels: Vec<Option<String>>,'''),
-                     ('''            now_ms: 0,
-            next_timer_id: 1,
-            timers: BTreeMap::new(),''','''            clock: [0,1,0,match mode {
-                ExecutionMode::StatefulActor=>0, ExecutionMode::DrivenVerify=>1,
-                ExecutionMode::StatelessCall=>2, ExecutionMode::BuildBake=>3
-            },0,account_partition_epoch],
-            slots: Vec::new(),
-            labels: Vec::new(),'''),
-                     ('if self.state != ActorState::Running {',
-                      'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
-                     ('if epoch != self.account_partition_epoch {','if gate==2 {')])
+    labels: Vec<Option<String>>,""")
+    path.write_text(code+Path("oracle/adapter/origins.rs").read_text())
+    change('actor',[('if self.state != ActorState::Running {',
+                   'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
+                   ('if epoch != self.account_partition_epoch {','if gate==2 {'),
+                   ('self.state)', 'self.state())'),
+                   ('self.account_partition_epoch\n','self.account_partition_epoch()\n'),
+                   ('self.mode == ExecutionMode::BuildBake && outcome.entropy_draws > 0',
+                    '!crate::k::ibx_actor_result(&self.clock,outcome.entropy_draws).unwrap()')])
 
 
 def hosts():
@@ -112,8 +141,11 @@ def hosts():
     for name,adapter in [('capsec','usage'),('host','seed')]:
         with (src/(name+'.rs')).open('a') as f:
             print(Path('oracle/adapter',adapter+'.rs').read_text(),file=f)
-    change('capsec', [('acc.in_flight.saturating_sub(1)',
-                       'crate::k::ibx_release(self.session_epoch,self.session_epoch,true,acc.in_flight).unwrap()')])
+    change('capsec', [('''if state.session_epoch != self.session_epoch {
+            return;
+        }''','let current=state.session_epoch;'),
+                      ('acc.in_flight.saturating_sub(1)',
+                       'crate::k::ibx_release(self.session_epoch,current,self.holding_concurrency,acc.in_flight).unwrap()')])
     change('host',[
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
@@ -130,3 +162,89 @@ def hosts():
         ('let digest = crypto::digest(sha, input).into_boxed_slice();','''let kind=match sha{Sha::Sha256=>256,Sha::Sha384=>384,Sha::Sha512=>512};
         let mut digest=vec![0;kind as usize/8].into_boxed_slice();
         assert_eq!(crate::k::ibx_digest(kind,input,&mut digest).unwrap(),kind/8);''')])
+
+
+def dispatch():
+    replace_bodies('turn_host')
+    change("turn_host",[("Rc<Cell<BoundHost>>","Rc<RefCell<(u32,BoundHost)>>")])
+    with (src/"turn_host.rs").open("a") as f:
+        print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
+    replace_bodies('intl')
+    change('runtime', [('if name.starts_with("exact") {',
+                        'if !crate::k::ibx_signature(name.as_bytes()).unwrap() {')])
+    change('carrier', [('''if exact_plan::host_owned_source(name)
+                || plan.module_named(name).is_some()
+                || plan.fetch_named(name).is_some()''',
+        '''if !crate::k::ibx_app_source(name.as_bytes(),plan.module_named(name).is_some(),
+                plan.fetch_named(name).is_some()).unwrap()''')])
+    change('carrier/local', [
+        ('''!package.starts_with("local/") || !row.send || operation.contains('.')''',
+         '''!crate::k::ibx_local_allowed(package.as_bytes(),operation.as_bytes(),row.send).unwrap()'''),
+        ('''        if op == "poll" {
+            return Ok(self.response.take().unwrap_or_default());
+        }
+        let (options, result) = self
+            .allowed
+            .get(op)
+            .ok_or_else(|| format!("undeclared operation {op}"))?;
+        let (package, operation) = op.split_once('#').ok_or("invalid local operation")?;
+        let args = match options {
+            Some(shape) => vec![from_json_text(text, shape)?],
+            None if text == "{}" => Vec::new(),
+            None => return Err(format!("{op} takes no arguments")),
+        };''',
+         '''        let spec = self.allowed.get(op);
+        let action = crate::k::ibx_local_op(op.as_bytes(),text.as_bytes(),spec.is_some(),
+            spec.is_some_and(|s|s.0.is_some())).unwrap();
+        let args = match action {
+            1 => return Ok(self.response.take().unwrap_or_default()),
+            2 => return Err(format!("undeclared operation {op}")),
+            3 => return Err("invalid local operation".into()),
+            4 => return Err(format!("{op} takes no arguments")),
+            5 => vec![from_json_text(text,spec.unwrap().0.as_ref().unwrap())?],
+            6 => Vec::new(),
+            _ => unreachable!(),
+        };
+        let (_,result)=spec.unwrap();
+        let (package,operation)=op.split_once('#').unwrap();''')])
+    change('intl',[
+        ('!(code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()))',
+         '!crate::k::ibx_currency(code.as_bytes()).unwrap()'),
+        ('if !n.is_finite() || !(0.0..=21.0).contains(&n) {',
+         'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
+        ('Ok(Some(n as u8))','Ok(Some(digits as u8))')])
+    change('web_events',[
+        ('array_len(vm, arr_ptr).min(backing)',
+         'crate::k::ibx_stored(array_len(vm, arr_ptr) as u32,backing as u32).unwrap() as usize'),
+        ('if (step & 63) == 0 {','let charge=crate::k::ibx_poll(step as u64).unwrap(); if charge!=0 {'),
+        ('vm.charge_runtime_fuel(64)','vm.charge_runtime_fuel(charge)'),
+        ('vm.budget_exhausted() || vm.memory_exhausted()',
+         'crate::k::ibx_propagate(vm.budget_exhausted(),vm.memory_exhausted()).unwrap()'),
+        ('''            if callback.is_undefined() {
+                continue;
+            }''',
+         '''            let action=crate::k::ibx_listener(!callback.is_undefined(),
+                array_get(vm,entry,LISTENER_ONCE)==Value::TRUE).unwrap();
+            if action==0 { continue; }'''),
+        ('if array_get(vm, entry, LISTENER_ONCE) == Value::TRUE {','if action==2 {')])
+    change("carrier/local", [
+        ("pending: BTreeMap<u64, Shape>,","pending: Vec<Option<Shape>>,"),
+        ("next: u64,", "ids: Vec<u64>,"),
+        ("let mut host = Host::default();","let mut host = Host{ids:vec![0,0],..Host::default()};"),
+        ("""        self.next += 1;
+        let id = self.next;
+        self.pending.insert(id, result.clone());""",
+         """        let id=self.issue(result.clone())?;"""),
+        ("""        let shape = host
+            .pending
+            .remove(&id)
+            .ok_or("unknown or duplicate provider completion")?;""",
+         """        let shape=host.consume(id)?;"""),
+        ("""        host.response = Some(match payload {
+            Ok(json) => format!("{id}:+{json}"),
+            Err(msg) => format!("{id}:-{msg}"),
+        });""","        host.frame(id,payload);"),
+        ("if !self.host.borrow().pending.is_empty() =>",
+         "if crate::k::ibx_local_wait(&self.host.borrow().ids,true).unwrap() =>")])
+    with (src/"carrier/local.rs").open("a") as f:
+        print(Path("oracle/adapter/local.rs").read_text(),file=f)

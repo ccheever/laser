@@ -1,0 +1,15 @@
+s.len>2048|s.len>=2048
+if c==47 or c==92|if c==99 or c==92
+if close<0: return -2|if close<0: return -3
+if not nt_allowed(value: host|if nt_allowed(value: host
+x<60000|x<=60000
+x>23|x>22
+x>5|x>4
+a.len<32|a.len<=32
+if dead: return 1|if dead: return 2
+if foreground:|if not foreground:
+if a: return 1|if a: return 2
+if scheduled.len>2|if scheduled.len>1
+count>=128|count>128
+cmp>=0|cmp<0
+b"exact."|b"other."

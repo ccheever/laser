@@ -1,0 +1,158 @@
+from "shared.lsrk" import LbBandEdges
+
+// Signed layout coordinates cover [MIN, MAX+1). A segment owns points in
+// [start, end) and *bottoms* in (start, end]. This lets the same sparse tree
+// index both intersections and the strict successor of a coordinate.
+const LB_NO_BOTTOM: i64=2147483648
+const LB_NO_BAND: u32=4294967295
+
+record LbBandRect:
+	top: i32
+	bottom: i32
+	left: i32
+	right: i32
+
+record LbBandNode:
+	start: i64
+	end: i64
+	lo: u32
+	hi: u32
+	cover_l: i32
+	cover_r: i32
+	subtree_l: i32
+	subtree_r: i32
+	min_bottom: i64
+	ends_here: u8
+
+record LbBandState:
+	used: u32
+
+fn lb_band_node(start, end: i64) -> LbBandNode:
+	facets no_gc
+	return LbBandNode(start:,end:,lo: LB_NO_BAND,hi: LB_NO_BAND,cover_l: LU_MIN,cover_r: LU_MAX,subtree_l: LU_MIN,subtree_r: LU_MAX,min_bottom: LB_NO_BOTTOM,ends_here: 0)
+
+fn lb_band_intersect(a: LbBandEdges, left, right: i32) -> LbBandEdges:
+	facets no_gc
+	var pair=a
+	if left>pair.left: pair.left=left
+	if right<pair.right: pair.right=right
+	return pair
+
+// @ref LLP 0035#layout-lifetime-graph — reserve before exposing links.
+// At each of 32 splits, only two boundary nodes can be partial. Each
+// contributes at most two children. Reuse spare rows on the next insert.
+fn lb_band_reserve(edit nodes: Arena[LbBandNode], used: u32) -> bool:
+	facets no_gc, fuel
+	if used>4294967166: return false
+	let limit=used+129
+	let old=nodes.len
+	let empty=lb_band_node(start: -2147483648,end: LB_NO_BOTTOM)
+	for i in old..<limit:
+		if not nodes.push(empty):
+			while nodes.len>old:
+				invariant nodes.len>=old
+				nodes.pop()
+			return false
+	return true
+
+fn lb_band_insert(edit nodes: Arena[LbBandNode], edit state: LbBandState, rect: LbBandRect) -> bool:
+	facets no_gc, fuel
+	if not lb_band_reserve(edit nodes:,used: state.used): return false
+	if state.used==0: state.used=1
+	let top=as_i64(rect.top)
+	let bottom=as_i64(rect.bottom)
+	var stack: FixedArray[u32,33]=fixed_new()
+	stack[0]=0
+	var count: u32=1
+	while count>0:
+		invariant count<=33
+		count-=1
+		let index=stack[count]
+		var n=nodes.at(index)
+		if rect.left>n.subtree_l: n.subtree_l=rect.left
+		if rect.right<n.subtree_r: n.subtree_r=rect.right
+		if bottom<=n.end and bottom<n.min_bottom: n.min_bottom=bottom
+		if bottom==n.end: n.ends_here=1
+		if top<=n.start and n.end<=bottom:
+			if rect.left>n.cover_l: n.cover_l=rect.left
+			if rect.right<n.cover_r: n.cover_r=rect.right
+		else:
+			// Halve the positive length so a negative midpoint rounds down.
+			let mid=n.start+((n.end-n.start)/2)
+			if top<mid:
+				if n.lo==LB_NO_BAND:
+					n.lo=state.used
+					nodes[n.lo]=lb_band_node(start: n.start,end: mid)
+					state.used=state.used+1
+				stack[count]=n.lo
+				count+=1
+			if mid<bottom:
+				if n.hi==LB_NO_BAND:
+					n.hi=state.used
+					nodes[n.hi]=lb_band_node(start: mid,end: n.end)
+					state.used=state.used+1
+				stack[count]=n.hi
+				count+=1
+		nodes[index]=n
+	return true
+
+fn lb_band_query(small: Arena[LbBandRect], nodes: Arena[LbBandNode], state: LbBandState, top, bottom: i32) -> LbBandEdges:
+	facets no_gc, fuel
+	certify no_alloc
+	var answer=LbBandEdges(left: LU_MIN,right: LU_MAX)
+	if top>=bottom: return answer
+	if state.used==0:
+		for i in 0..<small.len:
+			let e=small.at(i)
+			if e.top<bottom and top<e.bottom:
+				answer=lb_band_intersect(a: answer,left: e.left,right: e.right)
+		return answer
+	var stack: FixedArray[u32,33]=fixed_new()
+	stack[0]=0
+	var count: u32=1
+	while count>0:
+		invariant count<=33
+		count-=1
+		let n=nodes.at(stack[count])
+		if as_i64(top)<=n.start and n.end<=as_i64(bottom):
+			answer=lb_band_intersect(a: answer,left: n.subtree_l,right: n.subtree_r)
+		else:
+			answer=lb_band_intersect(a: answer,left: n.cover_l,right: n.cover_r)
+			let mid=n.start+((n.end-n.start)/2)
+			if as_i64(top)<mid and n.lo!=LB_NO_BAND:
+				stack[count]=n.lo
+				count+=1
+			if mid<as_i64(bottom) and n.hi!=LB_NO_BAND:
+				stack[count]=n.hi
+				count+=1
+	return answer
+
+fn lb_band_next(small: Arena[LbBandRect], nodes: Arena[LbBandNode], state: LbBandState, y: i32) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	var best=LB_NO_BOTTOM
+	if state.used==0:
+		for i in 0..<small.len:
+			let e=small.at(i)
+			if e.bottom>y and as_i64(e.bottom)<best: best=as_i64(e.bottom)
+		return best
+	// Only the branch containing y needs descent. Every bottom in the
+	// right sibling is strictly above y when the left branch is chosen.
+	var index: u32=0
+	let point=as_i64(y)
+	for depth in 0..<33:
+		if index==LB_NO_BAND: return best
+		let n=nodes.at(index)
+		if n.min_bottom>point:
+			if n.min_bottom<best: best=n.min_bottom
+			return best
+		if n.ends_here==1 and point<n.end and n.end<best: best=n.end
+		let mid=n.start+((n.end-n.start)/2)
+		if point<mid:
+			if n.hi!=LB_NO_BAND:
+				let other=nodes.at(n.hi)
+				if other.min_bottom<best: best=other.min_bottom
+			index=n.lo
+		else:
+			index=n.hi
+	return best

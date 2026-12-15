@@ -27,6 +27,9 @@ def pin(name, default):
     return f.read_text().strip() if f.exists() else env.get(name.replace('-','_').upper(), default)
 
 base = sources(root.parent,'base/join')
+if 'record GDReader:' not in base:
+    delivery = root.parent/'delivery'
+    base += ''.join((delivery/p).read_text()+'\n' for p in (delivery/'join').read_text().splitlines() if p in ('reader.lsrk','vendor/game/data/codec.lsrk','vendor/game/data/shape.lsrk'))
 lib = sources(root,'join')
 Path('schema.lsrk').write_text(base+lib)
 evidence = dict(host=platform.platform(), compiler=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
@@ -64,25 +67,38 @@ if mode=='bench':
     print(run('./bench',log='bench.csv'))
     sys.exit()
 run(*rust,here/'harvest.rs','-o',work/'oracle',cwd=game)
-vectors = run('./oracle',log='vectors.txt')
+with open('panics.log','w') as err:
+    vectors = subprocess.check_output(['./oracle'],text=True,stderr=err)
+from extract import harvest_values
+vectors += harvest_values(run,rust,work,here,game)
+Path('vectors.txt').write_text(vectors)
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
 from replay import generate
 tests = generate(vectors)
-private = (here/'private.lsrk').read_text()
+vendor=root/'vendor/game/data'
+private = 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
+private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','view'])
+private += (here/'private.lsrk').read_text()
 total = len(tests)+private.count('pub fn test_gc_')
 test = private+'\n'.join(tests)
 Path('replay.lsrk').write_text(base+lib+test)
 log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
 print(log[-300:])
 assert f'{total}/{total} passed' in log
-mutations = [('hz==0','hz==1'),('rows!=64','rows!=63'),('rows!=512','rows!=513'),('hz: 60','hz: 59')]
-for i,(old,new) in enumerate(mutations):
-    assert old in lib
-    Path('mutant.lsrk').write_text(base+lib.replace(old,new,1)+test)
-    res = subprocess.run([laser,'test','mutant.lsrk'],capture_output=True,text=True)
-    report = res.stdout+res.stderr
-    Path(f'mutant{i}.log').write_text(report)
-    assert res.returncode and 'FAIL test_gc_' in report and 'passed' in report, report[:500]
-evidence['rung2'] = dict(commands=['rustc oracle/harvest.rs and compare vectors.txt',
-    'laser test replay.lsrk --target=native64','laser test mutant.lsrk'],vectors=len(tests),mutations=len(mutations))
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+portable=(base+lib+test).replace('pub fn test_gc_','@export_abi\npub fn test_gc_')
+Path('portable.lsrk').write_text(portable)
+wasm=run(laser,'build','portable.lsrk','--lean','--target=wasm32','--release','-o','replay.wasm',log='wasm.log')
+print(run('node',here/'wasm.mjs',str(total),log='node.log'),flush=True)
+evidence['rung2'] = dict(commands=[
+    'cargo build --offline --locked -p exact-game-core -p exact-game-drift',
+    'rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt',
+    'laser test replay.lsrk --target=native64',
+    'laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm',
+    'node oracle/wasm.mjs '+str(total),'laser test mutants_N.lsrk --target=native64'],
+    vectors=len(tests),private=total-len(tests),three_arm=total,wasm=total,
+    cases=re.search(r'test result: .*',Path('cases.log').read_text())[0].split('finished')[0].strip(),
+    by_operation={key:sum(line.split()[0]==key for line in vectors.splitlines()) for key in sorted({line.split()[0] for line in vectors.splitlines()})})
+Path('differential.json').write_text(json.dumps(evidence,indent=2))
+subprocess.run([sys.executable,here/'adapter/test.py'],check=True)
+subprocess.run([sys.executable,here/'mutate.py'],check=True)
+subprocess.run([sys.executable,here/'receipt.py'],check=True)

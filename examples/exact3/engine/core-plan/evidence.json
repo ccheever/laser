@@ -25,6 +25,18 @@
         "exit": 0,
         "lean_approved": 98,
         "lean_residual": 0
+      },
+      {
+        "command": "$LASER verify trace.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 334,
+        "lean_residual": 412
+      },
+      {
+        "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
+        "cwd": "$BUILD",
+        "exit": 0
       }
     ],
     "2": [
@@ -34,7 +46,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2024 -Adead_code --extern exact_core_plan=$CARGO_TARGET_DIR/debug/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/3347915920c99e46/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/51ec7284188c78db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/cee19da66a295314/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/3ae3c067fa8fc4b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/29e0f154620c3150/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/dc318883cce41367/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/98928414eb3cffae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/6fabd842bab59d13/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/9c653ea73b2cff8f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/238e5fcf96e957d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/fb6c3f1f9bc542f2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/c665580e445af8ad/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/fd10755b13c2ed04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/d2ac1292d1b8d07a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out $PORT/oracle/index.rs -o $BUILD/pinned",
+        "command": "rustc --cfg test --edition=2024 -Adead_code --extern exact_core_plan=$CARGO_TARGET_DIR/debug/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/3347915920c99e46/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/51ec7284188c78db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/cee19da66a295314/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/3ae3c067fa8fc4b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/29e0f154620c3150/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/dc318883cce41367/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/98928414eb3cffae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/6fabd842bab59d13/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/9c653ea73b2cff8f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/238e5fcf96e957d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/fb6c3f1f9bc542f2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/c665580e445af8ad/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/fd10755b13c2ed04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/d2ac1292d1b8d07a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out $PORT/oracle/index.rs -o $BUILD/pinned",
         "cwd": "$RUST_TREE",
         "exit": 0
       },
@@ -128,8 +140,535 @@
         "passed": 0,
         "tests": 1,
         "mutation_refused": true
+      },
+      {
+        "command": "$LASER test trace.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operations": 1088,
+        "traces": 13,
+        "private": 1,
+        "passed": 14,
+        "tests": 14
+      },
+      {
+        "command": "$LASER test mut_generation_start.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "generation_start",
+        "passed": 2,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_duplicate.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "duplicate",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_existing.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "existing",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_position.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "position",
+        "passed": 11,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_swap_end.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "swap_end",
+        "passed": 11,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_empty_pop.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "empty_pop",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_retire.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "retire",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_preserve.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "preserve",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_rebuild.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "rebuild",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_row_undo.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "row_undo",
+        "passed": 9,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_membership_undo.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "membership_undo",
+        "passed": 3,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_commit.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "commit",
+        "passed": 9,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_prefix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "prefix",
+        "passed": 3,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_find.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "find",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_min_epoch.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "min_epoch",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_stale.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "stale",
+        "passed": 5,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_measure_overflow.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "measure_overflow",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_row_epoch.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "row_epoch",
+        "passed": 5,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_missing_key.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "missing_key",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_invalidate.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "invalidate",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_all_epoch.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "all_epoch",
+        "passed": 9,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_noise.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "noise",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_zero_noise.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "zero_noise",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_spread.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "spread",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "resize",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_padding.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "padding",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_max_offset.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "max_offset",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_survivor.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "survivor",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_restore.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "restore",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_zero_band.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "zero_band",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pin.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pin",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_visible.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "visible",
+        "passed": 9,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_overscan.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "overscan",
+        "passed": 10,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_merge.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "merge",
+        "passed": 12,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_fresh.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_fresh",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reuse.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reuse",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_duplicate.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_duplicate",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_preview_leaf.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "preview_leaf",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_preview_undo.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "preview_undo",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_negative_zero.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "negative_zero",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_read_work.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "read_work",
+        "passed": 2,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_work_output.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "work_output",
+        "passed": 2,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_keyed_token.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "keyed_token",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_keyed_measure.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "keyed_measure",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_order.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "order",
+        "passed": 2,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_copy.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "copy",
+        "passed": 2,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_diagnostic.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "diagnostic",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_capacity.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "capacity",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_utf8.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "utf8",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_generation_limit.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "generation_limit",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_epoch_limit.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "epoch_limit",
+        "passed": 13,
+        "tests": 14,
+        "mutation_refused": true
       }
     ],
-    "3": []
-  }
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "cwd": "$RUST_TREE",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+        "same_outcomes_as_stock": true,
+        "same_census_as_stock": true
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "cwd": "$BUILD/overlay",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": [],
+        "same_outcomes_as_stock": true
+      }
+    ]
+  },
+  "failure": "2 integration runs failed or diverged. See rung 3."
 }

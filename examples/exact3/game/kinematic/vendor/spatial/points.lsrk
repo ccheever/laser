@@ -5,3 +5,7 @@ fn game_space_read_point(data: Slice[u8], at: u32) -> SpacePoint3:
 fn game_space_equal_point(a, b: SpacePoint3) -> bool:
 	facets no_gc
 	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+
+fn game_space_zero() -> SpacePoint3:
+	facets no_gc
+	return SpacePoint3(x: 0.0, y: 0.0, z: 0.0)

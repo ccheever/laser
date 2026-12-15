@@ -1,0 +1,11 @@
+pub fn test_painted_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if painted_line(kind: 4, depth: 0, platform: false, fields: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 0, depth: 1, platform: false, fields: b"\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 2, depth: 0, platform: false, fields: b"\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_line(kind: 3, depth: 0, platform: false, fields: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if painted_require(tags: b"\x00", edit dst: buf.as_mut_slice())!= -1: return false
+	if painted_read(revision: 1, full: false, rows: b"x", pool: b"", colour: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if painted_read(revision: 0, full: false, rows: b"", pool: b"", colour: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	return painted_line(kind: 0, depth: 9, platform: false, fields: b"", edit dst: buf.as_mut_slice())== -1

@@ -73,6 +73,69 @@ impl<T: Lerp, const N: usize> Lerp for [T; N] {
     }
 }
 
+// Marshal contiguous rows without changing the public record layout.
+macro_rules! rows {
+    ($call:ident, $pack:expr, $unpack:expr) => {
+        fn array<const N: usize>(a: [Self; N], b: [Self; N], t: f32) -> [Self; N] {
+            let mut left = a.map($pack);
+            let right = b.map($pack);
+            assert!(k::$call(left.as_flattened_mut(), right.as_flattened(), t).unwrap());
+            left.map($unpack)
+        }
+    };
+}
+macro_rules! traits {
+    ($ty:ty,$eq:ident,$default:ident) => {
+        impl PartialEq for $ty {
+            fn eq(&self, b: &Self) -> bool {
+                k::$eq(*self, *b).unwrap()
+            }
+        }
+        impl Default for $ty {
+            fn default() -> Self {
+                k::$default().unwrap()
+            }
+        }
+    };
+}
+traits!(Vec2, gm_v2_eq, gm_v2_default);
+traits!(Vec3, gm_v3_eq, gm_v3_default);
+traits!(Quat, gm_q_eq, gm_q_default);
+impl PartialEq for Pose {
+    fn eq(&self, b: &Self) -> bool {
+        k::gm_pose_eq(&self.raw(), &b.raw()).unwrap()
+    }
+}
+
+// K supplies the public record name, ordered tags and field labels. Rust
+// owns the caller's Formatter and renders each borrowed field through it.
+fn debug_record(
+    kind: u32,
+    fields: &[&dyn std::fmt::Debug],
+    f: &mut std::fmt::Formatter<'_>,
+) -> std::fmt::Result {
+    let shape = k::gm_shape(kind).unwrap();
+    let mut record = f.debug_struct(name(shape.name, 4));
+    for i in 0..shape.fields {
+        let field = k::gm_field(kind, i).unwrap();
+        record.field(name(field.name, field.length), fields[field.tag as usize]);
+    }
+    record.finish()
+}
+macro_rules! debug {
+    ($ty:ty,$kind:literal,$($field:ident),+) => {
+        impl std::fmt::Debug for $ty {
+            fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {
+                debug_record($kind,&[$(&self.$field),+],f)
+            }
+        }
+    }
+}
+debug!(Vec2, 2, x, y);
+debug!(Vec3, 3, x, y, z);
+debug!(Quat, 4, x, y, z, w);
+debug!(Pose, 10, translation, rotation, scale);
+
 macro_rules! vector {
     ($v:ty, $add:ident,$sub:ident,$mul:ident,$scale:ident,$div:ident,$neg:ident,
         $dot:ident,$squared:ident,$len:ident,$unit:ident,$lerp:ident,$($field:ident),+)=>{
@@ -95,7 +158,9 @@ macro_rules! vector {
         impl AddAssign for $v {fn add_assign(&mut self,b:Self){*self=k::$add(*self,b).unwrap()}}
         impl SubAssign for $v {fn sub_assign(&mut self,b:Self){*self=k::$sub(*self,b).unwrap()}}
         impl MulAssign<f32> for $v {fn mul_assign(&mut self,b:f32){*self=k::$scale(*self,b).unwrap()}}
-        impl Lerp for $v {fn lerp(self,b:Self,t:f32)->Self{k::$lerp(self,b,t).unwrap()}}
+        impl Lerp for $v {
+            rows!(gm_array_f32,|v| [$(v.$field),+], |[$($field),+]| Self{$($field),+});
+            fn lerp(self,b:Self,t:f32)->Self{k::$lerp(self,b,t).unwrap()}}
     }
 }
 vector!(
@@ -192,12 +257,18 @@ impl Mul for Quat {
     }
 }
 impl Lerp for Quat {
+    rows!(gm_array_q, |v| [v.x, v.y, v.z, v.w], |[x, y, z, w]| Self {
+        x,
+        y,
+        z,
+        w
+    });
     fn lerp(self, b: Self, t: f32) -> Self {
         k::gm_q_lerp(self, b, t).unwrap()
     }
 }
 
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Copy, Clone)]
 #[repr(C)]
 pub struct Pose {
     pub translation: Vec3,
@@ -259,6 +330,18 @@ impl Default for Pose {
     }
 }
 impl Lerp for Pose {
+    rows!(
+        gm_array_pose,
+        |v| {
+            let k::GMPose { t, q, s } = v.raw();
+            [t.x, t.y, t.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z]
+        },
+        |[a, b, c, x, y, z, w, d, e, f]| Self {
+            translation: Vec3::new(a, b, c),
+            rotation: Quat { x, y, z, w },
+            scale: Vec3::new(d, e, f)
+        }
+    );
     fn lerp(self, b: Self, t: f32) -> Self {
         k::gm_pose_lerp(&self.raw(), &b.raw(), t).unwrap().into()
     }
@@ -298,24 +381,36 @@ fn default_bytes(tag: u32, w: &mut Writer) {
     w.raw(&buf[..r.at as usize])
 }
 fn about(kind: u32) -> About {
-    static FIELDS: [Told; 3] = [
-        Told {
-            unit: "",
-            default: None,
-            about: Vec3::about,
-        },
-        Told {
-            unit: "",
-            default: Some(|w| default_bytes(1, w)),
-            about: Quat::about,
-        },
-        Told {
-            unit: "",
-            default: Some(|w| default_bytes(2, w)),
-            about: Vec3::about,
-        },
-    ];
+    // Mirror the original static lifetime. K chooses every child and
+    // whether a callback is present, including for the first field.
+    static FIELDS: std::sync::OnceLock<[Told; 3]> = std::sync::OnceLock::new();
     let a = k::gm_about(kind, 0).unwrap();
+    let fields: &'static [Told] = if a.told == 0 {
+        &[]
+    } else {
+        let table = FIELDS.get_or_init(|| {
+            std::array::from_fn(|i| {
+                let info = k::gm_about(kind, i as u32).unwrap();
+                let callbacks: [fn(&mut Writer); 3] = [
+                    |w| default_bytes(0, w),
+                    |w| default_bytes(1, w),
+                    |w| default_bytes(2, w),
+                ];
+                Told {
+                    unit: "",
+                    default: info.has_default.then_some(callbacks[i]),
+                    about: match info.child {
+                        2 => Vec2::about,
+                        3 => Vec3::about,
+                        4 => Quat::about,
+                        10 => Pose::about,
+                        _ => unreachable!(),
+                    },
+                }
+            })
+        });
+        &table[..a.told as usize]
+    };
     let s = k::gm_shape(kind).unwrap();
     About::Record(
         name(s.name, 4),
@@ -325,7 +420,7 @@ fn about(kind: u32) -> About {
             } else {
                 Form::Positional
             },
-            fields: &FIELDS[..a.told as usize],
+            fields,
             marked: &exact_game_data::DESCRIBED,
         },
     )

@@ -1,0 +1,47 @@
+// ViewStart::pointer rounds halves away from zero in units of 1/64 point.
+@export_abi
+pub fn sc_unit(bits: u32) -> i32:
+	let scale: f32=64.0
+	let scaled=f32_from_bits(bits)*scale
+	let value=f32_to_f64(scaled)
+	let half: f64=0.5
+	if value<0.0: return f64_to_i32_sat(value-half)
+	return f64_to_i32_sat(value+half)
+
+// Actions are u32-length-prefixed UTF-8. The returned permutation borrows
+// distinct names from the caller in lexical byte order.
+@export_abi
+pub fn sc_actions(data: Slice[u8], edit order: Slice[u32]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	for k in 0..<data.len:
+		if at==data.len: break
+		let end=sc_end(data,at)
+		if end==SC_NONE: return SC_NONE
+		let tail=data.tail(at+4)
+		let name=tail.take(end-at-4)
+		var index=n
+		var duplicate=false
+		for j in 0..<n:
+			let old=order[j]
+			let suffix=data.tail(old+4)
+			let cmp=base_compare(a: name,b: suffix.take(data.read_u32_le(old)))
+			if cmp==0: duplicate=true
+			if cmp<=0:
+				index=j
+				break
+		if not duplicate:
+			if n==order.len: return SC_NONE
+			let shift=n-index
+			for j in 0..<shift:
+				order[n-j]=order[n-j-1]
+			order[index]=at
+			n+=1
+		at=end
+	return n
+
+// Bindings::each supplies the player and whether axis shaping is present.
+// Select action rows only, then pass their names to sc_actions.
+@export_abi
+pub fn sc_binding(player,owner: u32, shaped: bool) -> bool:
+	return player==owner and not shaped

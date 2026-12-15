@@ -116,7 +116,8 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if status!=code: return step*10+1
 		if status==3:
 			if h[GI_EVENTS]!=v.read_u32_le(0) or h[10]!=h[9]: return step*10+6
-			if not gi_same_bytes(d: txt,n: size,txt: b"attempt to add with overflow"): return step*10+4
+			let msg=gi_overflow_message(edit d: buf.as_mut_slice())
+			if not gi_same_bytes(d: buf.as_slice(),n: msg,txt:): return step*10+4
 			continue
 		if status!=0:
 			len=gi_display(h:,edit d: buf.as_mut_slice(),delivery: false,fault:)

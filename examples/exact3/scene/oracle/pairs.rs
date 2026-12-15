@@ -1,5 +1,8 @@
 extern crate alloc;
+#[cfg(scene_images)]
+use exact_scene_images as exact_scene;
 use exact_scene::*;
+const FILE:&str=if cfg!(scene_images){"image_pairs.bin"}else{"pairs.bin"};
 use std::cell::{Cell,RefCell};
 use std::io::Write;
 use std::fs::OpenOptions;
@@ -7,7 +10,7 @@ include!(concat!(env!("TMPDIR"),"/private_pairs.rs"));
 use private_pairs::PairSeed;
 include!(concat!(env!("TMPDIR"),"/pair_cases.rs"));
 
-fn record(t:&Tables,r:&Revision,parents:&[u32],pos:Option<&[(u32,usize)]>,pairs:&[Replace],lookups:usize) {
+fn record(t:&Tables,r:&Revision,parents:&[u32],pos:Option<&[(u32,usize)]>,pairs:&[Replace],seed:u32,visits:usize,lookups:Option<&[(u32,Option<usize>)]>) {
     let mut data=vec![];
     let removed:Vec<_>=r.removals.iter().filter(|x|x.table==Table::Node as u32).map(|x|x.key as u32).collect();
     let mut kids:Vec<u32>=vec![];
@@ -29,23 +32,29 @@ fn record(t:&Tables,r:&Revision,parents:&[u32],pos:Option<&[(u32,usize)]>,pairs:
     data.extend(removed);
     for &(id,index) in pos.unwrap_or_default(){data.extend([id,index as u32])}
     data.extend(kids);
-    let mut f=OpenOptions::new().append(true).create(true).open("pairs.bin").unwrap();
+    let mut f=OpenOptions::new().append(true).create(true).open(FILE).unwrap();
     let mut put=|n:u32|f.write_all(&n.to_le_bytes()).unwrap();
     put(data.len() as u32);
     for n in data {put(n)}
-    put(lookups as u32);
+    put(seed); put(visits as u32);
+    put(lookups.map_or(u32::MAX,|q|q.len() as u32));
+    for &(id,pos) in lookups.unwrap_or_default() {
+        put(id);
+        put(pos.map_or(u32::MAX,|x|x.min((u32::MAX-1) as usize) as u32));
+    }
     put(pairs.len() as u32);
     for p in pairs {put(p.node);put(p.from)}
 }
 fn collect_from_revision(t:&Tables,r:&Revision,parents:&[u32],pos:Option<&[(u32,usize)]>)->Vec<Replace> {
     let ans=exact_scene::row_pairs::collect_from_revision(t,r,parents,pos);
-    record(t,r,parents,pos,&ans,usize::MAX);
+    record(t,r,parents,pos,&ans,0,usize::MAX,None);
     ans
 }
 fn collect_from_revision_measured(t:&Tables,r:&Revision,p:&[u32],pos:Option<&[(u32,usize)]>,seed:PairSeed,c:Option<&Cell<usize>>)->Vec<Replace>{
     let ans=private_pairs::collect_from_revision_measured(t,r,p,pos,seed,c);
     let production=collect_from_revision(t,r,p,pos);
     if seed==PairSeed::None {assert_eq!(production,ans);}
+    record(t,r,p,pos,&ans,seed as u32,c.map_or(usize::MAX,Cell::get),None);
     ans
 }
 fn capture_indexed(t:&Tables,r:&Revision,p:&[u32],lookup:&dyn Fn(u32)->Option<usize>)->Vec<Replace>{
@@ -54,16 +63,23 @@ fn capture_indexed(t:&Tables,r:&Revision,p:&[u32],lookup:&dyn Fn(u32)->Option<us
     let ans=exact_scene::row_pairs::collect_indexed(t,r,p,&|id|{
         calls.set(calls.get()+1);
         let hit=lookup(id);
-        if let Some(i)=hit {positions.borrow_mut().push((id,i));}
+        positions.borrow_mut().push((id,hit));
         hit
     });
-    let mut pos=positions.into_inner();pos.sort();pos.dedup();
-    record(t,r,p,Some(&pos),&ans,calls.get());
+    let pos=positions.into_inner();
+    assert_eq!(calls.get(),pos.len());
+    record(t,r,p,None,&ans,0,usize::MAX,Some(&pos));
     ans
 }
 fn main(){
-    std::fs::write("pairs.bin",[]).unwrap();
+    std::fs::write(FILE,[]).unwrap();
     run();
+    let build=|id|list_scene(1,|items,sides|vec![push_card_row(items,sides,id,1,0)]);
+    let (held,rev)=make_delta(build(100),build(200));
+    for miss in [None,Some(usize::MAX),Some(2)] {
+        capture_indexed(&held,&rev,&[1],&|id|match id {1=>Some(0),100=>Some(1),_=>miss});
+    }
+    capture_indexed(&held,&rev,&[1],&|_|None);
     let mut seed=525u32;
     for _ in 0..8 {
         let mut next=||{

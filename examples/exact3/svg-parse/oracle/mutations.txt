@@ -38,3 +38,20 @@ skew|svg_tan(f32_to_f64(t.x)*SVG_RADIANS)|svg_tan(f32_to_f64(t.y)*SVG_RADIANS)
 finite|return m.ok and svg_valid(m.a)|return not m.ok and svg_valid(m.a)
 authored|cmds[at]=v|cmds[at]=cmd
 extrema|if disc<0.0: return none|if disc>=0.0: return none
+exponent|if end>exp: p=end|if end>=exp: p=end
+last_coordinate|for j in 1..<7:|for j in 1..<6:
+determinant|eps: f32=1.0e-12|eps: f32=1.0e-11
+nbsp|s[i+1]==133 or s[i+1]==160|s[i+1]==133
+single_quote|return c==34 or c==39|return c==34
+four_pieces|if size>3.0: count=4|if size>3.5: count=4
+curve_depth|if depth>=16 or|if depth>=15 or
+first_nan| or b.left!=b.left: b.left=x|: b.left=x
+bounds_zero|x<=b.left|x<b.left
+meet_zero|not slice and x>=y|not slice and x>y
+slice_zero|slice and x<=y|slice and x<y
+list_limit|n>=SVG_MAX|n>SVG_MAX
+relative_v|else if v==86: a[0]=a[0]+y|else if v==86: a[0]=a[0]+x
+after_close|if cmd==90 or cmd==122: break|if cmd==90 or cmd==122: cmd=76
+initial_move|if result.segments==0 and v!=77: break|if false: break
+rad_factor|scale=57.2957763671875|scale=57.29578
+fifth_number|if rest.lo!=s.len: return svg_no_box()|if false: return svg_no_box()

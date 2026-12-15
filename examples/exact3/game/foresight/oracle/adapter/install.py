@@ -50,3 +50,56 @@ while idx<limit {''').replace('sorted[idx].event','sorted[order[idx] as usize].e
 t=t.replace('first_divergent_tick.is_none() && orig.hash() != tuned.hash()','first_divergent_tick.is_none() && port_ffi::fs_diverges(false,orig.hash(),tuned.hash()).unwrap()')
 t=body(t,'pub fn butterfly_divergence',Path('oracle/adapter/divergence.rs').read_text())
 p.write_text(t)
+p=src/'carry.rs'
+t=body(p.read_text(),'pub fn pack<','''let r=port_ffi::fs_carry_start(0,schema_tag,0,&[]).unwrap();
+assert_eq!(r.request,1);
+let bytes=encode(value);
+assert_eq!(port_ffi::fs_carry_complete(r.request,true).unwrap(),5);
+Self{schema_tag,bytes}''')
+t=body(t,'pub fn unpack<','''let r=port_ffi::fs_carry_start(1,self.schema_tag,expected_tag,&[]).unwrap();
+match r.request{
+    6=>Err(format!("carry schema mismatch: expected {expected_tag:#x}, found {:#x}",self.schema_tag)),
+    2=>{
+        let value=decode(&self.bytes);
+        match port_ffi::fs_carry_complete(r.request,value.is_ok()).unwrap(){
+            5=>Ok(value.unwrap()),7=>Err(format!("carry decode failed: {}",value.err().unwrap())),_=>unreachable!()
+        }
+    }
+    _=>unreachable!()
+}''')
+t=body(t,'pub fn len(','port_ffi::fs_window_len(&self.ticks).unwrap() as usize')
+t=body(t,'pub fn is_empty(','self.len()==0')
+t=body(t,'pub fn land_with_carry(','''let r=port_ffi::fs_carry_start(2,0,target_tick.0,&self.ticks).unwrap();
+match r.request{
+    8=>Err(format!("no checkpoint retained at or before tick {}",target_tick.0)),
+    3=>{
+        let (tick,checkpoint)=&self.entries[r.slot as usize];
+        let mut sim=checkpoint.open();
+        let next=port_ffi::fs_carry_complete(r.request,true).unwrap();
+        assert_eq!(next,4);
+        let sent=sim.send(topic,carry);
+        match port_ffi::fs_carry_complete(next,sent.is_ok()).unwrap(){
+            5=>Ok((*tick,sim)),9=>Err(format!("carry send refused: {}",sent.err().unwrap())),_=>unreachable!()
+        }
+    }
+    _=>unreachable!()
+}''')
+p.write_text(t)
+# One driver for both forms. K controls event order, cuts and missing samples.
+p=src/'lib.rs'
+t=p.read_text()
+for parallel in [False,True]:
+    start=t.index('let mut idx = 0usize;')
+    stop=t.index('let branch_pages =' if parallel else 'pages_copied =\n',start)
+    args=['0','0','sample_cap','page_cap','1'] if parallel else ['total_samples as u64','pages_copied','budget.max_trace_samples as u64','budget.max_pages_copied','0']
+    driver=Path('oracle/adapter/branch.rs').read_text()
+    for k,v in zip(['INITIAL','PRIOR','SAMPLES','PAGES','PAR'],args):
+        driver=driver.replace(k,v)
+    if not parallel:driver+='total_samples=state[3] as usize;any_truncated|=branch_truncated;\n'
+    t=t[:start]+driver+t[stop:]
+t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index as u32).collect();
+let mut order=vec![0;keys.len()];
+assert!(port_ffi::fs_schedule(&keys,&mut order).unwrap());
+let mut slots:Vec<_>=pairs.into_iter().map(Some).collect();
+let pairs=order.into_iter().map(|i|slots[i as usize].take().unwrap());''')
+p.write_text(t)

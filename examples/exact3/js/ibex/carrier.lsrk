@@ -1,0 +1,25 @@
+// Stand-in for exact_plan::host_owned_source. The plan snapshot does
+// not yet export either the runner or account source predicates.
+fn ibx_host_source(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_compare(a: s,b: b"exactAccount")==0: return true
+	if base_compare(a: s,b: b"exactSignIn")==0: return true
+	if base_compare(a: s,b: b"exactSignOut")==0: return true
+	if base_compare(a: s,b: b"exactDelivery")==0: return true
+	if base_compare(a: s,b: b"exactViewport")==0: return true
+	if base_compare(a: s,b: b"exactPage")==0: return true
+	if base_compare(a: s,b: b"exactSurface")==0: return true
+	if base_compare(a: s,b: b"exactCanvasPerformance")==0: return true
+	if base_compare(a: s,b: b"exactTime")==0: return true
+	if base_compare(a: s,b: b"exactTransport")==0: return true
+	if base_compare(a: s,b: b"exactMIDI")==0: return true
+	if base_compare(a: s,b: b"exactActivities")==0: return true
+	if base_compare(a: s,b: b"startActivity")==0: return true
+	if base_compare(a: s,b: b"updateActivity")==0: return true
+	return base_compare(a: s,b: b"endActivity")==0
+
+@export_abi
+pub fn ibx_app_source(name: Slice[u8], module_row, fetch: bool) -> bool:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return false
+	return not ibx_host_source(name) and not module_row and not fetch

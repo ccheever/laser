@@ -9,12 +9,14 @@ const LOADER_DEFAULT_CACHE_BYTES: u64=8388608
 pub fn loader_intern(edit book: Slice[u64], edit keys: Slice[u8], key: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let n=as_u32(book[0])
+	var free=8+12*n
 	for i in 0..<n:
 		let p=8+12*i
+		if book[p+1]==0: free=p
 		if book[p+1]!=as_u64(key.len): continue
 		let start=as_u32(book[p])
 		if loader_eq(s: keys.tail(start).take(key.len), pat: key): return p
-	let p=8+12*n
+	let p=free
 	let cursor=as_u32(book[7])
 	if p>book.len or book.len-p<12: return 0
 	if cursor>keys.len or key.len>keys.len-cursor: return 0
@@ -22,7 +24,7 @@ pub fn loader_intern(edit book: Slice[u64], edit keys: Slice[u8], key: Slice[u8]
 	book[p]=book[7]
 	book[p+1]=as_u64(key.len)
 	book[7]=as_u64(next)
-	book[0]+=1
+	if p==8+12*n: book[0]+=1
 	return p
 
 fn loader_unlink(edit book: Slice[u64], p: u32) -> bool:

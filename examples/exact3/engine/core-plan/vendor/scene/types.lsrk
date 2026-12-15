@@ -78,3 +78,17 @@ record SceneWireCursor:
 	error: u32
 	invalid: u32
 	prev: u32
+
+record SceneWindow:
+	old: u32
+	new: u32
+	removed: u32
+	positions: u32
+	kids: u32
+	replaced: bool
+
+record ScenePairWork:
+	reads: u32
+	count: u32
+	left: u32
+	right: u32

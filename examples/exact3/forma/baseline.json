@@ -5,15 +5,18 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "d53c3d3b0e85edf8843147b86bb6a0f71bdbce8bd85b10433028f354efe03124",
     "commands": [
+      "$LASER check $LANE_ROOT/scratch/forma/native/smoke.lsrk --json",
+      "$LASER run $LANE_ROOT/scratch/forma/native/smoke.lsrk --entry main --release",
       "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
     ],
+    "native_modules": 7,
+    "sha256": "c995abac9b7b569d66fe05ffd154db44022cf05b634fa567f36d8f4ed76af904",
     "native64": {
-      "approved": 8,
-      "residual": 0,
-      "functions": 4
+      "approved": 147,
+      "residual": 71,
+      "functions": 36
     }
   },
   "rung2": {},
@@ -23,7 +26,7 @@
   },
   "bench": {
     "commands": [
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release -p exact-forma --example bench -- -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example bench -- -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma",
       "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
       "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
       "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
@@ -56,127 +59,127 @@
     "samples": [
       {
         "stock": {
-          "ns": 17087875,
+          "ns": 17397375,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9884083,
+          "ns": 9918958,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17362250,
+          "ns": 18025666,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 17441416,
-          "rss_bytes": 2162688
+          "ns": 17642542,
+          "rss_bytes": 2179072
         },
         "control": {
-          "ns": 17612875,
+          "ns": 17605208,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10010583,
+          "ns": 9567750,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 17360375,
+          "ns": 17559625,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 18063166,
+          "ns": 18358625,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9662834,
+          "ns": 9931250,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 17252708,
-          "rss_bytes": 2195456
+          "ns": 18078750,
+          "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9957209,
+          "ns": 9728458,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 17335459,
+          "ns": 17428458,
           "rss_bytes": 2162688
         }
       },
       {
         "k": {
-          "ns": 9642083,
+          "ns": 9691666,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17416292,
+          "ns": 17363958,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 17517041,
+          "ns": 17922917,
           "rss_bytes": 2162688
         }
       },
       {
         "k": {
-          "ns": 10189541,
+          "ns": 9734834,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 17640292,
+          "ns": 17255209,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17953625,
+          "ns": 17530167,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 17989125,
+          "ns": 17431000,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9871583,
-          "rss_bytes": 2162688
+          "ns": 10352084,
+          "rss_bytes": 2146304
         },
         "control": {
-          "ns": 17657500,
+          "ns": 17404667,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 16947291,
+          "ns": 17305750,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17352791,
+          "ns": 17397833,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9605500,
+          "ns": 10107500,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 17200125,
+          "ns": 17265541,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 17716667,
+          "ns": 17582000,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 9514459,
+          "ns": 9744459,
           "rss_bytes": 2162688
         }
       }

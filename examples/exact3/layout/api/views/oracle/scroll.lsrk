@@ -1,0 +1,102 @@
+// s[0] identifies a method. For an edit, d holds the previous accumulator
+// and receives its replacement. Queries take a copy.
+@export_abi
+fn la_views_scroll(s: Slice[u32], edit d: Slice[u32]) -> u32:
+	facets fuel
+	let op=s[0]&255
+	let debug=s[0]<256
+	if op==1:
+		let pair=la_overflow_computed_pair(LaIndexPair(first: s[1], second: s[2]))
+		d[0]=pair.first
+		d[1]=pair.second
+		return 2
+	if op==2:
+		d[0]=la_views_bit(la_overflow_is_scrollable(s[1]))
+		return 1
+	if op==3:
+		d[0]=as_u32(la_box_sizing_border_size(sizing: s[1], length: as_i32(s[2]), edges: as_i32(s[3])))
+		return 1
+	if op>=4 and op<=9:
+		let style=la_views_style(s:, i: 1)
+		if op==4: d[0]=la_views_bit(la_box_style_is_scroll_container(style))
+		if op==5:
+			let b=la_box_style_padding_edge_inset(style)
+			d[0]=as_u32(b.top)
+			d[1]=as_u32(b.right)
+			d[2]=as_u32(b.bottom)
+			d[3]=as_u32(b.left)
+			return 4
+		if op==6: d[0]=as_u32(la_box_style_gutter_extent(style:, axis: s[14]))
+		if op==7: d[0]=as_u32(la_box_style_specified_border_size(style:, length: as_i32(s[14]), axis: s[15], edges: as_i32(s[16])))
+		if op==8:
+			let ratio=LaAspectRatio(width: s[14], height: s[15])
+			let edges=LaUnitPair(first: as_i32(s[18]), second: as_i32(s[19]))
+			d[0]=as_u32(la_box_style_transfer_sized(style:, ratio:, length: as_i32(s[16]), source: s[17], edges:))
+		if op==9:
+			let size=LaLayoutSize(width: as_i32(s[14]), height: as_i32(s[15]))
+			return la_views_store_rect(edit d:, i: 0, r: la_box_style_scrollport(style:, size:))
+		return 1
+	if op==10:
+		let scroll=LaScrollGeometry(port: la_views_rect(s:, i: 1), overflow: la_views_rect(s:, i: 5))
+		let size=LaLayoutSize(width: as_i32(s[9]), height: as_i32(s[10]))
+		return la_views_store_rect(edit d:, i: 0, r: la_scroll_geometry_border_overflow(scroll:, size:))
+	if op==11:
+		d[0]=la_views_bit(la_has_scrollable_area(la_views_rect(s:, i: 1)))
+		return 1
+	if op==12: return la_views_store_content(edit d:, c: la_scroll_content_default())
+	var c=la_views_load_content(d)
+	if op==13:
+		d[0]=la_scroll_content_visits(c)
+		return 1
+	if op==14:
+		let size=LaLayoutSize(width: as_i32(s[1]), height: as_i32(s[2]))
+		if debug and c.top<0 and c.bottom>=0 and c.bottom-%c.top<0:
+			d[0]=0xffffffff
+			return 1
+		return la_views_store_rect(edit d:, i: 0, r: la_scroll_content_border_overflow(c:, size:))
+	if op==15:
+		let style=la_views_style(s:, i: 1)
+		let size=LaLayoutSize(width: as_i32(s[14]), height: as_i32(s[15]))
+		let reverse=LaAxes(x: s[16]!=0, y: s[17]!=0)
+		let result=la_scroll_content_finish(c:, style:, size:, reverse:)
+		let port=result.value.port
+		if debug and result.present and la_scroll_debug_overflow(c:, low: as_i64(port.y), high: as_i64(port.y)+as_i64(port.height), reverse: reverse.y):
+			d[0]=0xffffffff
+			return 1
+		d[0]=la_views_bit(result.present)
+		if not result.present: return 1
+		let _=la_views_store_rect(edit d:, i: 1, r: result.value.port)
+		return la_views_store_rect(edit d:, i: 5, r: result.value.overflow)
+	if debug and c.visits==0xffffffff and op!=17: return 0
+	if op==16:
+		let _=la_scroll_content_include_block_flow_end(edit c:, bottom: as_i64(la_views_pair(lo: s[1], hi: s[2])))
+	else if op==17:
+		let _=la_scroll_content_shift_block(edit c:, shift: as_i32(s[1]))
+	else:
+		let p=LaLayoutPoint(x: as_i32(s[1]), y: as_i32(s[2]))
+		if op==18:
+			let _=la_scroll_content_include(edit c:, r: la_views_rect(s:, i: 3), p:)
+		else:
+			let reverse=LaAxes(x: s[3]!=0, y: s[4]!=0)
+			let size=LaLayoutSize(width: as_i32(s[5]), height: as_i32(s[6]))
+			if op==19:
+				let _=la_scroll_content_include_flow(edit c:, p:, size:, margin: la_views_sides(s:, i: 7), padding: la_views_sides(s:, i: 11), reverse:)
+			else:
+				let r=la_views_rect(s:, i: 7)
+				let port=la_views_rect(s:, i: 11)
+				if op==20:
+					let _=la_scroll_content_include_in_flow(edit c:, r:, p:, port:, reverse:)
+				else if op==21:
+					let _=la_scroll_content_include_positioned(edit c:, r:, p:, size:, port:, reverse:)
+				else: return 0
+	return la_views_store_content(edit d:, c:)
+
+@export_abi
+fn la_views_offset(s: Slice[u32], edit d: Slice[u32]) -> u32:
+	let key=LaNodeKey(index: 0, generation: 0)
+	let writing=LaWriting(mode: s[3], direction: s[4])
+	let c=LaStickyConstraint(root: key, epoch: 0, scroller: LaOptionalNode(present: false, node: key), natural: la_views_edges(s:, i: 5), limits: la_views_edges(s:, i: 9), port: la_views_edges(s:, i: 13), insets: la_views_insets(s:, i: 17), writing:)
+	let p=la_sticky_constraint_offset(c:, scroll: LaLayoutPoint(x: as_i32(s[1]), y: as_i32(s[2])))
+	d[0]=as_u32(p.x)
+	d[1]=as_u32(p.y)
+	return 2

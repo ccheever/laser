@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/adding.rs,61,src,untouched,0,,producer pending
-game/render-core/src/arrival.rs,502,src,untouched,0,,sync pending
+game/render-core/src/arrival.rs,502,src,untouched,0,,arrival pending
 game/render-core/src/baked.rs,33,src,untouched,0,,keys pending
 game/render-core/src/batch.rs,290,src,untouched,0,,passes pending
 game/render-core/src/buffers.rs,259,src,untouched,0,,device pending
@@ -22,8 +22,8 @@ game/render-core/src/layers.rs,388,src,untouched,0,,assets pending
 game/render-core/src/lib.rs,140,src,untouched,0,,frame pending
 game/render-core/src/lit.rs,81,src,untouched,0,,passes pending
 game/render-core/src/looks.rs,16,src,untouched,0,,values pending
-game/render-core/src/mirror.rs,195,src,untouched,0,,storage pending
-game/render-core/src/order.rs,374,src,untouched,0,,storage pending
+game/render-core/src/mirror.rs,195,src,complete,3,storage/mirror.lsrk storage/dirty.lsrk,K controls checked backing requests and dirty cursor. Host loans up to u32::MAX bytes
+game/render-core/src/order.rs,374,src,partial,1,storage/query.lsrk,K plans spans and prefixes. Rust retains mutations and chunk allocation
 game/render-core/src/phases.rs,793,src,untouched,0,,passes pending
 game/render-core/src/pixel.rs,641,src,untouched,0,,passes pending
 game/render-core/src/poses.rs,839,src,untouched,0,,storage pending
@@ -90,7 +90,7 @@ game/render-core/tests/pose_partial.rs,259,test,untouched,0,,storage pending
 game/render-core/tests/pose_reads.rs,310,test,untouched,0,,producer pending
 game/render-core/tests/pose_remove_order.rs,144,test,untouched,0,,sync pending
 game/render-core/tests/pose_runs.rs,890,test,untouched,0,,storage pending
-game/render-core/tests/post_baseline.rs,73,test,untouched,0,,passes pending
+game/render-core/tests/post_baseline.rs,73,test,replayed,3,oracle/adapter/overlay.py,All three original cases including Metal readback through the schedule overlay
 game/render-core/tests/producer_time.rs,200,test,untouched,0,,producer pending
 game/render-core/tests/refusal_wire.rs,52,test,untouched,0,,values pending
 game/render-core/tests/refusals.rs,366,test,untouched,0,,producer pending
@@ -102,12 +102,12 @@ game/render-core/tests/round2_mesh.rs,217,test,untouched,0,,frame pending
 game/render-core/tests/round3.rs,325,test,untouched,0,,passes pending
 game/render-core/tests/schedule2.rs,1289,test,untouched,0,,device pending
 game/render-core/tests/scopes3.rs,614,test,untouched,0,,records pending
-game/render-core/tests/shelf_model/constructors.rs,134,test,untouched,0,,sync pending
-game/render-core/tests/shelf_model/mod.rs,714,test,untouched,0,,sync pending
-game/render-core/tests/shelf_model/pictures.rs,624,test,untouched,0,,sync pending
-game/render-core/tests/shelf_model/reference.rs,111,test,untouched,0,,sync pending
-game/render-core/tests/shelf_ready.rs,335,test,untouched,0,,sync pending
-game/render-core/tests/shelf_waits.rs,89,test,untouched,0,,sync pending
+game/render-core/tests/shelf_model/constructors.rs,134,test,untouched,0,,arrival pending
+game/render-core/tests/shelf_model/mod.rs,714,test,untouched,0,,arrival pending
+game/render-core/tests/shelf_model/pictures.rs,624,test,untouched,0,,arrival pending
+game/render-core/tests/shelf_model/reference.rs,111,test,untouched,0,,arrival pending
+game/render-core/tests/shelf_ready.rs,335,test,untouched,0,,arrival pending
+game/render-core/tests/shelf_waits.rs,89,test,untouched,0,,arrival pending
 game/render-core/tests/spatial_bound.rs,81,test,untouched,0,,spatial pending
 game/render-core/tests/spatial_transition.rs,207,test,untouched,0,,spatial pending
 game/render-core/tests/steady_alloc.rs,497,test,untouched,0,,frame pending

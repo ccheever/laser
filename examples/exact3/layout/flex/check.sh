@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 set -eo pipefail
 cd "$(dirname "$0")"
-source "${LANE_ROOT:-$(cd ../../../../.. && pwd)}/lane-env.sh"
+if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 set -u
-export TMPDIR="$LANE_ROOT/scratch/flex"
-export CARGO_NET_OFFLINE=true
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+export TMPDIR="$CARGO_TARGET_DIR/layout-flex"
+export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
 mkdir -p "$TMPDIR"
 ulimit -c 0
 case "${1:-check}" in
-    check) exec python3 -Bu oracle/gate.py ;;
+    check) python3 -Bu oracle/link.py --checks
+           exec python3 -Bu oracle/gate.py ;;
     bench) exec python3 -Bu oracle/bench.py ;;
-    *) echo 'usage: ./check.sh [bench]' >&2; exit 2 ;;
+    build) python3 -Bu oracle/link.py
+           exec python3 -Bu oracle/gate.py build ;;
+    *) echo 'usage: ./check.sh [build|bench]' >&2; exit 2 ;;
 esac

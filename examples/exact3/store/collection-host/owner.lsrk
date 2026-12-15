@@ -24,3 +24,6 @@ owner ChQueue:
 	fn copy(edit dst: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		return ch_copy(nodes:, words:, s:, edit dst:)
+
+	fn held() -> u64:
+		return ch_held(s)

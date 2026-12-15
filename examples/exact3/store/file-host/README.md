@@ -50,13 +50,63 @@ The powercut and probe binaries expose no library items.
 | Private Rust item | K counterpart | Owner |
 |---|---|---|
 | pool::UNIT, debt constants, native_options | fh_unit, FH_ constants, fh_native_options | Web tear unit and API batch limits feed K policy. Only replay_bytes changes. |
-| Request::measure, record, light, admit | FhRequest, fh_measure, fh_record, fh_light, fh_admit | Borrow deduplicated batch lengths synchronously. Check record, entries and charged extent before looking for room. |
-| Service::default, charge_state, wait_for_extent, extent_wait, committed, refused, sliced, needs_room, serving, jump | FhService, fh_service and accessors | Handle owns one service block. Only a settled reply charges debt. Preserve fractional calls between slices. |
+| Request::measure, record, light, admit | FhRequest, fh_begin, fh_measure, fh_record, fh_light, fh_admit | Borrow deduplicated batch lengths synchronously. Check record, entries and charged extent before looking for room. |
+| Service::default, charge_state, wait_for_extent, extent_wait, committed, refused, sliced, needs_room, serving, jump | FhService, fh_service_default, fh_service ops 1–11 | Handle owns one service block. Only a settled reply charges debt. Preserve fractional calls between slices. |
+
+## Implemented scope
+
+The core pacing slice owns request measurement, admission, the tear unit and worker
+service in K. It uses the API and web constants from the vendored sources.
+The Rust adapter passes key and value lengths in windows, translates
+status codes and projects K state onto fields that callers still access.
+Only Rust constants come from a build-time query. All methods and the
+service initializer call K at run time. These operations require no heap
+or host effect. The store, handle orchestration, disk and platform code
+outside pacing still run in Rust. The crate targets Unix.
+
+The 309 lines of pacing K use the frozen 349-line shared schema.
+Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust observer, oracle and benchmark | 529 |
+| Rust adapter and constant exporter | 223 |
+| K replay decoder and tests | 88 |
+| Python capture, replay, integration, measurement and runner | 370 |
+| Darwin compiler driver | 8 |
+| Shell entry point | 15 |
+
+## Joined check
+
+[GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
+and B groups. Start each subsequent group on the shared types and loans
+in PLAN.md. Run checks in the group directory and commit that group's
+own coverage. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+The root check validates all paths, compiles the shared schema import
+probe, verifies and builds the joined production source, then runs the
+available group scripts in dependency order. Other writers' checks run
+in isolated copies in scratch. Group failures and the joined build are
+recorded separately. Missing groups stay pending.
 
 ## Running
 
-Source the lane environment and run `./check.sh` here for correctness and
-`./check.sh bench` for paired timings. The target crate is Unix-only.
-The OS provides file, lease and directory operations. The remaining
-unported Rust bodies, including the store engine, still execute in any
-partial integration. Scaffolding and vendored code earn no coverage.
+In this lane source the lane environment and run these commands here.
+In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
+LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
+RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
+revision. Cargo needs the registry packages in oracle/Cargo.lock cached
+under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
+toolchain. On macOS it also uses xcrun and llvm-ar.
+
+* `./check.sh build` verifies and builds K without using the Rust tree.
+* `./check.sh` rebuilds, checks the captured answers, runs all three K
+  test builds and the mutations, then runs the unmodified file-host and
+  SQLite suites through the adapter. It also runs the normally ignored
+  hourly service case. See [evidence.json](evidence.json).
+* `./check.sh bench` validates each admission, prints paired release
+  samples and records the process high-water marks in
+  [benchmark.json](benchmark.json).
+
+Each run uses a disposable store workspace with a projected lockfile.
+The source tree stays unchanged. The observer, answer oracle and
+integration adapter use separate copies. The pacing adapter bypasses debt.rs and pool.rs. See [research.md](research.md) for limitations and failed trials.

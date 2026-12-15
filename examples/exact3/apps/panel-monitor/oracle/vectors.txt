@@ -1,0 +1,4 @@
+pub fn test_encoded() -> bool:
+	var buf: FixedArray[u8, 18]=fixed_new()
+	let n=panel_encode(s: b"Add IP address", edit dst: buf.as_mut_slice())
+	return n==18 and base_compare(a: buf.as_slice(), b: b"Add%20IP%20address")==0

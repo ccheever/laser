@@ -106,3 +106,81 @@ checks now replay through K. Rust owns the ordered job map and materializes
 cursor values for the caller. The initial extraction failed with E0364 for
 split_version visibility. The scratch re-export now has crate visibility.
 1,717 vectors, 40 rejected mutants and the same 313 + 16 integrated passes.
+
+### Engine and reclaim
+
+2,300 vectors include the stock Engine with FaultStore and scripts for
+the private reclaim branch. The latter use the original commit logic and
+record calls to a deterministic store double. K asks for commits and
+drains, consumes Busy, Full and definitive failures and returns publication
+flags. Rust builds the requested batch. Pressure fallback, durability,
+step rollover and version checks are integrated. The script verifies
+request order and publication but does not compare all failed payloads.
+49 mutations refused, 313 + 16 passing in the integrated suites. Stock
+file-host collection and collection_probe passed 322 + 14, with 44 ignored.
+
+### Window, page and origin decisions
+
+2,748 vectors. 59 mutations failed as expected. To keep the mutation
+run practical, each seed now has a private copy of the changed function
+and every caller up to its named test. Groups of up to eight independent
+mutants share the unchanged definitions. All named tests must fail.
+The oracle extracts the original private predicates with local input
+carriers. The first Rust probe failed E0382 by moving a cut in a loop.
+Borrowing the cut as the original reader does fixed the probe.
+Rust still owns leases, row sets, page staging and store calls. Origin
+edit admission uses encoded full heads, including operation identity.
+
+### Window receipts
+
+K owns matching, descending deletion, insertion points, moves with
+retained old bodies and final updates. The adapter materializes edits
+from row handles. It copies the bounded views through Wire. This costs
+extra allocation and the matcher is quadratic up to the 256-row cap.
+The original diff runs on synthetic held rows built from the message
+fixture. 35 pairs compare the full edit order and row references.
+2,783 vectors, 63 mutations, 313 + 16 integrated passes. The first
+combined build confused two helpers named col_change and reported
+an output mode error on a job decoder call. Renamed the edit writer.
+
+### Ticket history and dependency refresh
+
+The live grant list, retirement journal, capture limit, global nonce,
+binary-searched stamp index, cancellation and publication are K.
+The private history test exercises the K index using test-only snapshots.
+Five Rust traces include maximum stamp retention, cancellation order,
+overlap, grant mismatch, clear, protection boundaries and the 65th ticket.
+The replay uses a fixed identical token for the common ticket payload
+and sends nonce and grant separately. Integrated tests use actual Wire.
+Retirements are scanned per live ticket and pruning may visit all stamps.
+The original tree can prune a short prefix more cheaply. Debug visits
+count logical probes, not key comparisons or scans during compaction.
+
+The combined Wasm harness initially failed with
+`wasm32 Lean certify gate failed (1037/1787 sites Lean-certified)`.
+Verification named col_case_ticket and its caller. A separate one-command
+function passed without a weaker check. 2,788 vectors, 73 rejected mutations,
+313 + 16 integrated passes. All collection-api sources were refreshed from
+the coordinator merge and base moved to 003 text, digest and radix.
+The joined builds now check for duplicate declarations and absent helper
+definitions. Native record imports cannot replace joins containing arena
+functions or the single-file portable build.
+
+### Space requests and file-host probes
+
+Retired-space scans now start with a K request for a job. K validates
+the returned job and cursor, requests a bounded range, packs accepted
+delete keys, charges the batch and streams key offsets to the host.
+The host lends buffers and constructs store operations for these commands.
+Temporary visibility, restoration and logical names also run in K.
+The original space test now exercises the integrated path.
+
+The profile-reads collection suite in exact-store-file-host runs against
+the same engine as exact-collection-host. The probe uses K versions,
+body masks, edit IDs, cursor tokens, counters and worker boundaries.
+For large bodies, vectors compare both ends and the size. The integrated
+probe tests exercise whole bodies. Rust still drives benchmarks and
+backend I/O and formats output. The first grouped probe mutation matched
+a string in both K and its replay. The selector now excludes test helpers.
+A manual replay without SDKROOT repeated the documented TAPI linker error.
+The scripted SDK selection and a repeat on that SDK passed.

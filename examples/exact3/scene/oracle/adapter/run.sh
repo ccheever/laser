@@ -10,5 +10,7 @@ rustc --edition 2021 --crate-type rlib --crate-name scene_k -C opt-level=3 "$TMP
     -o "$TMPDIR/libscene_k.rlib" -L "native=$TMPDIR" -l static=scene
 export RUSTC_WORKSPACE_WRAPPER="$src/rustc.sh"
 export RUST_TEST_THREADS=1
-RUSTFLAGS="--cfg exact_native --cfg exact_typography" cargo test --locked --offline -p exact-scene --lib presented_stack::
-cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-painted --lib --tests
+status=0
+RUSTFLAGS="--cfg exact_native --cfg exact_typography" cargo test --locked --offline -p exact-scene --lib presented_stack:: || status=$?
+cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests || status=$?
+exit "$status"

@@ -11,7 +11,7 @@ edits = [
     ('syntax', 'return 17', 'return 18', 2, b'[1,]'),
     ('duplicates', 'x<y)', 'x>y)', 2, b'"z":3'),
     ('decimal', 'if scale<0: return f64_to_bits(x/p)', 'if scale<0: return f64_to_bits(x*p)', 2, b'0.1'),
-    ('formatter', 'b"0.0"', 'b"0.1"', 2, b'-0'),
+    ('formatter', 'buf[0]=48', 'buf[0]=49', 2, b'-0'),
     ('decode', 'return jv_put(edit buf:, x: v.count)', 'return jv_put(edit buf:, x: 0)', 4, b'[1,-0]'),
     ('reply', 'key: b"value"', 'key: b"other"', 5, b'"value":2'),
     ('encode', 'v.count=jv_word(s:, at:)', 'v.count=jv_word(s:, at:)-1', 6, b''),

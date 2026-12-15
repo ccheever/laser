@@ -152,3 +152,104 @@ remain platform concerns. The native adapter was tested on x86-64 only.
 [observed] The observation join passed all 568 three-arm tests and
 568 Wasm tests. It rejected 106 seeded changes. Both targets approved
 799 of 1,330 sites. Integrated counts stayed at 456 passed, 141 ignored.
+
+## Row storage and ordering
+
+[observed] The nonempty row owner now follows the reference policy
+for growing buffers, isolating large values, finding the insertion
+leaf, and appending or bisecting a full leaf. The merge retains a
+six-word handle until adjacent rising runs have been merged, then
+publishes four-word handles. Equal prefixes request the two full keys.
+The first eight bytes alone cannot distinguish short keys with zero
+suffixes. Examples exercise nine and ten zero bytes, tombstones, equal
+keys, a full leaf at both ends and on either side of the midpoint,
+alternating front and back cursors, repeated overwrites, deletes,
+and deterministic keys from tests/checks/rows.rs.
+
+[observed] The initial integrated failure was
+`checks::tree_law::opening_a_run_costs_the_same_at_every_size`.
+Cargo printed `346 passed; 1 failed; 100 ignored` and
+`"an open of a log with no record built a replay's checksum tables"`.
+The two traces reported 8 allocations, 1072 and 1712 bytes held.
+The limit is seven allocations. The extra allocation came from a
+one-element key histogram on an empty open. K now returns the required
+histogram length directly, including zero. The same suites then passed.
+The pre-fix log is in lane scratch/failedtree.log.
+
+[observed] Returning a borrowed key from the K test helper triggered
+`[LSR1002] ... returns a second-class view without exactly one project
+root parameter`. Adding project gave `expected parameter or edit
+parameter`. Returning SwRange instead lets the caller take the loan.
+The histogram loop used a division as its end and verify reported
+`scan.function 181 failed Lean cutpoint check`. Binding the quotient
+to a local worked. The check now also scans for duplicate definitions
+and unresolved methods and reserves 1 MiB of stack for Wasm tests.
+
+[observed] All 589 cases passed on all three execution arms and Wasm.
+The 126 source edits include 20 in group B. On each target the joined
+module had 1,003 approved sites out of 1,759. The unmodified ordered-map
+suite applied the full 8,000-edit stream to both insertion paths,
+including the 5,000-edit replay prefix. Laser test uses smaller windows
+from its key generator and independent split, merge and cursor cases.
+Four hourly open and replay workloads passed separately. The active
+suite leaves them ignored in its own totals. No performance inference
+is made from the scheduled tests on this shared machine.
+
+## Native planning and cutting
+
+[observed] The reference plan gathers connected components of
+inclusive key intervals. Per-input start and end indices avoid sorting
+a separate result list in K. The supplied key slices last for one
+comparison. Plan vectors check every returned step, callback order,
+pinned addresses, family fences, touching intervals and gaps. The
+Rust oracle suspends and restores between steps. For cuts it suspends
+after each row or move before draining the output. The cases include
+the three pairs of original and repacked lengths from native_parts/jobs.rs
+with one-byte keys retaining the same gap and family order. The original
+test still supplies full keys in integration. In all, 25 plan traces,
+12 family lookups, a limit check and 36 cutter traces passed the three
+arms. The original integrated job and fill suites passed 19 cases.
+No independent bound on callback latency or retained Rust queue capacity
+was measured. K grows no private heap on this path. Its requests can
+require host-side growth.
+
+## Part pages and integration
+
+[observed] The page oracle uses the memory provider and key generators
+from tests/native_parts. It compares all bytes of pages built for one,
+41 and 42 parts, checks decoded metadata and exercises both directions
+at inclusive and exclusive bounds. The 42-part case needs a parent.
+Five separate sums cover delete stretches crossing part boundaries.
+The extraction first failed with `ValueError: substring not found`
+because the marker did not match the model file. The corrected marker
+selects the original key generator.
+
+[observed] The depth mutation first survived with
+`{"ok":true,"passed":6,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"]}`.
+Changing a populated leaf to level 33 also gave it a malformed inner
+payload. The new input is a checksummed level-33 page with zero entries.
+The unmodified reader still rejects it. Only the depth check prevents
+publication in this case.
+
+[observed] The first 663-case Wasm build failed with
+`error: wasm32 Lean certify gate failed (10440/12309 sites Lean-certified)`.
+A separate scratch experiment overwrote the joined library during that
+attempt. Its site totals were discarded. Verification of the test
+source named sw_test_plan and sw_test_cut, then sw_test_table on
+the 759-case input. Factoring inner loops into small helpers made all
+three verify. The runner now checks source identity before verification
+and again after integration. The joined code preserves the original
+Rust table traversal, page cache, rewrite and I/O orchestration.
+
+[observed] All 764 cases now pass on the three arms and on Wasm.
+The 164 mutations include 16 table changes. The overdeep page catches
+the depth change once. Both targets approved 1,340 of 2,445 sites.
+The integrated store passed 347 unit and three allocation tests, the
+dependent passed 106 and the four scheduled cases passed separately.
+These include 12 original table tests, 11 header cases and four
+reserved-count cases. Header and reserved-count replay counts here
+come from the original Cargo suites. The differential harness uses
+their header forms and count boundaries. It does not encode complete
+directory operations. The native tables suite also compares 33,608
+offset and length pairs against the selected checksum provider on
+this host. Independent processor instruction coverage is limited.

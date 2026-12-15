@@ -1,11 +1,18 @@
 from pathlib import Path
 import shutil,re,os
+def copy_workspace(rust,w,run):
+    # The output directory may itself sit inside the reference checkout.
+    if w.exists(): return
+    if os.uname().sysname=='Darwin' and rust not in w.parents and not (rust/'target').exists():
+        run('cp','-cR',rust,w)
+    else:
+        shutil.copytree(rust,w,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
 def link(d,run):
     run('clang','-O3','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
     run('llvm-ar','rcsD',d/'libport.a',d/'port.o')
 def integrate(d,rust,rel,pkg,dependent,run):
     w=d/'workspace'
-    if not w.exists(): run('cp','-cR',rust,w)
+    copy_workspace(rust,w,run)
     root=w/rel
     src=root/'src'
     for f in Path('oracle/adapter').glob('*.rs'):

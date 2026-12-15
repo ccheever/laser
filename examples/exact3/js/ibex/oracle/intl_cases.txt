@@ -1,0 +1,76 @@
+@export_abi
+pub fn test_ibx_style_0() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"full")==1
+@export_abi
+pub fn test_ibx_style_1() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"long")==2
+@export_abi
+pub fn test_ibx_style_2() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"medium")==3
+@export_abi
+pub fn test_ibx_style_3() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"short")==4
+@export_abi
+pub fn test_ibx_style_4() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"tiny")==0
+@export_abi
+pub fn test_ibx_style_5() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"")==0
+@export_abi
+pub fn test_ibx_currency_0() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"usd")==true
+@export_abi
+pub fn test_ibx_currency_1() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"EUR")==true
+@export_abi
+pub fn test_ibx_currency_2() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"XyZ")==true
+@export_abi
+pub fn test_ibx_currency_3() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"z0x")==false
+@export_abi
+pub fn test_ibx_currency_4() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"")==false
+@export_abi
+pub fn test_ibx_currency_5() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"U")==false
+@export_abi
+pub fn test_ibx_currency_6() -> bool:
+	facets no_gc, fuel
+	return ibx_currency(b"LONG")==false
+@export_abi
+pub fn test_ibx_fraction_0() -> bool:
+	return ibx_fraction(0)==0
+@export_abi
+pub fn test_ibx_fraction_1() -> bool:
+	return ibx_fraction(13830554455654793216)==256
+@export_abi
+pub fn test_ibx_fraction_2() -> bool:
+	return ibx_fraction(4626604192193052672)==21
+@export_abi
+pub fn test_ibx_fraction_3() -> bool:
+	return ibx_fraction(4626744929681408000)==256
+@export_abi
+pub fn test_ibx_fraction_4() -> bool:
+	return ibx_fraction(4613374868287651840)==2
+@export_abi
+pub fn test_ibx_fraction_5() -> bool:
+	return ibx_fraction(4626885667169763328)==256
+@export_abi
+pub fn test_ibx_fraction_6() -> bool:
+	return ibx_fraction(9221120237041090560)==256
+@export_abi
+pub fn test_ibx_fraction_7() -> bool:
+	return ibx_fraction(9218868437227405312)==256

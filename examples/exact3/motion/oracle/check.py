@@ -24,8 +24,8 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition"]
-module_paths = {k:("color/css" if k=="color_css" else k)+".rs" for k in entries}
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule"]
+module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
@@ -95,6 +95,7 @@ def suites(folder, env=None):
 
 def vectors(entry, lib):
     fixture(d, entry)
+    if entry=="animation": shutil.copy(oracle/"anim_rows.rs",d)
     src=shutil.copy(oracle/(entry+".rs"),d)
     extras=[]
     if entry in ["spring","uikit"]:
@@ -132,7 +133,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry!="color_css"}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule")}}
 
 
 def verify(src, arch):
@@ -150,7 +151,7 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=num+color+["types","wasm_runtime"]+entries
+    files=["vendor/base/text"]+num+color+["types","wasm_runtime"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -176,6 +177,7 @@ def replay(body):
     tests=body+"\n".join(cases.values())
     src = d/"replay.lsrk"
     src.write_text(tests)
+    verify(src,"wasm32")
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
@@ -192,12 +194,15 @@ def replay(body):
             "color_css": num+color+["velocity","property","color"],
             "color": num+color+["velocity","property","color_css"],
             "path": num+["velocity"],
-            "transition": num+color+["velocity","word","easing","math","spring","property"]
+            "transition": num+color+["velocity","word","easing","math","spring","property"],
+            "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
+            "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
+            "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
         }[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases["color" if entry=="color_css" else entry]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
@@ -276,6 +281,22 @@ def integrate():
         dest=base/"motion/src"/module_paths[entry]
         original=dest.read_text()
         impl=(adapt/(entry+".rs")).read_text()
+        if entry=="animation":
+            decl=original[original.index("mod parse;"):original.index("impl Direction")]
+            for name,following in [("pub struct Keyframe {","impl Keyframe {"),
+                                   ("pub struct Keyframes(","impl std::fmt::Display"),
+                                   ("pub enum Phase","impl Keyframes {")]:
+                start=original.rindex("\n\n",0,original.index(name))
+                decl+=original[start:original.index(following)]
+            names=re.search(r'MOTION_ANIMATION_NAMES: Slice\[u8\]=b"([^"]*)"',source(["animation"]))[1]
+            decl+='\nconst NAMES:&str="'+names+'";\n'
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl).replace("// ROWS",(oracle/"anim_rows.rs").read_text())
+        if entry=="parse":
+            decl=declarations(original,["ParseError"])
+            decl+=original[original.index("///",original.index("pub(crate) fn time")):original.index("pub(crate) fn easing")]
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="transition":
             decl=declarations(original,["TransitionProperty","TimingFunction","Transition","TransitionError"],["MAX_TRANSITIONS"])
             for name,following in [("pub struct Transitions","impl Transitions"),("pub(crate) struct Running","impl Running")]:

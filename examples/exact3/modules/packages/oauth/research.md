@@ -1,0 +1,3 @@
+# OAuth study
+
+The first slice tests S256, seed derivation, byte encoding and decoding, equal-length XOR accumulation and the package schema. Base snapshot 002 supplies the UTF-8 and SHA-256 implementations. Its padded standard codec rejects residual bits and internal padding, so the URL alphabet and permissive decoder are local. The schema is committed K data. The 58 vectors passed under the three arms and Wasm and rejected five mutations. The RFC challenge benchmark includes result allocation on both paths. K took longer in this run. The timing of state comparison has not been audited at machine code level.

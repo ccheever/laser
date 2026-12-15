@@ -11,13 +11,13 @@ evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
                 host=platform.platform(), runs=[])
 def run(*args, cwd=work, reject=False):
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK")
     evidence["runs"].append(dict(command=label, exit=p.returncode))
-    if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in p.stdout):
-        print(p.stdout[-3000:])
+    if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in (p.stdout+p.stderr)):
+        print(p.stdout[-3000:],p.stderr[-3000:])
         raise RuntimeError(label)
-    return p.stdout
+    return p.stdout if args[0]=="cargo" else p.stdout+p.stderr
 
 def corpus():
     # Keep both the oracle package and its workspace lock untouched.
@@ -26,7 +26,7 @@ def corpus():
         shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
-    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs")]:
+    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs"),Path("oracle/adapter/views.rs")]:
         shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
@@ -43,7 +43,133 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag=="color":
+        if tag=="prop":
+            pre=dst+f'let p={literal(data)}\n\tlet r=kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice())\n\t'
+            if expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            call="r"
+        elif tag=="members":
+            pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
+	var j: u32=0
+	for k in 0..<n:
+		let start=dst[3*k]
+		if not kh_is(p:exp,a:j,text:s.tail(start).take(dst[3*k+1]-start)): return false
+		j+=4+exp.read_u32_le(j)
+		if dst[3*k+2]!=exp.read_u32_le(j): return false
+		j+=4
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="intern":
+            pre=f'let p={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var rows: FixedArray[u32,32]=fixed_new()
+	var names: FixedArray[u8,64]=fixed_new()
+	var order: FixedArray[u32,16]=fixed_new()
+	var at: u32=0
+	var j: u32=0
+	while at<p.len:
+		let size=p.read_u32_le(at)
+		let compiled=p.read_u32_le(at+size+4)
+		if size==0:
+			if kh_truncate(edit rows:rows.as_mut_slice(),n:compiled)==KH_NO: return false
+		else:
+			if kh_intern(edit rows:rows.as_mut_slice(),edit names:names.as_mut_slice(),s:p.tail(at+4).take(size),compiled:as_u64(compiled))!=exp.read_u32_le(j): return false
+			j+=4
+		at+=size+8
+		let n=kh_interned(rows:rows.as_slice(),names:names.as_slice(),edit order:order.as_mut_slice())
+		if n!=exp.read_u32_le(j): return false
+		j+=4
+		for mode in 0..<2:
+			for i in 0..<n:
+				var k=i
+				if mode==1: k=order[i]
+				var start: u32=0
+				if k>0: start=rows[2*k-1]
+				let end=rows[2*k+1]
+				if not kh_is(p:exp,a:j,text:names.as_slice().tail(start).take(end-start)): return false
+				j+=end-start+4
+				if mode==1:
+					if rows[2*k+2]!=exp.read_u32_le(j): return false
+					j+=4
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="stack":
+            pre=f'let p={literal(data)}\n\tlet n=p.read_u32_le(0)\n\t'
+            call="kh_plan_stack(p:p.tail(4+n),family:p.tail(4).take(n))"
+        elif tag=="binding":
+            pre=f'let wire={literal(data)}\n\t'+"""let id=wire.read_u32_le(0)
+	let n=wire.read_u32_le(24)
+	let s=wire.tail(28).take(n)
+	let p=wire.tail(28+n)
+	var bits: u32=0
+	if kh_names_font_token(p:,s:,varying:false): bits=1
+	if kh_inherited_varying(p:,s:,id:,kind:wire.read_u32_le(8),node:wire.read_u32_le(4)): bits+=2
+	let flags=kh_family_binding(p:,value:wire.tail(12),id:)
+	if (flags&1)!=0: bits+=4
+	var index=KH_NO
+	if (flags&2)!=0:
+		var rows: FixedArray[u32,3]=fixed_new()
+		var names: FixedArray[u8,64]=fixed_new()
+		index=kh_intern(edit rows:rows.as_mut_slice(),edit names:names.as_mut_slice(),s:,compiled:as_u64(kh_count(p:,t:19)))
+	"""
+            pre+=f'if index!={int.from_bytes(bytes.fromhex(expected),"little")}: return false\n\t'
+            call="bits"
+        elif tag in ("head","inactive","tabs"):
+            mode=("head","inactive","tabs").index(tag)
+            pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            exp=bytes.fromhex(expected)
+            def word():
+                nonlocal exp
+                v=int.from_bytes(exp[:4],"little")
+                exp=exp[4:]
+                return v
+            if tag=="head":
+                value=7
+                for index in range(5):
+                    n=word()
+                    if n==4294967295: pre+=f'if slots[{index}]!=0: return false\n\t'
+                    else:
+                        pre+=f'if slots[{index}]==0 or not kh_is(p:,a:slots[{index}],text:{literal(exp[:n].hex())}): return false\n\t'
+                        exp=exp[n:]
+                for index in (5,6):
+                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+            if tag=="tabs":
+                for index in range(int(value)):
+                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+            call='result'
+        elif tag in ("pins","pairs","symbol"):
+            pre=f'let data={literal(data)}\n\tlet size=data.read_u32_le(0)\n\tlet p=data.tail(4+size)\n\tlet s=data.tail(4).take(size)\n\t'
+            if tag=="symbol":
+                pre+=dst+'let n=kh_icon_source(p:,id:1,text:s,edit dst:dst.as_mut_slice())\n\t'
+                call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+                value="true"
+            else:
+                pre+='var digits: FixedArray[u32,130]=fixed_new()\n\t'
+                call=f'kh_window_with(p:,base:5,pins:s,pairs:{str(tag=="pairs").lower()},edit digits:digits.as_mut_slice())'
+        elif tag in ("older","tuples","icon"):
+            call="kh_"+("icon_of" if tag=="icon" else tag)+"("+literal(data)+")"
+            if tag=="older": value=str(bool(int(value))).lower()
+        elif tag in ("parse","json","tokens","shape","structure","digest","batch","snapshot","notice"):
+            pre=dst+f'let p={literal(data)}\n\t'
+            if tag in ("shape","digest","batch","snapshot","notice"):
+                pre+='var tmp: FixedArray[u8,1024]=fixed_new()\n\t'
+            if tag in ("batch","snapshot","notice"):
+                mode=("batch","snapshot","notice").index(tag)
+                start=int(value)
+                writer=f'kh_batch(mode:{mode},shape:b"s",old:p.take({start}),fresh:p.tail({start}),edit tmp:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="parse":
+                pre+=scratch.replace("1536","4096").replace("256","512")
+                writer='kh_edit_parse(s:p,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag in ("shape","digest"):
+                writer=f'kh_{tag}(p:,edit tmp:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="structure":
+                writer='kh_structure(s:p,edit dst:dst.as_mut_slice())'
+            else:
+                fn="kh_tokens" if tag=="tokens" else "kh_edit_json"
+                writer=f'{fn}(p:,edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
+        elif tag=="color":
             pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
             pre+=f'if kh_face_color(raw:{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
             call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
@@ -137,6 +263,8 @@ def check():
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for i,r in enumerate(rows) for x in ('--wasm-export',f'laser_test_kh_{r[0]}_{i}')])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(rows))))
     print(evidence['lean'],evidence['wasm'])
+    from integrate import integrate
+    evidence["integration"]=integrate(rust,work,run)
 try:
     check()
     evidence['pass']=True

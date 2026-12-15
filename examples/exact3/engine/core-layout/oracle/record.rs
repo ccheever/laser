@@ -1,0 +1,117 @@
+use exact_core_layout::templates::*;
+use exact_layout::{GridTrackSize, LengthValue};
+use std::hint::black_box;
+
+fn emit(op: u32, src: &[u32], dst: &[u32]) {
+    print!("{op} {} {}", src.len(), dst.len());
+    for x in src.iter().chain(dst) {
+        print!(" {x}");
+    }
+    println!();
+}
+
+fn item(t: &GridTrackSize) -> [u32; 3] {
+    use GridTrackSize::*;
+    match t {
+        Auto => [0, 0, 0],
+        MinContent => [1, 0, 0],
+        MaxContent => [2, 0, 0],
+        Fr(v) => [4, 0, v.to_bits()],
+        Length(l) | FitContent(l) => {
+            let tag = if matches!(t, Length(_)) { 3 } else { 6 };
+            match l {
+                LengthValue::Px(v) => [tag, 1, v.to_bits()],
+                LengthValue::AuthoredPercent(p) => {
+                    let bp = (p.fraction() * 10000.).round() as i32;
+                    assert_eq!(*p, exact_layout::AuthoredPercentage::from_basis_points(bp));
+                    [tag, 3, bp as u32]
+                }
+                _ => unreachable!(),
+            }
+        }
+        _ => unreachable!(),
+    }
+}
+fn tracks(input: &[Track], rem: f32) {
+    let (fixed, repeat) = reference(input, rem);
+    let mut dst = vec![fixed.len() as u32, 0, 0];
+    if let Some(r) = &repeat {
+        dst[1] = r.at as u32;
+        dst[2] = 2 + u32::from(r.fit);
+    }
+    for t in fixed.iter().chain(repeat.iter().flat_map(|r| &r.tracks)) {
+        if let GridTrackSize::MinMax(pair) = t {
+            dst.push(1);
+            dst.extend(item(&pair.0));
+            dst.extend(item(&pair.1));
+        } else {
+            dst.push(0);
+            dst.extend(item(t));
+            dst.extend([0; 3]);
+        }
+    }
+    let mut src = vec![rem.to_bits()];
+    src.extend(encode(input));
+    emit(1, &src, &dst);
+}
+
+fn bench(input: &[Track]) {
+    let rust = || reference(black_box(input), black_box(16.));
+    let laser = || k_tracks(black_box(input), black_box(16.));
+    assert_eq!(rust(), laser());
+    let run = |k| {
+        let start = std::time::Instant::now();
+        for _ in 0..100000 {
+            black_box(if k { laser() } else { rust() });
+        }
+        start.elapsed().as_nanos()
+    };
+    run(true);
+    run(false);
+    println!("round,rust_ns,k_ns,control_rust_ns");
+    for i in 0..17 {
+        let a = run(i % 2 == 1);
+        let b = run(i % 2 == 0);
+        let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
+        println!("{i},{r},{k},{}", run(false));
+    }
+}
+
+fn main() {
+    use Breadth::*;
+    use Track::*;
+    let columns = include!("columns.in");
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench(&columns);
+    }
+    tracks(&columns, 16.);
+    tracks(&[], 0.);
+    let mut seed = 738211u32;
+    for i in 0..32 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let x = (seed as i32) as f32 / 65536.;
+        let a = [
+            Auto,
+            MinContent,
+            MaxContent,
+            Px(x),
+            Rem(x),
+            Percent(seed as i32),
+            Fr(x),
+            FitPx(-x),
+            FitRem(x),
+            FitPercent(i32::MIN),
+        ];
+        let lo = a[i % 10];
+        let hi = a[(i + 3) % 10];
+        let mut v = vec![
+            Size(lo),
+            AutoFit(hi, None),
+            MinMax(lo, hi),
+            AutoFill(lo, Some(hi)),
+            Size(hi),
+        ];
+        v.rotate_left(i % 5);
+        tracks(&v, [0., 1., 12.5, 16.][i % 4]);
+    }
+}

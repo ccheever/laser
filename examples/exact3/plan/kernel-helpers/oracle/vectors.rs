@@ -44,9 +44,21 @@ fn main(){
     scans();
     extra();
     decoration_cases();
+    design_cases();
+    bridge_cases();
+    heads::all();
+    fonts::all();
+    props::all();
 }
 
 mod pack;
+mod props;
+mod fonts;
+mod views;
+mod heads;
+use kh::head;
+mod edit;
+use kh::design;
 use exact_plan::{Plan,BindingsRow,BindingKind,asm::Asm,builder::PlanBuilder};
 use exact_kernel_style::{PropId as P};
 fn binding(b:&mut PlanBuilder,id:P,s:&str)->BindingsRow{
@@ -313,4 +325,129 @@ fn decoration_cases(){
     let mut p=b.plan().clone();
     p.tools[0].face=id;
     scan(&p);
+}
+
+fn design_cases(){
+    use design::*;
+    use pack::Wire;
+    fn parse(s:&str){
+        let mut w=Wire::default();
+        if let Some(e)=Edit::parse(s){w.edit(&e);}
+        emit("parse",s.as_bytes(),0,&w.0);
+    }
+    fn save(edit:Edit){
+        let mut w=Wire::default();
+        w.edit(&edit);
+        let s=edit.json();
+        emit("json",&w.0,0,s.as_bytes());
+        parse(&s);
+    }
+    let one=Token{name:"a".into(),value:"α".into(),slices:vec![]};
+    let mut two=Token{name:"b".into(),value:"blue".into(),slices:vec!["left".into(),"right".into()]};
+    let old=vec![one.clone(),two.clone()];
+    two.slices[1]="r\"eg".into();
+    let new=vec![one.clone(),two.clone()];
+    for p in [Plan::default(),{
+        let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
+        b.axis("mode",&["dark","light"]);
+        b.theme_token("c","Canvas","red",0,&["red","blue"]);
+        b.keyframes("bounce","from {opacity:0}");
+        b.node(0,None,None,0,&[],&[],None);
+        b.finish().unwrap()
+    }]{
+        let mut w=Wire::default();
+        w.tokens(&tokens(&p));
+        emit("tokens",&pack::plan(&p,&[]),0,&w.0);
+        emit("shape",&pack::plan(&p,&[]),0,shape(&p).as_bytes());
+        emit("structure",&p.structure(),0,structure(&p).as_bytes());
+    }
+    for (kind,s) in [(5,"italic 400 12px/1.5 A Serif"),(5,"12rem"),(5,"bad"),(6,"  serif  ")]{
+        let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
+        let id=b.str(s);
+        b.theme_entry("token","","red");
+        let mut p=b.plan().clone();
+        p.theme[0].kind=kind;
+        p.theme[0].value=id;
+        emit("shape",&pack::plan(&p,&[]),0,shape(&p).as_bytes());
+    }
+    for rows in [&[][..],&old,&new]{
+        let mut w=Wire::default();
+        w.tokens(rows);
+        emit("digest",&w.0,0,digest(rows).as_bytes());
+        let e=snapshot("s",rows);
+        let mut exp=Wire::default();
+        exp.edit(&e);
+        emit("snapshot",&w.0,0,&exp.0);
+        save(e);
+    }
+    for rows in [old.clone(),new.clone(),vec![one],vec![two.clone(),two]]{
+        let mut a=Wire::default();
+        a.tokens(&old);
+        let n=a.0.len();
+        a.tokens(&rows);
+        let mut exp=Wire::default();
+        if let Some(e)=batch("s",&old,&rows){exp.edit(&e);save(e);}
+        emit("batch",&a.0,n as u64,&exp.0);
+    }
+    let mut e=notice("s","design");
+    let mut exp=Wire::default();
+    exp.edit(&e);
+    emit("notice",b"design",0,&exp.0);
+    save(e.clone());
+    for run in [None,Some("R".to_string())] {
+        let last=Scrub{id:"x".into(),rev:2,run:run.clone()};
+        for id in ["x","z"]{
+            for rev in [1,2,3,u64::MAX]{
+                for current in [None,Some("R".to_string()),Some("gone".to_string())]{
+                    let s=Scrub{id:id.into(),rev,run:current};
+                    let retired=vec!["gone".to_string()];
+                    let mut w=Wire::default();
+                    w.age(&s,&last,&retired);
+                    emit("older",&w.0,s.older(&last,&retired) as u64,b"");
+                }
+            }
+        }
+        e.scrub=Some(Scrub{rev:u64::MAX,..last});
+        save(e.clone());
+    }
+    for s in ["{","{}",r#"{"kind":"forma-batch","structure":"","design":"","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[],"scrub":{"id":"a","rev":-1}}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[{"name":"a","value":"b","slices":[null]}]}"#]{parse(s);}
+}
+fn bridge_cases(){
+    use kh::bridge::*;
+    let new=||PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
+    for path in ["","a","evenodd:M1 2","evenodd:","evenodd: \u{2002}","unknown:d","evenodd:d:e"]{
+        let mut b=new();
+        b.icon("x","star","0 0 1 1",path,"image");
+        let p=b.plan();
+        let icon=icon_of(p,&p.icons[0]);
+        emit("icon",path.as_bytes(),icon.map_or(0,|i|1+i.even_odd as u64),b"");
+        for s in ["symbol:x","symbol:sf/star","symbol:sf/","symbol:none","x"]{
+            let mut wire=pack::Wire::default();
+            wire.blob(s.as_bytes());
+            wire.0.extend(pack::plan(p,&[]));
+            emit("symbol",&wire.0,0,icon_source(p,P::ImageSource,s.into()).as_str().unwrap().as_bytes());
+        }
+    }
+    for count in [0,2,65]{
+        let mut b=new();
+        for i in 0..count{b.axis(&format!("x{i}"),if i<2{&["a","b"]}else{&["a"]});}
+        let p=b.plan();
+        emit("tuples",&pack::plan(p,&[]),tuples(p) as u64,b"");
+        for s in ["","  ,","x0=b","x0=b, x1=a","x0=a x0=b","x64=a","x0=bad","x1","x0=b\tx1=a"] {
+            let mut w=pack::Wire::default();
+            w.blob(s.as_bytes());
+            w.0.extend(pack::plan(p,&[]));
+            emit("pins",&w.0,pinned(p,s,5).map_or(0,|v|1<<32|v as u64),b"");
+        }
+        for pins in [vec![],vec![("x0","a")],vec![("x0","a"),("x0","b")],vec![("x64","a")]] {
+            let mut pairs=pack::Wire::default();
+            for (a,b) in &pins {pairs.blob(a.as_bytes());pairs.blob(b.as_bytes());}
+            let mut w=pack::Wire::default();
+            w.blob(&pairs.0);
+            w.0.extend(pack::plan(p,&[]));
+            emit("pairs",&w.0,window_with(p,5,&pins).map_or(0,|v|1<<32|v as u64),b"");
+        }
+    }
 }
