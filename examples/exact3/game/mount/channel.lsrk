@@ -1,0 +1,77 @@
+// Shared mailbox under the transport lock. One producer, one consumer.
+// 0 stage, 1 pending, 2 entries, 3 bytes, 4 published, 5 taken,
+// 6 held, 7 hidden, 8 suspended, 9 unfocused, 10 payload index,
+// 11 sender closed, 12 receiver closed. The ring includes two reserves.
+// 0 ready, 1 end, 2 consume, 3 recv, 4 drop sender, 5 retire,
+// 6 device/post, 7 focus, 8 loss, 9 size, 10 visible, 11 active,
+// 12 pressure, 13 detach, 14..16 begin/sample/end contact.
+// Answers: 0 success, 1 closed, 2 not ready, 3 inputs, 4 bytes,
+// 5 mailbox, 6 invalid slot, 7 invalid edge, 8 no-op, 9 empty.
+@export_abi
+pub fn gm_channel(edit q: Slice[u64], op: u32, a, b: u64) -> u32:
+	facets no_gc
+	if op==0:
+		q[2]=a
+		q[3]=b
+		if q[0]!=0: return 1
+		q[0]=1
+		return 0
+	if op==1 or op==4 or op==5:
+		q[0]=2
+		if op==4: q[11]=1
+		if op==5: q[12]=1
+		return 0
+	if op==2:
+		q[2]-=a
+		q[3]-=b
+		return 0
+	if op==3:
+		if q[1]==0:
+			if q[11]!=0: return 1
+			return 9
+		q[10]=q[5]%130
+		q[5]+=1
+		q[1]-=1
+		return 0
+	var held=q[6]
+	if op>=14:
+		if a>1 or q[9]!=0 or q[7]!=0 or q[8]!=0: return 6
+		let bit=as_u64(1)<<as_u32(a)
+		if ((held&bit)!=0)==(op==14): return 7
+		if op==14: held+=bit
+		if op==16: held-=bit
+	if op==8 and q[9]!=0: return 8
+	if op==8 or ((op==10 or op==11) and a==0): held=0
+	let reserve=(held&1)+(held>>1)
+	let input=op<=8 or op>=14
+	if q[11]!=0: return 1
+	if input:
+		if q[0]==2: return 1
+		if q[0]!=1: return 2
+		var limit: u64=64-reserve
+		if op==8: limit=65
+		if q[2]>=limit: return 3
+		if b>65536-q[3]: return 4
+	if op!=8 and op!=13 and q[1]>=128-reserve: return 5
+	if q[12]!=0: return 1
+	if q[1]>=130: return 5
+	if input:
+		q[2]+=1
+		q[3]+=b
+	q[6]=held
+	if op==7: q[9]=0
+	if op==8: q[9]=1
+	if op==10: q[7]=1-a
+	if op==11: q[8]=1-a
+	if op==13:
+		q[0]=2
+		q[11]=1
+	q[10]=q[4]%130
+	q[4]+=1
+	q[1]+=1
+	return 0
+
+@export_abi
+pub fn gm_replace(owner, id: u64, occupied: bool) -> bool:
+	facets no_gc
+	return owner==id and occupied

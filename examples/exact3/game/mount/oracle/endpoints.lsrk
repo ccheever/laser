@@ -1,0 +1,37 @@
+pub fn test_gm_mailbox() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 13]=fixed_new()
+	if gm_channel(edit q: q.as_mut_slice(), op: 6, a: 0, b: 0)!=2: return false
+	for i in 0..<128:
+		if gm_channel(edit q: q.as_mut_slice(), op: 12, a: 0, b: 0)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 12, a: 0, b: 0)!=5: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 13, a: 0, b: 0)!=0: return false
+	return gm_channel(edit q: q.as_mut_slice(), op: 6, a: 0, b: 0)==1
+
+pub fn test_gm_holder() -> bool:
+	facets fuel
+	var w: FixedArray[u64, 776]=fixed_new()
+	var c: FixedArray[u64, 2]=fixed_new()
+	if gm_windows(edit w: w.as_mut_slice(), op: 0, id: 0, at: 0, fence: 0)!=0: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 3, id: 1, at: 9, fence: 0)!=6: return false
+	if gm_completion(edit c: c.as_mut_slice(), done: false)!=1: return false
+	if gm_completion(edit c: c.as_mut_slice(), done: false)!=2: return false
+	let ids=b"\x00\x01\x03\x02\x02\x03"
+	let answers=b"\x02\x02\x02\x06\x02\x06"
+	for i in 0..<6:
+		let id=as_u64(ids[i])
+		let want=as_u32(answers[i])
+		if gm_windows(edit w: w.as_mut_slice(), op: 2, id:, at: 9, fence: 0)!=want: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 8, id: 0, at: 0, fence: 0)!=0: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 5, id: 0, at: 0, fence: 0)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 7, id: 1, at: 0, fence: 0)!=6: return false
+	if gm_completion(edit c: c.as_mut_slice(), done: true)!=1: return false
+	return gm_completion(edit c: c.as_mut_slice(), done: false)==0
+
+pub fn test_gm_swap() -> bool:
+	facets no_gc
+	let m=gm_record(op: 0, word: 0)
+	let first=gm_record(op: 1, word: 0)
+	let back=gm_record(op: 3, word: m)
+	let second=gm_record(op: 1, word: back)
+	return m==2 and first==4 and gm_record(op: 2, word: first)==4 and gm_record(op: 3, word: second)==2 and gm_record(op: 2, word: 1)==0

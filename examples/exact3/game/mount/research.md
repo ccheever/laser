@@ -39,3 +39,14 @@ Neither loop allocates per wait. The size readout contrasts a full Rust host
 with K timing words alone, excluding the native callback and public storage
 both need. The timing includes different callback and ABI costs and heavy
 shared-host noise. It does not establish parity.
+
+## Mailbox, windows and records
+
+The endpoint probe records refusal precedence, sticky end timeouts,
+sequential window identities, reserved detach and completion on receiver
+drop. A mutex guards the K metadata and an array of opaque payloads. This
+changes contention relative to atomic charges plus sync_channel. No host
+callback runs under the mailbox lock. A completion retains its own condition
+variable after release. The record exchange keeps the original atomic
+ordering and try-lock discipline. The K tests cover index transfer but
+are not a concurrency proof.

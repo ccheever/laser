@@ -23,6 +23,10 @@ def oracle():
     for name,f in libs.items(): flags.extend(["--extern",name+"="+f,"-L","dependency="+str(Path(f).parent)])
     run("rustc","--edition=2021","-O",root/"oracle/forecast.rs",*flags)
     actual=run("./forecast")
+    run("rustc","--edition=2021","-O",root/"oracle/endpoints.rs",*flags)
+    endpoints=run("./endpoints")
+    (tmp/"endpoints.txt").write_text(endpoints)
+    assert endpoints==(root/"oracle/endpoints.txt").read_text()
     rows=ledger(root,tmp,tree,run,flags)
     (tmp/"ledger.txt").write_text(rows)
     assert rows==(root/"oracle/ledger.txt").read_text()
@@ -47,12 +51,13 @@ def forecast():
         yield f"\tif v{n}!={r} or gm_wall(epoch: {s}, now: {n})!={z}: return false\n"
         if r=="4": yield f"\tif buf[0]!={x} or buf[1]!={y}: return false\n"
         yield "\treturn true\n"
-api="".join(Path(f+".lsrk").read_text() for f in ["forecast","ledger"])
+import build
+api=build.api()
 (tmp/"api.lsrk").write_text(api)
 if mode!="k":
     print(run(laser,"build","api.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libmount.a")[:400])
     oracle()
-(tmp/"suite.lsrk").write_text(api+"".join(forecast())+"".join(ledger_cases(root/"oracle")))
+(tmp/"suite.lsrk").write_text(api+(root/"oracle/endpoints.lsrk").read_text()+"".join(forecast())+"".join(ledger_cases(root/"oracle")))
 v=json.loads(run(laser,"verify","suite.lsrk","--lean","--json"))
 assert v["ok"] and v["lean_certify_ok"]
 log=run(laser,"test","suite.lsrk")

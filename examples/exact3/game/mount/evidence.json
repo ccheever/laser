@@ -5,11 +5,11 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "lean": {
     "command": "laser verify suite.lsrk --lean --json",
-    "approved": 394,
-    "residual": 161
+    "approved": 467,
+    "residual": 295
   },
   "differential": {
     "command": "cargo build --offline --locked --release -p exact-game-mount + rustc oracle/forecast.rs + laser test suite.lsrk",
-    "tests": 72
+    "tests": 75
   }
 }
