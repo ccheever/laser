@@ -353,7 +353,7 @@ repeated separators agreed with Path::cmp. An 8,192-step mixed trace
 matched stock, including replacement, expiry above 2^32, discard, exact
 spellings and destruction. Five release runs per size compared descending
 inserts. The 3,000-key medians were 0.805 ms Rust and 0.767 ms through
-the adapter. The smaller and larger sizes were slower through K. Results
+the adapter. The adapter took longer at the other three sizes. Results
 are workload-specific and the host is shared.
 
 The new omission gate needs a failing test from a passing baseline on

@@ -65,11 +65,13 @@ corpus includes malformed chunk names with an invalid fourth byte and
 valid CRCs. The shortened loop fails the fixed replay. Both mutations are
 in the 50 named faults, each of which failed at least one K test.
 
-The earlier M1–M10 sample had no surviving mutant. The later A2, A4–A8
-and A10 failed during the audit. The replacement tracker has a named
-mutation for the live-count decrement. A9 preserves the result because
-leading trim has already removed every space at the left edge. Trailing
-trim has no further work when only that first byte remains.
+I reran M1–M10 and A2, A4–A9 on the full 343-test suite. M7 targets
+the new duplicate branch. All ten M edits and A2, A4–A8 failed. The
+named tests also refuse A1, A3 and A10, with the count decrement now in
+the AVL header. A9 passed all 343 tests. Leading trim already removed
+every space at the left edge, so trailing trim has no work left at the
+last byte. The [survivor table](mutation-survivors.tsv) labels this extra
+manual edit separately from the kmutate sample.
 
 ## Growth · later F4, earlier F3
 
