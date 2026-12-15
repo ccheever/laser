@@ -1,15 +1,15 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 game/data/src/about.rs,121,untouched,,,Awaiting implementation
-game/data/src/codec.rs,612,partial,digest.lsrk,tests/hash.lsrk oracle/hash.rs,Runtime hashes. Rust owns reader writer and wire.
+game/data/src/codec.rs,612,partial,codec.lsrk digest.lsrk,tests/codec.lsrk tests/hash.lsrk oracle/codec.rs oracle/hash.rs,Bounded reader writer and hashes. Rust owns Vec and wire.
 game/data/src/fixed.rs,221,untouched,,,Awaiting implementation
 game/data/src/index.rs,662,untouched,,,Awaiting implementation
-game/data/src/lib.rs,428,partial,text.lsrk,tests/text.lsrk oracle/text.rs,Text and content limit. Rust owns Data traits and generic containers.
+game/data/src/lib.rs,428,partial,text.lsrk codec.lsrk,tests/text.lsrk oracle/text.rs tests/codec.lsrk,Text content limit and lists. Rust owns generic traits.
 game/data/src/migration.rs,268,untouched,,,Awaiting implementation
 game/data/src/refusal.rs,286,untouched,,,Awaiting implementation
 game/data/src/shape.rs,1134,partial,digest.lsrk,oracle/hash.rs,Variant hashes only. Rust owns shape traversal.
 game/data/src/slots.rs,227,untouched,,,Awaiting implementation
 game/data/tests/ambiguous_shapes.rs,29,untouched,,,Awaiting implementation
-game/data/tests/byte_list.rs,50,untouched,,,Awaiting implementation
+game/data/tests/byte_list.rs,50,complete,tests/codec.lsrk,oracle/codec.rs,Eight cases and seeded unbounded take.
 game/data/tests/hash.rs,174,complete,tests/hash.lsrk,oracle/hash.rs,Published vectors and all splits in K. Other keys and word state via differential.
 game/data/tests/index.rs,800,untouched,,,Awaiting implementation
 game/data/tests/migration/work.rs,40,untouched,,,Awaiting implementation

@@ -2,10 +2,12 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
+    ("if count: why=3","if count: why=2"), ("and word>1","and word>2"),
+    ("end-marker-4","end-marker-3"),("return 0x7fc00000","return 0x7fc00001"),("return 0x7ff8000000000000","return 0x7ff8000000000001"),
     ("left-=1","left=0"), ("and (src[i]&192)!=128",""),
     ("if b==237: hi=159","if b==237: hi=191"),
     ("digit+%48","digit+%49"), ("tmp[i]=as_u8(x%10)","tmp[i]=as_u8(x%9)"),
-    ("dst[0]=45","dst[0]=43"), ("at: at, src: part","at: 0, src: part"),
+    ("dst[0]=45","dst[0]=43"), ("at:, src: part","at: 0, src: part"),
     ("v.b<<13","v.b<<12"), ("s.c=s.c^255","s.c=s.c^254"),
     ("s.tail=word>>","s.tail=word<<"), ("0x100000001b3","0x100000001b5"),
     ("digit+%87","digit+%86"),

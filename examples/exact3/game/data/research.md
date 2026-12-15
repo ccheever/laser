@@ -19,3 +19,11 @@ SipHash comparisons and intermediate states. Production Lean approved
 76/91 on each target. Names and length prefixes are runtime values.
 Joined K source avoids a foreign call between rounds. Stack arrays
 and caller-provided bounded destinations avoid retaining loans.
+
+[observed] Reader, writer and lists. Twelve tests passed on each target,
+20 differential tests passed including 100,000 random and edge float pairs,
+integer payloads, UTF-8 and list truncations. Lean approved 114/143. The
+first Wasm suite failed certification (290/341, gd_compare_list cutpoint).
+Binding x.tag before using it as a loop endpoint fixed it, with the same
+assertions. Reader position survives refusal. Length and count errors
+distinguish the reason even for the same prefix. Caller releases the buffer.
