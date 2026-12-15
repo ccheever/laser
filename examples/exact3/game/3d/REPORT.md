@@ -8,11 +8,35 @@ Animation was reserved at 09:01.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 64 | 17,682 | 14 sources, 45 tests and five examples |
+| Awaiting evidence | 59 | 15,971 | 14 sources, 40 tests and five examples |
 | 1 only | 0 | 0 | No rows at this rung |
-| 2 only | 7 | 1,418 | Five animation sources, cluster slack and the model setup example |
-| 3, integrated | 71 | 18,273 | 22 sources (7,064), 47 test files (11,155) and two examples (54). |
+| 2 only | 3 | 377 | Animated drawing, cluster slack and the model setup example |
+| 3, integrated | 80 | 21,025 | 26 sources (8,105), 52 test files (12,866) and two examples (54). Includes four partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined run on compiler 91ed8193
+
+The 09:22 run completed at 09:50. All eight groups passed on native and
+Wasm. The joined library had 3,406 Lean approvals and 2,285 residual
+checks on each target. The root and seven child gates together passed
+251 replay batches and refused 687 directed changes. Independent native
+early returns were refused at 272 entries. The main suite passed 232
+3D tests and five sky tests. It ignored 31. Terrain and foliage passed
+four each with receiver witnesses.
+
+The separate animation run passed 40 cases, including ignored scene
+tests and both private clock tests. There were 39 direct animation
+witnesses. The raw crowd fixture had no direct animation call. The
+paused-owner case failed in both trees and is excluded from those 40.
+The joined animation receipt is in animation/oracle/receipts/step24.json.
+The animation group's own receipt is newer and includes drawing.
+The full rerun for pose, pairing and material publication started at 09:40.
+
+The second rig sweep detected 36 of 40 changes. Three surviving
+comparisons require equality at a section or payload boundary excluded
+by the checked asset layout. The last is an idempotent stride assignment.
+The initial snapshot of that sweep lacked the pairing and cache cases
+and detected 17 of 40.
 
 ## Joined run through rigid sync
 
