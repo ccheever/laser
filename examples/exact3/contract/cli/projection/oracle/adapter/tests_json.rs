@@ -16,7 +16,9 @@ fn render(tests: &[TestDecl], properties: Option<&[PropertyDecl]>) -> String {
     let mut s = Store::default();
     let t = s.list(tests);
     let a = properties.map(|items| s.list(items));
-    let mut dst = vec![0; 256];
+    // Start with space proportional to the borrowed records. This is
+    // only a hint. Escapes and repeated child IDs can still force growth.
+    let mut dst = vec![0; s.bytes.len() + 4 * s.rows.len() + 32];
     loop {
         let n = match a {
             Some(id) => {

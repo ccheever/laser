@@ -39,6 +39,7 @@ path="projection.rs"
     return root
 
 def suites():
-    for package,flags in [('contract',[]),('exact-core-engine',['--features','development'])]:
-        yield package,['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*flags,'--','--test-threads=2']
+    yield 'declarations',['cargo','test','--offline','--locked','-p','contract','--test','it','tests_decl::','--','--test-threads=1']
+    for package,flags in [('contract',[]),('exact-agent-mcp',[]),('exact-core-engine',['--features','development'])]:
+        yield package,['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*flags,'--','--test-threads=1']
 

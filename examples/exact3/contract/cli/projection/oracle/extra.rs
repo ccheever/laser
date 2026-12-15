@@ -3,6 +3,25 @@ pub fn cases() {
     super::json(&[], &[]);
     let span = Span::point(u32::MAX, 1);
     debug_cases(span);
+    super::json(
+        &[TestDecl {
+            name: "binary".into(),
+            hosts: vec![],
+            span,
+            steps: vec![Step::ExpectState {
+                name: "x".into(),
+                comparison: StateComparison::Equal,
+                value: Expr::Binary(
+                    BinOp::Add,
+                    Box::new(Expr::None(span)),
+                    Box::new(Expr::None(span)),
+                    span,
+                ),
+                span,
+            }],
+        }],
+        &[],
+    );
     let mut steps = vec![
         Step::At {
             location: "here".into(),

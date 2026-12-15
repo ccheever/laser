@@ -29,3 +29,10 @@ pub fn test_cli_projection_json_{i}() -> bool:
 pub fn test_cli_projection_plan_{i}() -> bool:
 	return cli_projection_plan_case(raw: {literal(words(p))}, bytes: {literal(bytes(b))}, want: {literal(words(w))}, results: {literal(result)})
 '''
+    for i,line in enumerate((work/'aliases.tsv').read_text().splitlines()):
+        p,b,call,off,n,arm,w=map(json.loads,line.split('\t'))
+        want=words(w[:2])+bytes(w[2:])
+        yield f'''
+pub fn test_cli_projection_alias_{i}() -> bool:
+	return cli_projection_alias_case(raw: {literal(words(p))}, bytes: {literal(bytes(b))}, call: {call}, off: {off}, n: {n}, arm: {arm}, want: {literal(want)})
+'''

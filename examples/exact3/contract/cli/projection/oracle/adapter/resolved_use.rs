@@ -2,9 +2,9 @@
 use crate::SourceMap;
 use contract_syntax::Span;
 use exact_plan::*;
-use std::path::Path;
-pub use projection::ffi;
 use ffi::*;
+pub(crate) use projection::ffi;
+use std::path::Path;
 
 #[derive(Clone, Default)]
 pub struct Frame {
@@ -19,14 +19,14 @@ pub struct EnclosingArm {
 }
 pub struct UseViews<'p> {
     plan: &'p Plan,
-    pub words: Vec<u32>,
-    pub bytes: Vec<u8>,
+    pub(crate) words: Vec<u32>,
+    pub(crate) bytes: Vec<u8>,
 }
 pub struct ResolvedNode<'a, 'p> {
     views: &'a UseViews<'p>,
     pub node: NodesId,
     pub use_id: Option<ComponentUsesId>,
-    pub raw: Vec<u32>,
+    pub(crate) raw: Vec<u32>,
     arms: Vec<EnclosingArm>,
 }
 
@@ -238,7 +238,10 @@ impl<'p> ResolvedNode<'_, 'p> {
                 continue;
             }
             let i = r as u32 as usize;
-            return Some(Value::from_bytes(&h[i..i + (r >> 32) as usize]).unwrap());
+            let mut reader = exact_plan::bytes::Reader::new(&h[i..i + (r >> 32) as usize]);
+            let value = unpack(&mut reader);
+            assert!(reader.is_empty());
+            return Some(value);
         }
     }
     pub fn literal_value(&self, code: Code) -> Option<Value> {
@@ -247,5 +250,28 @@ impl<'p> ResolvedNode<'_, 'p> {
     pub fn test_id(&self) -> Option<String> {
         self.read_value(None)
             .map(|v| v.as_str().unwrap().to_owned())
+    }
+}
+
+// Value::from_bytes applies the data admission policy, which rejects
+// infinities even though the evaluator may return IEEE arithmetic results.
+// Here the bytes are already checked and belong to the K return value.
+fn unpack(r: &mut exact_plan::bytes::Reader<'_>) -> Value {
+    match r.u8().unwrap() {
+        0 => Value::Number(r.f64().unwrap()),
+        1 => Value::Bool(r.u8().unwrap() != 0),
+        2 => Value::str(r.str().unwrap()),
+        3 => Value::Unit,
+        4 => Value::NONE,
+        5 => Value::some(unpack(r)),
+        tag @ (6 | 7) => {
+            let items = (0..r.u32().unwrap()).map(|_| unpack(r)).collect();
+            if tag == 6 {
+                Value::list(items)
+            } else {
+                Value::record(items)
+            }
+        }
+        _ => panic!("invalid K value tag"),
     }
 }

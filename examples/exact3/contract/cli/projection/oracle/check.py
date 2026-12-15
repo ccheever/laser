@@ -100,7 +100,7 @@ def main():
     run(2,'link',*harness)
     run(2,'harvest','./harvest')
     evidence['test_cases']=len(names)
-    for f in ('inputs','json','plans'):
+    for f in ('inputs','json','plans','aliases'):
         path=f+'.tsv'
         evidence[f+'_vectors']=compare(path,(work/path).read_text())
     evidence['accepted']=sum(x.endswith('\tok') for x in (work/'inputs.tsv').read_text().splitlines())

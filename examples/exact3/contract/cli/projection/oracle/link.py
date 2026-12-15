@@ -23,8 +23,10 @@ def prepare(work,cli,artifacts):
     (work/'reviewed.rs').write_text(src[:src.index('mod checks')])
     (work/'badge.contract').write_text(src.split('use contract::resolved_use::UseViews;')[1].split('r#"')[1].split('"#;')[0])
     (work/'login.contract').write_text(json.loads(re.search(r'let src = (".*");',cases)[1]))
-    for f in [*Path('oracle/adapter').glob('*.rs'),Path('oracle/harvest.rs'),Path('oracle/extra.rs'),Path('oracle/timing.rs')]:
+    for f in [*Path('oracle/adapter').glob('*.rs'),Path('oracle/harvest.rs'),Path('oracle/extra.rs'),Path('oracle/probes.rs'),Path('oracle/generated.rs'),Path('oracle/timing.rs')]:
         shutil.copy(f,work)
+    q=(cli/'src/tests_json.rs').read_text()
+    (work/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+q[q.index('fn q('):q.index('/// The tests')])
     (work/'projection.rs').write_text((work/'abi/projection.rs').read_text())
     flags=['rustc','--edition=2024','-Cpanic=abort','-O']
     args=[*flags,'--crate-type=rlib','projection.rs','-Lnative=.','-lstatic=projection']

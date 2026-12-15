@@ -12,6 +12,7 @@ def join(work):
     ce=Path('vendor/core_eval')
     lib=(ce/'lib.lsrk').read_text()
     src+=re.search('const CE_WORDS:.*',lib)[0]+'\n'
+    src+=re.search('const CE_CALLBACK_WORDS:.*',(ce/'callback.lsrk').read_text())[0]+'\n'
     for f in 'types strings decimal numbers handles expressions value record locale wire bounds'.split():
         src+=(ce/(f+'.lsrk')).read_text()+'\n'
     src+=lib[lib.index('fn ce_frame('):lib.index('fn ce_init(')]

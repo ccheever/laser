@@ -38,7 +38,7 @@ record CliLiteralCall:
 	visible: u32
 	locals: u32
 	scope: u32
-	level: u32
+	level: u64
 	calls: u32
 
 fn cli_literal_prefix(frames: Arena[CliUseFrame], n, region: u32, caller: bool) -> u32:
@@ -64,7 +64,7 @@ fn cli_literal_eval(p: Slice[u32], bytes: Slice[u8], call, offset, length: u32, 
 	var start: u32=0
 	var visible=frames.len
 	var scope=visible
-	var level: u32=0
+	var level: u64=0
 	var calls: u32=0
 	var locals=limit
 	var arg: FixedArray[u32,4]=fixed_new()
@@ -75,7 +75,7 @@ fn cli_literal_eval(p: Slice[u32], bytes: Slice[u8], call, offset, length: u32, 
 		let id=as_u32(operand)
 		let op=as_u32(head)&255
 		f.op=op
-		f.pc=as_u32(head>>32)
+		f.pc=head>>32
 		f.next+=1
 		var value=CE_BAD
 		if op==40:

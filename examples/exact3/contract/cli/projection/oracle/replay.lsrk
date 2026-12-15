@@ -53,3 +53,14 @@ fn cli_projection_plan_case(raw, bytes, want, results: Slice[u8]) -> bool:
 		if length>0 and not h.as_slice().eq_at(as_u32(v),results.tail(at).take(length)): return false
 		at+=length
 	return true
+
+fn cli_projection_alias_case(raw, bytes: Slice[u8], call, off, n, arm: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	let size=raw.len/4
+	if not cli_projection_words(raw:, edit dst: words.as_mut_slice().take_mut(size)): return false
+	let got=cli_resolved_node_argument_alias_in(p: words.as_slice().take(size), bytes:, call:, offset: off, length: n, arm:, edit dst: dst.as_mut_slice())
+	if want.len==0: return got==0
+	if got!=4 or want.len<8 or dst[2]!=want.read_u32_le(0) or dst[3]!=want.read_u32_le(4): return false
+	return dst[1]==want.len-8 and bytes.eq_at(dst[0],want.tail(8))

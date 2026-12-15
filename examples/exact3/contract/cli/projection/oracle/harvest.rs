@@ -11,6 +11,8 @@ mod tests_json;
 use tests_json::store::Store;
 mod cases;
 mod extra;
+mod generated;
+mod probes;
 mod reviewed;
 mod timing;
 
@@ -166,14 +168,18 @@ fn mount(plan: &Plan) {
     );
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("generated") {
+        return generated::run();
+    }
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return timing::run();
     }
-    for f in ["inputs.tsv", "json.tsv", "plans.tsv"] {
+    for f in ["inputs.tsv", "json.tsv", "plans.tsv", "aliases.tsv"] {
         std::fs::write(f, "").unwrap()
     }
     cases::run();
     extra::cases();
+    probes::cases();
     for (_, src) in reviewed::PROGRAMS
         .iter()
         .chain([("badge", include_str!("badge.contract"))].iter())
