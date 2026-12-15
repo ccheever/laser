@@ -211,7 +211,15 @@ out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)
 compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
-e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes)
+suites=[]
+# Run the adapter units and the dependent's unchanged suite on the observed copy.
+compile_rs(fault_dir/'lib.rs','early_units',actual_deps,'--test',*link)
+suites.append(['./early_units','--test-threads=1','--nocapture'])
+compile_rs(app/'src/lib.rs',fault_dir/'libcaltrain.rlib',deps,'--crate-name','caltrain','--crate-type=rlib','-L','dependency='+str(fault_dir))
+libs['caltrain']=str(fault_dir/'libcaltrain.rlib')
+compile_rs(app/'tests/app.rs','early_suite',deps+['caltrain'],'--test','-L','dependency='+str(fault_dir))
+suites.append(['./early_suite','--test-threads=1','--nocapture'])
+e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes, suites)
 save()
 e['early_returns']=[]
 for spec in ['']+early:

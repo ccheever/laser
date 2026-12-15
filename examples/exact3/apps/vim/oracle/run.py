@@ -188,7 +188,13 @@ out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)
 compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
-e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes)
+suites=[]
+# Run the adapter units and the unchanged Rust suite on the observed copy.
+compile_rs(fault_dir/'lib.rs','early_units',actual_deps,'--test',*link)
+suites.append(['./early_units','--test-threads=1','--nocapture'])
+compile_rs(next((app/'tests').glob('*.rs')),'early_suite',deps+[crate],'--test','-L','dependency='+str(fault_dir))
+suites.append(['./early_suite','--test-threads=1','--nocapture'])
+e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes, suites)
 save()
 e['early_returns']=[]
 for spec in ['']+early:

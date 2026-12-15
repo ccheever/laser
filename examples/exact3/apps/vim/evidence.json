@@ -269,11 +269,47 @@
         "command": "./through_k",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o early_units --test -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/tests/vim.rs -L dependency=$WORK/deps -o early_suite --test -L dependency=$WORK/early --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/early/libexact_vim.rlib",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
   "vendor": {
-    "vendor/base/006/text.lsrk": "006"
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/plan/debug.lsrk": "plan",
+    "vendor/plan/entry.lsrk": "plan",
+    "vendor/plan/pool.lsrk": "plan",
+    "vendor/plan/reader.lsrk": "plan",
+    "vendor/plan/types.lsrk": "plan",
+    "vendor/plan/values/bridge.lsrk": "plan",
+    "vendor/plan/values/encode.lsrk": "plan",
+    "vendor/plan/values/fields.lsrk": "plan",
+    "vendor/plan/values/format.lsrk": "plan",
+    "vendor/plan/values/mismatch.lsrk": "plan",
+    "vendor/plan/values/num_decimal.lsrk": "plan",
+    "vendor/plan/values/num_digits.lsrk": "plan",
+    "vendor/plan/values/num_records.lsrk": "plan",
+    "vendor/plan/values/num_text.lsrk": "plan",
+    "vendor/plan/values/num_writer.lsrk": "plan",
+    "vendor/plan/values/page.lsrk": "plan",
+    "vendor/plan/values/page_debug.lsrk": "plan",
+    "vendor/plan/values/projections.lsrk": "plan",
+    "vendor/plan/values/scalar.lsrk": "plan",
+    "vendor/plan/values/shape.lsrk": "plan",
+    "vendor/plan/values/shared.lsrk": "plan",
+    "vendor/plan/values/slots.lsrk": "plan",
+    "vendor/plan/values/text.lsrk": "plan",
+    "vendor/plan/values/value.lsrk": "plan",
+    "vendor/plan/values/variants.lsrk": "plan",
+    "vendor/plan/writer.lsrk": "plan"
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
   "compiler_checkout": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -291,6 +327,10 @@
   "adapter_vectors": 162,
   "adapter_calls": {
     "command": "./early_replay",
+    "suites": [
+      "./early_units --test-threads=1 --nocapture",
+      "./early_suite --test-threads=1 --nocapture"
+    ],
     "observed": [
       [
         "buffer.rs::backspace",
@@ -310,7 +350,15 @@
       ],
       [
         "buffer.rs::from_text",
+        "vim_import"
+      ],
+      [
+        "buffer.rs::from_text",
         "vim_load"
+      ],
+      [
+        "buffer.rs::from_text",
+        "vim_saved"
       ],
       [
         "buffer.rs::insert_newline",
@@ -366,6 +414,10 @@
       ],
       [
         "buffer.rs::save",
+        "vim_complete"
+      ],
+      [
+        "buffer.rs::save",
         "vim_file"
       ],
       [
@@ -385,6 +437,10 @@
         "vim_edit"
       ],
       [
+        "buffer.rs::undo_retained_bytes",
+        "vim_retained"
+      ],
+      [
         "buffer.rs::yank_range",
         "vim_edit"
       ],
@@ -395,6 +451,14 @@
       [
         "lib.rs::call",
         "vim_dispatch"
+      ],
+      [
+        "lib.rs::call",
+        "vim_fault"
+      ],
+      [
+        "lib.rs::call",
+        "vim_key"
       ],
       [
         "lib.rs::cursor_override",
@@ -409,6 +473,10 @@
         "vim_size"
       ],
       [
+        "lib.rs::on_resize",
+        "vim_top"
+      ],
+      [
         "lib.rs::open_file",
         "vim_file"
       ],
@@ -419,6 +487,14 @@
       [
         "lib.rs::process_key",
         "vim_ex"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_intent"
+      ],
+      [
+        "lib.rs::process_key",
+        "vim_position"
       ],
       [
         "lib.rs::process_key",

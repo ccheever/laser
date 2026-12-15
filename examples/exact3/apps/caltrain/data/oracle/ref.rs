@@ -170,6 +170,23 @@ fn queries() {
         "search",
         vec![s("this query has more than thirty two bytes"), zero()],
     ));
+    // Location shapes with in-range numbers, so only the shape check can refuse,
+    // and an empty search, which matches every station.
+    let list = |a, b| Value::List(vec![N(a), N(b)].into());
+    for location in [
+        Value::record(vec![N(1.), N(2.), N(3.)]),
+        Value::record(vec![N(1.)]),
+        Value::record(vec![]),
+        list(37.5, -122.),
+        N(37.5),
+        s("37.5,-122"),
+    ] {
+        cases.push(("stations", vec![location.clone()]));
+        cases.push(("nearest", vec![location.clone(), N(3.)]));
+        cases.push(("station", vec![s("mv"), location]));
+    }
+    cases.push(("search", vec![s(""), zero()]));
+    cases.push(("search", vec![s("a"), zero()]));
     cases.push(("board", vec![s("sf"), s("south"), N(day + 300. * 60000.)]));
     cases.push(("nextTrains", vec![N(day + 248. * 60000.)]));
     for n in [-1., 1.5, f64::INFINITY, 10., 0., 3., 9.] {

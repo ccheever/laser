@@ -271,6 +271,11 @@
         "command": "./through_k",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/llp/tests/reader.rs -L dependency=$WORK/deps -o early_suite --test -L dependency=$WORK/early --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern llp_terminal=$WORK/early/libllp_terminal.rlib",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
@@ -340,13 +345,16 @@
     "approved": 2268,
     "residual": 2719
   },
-  "generated": "matched 1000000 generated LLP numbers, occurrence counts and entries and 1112064 Unicode scalars\nreverse 2000 in 419861 ns\nreverse 5000 in 1205129 ns\nreverse 10000 in 8789114 ns\nreverse 20000 in 18397838 ns",
+  "generated": "matched 1000000 generated LLP numbers, occurrence counts and entries and 1112064 Unicode scalars\nreverse 2000 in 6560409 ns\nreverse 5000 in 1571349 ns\nreverse 10000 in 9343096 ns\nreverse 20000 in 19051280 ns",
   "vectors": 85,
   "parity_tests": 90,
   "mutations": 16,
   "adapter_vectors": 85,
   "adapter_calls": {
     "command": "./early_replay",
+    "suites": [
+      "./early_suite --test-threads=1 --nocapture"
+    ],
     "observed": [
       [
         "corpus.rs::count_ci",
@@ -362,6 +370,10 @@
       ],
       [
         "corpus.rs::scan_corpus",
+        "llp_append"
+      ],
+      [
+        "corpus.rs::scan_corpus",
         "llp_directory"
       ],
       [
@@ -374,11 +386,79 @@
       ],
       [
         "lib.rs::call",
+        "llp_blocks"
+      ],
+      [
+        "lib.rs::call",
+        "llp_document"
+      ],
+      [
+        "lib.rs::call",
+        "llp_error"
+      ],
+      [
+        "lib.rs::call",
+        "llp_index"
+      ],
+      [
+        "lib.rs::call",
+        "llp_link"
+      ],
+      [
+        "lib.rs::call",
+        "llp_locate"
+      ],
+      [
+        "lib.rs::call",
+        "llp_neighbors"
+      ],
+      [
+        "lib.rs::call",
+        "llp_page"
+      ],
+      [
+        "lib.rs::call",
+        "llp_page_row"
+      ],
+      [
+        "lib.rs::call",
+        "llp_parent"
+      ],
+      [
+        "lib.rs::call",
+        "llp_probe"
+      ],
+      [
+        "lib.rs::call",
+        "llp_rank"
+      ],
+      [
+        "lib.rs::call",
         "llp_reader"
       ],
       [
         "lib.rs::call",
+        "llp_reference"
+      ],
+      [
+        "lib.rs::call",
+        "llp_remember"
+      ],
+      [
+        "lib.rs::call",
         "llp_request"
+      ],
+      [
+        "lib.rs::call",
+        "llp_result"
+      ],
+      [
+        "lib.rs::call",
+        "llp_results"
+      ],
+      [
+        "lib.rs::call",
+        "llp_start"
       ],
       [
         "lib.rs::call",

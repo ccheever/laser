@@ -120,3 +120,10 @@ pub fn test_reject_invalid_names() -> bool:
 	if ct_query(src: b"\xc3\xa9",a: b"",edit b: b.as_mut_slice())==0: return false
 	if ct_draw(surface: b"\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())!=0: return false
 	return ct_draw(surface: b"\xc2\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())>0
+
+// The metadata record is 42 bytes. One byte less publishes nothing.
+pub fn test_metadata_capacity() -> bool:
+	var exact: FixedArray[u8,42]=fixed_new()
+	var short: FixedArray[u8,41]=fixed_new()
+	if ct_metadata(edit b: short.as_mut_slice())!=0: return false
+	return ct_metadata(edit b: exact.as_mut_slice())==42 and exact[41]==0 and exact[0]==3

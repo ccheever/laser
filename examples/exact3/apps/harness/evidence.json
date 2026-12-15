@@ -271,6 +271,11 @@
         "command": "./through_k",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/harness/tests/harness.rs -L dependency=$WORK/deps -o early_suite --test -L dependency=$WORK/early --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern harness_terminal=$WORK/early/libharness_terminal.rlib",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
@@ -348,6 +353,9 @@
   "adapter_vectors": 88,
   "adapter_calls": {
     "command": "./early_replay",
+    "suites": [
+      "./early_suite --test-threads=1 --nocapture"
+    ],
     "observed": [
       [
         "keys.rs::default_dir",
@@ -375,6 +383,14 @@
       ],
       [
         "keys.rs::set",
+        "ha_key_error"
+      ],
+      [
+        "keys.rs::set",
+        "ha_trim"
+      ],
+      [
+        "keys.rs::set",
         "ha_update"
       ],
       [
@@ -392,6 +408,18 @@
       [
         "lib.rs::active_model",
         "ha_view"
+      ],
+      [
+        "lib.rs::call",
+        "ha_complete"
+      ],
+      [
+        "lib.rs::call",
+        "ha_image_path"
+      ],
+      [
+        "lib.rs::call",
+        "ha_png"
       ],
       [
         "lib.rs::call",
@@ -426,8 +454,16 @@
         "ha_init"
       ],
       [
+        "lib.rs::new",
+        "ha_mask"
+      ],
+      [
         "lib.rs::poll_changed",
         "ha_poll"
+      ],
+      [
+        "lib.rs::push_background_notice",
+        "ha_redact_prompt"
       ],
       [
         "lib.rs::push_background_notice",

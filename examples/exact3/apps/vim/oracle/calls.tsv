@@ -1,6 +1,6 @@
 buffer.rs::line_char_len	vim_chars	return self.line(r).chars().count();
 buffer.rs::open_file	vim_file vim_load
-buffer.rs::save	vim_file vim_save
+buffer.rs::save	vim_file vim_save vim_complete
 buffer.rs::insert_text	vim_edit
 buffer.rs::insert_newline	vim_edit
 buffer.rs::backspace	vim_edit
@@ -15,8 +15,8 @@ buffer.rs::undo	vim_edit
 buffer.rs::redo	vim_edit
 buffer.rs::set_search	vim_search
 lib.rs::build_frame	vim_frame
-lib.rs::process_key	vim_reducer vim_ex
-buffer.rs::from_text	vim_load
+lib.rs::process_key	vim_reducer vim_ex vim_intent vim_position
+buffer.rs::from_text	vim_load vim_import vim_saved
 buffer.rs::line	vim_line_index
 buffer.rs::text	vim_save
 buffer.rs::clamp_pos	vim_clamp
@@ -25,7 +25,8 @@ buffer.rs::next_search_hit	vim_next
 lib.rs::new	vim_message
 lib.rs::with_module	vim_message
 lib.rs::open_file	vim_file vim_message
-lib.rs::call	vim_dispatch
+lib.rs::call	vim_dispatch vim_fault vim_key
 lib.rs::cursor_override	vim_cursor
-lib.rs::on_resize	vim_size
+lib.rs::on_resize	vim_size vim_top
 lib.rs::should_quit	host
+buffer.rs::undo_retained_bytes	vim_retained
