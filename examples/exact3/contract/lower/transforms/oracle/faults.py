@@ -65,6 +65,27 @@ edits = [
     ('cl_a11y_merge_mark_merged_view','dst.len<2 or frames.len<tree.len/2', 'false', 'shortframe'),
 ]
 
+# Two edits intentionally allow checked u32 arithmetic to overflow.
+# Require the exact Pilot value and trap status 2 in both compiled arms.
+overflow_edits = {
+    ('cl_tx_list_has','if n==CL_NONE:', 'if false:', 'names'): 4294967299,
+    ('cl_tx_axes','b==41 and depth>0', 'b==41 and depth>=0', 'vertical'): -1,
+}
+
+def check_results(log):
+    expected={edits.index(edit):value for edit,value in overflow_edits.items()}
+    changed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
+    traps={}
+    for line in log.splitlines():
+        if 'FAIL test_cl_transforms_fault_' not in line or 'pilot=Err' not in line: continue
+        match=re.search(r'FAIL (test_cl_transforms_fault_(\d+)_\d+): pilot=Err\("Trap\(Overflow .*?integer overflow: (-?\d+) outside Scalar\(U32\).*?arm1=`\1 2 0` arm2=`\1 2 0`',line)
+        assert match,line
+        traps[int(match[2])]=int(match[3])
+    assert traps==expected,('overflow mutations',traps,expected)
+    required=set(range(len(edits)))-set(expected)
+    assert changed==required,('result mutations',required-changed,changed-required)
+    return changed,traps
+
 def generate(body,tests):
     defs={}
     for m in re.finditer(r'^(?:pub )?fn (\w+)\(.*?(?=^\S|\Z)',body+'\n'+tests,re.M|re.S):

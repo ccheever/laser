@@ -117,14 +117,16 @@ output changed. A missing trace alone cannot satisfy that check.
 runs kmutate on copies of the group with the Wasm replay. It samples
 four edits per file by default. Set KMUTATE_MAX to change that bound. The full check
 also builds a suite of independent seeded faults. Each clone changes
-one expression and calls the unchanged dependencies. A mutant has to
-fail a comparison on all three arms. A compiler failure earns no credit.
+one expression and calls the unchanged dependencies. Each mutant must
+fail on all three arms. Two specific guard removals must trigger their
+expected arithmetic overflow. The others must return a wrong answer.
+A compiler failure earns no credit.
 
 ### Line accounting
 
 The six files in sources.txt contain 2,071 K lines. The adapter has
 2,030 Rust lines plus 193 Python lines for installation and comparison.
-The remaining harness has 1,745 lines, counting check.sh, 811 lines
+The remaining harness has 1,767 lines, counting check.sh, 811 lines
 of Rust fixtures and benchmark code, 558 lines of K replay and private
 checks, and the Python, JavaScript and shell drivers. Counts exclude
 vectors, output logs and generated bindings. Scaffolding earns no

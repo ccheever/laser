@@ -251,8 +251,13 @@ following checks.
 | swipe_rows | Context propagation, destructive advice, exact output space, ordinary versus grouped rows, malformed stray attributes and a truncated or inconsistent expression directory. |
 
 The fixed regression suite copies a single changed call chain for each
-fault. The same replay must observe a different answer on optimized
-native, the sanitizer build and Pilot. The first attempt to generate
+fault. The replay checks all three arms. Two specific mutations expose
+a checked arithmetic overflow. The others must return a different answer.
+The first runner treated the two overflows as surviving mutations.
+The updated checker requires the exact overflowing value on Pilot and
+the corresponding trap code on both compiled arms for those two edits.
+It rejects missing results and unexpected traps. The unchanged programs
+must always pass. The first attempt to generate
 these checks failed with `AssertionError: cl_swipe_rows_stray` because
 a new test name shared an unrelated fixture prefix. A separate prefix
 keeps the checks independent. The sample is bounded and cannot establish

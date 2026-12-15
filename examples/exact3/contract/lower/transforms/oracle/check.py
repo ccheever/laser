@@ -115,9 +115,9 @@ def check_k(source,raw,replay_only=False):
     mutants=faults.generate(body(),tests)
     (work/'fault.lsrk').write_text(source+'\n'+tests.split('pub fn test_')[0]+mutants)
     log=run([laser,'test','fault.lsrk'],'fault',fail=True)
-    killed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
-    assert killed==set(range(len(faults.edits))), ('survived',set(range(len(faults.edits)))-killed)
-    print(len(killed),'independent seeded faults refused',flush=True)
+    changed,traps=faults.check_results(log)
+    killed=changed | set(traps)
+    print(len(killed),'independent seeded faults refused, including',len(traps),'overflow mutations',flush=True)
     suite=tests.replace('pub fn test_', '@export_abi\npub fn test_')
     (work/'wasm.lsrk').write_text(source+suite)
     exports=re.findall(r'pub fn (test_cl_\w+)',suite)
@@ -130,6 +130,7 @@ def check_k(source,raw,replay_only=False):
                        approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa)
     rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
                        cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
+                       changed_results=len(changed),overflow_mutations={faults.edits[i][0]:n for i,n in traps.items()},
                        functions=[e[0] for e in faults.edits])
     return rung1,rung2
 
