@@ -1,7 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 from stage import prepare
-import vectors, link, policy
+import vectors, link, policy, identity, re
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -50,6 +50,7 @@ def harvest():
                 root/'Cargo.toml','-p','exact-static-web','--message-format=json')
         libs=link.libraries(log,work)
         vectors.modules(work,run,libs,False)
+        assert identity.harvest(work,run,libs)==Path('oracle/identity.tsv').read_text()
         run('rustc','oracle/entries.rs','--edition=2021',*libs,'-o',work/'entries')
         assert run(work/'entries')==Path('oracle/entries.tsv').read_text()
         stage['linked_web']=True
@@ -90,7 +91,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage))
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text())
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -131,13 +132,45 @@ def main():
         assert stage['generated_script_fragment_pairs']==1000000
         stage['generated_tags']=int(run(work/'compare'))
         assert stage['generated_tags']==1000000
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)
+        skip=work/'skip'
+        (skip/'adapter').mkdir(parents=True,exist_ok=True)
+        for item in ('compare.rs','tags.tsv'):
+            shutil.copyfile('oracle/'+item,skip/item)
+        (skip/'adapter/tag.rs').write_text('pub fn valid_custom_element_tag(_: &str) -> bool {false}\n')
+        run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
+        run(skip/'compare',reject=True)
+        stage['tag_bypass_refused']=True
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()
     replay(body+cases)
     if mode=='k': return
-    for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz'),('b"__activeEl()"','b"__noop()"'),(' data-exact-mode-sheet',' data-exact-Mode-sheet'),('let __exactInstSeq=0','let __exactInstSeq=1')]:
-        assert body.count(good)==1
-        replay(body.replace(good,bad)+cases,True)
+    faults=[
+        ('script','b"__activeEl()"','b"__noop()"'),
+        ('fragment',' data-exact-mode-sheet',' data-exact-Mode-sheet'),
+        ('bundle','let __exactInstSeq=0','let __exactInstSeq=1'),
+        ('admission','--embed cannot','--embed can'),
+        ('entry','job.wasm=0','job.wasm=1'),
+        ('diagnostics','b"; "','b", "'),
+        ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('identity','exact-static-web-v1','exact-static-web-v2')]
+    for unit,good,bad in faults:
+        run('python3','-B','oracle/mutate.py',unit,good,bad)
         stage.setdefault('refused',[]).append(good)
+    for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz')]:
+        code=Path('tag.lsrk').read_text()
+        assert code.count(good)==1
+        replay(code.replace(good,bad)+tests(),True)
+        stage['refused'].append(good)
+    if mode=='check':
+        stage=report['rung3']
+        stage.update(commands=[],status='partial adapter only')
+        output=run('python3','-B','oracle/adapter/run.py')
+        rows=re.findall(r'test result: ok[.] (\d+) passed; (\d+) failed; (\d+) ignored',output)
+        assert len(rows)>=5
+        stage['commands']+=[l for l in output.splitlines() if l.startswith('cargo test ')]
+        stage['suites']=[dict(passed=int(a),failed=int(b),ignored=int(c)) for a,b,c in rows]
+        stage['tests']=sum(int(r[0]) for r in rows)
+        stage['ignored']=sum(int(r[2]) for r in rows)
+        print(stage)
 
 
 try:
@@ -146,5 +179,5 @@ except Exception as exc:
     report['failure']=clean(repr(exc))
     raise
 finally:
-    if mode in ['slice','check','capture']:
+    if mode=='check':
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

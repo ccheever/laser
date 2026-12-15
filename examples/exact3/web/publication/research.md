@@ -63,3 +63,20 @@ K. The returned plan, most settlement work, routing, receipts and file
 commit remain Rust. The session bridge only models transfer of asset handles
 in the isolated K tests. An empty cache handle cannot represent a real
 Arc owner until image and output tables agree on identities.
+
+[observed] The ordered input frame now feeds both router and publication
+SHA-256. The oracle includes the original digest sequence from lib.rs
+with a supplied encoded plan, a supplied asset contribution and delivery
+canonical bytes. All 64 choices of development, session selection,
+delivery, agent manifest, fragment and wasm contribution matched. The
+extra misuse test exercises reversed, truncated and duplicate rows and
+a 95-byte result loan. Each call owns a temporary arena proportional to
+the full input and computes the shared prefix twice. The Rust path streams
+and clones a digest state. Retain Rust until an incremental base digest
+API and a full application measurement are available.
+
+[inferred] The byte writers and the fallible arena are sufficient for
+these decisions. A shared incremental digest state would be a library
+change. No distinct K language change is proposed. The experiment relies
+on fixed widths, checked reads and explicit edit loans. Independent seats
+for Astra 6.3, Fable and Neon remain open under the lane's reviewer ban.

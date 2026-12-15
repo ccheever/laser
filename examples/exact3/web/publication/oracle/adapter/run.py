@@ -41,7 +41,7 @@ os.environ.update(RUSTC_WORKSPACE_WRAPPER=str(here/'compiler.py'),PUBLICATION_LI
 # A rebuilt archive must invalidate Cargo's scratch publisher even if the
 # forwarding code stayed byte-identical.
 (tree/'web/src/embed_build.rs').touch()
-for package,flags in [('exact-static-web',['--lib','--test','caltrain-home']),('exact-session-web',['--lib','--tests'])]:
+for package,flags in [('exact-static-web',['--lib','--test','caltrain-home','--test','multi_window_1212','--test','llp1184_web_p2']),('exact-session-web',['--lib','--tests'])]:
     cmd=['cargo','test','--locked','--offline','-p',package,*flags,'--no-fail-fast']
     print(' '.join(cmd),flush=True)
     status=subprocess.run(cmd,cwd=tree)

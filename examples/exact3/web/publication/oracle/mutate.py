@@ -2,10 +2,10 @@
 import json,os,subprocess,sys
 from pathlib import Path
 from stage import prepare
-import vectors,policy
+import vectors,policy,identity
 work=Path(os.environ['TMPDIR'])
 unit=sys.argv[1]
-if unit=='tag':
+if unit=='tag' and len(sys.argv)==2:
     import tag_test
     sys.exit()
 src=work/'mutant.lsrk'
@@ -25,6 +25,9 @@ if unit in ('script','fragment'):
         s+=subset(vectors.tests({}),'web_fragment_document')
     else:
         s+=subset(vectors.tests({}).split('pub fn test_web_publication_invalid')[0],'web_publication_script')
+elif unit=='identity':
+    s=read('identity.lsrk')+script[script.index('fn web_publication_push'):script.index('fn web_publication_put')]
+    s+=identity.tests({})+read('oracle/identity_bad.lsrk')
 elif unit=='bundle':
     s=whole+vectors.bundle_tests({})+subset(read('oracle/misuse.lsrk'),'module_invalid')
 elif unit in ('admission','entry'):

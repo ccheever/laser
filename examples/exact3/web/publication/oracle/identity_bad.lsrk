@@ -1,0 +1,21 @@
+
+fn web_publication_bad_identity(data: Slice[u8], ends: Slice[u32], cap: u32) -> i64:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 96]=fixed_new()
+	return web_publication_identity(data:, ends:, assets: b"", wasm: b"", plan: b"", delivery: b"", fragment: b"", development: false, session: false, has_delivery: false, agent: false, mounted: false, edit dst: d.as_mut_slice().take_mut(cap))
+
+pub fn test_web_publication_identity_bounds() -> bool:
+	var e: FixedArray[u32, 4]=fixed_new()
+	e[0]=1
+	e[1]=1
+	e[2]=2
+	e[3]=2
+	if web_publication_bad_identity(data: b"ab", ends: e.as_slice(), cap: 95)!= -1: return false
+	if web_publication_bad_identity(data: b"aa", ends: e.as_slice(), cap: 96)!= -3: return false
+	if web_publication_bad_identity(data: b"ba", ends: e.as_slice(), cap: 96)!= -3: return false
+	if web_publication_bad_identity(data: b"\xffz", ends: e.as_slice(), cap: 96)!= -2: return false
+	if web_publication_bad_identity(data: b"a", ends: e.as_slice(), cap: 96)!= -3: return false
+	if web_publication_bad_identity(data: b"abc", ends: e.as_slice(), cap: 96)!= -3: return false
+	if web_publication_bad_identity(data: b"ab", ends: e.as_slice().take(3), cap: 96)!= -3: return false
+	e[3]=1
+	return web_publication_bad_identity(data: b"a", ends: e.as_slice(), cap: 96)== -3

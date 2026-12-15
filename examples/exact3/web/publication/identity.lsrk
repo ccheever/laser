@@ -1,0 +1,65 @@
+from "text.lsrk" import base_validate, base_compare
+from "digest.lsrk" import base_sha256
+from "radix.lsrk" import base_hex_digit
+
+fn web_publication_part(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=as_u64(s.len)
+	for i in 0..<8:
+		if not buf.push(as_u8(size>>(8*i))): return false
+	return web_publication_push(edit buf:, text: s)
+
+// Inputs are the ordered map's name/blob pairs in a packed byte loan.
+// Require the same canonical ordering as Rust BTreeMap. The assets group
+// supplies its framed contribution. A digest is never taken from the host.
+@export_abi
+pub fn web_publication_identity(data: Slice[u8], ends: Slice[u32], assets, wasm, plan, delivery, fragment: Slice[u8], development, session, has_delivery, agent, mounted: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len%2!=0: return -3
+	if base_validate(wasm)!=as_u64(wasm.len) or base_validate(fragment)!=as_u64(fragment.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_publication_push(edit buf:, text: b"exact-static-web-v1\x00"): return -1
+	var at: u32=0
+	var prev: u32=0
+	var size: u32=0
+	let count=ends.len/2
+	for i in 0..<count:
+		let split=ends[i*2]
+		let end=ends[i*2+1]
+		if split<at or end<split or end>data.len: return -3
+		let name=data.tail(at).take(split-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if i!=0 and base_compare(a: data.tail(prev).take(size), b: name)>=0: return -3
+		if not web_publication_part(edit buf:, s: name): return -1
+		if not web_publication_part(edit buf:, s: data.tail(split).take(end-split)): return -1
+		prev=at
+		size=name.len
+		at=end
+	if at!=data.len: return -3
+	if dst.len<96: return -1
+	if not web_publication_push(edit buf:, text: assets): return -1
+	if wasm.len!=0:
+		if not web_publication_push(edit buf:, text: b"exact-app-data-wasm\x00"): return -1
+		if not web_publication_push(edit buf:, text: wasm): return -1
+	if not web_publication_push(edit buf:, text: plan): return -1
+	if base_sha256(s: buf.as_slice(), edit dst: dst.take_mut(32))!=32: return -1
+	var dev: u8=0
+	if development: dev=1
+	if not buf.push(dev): return -1
+	if session:
+		if not web_publication_push(edit buf:, text: b"exact-session-selection\x00"): return -1
+	if not mounted:
+		if has_delivery:
+			if not web_publication_push(edit buf:, text: b"exact-delivery.json\x00"): return -1
+			if not web_publication_part(edit buf:, s: delivery): return -1
+		if agent:
+			if not web_publication_push(edit buf:, text: b"exact-agent-manifest\x00"): return -1
+	else:
+		if not web_publication_push(edit buf:, text: fragment): return -1
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: buf.as_slice(), edit dst: digest.as_mut_slice())!=32: return -1
+	for i in 0..<32:
+		let byte=as_u32(digest[i])
+		dst[32+i*2]=base_hex_digit(n: byte>>4, upper: false)
+		dst[33+i*2]=base_hex_digit(n: byte&15, upper: false)
+	return 96
