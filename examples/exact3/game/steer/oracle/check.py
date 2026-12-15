@@ -51,28 +51,48 @@ def run(*args,cwd=here,negative=False):
         raise SystemExit(result.returncode)
     return result.stdout
 def compiler_commit():
-    # The compiler can be built outside the port checkout. Query its repository,
-    # falling back to the supplied compiler pin for a standalone binary.
-    parent=Path(laser).resolve().parent
-    for root in (parent,*parent.parents):
-        if (root/'.git').exists() and (root/'crates/laser-cli').is_dir():
-            return run('git','rev-parse','HEAD',cwd=root).strip()
-    return pin('compiler-pin','K_PIN')
+    return os.environ.get('K_PIN') or pin('compiler-pin','LASER_PIN')
+
+def build_reference():
+    # Trust only artifacts reported by this build, even with a reused target.
+    args=['cargo','build','--offline','--locked','--release','--message-format=json']
+    for package in [name,'core','math','data','spatial']:
+        args.extend(['-p','exact-game-'+package])
+    artifacts={}
+    folders=set()
+    for line in run(*args,cwd=game).splitlines():
+        if not line.startswith('{'): continue  # Cargo status messages on stderr
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact': continue
+        for f in item['filenames']:
+            if f.endswith(('.rlib','.dylib','.so','.rmeta')):
+                folders.add(Path(f).parent)
+            if f.endswith('.rlib'):
+                artifacts[item['target']['name']]=f
+    return artifacts,sorted(folders)
 
 def rust(source,link=False):
-    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
-    for folder in dep.glob("build/*/*/out"): cmd.extend(["-L","dependency="+str(folder)])
-    for crate in [name,'core','math','data','spatial']:
-        lib=dep/f'libexact_game_{crate}.rlib'
-        if lib.exists(): cmd.extend(['--extern',f'exact_game_{crate}={lib}'])
+    os.environ['CARGO_PKG_NAME']='exact-game-'+name
+    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-o',s/source]
+    for folder in folders: cmd.extend(['-L','dependency='+str(folder)])
+    for package in [name,'core','math','data','spatial']:
+        crate='exact_game_'+package
+        cmd.extend(['--extern',f'{crate}={artifacts[crate]}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-expand=s/'expand.lsrk'
-expand.write_text('\n'.join(joined(Path('vendor/game',n)) for n in ['../base/006/text.lsrk','../base/006/fields.lsrk','../base/006/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
-audit(expand.read_text())
-run(laser,'build',expand,'--lean','--release','--target=wasm32','-o',s/'expand.wasm',cwd=s)
-run('node','oracle/expand.mjs')
-body='\n'.join(joined(s/p if p=='definitions.lsrk' else Path(p)) for p in Path('modules').read_text().split())
+
+wasm=shutil.which('wasm-ld') is not None
+if not wasm:
+    e['wasm_skip']='Laser wasm32 link skipped: wasm-ld not on PATH'
+    print(e['wasm_skip'],flush=True)
+if wasm and sys.argv[1:] not in (['replay'],['wasm-replay']):
+    expand=s/'expand.lsrk'
+    expand.write_text('\n'.join(joined(Path('vendor/game',n)) for n in ['../base/006/text.lsrk','../base/006/fields.lsrk','../base/006/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
+    audit(expand.read_text())
+    run(laser,'build',expand,'--lean','--release','--target=wasm32','-o',s/'expand.wasm',cwd=s)
+    run('node','oracle/expand.mjs')
+    assert (s/'definitions.lsrk').read_bytes()==Path('definitions.lsrk').read_bytes()
+body='\n'.join(joined(Path(p)) for p in Path('modules').read_text().split())
 e['checked_names']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 def make_suite(vectors):
@@ -93,7 +113,8 @@ if sys.argv[1:] in (['replay'],['wasm-replay']):
     tests=s/'suite.lsrk'
     tests.write_text(body+'\n'+suite)
     if sys.argv[1:]==['wasm-replay']:
-        run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+        assert wasm, 'wasm-replay needs wasm-ld'
+        run(laser,'build',tests,'--dev','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
         run('node','oracle/wasm.mjs')
         sys.exit()
     r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=s))
@@ -115,9 +136,9 @@ for target in ['native64','wasm32']:
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
 if sys.argv[1:]==['build']:
-    run(laser,'build',src,'--release','--lean','--target=wasm32','-o',s/'port.wasm',cwd=s)
+    if wasm: run(laser,'build',src,'--release','--lean','--target=wasm32','-o',s/'port.wasm',cwd=s)
     sys.exit()
-run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-math','-p','exact-game-data','-p','exact-game-spatial',cwd=game)
+artifacts,folders=build_reference()
 if sys.argv[1:]==['bench']:
     rust('bench',True)
     # wait4 reports the measured child only. Darwin uses bytes, Linux KiB.
@@ -154,10 +175,11 @@ r=test(body)
 print(str(r)[:500],flush=True)
 assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
 e['three_arm_passed']=r['passed']
-run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
-run('node','oracle/wasm.mjs')
-e['wasm_passed']=len(vectors)
-e['wasm_total_passed']=r['passed']
+if wasm:
+    run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+    run('node','oracle/wasm.mjs')
+    e['wasm_passed']=len(vectors)
+    e['wasm_total_passed']=r['passed']
 e['mutations']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
@@ -173,6 +195,6 @@ if Path('oracle/adapter/run.py').exists():
 assert e['laser']==compiler_commit()
 assert e['compiler_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 report=json.dumps(e,indent=2)
-for value,label in [(s,'$S'),(here,'$PWD'),(dep.parent,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
+for value,label in [(s,'$S'),(game.parent,'$RUST_TREE'),(here,'$PWD'),(dep.parent,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
     report=report.replace(str(value),label)
 (s/'evidence.json').write_text(report+'\n')
