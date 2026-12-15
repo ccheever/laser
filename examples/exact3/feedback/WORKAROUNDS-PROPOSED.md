@@ -1,6 +1,6 @@
 # Laser K workarounds for the Exact3 port
 
-Compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. The numbers match
+Compiler `91ed8193ec878057442a32463ff2c33e4a7b57be`. The numbers match
 [COMPILER-REQUESTS.md](COMPILER-REQUESTS.md) and the files in [repro/](repro/).
 R1 to R13 cover the Rust side of the comparison.
 
@@ -12,7 +12,7 @@ run `laser test FILE --json` for files with tests, then build with
 scratch directory for each file. The tests run on native -O3, ASan/UBSan
 and Pilot. The wasm build is separate. Indentation is one tab per level.
 
-## Retired at 9d7587d8
+## Retired workarounds
 
 - **01.** `s.eq_at(off, word)` compares a variable byte-slice needle. Guard the window if a short input should give false (34).
 - **03.** Write `(FC_ONE+x)-FC_ONE` or `(1.0+x)-1.0` directly for `x: f32`.
@@ -25,6 +25,11 @@ and Pilot. The wasm build is separate. Indentation is one tab per level.
 - **28.** `a|b` works for two booleans. Use `or` for short-circuit evaluation.
 - **29.** C keywords such as `default` in a field and `signed` or `short` in a parameter compile unchanged.
 - **32.** Rebuild in the same cache after adding `@export_abi`. The native archive includes the exported symbol.
+- **46.** Write the [guarded product](repro/46-guarded-product.lsrk) or [high half](repro/46-product-high.lsrk) directly. Both run on wasm32 with Clang and LLD 18.1.3, and with Clang 21.1.8 or 22.1.2 and LLD 22.1.6. The compiler supplies `__multi3` when needed. A supplied shim takes precedence. A wrong signature gives `function signature mismatch: __multi3`.
+
+The signed slice workaround for ordinary native owners (05, 25) and
+the separate array for private records (18) are also retired. Those
+entries retain the restrictions on other uses.
 
 ## Checks before you build
 
@@ -59,7 +64,8 @@ reserve the caller's result buffer. Grow memory before writing at
 
 ### 05. Signed slices and arena bindings
 
-Use `Slice[i64]` directly. The C type is `LaserSliceI64`. For example,
+Use `Slice[i64]` directly, including read and edit arguments of an
+ordinary native owner (25). The C type for a read is `LaserSliceI64`. Here
 the last element of this two-element slice is −5.
 
 ```
@@ -226,107 +232,45 @@ Read `passed`, `failed`, `failures` and `fuel_exhausted` together.
 The [2 MiB slice test](repro/13-pilot-slice-copy.lsrk) needs
 `--wasm-ld-arg=-zstack-size=4194304` for wasm. Fuel does not set the stack size.
 
-### 46. Guarded and high products on wasm32
-
-After excluding zero, [`b>18446744073709551615/a` followed by `a*%b`](repro/46-guarded-product.lsrk)
-can produce `undefined symbol: __multi3` with Clang 18, 21 and 22.
-The same guard before `a*b` also fails. To detect overflow without
-that division guard, multiply 32-bit halves with `*%`.
-
-```
-record MuProduct:
-	ok: bool
-	value: u64
-fn mu_product(a, b: u64) -> MuProduct:
-	let ah=a>>32
-	let al=a&4294967295
-	let bh=b>>32
-	let bl=b&4294967295
-	if ah!=0 and bh!=0: return MuProduct(ok: false, value: 0)
-	let cross=(ah*%bl)+%(al*%bh)
-	if cross>4294967295: return MuProduct(ok: false, value: 0)
-	let high=cross<<32
-	let sum=high+%(al*%bl)
-	if sum<high: return MuProduct(ok: false, value: 0)
-	return MuProduct(ok: true, value: sum)
-@export_abi
-pub fn mu_fits(a, b: u64) -> bool:
-	let p=mu_product(a:, b:)
-	return p.ok
-@export_abi
-pub fn mu_value(a, b: u64) -> u64:
-	let p=mu_product(a:, b:)
-	return p.value
-pub fn test_mu_fits() -> bool:
-	let p=mu_product(a: 4294967296, b: 4294967295)
-	let q=mu_product(a: 18446744073709551615, b: 1)
-	let r=mu_product(a: 6700417, b: 2753074036095)
-	return p.ok and p.value==18446744069414584320 and q.ok and q.value==18446744073709551615 and r.ok and r.value==18446744073709551615
-pub fn test_mu_refuses() -> bool:
-	let p=mu_product(a: 4294967296, b: 4294967296)
-	let q=mu_product(a: 18446744073709551615, b: 2)
-	let r=mu_product(a: 6700417, b: 2753074036096)
-	return not p.ok and not q.ok and not r.ok
-```
-
-When both operands are known to fit in 32 bits, widen them and use `*%`
-directly.
-
-Clang 22.1.2 combines [the high half of a product](repro/46-product-high.lsrk)
-into a 128-bit multiply and a shift by 64. Its freestanding link needs
-`__multi3`. Split the carry from `lo*%x` at 16 bits.
-
-```
-@export_abi
-pub fn high(a,b: u64) -> u64:
-	let lo=a&4294967295
-	let hi=a>>32
-	let x=b&4294967295
-	let y=b>>32
-	let carry=((lo*%(x>>16))+%((lo*%(x&65535))>>16))>>16
-	let t=(hi*%x)+%carry
-	let u=(lo*%y)+%(t&4294967295)
-	return (hi*%y)+%(t>>32)+%(u>>32)
-pub fn test_high() -> bool:
-	let m: u64=18446744073709551615
-	return high(a: m,b: m)==m-1 and high(a: m,b: 1)==0
-```
-
 ### 47. Internal wasm storage and the stack pointer
 
 With Ubuntu LLD 18.1.3, [a module that calls `arena_new(0)` and `bytes.fill(n, 1)`](repro/47-storage-export.lsrk)
 exports `__heap_base` and omits `__stack_pointer`. Reading
 `e.__stack_pointer.value` fails in the host. LLD 22.1.6 exports both.
-Keep the internal arena. For caller buffers, use a reserved memory range
+The compiler storage test requests the global explicitly and passes
+with both linkers. Keep the internal arena. For caller buffers, use a reserved memory range
 or grow memory and use the old end. Do not depend on the stack pointer
 or treat the heap base as an allocation.
 
 ### 18. Arrays, numeric rows and local storage
 
-Keep the array beside the record and pass both. A field
-[`buf: FixedArray[u8, 16]`](repro/18-array-record-field.lsrk) is refused
-in a record and [in an owner](repro/18-array-owner-field.lsrk).
-[`FixedArray[u8, 1048577]`](repro/18-array-length-limit.lsrk) exceeds the
-1,048,576-element limit. Use a caller slice for larger buffers.
+Put a bounded array in a [private record](repro/18-array-record-field.lsrk)
+or [owner](repro/18-array-owner-field.lsrk). Initialize it with `fixed_new()`.
+Lend the whole record and guard the index before updating a field.
+For an owner build, copy the input to `queue.lsrk` and pass `--owner AfQueue`.
 
 ```
-// A record cannot hold a FixedArray. Keep the array beside the record and
-// pass both; the record carries only the count.
 record AfQueue:
+	buf: FixedArray[u8, 16]
 	count: u32
-fn af_add(edit q: AfQueue, edit buf: FixedArray[u8, 16], x: u8) -> bool:
+fn af_add(edit q: AfQueue, x: u8) -> bool:
 	let at=q.count
 	if at>=16: return false
-	buf[at]=x
+	q.buf[at]=x
 	q.count=at+1
 	return true
-
 pub fn test_af_add() -> bool:
-	var buf: FixedArray[u8, 16]=fixed_new()
-	var q=AfQueue(count: 0)
-	if not af_add(edit q:, edit buf:, x: 7): return false
-	return q.count==1 and buf[0]==7
+	var q=AfQueue(buf: fixed_new(), count: 0)
+	if not af_add(edit q:, x: 7): return false
+	return q.count==1 and q.buf[0]==7
 ```
+
+Keep this record inside one K module. Making `AfQueue` public gets
+`public record fields require a fixed-width integer, f32 or f64`.
+An `@export_abi` function taking `q: AfQueue` gets LSR1005. Pass the
+buffer as a slice and the count as a scalar at that boundary.
+[`FixedArray[u8, 1048577]`](repro/18-array-length-limit.lsrk) exceeds the
+1,048,576-element limit. Use a caller slice for larger buffers.
 
 A local array of flat numeric records has a second limit of 4,096 bytes
 of backing per function. For the pair below,
@@ -474,8 +418,7 @@ pub fn test_hc_open_failure_stops() -> bool:
 	return failed==3 and hc_request(failed)==HC_DONE
 ```
 
-Cost: one state per suspension point, and the host owns every loop over
-effects.
+Each suspension point needs a state. The host runs the loop over effects.
 
 ### 20, 21, 23, 31, 35. Small statement forms
 
@@ -587,18 +530,26 @@ default and build the portable functions separately. An owner method cannot
 [return a record](repro/n25_owner_record_result.lsrk). Return scalars, one
 accessor per field. The file name of an owner build must be a valid identifier.
 
-The [signed slice owner](repro/n25_signed_owner.lsrk) gets
-`unsupported owner slice or mode` for `Slice[i64]`. An ordinary export
-can take the slice (05). Pass the scalar to the owner. Save the following
-native-only example as `owner25.lsrk` and run
-`laser build owner25.lsrk --owner Depth --release --lean --emit-abi "$OUT"`.
+The [signed slice owner](repro/n25_signed_owner.lsrk) copies an `i64`
+from `words` to `dst`. Pass signed words directly. Build it from `repro/` with
+
+    laser build n25_signed_owner.lsrk --owner Depth --release --lean --emit-abi "$OUT"
+
+Adding `--paged` gives `unsupported function __ko5_Depth_call_load in page trial`.
+For that mode, pass a scalar. Returning `words` from a method with
+result `Slice[i64]` gets `a borrowed slice cannot escape an owner method`.
+Lend a destination and return the count.
 
 ```
 owner Depth:
 	n: i64=0
-	fn set(value: i64) -> i64:
-		n=value
-		return n
+
+	fn load(words: Slice[i64], edit dst: Slice[i64]) -> u32:
+		facets no_gc, fuel
+		if words.len==0 or dst.len==0: return 0
+		n=words[0]
+		dst[0]=n
+		return 1
 ```
 
 ### 36, 39. Loans
@@ -758,10 +709,12 @@ pub fn write(edit rows: Slice[u64], start,prefix,k,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9
 
 ### 49. Loops that fail the Lean cutpoint check
 
-In [the prefix copy](repro/49-prefix-loops.lsrk), a loop over the
-prefix followed by a loop over the name gets `Lean cutpoint check failed`
-under `laser verify FILE --lean`. Put one traversal in a helper. Check
-capacity for both parts before writing either.
+Run `laser verify FILE --lean`. [The scan](repro/49-scan.lsrk) still gets
+`Lean cutpoint check failed` for a `while` and a counted loop sharing a
+function. Try putting one traversal in a helper. [The prefix copy](repro/49-prefix-loops.lsrk)
+builds directly with four of seven sites approved. Keep the checks on
+the sum, the destination and the returned length. If splitting the copy,
+check capacity for both parts before writing either.
 
 ```
 fn copy(src: Slice[u8], edit buf: Slice[u8]) -> u32:
@@ -778,6 +731,47 @@ pub fn test_copy() -> bool:
 	var buf: FixedArray[u8, 32]=fixed_new()
 	let n=write(name: b"X", edit buf: buf.as_mut_slice())
 	return n==18 and buf[17]==88
+```
+
+### Three rules for Lean proofs
+
+Use `laser verify FILE --lean` on each example. Read `sites Lean-certified`.
+A successful command can leave runtime checks in place.
+
+**Counted loop.** The compiler proposes slice length bounds at the loop head.
+Lean needs a proof on entry, on each back edge and at each `continue`.
+Here it approves 4/4 sites. Change only `d[0]=s[k]` to `d[k]=s[k]`
+and it approves 3/4. The second loop lacks a proof of `k<d.len`.
+
+```
+pub fn copy(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	let p=b"x"
+	if d.len<p.len or d.len-p.len<s.len: return 0
+	for i in 0..<p.len: d[i]=0
+	for k in 0..<s.len: d[0]=s[k]
+	return 1
+```
+
+**Checked addition.** Widen two tracked `u32` values before adding.
+Lean approves 1/1. With `a: u32, b: u64` and `return as_u64(a)+b`,
+the overflow check remains (0/1). The [literal plus a widened word](repro/80-widen-add.lsrk)
+also gets 1/1.
+
+```
+pub fn add(a,b: u32) -> u64:
+	return as_u64(a)+as_u64(b)
+```
+
+**Remainder.** For a positive literal divisor `d`, a fresh
+`let r: u32=s%d` establishes `r<=d-1`. Here Lean approves 2/2.
+Replace the binding with `var r=s` followed by `r=r%2` or use
+`a[s%2]` directly. Each leaves the array bound unproved (1/2).
+
+```
+pub fn pick(s: u32) -> u8:
+	var a: FixedArray[u8, 2]=fixed_new()
+	let r: u32=s%2
+	return a[r]
 ```
 
 ### 51, 69. Slice results and element references
@@ -1033,6 +1027,25 @@ Importing `test_one` into [a root that only returns true](repro/78-root/app.lsrk
 gets LSR0202. Remove the import or call the provider and check its result.
 For this graph, keep `from "provider.lsrk" import test_one` and make
 the body of `test_root` read `return test_one()`.
+
+### 81. Guard a wide index or extent before narrowing
+
+A [`u64` subscript](../session/archive/repro/wide_loan.lsrk) or
+`bytes.tail(index)` with `index: u64` gets LSR0105 even after a range
+check. The message is ``storage index or extent: expected `u32`, found `u64` ``.
+Compare in `u64` first. An index must be below the length. An extent
+can equal it. Narrowing first can turn 4,294,967,296 into zero.
+
+```
+pub fn at(bytes: Slice[u8], index: u64) -> u8:
+	if index>=as_u64(bytes.len): return 0
+	return bytes[as_u32(index)]
+pub fn rest(bytes: Slice[u8], n: u64) -> u32:
+	if n>as_u64(bytes.len): return 0
+	return bytes.tail(as_u32(n)).len
+pub fn test_byte() -> bool:
+	return at(b"ab", 1)==98 and at(b"ab", 4294967296)==0 and rest(b"ab", 1)==1 and rest(b"ab", 4294967297)==0
+```
 
 ## The Rust side
 
