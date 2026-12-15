@@ -113,6 +113,10 @@ item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
 assert item["matches"]
 print(*item["matches"],sep="\n")
+item,out=run(2,"early-returns",["bash",src/"oracle/rust.sh","skip"])
+item["rejected"]=re.findall(r"^rejected early return (\w+)$",out,re.M)
+assert item["rejected"]
+print(out.strip())
 run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","production.wasm"])
 run(2,"wasm-replay",[laser,"build","replay.lsrk",*wasm_args,"-o","scene.wasm"])
 item,out=run(1,"wasm-run",["node",src/"oracle/run.js",*join.vectors])

@@ -38,6 +38,13 @@ elif [ "$1" = native ]; then
     ./navigation-native
 else
     flags+=(--extern exact_scene_images="$images")
+    if [ "$1" = skip ]; then
+        ulimit -c 0
+        python3 "$src/oracle/skip.py" generate
+        "$compiler" "${flags[@]}" -C opt-level=1 skip.rs -L . -l static=scene -o skip
+        python3 "$src/oracle/skip.py" run
+        exit 0
+    fi
     if [ "$1" = vectors ]; then
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
