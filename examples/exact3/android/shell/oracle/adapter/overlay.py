@@ -73,6 +73,17 @@ fn trace_file()->&'static std::fs::File {
     patch_boundary(src,adapter,work,run)
     patch_crossing(src,adapter)
     thermal.patch(src,replace)
+    path=src/'crossing/diagnostics.rs'
+    data=replace(path.read_text(),'        match self {','    }\n}','''        let (thermal,bits)=match self {
+            Self::WindowTimeout(n)=>(false,n),
+            #[cfg(any(test,target_os="android"))]
+            Self::ThermalUnregister(code)=>(true,code as u64)
+        };
+        let mut bytes=[0;80];
+        let n=ash::ash_message(thermal,bits,&mut bytes).unwrap() as usize;
+        String::from_utf8(bytes[..n].to_vec()).unwrap()
+''')
+    path.write_text(replace(data,'fn write_diagnostic(', 'fn open_nonblocking(', (adapter/'diagnostics.rs').read_text()))
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':
