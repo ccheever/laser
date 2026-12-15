@@ -1,0 +1,164 @@
+// The grant counter, uncertain flag and sequence, remaining slices,
+// terminal fence, and three independent retry counts occupy words 10..17.
+// Event is the request being completed. An operation retains its payload
+// through every intermediate request. Only finish may retire that payload.
+const PW_PASSES: u64=40
+
+@export_abi
+pub fn pw_passing(why: u32) -> bool:
+	return why==1 or pw_lost(why)
+
+@export_abi
+pub fn pw_port(why: u32) -> u32:
+	if why==1 or why==2 or why==5: return why
+	if why==3 or why==4: return 3
+	if why==7 or why==8: return 7
+	return 9
+
+@export_abi
+pub fn pw_open_error(kind, why: u32) -> u32:
+	if kind==1 or kind==2: return kind
+	if kind==3 and (pw_passing(why) or why==5 or why==6): return 3
+	return 4
+
+fn pw_later(edit s: Slice[u64], dropped: bool) -> u32:
+	if dropped: s[8]=0
+	let tag=as_u32(s[18])
+	let slot=pw_kind(tag)
+	let at=15+slot
+	s[at]+=1
+	if s[at]<PW_PASSES:
+		s[slot]=as_u64(tag)+1
+		return 3
+	if tag==3 and s[11]!=0: return 27
+	if dropped: return 26
+	return 25
+
+fn pw_replace(s: Slice[u64]) -> u32:
+	if s[11]!=0: return 16
+	if s[19]==0: return 22
+	return 15
+
+@export_abi
+pub fn pw_served(edit s: Slice[u64], event, why: u32, seq: u64) -> u32:
+	let tag=as_u32(s[18])
+	if event==0:
+		if s[14]!=0: return 21
+		s[19]=0
+		if s[7]!=0 and s[3]!=0: s[19]=1
+		if tag==3 and s[19]==0 and s[11]==0: return 22
+		if s[8]==0: return 12
+	if event==12 and why!=0:
+		if why==11:
+			s[14]=1
+			return 21
+		if s[11]!=0 or why==1 or why==2 or why==3: return pw_later(edit s:,dropped: true)
+		return 9
+	if event==0 or event==12:
+		if tag==0: return 13
+		if tag==2: return 14
+		if s[13]!=0: return 10
+		return pw_replace(s)
+	if event==10:
+		if why==0:
+			s[13]=0
+			return pw_replace(s)
+		s[13]=s[13]-1
+		return 11
+	if event==11:
+		if why==2 or why==3: return pw_later(edit s:,dropped: true)
+		s[1]=4
+		return 1
+	if event==13 or event==14:
+		if pw_passing(why): return pw_later(edit s:,dropped: why!=1)
+		return 0
+	if event==16:
+		if why!=0: return pw_later(edit s:,dropped: why!=1)
+		s[11]=0
+		if seq>=s[12]: return 0
+		return pw_replace(s)
+	if event==15:
+		if why!=0: return 23
+		return 17
+	if event==17:
+		if pw_passing(why): return pw_later(edit s:,dropped: why!=1)
+		if why!=0: return 0
+		if seq==18446744073709551615: return 24
+		s[20]=seq+1
+		s[10]+=1
+		return 18
+	if why==1:
+		s[13]=PW_SLICES
+		return pw_later(edit s:,dropped: false)
+	if pw_lost(why):
+		s[11]=1
+		s[12]=s[20]
+		return pw_later(edit s:,dropped: true)
+	return 0
+
+@export_abi
+pub fn pw_finish(edit s: Slice[u64], success: bool, failure: u32) -> u32:
+	let tag=as_u32(s[18])
+	let at=15+pw_kind(tag)
+	s[at]=0
+	if tag==3:
+		s[11]=0
+		s[7]=0
+	if tag==1: s[6]=0
+	if tag==0 and s[4]!=0:
+		s[3]=0
+		if success: s[3]=1
+	if failure==2 or failure==10: s[8]=0
+	return 0
+
+@export_abi
+pub fn pw_ranked_slot(order_count, field: u32, primary, fields: Slice[u32]) -> u32:
+	if order_count!=1: return 4294967295
+	for i in 0..<primary.len:
+		if primary[i]==field: return 4294967295
+	for i in 0..<fields.len:
+		if fields[i]==field: return i
+	return 4294967295
+
+@export_abi
+pub fn pw_rank(edit rank: Slice[u64], unsigned_value: bool, position: u64) -> bool:
+	if not unsigned_value: return false
+	if rank[0]!=0 and rank[1]>=position: return false
+	rank[0]=1
+	rank[1]=position
+	return true
+
+@export_abi
+pub fn pw_source(ids: Slice[u32], target: u32) -> bool:
+	for i in 0..<ids.len:
+		if ids[i]==target: return true
+	return false
+
+@export_abi
+pub fn pw_window(limit: u64) -> u32:
+	if limit==0: return 0
+	if limit>4294967295: return 4294967295
+	return as_u32(limit)
+
+@export_abi
+pub fn pw_lease(opened, viewed, closed: bool) -> u32:
+	if not opened: return 0
+	if not viewed: return 1
+	if not closed: return 2
+	return 3
+
+@export_abi
+pub fn pw_grant(begun, repeated: bool) -> u32:
+	if not begun: return 0
+	if repeated: return 2
+	return 1
+
+@export_abi
+pub fn pw_collection(app,name: Slice[u8]) -> u64:
+	return ca_collection_id(app:,name:)
+
+@export_abi
+pub fn pw_checked(tag: u32, names, low: bool) -> u32:
+	if tag==0 and not names: return 29
+	if tag==2 and not low: return 30
+	return 0

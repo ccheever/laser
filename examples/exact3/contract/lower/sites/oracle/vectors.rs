@@ -36,6 +36,7 @@ fn check(sites: &Sites, count: usize) {
 
 #[test]
 fn harvest_sites() {
+    selection_vectors::collect();
     maps();
     declaration_vectors();
     for source in [FOUR_ARMS, SELECTIVE_MATCH] {

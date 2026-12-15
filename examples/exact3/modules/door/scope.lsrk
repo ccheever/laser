@@ -1,3 +1,12 @@
+// Only the parsed URL is normalized. Origin fields may be assigned
+// directly, in which case the stored tuple must still match exactly.
+fn door_matches(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if gr_lower(a[i])!=b[i]: return false
+	return true
+
 // The door accepts its own simple scheme/authority grammar. A supplied
 // decimal port overrides the default even for an unfamiliar scheme.
 @export_abi
@@ -8,7 +17,7 @@ pub fn door_origin(raw,scheme,host: Slice[u8], port: u32) -> bool:
 	while split<raw.len:
 		if raw.len-split>=3 and raw.eq_at(split,b"://"): break
 		split+=1
-	if split==raw.len or not gr_ci(a: raw.take(split),b: scheme): return false
+	if split==raw.len or not door_matches(a: raw.take(split),b: scheme): return false
 	let rest=raw.tail(split+3)
 	var end: u32=0
 	var colon=gr_NONE
@@ -19,11 +28,11 @@ pub fn door_origin(raw,scheme,host: Slice[u8], port: u32) -> bool:
 		end+=1
 	if end==0: return false
 	if colon==gr_NONE:
-		if not gr_ci(a: rest.take(end),b: host): return false
+		if not door_matches(a: rest.take(end),b: host): return false
 		if gr_ci(a: scheme,b: b"http") or gr_ci(a: scheme,b: b"ws"): return port==80
 		if gr_ci(a: scheme,b: b"https") or gr_ci(a: scheme,b: b"wss"): return port==443
 		return false
-	if not gr_ci(a: rest.take(colon),b: host): return false
+	if not door_matches(a: rest.take(colon),b: host): return false
 	var at=colon+1
 	if at<end and rest[at]==43: at+=1
 	if at==end: return false
@@ -40,6 +49,11 @@ pub fn door_path(prefix,raw: Slice[u8], edit dst: Slice[u8]) -> bool:
 	if not gr_utf8(prefix): return false
 	let n=gr_path(s: raw,edit dst:)
 	if n==gr_NONE: return false
+	// PathPrefix projects a Windows root as win:C, gr_path writes C:/.
+	if gr_starts(s: prefix,p: b"win:"):
+		if prefix.len<6 or n<3: return false
+		if prefix[4]!=dst[0] or dst[1]!=58: return false
+		return gr_covers(a: prefix.tail(5),b: dst.take(n).tail(2))
 	return gr_covers(a: prefix,b: dst.take(n))
 
 @export_abi

@@ -1,10 +1,10 @@
 # Apple tool port
 
-The lead owns this directory's shared files and the controls group. Each
+The lead owns this directory's shared files, controls and selection. Each
 other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
 It owns the implementation, oracle, adapter, coverage, evidence and notes
 for those paths. Keep one coverage row across the whole tree per assigned
-Rust file. The root coverage file holds the lead rows. The manifest is the
+Rust file. The root coverage file holds controls. Selection has its own table. The manifest is the
 inventory until each group lands. The 274 files total 117,666 physical
 lines. The unrelated nested fixture package in tests/canvas/resident/data
 and the externally included transport, canvas and calls_wire sources do
@@ -33,15 +33,17 @@ and carry no authority to transfer a handle.
   and value rows where Rust used BTreeMap. Preserve original insertion
   order elsewhere when observed. A range must fit by subtraction before
   indexing. Indices and lengths are u32, byte charges and offsets u64.
-* Native imports can share these declarations by name. Use scalar and
-  slice signatures across files. For example a hook writer takes flags
+* Native and Wasm modules import these declarations by name. Functions
+  can take an imported plain record across modules. Use scalar and slice
+  signatures at the C boundary. For example a hook writer takes flags
   and an exclusive byte window, returns i64 written or negative required
   capacity, and never publishes on refusal. Job functions use the fields
   of AtJob, AtRequest and AtCompletion in declaration order as u64 cells,
   sign-extended for signed values. Status 0 means success. Other statuses
   name a refusal, with progress and credit preserved in AtResult.
-* Join code that passes a record, arena, sum or owner between functions,
-  including plan row readers and their private constructors. In scratch,
+* Join code that needs a dependency’s private definitions, including
+  plan row readers and their private constructors. A plain shared record
+  no longer needs a join. In scratch,
   place imports first, then one copy of each dependency's types and
   functions in its declared order, then these types if used directly,
   then group bodies in the order below, then tests. Omit an import only
@@ -49,6 +51,27 @@ and carry no authority to transfer a handle.
   only in scratch. Keep a group's source order in its directory. Prefix
   entry points with at_, types with At and private names with at_GROUP_.
   No join is needed for an imported AtControlHooks local or a slice call.
+
+## Verified record imports and joined check
+
+The cross-module test in oracle/records.py constructs all 97 records in
+one module and checks all 646 fields in another, importing types.lsrk on
+both sides. It passed all three native arms and the Wasm runtime. Import
+plain records by name in any consumer and in any callee. Keep the file
+unchanged in each sibling directory. Use the same declaration once in
+the combined graph. No constructor or layout rewrite is needed. Do not
+export a record through the scalar C ABI.
+
+The root check reads GROUPS.tsv in prerequisite order. Provide a local
+order file with one production K source path per line when order matters
+or dependencies are private. Otherwise the lead takes the group's
+top-level K files in sorted order. Place fixtures under oracle. A group
+can import a sibling by basename. Keep vendor files byte-identical.
+The native join combines private group functions and dependencies
+once, leaving shared records as imports. The plan owner’s private row
+readers and types still require a source join. The combined native graph
+includes them. Run portable checks separately for consumers without
+Arena storage.
 
 ## State and publication
 

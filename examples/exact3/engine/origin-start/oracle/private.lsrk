@@ -1,0 +1,206 @@
+// Check private requests and completions, including terminal misuse.
+fn ost_step(edit s: Slice[u64], step: u32, a: u64) -> u32:
+	return ost_run(edit s:, step:, a:, b: 0, c: 0)
+
+fn ost_counts(edit s: Slice[u64], unsaved, unconfirmed, unstored: u64) -> u32:
+	if ost_step(edit s:, step: 25, a: 0)!=30: return 99
+	if ost_step(edit s:, step: 30, a: unstored)!=31: return 99
+	if ost_step(edit s:, step: 31, a: unsaved)!=32: return 99
+	return ost_step(edit s:, step: 32, a: unconfirmed)
+
+fn ost_state_case(v: u32, before, after, posted, left, refused, unsaved, final_count, unconfirmed, unstored, cancelled: u64, seen: Slice[u8]) -> bool:
+	facets fuel
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	for i in 0..<4:
+		if as_u32(seen[i])!=i+48: return false
+		let _=ost_hand(edit s:, reply: i, verdict: v)
+	if s[1]!=before: return false
+	if ost_step(edit s:, step: 2, a: 0)!=13: return false
+	var next=ost_step(edit s:, step: 13, a: 5)
+	for i in 0..<5:
+		if next!=14: return false
+		let action=ost_run(edit s:, step: next, a: as_u64(i)+1, b: 1, c: 1)
+		if action!=15+i: return false
+		let tag=as_u32(seen[4+i])-48
+		if (action==15 and tag!=4) or (action==16 and tag!=5): return false
+		if action>=17 and tag!=action-16: return false
+		let _=ost_hand(edit s:, reply: tag, verdict: v)
+		next=ost_step(edit s:, step: action, a: 0)
+	if next!=13 or s[1]!=after: return false
+	if ost_step(edit s:, step: next, a: 0)!=40: return false
+	if ost_step(edit s:, step: 2, a: 0)!=13: return false
+	next=ost_step(edit s:, step: 13, a: 4)
+	for i in 0..<4:
+		if next!=14: return false
+		next=ost_step(edit s:, step: next, a: 0)
+	if next!=13 or s[0]!=posted: return false
+	if ost_step(edit s:, step: next, a: 0)!=40: return false
+	if ost_step(edit s:, step: 3, a: 0)!=21: return false
+	var closes: u64=0
+	if ost_step(edit s:, step: 21, a: 0)!=22: return false
+	closes+=1
+	if ost_run(edit s:, step: 22, a: 3, b: 5, c: 0)!=23: return false
+	next=ost_step(edit s:, step: 23, a: 0)
+	for i in 0..<4:
+		if next!=10 or ost_step(edit s:, step: next, a: 0)!=24: return false
+		if ost_step(edit s:, step: 24, a: 1)!=12: return false
+		if as_u32(seen[i+9])!=i+48: return false
+		let _=ost_hand(edit s:, reply: i, verdict: v)
+		if ost_step(edit s:, step: 12, a: 0)!=13: return false
+		next=ost_step(edit s:, step: 13, a: 0)
+	if next!=25 or s[12]!=1: return false
+	if ost_counts(edit s:, unsaved: 7, unconfirmed: 11, unstored: 13)!=26: return false
+	if ost_step(edit s:, step: 26, a: 2)!=42 or s[17]!=2: return false
+	if ost_step(edit s:, step: 3, a: 0)!=41 or closes!=cancelled: return false
+	if s[0]!=left or s[1]!=refused or s[13]!=unsaved or s[14]!=final_count: return false
+	return s[15]==unconfirmed and s[16]==unstored
+
+pub fn test_ost_drain() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	s[0]=2
+	s[4]=5
+	if ost_step(edit s:, step: 1, a: 0)!=10 or s[4]!=0: return false
+	if ost_step(edit s:, step: 10, a: 0)!=11: return false
+	if ost_step(edit s:, step: 11, a: 2)!=99: return false
+	if ost_step(edit s:, step: 11, a: 1)!=12: return false
+	if ost_step(edit s:, step: 12, a: 0)!=11 or s[4]!=1: return false
+	if ost_step(edit s:, step: 11, a: 1)!=12: return false
+	if ost_step(edit s:, step: 12, a: 0)!=11 or s[4]!=2: return false
+	if ost_step(edit s:, step: 11, a: 1)!=96: return false
+	if ost_step(edit s:, step: 11, a: 0)!=13: return false
+	if ost_step(edit s:, step: 13, a: 0)!=40: return false
+	if ost_step(edit s:, step: 0, a: 0)!=99 or ost_step(edit s:, step: 6, a: 0)!=99: return false
+	if ost_step(edit s:, step: 13, a: 3)!=14: return false
+	if ost_run(edit s:, step: 14, a: 2, b: 0, c: 1)!=98: return false
+	if ost_run(edit s:, step: 14, a: 2, b: 0, c: 0)!=16: return false
+	return ost_step(edit s:, step: 14, a: 6)==99
+
+pub fn test_ost_timeout() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	s[0]=1
+	if ost_step(edit s:, step: 3, a: 0)!=21: return false
+	if ost_step(edit s:, step: 21, a: 0)!=22: return false
+	if ost_step(edit s:, step: 22, a: 0)!=23: return false
+	if ost_step(edit s:, step: 23, a: 0)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=24: return false
+	if ost_step(edit s:, step: 24, a: 0)!=25 or s[12]!=2: return false
+	if ost_counts(edit s:, unsaved: 1, unconfirmed: 0, unstored: 0)!=26: return false
+	if ost_step(edit s:, step: 26, a: 1)!=42: return false
+	return s[0]==1 and s[13]==1 and s[17]==1
+
+pub fn test_ost_async() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	s[0]=1
+	if ost_step(edit s:, step: 4, a: 0)!=20: return false
+	if ost_step(edit s:, step: 20, a: 0)!=21: return false
+	if ost_step(edit s:, step: 21, a: 0)!=22: return false
+	if ost_step(edit s:, step: 22, a: 3)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=27: return false
+	if ost_step(edit s:, step: 27, a: 0)!=11: return false
+	if ost_step(edit s:, step: 11, a: 0)!=13: return false
+	if ost_step(edit s:, step: 13, a: 0)!=43: return false
+	if ost_step(edit s:, step: 5, a: 0)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=27: return false
+	if ost_step(edit s:, step: 27, a: 0)!=11: return false
+	if ost_step(edit s:, step: 11, a: 0)!=13: return false
+	if ost_step(edit s:, step: 13, a: 0)!=29: return false
+	if ost_step(edit s:, step: 29, a: 0)!=43: return false
+	if ost_step(edit s:, step: 5, a: 0)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=27: return false
+	if ost_step(edit s:, step: 27, a: 1)!=11: return false
+	if ost_step(edit s:, step: 11, a: 0)!=13: return false
+	if ost_step(edit s:, step: 13, a: 0)!=28: return false
+	if ost_step(edit s:, step: 28, a: 0)!=29: return false
+	if ost_step(edit s:, step: 29, a: 0)!=43: return false
+	if ost_step(edit s:, step: 5, a: 0)!=29: return false
+	if ost_step(edit s:, step: 29, a: 3)!=25: return false
+	if ost_counts(edit s:, unsaved: 1, unconfirmed: 0, unstored: 0)!=42: return false
+	return s[13]==4 and s[17]==3 and ost_notify(true) and not ost_notify(false)
+
+pub fn test_ost_closed() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	if ost_step(edit s:, step: 3, a: 0)!=21: return false
+	if ost_step(edit s:, step: 21, a: 0)!=22: return false
+	if ost_step(edit s:, step: 22, a: 0)!=23: return false
+	if ost_step(edit s:, step: 23, a: 0)!=25 or s[12]!=0: return false
+	if ost_counts(edit s:, unsaved: 0, unconfirmed: 0, unstored: 0)!=26: return false
+	if ost_step(edit s:, step: 26, a: 1)!=42: return false
+	if ost_step(edit s:, step: 4, a: 0)!=20: return false
+	if ost_step(edit s:, step: 20, a: 0)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=27: return false
+	if ost_step(edit s:, step: 27, a: 0)!=28: return false
+	if ost_step(edit s:, step: 28, a: 0)!=43: return false
+	if ost_step(edit s:, step: 5, a: 0)!=29: return false
+	return ost_step(edit s:, step: 29, a: 2)==41
+
+pub fn test_ost_async_drained() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	if ost_step(edit s:, step: 4, a: 0)!=20: return false
+	if ost_step(edit s:, step: 20, a: 0)!=21: return false
+	if ost_step(edit s:, step: 21, a: 0)!=22: return false
+	if ost_run(edit s:, step: 22, a: 6, b: 8, c: 0)!=10: return false
+	if ost_step(edit s:, step: 10, a: 0)!=27: return false
+	if ost_step(edit s:, step: 27, a: 0)!=11: return false
+	if ost_step(edit s:, step: 11, a: 0)!=13: return false
+	if ost_step(edit s:, step: 13, a: 0)!=28: return false
+	if ost_step(edit s:, step: 28, a: 0)!=43: return false
+	if ost_step(edit s:, step: 5, a: 0)!=29: return false
+	if ost_step(edit s:, step: 29, a: 1)!=25: return false
+	if ost_counts(edit s:, unsaved: 0, unconfirmed: 0, unstored: 0)!=42: return false
+	return s[13]==6 and s[16]==8 and s[17]==1
+
+pub fn test_ost_frame_limits() -> bool:
+	var short: FixedArray[u64, 19]=fixed_new()
+	if ost_hand(edit s: short.as_mut_slice(), reply: 1, verdict: EA_ACCEPTED)!=99: return false
+	if ost_step(edit s: short.as_mut_slice(), step: 1, a: 0)!=99: return false
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	if ost_step(edit s:, step: 14, a: 0)!=99: return false
+	s[1]=OST_MAX-1
+	if ost_hand(edit s:, reply: 1, verdict: EA_ACCEPTED)!=0 or s[1]!=OST_MAX: return false
+	if ost_hand(edit s:, reply: 1, verdict: EA_CANCELLED)!=0 or s[1]!=OST_MAX: return false
+	if ost_hand(edit s:, reply: 1, verdict: EA_ACCEPTED)!=97 or s[1]!=OST_MAX: return false
+	s[2]=OST_MAX
+	if ost_hand(edit s:, reply: 3, verdict: EA_ACCEPTED)!=97: return false
+	s[4]=OST_MAX
+	if ost_step(edit s:, step: 12, a: 0)!=97: return false
+	s[0]=OST_MAX
+	s[18]=1
+	if ost_step(edit s:, step: 14, a: 0)!=97: return false
+	s[19]=1
+	s[18]=1
+	if ost_step(edit s:, step: 14, a: 0)!=13 or s[0]!=0: return false
+	if ost_step(edit s:, step: 11, a: 1)!=12 or s[0]!=OST_MAX: return false
+	if ost_hand(edit s:, reply: 1, verdict: EA_ACCEPTED)!=0 or s[1]!=0: return false
+	return ost_deadline(true)==0 and ost_deadline(false)==97
+
+pub fn test_ost_end_limits() -> bool:
+	var f: FixedArray[u64, 20]=fixed_new()
+	let s=f.as_mut_slice()
+	s[5]=1
+	if ost_step(edit s:, step: 25, a: 0)!=96: return false
+	s[1]=1
+	s[7]=OST_MAX
+	if ost_step(edit s:, step: 25, a: 0)!=30 or s[14]!=OST_MAX: return false
+	if ost_step(edit s:, step: 31, a: 1)!=97: return false
+	if ost_step(edit s:, step: 31, a: 0)!=32 or s[13]!=OST_MAX: return false
+	s[1]=2
+	if ost_step(edit s:, step: 25, a: 0)!=97: return false
+	s[6]=1
+	if ost_step(edit s:, step: 30, a: 0)!=96: return false
+	s[2]=2
+	if ost_step(edit s:, step: 30, a: OST_MAX)!=97: return false
+	s[8]=1
+	if ost_step(edit s:, step: 30, a: OST_MAX-1)!=97: return false
+	if ost_step(edit s:, step: 30, a: OST_MAX-2)!=31 or s[16]!=OST_MAX: return false
+	s[19]=1
+	s[1]=0
+	s[2]=0
+	if ost_counts(edit s:, unsaved: 2, unconfirmed: 1, unstored: 1)!=42: return false
+	return s[14]==OST_MAX-1 and s[13]==0 and s[16]==1

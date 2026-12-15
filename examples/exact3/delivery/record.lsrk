@@ -85,3 +85,19 @@ pub fn del_boot_frame(data: Slice[u8],edit dst: Slice[u8]) -> bool:
 pub fn del_checkpoint(header: Slice[u8]) -> bool:
   facets no_gc
   return header.len==384 and header[0]==91 and header[383]==44
+
+@export_abi
+pub fn del_record_floor(prior,active: u64) -> u64:
+  facets no_gc
+  if active>prior: return active
+  return prior
+
+@export_abi
+pub fn del_record_selection(present,embedded_only: bool) -> bool:
+  facets no_gc
+  return present and not embedded_only
+
+@export_abi
+pub fn del_read_attempt(present: bool,actual,expected: u64) -> bool:
+  facets no_gc
+  return present and actual==expected

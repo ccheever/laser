@@ -14,10 +14,15 @@ impl LookRows {
         self.0[slot as usize].2.downcast_ref().cloned()
     }
     pub(crate) fn probes(&self, count: u32) {
-        self.1.set((self.1.get().0 + count as u64, self.1.get().1));
+        self.charge(count, false);
+    }
+    fn charge(&self, probes: u32, decode: bool) {
+        let (comparisons, decodes) = self.1.get();
+        let work = k::gc_look_rows_work(comparisons, decodes, probes, decode).unwrap();
+        self.1.set((work.comparisons, work.decodes));
     }
     fn decode<T: Data>(&self, bytes: &[u8]) -> Result<T, DecodeError> {
-        self.1.set((self.1.get().0, self.1.get().1 + 1));
+        self.charge(0, true);
         data::decode(bytes)
     }
     #[cfg(debug_assertions)]
@@ -26,7 +31,7 @@ impl LookRows {
     }
     pub fn set<T: LookRow>(&mut self, key: &str, value: T) {
         self.install(
-            fnv1a(T::NAME.as_bytes()),
+            k::gd_fnv1a(T::NAME.as_bytes()).unwrap(),
             key,
             &data::encode(&value),
             Rc::new(value),

@@ -24,6 +24,7 @@ fi
 case "${1:-check}" in
     check) exec python3 -Bu oracle/gate.py ;;
     build) exec python3 -Bu oracle/groups.py ;;
+    joined) exec python3 -Bu oracle/groups.py --replay ;;
     bench) exec python3 -Bu oracle/bench.py ;;
-    *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
+    *) echo "usage: ./check.sh [build|joined|bench]" >&2; exit 2 ;;
 esac

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+entry.lsrk	4	1	h[2]!=0	true	refused	14	if h[2]!=0: return 0
+entry.lsrk	11	1	cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0	false	SURVIVED	16	if cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0: return 0
+entry.lsrk	15	1	posts!=0 and h[2]==0	false	refused	11	while posts!=0 and h[2]==0:
+entry.lsrk	15	1	!=	==	refused	13	while posts!=0 and h[2]==0:
+entry.lsrk	17	1	==	!=	refused	19	if cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st: h[posts], expr: goal, prefix: pre)==0: return 0
+entry.lsrk	29	1	cc_find(h:, rows: reads, name: key)!=0	false	SURVIVED	15	if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"persisted `", a: key, right: b"` needs restoration proof")
+entry.lsrk	34	1	cc_find(h:, rows: reads, name: key)!=0	false	SURVIVED	7	if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"mutation `", a: key, right: b"` receives external replies")
+entry.lsrk	36	1	h[2]!=0	false	SURVIVED	16	if h[2]!=0: return 0
+entry.lsrk	39	1	<	<=	refused	1	for i in 0..<limit30:
+entry.lsrk	47	1	cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st:, expr: inv, prefix: cc_wrap(edit h:, left: b"", a: name, right: b"::boot"))==0	false	refused	16	if cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st:, expr: inv, prefix: cc_wrap(edit h:, left: b"", a: name, right: b"::boot"))==0: return 0
+entry.lsrk	65	1	!=	==	refused	24	if h[2]!=0: return 0
+entry.lsrk	69	1	==	!=	refused	18	if cc_only(edit h:, edit check:, edit tmp:, edit errors:, x:, kind:, allowed: expr, name:)==0: return 0
+entry.lsrk	70	1	==	!=	refused	17	else if h[line]==2:
+entry.lsrk	74	1	kind==1	false	refused	10	else if kind==1:
+entry.lsrk	76	1	==	!=	refused	18	if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
+entry.lsrk	76	1	action==0	false	refused	20	if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
+entry.lsrk	78	1	cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:, inv: 0, goal: expr, prefix:)==0	true	refused	13	if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:, inv: 0, goal: expr, prefix:)==0: return 0
+entry.lsrk	86	1	not cc_key(text: t, edit dst: dst.as_mut_slice())	false	refused	15	if not cc_key(text: t, edit dst: dst.as_mut_slice()): return 0
+entry.lsrk	97	1	==	!=	refused	13	var hit=cache.read_u32_le(i+4)==cc_VERSION and cache.read_u32_le(i+8)==h[10] and cache.read_u32_le(i+12)==h[11]
+entry.lsrk	97	1	==	!=	refused	12	var hit=cache.read_u32_le(i+4)==cc_VERSION and cache.read_u32_le(i+8)==h[10] and cache.read_u32_le(i+12)==h[11]
+entry.lsrk	97	1	==	!=	refused	21	var hit=cache.read_u32_le(i+4)==cc_VERSION and cache.read_u32_le(i+8)==h[10] and cache.read_u32_le(i+12)==h[11]
+entry.lsrk	99	1	as_u32(cache[i+16+j])!=h[h[8]+1+j] or as_u32(cache[i+80+j])!=h[h[9]+1+j]	true	refused	12	if as_u32(cache[i+16+j])!=h[h[8]+1+j] or as_u32(cache[i+80+j])!=h[h[9]+1+j]: hit=false
+entry.lsrk	99	1	!=	==	refused	19	if as_u32(cache[i+16+j])!=h[h[8]+1+j] or as_u32(cache[i+80+j])!=h[h[9]+1+j]: hit=false
+entry.lsrk	99	1	!=	==	refused	20	if as_u32(cache[i+16+j])!=h[h[8]+1+j] or as_u32(cache[i+80+j])!=h[h[9]+1+j]: hit=false
+entry.lsrk	101	1	n>d.len	false	SURVIVED	20	if n>d.len: return 4294967295
+entry.lsrk	104	1	<	<=	refused	1	for j in 4..<16:
+entry.lsrk	115	1	as_u64(i)+144+as_u64(n)>as_u64(cache.len)	true	refused	8	if as_u64(i)+144+as_u64(n)>as_u64(cache.len): return 4294967295
+entry.lsrk	142	1	==	!=	refused	12	while certs!=0 and h[2]==0:
+entry.lsrk	150	1	not	(removed)	refused	9	if not cc_load(t:, edit h:) or cache.len<4: return 4294967295
+entry.lsrk	152	1	h[64]==4	false	refused	14	if h[64]==4: return cc_linear(edit h:, edit d:)
+entry.lsrk	152	1	h[64]==4	true	refused	15	if h[64]==4: return cc_linear(edit h:, edit d:)
+entry.lsrk	153	1	h[64]==1	false	refused	14	if h[64]==1:
+entry.lsrk	159	1	==	!=	refused	13	if size==0 or size>as_u64(d.len)+1: return 4294967295
+entry.lsrk	162	1	x.len>check.len or not ca_valid(x)	true	refused	22	if x.len>check.len or not ca_valid(x): return 4294967295
+entry.lsrk	165	1	==	!=	refused	14	if h[8]==0 or h[9]==0: return 4294967295
+entry.lsrk	169	1	hit!=0	true	refused	14	if hit!=0: return hit
+entry.lsrk	171	1	n==4294967295	false	refused	10	if n==4294967295: return n
+entry.lsrk	173	1	saved!=n	true	refused	20	if saved!=n: return 4294967295
+entry.lsrk	193	1	==	!=	refused	20	return result[0]==2 and result[4]==0
+entry.lsrk	193	1	and	or	SURVIVED	16	return result[0]==2 and result[4]==0

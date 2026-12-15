@@ -42,6 +42,28 @@ def prepare(work):
     shutil.copyfile(here/'sides.rs',work/'sides.rs')
     shutil.copyfile(here/'templates.rs',work/'templates.rs')
     shutil.copyfile(here/'branches.rs',work/'branches.rs')
+    (work/'literal_functions.rs').write_text(
+        section('shorthands','pub(crate) fn portable_literal(', '/// CSS `text-box-trim`')+
+        section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
+    shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
+    (work/'text_box.rs').write_text(section('shorthands','fn text_box(', 'fn decoration('))
+    (work/'timeline.rs').write_text(section('shorthands','fn timeline(', '/// `vertical-align`'))
+    shutil.copyfile(here/'timeline_cases.rs',work/'timeline_cases.rs')
+    (work/'check_text_box.rs').write_text(section('shorthands','pub(crate) fn check_text_box(', '/// Each literal a value'))
+    shutil.copyfile(here/'trim_cases.rs',work/'trim_cases.rs')
+    (work/'columns.rs').write_text(section('shorthands','fn columns(', '/// `font`: a platform'))
+    shutil.copyfile(here/'column_cases.rs',work/'column_cases.rs')
+    (work/'font.rs').write_text(section('shorthands','fn font(', 'const FONT_LONGHANDS'))
+    shutil.copyfile(here/'font_cases.rs',work/'font_cases.rs')
+    (work/'decoration.rs').write_text(section('shorthands','fn decoration(', 'impl Lowerer'))
+    (work/'edits.rs').write_text(section('edits','use contract_syntax::Expr;', '/// The edit that fixes'))
+    shutil.copyfile(here/'decoration_cases.rs',work/'decoration_cases.rs')
+    (work/'state_choices.rs').write_text(section('states','pub(crate) fn metric_in(', '/// `value` as the cases'))
+    shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
+    (work/'budget.rs').write_text(section('keyframes','const FOLD_DEPTH:', '#[derive(Debug, Clone)]\nenum FoldString'))
+    shutil.copyfile(here/'budget_cases.rs',work/'budget_cases.rs')
+    shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
+    shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
     shutil.copyfile(here/'adapter/computed.rs',work/'computed.rs')
     shutil.copyfile(here/'states.rs',work/'states.rs')
@@ -61,7 +83,7 @@ def prepare(work):
     (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num']:
+    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
         deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
                     *deps,'-o',work/'capture'],cwd=tree,check=True)

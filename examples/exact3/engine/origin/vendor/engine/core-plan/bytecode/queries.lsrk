@@ -130,6 +130,14 @@ fn cp_never_wakes(p: Slice[u32], text, pool: Slice[u8], edit dst: Slice[u64]) ->
 		at+=5
 	return not cp_any_command(p:, text:, pool:, kind: 5, cursor: 0, edit dst:)
 
+// A Rust set of names carries no string-pool identity. Choose the first
+// matching index even when pending state excludes an earlier resource.
+fn cp_bytecode_name_index(p: Slice[u32], text: Slice[u8], id: u32) -> u32:
+	facets fuel
+	for i in 0..<id:
+		if cp_bytecode_same(p:, text:, a: i, b: id): return i
+	return id
+
 fn cp_bytecode_sorted(p: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u64]) -> bool:
 	facets fuel
 	let a=p[0]+2*id
@@ -148,7 +156,7 @@ fn cp_bytecode_sorted(p: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u
 	while k>j:
 		dst[k+1]=dst[k]
 		k-=1
-	dst[j+1]=as_u64(id)
+	dst[j+1]=as_u64(cp_bytecode_name_index(p:, text:, id:))
 	return true
 
 fn cp_surface_resource_reads(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:

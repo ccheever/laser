@@ -5,13 +5,13 @@ Target interface at the Exact3 pin. See coverage.csv for what is implemented and
 | Rust surface | K counterpart and owner |
 |---|---|
 | buffer::Register (text, linewise), SearchHit (row, start, end), Buffer (lines, path, dirty, register, search_query, search_hits) | vim_edit owns UTF-8 lines, revisions, history, register and search. Host mirrors public fields |
-| Buffer::default, from_text, open_file, save, text, line, line_char_len, clamp_pos | vim_load, vim_save, host line borrow, vim_chars, vim_clamp. Save completion commits destination and revision |
+| Buffer::default, from_text, open_file, save, text, line, line_char_len, clamp_pos | vim_load, vim_import, vim_save, vim_complete, host line borrow, vim_chars, vim_clamp. Save completion commits destination and revision |
 | Buffer::insert_text, insert_newline, backspace, delete_char, replace_char, open_line_below, open_line_above, yank_range, delete_range, paste, undo, redo | vim_edit splices and exchanges inverse deltas |
 | Buffer::set_search, refresh_search, next_search_hit | vim_search, vim_next own ordered non-overlapping hits and wrap |
 | APP_IBC_BYTES, APP_TS_SOURCE, precompiled_app_module | build artifacts and original TypeScript remain host inputs |
 | ModalState (mode, row, col, count, pending, anchor_row, anchor_col, cmd, last_search, help), Default | host mirrors the reducer result. vim_cursor and vim_frame project it |
 | VimHost (buffer, modal, message, top_row, view_cols, view_rows, quit_requested, last_seq, js_faults), new, with_module, open_file, replace_module, template_resets | K owns buffer, camera calculations, key acceptance and vim_message. Host supplies session object, Ibex instance, module replacement and reset counts |
-| VimHost::process_key, build_frame, CallHandler::call, cursor_override, should_quit, on_resize | vim_step and vim_ex select actions. vim_frame, vim_size and vim_cursor project the view. Host invokes actions |
+| VimHost::process_key, build_frame, CallHandler::call, cursor_override, should_quit, on_resize | vim_reducer, vim_intent, vim_step and vim_ex select actions. vim_fault formats errors. vim_frame, vim_size and vim_cursor project the view. Host invokes actions |
 | terminal_contract_path, terminal_links | host path and generated module. Cargo build and interactive main are host boundaries |
 
 Calls borrow inputs synchronously. A caller lends storage, publishes only successful
@@ -30,6 +30,27 @@ The adapter includes Ibex shapes and drives the TypeScript reducer.
 Public Rust fields mirror the K buffer. The host owns path handles, modal
 state between reducer calls, fault text and orchestration of the requests.
 
-The Rust reference and benchmark total 241 lines. The adapter totals 771 Rust
-lines. The shell, Python, Node and K test helpers total 235 lines. All of
+The Rust reference and benchmark total 343 lines. The adapter totals 859 Rust
+lines. The shell, Python, Node and K test helpers total 548 lines. All of
 these counts exclude generated vectors and bindings.
+
+## Mutation replay
+
+Run the following from the crate root for each implementation file,
+substituting its name for FILE. The command builds the joined K and runs
+the committed vectors and private tests in the temporary copy. The full
+check also regenerates the vectors and runs three native arms.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
+```
+
+Original samples are kept under oracle/kmutate. To reapply the sampled
+survivors and timeouts with the expanded tests, run
+`python3 oracle/recheck.py oracle/kmutate/*.tsv`. The script requires the
+same kmutate seed and tool. A Node time limit bounds a nonterminating
+mutant separately from compilation. Read mutation-survivors.tsv where
+present for equivalent changes.
+
+For the partial library files lib, wire, the samples use
+`--max 6`. The complete source files use the default limit of 40.

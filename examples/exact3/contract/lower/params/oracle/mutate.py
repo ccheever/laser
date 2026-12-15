@@ -7,6 +7,6 @@ os.environ['RUST_TREE']=os.environ.get('RUST_TREE',os.environ.get("LANE_ROOT",""
 import check
 lead=runpy.run_path(str(Path(os.environ['CL_LEAD'])/'oracle/join.py'))
 check.work=Path.cwd()
-source=lead['library']()+'\n'+body()
+source=lead['library']()+'\n'+body(standalone=True)
 test=check.replay((root/'oracle/vectors.tsv').read_text())[0]
 print(check.parity('compare',source+test))

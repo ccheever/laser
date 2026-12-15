@@ -67,7 +67,8 @@ fn la_simple_tree_undo_reparent(edit m: Slice[u64], edit h: Slice[u64], key: LaN
 	if former.present and not la_tree_writable(m:, key: former.node): return 2
 	let r=la_tree_row(key.index)
 	let p=as_u32(m[r+2])
-	if former.present and (p==0 or p==former.node.index+1):
+	let action=la_tree_undo_place(parent: p!=0, former: former.present, same: p!=0 and p-1==former.node.index)
+	if action==1 or action==2:
 		let pr=la_tree_row(former.node.index)
 		if as_u64(index)+la_tree_bit(p!=0)>m[pr+18]: return 2
 		if p!=0:
@@ -87,7 +88,7 @@ fn la_simple_tree_undo_reparent(edit m: Slice[u64], edit h: Slice[u64], key: LaN
 		m[r+2]=0
 		walk=la_tree_child_walk(m:, r:, parent: p, b:, attach: false)
 	m[3]=m[3]+%1
-	if former.present: return 1
+	if action==3: return 1
 	return 0
 
 fn la_simple_tree_undo_insert(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, grew: bool, edit walk: LaAncestorUndo) -> bool:
@@ -144,7 +145,8 @@ fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit s
 	facets fuel
 	let first=saved.progress
 	let base=as_u32(h[saved.row+17])
-	while saved.progress<saved.count and saved.progress-first<64:
+	let end=la_tree_orphan_end(start: first, count: saved.count)
+	while saved.progress<end:
 		let i=saved.progress
 		let r=la_tree_child(h:, base:, i:)
 		let at=saved.row+LA_TREE_ROW+i*4
@@ -160,8 +162,8 @@ fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit s
 fn la_simple_tree_restore_children(edit m: Slice[u64], h: Slice[u64], edit saved: LaRemovedNode) -> bool:
 	facets fuel
 	let base=as_u32(h[saved.row+17])
-	let start=saved.progress
-	while saved.progress>0 and start-saved.progress<64:
+	let start=la_tree_rewind_start(saved.progress)
+	while saved.progress>start:
 		let i=saved.progress-1
 		let at=saved.row+LA_TREE_ROW+i*4
 		let r=la_tree_child(h:, base:, i:)
@@ -234,3 +236,45 @@ fn la_simple_tree_remove_one_local(edit m: Slice[u64], edit h: Slice[u64], key: 
 	let _=la_tree_journal(edit m:, edit removed:, key:)
 	m[3]=m[3]+%1
 	return n
+
+// In the job adapter each service lends its own row for one call.
+// Yield (5) leaves all four cursors where they were.
+@export_abi
+pub fn la_tree_undo_request(bitmap, refusal, deps, keywords, credit: bool) -> u32:
+	if not bitmap and not refusal and not deps and not keywords: return 0
+	if not credit: return 5
+	if bitmap: return 1
+	if refusal: return 2
+	if deps: return 3
+	return 4
+
+// The second detach case must yield to the ancestor walk before attach.
+@export_abi
+pub fn la_tree_undo_place(parent, former, same: bool) -> u32:
+	if former and parent and same: return 1
+	if former and not parent: return 2
+	if former: return 3
+	return 4
+
+@export_abi
+pub fn la_tree_orphan_end(start, count: u32) -> u32:
+	if start>count: return LA_TREE_NONE
+	if count-start>64: return start+64
+	return count
+
+@export_abi
+pub fn la_tree_rewind_start(count: u32) -> u32:
+	if count>64: return count-64
+	return 0
+
+// A restore borrows held payloads from the journal. Undo reads the old
+// proof before the leaf transfer, then installs fields, renews the proof
+// and prepares the walk. The journal drops the entry after completion.
+@export_abi
+pub fn la_tree_restore_request(done: u32, table: bool) -> u32:
+	if done==0: return 1
+	if done==1 and table: return 2
+	if done<=2: return 3
+	if done==3: return 4
+	if done==4: return 5
+	return 0

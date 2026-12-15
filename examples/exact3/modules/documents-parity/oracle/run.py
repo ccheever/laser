@@ -37,7 +37,7 @@ def run(*args,cwd=d,mutant=False):
                       (laser, '$LASER'), (str(Path(laser).parent), '$LASER_DIR')]:
         cmd = cmd.replace(path, var)
     if cwd != d:
-        where = '$LASER_SOURCE' if cwd == compiler_source else ('$RUST_TREE' if cwd == rust else '$WORK')
+        where = '$RUST_TREE' if cwd == rust else '$WORK'
         cmd = f'(cd {where} && {cmd})'
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
@@ -77,8 +77,7 @@ if mode != ['k']:
         sys.exit('Set RUST_TREE for Rust comparisons, or use check.sh k to run only K.')
     rust = Path(os.environ['RUST_TREE']).resolve()
     report['rustc'] = run('rustc', '--version').strip()
-    compiler_source = Path(os.environ.get('LASER_SOURCE', Path(laser).parent))
-    report['compiler_pin'] = run('git', 'rev-parse', 'HEAD', cwd=compiler_source).strip()
+    report['compiler_pin'] = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     report['compiler_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     report['rust_pin'] = (run('git', 'rev-parse', 'HEAD', cwd=rust).strip()
                           if (rust/'.git').exists() else os.environ.get('EXACT3_PIN'))
