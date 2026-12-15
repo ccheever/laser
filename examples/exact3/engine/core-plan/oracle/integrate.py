@@ -48,7 +48,7 @@ def adapted_session(work, dest, env, records):
     from session.oracle.inputs import harvest
     build = work / "adapted_session"
     build.mkdir()
-    env = dict(env, CP_FIXTURES=str(build))
+    env = dict(env, CP_FIXTURES=str(build), CP_TRACE_NUMBERS="1")
     target = Path(env["CARGO_TARGET_DIR"])
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
@@ -72,6 +72,12 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
+    calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
+    # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
+    # Division by zero and overflow still send their intents to settlement.
+    if len(calls) != 13 or item["numeric_stores"] != 26:
+        raise RuntimeError("expected thirteen two-store numeric actions in K")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

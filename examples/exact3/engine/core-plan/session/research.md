@@ -157,3 +157,38 @@ remained 8,153 bytes per additional row. This leaves 992 bytes of
 headroom on the development build and 4,408 bytes over stock at one
 row. The Rust counting allocator only sees Rust allocations, including
 the generated owner slot. The figures do not measure every K allocation.
+
+## Numeric action expressions
+
+The one-operand reader could assign a literal or copy one slot. Use
+the upstream core-eval frame, instruction lowering, operand stack,
+local table, branch and expression operations. The vendor projection
+in oracle/source.py selects whole declarations. No arithmetic opcode
+is reimplemented in the session. Limit the scratch arrays to 256
+instructions. The two 256-word partitions store operand and local
+offsets. The evaluator can only jump forward and the numeric subset
+adds at most nine bytes to the value heap per instruction.
+
+The Rust compiler refused my first fixture with analyze-read-after-assign.
+The revised component binds the intended old value before assigning.
+It exercises both branches of two ternaries, nesting, division by both
+signs of zero, remainder, overflow, nonfinite input and successful retry.
+The actual Rust answers distinguish the two phases of rejection.
+An invalid parameter retains the previous write sites. A nonfinite
+store records every site reached in the failed action while keeping
+both committed values. The first implementation stopped at a nonfinite
+store. The revised loop defers that rejection until Return.
+
+The stateful replay now has 761 operations in 24 traces plus four
+private checks. One private call refuses a short output and retries
+with exactly enough room for two ordered writes to the same slot.
+The output is a borrowed projection and only valid on success.
+
+The 761-operation build passed 28/28 with 467 certified and 398
+residual sites. The 61 portable operations passed with 357 certified
+and zero residual. All 51 seeded operations were refused by replay.
+In the first attempt the write-site mutant still used the old local
+`next` and failed to compile with LSR0102. Replacing the byte position
+with the lowered instruction index frame.next made the fault compile
+and fail at run time. The native projection forwards the ordered
+slot, value and site triples back to the real graph for settlement.

@@ -36,8 +36,8 @@ EDITS.update({
     "arity": ("if actual!=expected:", "if actual>expected:"),
     "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
     "declared": ("if not declared:", "if false:"),
-    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(next)"),
-    "literal": ("if op==0: value=arg", "if op==0: value=0"),
+    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(frame.next)"),
+    "literal": ("steps: steps.as_slice(), arg:)", "steps: steps.as_slice(), arg: 0)"),
     "direct": ("slot.pending=value", "slot.pending=0"),
     "clear": ("slot.has_pending=false", "slot.has_pending=true"),
     "signed_zero": ("f64_from_bits(slot.candidate)!=f64_from_bits(slot.value)", "slot.candidate!=slot.value"),
@@ -55,4 +55,15 @@ EDITS.update({
     "drain_boundary": ("edit drained:, first: s.modal_end", "edit drained:, first: 0"),
     "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
     "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
+})
+
+EDITS.update({
+    "param_index": ("value=args[as_u32(arg)]", "value=args[0]"),
+    "local": ("if op>=37 and op<=39:", "if op>=38 and op<=39:"),
+    "jump": ("and op!=29 and op!=30", "and op!=29"),
+    "math": ("if op>1 and (op<15", "if op>1 and (op<16"),
+    "nonfinite_pc": ("invalid=arg", "return 10"),
+    "store_limit": ("written>=intents.len/3", "written+1>=intents.len/3"),
+    "store_pc": ("intents[3*written+2]=slot.last_pc", "intents[3*written+2]=0"),
+    "step_limit": ("as_u32(lowered>>32)==CE_SPACE: return 6", "as_u32(lowered>>32)==CE_SPACE: return 8"),
 })

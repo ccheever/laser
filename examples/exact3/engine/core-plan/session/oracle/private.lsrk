@@ -125,3 +125,26 @@ pub fn test_cp_session_protocol() -> bool:
 	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 23, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 99, key: b"", args: values.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
 	return roots.len==0 and anchors.len==0 and rows.len==0 and s.journal_end==0 and s.modal_end==0
+
+pub fn test_cp_session_intents() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u64,2]=fixed_new()
+	var stores: FixedArray[u64,6]=fixed_new()
+	var short: FixedArray[u64,5]=fixed_new()
+	data[0]=0
+	data[1]=1
+	msg[0]=2
+	msg[1]=3
+	// Preserve ordering even for a repeated store, and reject a short buffer.
+	let code=b"\x06\x01\x00\x00\x00\x22\x00\x00\x00\x00\x06\x00\x00\x00\x00\x22\x00\x00\x00\x00\x28"
+	if cp_session_intents(code:, initial: data.as_slice(), args: data.as_slice(), edit msg: msg.as_mut_slice(), edit intents: short.as_mut_slice())!=6: return false
+	if cp_session_intents(code:, initial: data.as_slice(), args: data.as_slice(), edit msg: msg.as_mut_slice(), edit intents: stores.as_mut_slice())!=0: return false
+	if msg[0]!=2 or stores[0]!=0 or stores[1]!=1 or stores[2]!=8589934597: return false
+	if stores[3]!=0 or stores[4]!=0 or stores[5]!=8589934607: return false
+	msg[0]=0
+	var long: FixedArray[u8,257]=fixed_new()
+	for i in 0..<257:
+		long[i]=4
+	if cp_session_intents(code: long.as_slice(), initial: data.as_slice(), args: data.as_slice(), edit msg: msg.as_mut_slice(), edit intents: stores.as_mut_slice())!=6: return false
+	return true

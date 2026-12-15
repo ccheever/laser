@@ -70,8 +70,11 @@ Use `session/check.sh bench` for the paired modal workload. The
 the combined run leaves group files alone. The root default also
 installs selected session calls beside the index adapter. It replays
 the full public session harvest against that overlay, including modal
-readback across multiple calls. The rest of
-the scene graph and action evaluator run in Rust in that overlay.
+readback across multiple calls. For a dense numeric snapshot the
+adapter asks K for ordered action stores and their program counters.
+It handles up to 256 root slots and 512 parameter and declared-write
+words. Hooks, unsupported actions, mixed values and graph settlement
+still use Rust. The reharvest counts K evaluations and stores.
 
 ## Running index interface
 

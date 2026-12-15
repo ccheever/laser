@@ -70,8 +70,23 @@ write report returns 6 without publishing. Other errors are 9 for
 unknown action, 10 for a nonfinite input, 11 for wrong arity, 12 for
 unsupported code and 13 for an undeclared write. Use validated
 Format 7 plan data. The caller supplies the matching action metadata.
-Only Number, LoadSlot, LoadParam, StoreSlot and Return with at most one
-live operand are supported here.
+The action slice supports numeric literals, root slots and parameters,
+arithmetic, boolean expressions, comparisons, forward branches, locals
+and numeric stores. It uses the core-eval provider for lowering and
+expression execution. A program over 256 instructions returns 6.
+Each instruction can allocate at most one nine-byte value. The six
+initial heap bytes and the instruction limit bound temporary storage
+at 2,310 bytes. Every executed instruction advances the cursor.
+
+For integration with an external graph, cp_session_intents takes
+code, a dense initial number snapshot, the same arguments, four input
+message words and a mutable output word slice. Each store writes three
+words in program order, slot id, raw number and packed action id and
+byte offset. On success msg[0] is the count. Ignore the output on
+refusal. The graph validates and settles all intents together, including
+nonfinite results. The independent owner keeps that responsibility in
+K. A failed settlement preserves the previous values and records the
+sites reached by the attempted action.
 
 Run `./check.sh bench` here for paired open and close measurements.
 

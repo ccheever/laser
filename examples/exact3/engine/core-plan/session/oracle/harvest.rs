@@ -129,6 +129,7 @@ include!("queues.rs");
 include!("turns.rs");
 fn main() {
     scalar_turns();
+    arithmetic_turns();
     sample_turns();
     let empty = contract::compile(include_str!(concat!(
         env!("RUST_TREE"),

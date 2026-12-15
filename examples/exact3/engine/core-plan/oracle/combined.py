@@ -79,8 +79,8 @@ def joined(landed):
     fragments = [("index", join())]
     if "session" in landed or "bytecode" in landed:
         sys.path.insert(0, str(Path.cwd()))
-        from session.oracle.source import instruction
-        fragments.append(("vendor/engine/core-eval/wire.lsrk", instruction()))
+        from session.oracle.source import evaluator
+        fragments.append(("vendor/engine/core-eval", evaluator()))
     if "clocks" in landed:
         for rel in ("base/005/libm/integral", "base/005/libm/remainder",
                     "num/records", "num/writer", "num/date"):

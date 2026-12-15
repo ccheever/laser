@@ -122,3 +122,10 @@ def install(root):
                 state.modal_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
             }
         }""")
+    # Leave hooks and actions outside the numeric subset on their own
+    # evaluation path. Both successful paths lend intents to settlement.
+    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
+            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+                Ok(())
+            } else {
+""")

@@ -129,32 +129,85 @@ fn scalar_turns() {
         (0, vec![17.]),
         (1, vec![]),
     ] {
-        let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
-        let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
-        let mut code = &[][..];
-        let mut expected = 0;
-        if let Some(row) = p.actions.get(id as usize) {
-            expected = row.params.len;
-            code = p.code(row.body);
-            args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+        invoke_numbers(trace, &p, &mut s, id, &values);
+    }
+}
+
+fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
+    let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
+    let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
+    let mut code = &[][..];
+    let mut expected = 0;
+    if let Some(row) = p.actions.get(id as usize) {
+        expected = row.params.len;
+        code = p.code(row.body);
+        args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+    }
+    let (status, out) = match s.action(ActionsId(id), &params) {
+        Ok(()) => (0, vec![]),
+        Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
+        Err(ActionError::Arity {
+            expected, actual, ..
+        }) => (11, vec![expected as u64, actual as u64]),
+        Err(ActionError::NonFiniteValue { name }) => {
+            let index = if name == "b" || name == "y" { 1 } else { 0 };
+            (10, vec![index])
         }
-        let (status, out) = match s.action(ActionsId(id), &params) {
-            Ok(()) => (0, vec![]),
-            Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
-            Err(ActionError::Arity {
-                expected, actual, ..
-            }) => (11, vec![expected as u64, actual as u64]),
-            Err(ActionError::NonFiniteValue { .. }) => (10, vec![0]),
-            Err(e) => panic!("{e:?}"),
-        };
-        let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        println!(
-            "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
-            words(&args),
-            p.actions.len(),
-            params.len(),
-            words(&out)
-        );
-        slots(trace, &s, initial.len());
+        Err(e) => panic!("{e:?}"),
+    };
+    let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    println!(
+        "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
+        words(&args),
+        p.actions.len(),
+        params.len(),
+        words(&out)
+    );
+    slots(trace, s, 2);
+}
+
+fn arithmetic_turns() {
+    let p = contract::compile(
+        r#"component App
+  state a = 7
+  state b = 2
+  action fold(x: number, y: number)
+    let old = a
+    a = (a + x) * (b - y)
+    b = old % b
+  action choose(x: number)
+    let old = a
+    a = x > 0 ? -x : b
+    b = old == x ? 12 : old / 2
+  action divide(x: number)
+    a = x
+    b = b / x
+  action reset
+    a = 7
+    b = 2
+  view
+    text "ok"
+"#,
+    )
+    .unwrap();
+    let trace = "arithmetic";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7f64.to_bits(), 2f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    slots(trace, &s, initial.len());
+    for (id, values) in [
+        (0, vec![1., 4.]),
+        (1, vec![3.]),
+        (1, vec![-3.]),
+        (2, vec![0.]),
+        (2, vec![4.]),
+        (0, vec![1., f64::NAN]),
+        (0, vec![f64::MAX, 7.]),
+        (3, vec![]),
+        (1, vec![7.]),
+        (2, vec![-0.]),
+        (3, vec![]),
+    ] {
+        invoke_numbers(trace, &p, &mut s, id, &values);
     }
 }
