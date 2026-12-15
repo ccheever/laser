@@ -91,24 +91,7 @@ sub('authoring.rs','mod command_value;', 'mod command_value;\n#[cfg(not(all(targ
 replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
-# Project the source listing without inspecting a game value or calling
-# a parameter probe. The diagnostic renderer uses the K witness index.
-replace('authoring.rs','        for (role, shape, _, path, _) in &listed[2..]', '\n    }\n\n    pub(super) fn describe', """
-        let mut words=Vec::new();
-        let mut text=Vec::new();
-        for (role,shape,_,path,_) in &listed[2..] {
-            let span=u64::from(u32::try_from(text.len()).unwrap()) | (u64::from(u32::try_from(path.len()).unwrap())<<32);
-            text.extend_from_slice(path.as_bytes());
-            words.extend([*role as u64,matches!(shape(),Shape::Record(_)) as u64,span,words.len() as u64]);
-        }
-        let status=crate::content_k::gc_authoring_describe(&words,&text).unwrap();
-        if status.code==0 {return Ok(());}
-        let (role,_,_,path,_)=listed[2+status.first as usize];
-        if status.code==1 {
-            Err(format!("`{path}` is listed as {} and is not a record; fix: list a record (a struct), or remove it from the game's `authoring::Authored`",what(role)))
-        } else {
-            Err(format!("`{path}` is listed twice as {}; fix: list it once in the game's `authoring::Authored`",what(role)))
-        }""")
+replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
 sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
     'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
@@ -134,7 +117,7 @@ replace('authoring.rs','            let path = path.into();','\n        }\n     
                 d.tools.push(Tool{role:roles[record[0] as usize],node:u32::try_from(record[1]).unwrap(),path:paths[record[2] as usize].into()});
             }""")
 sub('authoring.rs','[reg.content.contains(&r.id) as usize]',
-    '[(crate::content_k::gc_content_sort(3,false,reg.content.contains(&r.id)).unwrap()-5) as usize]')
+    '[(crate::content_k::gc_content_resource_sort(&reg.content,r.id).unwrap()-5) as usize]')
 
 # Keep the persistent window and queue records in the generated layout.
 sub('content.rs','collections::VecDeque, ','')

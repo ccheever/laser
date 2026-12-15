@@ -220,3 +220,10 @@ for fn,old,new in [('gc_content_latest','if duplicate:', 'if false:'),
                    ('gc_content_take_due','r.tick>tick','r.tick>=tick'),
                    ('gc_content_take_due','q.first==q.end','false')]:
     faults.append(([fn],old,new,463))
+faults.extend([
+    (['gc_content_resource_sort'],'ids[i]==id','ids[i]!=id',464),
+    (['gc_content_list_entry'],'return record_shape','return true',465),
+    (['gc_content_eligible'],'b"a parameter record"','b"a record"',465),
+    (['gc_content_eligible'],'b"a look row"','b"a row"',466),
+])
+faults.append((['gc_content_eligible'],'b"a row type"','b"row"',467))

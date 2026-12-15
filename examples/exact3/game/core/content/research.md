@@ -580,3 +580,12 @@ The driver builds this standalone module and runs its generated Rust ABI
 against a committed life vector and a 100,000-step seeded VecDeque
 comparison. A local K record array has no as_mut_slice method. The
 read-only and cursor operations also run in the three-arm replay.
+
+[Observed] The listing adapter now feeds the result of the typed
+shape callback to gc_content_list_entry. The K return prevents calls
+to later shapes after the first invalid type. K writes both public
+listing diagnostics. The harness compares the full strings and the
+resource sorts of the same Blob id registered in two ways. The first
+resource probe accidentally compared the first built-in column in
+each list (0, 0). Selecting the named Blob yields 6 and 5. All three
+new bindings failed the skip control as expected.

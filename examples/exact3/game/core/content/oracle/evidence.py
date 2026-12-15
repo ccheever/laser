@@ -41,7 +41,8 @@ receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
-assert {"*",*bake_entries,*queue_entries}<=set(skips) and len(skips)>=15
+listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
+assert {"*",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=18
 receipt['rung2']['session_steps']=int(Path("session.count").read_text())
 assert receipt['rung2']['session_steps']>=100000
 receipt['rung2']['additional_commands'].append('rustc oracle/session.rs with generated bindings')

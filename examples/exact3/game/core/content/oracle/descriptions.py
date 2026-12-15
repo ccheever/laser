@@ -43,3 +43,39 @@ def eligible(lines):
 	let good=gc_authoring_describe(listing: words.as_slice().take(4), text: b"Extra")
 	return (bad.code==1)=={bad} and (twice.code==2)=={twice} and (good.code==0)=={good}
 '''
+
+def diagnostics(lines,literal):
+    _,bad,first,duplicate,second=next(l for l in lines if l.startswith('listing_text ')).split()
+    _,ident,content,normal=next(l for l in lines if l.startswith('resource_sorts ')).split()
+    tests=[f'''pub fn test_gc_content_sort_registration() -> bool:
+	var ids: FixedArray[u64, 2]=fixed_new()
+	ids[1]={ident}
+	return gc_content_resource_sort(ids: ids.as_slice(), id: {ident})=={content} and gc_content_resource_sort(ids: ids.as_slice().take(1), id: {ident})=={normal}
+''']
+    for role,record,path,error in [(2,'false',bad,first),(4,'true',duplicate,second)]:
+        n=len(error)//2
+        setup=''
+        if role==4:
+            setup=f'''	if not gc_content_list_entry(edit dst: entries.as_mut_slice().tail_mut(4), role: 4, record_shape: true, start: 0, size: {len(path)//2}, index: 1): return false
+	if gc_content_eligible(listing: entries.as_slice().take(4), text:, edit dst: dst.as_mut_slice())!=0: return false
+'''
+        tests.append(f'''pub fn test_gc_content_listing_msg_{role}() -> bool:
+	var entries: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, {n}]=fixed_new()
+	let text={literal(path)}
+	if gc_content_list_entry(edit dst: entries.as_mut_slice().take_mut(4), role: {role}, record_shape: {record}, start: 0, size: text.len, index: 0)!={record}: return false
+{setup}	let listing=entries.as_slice().take({4 if role==2 else 8})
+	if gc_content_eligible(listing:, text:, edit dst: dst.as_mut_slice().take_mut({n-1}))!=GC_CONTENT_NONE: return false
+	if gc_content_eligible(listing:, text:, edit dst: dst.as_mut_slice())!={n}: return false
+	return gc_content_same(a: dst.as_slice(), b: {literal(error)})
+''')
+    tests.append("""pub fn test_gc_content_listing_row_role() -> bool:
+	var words: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if gc_content_list_entry(edit dst: words.as_mut_slice(), role: 3, record_shape: false, start: 1, size: 2, index: 4): return false
+	if words[0]!=3 or words[1]!=0 or words[2]!=8589934593 or words[3]!=4: return false
+	if gc_content_eligible(listing: words.as_slice(), text: b"xA", edit dst: dst.as_mut_slice())!=GC_CONTENT_NONE: return false
+	let n=gc_content_eligible(listing: words.as_slice(), text: b"xAB", edit dst: dst.as_mut_slice())
+	return n<160 and dst.as_slice().eq_at(0, b"`AB` is listed as a row type and is not a record")
+""")
+    return tests
