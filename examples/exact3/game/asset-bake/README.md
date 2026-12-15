@@ -107,4 +107,10 @@ After preflight, ab_read_animation traverses each sampler and channel,
 checks keys, extracts root motion and orders markers. The adapter
 projects the resulting slots into private Clip and CurveKey objects.
 
-Scaffolding includes 2220 lines under oracle/adapter and 4088 lines directly under oracle.
+ab_texture_fault supplies KTX2, chain and transcode refusal messages.
+The measured differential in evidence.json covers the 1601-vector
+snapshot, identified by commit and SHA-256. File indexing, animation
+traversal, the combined model writer and texture text have additional
+focused tests. Integrated runs remain mixed. No rung 3 claim.
+
+Scaffolding includes 2174 lines under oracle/adapter and 4147 lines directly under oracle.

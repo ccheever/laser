@@ -384,3 +384,18 @@ mutation changed a publication ID and trapped in the grouped check
 eight out of ten publication cases. The runner now isolates just the
 inconclusive probes after a complete batch report. If the summary is
 missing, it isolates every probe.
+
+### Counts after compiler update 6
+
+The 1601-vector snapshot at 3e87a8e1e was measured in stages under
+335a4d45. The joined source has the same SHA-256 in the proof,
+three-arm, mutation and supplemental harness directories. The optimized
+collector linked to the stock debug rlib regenerated all 1601 rows
+unchanged. Both Lean targets reported 689 functions, 4180 approved
+sites and 4738 residual sites. Four million generated comparisons and
+twenty complete texture chains plus the dual-family bundle passed.
+The extended native texture driver also checked direct record loans,
+the unencoded pyramid and every full PNG encoder including Z1. The
+newer 54-case diagnostic comparison covers the KTX2 refusals, format
+mismatches, invalid size, truncated chains and transcode failures.
+The 1680-vector development corpus includes those comparisons.

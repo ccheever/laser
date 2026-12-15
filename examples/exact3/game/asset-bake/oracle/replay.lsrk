@@ -1179,3 +1179,11 @@ fn ab_read_result(s: Slice[u32], text: Slice[u8], spans,keys,markers: Slice[u32]
 		if times[j]!=as_u64(expected.read_u32_le(offset+8*i)): return false
 		if markers[j*2+1]-markers[j*2]!=1 or as_u32(text[markers[j*2]])!=expected.read_u32_le(offset+8*i+4): return false
 	return expected.len==offset+s[5]*8
+
+fn ab_texturefault_case(code,found,enc: u32, reason,message,fix: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,192]=fixed_new()
+	var advice: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if ab_texture_fault(code:, found:, expected:enc, reason:, edit dst:dst.as_mut_slice().tail_mut(1), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice()): return false
+	if not ab_texture_fault(code:, found:, expected:enc, reason:, edit dst:dst.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice()): return false
+	return ends[0]==message.len and ends[1]==fix.len and dst.as_slice().eq_at(0,message) and advice.as_slice().eq_at(0,fix)

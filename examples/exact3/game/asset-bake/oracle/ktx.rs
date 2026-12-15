@@ -2,13 +2,20 @@ use crate::hex;
 use exact_game_asset_bake::{compress,model_picture};
 include!("ktx_errors.rs");
 
+fn fault(code:usize,found:u32,expected:u32,reason:&[u8],f:&exact_game_asset_bake::Fault){
+    assert_eq!(f.id,"A-model-picture");
+    println!("texturefault {code} {found} {expected} {} {} {}",hex(reason),hex(f.message.as_bytes()),hex(f.fix.as_bytes()));
+}
+
 fn sample(s:&[u8],srgb:bool){
     let (code,enc,answer)=match compress::ingest_ktx2(s,srgb){
         Ok((e,b))=>(0,e as u32,b),
         Err(f)=>{
             assert_eq!(f.id,"A-model-picture");
             let reason=f.message.strip_prefix("KTX2 refused: ").unwrap();
-            (KTX_ERRORS.iter().position(|&v| v==reason).unwrap(),0,Vec::new())
+            let c=KTX_ERRORS.iter().position(|&v| v==reason).unwrap();
+            fault(c+100,0,0,&[],&f);
+            (c,0,Vec::new())
         }
     };
     println!("ktx {srgb} {code} {enc} {} {}",hex(s),hex(&answer));
@@ -21,6 +28,16 @@ pub fn harvest(){
     }).collect();
     let valid=build_ktx2(172,256,256,9,0,Some(b"rd\0"),&levels);
     sample(&valid,true);
+    use exact_game_asset::model_picture::Encoding::*;
+    for enc in [Rgba8,Astc4x4,Bc7]{
+        let e=model_picture::bake_encoded(&valid,true,enc,Default::default()).unwrap_err();
+        fault(2,Astc8x8 as u32,enc as u32,&[],&e);
+    }
+    for (side,code) in [(255,3),(256,4)]{
+        fault(code,0,0,&[],&compress::encode_chain(&[],side,true,Rgba8).unwrap_err());
+    }
+    let e=model_picture::bake(b"bad png",true,Default::default()).unwrap_err();
+    fault(1,0,0,e.message.as_bytes(),&e);
     let header=&valid[..320];
     sample(header,false);
     for n in [0,79,80,295,296,320]{sample(&header[..n],true);}
@@ -49,11 +66,13 @@ pub fn harvest(){
     for s in [&b""[..],&b"EXAR"[..],&b"EXAR\x06\x01\0\0\0\0\0\0\0\0\0\0"[..]]{
         let error=model_picture::transcode_record_to_astc4x4(s).unwrap_err();
         assert_eq!(error.message,"invalid model picture record");
+        fault(11,0,0,&[],&error);
         println!("transcode -1 {}",hex(s));
     }
     let record=compress::ingest_ktx2(&valid,true).unwrap().1;
     let error=model_picture::transcode_record_to_astc4x4(&record).unwrap_err();
     assert_eq!(error.message,"expected an uncompressed RGBA8 model picture record");
+    fault(12,0,0,&[],&error);
     println!("transcode -2 {}",hex(&record));
     println!("z1digest {}",astc_z1_digest());
 }

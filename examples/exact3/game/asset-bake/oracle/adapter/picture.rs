@@ -9,19 +9,7 @@ fn picture(bytes:&[u8],srgb:bool,encoding:Encoding,seeds:Seeds,mode:u32)->Result
         let size=state[5];
         match status{
             0=>return Ok((size,if mode==2{chain}else{dst})),
-            1=>return Err(picture_fault(String::from_utf8(msg[..state[9]as usize].to_vec()).unwrap())),
-            2=>{
-                let found=[Encoding::Rgba8,Encoding::Astc4x4,Encoding::Astc8x8,Encoding::Bc7][state[8]as usize];
-                return Err(Fault::new("A-model-picture",
-                    format!("KTX2 encoding `{found:?}` does not match requested `{encoding:?}`"),
-                    "supply a KTX2 matching the requested encoding, or encode from PNG"));
-            }
-            3..=6=>return Err(picture_fault(["picture size is not a valid model picture class",
-                "invalid RGBA mip chain length","invalid mip chain","invalid encoded mip chain"][(status-3)as usize].into())),
-            7=>return Err(picture_fault("invalid ASTC 4x4 mip chain".into())),
-            101..=127=>return Err(Fault::new("A-model-picture",
-                format!("KTX2 refused: {}",compress::KTX_ERRORS[(status-100)as usize]),
-                "export uncompressed top-left KTX2 with complete ASTC 4x4, ASTC 8x8, or BC7 mips for 256/512/1024")),
+            1..=7|101..=127=>return Err(compress::texture_fault(status,state[8],encoding as u32,&msg[..state[9]as usize])),
             254=>{
                 scratch.resize((size*size)as usize,0);
                 chain.resize(state[6]as usize,0);
@@ -30,7 +18,7 @@ fn picture(bytes:&[u8],srgb:bool,encoding:Encoding,seeds:Seeds,mode:u32)->Result
             256=>idat.resize(state[2]as usize,0),
             257=>{
                 raw.resize(state[3]as usize,0);
-                pixels.try_reserve_exact(state[4]as usize).map_err(|_|picture_fault("does not fit in memory".into()))?;
+                pixels.try_reserve_exact(state[4]as usize).map_err(|_|compress::texture_fault(1,0,0,b"does not fit in memory"))?;
                 pixels.resize(state[4]as usize,0);
             }
             _=>unreachable!(),

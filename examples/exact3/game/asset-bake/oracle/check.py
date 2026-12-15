@@ -78,6 +78,8 @@ def replay(line):
         return f'return ab_budget_case(src:{raw(src)}, nodes:{nodes}, base:{base}, limit:{limit}, used:{used}, family:{family}, code:{code}, location:{raw(label)})'
     if kind=="z1digest":
         return f'return ab_astc_z1_digest()=={args[0]}'
+    if kind=="texturefault":
+        return f'return ab_texturefault_case(code:{args[0]}, found:{args[1]}, enc:{args[2]}, reason:{raw(args[3])}, message:{raw(args[4])}, fix:{raw(args[5])})'
     if kind=="ktx":
         srgb,code,enc,src,answer=args
         return f'return ab_ktx_case(src:{raw(src)}, srgb:{srgb}, code:{code}, enc:{enc}, expected:{raw(answer)})'
@@ -274,8 +276,7 @@ def rust(name):
         "fn lookup(srgb:bool)->[f32;256]{"+lookup+"linear}\n"+scale)
     pict=(root/'tests/model_pictures.rs').read_text()
     demo=(root/'examples/asset_bake_wasm.rs').read_text()
-    ktx=Path('oracle/adapter/ktx.rs').read_text()
-    (d/'ktx_errors.rs').write_text(ktx[ktx.index('const KTX_ERRORS'):])
+    shutil.copy("oracle/ktx_errors.rs",d)
     (d/'ktx.rs').write_text(Path('oracle/ktx.rs').read_text()+pict[pict.index('fn build_ktx2('):pict.index('#[test]\nfn bounded_ktx2')]+demo[demo.index('pub extern "C" fn astc_z1_digest'):])
 
     table=Path("oracle/adapter/document.rs").read_text()
@@ -521,6 +522,7 @@ for group, before, after in [
         ("manifest","h[3]>16384","h[3]>=16384"),
         ("resample","let weight=wx*wy","let weight=wx*wy*0.5"),
         ("pack","dst[0]=64\n\tfor i in 0..<8:","dst[0]=65\n\tfor i in 0..<8:"),
+        ("texturefault",'s:b"KTX2 refused: "', 's:b"KTX2 accepted: "'),
         ("ktx","return 100+code\n\t\tstate[7]=header[1]","return 99+code\n\t\tstate[7]=header[1]"),
         ("ktx","if vk==145 or vk==146: enc=3","if vk==172 or vk==146: enc=3"),
         ("transcode","edit info:info.as_mut_slice())!=0: return -1","edit info:info.as_mut_slice())!=0: return -2"),
@@ -544,7 +546,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
