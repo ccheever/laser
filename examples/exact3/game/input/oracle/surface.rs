@@ -48,10 +48,7 @@ fn overflow() {
         h.raw_into(id, RawEvent::Motion([64, 64]), Tick(u64::MAX), &mut ev);
     }))
     .unwrap_err();
-    let msg = panic
-        .downcast_ref::<String>()
-        .map(String::as_str)
-        .or_else(|| panic.downcast_ref::<&str>().copied());
+    let msg = panic.downcast_ref::<&str>().copied();
     assert_eq!(msg, Some("attempt to add with overflow"));
     assert_eq!(ev, saved);
     let stale = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
