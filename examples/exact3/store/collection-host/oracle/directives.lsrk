@@ -72,5 +72,8 @@ pub fn test_ch_reason_limits() -> bool:
 	if ch_reason(code: 92, edit dst: dst.as_mut_slice())!=36: return false
 	if ch_reason(code: 93, edit dst: dst.as_mut_slice())!=0: return false
 	if ch_reason(code: 48, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_reason(code: 52, edit dst: dst.as_mut_slice())!=23: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"encode the resume reply"): return false
 	if ch_reason(code: 56, edit dst: dst.as_mut_slice())!=22: return false
 	return dst.as_slice().eq_at(0, b"encode the apply reply")
