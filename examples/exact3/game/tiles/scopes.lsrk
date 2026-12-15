@@ -1,0 +1,58 @@
+// Directory slots identify opaque host snapshots. The header stores
+// [view, owner kind, entity or instance scope, key byte count] per row.
+// progress holds two initialized lengths and two capacity requests.
+// 0 lookup, 1 intern, 2 retire. Result >=0 is the dense snapshot index.
+// -1 absent, -2 retry the same operation with the requested windows.
+@export_abi
+pub fn gt_scope(op,flags: u32,view: u64,kind,a,b: u32,key: Slice[u8],edit rows: Slice[u64],edit bytes: Slice[u8],edit progress: Slice[u32]) -> i64:
+	facets fuel
+	if progress.len<4 or op>2 or kind>1: return -3
+	let used=progress[0]
+	let end=progress[1]
+	if used>rows.len or used%4!=0 or end>bytes.len: return -3
+	let owner=(as_u64(a)<<32)|as_u64(b)
+	var scope=view
+	if (gt_policy(flags)&1)==0: scope=4294967296
+	let count=used/4
+	var off: u32=0
+	for i in 0..<count:
+		let at=i*4
+		let len=as_u32(rows[at+3])
+		if len>end-off: return -3
+		var same=rows[at]==scope and rows[at+1]==as_u64(kind) and rows[at+2]==owner and len==key.len
+		if same:
+			for j in 0..<len:
+				if bytes[off+j]!=key[j]:
+					same=false
+					break
+		if same:
+			if op==2:
+				let rest=used-4
+				for j in at..<rest: rows[j]=rows[j+4]
+				let tail_end=end-len
+				for j in off..<tail_end: bytes[j]=bytes[j+len]
+				progress[0]=rest
+				progress[1]=tail_end
+			return as_i64(i)
+		off+=len
+	if op!=1: return -1
+	if key.len>GT_NONE-end or used>GT_NONE-4: return -3
+	let need=end+key.len
+	progress[2]=used+4
+	progress[3]=need
+	if rows.len-used<4 or need>bytes.len: return -2
+	rows[used]=scope
+	rows[used+1]=as_u64(kind)
+	rows[used+2]=owner
+	rows[used+3]=as_u64(key.len)
+	for j in 0..<key.len: bytes[end+j]=key[j]
+	progress[0]=used+4
+	progress[1]=need
+	return as_i64(count)
+
+// The directory associates the same snapshot with repeated writes.
+// Count rebuilt chunks, including releases, but never teardown.
+@export_abi
+pub fn gt_work(prior: u64,events: u32,removed: bool) -> u64:
+	if removed: return prior
+	return prior+as_u64(events)

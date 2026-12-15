@@ -1,6 +1,6 @@
 use crate::{k, Layer};
 use exact_game_2d::{Atlas, Blend, Order, Sprite, Sprites};
-use exact_game_core::{data::OrderedMap, math::Vec2, Owner, ViewId};
+use exact_game_core::{math::Vec2, Owner, ViewId};
 use exact_game_render_core::{
     Changes, Pass, PayloadId, Producer, Records, Registrar, Reported, Role, Seen, ViewMath,
 };
@@ -83,6 +83,49 @@ impl ReportIndex {
         (x != i32::MIN).then_some([x, v as i32])
     }
 }
+#[derive(Default)]
+struct Scopes {
+    lengths: [u32; 4],
+    words: Vec<u64>,
+    bytes: Vec<u8>,
+}
+impl Scopes {
+    fn request(
+        &mut self,
+        op: u32,
+        flags: u32,
+        view: Option<ViewId>,
+        owner: &Owner,
+    ) -> Option<usize> {
+        let (kind, a, b, key) = match owner {
+            Owner::Entity(e) => (0, e.index, e.generation, &[][..]),
+            Owner::Instance { scope, key } => (1, scope.0, scope.1, key.as_ref()),
+        };
+        loop {
+            let code = k::gt_scope(
+                op,
+                flags,
+                view.map_or(1 << 32, |v| u64::from(v.0)),
+                kind,
+                a,
+                b,
+                key,
+                &mut self.words,
+                &mut self.bytes,
+                &mut self.lengths,
+            )
+            .unwrap();
+            match code {
+                -2 => {
+                    self.words.resize(self.lengths[2] as usize, 0);
+                    self.bytes.resize(self.lengths[3] as usize, 0);
+                }
+                -1 => return None,
+                _ => return Some(usize::try_from(code).unwrap()),
+            }
+        }
+    }
+}
 struct Cache {
     look: TileLayer,
     slots: Vec<i32>,
@@ -90,7 +133,8 @@ struct Cache {
 pub struct Tiles {
     pub(crate) sprites: Sprites,
     index: ReportIndex,
-    layers: OrderedMap<(Option<ViewId>, Owner), Cache>,
+    layers: Vec<Cache>,
+    scopes: Scopes,
     work: Rc<Cell<u64>>,
     pub(crate) flags: u32,
 }
@@ -102,7 +146,8 @@ impl Tiles {
         Self {
             sprites,
             index: Default::default(),
-            layers: OrderedMap::new(),
+            layers: Vec::new(),
+            scopes: Default::default(),
             work: Default::default(),
             flags: 0,
         }
@@ -143,13 +188,11 @@ impl Tiles {
     ) {
         for (owner, look) in c.of::<L>() {
             let look = look.map(L::tiles);
-            let scope = if k::gt_policy(self.flags).unwrap() & 1 == 0 {
-                None
-            } else {
-                out.view()
-            };
-            let key = (scope, owner.clone());
-            let old = self.layers.get(&key);
+            let view = out.view();
+            let old = self
+                .scopes
+                .request(0, self.flags, view, owner)
+                .map(|id| &self.layers[id]);
             let rows = look.map_or(&[][..], |l| l.cells.rows());
             let before = old.map_or(&[][..], |l| l.look.cells.rows());
             let prior = old.map(|l| l.look.style());
@@ -178,9 +221,6 @@ impl Tiles {
             .unwrap();
             assert!(count >= 0);
             for event in events[..4 * count as usize].chunks_exact(4) {
-                if look.is_some() {
-                    self.work.set(self.work.get() + 1)
-                }
                 let mut cmds = [0; 512];
                 assert!(k::gt_sprites(rows, event, style, self.flags, &mut cmds).unwrap());
                 for cmd in cmds.chunks_exact(8) {
@@ -217,16 +257,21 @@ impl Tiles {
                     }
                 }
             }
+            self.work
+                .set(k::gt_work(self.work.get(), count as u32, look.is_none()).unwrap());
             if let Some(look) = look {
-                self.layers.insert(
-                    key,
-                    Cache {
-                        look: look.clone(),
-                        slots,
-                    },
-                );
-            } else {
-                self.layers.remove(&key);
+                let id = self.scopes.request(1, self.flags, view, owner).unwrap();
+                let next = Cache {
+                    look: look.clone(),
+                    slots,
+                };
+                if id == self.layers.len() {
+                    self.layers.push(next);
+                } else {
+                    self.layers[id] = next;
+                }
+            } else if let Some(id) = self.scopes.request(2, self.flags, view, owner) {
+                self.layers.remove(id);
             }
         }
     }
@@ -282,16 +327,19 @@ pub struct ChunkReport {
 pub fn chunk_report(seen: &[Seen], index: &ReportIndex) -> Vec<ChunkReport> {
     let mut groups = vec![0; seen.len() * 8];
     let mut n = 0;
-    let mut owners = OrderedMap::new();
-    for (i, s) in seen.iter().enumerate() {
-        let id = *owners.get(&s.owner).unwrap_or(&(i as i32));
-        owners.insert(s.owner.clone(), id);
+    let mut directory = Scopes::default();
+    let mut owners = Vec::new();
+    for s in seen {
+        let id = directory.request(1, 0, None, &s.owner).unwrap();
+        if id == owners.len() {
+            owners.push(&s.owner);
+        }
         let key = s.record.payload.and_then(|p| index.lookup(p));
         let [x, y] = key.unwrap_or_default();
         n = k::gt_report(
             s.producer.as_bytes(),
             key.is_some(),
-            id,
+            id as i32,
             x,
             y,
             &s.placed.rect,
@@ -303,7 +351,7 @@ pub fn chunk_report(seen: &[Seen], index: &ReportIndex) -> Vec<ChunkReport> {
     groups[..8 * n as usize]
         .chunks_exact(8)
         .map(|g| ChunkReport {
-            owner: seen[g[0] as usize].owner.clone(),
+            owner: owners[g[0] as usize].clone(),
             chunk: [g[1], g[2]],
             tiles: g[3] as u32,
             rect: std::array::from_fn(|i| f32::from_bits(g[4 + i] as u32)),

@@ -176,3 +176,16 @@ selects cells, frames or pending resolution from the kept mode and
 completed work. It stops on a failed completion. A borrowed texture layer,
 the generic projection of L to TileLayer and the sprite calls are host
 operations. The private controller replay passed 21/21 checks.
+
+## View ownership
+
+The K scope table retains each full variable-length owner key alongside
+its scope and view. Entity rows instead retain index and generation. A
+failed reservation returns the required word and byte lengths without
+publishing. Retirement compacts both prefixes and releases the matching
+host snapshot by dense index. The same directory replaces the second
+Rust map in report grouping. Exact comparisons preserve embedded zero
+bytes and keys of different lengths. Rebuild accounting moved into K.
+The 22 private tests include short storage, reallocation, duplicate
+interning, view isolation, unscoped mode and removal from the middle.
+A linear directory is a potential regression for many live owners.

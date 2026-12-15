@@ -61,3 +61,6 @@ pose refusal	state[11]=2	state[11]=1
 detach	need+=GT_ROW	need+=1
 column charge	gt_chunk(state[6])-gt_chunk(state[0]))+1	gt_chunk(state[6])-gt_chunk(state[0]))+2
 picture order	if completed==2: return 3	if completed==2: return 0
+scope key	bytes[off+j]!=key[j]	bytes[off+j]==key[j]
+release index	progress[0]=rest	progress[0]=used
+work	if removed: return prior	if not removed: return prior

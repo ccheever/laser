@@ -3,7 +3,7 @@ game/tiles/examples/fixture.rs,10,example,complete,2,examples.lsrk,gt_fixture ow
 game/tiles/examples/picture_wait_wasm.rs,87,example,partial,2,examples.lsrk kept.lsrk,Image and catalogue bytes plus request order and tint. Rust owns Stage and renderer setup
 game/tiles/src/kept.rs,145,src,complete,1,kept.lsrk picture.lsrk,K issues cell or frame writes and pending resolution. Host projects typed looks and performs sprite calls
 game/tiles/src/lib.rs,232,src,partial,2,types.lsrk lib.lsrk text.lsrk,Chunk edits and text and rectangles. Host retains Rc storage and engine save map for metadata hash and pruning
-game/tiles/src/picture.rs,377,src,partial,2,picture.lsrk payload.lsrk,Dirty slots and sprite commands and payload bindings and grouping. Rust owns owner tokens and view dictionaries and GPU interface
+game/tiles/src/picture.rs,377,src,complete,2,picture.lsrk payload.lsrk scopes.lsrk,K indexes full owner keys and views and payloads. Host lends storage and services sprite and renderer requests
 game/tiles/src/query.rs,334,src,complete,2,query.lsrk,Cursor and retained source updates plus list growth and reduction. Host lends storage and services callbacks and diagnostics
 game/tiles/tests/allocations.rs,205,test,replayed,1,query.lsrk,4 native allocator checks
 game/tiles/tests/character.rs,75,test,replayed,1,query.lsrk,3 native character scenarios

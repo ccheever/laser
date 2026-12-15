@@ -19,3 +19,4 @@ vendor/game/asset/record.lsrk ga_palette ga_put_rect ga_body ga_write_rects ga_w
 vendor/game/asset/catalogue.lsrk ga_write_catalogue
 examples.lsrk
 payload.lsrk
+scopes.lsrk

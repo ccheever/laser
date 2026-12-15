@@ -354,3 +354,45 @@ pub fn test_sync_order() -> bool:
 	if gt_sync(mode: 2,flags: 1,completed: 2,ok: true)!=3: return false
 	if gt_sync(mode: 2,flags: 1,completed: 2,ok: false)!=0: return false
 	return gt_sync(mode: 2,flags: 1,completed: 3,ok: true)==0 and gt_sync(mode: 0,flags: 0,completed: 1,ok: true)==0
+
+pub fn test_owner_rows() -> bool:
+	var words: FixedArray[u64,24]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	if gt_scope(op: 3,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(3))!= -3: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 2,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(3),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -2: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(2),edit progress: state.as_mut_slice().take_mut(4))!= -2: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=4 or state[3]!=3: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(4),edit bytes: bytes.as_mut_slice().take_mut(3),edit progress: state.as_mut_slice().take_mut(4))!= 0: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(3),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(2),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 0: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 0: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"a",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abd",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 2,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 6,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 0,flags: 0,view: 2,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"a",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 1: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abd",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 2: return false
+	if gt_scope(op: 1,flags: 0,view: 1,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 3: return false
+	if gt_scope(op: 1,flags: 4,view: 2,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 4: return false
+	if gt_scope(op: 1,flags: 4,view: 3,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 4: return false
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 0,a: 3,b: 5,key: b"",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 5: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 0,a: 3,b: 6,key: b"",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 2,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"a",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 1: return false
+	if gt_scope(op: 0,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abd",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 1: return false
+	if gt_scope(op: 0,flags: 0,view: 1,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 2: return false
+	if gt_scope(op: 2,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"a",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -1: return false
+	if gt_scope(op: 2,flags: 0,view: 0,kind: 0,a: 3,b: 5,key: b"",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= 4: return false
+	if state[0]!=16 or state[1]!=12: return false
+	state[0]=15
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	state[0]=16
+	state[1]=1
+	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
+	return gt_work(prior: 9,events: 2,removed: true)==9 and gt_work(prior: 9,events: 2,removed: false)==11
