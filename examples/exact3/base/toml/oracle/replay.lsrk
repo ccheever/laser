@@ -1,6 +1,6 @@
 // Rust walks maps in key order. Resolve keys through the public interface,
 // but consume array elements strictly in order.
-fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8]) -> u32:
+fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8], sorted: bool) -> u32:
 	facets fuel
 	var nodes: FixedArray[u32, 1024]=fixed_new()
 	var children: FixedArray[u32, 1024]=fixed_new()
@@ -13,11 +13,13 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8])
 		let keylen=data.read_u32_le(i+36)
 		let key=data.tail(i+40).take(keylen)
 		var at: u32=0
-		if e[n]==5 or e[n]==6:
+		if sorted or e[n]==5 or e[n]==6:
 			at=e[n+10]
 			if children[parent]!=0: at=e[children[parent]+11]
-		else:
-			at=base_toml_get(events: e, text:, parent: n, key:)
+		if e[n]<=4:
+			let found=base_toml_get(events: e, text:, parent: n, key:)
+			if sorted and at!=found: return 1
+			at=found
 		if at==0 or at>=used or e[at+1]!=n: return 1
 		nodes[ordinal]=at
 		children[parent]=at
@@ -31,7 +33,10 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8])
 		if e[at+4]!=keylen: return 6
 		if e[at+5]!=data.read_u32_le(i+16) or e[at+6]!=data.read_u32_le(i+20): return 7
 		if e[at+7]!=data.read_u32_le(i+24): return 8
-		if e[at+8]!=data.read_u32_le(i+28) or e[at+9]!=data.read_u32_le(i+32): return 9
+		if tag==8 and data.read_u64_le(i+28)==0x7ff8000000000000:
+			let magnitude=e[at+9]&0x7fffffff
+			if magnitude<0x7ff00000 or (magnitude==0x7ff00000 and e[at+8]==0): return 9
+		else if e[at+8]!=data.read_u32_le(i+28) or e[at+9]!=data.read_u32_le(i+32): return 9
 		i=i+40+keylen
 		let length=data.read_u32_le(i)
 		i+=4
@@ -57,7 +62,11 @@ pub fn bt_replay(data: Slice[u8]) -> u32:
 		let got=base_toml(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
 		if got!=want: return sample*100+11
 		if got>0:
-			let end=bt_compare(data:, start: i, used: as_u32(got), e: events.as_slice(), text: text.as_slice())
+			let end=bt_compare(data:, start: i, used: as_u32(got), e: events.as_slice(), text: text.as_slice(), sorted: false)
 			if end<=10: return sample*100+end
+			let ordered=base_toml_sorted(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+			if ordered!=want: return sample*100+12
+			let checked=bt_compare(data:, start: i, used: as_u32(ordered), e: events.as_slice(), text: text.as_slice(), sorted: true)
+			if checked!=end: return sample*100+13
 			i=end
 	return 0

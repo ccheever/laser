@@ -1,0 +1,161 @@
+// The same debug binary is linked separately against the stock crate and
+// the K overlay. Catching panics here also checks post-refusal state.
+use exact_layout::*;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+fn refuses(f: impl FnOnce()) {
+    assert!(catch_unwind(AssertUnwindSafe(f)).is_err());
+}
+
+#[test]
+fn bounds_and_precedence() {
+    let p = ShapeParagraph::from(String::from("aé"));
+    let mut input = ShapeInput {
+        paragraph: p.clone(),
+        target: 0..3,
+        context: 0..3,
+        font: FontId::default(),
+        features: FeatureSetId(4),
+        level: BidiLevel(1),
+        script: Script(2),
+        lang: Lang(3),
+        metric_revision: 71,
+    };
+    let mut s = DeterministicShaper::default();
+    let req = input.request();
+    assert!(req.shared.unwrap().ptr_eq(&p));
+    assert_eq!(req.paragraph, p.as_ref());
+    assert_eq!(input.partial_cmp(&input), Some(std::cmp::Ordering::Equal));
+    assert_eq!(s.poll_shape(&req), std::task::Poll::Ready(s.shape(&req)));
+    assert!(s.collector().is_none());
+    assert!(s.poll_text(&p).is_ready());
+    assert_eq!(s.fallback_window_limit(), usize::MAX);
+    for range in [2..3, 0..2, 1..4, 3..1] {
+        input.target = range.clone();
+        let req = input.request();
+        assert!(!req.is_valid());
+        refuses(|| {
+            s.shape(&req);
+        });
+        refuses(|| {
+            s.fallback_window(&p, range, &FontStyle::default(), Lang(0));
+        });
+    }
+    input.target = 1..3;
+    input.context = 2..3;
+    refuses(|| {
+        s.shape(&input.request());
+    });
+    input.context = 0..4;
+    refuses(|| {
+        s.shape(&input.request());
+    });
+    let mut too_wide = input.request();
+    too_wide.target.end = usize::MAX;
+    assert!(!too_wide.is_valid());
+    // Context may end inside a scalar for shape, but not for validation.
+    input.target = 0..1;
+    input.context = 0..2;
+    assert!(!input.request().is_valid());
+    assert_eq!(s.shape(&input.request()).glyphs.len(), 1);
+    let mut other = ShapeParagraph::default();
+    other.push('a');
+    other.push('é');
+    assert_eq!(p, other);
+    assert!(!other.ptr_eq(&p));
+    assert_eq!(ShapeParagraph::with_capacity(2), "");
+}
+
+#[test]
+fn hash_cursor_and_budget() {
+    let mut hash = LinesHash::default();
+    let g = LineGlyph {
+        glyph: Glyph {
+            id: 1,
+            cluster: 0,
+            advance: -0.,
+            x_offset: 1.,
+            y_offset: 2.,
+        },
+        face: 3,
+        source: 0..1,
+        position: Default::default(),
+    };
+    let mut changed = g.clone();
+    changed.glyph.advance = 0.;
+    assert_ne!(g, changed);
+    let row = LineRecord {
+        glyphs: vec![g],
+        ..Default::default()
+    };
+    let mut left = usize::MAX;
+    hash.add_glyphs(&row, &mut left);
+    assert_eq!(left, usize::MAX - 1);
+    let before = hash.finish();
+    refuses(|| hash.add_glyphs(&LineRecord::default(), &mut left));
+    assert_eq!(left, usize::MAX - 1);
+    assert_eq!(before, hash.finish());
+    assert!(hash.add_part(&row, &mut left));
+    assert_eq!(left, usize::MAX - 3);
+    refuses(|| {
+        LineIntern::new(vec![], &hash);
+    });
+    assert_eq!(
+        LineIntern::of(vec![row.clone()]).into_records(),
+        Some(vec![row.clone()])
+    );
+    let arena = FragmentArena::default();
+    let mut job = LineIntern::new(vec![row], &hash);
+    let id = arena.poll_lines(&mut job, &mut Budget::new(1)).unwrap();
+    let mut b = Budget::new(0);
+    assert!(arena.poll_lines(&mut job, &mut b).is_none());
+    let mut b = Budget::new(2);
+    refuses(|| {
+        arena.poll_lines(&mut job, &mut b);
+    });
+    assert_eq!((b.remaining, b.spent), (1, 1));
+    let held = arena.lines(id);
+    arena.release_lines(id);
+    assert_eq!(held.len(), 1);
+    refuses(|| {
+        arena.lines(id);
+    });
+    refuses(|| arena.release_lines(id));
+}
+
+struct Cache<const KIND: usize>(u32);
+impl<const KIND: usize> InlineCacheTable for Cache<KIND> {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self.0 += 1;
+        self
+    }
+    fn close(self: Box<Self>, _: &FragmentArena) {}
+}
+
+#[test]
+fn cache_call_order() {
+    let c = InlineCacheSlot::default();
+    assert_eq!(c.with_if_present(|x: &mut Cache<0>| x.0), None);
+    assert_eq!(c.with_or_init(|| Cache::<0>(0), |x| x.0), 1);
+    assert_eq!(c.with_if_present(|x: &mut Cache<0>| x.0), Some(2));
+    assert_eq!(c.with_if_present(|x: &mut Cache<1>| x.0), None);
+    refuses(|| {
+        c.with_or_init(|| Cache::<1>(0), |_| ());
+    });
+    assert_eq!(c.with_or_init(|| panic!(), |x: &mut Cache<0>| x.0), 5);
+}
+
+#[cfg(overlay)]
+#[test]
+fn checked_transport_width() {
+    let row = LineRecord {
+        bytes: 0..usize::MAX,
+        ..Default::default()
+    };
+    refuses(|| {
+        LinesHash::of(&[row]);
+    });
+    refuses(|| {
+        ShapeParagraph::with_capacity(usize::MAX);
+    });
+}

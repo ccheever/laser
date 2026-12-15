@@ -1,0 +1,22 @@
+file	line	was	became	reason
+binary.lsrk	70	<	<=	The only caller passes i & 15. Indices 0 through 15 always take the table lookup.
+binary.lsrk	70	i<32	true	The only caller passes i & 15. The fallback is unreachable.
+integral.lsrk	9	>=	>	At e=bias+p the step is one, the fractional mask is zero and the tail==0 branch returns the identical input word.
+integral.lsrk	83	<	<=	The only additional case n=0 already returned one at line 79.
+integral.lsrk	91	<	<=	The only additional case n=0 already returned one at line 79.
+logarithm.lsrk	17	<	<=	The only changed input minus one already returned negative infinity at line 16.
+logarithm.lsrk	24	<	<=	Positive and negative zero already returned negative infinity at line 23.
+power.lsrk	146	<	<=	The high word of abs(x) is above 0x3fd62e42 after line 144. Neither signed zero can reach the comparison.
+power.lsrk	149	<	<=	This branch requires abs(x) high word at least 0x3ff0a2b2, excluding both signed zeros.
+power.lsrk	170	<	<=	The enclosing high-word check requires abs(x) high word at least 0x4043687a. Only zero would change the comparison.
+cube.lsrk	69	<	<=	Equality to 2^-60 cannot occur. For the reduced root around [1,2], adding 82 blocks of 65536 words and clearing 16 bits moves near by over five million ulps. The rounding residual dy is at most half an ulp.
+remainder.lsrk	21	>	>=	At equality assigning ey to shift preserves its existing value.
+remainder.lsrk	44	<	<=	The extra case is negative infinity. fmod has finite magnitude below the divisor for finite results and returns NaN for infinite dividends. It cannot produce negative infinity.
+roots.lsrk	13	<	<=	Only a=b changes paths and swapping two identical magnitudes preserves both words.
+roots.lsrk	59	<	<=	Only a=b changes paths and swapping two identical magnitudes preserves both words.
+roots.lsrk	65	>	>=	The extra b=infinity argument has already returned at line 63.
+selection.lsrk	57	>=	>	Only negative zero changes the comparison. Line 56 has already returned the negative minimum subnormal for either zero.
+single.lsrk	219	<	<=	For either signed zero the magnitude test at line 203 returns x before the up flag is used.
+single.lsrk	590	<	<=	The enclosing test requires magnitude at least 0x4195b844. Neither signed zero reaches the comparison.
+trig.lsrk	88	false	true	The unconditional assignment at line 111 overwrites neg before any read.
+trig.lsrk	173	>	>=	At e0=3 the new branch assigns (3-3)/24 to base, already zero.

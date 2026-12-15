@@ -1,0 +1,13 @@
+// The public discriminants are consecutive, in faults.rs declaration order.
+// A context carries two mask words. Lookup never shifts by a whole word.
+@export_abi
+pub fn rc_fault_bit(tag, word: u32) -> u64:
+	if tag>=125 or word!=(tag>>6): return 0
+	return as_u64(1)<<(tag&63)
+
+@export_abi
+pub fn rc_fault_active(lo,hi: u64, tag: u32, enabled: bool) -> bool:
+	if not enabled: return false
+	let low=rc_fault_bit(tag:,word: 0)
+	let high=rc_fault_bit(tag:,word: 1)
+	return ((low&lo)|(high&hi))!=0

@@ -233,3 +233,44 @@ calls. Joined sources normalize two-space indentation to tabs and
 rename only the private base codec nibble helper in memory. Vendored
 files retain the upstream bytes. Motion animation schedule tables are
 now present but its keyframe CSS parser is still missing.
+
+## Motion grammar and automatic fault injection
+
+The 827-vector checkpoint passed all 831 Native, ASan/UBSan and Pilot
+tests. The linked library passed the nine crate tests and 21 apple-stamp
+tests and matched all 827 results. The session was interrupted during
+the mutation run. This checkpoint has no full Wasm claim.
+
+At merge 57ddbe47c I copied base 005 and the refreshed dependencies.
+The Motion lane now supplies motion_keyframes_parse. The adapter no
+longer calls the original Rust keyframe parser. The bridge projects
+Motion's five-cell frame index, six-cell property values and variable
+easing data into the caller's typed Arc. K selects the first matching
+rule, requests parsing, then caches both successes and failures. The
+test sends the CSS to the actual parser and compares every offset,
+property ordinal, light and dark count, component and OKLab flag. The
+adapter also compares the whole rule including easing. Wide-color link
+bits are assumed to be in the default state.
+
+Motion's private color snapshot differs from SVG's, so the join scopes
+its declared symbols with a prefix. Both snapshots are unchanged.
+The SVG color dependency contains two mutually exclusive definitions of
+COLOR_RIGHT_TIE. Selecting the host's definition fixed an initial
+"AssertionError: COLOR_RIGHT_TIE". An editing error briefly produced
+"ImportError: cannot import name 'platformachable' from 'mutations'".
+Correcting the import restored the join. Removed the older unused
+decimal file from SVG. No compiler changes.
+
+The first automatic mutation sample found a fault that skipped the
+accent-text keyword. Two additional Rust cases now exercise that form,
+including whitespace and mixed case. The head guard at line 120 is
+redundant once the walk has issued a request. See mutation-survivors.tsv.
+The automatic run samples two candidate faults per implementation file
+with seed 1. This is a sample, not exhaustive coverage of the available
+operators. Each probe checks the file's Rust-derived cases and ABI misuse
+cases on three arms. The deterministic seeds in oracle/mutations.tsv
+are separate. The check batches these by copying the changed declaration
+and all of its callers into a unique namespace per fault. Unchanged
+callees are shared. Every seed must have a failing test with its own
+prefix. A compile failure or an unrelated test failure cannot satisfy
+that condition.

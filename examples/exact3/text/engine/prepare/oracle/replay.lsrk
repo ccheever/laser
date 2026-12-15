@@ -1,0 +1,73 @@
+fn te_check_prep(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	if op==2:
+		var costs: FixedArray[u64,2]=fixed_new()
+		costs[0]=row.read_u64_le(4)
+		costs[1]=row.read_u64_le(12)
+		return te_retained(costs.as_slice())==row.read_u32_le(20)
+	let f=row.read_u32_le(4)
+	if op==1:
+		var data: FixedArray[f64,8]=fixed_new()
+		for i in 0..<8:
+			data[i]=f64_from_bits(row.read_u64_le(8+i*8))
+		if not te_measure_cell(edit row: data.as_mut_slice(), text: (f&1)!=0, space: (f&2)!=0, removed: (f&4)!=0): return false
+		if f64_to_bits(data[0])!=row.read_u64_le(72): return false
+		for i in 0..<3:
+			if f64_to_bits(data[5+i])!=row.read_u64_le(80+i*8): return false
+		return true
+	let n=row.read_u32_le(8)
+	var pos=12+n*4
+	var seen: u32=0
+	while pos<row.len:
+		let cp=row.read_u32_le(pos)
+		let end=row.read_u32_le(pos+4)
+		if te_part_end(cp: cp, last: end==f):
+			if seen>=n or end!=row.read_u32_le(12+seen*4): return false
+			seen+=1
+		pos+=8
+	return seen==n
+
+fn te_check_filters(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=row.read_u32_le(4)
+	let mode=row.read_u32_le(8)
+	let x=row.read_u32_le(12)
+	if row.read_u32_le(0)==0:
+		return te_filter_break(kind: n, filter: mode, anywhere: x==1, break_word: row.read_u32_le(16)==1)==row.read_u32_le(20)
+	var previous: u32=0
+	for i in 0..<n:
+		let pos=16+i*20
+		let cp=row.read_u32_le(pos)
+		let f=row.read_u32_le(pos+4)
+		previous=te_trim_last(cp:, trailing: x, forced: (f&2)!=0, empty: (f&4)!=0, bare: (f&8)!=0, source: (f&16)!=0, undecorated: (f&32)!=0, edges: (f&64)!=0, end: i+1, previous:)
+		if previous!=row.read_u32_le(pos+12): return false
+		var end=i+1
+		while end!=0:
+			let p=16+(end-1)*20
+			let v=row.read_u32_le(p+4)
+			let action=te_end_place(cp: row.read_u32_le(p), trailing: x, first: end==i+1, place: (v&1)!=0, bare: (v&8)!=0)
+			if action==2: end=i+1
+			if action!=0: break
+			end-=1
+		if end!=row.read_u32_le(pos+16): return false
+	var j=n
+	var next=n
+	while j!=0:
+		j-=1
+		let pos=16+j*20
+		let f=row.read_u32_le(pos+4)
+		next=te_trim_first(cp: row.read_u32_le(pos), collapses: mode==1, place: (f&1)!=0, leading: true, edges: (f&64)!=0, i: j, next:)
+		if next!=row.read_u32_le(pos+8): return false
+	return true
+
+@export_abi
+fn test_te_prepare_limits() -> bool:
+	var data: FixedArray[f64,7]=fixed_new()
+	if te_measure_cell(edit row: data.as_mut_slice(), text: false, space: false, removed: false): return false
+	if te_filter_break(kind: 4, filter: 0, anywhere: false, break_word: false)!=4: return false
+	if te_filter_break(kind: 1, filter: 3, anywhere: false, break_word: false)!=4: return false
+	if te_trim_first(cp: 32, collapses: true, place: false, leading: true, edges: true, i: 1, next: 2)!=1: return false
+	if te_trim_first(cp: 9, collapses: false, place: true, leading: false, edges: false, i: 1, next: 2)!=1: return false
+	if te_trim_last(cp: 10, trailing: 2, forced: true, empty: false, bare: false, source: false, undecorated: false, edges: true, end: 7, previous: 5)!=7: return false
+	return te_trim_last(cp: 65, trailing: 2, forced: false, empty: true, bare: false, source: true, undecorated: true, edges: true, end: 7, previous: 5)==5

@@ -152,3 +152,27 @@ then appended and reduced four deadlines to 19. I also looked up the first
 match in two concatenated runs of IDs from zero through the starting size.
 All 97 lengths passed, crossing the eight-dependency and 32-ID windows.
 This spot check is outside the automated test counts.
+
+## Integration merge at 57ddbe47c
+
+[observed] The 378c10b8 rerun on the earlier branch passed the active
+core and Drift suites. The session ended during the release build,
+before a new receipt was written. On resumption the integration branch
+had added three store sources to World's allocator and staging inputs.
+The new standalone check follows the World manifest through staged.lsrk.
+Tree now publishes its observation mask in api.lsrk. The K recorder
+accepts one bit at a time through gc_read_tree_effect. A private test
+passes all six operations into a bank with exactly six entries and one
+spill word. The Links column from two iterators takes one entry.
+
+[observed] The original 31-source result above predates the new groups.
+The expanded parent build with 118 sources stopped during native64
+verification with the following diagnostic.
+
+```
+tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The lead identifies two callers in Tree. The reads group uses neither.
+The failure occurred before the aggregate wasm32 build. The independent
+group check verifies both targets with the landed providers.

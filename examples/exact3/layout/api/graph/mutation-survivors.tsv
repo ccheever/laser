@@ -1,0 +1,2 @@
+file	line	was	became	reason
+values.lsrk	57	>	>=	The only different branch is equality. The preceding guard requires a present value. Reconstructing it with raw equal to height preserves both fields.

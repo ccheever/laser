@@ -69,6 +69,13 @@ gc_pages_field_done drive Entry and PagedMap encoding and decoding.
 gc_pages_field describes both shapes. gc_pages_notify selects the stored
 key for a changed row and gc_pages_first retains the earliest difference.
 gc_pages_hook identifies a registration, hash or difference request.
+gc_pages_range_plan selects the initial bound and reseek policy.
+gc_pages_diff_stream selects a retained directory walk or a paired
+row traversal. gc_pages_borrow_key enumerates candidate sides.
+gc_pages_observe decides which stored keys identify the first pair.
+gc_pages_inline and gc_paged_map_shape supply Rust associated constants.
+Only the constant bindings run ahead of time. Each instance asks K to
+interpret its actual row, stream, codec and comparison requests.
 
 The debug faults cover poison, vacancies, allocation, row sharing,
 slot identity, row marks, full walks, range start and reseeks, and
@@ -96,14 +103,24 @@ store guards. Rust owns the game-defined traits, shape values, typed
 resource hooks, callback lifetimes and unwinding. The generic backing
 holds a reference-counted key buffer. It can copy in full on the first
 structural edit after a fork. This cost is outside the directory page
-count. The generic store still owns its row pages. The disposable [store
-overlay](oracle/adapter/store.py) forwards canonical differences and the
-supported text projections to K. The local K row store supports numeric
-layouts. These limitations keep the map source partial.
+count.
 
-The oracle has 1,682 source lines, including K tests and measurement
-code. The adapter has 1,067 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,498 lines
+For an open payload, [blocks.lsrk](blocks.lsrk) owns a second root
+and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
+64 rows above that, computes each block and offset, reserves before
+writing, detaches shared leaves, trims the tail, retires pages and
+caches sums. A paired walk suspends only for unshared leaf pairs.
+The [cell driver](oracle/adapter/blocks.rs) binds the requested
+numbers to typed arrays. The first edit after a fork can copy a vector
+of bindings. Only requested leaves copy their payloads. The map does
+not use Rust PagedVec as its backing store. Separate store reexport
+tests use the [store overlay](oracle/adapter/store.py) for comparisons
+and supported text. The open typed field loan still needs handwritten
+Rust, so the map remains partial. See [the probe](repro/entry.lsrk).
+
+The oracle has 2,023 source lines, including K tests and measurement
+code. The adapter has 1,370 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,775 lines
 before the lead's prelude. Only the Rust paths in the ledger count
 towards coverage.
 
@@ -119,9 +136,14 @@ collects scalar vectors, rejects runtime mutations and compares the test
 inventory with the original suite in the linked build. Internal
 registration tests run inside game core. A native comparison of the
 standalone numeric map with stock Rust exercises 34,815 operations
-and a signed-key round trip. A separate three-arm trace checks the
+and a signed-key round trip. The independent typed replay compares
+36,876 writes and removals at both page widths with stock PagedVec.
+Wasm exercises 18,438 typed edits in addition to the directory replay.
+A separate three-arm trace checks the
 direction and sequence of 685 calls to the comparator. The two store-only projections
-use a separate three-arm replay. Read [evidence](evidence.json) and
+use a separate three-arm replay. The map compares canonical encodings,
+including stored NaNs and signed zeros. There is no floating-point
+arithmetic producing a platform NaN in this code. Read [evidence](evidence.json) and
 [research](research.md) for what each run establishes.
 
 To repeat the separate sampled mutation sweep, run the following from

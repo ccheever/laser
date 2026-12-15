@@ -59,7 +59,7 @@ implement K logic. Product tests and cross-group cases run once their services j
 ## Shared contract
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
-tests. Append the lead's projection.lsrk and boundary.lsrk after txn and before the tests
+tests. Append the lead's projection.lsrk, boundary.lsrk and observation.lsrk after txn and before the tests
 in the full production join. It uses the completed service manifests
 without any adapter source. Use one translation unit until record imports
 preserve identity. Prefix types
