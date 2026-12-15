@@ -1,64 +1,96 @@
 # Core engine lead report
 
-The crate is incomplete. This branch freezes the common declarations,
-records the public interface and assigns every file to one of 20 groups.
-The lead implemented the paint group to the boundaries below. The other
-19 groups remain open for the coordinator in GROUPS.tsv. The independent
-groups are state, windows, fields, native and snapshot. Fourteen groups
-depend on earlier work. No dedicated Rust test file is marked replayed.
+This is a partial experimental port. The lead owns paint and engine.
+The fixed manifest covers all 116 paths once. All eighteen open groups
+can start. The four test-only groups can use oracle/exercise.py to run
+one suite at a time through the partial engine.
+Merge 95645d51d brought state, windows, fields, native and snapshot.
+Merge d45a2a5d3 updated all five groups.
+The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
 ## Coverage by highest rung
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 0 | 112 | 60,609 | untouched in the other groups |
-| 1 | 0 | 0 | builds alone |
-| 2 | 4 | 791 | one complete and three partial rows |
-| 3 | 0 | 0 | pinned fixture blocks integration |
-| 4 | 0 | 0 | coordinator review |
-| Total | 116 | 61,400 | counts follow BRIEF.md |
+| 0 | 90 | 48,571 | No claim |
+| 1 | 9 | 3,760 | Two complete, five partial and two replayed |
+| 2 | 17 | 9,069 | Two complete, thirteen partial and two replayed |
+| 3 | 0 | 0 | Stock fixture refuses compilation |
+| 4 | 0 | 0 | Coordinator review |
+| Total | 116 | 61,400 | Source pin and counting convention in the brief |
 
-Stacking without the standard library has all ten operations in K
-(55 lines of Rust). The other 736 lines span build.rs, border.rs and
-stacking.rs. They retain the boundaries listed in BLOCKERS.md. Their
-line counts describe the source files, including unported behavior.
+The aggregate mirrors the file owners' ledgers. Complete files are
+native_menus.rs and tab_bar.rs at rung 1 and stacking_absent.rs and
+sites.rs at rung 2. The native group records native_dialog_tests.rs
+and native_menu_tests.rs as replayed at rung 1. The fields and windows
+groups replayed carried/video_tests.rs and multi_window_1212.rs at rung 2.
+Partial files count their full lines including behavior still in Rust.
+The bridge leaves plan admission, reader and session operations, event
+payloads, resource codecs, publisher calls, typed records and scene
+storage in Rust. See coverage.csv and BLOCKERS.md.
 
-## Checks
+## Updated join at d45a2a5d3
 
-The full command was `./check.sh`. It returned 1 after recording the
-pinned compile failure. See evidence.json for the exact pins and commands.
-Both native64 and wasm32 passed Lean and release builds. On each target
-paint had 298 approved and 179 residual sites. The visitor had
-364 approved and 259 residual sites.
+The 75-input joined source passed laser check and built a native
+archive with 6,026 Lean approvals and 6,996 residuals. The updated
+combined run is in progress. The previous results below apply only
+to the groups as merged at 95645d51d.
 
-| Suite | Oracle input | Tests per arm | Mutations refused |
+## Joined work at 95645d51d
+
+The 52-input K graph passed laser check and built a native archive with
+2,280 sites approved and 1,577 residual. The expanded Rust adapter installs
+code from each group against that single archive. The development library
+passed 94 with four ignored. The revision controller brings the join to
+53 inputs. Both targets built with the same Lean totals. The multi-window
+suite passed eight cases through the new combined adapter. The expanded
+adapter matched 238 engine observations and passed 41 worker tests.
+The contract target failed on the same missing field as the stock build.
+The unmodified library passed 89 tests with four ignored.
+
+All five incoming groups passed their independent checks on this pin.
+They ran 171 tests per arm and on Wasm, with 25 targeted faults refused.
+The updated 13-file lead mutation audit rejected 413 of 422 samples.
+The remaining nine are explained in mutation-survivors.tsv. npm run
+check passed all four gates with 22 budget tests.
+
+## Verification before 95645d51d
+
+The joined library includes 21 source files in dependency order. Lean
+approved 636 sites with 452 residual checks per target on native64 and
+wasm32. Both independent native consumers read all 323 fields of all
+68 shared record declarations. Record-valued imports and explicit target
+builds still require joined source. The native packing test also passed.
+
+| Suite | Oracle inputs | Tests per arm | Changes refused |
 | --- | --- | ---: | ---: |
-| inset | 264 colours and modes | 17 | 9 |
-| border | 78 paint calls | 19 | 14 |
-| sides | 22 small catalogues, 8 full configurations and 4 host failures | 26 | 11 |
-| stack | 234 stacking observations | 66 | 36 |
-| palette | 199 vector, tint and diagnostic cases | 26 | 11 |
-| Total | | 154 | 81 |
+| Inset | 264 colours and modes | 18 | 9 |
+| Border | 78 paint calls | 19 | 14 |
+| Sides | 25 small catalogues, 8 configurations and 4 host failures | 30 | 11 |
+| Stacking | 234 observations | 66 | 37 |
+| Palette | 199 vector, tint and diagnostic cases | 27 | 14 |
+| Engine | 235 trace rows including 119 lifecycle and 99 queue observations | 15 | 39 |
+| Total | | 175 | 124 |
 
-All 154 tests ran on optimized native, forced ASan/UBSan, Pilot and
-Wasm. The count includes private and vendored tests. A separate sibling
-import test passed on all three native arms. The exhaustive native inset
-comparison matched 33,554,432 calls. The Wasm ABI also matched
-264 direct shade calls. The compiled adapter matched all 199 palette
-cases in a standalone probe. The visitor matched 7,683 bytes for every
-full flag combination. The repository check passed all four gates,
-including 22 budget regression tests.
+The suites include private and vendored checks. All ran on optimized
+native, forced ASan/UBSan, Pilot and Wasm. The native inset comparison
+covered 33,554,432 calls. The compiled palette probe matched all 199
+inputs. The joined Rust adapter reproduced the entire engine trace.
+The separate sampled audit rejected 373 of 382 mutations. The other
+nine have explanations in mutation-survivors.tsv. See research.md for
+earlier unsuccessful checks, boundary conditions and timing limitations.
 
-The benchmark used nine pairs of 500,000 colours. The joined executable
-had median times of 25.96 ms Rust and 11.37 ms K, with peak combined
-RSS of 2,304 KiB. See research.md for both samples and their limitations.
+Median times for nine paired runs of the colour workload were 37.85 ms
+Rust and 23.66 ms K, with 2,304 KiB peak combined RSS. The event ring
+benchmark was slower through the K ABI, 2.55 ms against 1.34 ms Rust.
+Peak combined RSS was 1,536 KiB. Neither measures integrated throughput.
 
-## Integration and remaining work
+## Integration before 95645d51d
 
-The unmodified adapter-backed engine library passed 89 tests with four
-ignored. The dependent exact-engine-worker passed all 41. The full engine
-command and the untouched stock contract target both failed to compile
-with exit 101.
+The joined native adapter passed all 41 exact-engine-worker tests,
+89 engine library tests with four ignored and a separate development
+library run of 94 with four ignored. These runs overlap. The untouched
+and adapted contract builds both failed with Cargo exit 101.
 
 ```text
 error[E0063]: missing field `clipboard` in initializer of `Links`
@@ -68,14 +100,7 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
   | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
 ```
 
-A separate diagnostic regenerated the external fixture with the pinned
-emitter in scratch. That run passed 326 tests with six ignored, including
-the library cases. It confers no rung 3 credit. No shipping Rust or compiler
-file was changed. A compatible upstream fixture and completed group
-implementations are needed to qualify the whole crate.
-
-K makes paint and visitor decisions and controls the sorted slot map.
-The build reader is bounded and distinguishes fewer error details.
-Reader lookups, physical storage, shared debug identity and scene
-projection into Rust containers still require the bridge. The native
-record-import restriction and a minimal probe are in BLOCKERS.md.
+Regenerating only the external fixture in scratch let 326 engine tests
+pass, with six ignored. This includes the library tests and the Lean
+programs_match_ledger check. The stock failure still blocks rung 3. Shipping Rust and the
+compiler have not changed. No external review was requested.

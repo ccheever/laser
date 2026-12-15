@@ -300,7 +300,8 @@ new capacity result requires changing those two cases together.
 Run `oracle/mutations.sh` to apply kmutate's default seed and at most
 40 mutations per implementation file. Each isolated copy replays the
 committed inputs. The [file totals](oracle/mutation-results.json) include
-the source hashes. Of 382 generated changes 373 failed their commands.
+the source hashes. Before adding the revision controller, 373 of 382
+generated changes failed their commands.
 The [nine survivors](mutation-survivors.tsv) are equivalent on the tested
 input domain. The audit checks line content and refuses unexplained
 survivors or stale explanations. These figures are separate from the
@@ -332,3 +333,90 @@ exact-core-engine --lib --features development`. It passed 94 and
 ignored four, including the debug workload and generated fresh-session
 comparison in the passing set. This extra feature run is outside the
 default check and does not advance the coverage rung.
+
+## Seven-group integration at 95645d51d
+
+The preceding 21-input graph and base 002 observations describe the
+lead-only check before this merge. The join now shares snapshot 004
+and the updated schema common file verbatim with native. SC_SHORT
+indicates insufficient capacity. SC_NONE signals an unsupported
+feature in ce_cfg. The short configuration test distinguishes them.
+The evaluator's ce_valid checks UTF-8. The original stacking predicate
+with that name checked a slot map, so the paint function now has the
+private name ce_stacking_valid. The state group computes its reachable
+dependency declarations once and qualifies the private evaluator span.
+The 52-input graph passed laser check with zero diagnostics.
+
+The first native build of this join approved 2,280 sites and retained
+1,577. The combined Rust adapter uses each group's implementation
+snippets with the same archive. The state method transforms are
+applied only in scratch. Windows contributes waker decisions, route
+digest and EXNV. Fields contributes video flags and development sites.
+Native contributes dialog, menu and tab packet operations for builds
+that select native. Snapshot contributes the development index.
+The tests exercise only code selected by the configurations built.
+
+The seven-group development library run on the 52-input graph passed
+94 tests with four ignored. This included original generated fuzz
+turns. The first sample on the updated visitor accepted a mutation that
+ignored key lengths and one that dropped the catalogue watch message.
+The new tests use a longer key starting with tables and check the
+exact rerun directive. Both changes also have targeted mutations.
+
+The revision controller adds a 53rd input to the production join. Its
+three new public observations use a closed session, an initial render
+and a held revision. A private test checks the operation sequence for
+all 256 flag combinations. The first trial used the reserved identifier
+project, which the parser rejected with LSR0002. With action as the
+local identifier, the standalone case and all 16 engine tests passed
+the three-arm replay. Delta generation and scene publication still
+require the publisher.
+
+The 53-input join built for both targets with the same Lean totals.
+Running oracle/exercise.py --test multi_window_1212 --features development
+passed all eight unmodified cases. This verifies that the test lanes can
+use the partial runtime. Their per-file claims still require inspection
+of the exercised K bodies. The sampled revision audit rejected all 40
+faults. The stacking and visitor sampling command hit a shell parse
+error after writing both reports because the running script was replaced
+during the revision update. Auditing stacking separately confirmed
+39 rejections and the documented equivalent empty-string change. Both
+visitor survivors were reproduced with targeted mutations. The updated
+suite passed 32 cases and rejected both and the two short-buffer faults.
+
+
+The revised visitor subsequently rejected 40 of 40 kmutate changes.
+The aggregate hash and line audit for 13 lead implementation files
+records 422 sampled mutations, 413 rejected and nine explained.
+The combined adapter reproduced the 238-row engine trace and the
+dependent passed all 41 tests. Cargo again refused the original
+contract fixture with E0063. The repository check passed all four
+gates at 734f8bda6 including all 22 budget tests.
+
+## Expanded group dependency closure at d45a2a5d3
+
+The 75-input graph has 16,653 lines. state/join.list now includes
+the group's checked subset of evaluator, base and engine API helpers.
+The combined graph follows that list, native/modules and the ordered
+window, fields and snapshot sources. It reuses the groups' selections
+of vendor functions. It verifies the identical libm bodies before
+keeping the state copies and compares the two common evaluator
+constants by value and declaration. This fixes the initial duplicate
+ea_reading, base_m_integral and base_ceilf failures. The slot map
+search is now ce_stacking_lower so that snapshot can use the evaluator's
+ce_lower. One shared types.lsrk still defines all engine layouts.
+
+The Rust bridge runs fields, native and snapshot source transforms in
+private trees. It transfers changed implementation files to the combined
+tree only if they have no previous writer there. It discards the separate
+package manifests and archives. The window adapter uses the separate
+route archive requested by that group, including its JSON conversion.
+State lends ce_queue_at grants for take, checks each grant against the
+head before popping, and uses new grants on restore. The unmodified
+carrier still owns the typed Rust events.
+
+The expanded graph built on both targets with 6,026 approved and
+6,996 residual sites per target. The first linked multi-window run
+failed on duplicate symbol laser_route_hinge, present in both the
+combined graph and separate route library. The route build now uses
+a separate C symbol prefix with the compiler's generated Rust bindings.
