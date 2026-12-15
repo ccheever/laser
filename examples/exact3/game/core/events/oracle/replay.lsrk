@@ -167,3 +167,200 @@ fn gc_events_corpus_codec(t: Slice[u8]) -> bool:
 			else:
 				if res.at!=at: return false
 	return cases>0
+
+// Every shorter frame is refused, with no rows published.
+fn gc_events_corpus_cuts(src: Slice[u8], tick: u64, fold: bool, fault, queued: u32, cleared: u64) -> bool:
+	var rows: FixedArray[u32, 400]=fixed_new()
+	var order: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for k in 0..<src.len:
+		let part=gc_input_admit(src: src.take(k), tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if part.status==0 or part.length!=0 or part.at>k: return false
+	return true
+
+// One table of admit_corpus.py. Every case must give Rust's answer; each
+// destination, frame and row or order store one short must be refused.
+// The searches for the least row and order stores run on every eighth case.
+// Every destination shorter than Rust's answer is refused, wherever it cuts.
+fn gc_events_corpus_short(src: Slice[u8], tick: u64, fold: bool, fault, queued: u32, cleared: u64, m: u32) -> bool:
+	var rows: FixedArray[u32, 400]=fixed_new()
+	var order: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for k in 0..<m:
+		let r=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(k))
+		if r.status!=9 or r.length!=0 or r.arguments!=0: return false
+	return true
+
+fn gc_events_corpus_admit(t: Slice[u8]) -> bool:
+	var rows: FixedArray[u32, 400]=fixed_new()
+	var order: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var p: u32=0
+	var cases: u32=0
+	while p<t.len:
+		let tick=t.read_u64_le(p)
+		let fold=t[p+8]!=0
+		let fault=t.read_u32_le(p+9)
+		let queued=t.read_u32_le(p+13)
+		let cleared=t.read_u64_le(p+17)
+		let args=t.read_u32_le(p+25)
+		let n=t.read_u32_le(p+29)
+		let src=t.tail(p+33).take(n)
+		let m=t.read_u32_le(p+33+n)
+		let want=t.tail(p+37+n).take(m)
+		p+=37+n+m
+		let res=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if res.status!=0 or res.arguments!=args or res.at!=n: return false
+		if not gc_events_test_bytes(got: dst.as_slice(), want:, n: res.length): return false
+		if m>0:
+			let short=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(m-1))
+			if short.status!=9 or short.length!=0 or short.arguments!=0: return false
+		if n>0:
+			let cut=gc_input_admit(src: src.take(n-1), tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if cut.status==0 or cut.length!=0: return false
+		if cases%16==0 and not gc_events_corpus_cuts(src:, tick:, fold:, fault:, queued:, cleared:): return false
+		if cases%16==8 and not gc_events_corpus_short(src:, tick:, fold:, fault:, queued:, cleared:, m:): return false
+		if cases%8==0:
+			var lo: u32=0
+			var hi: u32=400
+			while lo<hi:
+				let mid=(lo+hi)/2
+				let r=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice().take_mut(mid), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+				if r.status==0:
+					hi=mid
+				else:
+					if r.status!=9 or r.length!=0: return false
+					lo=mid+1
+			if lo%5!=0: return false
+			let least=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice().take_mut(lo), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if least.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want:, n: least.length): return false
+			var olo: u32=0
+			var ohi: u32=80
+			while olo<ohi:
+				let mid=(olo+ohi)/2
+				let r=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice().take_mut(mid), edit dst: dst.as_mut_slice())
+				if r.status==0:
+					ohi=mid
+				else:
+					if r.status!=9 or r.length!=0: return false
+					olo=mid+1
+			let fit=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice().take_mut(olo), edit dst: dst.as_mut_slice())
+			if fit.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want:, n: fit.length): return false
+		cases+=1
+	return cases>0
+
+// One side of a pending case: the exact destination gives Rust's bytes,
+// one byte less is refused with status 9.
+fn gc_events_corpus_save(src: Slice[u8], version: u32, slots, hashing: bool, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	let res=gc_events_pending(src:, version:, slots:, hashing:, edit dst: dst.as_mut_slice().take_mut(want.len))
+	if res.status!=0 or res.length!=want.len or res.at!=src.len: return false
+	if not gc_events_test_bytes(got: dst.as_slice(), want:, n: want.len): return false
+	if want.len==0: return true
+	let short=gc_events_pending(src:, version:, slots:, hashing:, edit dst: dst.as_mut_slice().take_mut(want.len-1))
+	return short.status==9 and short.length==0
+
+// Rows of oracle/pending_corpus.rs: src, version, slots, now, then Rust's
+// status and offset; on success the canonical bytes (flag 0: src itself),
+// the hash bytes (flag 0: a prefix of src) and the validation code.
+fn gc_events_corpus_pending(t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var p: u32=0
+	var cases: u32=0
+	while p<t.len:
+		let n=t.read_u32_le(p)
+		let s=p+4
+		let src=t.tail(s).take(n)
+		p=s+n
+		let version=t.read_u32_le(p)
+		let slots=t[p+4]!=0
+		let now=t.read_u64_le(p+5)
+		let status=t.read_u32_le(p+13)
+		let at=t.read_u32_le(p+17)
+		p+=21
+		if status!=0:
+			for h in 0..<2:
+				let res=gc_events_pending(src:, version:, slots:, hashing: h==1, edit dst: dst.as_mut_slice())
+				if res.status!=status or res.length!=0: return false
+				if at!=GC_EVENTS_BAD and res.at!=at: return false
+			if version==5 and gc_events_validate(src:, now:, slots:)!=status: return false
+		else:
+			// Each answer is a range of t: src itself, a prefix of it or a stored blob.
+			var c=s
+			var cn=n
+			if t[p]!=0:
+				cn=t.read_u32_le(p+1)
+				c=p+5
+				p+=4+cn
+			p+=1
+			var h=s
+			let hn=t.read_u32_le(p+1)
+			if t[p]!=0: h=p+5
+			if t[p]!=0: p+=hn
+			p+=5
+			let code=t.read_u32_le(p)
+			p+=4
+			if not gc_events_corpus_save(src:, version:, slots:, hashing: false, want: t.tail(c).take(cn)): return false
+			if not gc_events_corpus_save(src:, version:, slots:, hashing: true, want: t.tail(h).take(hn)): return false
+			if version==5 and gc_events_validate(src:, now:, slots:)!=code: return false
+		cases+=1
+	return cases>0
+
+fn gc_events_corpus_holding_cuts(src: Slice[u8], tick: u64, n: u32) -> bool:
+	var rows: FixedArray[u32, 2048]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	for k in 0..<n:
+		if gc_sim_holding(src:, tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(k))!=GC_EVENTS_BAD: return false
+	return true
+
+fn gc_events_corpus_cancel_cuts(src: Slice[u8], tick: u64, n: u32) -> bool:
+	var rows: FixedArray[u32, 2048]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	for k in 0..<n:
+		if gc_sim_contact_cancellations(src:, tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(k))!=GC_EVENTS_BAD: return false
+	return true
+
+// Rows of snapshots.bin: Rust's holding and, with slots, contact
+// cancellations as encoded event lists, and the held-move digest. Exact
+// destinations give the bytes; one byte less is refused.
+fn gc_events_corpus_snapshot(t: Slice[u8]) -> bool:
+	var rows: FixedArray[u32, 2048]=fixed_new()
+	var offsets: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var p: u32=0
+	var cases: u32=0
+	while p<t.len:
+		let tick=t.read_u64_le(p)
+		let omit=t[p+8]!=0
+		let slots=t[p+9]!=0
+		let a=p+10
+		let an=t.read_u32_le(a)
+		let b=a+4+an
+		let bn=t.read_u32_le(b)
+		let c=b+4+bn
+		let cn=t.read_u32_le(c)
+		let d=c+4+cn
+		let dn=t.read_u32_le(d)
+		let e=d+4+dn
+		let en=t.read_u32_le(e)
+		let digest=t.read_u64_le(e+4+en)
+		p=e+12+en
+		let frame=t.tail(a+4).take(an)
+		let holding=t.tail(b+4).take(bn)
+		let n=gc_sim_holding(src: frame, tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(bn))
+		if n!=bn or not gc_events_test_bytes(got: dst.as_slice(), want: holding, n: bn): return false
+		if gc_sim_holding(src: frame, tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(bn-1))!=GC_EVENTS_BAD: return false
+		// Every shorter destination is refused, wherever it cuts a row.
+		if cases%8==0 and not gc_events_corpus_holding_cuts(src: frame, tick:, n: bn): return false
+		if slots:
+			let cancels=t.tail(d+4).take(dn)
+			let m=gc_sim_contact_cancellations(src: t.tail(c+4).take(cn), tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(dn))
+			if m!=dn or not gc_events_test_bytes(got: dst.as_slice(), want: cancels, n: dn): return false
+			if gc_sim_contact_cancellations(src: t.tail(c+4).take(cn), tick:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(dn-1))!=GC_EVENTS_BAD: return false
+			if cases%8==0 and not gc_events_corpus_cancel_cuts(src: t.tail(c+4).take(cn), tick:, n: dn): return false
+		let h=gc_events_hash_moves(src: t.tail(e+4).take(en), omit:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if h>dst.len: return false
+		let data=dst.as_slice()
+		if gd_digest(data.take(h))!=digest: return false
+		cases+=1
+	return cases>0

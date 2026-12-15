@@ -89,3 +89,34 @@ for (const line of readFileSync('topics.log', 'utf8').split('\n')) {
 }
 assert.ok(vectors > 0)
 console.log(`matched ${vectors} Rust topic, capsule and contact vectors`)
+
+// Rust's holding and contact cancellations of each generated input.
+data = readFileSync('snapshots.bin')
+let snapshots = 0
+while (data.length) {
+  const tick = data.readBigUInt64LE(0)
+  const slots = data[9] !== 0
+  let p = 10
+  const blobs = []
+  for (let i = 0; i < 5; i++) {
+    const n = data.readUInt32LE(p)
+    blobs.push(data.subarray(p+4, p+4+n))
+    p += 4+n
+  }
+  data = data.subarray(p+8)
+  const [frame, holding, cancel, cancels] = blobs
+  const rows = side, n = frame.length
+  assert.ok(out + 7*n + 16 < mem.length && side + 8*n + 64 < out)
+  assert.equal(k.laser_gc_sim_holding(put(0, frame, src), tick, loan(1, rows, 2*n+16), loan(2, out, 7*n+16), ret), 0)
+  const got = mem.readUInt32LE(ret)
+  assert.ok(holding.equals(mem.subarray(out, out+got)), `holding ${snapshots}`)
+  if (slots) {
+    const c = cancel.length
+    assert.equal(k.laser_gc_sim_contact_cancellations(put(0, cancel, src), tick, loan(1, rows, 2*c+16), loan(2, out, 2*c+16), ret), 0)
+    const m = mem.readUInt32LE(ret)
+    assert.ok(cancels.equals(mem.subarray(out, out+m)), `cancellations ${snapshots}`)
+  }
+  snapshots++
+}
+assert.ok(snapshots > 0)
+console.log(`matched ${snapshots} Rust snapshots`)

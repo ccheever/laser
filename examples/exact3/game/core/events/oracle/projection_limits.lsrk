@@ -41,3 +41,51 @@ pub fn test_gc_events_projection_shape() -> bool:
 	if bad.code==0: return false
 	let extra=gc_events_value(shape: b"\x01\x00\x00\x00\x21",payload: b"P",edit nodes: nodes.as_mut_slice())
 	return extra.code!=0
+
+// Only a press and a release with nothing held is a tap.
+pub fn test_gc_events_projection_tap_table() -> bool:
+	for i in 0..<8:
+		let pressed=i%2==1
+		let released=(i/2)%2==1
+		let held=i>=4
+		if gc_events_tapped(pressed:, released:, held:)!=(i==3): return false
+	if not gc_events_tap_site(left_file: b"ab", right_file: b"ab", left_line: 3, right_line: 3, left_column: 4, right_column: 4): return false
+	if gc_events_tap_site(left_file: b"ab", right_file: b"ab", left_line: 3, right_line: 2, left_column: 4, right_column: 4): return false
+	if gc_events_tap_site(left_file: b"ab", right_file: b"ab", left_line: 3, right_line: 3, left_column: 4, right_column: 5): return false
+	if gc_events_tap_site(left_file: b"ab", right_file: b"abc", left_line: 3, right_line: 3, left_column: 4, right_column: 4): return false
+	return not gc_events_tap_site(left_file: b"ab", right_file: b"ac", left_line: 3, right_line: 3, left_column: 4, right_column: 4)
+
+// Rust's migrate_content: steps apply in order, typed steps are skipped,
+// a step without a destination drops the event.
+pub fn test_gc_events_projection_migrations() -> bool:
+	var chain: FixedArray[u64, 9]=fixed_new()
+	let rows=b"\x04\x07\x01\x07\x09\x01\x09\x05\x02"
+	for i in 0..<9:
+		chain[i]=as_u64(rows[i])
+	let a=gc_events_migrate_content(resource: 4, steps: chain.as_slice())
+	if a.keep!=1 or a.resource!=9: return false
+	let b=gc_events_migrate_content(resource: 7, steps: chain.as_slice().tail(3))
+	if b.keep!=1 or b.resource!=9: return false
+	let typed=gc_events_migrate_content(resource: 9, steps: chain.as_slice().tail(6))
+	if typed.keep!=1 or typed.resource!=9: return false
+	var drop: FixedArray[u64, 6]=fixed_new()
+	drop[0]=4
+	drop[1]=7
+	drop[2]=1
+	drop[3]=7
+	drop[4]=5
+	drop[5]=0
+	let gone=gc_events_migrate_content(resource: 4, steps: drop.as_slice())
+	if gone.keep!=0 or gone.resource!=7: return false
+	let kept=gc_events_migrate_content(resource: 5, steps: drop.as_slice())
+	return kept.keep==1 and kept.resource==5
+
+pub fn test_gc_events_projection_contact_cursor() -> bool:
+	// A queued contact (tag 7, slot 1, pointer without ray) is a row of kind 7.
+	let q=b"\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x50\x07\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00"
+	let hit=gc_events_next(src: q, after: 0, kind: 7)
+	if hit.status!=0 or hit.at!=1 or hit.length!=q.len-4: return false
+	// Too few shape nodes is the decoder's own refusal.
+	var nodes: FixedArray[u64, 7]=fixed_new()
+	let v=gc_events_value(shape: b"\x01", payload: b"P", edit nodes: nodes.as_mut_slice())
+	return v.code==8 and v.at==0 and v.why==0

@@ -38,3 +38,26 @@ pub fn test_gc_events_loan_resume() -> bool:
 	let c=gc_events_pending_rows(count: 4294967295, forget: true)
 	if b.first!=0 or b.count!=4294967295 or c.first!=0 or c.count!=0: return false
 	return gc_events_press_index(false)==0 and gc_events_press_index(true)==1
+
+pub fn test_gc_events_loan_rows() -> bool:
+	let none=gc_events_messages(0)
+	let one=gc_events_messages(1)
+	if none.first!=0 or none.count!=0 or one.first!=0 or one.count!=1: return false
+	// Two primary anchors of 13 bytes; the second matches at its sample.
+	let src=b"\x02\x00\x00\x00P\x01\x00\x00\x00abcdefghQ\x02\x00\x00\x00ijklmnop"
+	if gc_events_primary_anchor(src:, player: 81, view: 2)!=22: return false
+	if gc_events_primary_anchor(src:, player: 80, view: 2)!=GC_EVENTS_BAD: return false
+	if gc_events_primary_anchor(src:, player: 81, view: 1)!=GC_EVENTS_BAD: return false
+	// The primary form has no slot extension, not even an empty one.
+	if gc_events_primary_anchor(src: b"\x01\x00\x00\x00P\x01\x00\x00\x00abcdefgh\x00\x00\x00\x00", player: 80, view: 1)!=GC_EVENTS_BAD: return false
+	// Replacing and removing the second of two moves keeps the first intact.
+	let a=b"\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61"
+	let b=b"\x01\x00\x00\x00\x00\x00\x00\x00\x51\x01\x00\x00\x00\x00\x00\x00\x00"
+	let moves=b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61"
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let swapped=gc_events_edit_moves(src: moves, event: b, index: 1, insert: false, slots: false, edit dst: dst.as_mut_slice())
+	if swapped.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61\x01\x00\x00\x00\x00\x00\x00\x00\x51\x01\x00\x00\x00\x00\x00\x00\x00", n: swapped.length): return false
+	let inserted=gc_events_edit_moves(src: moves, event: b, index: 1, insert: true, slots: false, edit dst: dst.as_mut_slice())
+	if inserted.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61\x01\x00\x00\x00\x00\x00\x00\x00\x51\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61", n: inserted.length): return false
+	let removed=gc_events_edit_moves(src: moves, event: b"", index: 1, insert: false, slots: false, edit dst: dst.as_mut_slice())
+	return removed.status==0 and gc_events_test_bytes(got: dst.as_slice(), want: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61", n: removed.length) and a.len==18

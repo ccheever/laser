@@ -29,7 +29,8 @@ def check(directory):
         for row in samples:
             assert row['file'] == 'events/'+module+'.lsrk'
             assert source[int(row['line'])-1].strip() == row['source']
-            assert row['result'] in ('refused', 'SURVIVED'), row
+            # A mutant that never finishes the probe has not passed it.
+            assert row['result'] in ('refused', 'timeout', 'SURVIVED'), row
             if row['result'] == 'SURVIVED':
                 survivors.append(key(row))
         refused = sum(r['result']=='refused' for r in samples)
@@ -38,6 +39,31 @@ def check(directory):
     assert set(survivors) <= set(map(key, allowed)), sorted(set(survivors)-set(map(key, allowed)))
     return dict(files=results, survivors=allowed, timed_out=0, seed=1)
 
+
+
+def full():
+    """The committed exhaustive runs: every fault kmutate can seed in each file.
+    Each table must still match its source, and its survivors are exactly the
+    ledger's rows for that file."""
+    allowed = {key(r) for r in rows(root/'mutation-survivors.tsv')}
+    results = {}
+    seen = set()
+    for module in modules:
+        table = rows(root/'oracle/mutations/full'/(module+'.tsv'))
+        source = (root/(module+'.lsrk')).read_text().splitlines()
+        assert table, module
+        for row in table:
+            assert row['file'] == 'events/'+module+'.lsrk'
+            assert source[int(row['line'])-1].strip() == row['source'], (module, row['line'])
+            # A mutant that never finishes the probe has not passed it.
+            assert row['result'] in ('refused', 'timeout', 'SURVIVED'), row
+            if row['result'] == 'SURVIVED':
+                seen.add(key(row))
+        count = lambda what: sum(r['result']==what for r in table)
+        results[module] = dict(seeded=len(table), refused=count('refused'),
+                               timed_out=count('timeout'), equivalent=count('SURVIVED'))
+    assert seen == allowed, (sorted(seen-allowed), sorted(allowed-seen))
+    return results
 
 if __name__ == '__main__':
     out = Path(sys.argv[1]).resolve()
