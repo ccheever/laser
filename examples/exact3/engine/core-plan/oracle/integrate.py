@@ -172,7 +172,10 @@ def adapted_session(work, dest, env, records):
         wanted_slots = [row[4].split(",")[0] for row in pending[i*3:i*3+3] if row[6] == "1"]
         if [slot for slot, code in calls if code == "1"] != wanted_slots:
             raise RuntimeError(f"journal changes in turn {i} differ from stock")
-    if ("0", "0") not in rows[0] or ("1","0") not in rows[0] or not any(("3","4") in calls for calls in rows):
+    # The dynamic session reserves two delivered mutation cells
+    # after the three authored roots and before the doubled count.
+    stopped = [(i, slot) for i, calls in enumerate(rows) for slot, code in calls if code == "4"]
+    if ("0", "0") not in rows[0] or ("1","0") not in rows[0] or stopped != [(i,"5") for i in [0,1,3,5]]:
         raise RuntimeError(f"missing zero-sign change or private cell {rows}")
     item.update(journal_choices=rows)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)

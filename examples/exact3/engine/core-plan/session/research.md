@@ -1167,3 +1167,11 @@ operations and 55 private tests. Lean certified 3,153 of 4,566 sites.
 The generator on seed da7a55c014f9 found 207,508 changed slots,
 223,756 equal values and 568,736 private cells. The old-value
 closure asserts that the index is authored on every call.
+
+The first mounted assertion expected the private derive to be
+immediately after the three authored slots and raised "missing
+zero-sign change or private cell". The trace instead identified
+slot 5. delivered::mutations adds a landing entry to a dynamic
+session, and mount reserves two cells per mutation before adding
+the derive source. The check now requires that exact cell on all
+four turns that change the bit pattern of count.

@@ -575,3 +575,10 @@ snapshot reads, including the empty post-commit read. The two
 component invocations selected argument ranges (4,0) and (5,1).
 Both tests of exact-core-link --test components passed unchanged
 through this adapter. This is a focused dependent run.
+
+The first op 96 mounted trace failed its harness assertion
+"missing zero-sign change or private cell". The first turn gave
+[(0,0), (1,0), (2,1), (5,4)]. The harness had assumed slot 3 for
+the derive, missing the two reserved delivery cells. The corrected
+check requires the private stop at 5 on turns zero, one, three and
+five. The adapter and stock output are unchanged.
