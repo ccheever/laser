@@ -1,25 +1,5 @@
 // @ref LLP 0040.001#geometry — use a typed local for each f32 constant.
 // Preserve the order of the products, including the vector dot's +0.
-record GMV2:
-	x: f32
-	y: f32
-
-record GMV3:
-	x: f32
-	y: f32
-	z: f32
-
-record GMQuat:
-	x: f32
-	y: f32
-	z: f32
-	w: f32
-
-record GMPose:
-	t: GMV3
-	q: GMQuat
-	s: GMV3
-
 fn gm_finite(x: f32) -> bool:
 	facets no_gc
 	return (f32_to_bits(x)&0x7f800000)!=0x7f800000

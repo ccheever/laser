@@ -8,11 +8,6 @@ const GM_INLINE: bool=true
 const GM_DESCRIBED: Slice[u8]=b"exact-described\x7f"
 const GM_NAMES: Slice[u8]=b"Vec2Vec3QuatPosexyzwtranslationrotationscale"
 
-record GMProgress:
-	status: u32
-	at: u32
-	end: u32
-
 fn gm_kind(kind: u32) -> bool:
 	return (kind>=2 and kind<=4) or kind==10
 
@@ -41,24 +36,6 @@ pub fn gm_decode(kind: u32, src: Slice[u8], edit words: Slice[u32]) -> GMProgres
 
 // Strings are spans of GM_NAMES. Every Shape is a record with no
 // retired fields and no wire defaults. A zero child kind denotes f32.
-record GMShape:
-	id: u64
-	name: u32
-	fields: u32
-	valid: bool
-
-record GMField:
-	tag: u32
-	name: u32
-	length: u32
-	child: u32
-
-record GMAbout:
-	named: bool
-	told: u32
-	has_default: bool
-	child: u32
-
 pub fn gm_shape(kind: u32) -> GMShape:
 	if not gm_kind(kind): return GMShape(id: 0, name: 0, fields: 0, valid: false)
 	var offset=(kind-%2)*%4
