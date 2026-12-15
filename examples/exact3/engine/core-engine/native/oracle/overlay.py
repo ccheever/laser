@@ -8,6 +8,11 @@ env=dict(os.environ,RUSTFLAGS='--cfg exact_native --cfg exact_typography',LEAN_N
 def prepare():
     if not root.exists():
         shutil.copytree(original,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
+    # Also recover the reference inputs if a previous generated run was interrupted.
+    for rel in ['scene/src/lib.rs','engine/core/src/scene_delta_columns.rs',
+                'engine/core/src/scene_delta_properties.rs']:
+        if (root/rel).read_bytes()!=(original/rel).read_bytes():
+            shutil.copy(original/rel,root/rel)
     for rel in ["Cargo.lock","engine/core-engine/Cargo.toml","engine/core-link/tests/fixtures/body.expr"]:
         shutil.copy(original/rel,root/rel)
     for name in ['native.rs','native_menus.rs','tab_bar.rs']:

@@ -1,10 +1,10 @@
 // Compiled as a sibling of the original private Rust functions in scratch.
 #[cfg(test)]
-mod ce_generated {
+pub(crate) mod ce_generated {
     use super::*;
     use ce_native_abi as k;
     use exact_plan::{EventKind, Value as PlanValue};
-    const CASES: usize = 1_000_000;
+    pub(crate) const CASES: usize = 1_000_000;
     fn word(pool: &mut Vec<u8>, text: &str) -> u32 {
         let h = pool.len() as u32;
         pool.extend((text.len() as u32).to_le_bytes());
@@ -26,6 +26,9 @@ mod ce_generated {
         let mut pool = vec![0u8; 2];
         let mut out = [0u32; 32];
         let mut buf = Vec::new();
+        let plan = exact_core_plan::PlanRef::new(
+            contract::compile("component App:\n  view:\n    text \"Fixture\"\n").unwrap(),
+        );
         let mut passed = 0usize;
         for i in 0..CASES {
             let mut pick = |v: &[&'static str]| choose(&mut seed, v);
@@ -228,6 +231,29 @@ mod ce_generated {
                 Ok(v) => assert_eq!((code, dst[68]), (0, v), "part {part:?}"),
                 Err(_) => assert_eq!(code, (u64::from(r[85]) << 32) | 9, "part {part:?}"),
             }
+            let mut title = String::new();
+            for _ in 0..i % 15 {
+                title.push_str(pick(&[
+                    " ", "\n", "\r", "\t", "\0", "海", "\u{61c}", "\u{61d}", "\u{200b}",
+                    "\u{200f}", "\u{202e}", "\u{2066}", "a", ":",
+                ]));
+            }
+            let raw = seed;
+            transfer_case(i, &wire, kind, event, &title, raw, &plan);
+            if i % 3 == 0 {
+                let valid = format!("x-exact/a\n1\n-0\n3\n4\n{title}");
+                transfer_case(
+                    i + 1,
+                    &valid,
+                    "x-exact/a",
+                    EventKind::Drop,
+                    &title,
+                    raw,
+                    &plan,
+                );
+            }
+            scalar_case(i, raw, &title, &key, &data);
+            field_case(i, &autofill);
             passed += 1;
         }
         eprintln!("native generated {passed} each");

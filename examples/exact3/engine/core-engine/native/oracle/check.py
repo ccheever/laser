@@ -143,7 +143,7 @@ def faults():
 def main():
     global report
     stage=sys.argv[1] if len(sys.argv)>1 else 'all'
-    assert stage in ('all','bench','k','join','oracle','integrated','mutations')
+    assert stage in ('all','bench','k','join','oracle','integrated','mutations','generated')
     report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
                 compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
                 rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
@@ -177,9 +177,9 @@ def main():
         pending = worker.submit(faults) if stage in ('all','mutations') else None
         if stage in ('all','oracle'):
             report['rungs'][2]['harvest']=verify_reference()
-            if stage=='all':
-                from probes import generated
-                report['rungs'][2]['generated']=generated()
+        if stage in ('all','generated'):
+            from probes import generated
+            report['rungs'][2]['generated']=generated()
         if stage in ('all','integrated'):
             from adapter_run import integrate
             from overlay import env
