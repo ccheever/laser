@@ -268,6 +268,17 @@
         "seeded_short_resource_recovery_leaves_the_reply_pending"
       ]
     },
+    "web54": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+      "exit": 101,
+      "passed": 17,
+      "failed": 1,
+      "ignored": 0,
+      "failure": "oracle/web54-failure.txt",
+      "failures": [
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ]
+    },
     "stock-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "exit": 101,
@@ -324,14 +335,15 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 396,
-      "failed": 36,
+      "passed": 413,
+      "failed": 37,
       "ignored": 81,
-      "targets": 54
+      "targets": 60
     },
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
-    "also_in_lead_stock": 36,
+    "also_in_lead_stock": 37,
     "absent_from_lead_stock": [],
-    "same_routes_failures": true
+    "same_routes_failures": true,
+    "same_routes_panic_sites_and_first_lines": true
   }
 }

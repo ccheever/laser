@@ -124,3 +124,41 @@ were sufficient. The missing work concerns provider interfaces and
 end-to-end evidence. No distinct language change merits a sub-RFC here.
 The lane brief excludes reviewers. Astra, Fable and Neon have no reviews
 in this handoff.
+
+## What the checks establish
+
+[observed] The stock crate regenerated 107 answers from inputs alone.
+This includes all four derive runtime edits, 59 disabled, turn, wire
+and work cases on the real shop and saves plans, and 44 autofill
+classifications. Two private operations need test-only accessors.
+The original Rust sources are byte-identical prefixes before the
+test-only additions. Only this subset earns differential credit for
+the three partial sources. The other 533 inputs use isolated Rust
+functions and fixture types. Their agreement is useful for debugging
+but cannot establish full plan behavior.
+
+[observed] All 640 vectors and three additional checks passed on
+optimized native, native with ASan and UBSan, and Pilot. Standalone
+and joined wasm each made 986 calls. Each of nine targeted source
+changes was refused. The seeded kmutate sample refused three edits per
+implementation file. This is a sample, not exhaustive branch coverage.
+The added cases for alias arities and boundary conditions cover faults
+that earlier runs accepted. There are no survivors in the final sample.
+
+[observed] The native adapter runs original Rust tests in a private
+tree. It exposes a trace only on request. Some tests use an inlined
+constant or stay in the engine or bindings. Three additional tests
+drive those inputs through K, comparing the runtime template, modal
+validators and definitions, and passive-list selections. The HTML for
+both modal modes and the initializer page and the runner JSON from the
+original fixtures agree byte for byte with an unmodified control.
+The test files get replay credit only. This does not prove all three
+builds for these fixture paths.
+
+[observed] Like the standalone oracle, the scratch adapter cannot
+make an opaque borrowed plan into a checked owner. It calls K on
+projected inputs, ships the literal runtime as constant data and
+still invokes Rust services and orchestration. No external library
+algorithm was needed for these K routines. The local stdlib arities
+come from the plan schema plus implicit locale arguments. Rust and
+K graph comparisons exercise all arities, including the localized ones.

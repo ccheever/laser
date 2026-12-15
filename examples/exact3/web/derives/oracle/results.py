@@ -69,6 +69,14 @@ def compare_failures(summary):
                     absent_from_lead_stock=sorted(failed-known))
     if 'stock-routes' in summary:
         info['same_routes_failures']=summary['dependent']['failures']==summary['stock-routes'].get('failures',[])
+        def diagnostics(run):
+            log=Path(summary[run]['failure']).read_text()
+            matches=dict(re.findall(r"(?m)^thread '([^']+)' .*panicked at ([^\n]+\n[^\n]+)",log))
+            return {case:matches.get(case) for case in summary[run]['failures']}
+        if summary['stock-routes']['exit']:
+            stock=diagnostics('stock-routes')
+            linked=diagnostics('dependent')
+            info['same_routes_panic_sites_and_first_lines']=all(stock.values()) and stock==linked
     return info
 
 if __name__=='__main__':
