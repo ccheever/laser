@@ -10,6 +10,7 @@ if [[ $# == 0 ]]; then
     python3 "$src/oracle/harvest.py" collect | tee harvest.txt
     compile_driver vectors
     ./vectors | tee vectors.txt
+    node "$src/oracle/wasm.js" graph.wasm | tee graph.replay.log
     compile_driver types
     ./types | tee types.txt
     ./types ranges > debug_ranges.lsrk

@@ -33,9 +33,8 @@ def suite(path):
     return sum(map(int,counts))
 
 def check_join():
-    # The current compiler accepts duplicate constants and unresolved
-    # helper calls. Check the actual module after removing comments and
-    # byte literals, including the two vendored sources.
+    # Check the actual module independently after removing comments
+    # and byte literals, including the vendored sources.
     code = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', get("syntax.lsrk"))
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code,re.M)
     duplicates = [name for name,n in Counter(names).items() if n>1]
@@ -139,6 +138,10 @@ def combined():
     assert approved+residual==total and approved>0
     assert numbers('joined.verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
     assert numbers('joined.wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
+    graph=json.loads(get("graph.json"))
+    assert (graph["approved"],graph["sites"])==(approved,total)
+    assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
+    graph["replay"]="node oracle/wasm.js graph.wasm"
     groups = {}
     for group in get("groups.txt").splitlines():
         if group=="lex":
@@ -157,7 +160,7 @@ def combined():
     return dict(commands=["python3 oracle/join.py .","laser verify joined.lsrk --lean --target=native64",
                           "laser build joined.lsrk --release --lean --target=native64 --emit-abi all_abi --static-lib libjoined.a",
                           "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex"],
-                sources=json.loads(get("joined.json")),sha256=digest("joined.lsrk"),groups=groups,
+                sources=json.loads(get("joined.json")),sha256=digest("joined.lsrk"),groups=groups,graph=graph,
                 approved=approved,sites=total,residual=residual)
 
 def build():

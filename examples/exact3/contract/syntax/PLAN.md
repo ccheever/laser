@@ -14,13 +14,25 @@ the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
 
-The compiler experiment in oracle/imports.py accepted 100 of the
-123 shared records with exactly their current fields. Twenty boolean
-and three nested records failed, as did a public sum. Both explicit
-targets reject an importing entry point, and imported functions
-cannot take or return a record. Retain the single physical declaration
-of each shared type and run the fixed join with ./check.sh build.
-A group can use the import probe for flat-record native experiments.
+With compiler 2f0700f0 the production build uses two modules.
+Run ./check.sh build to generate graph.lsrk and syntax_fields.lsrk
+under the printed scratch directory. The latter holds the 100 of
+123 records that passed oracle/imports.py unchanged. The graph imports
+only referenced records, since importing an unused declaration fails
+LSR0202. A three-module experiment passed both record arguments and
+results, including native64 and wasm32 builds. Twenty records with
+boolean fields and three with nested fields still need local
+declarations. Sum imports fail LSR0203. Keep these declarations and
+the consuming functions together in graph.lsrk.
+
+A group can run python3 ../oracle/join.py "$work" lex tree from
+its directory, replacing tree with its prerequisites and its own
+group in plan order. Compile graph.lsrk from that output directory.
+Use the generated joined.lsrk for self-contained tests, mutations
+and tools that depend on the single-module ABI name or log format.
+Both forms come from the same unmodified shared.lsrk. The combined
+build checks both forms for equal Lean counts and the full check
+replays the Rust lexical corpus through both Wasm binaries.
 
 ## Representation and ownership
 

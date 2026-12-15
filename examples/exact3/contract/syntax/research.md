@@ -701,3 +701,22 @@ the depth limit. The separate short-buffer and discard restoration
 test passed on all three builds. The conditions and assignments use
 a restricted child grammar. Rust still builds the full conditional
 tree in the native adapter. This is partial coverage of blocks.rs.
+
+## Imports on compiler 2f0700f0
+
+All 15 mutations of branch storage, depth, restoration, guards,
+diagnostics and folding failed in their intended tests. There are
+163 cursor mutation seeds. The earlier full runs began on a different
+pin. These counts describe the additional focused checks.
+
+Update 3 supports both explicit targets in a graph. A three-file
+program passed a shared span to a function in a second module and
+returned it from another function there. The parity test passed
+and both builds approved 1/1 site. All 100 eligible shared records
+passed their construction tests again. The first full import line
+failed with LSR0202 for 91 unused records. Selecting the nine
+referenced types built 47 files on both targets, with Lean approving
+2,123 of 3,487 sites. All twenty boolean records and three nested
+records failed the import probe. A minimal sum failed LSR0203.
+The root generator keeps those declarations local. Only the scratch
+copy gains public visibility. The schema and its order stay fixed.

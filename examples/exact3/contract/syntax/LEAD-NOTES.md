@@ -189,3 +189,12 @@ The depth argument is the parent's current depth. See cursor/README.md.
 cs_p_stmt_head takes the collection group's at_write result. See
 cursor/README.md for the head, argument, send and close protocol.
 Request failure and depth restoration are separate from tree publication.
+
+## Compiler 2f0700f0
+
+The lead now generates graph.lsrk and syntax_fields.lsrk alongside
+joined.lsrk. The production graph imports only the eligible types
+it uses. The frozen schema, group manifests and standalone replay
+inputs remain unchanged. See PLAN.md for the two-module build. The
+eighth merge was still at 57ddbe47c. The same members failure
+recurred at layouts.rs:41. The earlier request still applies.

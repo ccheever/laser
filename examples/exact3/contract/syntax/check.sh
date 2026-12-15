@@ -24,6 +24,12 @@ python3 "$src/oracle/join.py" "$here"
 grep "LEAN " joined.verify.log
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/all_abi" --static-lib "$here/libjoined.a" > joined.native.log
 "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex > joined.wasm.log
+# Run the production graph as well as the standalone mutation input.
+"$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
+grep "LEAN " graph.verify.log
+"$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex > graph.wasm.log
+python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then

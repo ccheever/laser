@@ -85,7 +85,7 @@ def join(paths):
         if path==src/"vendor/base/fields.lsrk":
             source = source.replace("pub record ", "record ")
         if path==src/"vendor/base/number.lsrk":
-            # Both target builds require a standalone module. Preserve
+            # The standalone replay preserves
             # the declarations in fields.lsrk and omit only their import.
             line,source = source.split("\n",1)
             assert line=='from "fields.lsrk" import base_Decimal, base_Width'
@@ -119,3 +119,30 @@ print(len(definitions),"unique declarations,",len(calls),"resolved cs_ names")
 (out/"groups.txt").write_text(''.join(g+'\n' for g in landed))
 (out/"joined.json").write_text(json.dumps([str(p.relative_to(src)) for p in files]))
 print("Joined",len(files),"sources in",", ".join(landed))
+
+# Compiler 2f0700f0 supports an imported record on both targets. Keep
+# the single-file form for mutation and standalone tests, which cut out
+# individual declarations and need local access to the full schema.
+def graph(code):
+    fields = {}
+    def move(match):
+        name,body=match.groups()
+        types=re.findall(r'^  \w+: (\w+)',body,re.M)
+        if not types or set(types)-{"u8","u32","u64","i32","i64"}:
+            return match[0]
+        fields[name]="pub "+match[0]
+        return ""
+    # Only the lead's numbered schema can be split this way. Preserve
+    # every comment, type ID, name and field in the generated sibling.
+    schema=(src/"shared.lsrk").read_text()
+    local=re.sub(r'^record (\w+):  // type \d+\n((?:  .*\n)+)',move,schema,flags=re.M)
+    assert code.count(schema)==1 and fields
+    body=code.replace(schema,local)
+    tokens=set(re.findall(r'\b\w+\b',re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',body)))
+    used=[name for name in fields if name in tokens]
+    assert used
+    (out/"syntax_fields.lsrk").write_text("\n".join(fields.values()))
+    header='from "syntax_fields.lsrk" import '+', '.join(used)+'\n'
+    (out/"graph.lsrk").write_text(header+body)
+    print(f"Imported {len(used)} of {len(fields)} public syntax records")
+graph(joined)
