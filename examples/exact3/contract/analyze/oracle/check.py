@@ -43,25 +43,8 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error).strip().splitlines()[-1]
     return s
-# The manifest also covers archives that contain just this crate.
-base=root/'vendor/base'
-snap=(base/'SNAPSHOT').read_text().strip()
-published=root/'../../base/snapshot'
-expected={
-    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
-}
-assert snap=='007' and {p.name for p in base.glob('*.lsrk')}==set(expected)
-if published.exists():
-    assert snap==max(p.name for p in published.iterdir() if p.is_dir() and p.name.isdigit()), 'refresh vendor/base'
-for name,digest in expected.items():
-    data=(base/name).read_bytes()
-    assert hashlib.sha256(data).hexdigest()==digest, name
-    if published.exists():
-        assert data==(published/snap/name).read_bytes(), name
-    print(name,'matches base snapshot',snap,flush=True)
-report['base_snapshot']=snap
+from snapshot import verify
+report['base_snapshot']=verify(root/'vendor/base',root/'../../base/snapshot')
 src=join()
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -82,6 +65,7 @@ else:
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
     generated=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-chords',cwd=d/'stock',log='stock-chords.log')
     stock_spans=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'stock',log='stock-spans.log')
+    stock_scale=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'stock',log='stock-scale.log')
     stock_urls=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-urls',cwd=d/'stock',log='stock-urls.log')
     if vectors!=committed:
         (d/'rust-vectors').write_text(vectors)
@@ -187,6 +171,10 @@ three['generated_chords']=int(chords.split()[0])
 spans=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'integration',log='spans.log')
 assert spans==stock_spans and len(spans.splitlines())==2
 three['span_stress']=spans.splitlines()
+scale=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'integration',log='scale.log')
+assert scale==stock_scale
+three['frame_and_locality_sizes']=[int(s.split()[0]) for s in scale.splitlines()]
+assert three['frame_and_locality_sizes']==[10000,20000,40000]
 urls=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-urls',cwd=d/'integration',log='urls.log')
 assert urls==stock_urls
 count,nul,allowed=map(int,re.fullmatch(r'(\d+) generated URLs, (\d+) with NUL, (\d+) permitted',urls.strip()).groups())
