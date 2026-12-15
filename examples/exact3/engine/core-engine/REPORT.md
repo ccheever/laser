@@ -478,3 +478,10 @@ Both targets verified with 8,966 approvals and 7,748 residual sites.
 The repository check at 2fec2439f passed all four gates, including
 271 LLP docs and 1,707 references across 32,163 files. The check ran
 while I was developing the next stacking slice.
+
+The same long group run reached fields. Its nine differential suites
+passed 217 tests per arm and Wasm, followed by 41 worker tests, 89
+library tests with four ignored and 159 other engine tests with two
+ignored. Both contract compilations reported E0063. The group exited 1
+and the root continued to native. Unexpected exceptions in the root
+runner now retain the error text in evidence.json before rethrowing.
