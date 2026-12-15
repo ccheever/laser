@@ -74,15 +74,20 @@ def text_cases(run,source):
     styles=(source/'web/src/sdui/publish.rs').read_text()
     i=styles.index('pub(crate) fn rewrite_dynamic_styles_to_cssom(')
     rust+=styles[i:styles.index('\n}',i)+2]+'\n'
+    split=(base/'data_split.rs').read_text()
+    i=split.index('    Some(format!(',split.index('fn tab_panel_active_expr('))
+    rust+='fn tab_expr(tab:&str)->Option<String>{\n'+split[i:split.index('\n}',i)+2]+'\n'
     ref=work/'text_readers.rs'
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows,modules,scalars=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars,tabs=json.loads(run(work/'reads'))
+    assert sum(tabs)==1000000 and all(tabs)
     assert sum(modules)==1000000 and all(modules)
     assert sum(scalars)==0x110000-0x800 and all(scalars)
     assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
     return dict(arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
+                tab=dict(zip(('empty','written','capacity','utf8','no_panel'),tabs)),
                 scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))

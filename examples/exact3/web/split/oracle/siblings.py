@@ -26,3 +26,14 @@ from "codec.lsrk" import base_decode64, base_encode64
         j=text.index('\n',i)+1+end.start() if end else len(text)
         providers.append(text[i:j].rstrip())
     (work/'surface.lsrk').write_text('\n'.join(providers)+'\n')
+    # Use the pages owner's exact build flag and @static predicate.
+    pages=parent/'pages'
+    owner=(pages/'static_pages.lsrk').read_text()
+    common=(pages/'common.lsrk').read_text()
+    def definition(text,signature):
+        i=text.index(signature)
+        j=text.index('\n',text.index('fn ',i))+1
+        end=re.search(r'^\S',text[j:],re.M)
+        return text[i:j+end.start() if end else len(text)].rstrip()+'\n'
+    (work/'static_pages.lsrk').write_text(definition(common,'fn web_pages_eq(')+
+        definition(owner,'@export_abi\npub fn web_pages_static('))
