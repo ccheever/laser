@@ -70,3 +70,18 @@ all such adapters in the same disposable package. Each group checks its
 own bypass faults separately. A published group remains responsible for
 its own check and evidence. See [effects](effects/README.md) for what
 still crosses the Rust session boundary.
+
+## Joining the feature groups
+
+The seven-group aggregate at 8c3c258d1 includes the motion provider
+with its own symbol prefix. The schema declarations used by the
+palette and SVG readers are joined once. The native-view additions
+publish previous membership and path flags separately. The dialog
+writer lends its previous wire bytes ahead of the string region.
+Only a successful call may clear or replace that cache. Dropping
+a dialog stack entry also invalidates the projection.
+
+The joined hostless tests retain the device and JVM ignore attributes.
+The separate JVM mode selects the three host suites by name. Its
+scratch package links the same K functions. A successful Kotlin-only
+case does not establish a Rust dependent or a K replay of Kotlin.
