@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source /home/ccheever/k-port/lanes/game-input/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/input"
-source oracle/env.sh
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 python3 oracle/adapter/prepare.py
 cd "$W/overlay/game"
+stock_target=$CARGO_TARGET_DIR
 export CARGO_TARGET_DIR="$W/adapter-target" RUSTFLAGS="-L native=$W"
 cargo test --offline --locked -p exact-game-input > "$W/adapter.log"
 grep 'test result:' "$W/adapter.log"
@@ -17,9 +16,9 @@ grep 'test result:' "$W/adapter-release.log"
 # ordinary suggestion tests. Build just the test crate with the extra cfg.
 cd "$R"
 args=()
-while read -r dir; do args+=(-L "dependency=$dir"); done < <(find "$W/target/debug" -type d \( -name out -o -name deps \))
+while read -r dir; do args+=(-L "dependency=$dir"); done < <(find "$stock_target/debug" -type d \( -name out -o -name deps \))
 for name in core data; do
-    lib=$(find "$W/target/debug" -name "libexact_game_$name-*.rlib" -print -quit)
+    lib=$(find "$stock_target/debug" -name "libexact_game_$name-*.rlib" -print -quit)
     args+=(--extern "exact_game_$name=$lib")
 done
 for mode in stock overlay; do
