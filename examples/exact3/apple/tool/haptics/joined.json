@@ -1,0 +1,16 @@
+{
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "selection",
+    "seeds",
+    "haptics"
+  ],
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "sha256": "6bdfb9687a118e3752027ba7842121f465bea943e97dd33daa5149aec5a4c9cc",
+  "approved": 7677,
+  "residual": 4589,
+  "files": 210,
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+}

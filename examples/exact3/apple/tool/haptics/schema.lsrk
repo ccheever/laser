@@ -1,0 +1,313 @@
+// Dictionary<T> first buffers all fields, so schema errors point to
+// the closing brace of the outer dictionary, including nested visitors.
+fn at_haptics_location(edit buf: Arena[u8], src: Slice[u8], offset: u32) -> unit:
+	facets no_gc, fuel
+	var line: u32=1
+	var start: u32=0
+	for i in 0..<offset:
+		if src[i]==10:
+			line+=1
+			start=i+1
+	at_haptics_add(edit buf:, s: b" at line ")
+	at_haptics_digits(edit buf:, k: line)
+	at_haptics_add(edit buf:, s: b" column ")
+	at_haptics_digits(edit buf:, k: offset-start)
+
+fn at_haptics_error(edit buf: Arena[u8], why: Slice[u8]) -> bool:
+	buf[0]=2
+	at_haptics_add(edit buf:, s: b"invalid AHAP JSON: ")
+	at_haptics_add(edit buf:, s: why)
+	return false
+
+fn at_haptics_syntax(edit buf: Arena[u8], code: u32) -> unit:
+	let _=at_haptics_error(edit buf:, why: b"")
+	if code==16: at_haptics_add(edit buf:, s: b"EOF while parsing a list")
+	if code==17: at_haptics_add(edit buf:, s: b"EOF while parsing an object")
+	if code==18: at_haptics_add(edit buf:, s: b"EOF while parsing a string")
+	if code==19: at_haptics_add(edit buf:, s: b"EOF while parsing a value")
+	if code==20: at_haptics_add(edit buf:, s: b"expected `:`")
+	if code==21: at_haptics_add(edit buf:, s: b"expected `,` or `]`")
+	if code==22: at_haptics_add(edit buf:, s: b"expected `,` or `}`")
+	if code==23: at_haptics_add(edit buf:, s: b"expected ident")
+	if code==24: at_haptics_add(edit buf:, s: b"expected value")
+	if code==25: at_haptics_add(edit buf:, s: b"invalid escape")
+	if code==26: at_haptics_add(edit buf:, s: b"invalid number")
+	if code==27: at_haptics_add(edit buf:, s: b"number out of range")
+	if code==28: at_haptics_add(edit buf:, s: b"invalid unicode code point")
+	if code==29: at_haptics_add(edit buf:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: at_haptics_add(edit buf:, s: b"key must be a string")
+	if code==31: at_haptics_add(edit buf:, s: b"lone leading surrogate in hex escape")
+	if code==32: at_haptics_add(edit buf:, s: b"trailing comma")
+	if code==33: at_haptics_add(edit buf:, s: b"trailing characters")
+	if code==34: at_haptics_add(edit buf:, s: b"unexpected end of hex escape")
+	if code==35: at_haptics_add(edit buf:, s: b"recursion limit exceeded")
+
+fn at_haptics_wrong(edit buf: Arena[u8], text: Slice[u8], tok: AtHapticToken, expected: Slice[u8]) -> bool:
+	let _=at_haptics_error(edit buf:, why: b"invalid type: ")
+	let tag=tok.tag
+	if tag==1: at_haptics_add(edit buf:, s: b"sequence")
+	if tag==3: at_haptics_add(edit buf:, s: b"map")
+	if tag==6:
+		at_haptics_add(edit buf:, s: b"string ")
+		at_haptics_debug(edit buf:, s: text.tail(tok.start).take(tok.size))
+	if tag==7: at_haptics_add(edit buf:, s: b"null")
+	if tag==8: at_haptics_add(edit buf:, s: b"boolean `true`")
+	if tag==12: at_haptics_add(edit buf:, s: b"boolean `false`")
+	if tag>=9 and tag<=11:
+		if tag==11:
+			at_haptics_add(edit buf:, s: b"floating point `")
+		else:
+			at_haptics_add(edit buf:, s: b"integer `")
+		if tag==11:
+			at_haptics_float(edit buf:, x: tok.value, json: true)
+		else:
+			var digits: FixedArray[u8,20]=fixed_new()
+			let n=base_digits(bits: tok.bits, is_signed: tag==10, edit dst: digits.as_mut_slice())
+			at_haptics_add(edit buf:, s: digits.as_slice().take(as_u32(n)))
+		at_haptics_add(edit buf:, s: b"`")
+	at_haptics_add(edit buf:, s: b", expected ")
+	at_haptics_add(edit buf:, s: expected)
+	return false
+
+fn at_haptics_field_error(edit buf: Arena[u8], why, field: Slice[u8]) -> bool:
+	let _=at_haptics_error(edit buf:, why:)
+	at_haptics_add(edit buf:, s: field)
+	at_haptics_add(edit buf:, s: b"`")
+	return false
+
+fn at_haptics_entry(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	let item=t.at(obj)
+	if item.tag!=3 and item.tag!=6: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"string or map")
+	var k=obj
+	if item.tag==3:
+		k+=1
+		if k==item.next or t.at(k+1).next!=item.next: return at_haptics_error(edit buf:, why: b"invalid value: map, expected map with a single key")
+	let key=t.at(k)
+	if at_haptics_is(text:, item: key, word: b"Event"):
+		if k==obj: return at_haptics_error(edit buf:, why: b"invalid type: unit variant, expected newtype variant")
+		return at_haptics_event(t:, text:, obj: k+1, edit buf:)
+	if at_haptics_is(text:, item: key, word: b"Parameter"):
+		if k==obj: return at_haptics_error(edit buf:, why: b"invalid type: unit variant, expected newtype variant")
+		return at_haptics_control(t:, text:, obj: k+1, edit buf:)
+	if at_haptics_is(text:, item: key, word: b"ParameterCurve"):
+		if k==obj: return at_haptics_error(edit buf:, why: b"invalid type: unit variant, expected newtype variant")
+		return at_haptics_curve(t:, text:, obj: k+1, edit buf:)
+	let _=at_haptics_error(edit buf:, why: b"unknown variant `")
+	at_haptics_string(edit buf:, text:, item: key)
+	at_haptics_add(edit buf:, s: b"`, expected one of `Event`, `Parameter`, `ParameterCurve`")
+	return false
+
+fn at_haptics_param(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let item=t.at(obj)
+	if item.tag!=3: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct Dictionary")
+	var i=obj+1
+	var seen: u32=0
+	var unknown: u32=0
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		var bit: u32=0
+		if at_haptics_is(text:, item: key, word: b"ParameterID"):
+			bit=1
+		else if at_haptics_is(text:, item: key, word: b"ParameterValue"):
+			bit=2
+		if bit==0:
+			if unknown==0: unknown=i
+		else if (seen&bit)!=0:
+			return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: text.tail(key.start).take(key.size))
+		seen=seen|bit
+		if bit==1:
+			if val.tag!=6: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a string")
+		i=val.next
+	if (seen&1)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterID")
+	if (seen&2)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterValue")
+	if unknown!=0:
+		let extra=t.at(unknown)
+		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
+	return true
+
+fn at_haptics_point(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let item=t.at(obj)
+	if item.tag!=3: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct Dictionary")
+	var i=obj+1
+	var seen: u32=0
+	var unknown: u32=0
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		var bit: u32=0
+		if at_haptics_is(text:, item: key, word: b"Time"):
+			bit=1
+		else if at_haptics_is(text:, item: key, word: b"ParameterValue"):
+			bit=2
+		if bit==0:
+			if unknown==0: unknown=i
+		else if (seen&bit)!=0:
+			return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: text.tail(key.start).take(key.size))
+		seen=seen|bit
+		if bit==1:
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f64")
+		if bit==2:
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f32")
+		i=val.next
+	if (seen&1)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"Time")
+	if (seen&2)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterValue")
+	if unknown!=0:
+		let extra=t.at(unknown)
+		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
+	return true
+
+fn at_haptics_event(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let item=t.at(obj)
+	if item.tag!=3: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct Dictionary")
+	var i=obj+1
+	var seen: u32=0
+	var unknown: u32=0
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		var bit: u32=0
+		if at_haptics_is(text:, item: key, word: b"EventType"):
+			bit=1
+		else if at_haptics_is(text:, item: key, word: b"Time"):
+			bit=2
+		else if at_haptics_is(text:, item: key, word: b"EventDuration"):
+			bit=4
+		else if at_haptics_is(text:, item: key, word: b"EventParameters"):
+			bit=8
+		else if at_haptics_is(text:, item: key, word: b"EventWaveformPath"):
+			bit=16
+		else if at_haptics_is(text:, item: key, word: b"EventWaveformLoopEnabled"):
+			bit=32
+		else if at_haptics_is(text:, item: key, word: b"EventWaveformUseVolumeEnvelope"):
+			bit=64
+		if bit==0:
+			if unknown==0: unknown=i
+		else if (seen&bit)!=0:
+			return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: text.tail(key.start).take(key.size))
+		seen=seen|bit
+		if bit==1:
+			if val.tag!=6: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a string")
+		if bit==2:
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f64")
+		if bit==4:
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f64")
+		if bit==8:
+			if val.tag!=1: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a sequence")
+			var child=i+2
+			while child<val.next:
+				if not at_haptics_param(t:, text:, obj: child, edit buf:): return false
+				child=t.at(child).next
+		if bit==16:
+			if val.tag!=6: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a string")
+		if bit==32:
+			if val.tag!=8 and val.tag!=12: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a boolean")
+		if bit==64:
+			if val.tag!=8 and val.tag!=12: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a boolean")
+		i=val.next
+	if (seen&1)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"EventType")
+	if (seen&2)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"Time")
+	if unknown!=0:
+		let extra=t.at(unknown)
+		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
+	return true
+
+// Serde consumes the direct payload before asking the flattened Control
+// visitor for Time and ParameterID. Preserve that error precedence.
+fn at_haptics_control(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	return at_haptics_payload(t:, text:, obj:, curve: false, edit buf:)
+
+fn at_haptics_curve(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	return at_haptics_payload(t:, text:, obj:, curve: true, edit buf:)
+
+fn at_haptics_payload(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, curve: bool, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let item=t.at(obj)
+	if item.tag!=3:
+		if curve: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct variant Entry::ParameterCurve")
+		return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct variant Entry::Parameter")
+	var direct: u32=0
+	var i=obj+1
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		if (curve and at_haptics_is(text:, item: key, word: b"ParameterCurveControlPoints")) or (not curve and at_haptics_is(text:, item: key, word: b"ParameterValue")):
+			if direct!=0: return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: text.tail(key.start).take(key.size))
+			direct=i
+			if curve:
+				if val.tag!=1: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a sequence")
+				var child=i+2
+				while child<val.next:
+					if not at_haptics_point(t:, text:, obj: child, edit buf:): return false
+					child=t.at(child).next
+			else if val.tag<9 or val.tag>11:
+				return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f32")
+		i=val.next
+	if direct==0:
+		if curve: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterCurveControlPoints")
+		return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterValue")
+	var time=false
+	var id=false
+	var unknown: u32=0
+	i=obj+1
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		if at_haptics_is(text:, item: key, word: b"Time"):
+			if time: return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: b"Time")
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f64")
+			time=true
+		else if at_haptics_is(text:, item: key, word: b"ParameterID"):
+			if id: return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: b"ParameterID")
+			if val.tag!=6: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a string")
+			id=true
+		else if i!=direct and unknown==0:
+			unknown=i
+		i=val.next
+	if not time: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"Time")
+	if not id: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"ParameterID")
+	if unknown!=0:
+		let extra=t.at(unknown)
+		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
+	return true
+
+fn at_haptics_root(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let item=t.at(obj)
+	if item.tag!=3: return at_haptics_wrong(edit buf:, text:, tok: item, expected: b"struct Dictionary")
+	var i=obj+1
+	var seen: u32=0
+	var unknown: u32=0
+	while i<item.next:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		var bit: u32=0
+		if at_haptics_is(text:, item: key, word: b"Version"):
+			bit=1
+		else if at_haptics_is(text:, item: key, word: b"Pattern"):
+			bit=2
+		else if at_haptics_is(text:, item: key, word: b"Metadata"):
+			bit=4
+		if bit==0:
+			if unknown==0: unknown=i
+		else if (seen&bit)!=0:
+			return at_haptics_field_error(edit buf:, why: b"duplicate field `", field: text.tail(key.start).take(key.size))
+		seen=seen|bit
+		if bit==1:
+			if val.tag<9 or val.tag>11: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"f64")
+		if bit==2:
+			if val.tag!=1: return at_haptics_wrong(edit buf:, text:, tok: val, expected: b"a sequence")
+			var child=i+2
+			while child<val.next:
+				if not at_haptics_entry(t:, text:, obj: child, edit buf:): return false
+				child=t.at(child).next
+		i=val.next
+	if (seen&1)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"Version")
+	if (seen&2)==0: return at_haptics_field_error(edit buf:, why: b"missing field `", field: b"Pattern")
+	if unknown!=0:
+		let extra=t.at(unknown)
+		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
+	return true

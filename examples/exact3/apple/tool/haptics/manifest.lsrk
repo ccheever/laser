@@ -1,0 +1,47 @@
+// The manifest owner lends a prevalidated JSON document. The generic
+// Value boundary sorts keys and takes the last of repeated spellings.
+fn at_haptics_lookup(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if t.at(obj).tag!=3: return 0
+	let end=t.at(obj).next
+	var i=obj+1
+	var found: u32=0
+	while i<end:
+		if at_haptics_is(text:, item: t.at(i), word: key): found=i+1
+		i=t.at(i+1).next
+	return found
+
+fn at_haptics_pairs(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit bindings: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[AtHapticsRow]=arena_new(0)
+	let end=t.at(obj).next
+	var i=obj+1
+	while i<end:
+		let key=t.at(i)
+		let val=t.at(i+1)
+		let row=AtHapticsRow(name: key.start, size: key.size, data: val.start, count: val.size)
+		if not at_haptics_insert(edit rows:, log: text, row:): return false
+		i=val.next
+	for j in 0..<rows.len:
+		let row=rows.at(j)
+		at_haptics_blob(edit buf: bindings, bytes: text.tail(row.name).take(row.size))
+		at_haptics_blob(edit buf: bindings, bytes: text.tail(row.data).take(row.count))
+	return true
+
+pub fn at_haptics_for_manifest(manifest, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var t: Arena[AtHapticToken]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if not text.fill(manifest.len,0): return 0
+	var offset: u32=0
+	if at_haptics_parse(src: manifest, edit text: text.as_mut_slice(), edit t:, edit offset:)!=0: return 0
+	return at_haptics_resolve(t:, text: text.as_slice(), log:, edit dst:)
+
+fn at_haptics_resolve(t: Arena[AtHapticToken], text, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var bindings: Arena[u8]=arena_new(0)
+	let apple=at_haptics_lookup(t:, text:, obj: 1, key: b"apple")
+	let obj=at_haptics_lookup(t:, text:, obj: apple, key: b"haptics")
+	let mapping=obj==0 or t.at(obj).tag==3
+	if mapping and not at_haptics_pairs(t:, text:, obj:, edit bindings:): return 0
+	return at_haptics_select(mapping:, bindings: bindings.as_slice(), log:, edit dst:)
