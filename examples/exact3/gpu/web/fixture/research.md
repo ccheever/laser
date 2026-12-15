@@ -70,3 +70,23 @@ peaked at 25,060 KiB RSS according to wait4. This number can include
 the process launch footprint. It cannot distinguish implementations.
 Other jobs were running on this machine. These samples replace the
 earlier timing file and do not establish integrated performance parity.
+
+## Independent audit follow-up
+
+The [archived run](evidence.json) passed 24 cases on the three test
+arms and Wasm. Lean approved 432 sites with 292 checks remaining.
+All 15 fixed mutations failed. The 12 client checks, two generated
+files, three recordings and two crate tests passed. Both profiles
+matched the Rust panic text and every encoded frame in the new
+11-case comparison. The WGPU suite passed 104 tests and ignored two
+on this machine. The audit host lacked an adapter and a physical GPU
+has not been verified, so the frame row stays at rung 2.
+
+The [new sample](oracle/kmutate.tsv) rejected 77 of 80 changes.
+The three equivalent mutations are documented in the
+[audit response](AUDIT-RESPONSE.md) and mutation-survivors.tsv,
+which retains the earlier storage explanations too.
+
+Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
+57.43 ms for Rust and 71.20 ms for K. K won two pairs. Joint peak
+RSS was 25,384 KiB, which includes launch overhead.
