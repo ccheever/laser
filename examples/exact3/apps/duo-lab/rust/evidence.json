@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "duo-lab-data",
@@ -62,12 +62,17 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o -C link-arg=state.o",
+      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --cfg observe -C link-arg=state.o",
       0
     ],
     [
       "./module",
       0
+    ],
+    [
+      "./module --substitute-rust",
+      101,
+      "expected missing K call"
     ],
     [
       "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test -C link-arg=state.o",
@@ -88,6 +93,18 @@
     [
       "node $APP/oracle/wasm.js",
       0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
     ],
     [
       "$LASER test fault.lsrk",
@@ -240,9 +257,10 @@
   "export_requests": 10,
   "session_bytes": 115315,
   "session_sha256": "d2815632a3296b42052420c3900f38ce0dc6fa25629e524d6f85516a7bcd1ef7",
+  "rust_substitution_rejected": "duo_answer",
   "rung2": {
-    "native_sanitized_pilot": 39,
-    "wasm": 39,
+    "native_sanitized_pilot": 41,
+    "wasm": 41,
     "refused": [
       "w.seed=1076",
       "w.seed=951",
@@ -267,7 +285,10 @@
       "s: DUO_ORDER_4",
       "if base_validate(s)!=as_u64(s.len): return -5",
       "expected no arguments",
-      "factor: 1664525"
+      "factor: 1664525",
+      "dst.len-p<5",
+      "dst.len-p<5",
+      "if kind==0: return -2\n\tif argc!=0: return -3"
     ]
   }
 }

@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "panel-monitor",
@@ -212,6 +212,30 @@
       1
     ],
     [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
       "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/build.rs -o $WORK/compile_plan --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib -C link-arg=$WORK/app.o",
       0
     ],
@@ -228,7 +252,28 @@
       0
     ],
     [
+      "./generated --substitute-rust",
+      101,
+      "expected missing K call"
+    ],
+    [
       "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/lib.rs -o $WORK/libpanel_monitor.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --crate-name panel_monitor --crate-type=rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps rust_fixed.rs -o $WORK/rust_fixed --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib",
+      0
+    ],
+    [
+      "./rust_fixed --frame rust_fixed.ppm",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps k_fixed.rs -o $WORK/k_fixed --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern panel_monitor=$WORK/libpanel_monitor.rlib -C link-arg=$WORK/app.o",
+      0
+    ],
+    [
+      "./k_fixed --frame k_fixed.ppm",
       0
     ],
     [
@@ -298,10 +343,10 @@
     "sites": 738,
     "residual": 313
   },
-  "vectors_sha256": "b2b8885eaa1f6bd8cafecdfab9135f24f73d306b227acaac9d29a29e12e4539e",
+  "vectors_sha256": "41e2d87e0726551e17fad1c032258daad8a92ea1c6f86f19f1741dc86853d9f2",
   "rung2": {
-    "native_sanitized_pilot": 71,
-    "wasm": 71,
+    "native_sanitized_pilot": 86,
+    "wasm": 86,
     "refused": [
       "dst[p]=37",
       "b==126",
@@ -341,7 +386,13 @@
       "--frame needs",
       "rerun-if-changed",
       "if step==7: return 8",
-      "if b>=128 and i>=checked"
+      "if b>=128 and i>=checked",
+      "if x<0.0: return 0.0",
+      "or c==12",
+      "not total and n>=13",
+      "total and n>=9",
+      "i==0 or s[i-1]==10",
+      "if span.n==0: end=0"
     ]
   },
   "bypass": {
@@ -465,6 +516,9 @@
       1000000
     ]
   },
+  "rust_substitution_rejected": "panel_call",
+  "fixture_frame_sha256": "75d7de620235ced24fe95bfc78361da0759ed3e8cfaf4b03847ce87c605a13f0",
+  "live_frames_equal": true,
   "frame_bytes": 110607,
   "cli_refusals": 3
 }
