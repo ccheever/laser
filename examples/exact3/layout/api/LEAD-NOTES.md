@@ -720,3 +720,14 @@ group including its adapter. Its value in this run was 2f0700f0.
 The new checker now accepts base_cbrt. Lengths passed 127 tests
 and 91 fault checks, plus 112 layout and 67 flex adapter tests.
 Text passed 558 tests and its graph test. No pin failure in either.
+
+### Graph
+
+On 91ed8193 the check reached 58,376 observations from ten tests,
+then cargo test --offline --locked -p exact-layout -- --include-ignored
+exited 101. E0425 at layout/api/src/child_list.rs:360 and lanes.rs:165
+reports missing crate::debug_sink. The graph/oracle/adapter/peers.py
+installer adds list_wire and copies the new child_list and lane_view
+but omits debug_sink from lists/oracle/adapter/private.rs. Install
+that helper in the disposable lib.rs and rerun all four packages.
+Leave the stock tree and test selection intact.
