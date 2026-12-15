@@ -286,3 +286,56 @@ The separate automatic search returns failure on the equivalent change
 and leaves the diagnostic visible. The previous sweep sampled both
 13-byte comparisons, two unused Content flags and an already performed
 UTF-8 check. Only the current survivor is in mutation-survivors.tsv.
+
+## Clean archive audit
+
+The archive at c014fb31d contains the new guard constructor, checked
+frame loan and publication counts. A zero frame loan rejects a request
+before allocation. The all-ones offset is reserved for a writer failure.
+The insert helper returns success separately so a count equal to the
+largest u32 cannot collide with that sentinel. The two words of the
+Events rank are extracted separately. Compiler bindings use u32::try_from
+for all slice lengths. The new tests cover the largest accepted frame,
+the next size, the 255th and 256th distinct press names, a repeat at the
+limit, insufficient table loans and competing refusals.
+
+The harness now derives the Bun pin from the supplied workspace,
+checks executed test names against the assigned sources, and writes the
+receipt only to scratch. The observer must cover every name, including
+the two-contact case. The ordinary suite must cover each default case.
+A separate held run must include every held case. Counts in the receipt
+come from logs. A debug early return from the guard constructor hands
+back a detached guard and must change the stock observation.
+
+The 170-source combined check passed without diagnostics. The group
+ledger passed and a search of the other group tables found no duplicate
+queue paths. The current inputs sweep chose a different set of changes
+after the framing edits. Its one survivor flips arguments in a call to
+gc_content_gate. That flag is read only when supplied is false, and
+Queue always supplies the input. The table retains the earlier pointer
+guard equivalent at its new line as well.
+
+The archived bench ran ten rounds of the same 256 batches of 32 presses.
+Excluding warmup, median nanoseconds were 4,189,581 stock, 14,963,879
+integrated and 3,978,916 for the stock repeat. Median paired ratios
+were 3.81 and 1.11. All checksums were 8,192. Stock made 52,736 allocation
+requests for 4,581,376 bytes, integrated made 146,432 for 23,649,280.
+The host was shared during the measurement.
+
+The full Linux x86-64 check ran end to end on the archive. A separate
+build with RUST_TREE unset succeeded for native64 and wasm32. The
+automatic search rejected 40 of 40 recording, 40 of 40 log, 39 of 40
+input and 27 of 27 owner changes. No change timed out. The command
+returned 1 on the documented equivalent. The 87-case replay rejected
+all 58 targeted mutations. The integrated probes rejected all 20 early
+returns. Eight diagnostic lines matched. The core suite passed 887
+with 19 ignored. Replay passed 147 and the additional held run passed
+seven. Both targets had 151 Lean-approved sites and 84 residual checks.
+
+I compared the archive before and after the checks by relative path,
+file mode, modification time and SHA-256 for regular files and by target
+for symlinks. All 30,223 entries matched. I checked the scratch receipt
+against the running rustc version, compiler pin and Exact3 pin before
+copying it to the group. The subsequent ledger edits describe the
+constructor and frame check, leaving the seven statuses and counts
+unchanged. No macOS host was available for the other architecture.

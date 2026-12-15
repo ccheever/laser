@@ -53,3 +53,12 @@ for cumulative u64 bytes. No change to frozen layouts.
 At aa1a78cb3 the previous aggregate receipt mismatch cleared. The
 170-source join checked with zero diagnostics, and the standalone
 queue projection matched the version from before this merge.
+
+## Loan sizes and guard construction
+
+After a successful gc_queue_begin, obtain the attached guard with
+gc_queue_new_guard. For set_args and send call gc_queue_frame_loan
+before allocating. Zero refuses the request. The wider gc_queue_frame_size
+returns the mathematical byte count even when the writer cannot represent
+it. The writer reserves the all-ones word for failure. Handle tables
+return a separate status so they can publish a full u32 count.
