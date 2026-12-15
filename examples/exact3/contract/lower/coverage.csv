@@ -7,15 +7,15 @@ contract/lower/src/anatomy/library.rs,1142,src,untouched,0,,anatomy
 contract/lower/src/anatomy/platform.rs,598,src,untouched,0,,anatomy
 contract/lower/src/anatomy/slot.rs,664,src,untouched,0,,anatomy
 contract/lower/src/asserts.rs,344,src,untouched,0,,expressions
-contract/lower/src/atoms.rs,265,src,partial,1,styles/fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
-contract/lower/src/atoms/style.rs,346,src,partial,1,styles/words.lsrk,Unicode word ranges only. Rust owns units and paint.
+contract/lower/src/atoms.rs,265,src,partial,2,styles/fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
+contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk,Unicode word ranges only. Rust owns units and paint.
 contract/lower/src/attrs.rs,691,src,untouched,0,,attributes
 contract/lower/src/box_transform.rs,238,src,untouched,0,,values
 contract/lower/src/bundled.rs,291,src,untouched,0,,assets
 contract/lower/src/buttons.rs,301,src,untouched,0,,controls
 contract/lower/src/cells.rs,75,src,untouched,0,,groups
 contract/lower/src/chrome.rs,470,src,untouched,0,,transforms
-contract/lower/src/class.rs,437,src,partial,1,styles/class.lsrk,Default axes only. Rust owns class lookup and row merging.
+contract/lower/src/class.rs,437,src,partial,2,styles/class.lsrk,Default axes only. Rust owns class lookup and row merging.
 contract/lower/src/collection.rs,913,src,untouched,0,,collections
 contract/lower/src/color_profile.rs,55,src,untouched,0,,assets
 contract/lower/src/components.rs,1456,src,untouched,0,,components
@@ -27,7 +27,7 @@ contract/lower/src/control_roles.rs,576,src,untouched,0,,design_rows
 contract/lower/src/controls.rs,1434,src,untouched,0,,controls
 contract/lower/src/cx.rs,154,src,untouched,0,,entry
 contract/lower/src/dataset.rs,762,src,untouched,0,,vocabulary
-contract/lower/src/decorations.rs,161,src,partial,1,styles/fields.lsrk,Field admission only. Rust owns declarations and bindings.
+contract/lower/src/decorations.rs,161,src,partial,2,styles/fields.lsrk,Field admission only. Rust owns declarations and bindings.
 contract/lower/src/disabled_look.rs,70,src,untouched,0,,groups
 contract/lower/src/editor_grammar.rs,311,src,untouched,0,,vocabulary
 contract/lower/src/edits.rs,388,src,untouched,0,,values
@@ -90,7 +90,7 @@ contract/lower/src/scroll_bounds.rs,164,src,untouched,0,,attributes
 contract/lower/src/selection.rs,649,src,untouched,0,,sites
 contract/lower/src/shape_types.rs,32,src,untouched,0,,expressions
 contract/lower/src/sharing.rs,807,src,untouched,0,,components
-contract/lower/src/shorthands.rs,1190,src,partial,1,styles/words.lsrk styles/shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
+contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
 contract/lower/src/sites.rs,484,src,untouched,0,,sites
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
 contract/lower/src/sounds.rs,229,src,untouched,0,,assets

@@ -36,3 +36,7 @@ The next pass binds that product to a local, per workaround 11.
 
 Binding the upper bound to size passed all 73 Wasm tests. The first
 five partial file claims stop at Lean pending mutation evidence.
+
+At 9216313cd all 21 seeded mutations failed their own family replay.
+This supports rung 2 for the five partial files in that slice. The
+grouped controls lane can start against the longhand projection now.

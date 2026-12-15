@@ -11,14 +11,34 @@
   "rung1": {
     "commands": [
       "laser verify catalog.lsrk --lean",
-      "laser build catalog.lsrk --release --lean --static-lib libcatalog.a --emit-abi abi",
-      "laser test test.lsrk",
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_styles_* (each test)",
-      "node oracle/wasm.js 73"
+      "laser build catalog.lsrk --release --lean --static-lib libcatalog.a",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_styles_* (each test)"
     ],
     "approved": 708,
-    "residual": 481,
+    "residual": 481
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
+      "rustc -O capture.rs (see capture.py)",
+      "./capture",
+      "laser test test.lsrk",
+      "node oracle/wasm.js 73",
+      "laser test mutant.lsrk"
+    ],
     "tests": 73,
-    "wasm_tests": 73
+    "wasm_tests": 73,
+    "mutations_refused": 21,
+    "vectors": {
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 143,
+      "atom": 143,
+      "short": 143,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    }
   }
 }
