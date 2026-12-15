@@ -4,7 +4,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 7,
+  "vectors": 76,
   "rungs": {
     "1": {
       "commands": [
@@ -19,6 +19,36 @@
         "wasm32": {
           "approved": 38,
           "residual": 38
+        }
+      },
+      "code": {
+        "native64": {
+          "approved": 102,
+          "residual": 48
+        },
+        "wasm32": {
+          "approved": 102,
+          "residual": 48
+        }
+      },
+      "helpers": {
+        "native64": {
+          "approved": 333,
+          "residual": 189
+        },
+        "wasm32": {
+          "approved": 333,
+          "residual": 189
+        }
+      },
+      "viewport": {
+        "native64": {
+          "approved": 78,
+          "residual": 35
+        },
+        "wasm32": {
+          "approved": 78,
+          "residual": 35
         }
       }
     },
@@ -37,6 +67,32 @@
         "refused": [
           "stable ties",
           "first each"
+        ]
+      },
+      "code": {
+        "passed": 37,
+        "wasm": 37,
+        "refused": [
+          "constant derives",
+          "find shape",
+          "first hit"
+        ]
+      },
+      "helpers": {
+        "passed": 29,
+        "wasm": 29,
+        "refused": [
+          "row keys",
+          "negative zero",
+          "placeholders"
+        ]
+      },
+      "viewport": {
+        "passed": 6,
+        "wasm": 6,
+        "refused": [
+          "accessibility",
+          "segments"
         ]
       }
     }

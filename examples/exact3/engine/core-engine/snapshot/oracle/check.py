@@ -1,3 +1,4 @@
+from deps import dep
 import csv
 import hashlib
 import json
@@ -36,9 +37,18 @@ def harvest():
     # separately for observations that its public API doesn't expose.
     src = work/'stock'
     src.mkdir(exist_ok=True)
-    for name in ('index.rs','mod.rs'):
+    from trace import inputs
+    inputs(src,ref)
+    shutil.copy('oracle/scope.rs',src/'scope.rs')
+    shutil.copy(ref.parent/'development/tests.rs',src/'development.rs')
+    shutil.copy('oracle/events.rs',src/'events.rs')
+    for name in ('index.rs','mod.rs','helpers.rs'):
         shutil.copy(ref/name, src/name)
-    for name in ('harvest.rs','rows.rs'):
+    with (src/'helpers.rs').open('a') as f:
+        print('pub(super) fn parse_for_oracle(s:&str)->Option<Vec<String>>{parse_core_row_keys(s)}',file=f)
+    with (src/'index.rs').open('a') as f:
+        print('pub(super) fn detect_for_oracle(p:&Plan,c:Code,f:&[bool])->Option<PkFind>{detect_pk_find(p,c,f)}',file=f)
+    for name in ('harvest.rs','rows.rs','extra.rs','viewport.rs'):
         shutil.copy(Path('oracle')/name,src/name)
     cmd = ['cargo','test','--lib','--no-run','--offline','--locked','-p','exact-core-engine',
            '--features','development','--message-format=json']
@@ -51,7 +61,7 @@ def harvest():
             dirs.add(Path(f).parent)
             if f.endswith('.rlib'):
                 libs[item['target']['name']]=f
-    deps = ['exact_core_engine','contract','exact_plan','exact_core_eval','serde_json']
+    deps = ['exact_core_engine','contract','exact_plan','exact_core_eval','serde_json','exact_plan_analysis','exact_core','exact_num','exact_engine_api','exact_kernel_style','exact_core_route','exact_plan_kernel_helpers','exact_core_plan','exact_route']
     run('rustc','--edition=2021',src/'harvest.rs','-o',src/'harvest',
         *[v for d in dirs for v in ('-L',d)],
         *[v for d in deps for v in ('--extern',d+'='+libs[d])])
@@ -73,18 +83,31 @@ def literal(data):
 
 
 def source(part):
-    return (Path(os.environ.get('CE_TYPES','../types.lsrk')).read_text()
+    return (dep(part).replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path(os.environ.get('CE_TYPES','../types.lsrk')).read_text()
             + '\n' + Path(part+'.lsrk').read_text())
 
 
 def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
-    labels = {'index':'n a data d e p'}
+    if part!='index':
+        text=Path('oracle/common.lsrk').read_text()+text
+    labels = {
+        'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
+        'snapshot':{'slots':'s o expected l reads','modes':'tuple data expected'},
+        'builder':{'builder':'d r sub expected paths list region pairs'},
+        'index':{'index':'n a data d e p'},
+        'code':{'constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'viewport':{'viewport':'kind names kinds vp expected'},
+        'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
+    }[part]
+    blobs={'raw','names','kinds','vp'}
+    if part=='viewport': blobs.add('expected')
+    if part=='code': blobs.add('data')
     for i,line in enumerate(vectors.read_text().splitlines()):
         tag,*args=json.loads(line)
-        if tag not in labels or tag!=part:
+        if tag not in labels :
             continue
-        params=', '.join(k+': '+literal(v) for k,v in zip(labels[tag].split(),args,strict=True))
+        params=', '.join(k+': '+literal(bytes(v) if k in blobs and tag!='lookup' else v) for k,v in zip(labels[tag].split(),args,strict=True))
         text+=f'\npub fn test_ce_snapshot_{tag}_{i}() -> bool:\n\treturn ce_snapshot_replay_{tag}({params})\n'
     return text
 
@@ -107,7 +130,19 @@ def build(part):
     return record
 
 
-mutations={'index':[('stable ties','+4]<=order','+4]<order'),
+mutations={
+    'snapshot':[('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
+    'harness':[('ended session','if session and not mounted','if not session and not mounted'),('queue stall','if state[7]==1','if state[7]==0')],
+    'builder':[('view parent','sites[at+1]=parent','sites[at+1]=0'),('list cap','take>32: return 32','take>32: return 31'),('match arm','subject==3:','subject==4:')],
+    'helpers':[('row keys','if prefix==47','if prefix==46'),
+               ('negative zero','if bits==0x8000000000000000','if bits==0'),
+               ('placeholders','if link==0: value','if link==1: value')],
+    'viewport':[('accessibility','if kinds[i]==1','if kinds[i]==2'),
+                ('segments','p:, v: 6)','p:, v: 5)')],
+    'code':[('constant derives','meta[pos]!=0','meta[pos]==0'),
+            ('find shape','raw[target+1]!=24','raw[target+1]!=25'),
+            ('first hit','return id\n','return 0\n')],
+    'index' :[('stable ties','+4]<=order','+4]<order'),
                     ('first each','each[parent-1]==0','each[parent-1]!=0')]}
 
 
@@ -138,7 +173,10 @@ def main():
     if mode=='harvest':
         harvest()
         return
-    parts=['index']
+    parts=['index','code','helpers','viewport','builder','harness','snapshot']
+    if mode=='part':
+        print(replay(sys.argv[2]))
+        return
     if mode=='test':
         part=sys.argv[2]
         src=work/('mutant_'+part+'.lsrk')

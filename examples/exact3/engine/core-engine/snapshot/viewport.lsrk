@@ -1,0 +1,45 @@
+// names are NUL-delimited UTF-8, with one TypeKind byte per field.
+// vp uses the exact-plan-analysis viewport wire layout. Return -1 on
+// capacity, -2 for malformed transport and 0 for an unsupported record.
+@export_abi
+pub fn ce_snapshot_viewport_record(kind: u32, names, kinds, vp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind!=6: return 0
+	if vp.len!=46 or base_validate(names)!=as_u64(names.len): return -2
+	let n=kinds.len
+	var p=pa_byte(edit d: dst, p: 0, v: 7)
+	p=pa_word(edit d: dst, p:, v: n)
+	var start: u32=0
+	for i in 0..<n:
+		var end=start
+		while end<names.len:
+			if names[end]==0: break
+			end+=1
+		if end==names.len: return -2
+		let field=names.tail(start).take(end-start)
+		let id=pa_find(s: PA_VIEWPORT_FIELDS, key: field)
+		start=end+1
+		if id==PA_FULL: return 0
+		if p==PA_FULL: return -1
+		if id>=3 and id<=6:
+			p=pa_number(edit d: dst, p:, v: 0.0)
+		else if id==7:
+			p=pa_byte(edit d: dst, p:, v: 6)
+			p=pa_word(edit d: dst, p:, v: 0)
+		else if id==21:
+			p=pa_string(edit d: dst, p:, s: b"none")
+		else if id==22:
+			if kinds[i]==1: p=pa_bool(edit d: dst, p:, v: false)
+			else: p=pa_number(edit d: dst, p:, v: 1.0)
+		else:
+			let next=pa_field(s: vp, id:, edit d: dst.tail_mut(p))
+			if next==0: return 0
+			if next==PA_FULL: return -1
+			p+=next
+	if start!=names.len: return -2
+	if p==PA_FULL: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn ce_snapshot_viewport_source(source: Slice[u8]) -> bool:
+	return pa_eq(a: PA_VIEWPORT_SOURCE, b: source)
