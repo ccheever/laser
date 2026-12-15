@@ -432,3 +432,7 @@ word('            if cache_eligible {','                        self.certify_ltr
                 {
                     let safety_bits=if policy==2 {
 ''')
+for limit in ['self.units()', 'self.1']:
+    replace('ffi.rs','        let inside = range.location >= 0',';'+'\n',f'''
+        let inside=k::ct_cf_range(range.location as i64,range.length as i64,{limit} as i64,false).unwrap()'''.rstrip())
+swap('ffi.rs','if !(0..self.1).contains(&start) {','if !k::ct_cf_range(start as i64,0,self.1 as i64,true).unwrap() {',2)

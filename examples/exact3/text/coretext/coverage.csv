@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsrk,K owns table order and tags; proof state; lookup and bounds cache decisions. Rust projects borrowed CF objects and test views.
 text/coretext/src/certify/tables.rs,987,src,complete,2,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
-text/coretext/src/ffi.rs,1014,src,partial,2,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
+text/coretext/src/ffi.rs,1014,src,partial,2,utf16.lsrk,UTF-16 conversion and index mapping plus saturated CF range checks. Apple object and ABI operations stay on host.
 text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
 text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks and invalidation and indexes names and handles. Rust holds typed payloads and rebuilds system faces.
 text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only

@@ -532,3 +532,14 @@ pub fn test_ct_packet_retry() -> bool:
 	if ct_emit(packet: packet.as_slice(),base: 0xfffffffd,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=2: return false
 	if lanes[2]!=0x80000000 or lanes[6]!=0x7fc01234 or lanes[4]!=0xfffffffd or lanes[9]!=0xffffffff or flags[1]!=0: return false
 	return not ct_publish_flags(count: 1,some: true) and ct_publish_flags(count: 2,some: true)
+
+pub fn test_ct_cf_ranges() -> bool:
+	let max: i64=0x7fffffffffffffff
+	if ct_cf_range(start: -1,length: 1,units: 5,point: false): return false
+	if ct_cf_range(start: 1,length: -1,units: 5,point: false): return false
+	if not ct_cf_range(start: 5,length: 0,units: 5,point: false): return false
+	if ct_cf_range(start: 5,length: 0,units: 5,point: true): return false
+	if not ct_cf_range(start: 4,length: 0,units: 5,point: true): return false
+	if ct_cf_range(start: 4,length: 2,units: 5,point: false): return false
+	if ct_cf_range(start: max,length: max,units: max-1,point: false): return false
+	return ct_cf_range(start: max,length: max,units: max,point: false)
