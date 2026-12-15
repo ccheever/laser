@@ -15,7 +15,7 @@ use actions::spans;
 mod work;
 const NONE: u32 = u32::MAX;
 
-fn trace(what: &str) {
+pub(super) fn trace(what: &str) {
     if let Some(path) = std::env::var_os("CL_COLLECTION_TRACE") {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new()
@@ -323,13 +323,15 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 from.span,
             )
         }
-        3 => return err(
-            "lower-collection-pointer",
-            format!(
+        3 => {
+            return err(
+                "lower-collection-pointer",
+                format!(
                 "serve `{name}` from a named GraphQL root member, as in `pointer \"/data/items\"`"
             ),
-            from.span,
-        ),
+                from.span,
+            )
+        }
         4 => {
             return err(
                 "lower-collection-argument",
@@ -339,13 +341,15 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 from.span,
             )
         }
-        5 => return err(
-            "lower-collection-source",
-            format!(
+        5 => {
+            return err(
+                "lower-collection-source",
+                format!(
                 "declare `source {name}() as shape {list}[]`: its reply is the collection's rows"
             ),
-            from.span,
-        ),
+                from.span,
+            )
+        }
         _ => unreachable!(),
     }
     let schema = plan.type_(shape).fields;
@@ -663,14 +667,34 @@ impl Lowerer<'_> {
                 })
                 .collect();
             let mut dst = vec![0; 3 + 4 * n];
-            let result = k::cl_col_arguments(
-                op,
-                n as u32,
-                key.0 - schema.start,
-                &names,
-                &mut dst,
-                &mut o.counts,
-            )
+            #[cfg(test)]
+            let rescan = o.rescan_seed && op == 2;
+            #[cfg(not(test))]
+            let rescan = false;
+            let result = if rescan {
+                // Adversarial fixture in origin/work.rs. Use the actual first
+                // match for each field in place of building K's linear index.
+                for i in 0..n {
+                    dst[3 + i] = NONE;
+                    for (j, &arg) in names.iter().enumerate().skip(1) {
+                        o.counts[3] += 1;
+                        if arg == i as u32 {
+                            dst[3 + i] = j as u32;
+                            break;
+                        }
+                    }
+                }
+                k::cl_col_pack(op, n as u32, key.0 - schema.start, &mut dst, &mut o.counts)
+            } else {
+                k::cl_col_arguments(
+                    op,
+                    n as u32,
+                    key.0 - schema.start,
+                    &names,
+                    &mut dst,
+                    &mut o.counts,
+                )
+            }
             .unwrap();
             if result == 1 {
                 return err(
@@ -680,19 +704,6 @@ impl Lowerer<'_> {
                 );
             }
             assert_eq!(result, 0);
-            #[cfg(test)]
-            if o.rescan_seed && op == 2 {
-                // Preserve the original adversarial test's extra lookup work.
-                o.counts[3] -= (names.len() - 1) as u64;
-                for i in 0..n {
-                    for &arg in &names[1..] {
-                        o.counts[3] += 1;
-                        if arg == i as u32 {
-                            break;
-                        }
-                    }
-                }
-            }
             let mut body = Asm::new();
             let base = locals;
             let count = dst[0] as usize;

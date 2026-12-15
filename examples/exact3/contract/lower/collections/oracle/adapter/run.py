@@ -19,6 +19,8 @@ def replace(path,start,end,name):
     f.write_text(s[:i]+(adapter/name).read_text()+'\n'+s[j:])
 
 replace('collection.rs','/// Refuse publication','fn is_virtual_list','port.rs')
+from install import install
+install(lower)
 shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
 shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
 env=dict(os.environ,RUSTC_WRAPPER=str(adapter/'wrapper.py'),
@@ -29,6 +31,7 @@ def suite(package,*args):
     print(' '.join(cmd),flush=True)
     log=work/(package+'.log')
     trace=work/(package+'.trace')
+    trace.unlink(missing_ok=True)
     env['CL_COLLECTION_TRACE']=str(trace)
     with log.open('w') as f:
         p=subprocess.run(cmd,cwd=overlay,stdout=f,stderr=subprocess.STDOUT,env=env)

@@ -18,13 +18,27 @@ pub fn cl_col_arguments(op, fields, key: u32, args: Slice[u32], edit dst: Slice[
   if op==2:
     if args.len==0: return 5
     start=1
-    dst[3+(fields*3)]=key
   for i in start..<args.len:
     if op==2 and not cl_col_work(edit work:, slot: 3, amount: 1): return 5
     let field=args[i]
     if field<fields: dst[3+field]=i
+  return cl_col_pack(op:, fields:, key:, edit dst:, edit work:)
+
+// Continue from the named index. The test-only adverse traversal also
+// enters here, with a plane it actually filled by rescanning the arguments.
+@export_abi
+pub fn cl_col_pack(op, fields, key: u32, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if op>2 or fields==0 or fields>65536 or key>=fields: return 5
+  if dst.len<3+(fields*4): return 2
+  dst[0]=0
+  dst[1]=0
+  dst[2]=0
   var n: u32=0
-  var packed=start
+  var packed: u32=0
+  if op==2:
+    packed=1
+    dst[3+(fields*3)]=key
   for i in 0..<fields:
     if i==key and op==0: continue
     if not cl_col_work(edit work:, slot: 3, amount: 1): return 5

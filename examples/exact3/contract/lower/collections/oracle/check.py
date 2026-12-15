@@ -1,5 +1,6 @@
 """Rebuild the unmodified oracle and replay its projections on every backend."""
 from pathlib import Path
+from collections import Counter
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
 from join import src, lower, library, order
 
@@ -39,7 +40,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -64,8 +65,9 @@ def subset(module,raw):
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
+from focus import focus
 if mode==['probe']:
-    parity(source,subset(env['CL_MODULE'],vectors.read_text()),'parity')
+    parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
     sys.exit(0)
 if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
@@ -75,6 +77,7 @@ tree = Path(env['RUST_TREE']).resolve()
 manifest = tree/'contract/lower'
 env['CARGO_MANIFEST_DIR']=str(manifest)
 tests = ['origin_lowering','origin_row_kinds','origin_set','served_lowering']
+cases_seen=set()
 def harness():
     output=run('cargo','test','--offline','--locked','-p','contract-lower','--no-run',
                '--test','origin_lowering','--message-format=json',cwd=tree,label='cargo')
@@ -102,6 +105,7 @@ def harness():
     res=run('./harvest','--test-threads=1',label='harvest')
     inputs=(work/'inputs').read_text().splitlines()
     cases={json.loads(row)[0] for row in inputs}
+    cases_seen.update(cases)
     assert int(re.search(r'(\d+) passed',res)[1])==len(cases)
     original=(manifest/'src/origin/work.rs').read_text()
     def section(a,b):
@@ -152,6 +156,9 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('flow','count>2: return 3','count>1: return 3'),
+    ('flow','if value>0.0:', 'if value<0.0:'),
+    ('flow','allowed=v==17','allowed=v!=17'),
     ('actions','if count==8:', 'if count==7:'),
     ('actions','if call!=CL_NONE: slots[0]=call','if false: slots[0]=call'),
     ('actions','code[6]=22','code[6]=21'),
@@ -171,7 +178,12 @@ for i,(module,before,after) in enumerate(mutations):
     print(i,module,before,flush=True)
     piece=(src/(module+'.lsrk')).read_text()
     assert piece.count(before)==1
-    parity(source.replace(piece,piece.replace(before,after)),subset(module,raw),f'mut{i}',True)
+    selected=focus(source,subset(module,raw),module)
+    if selected.count(before)!=1:
+        selected=focus(source.replace(piece,piece.replace(before,after)),subset(module,raw),module)
+    else:
+        selected=selected.replace(before,after)
+    parity(selected,'',f'mut{i}',True)
 wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total
@@ -180,6 +192,12 @@ run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],label='wasm')
 print(run('node',oracle/'wasm.js',str(total),label='wasm_run'),flush=True)
 if mode==['kernels']: sys.exit(0)
+print(run(sys.executable,'-B',oracle/'adapter/run.py',label='adapter'),flush=True)
+integrated=json.loads((work/'integration.json').read_text())
+for name,item in integrated.items():
+    assert item['passed'] and not item['failed'] and {'bound','select','encode','flow','write'}<=set(item['observed']), (name,item)
+counts['by_case_file']=dict(Counter(case.split('::')[0] for case in cases_seen))
+counts['by_operation']=dict(Counter(json.loads(line)[0] for line in raw.splitlines()))
 pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
 info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
@@ -187,5 +205,5 @@ info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,vectors=len(raw.splitlines()),tests=total,wasm=total,mutations=len(mutations)),
-          commands=commands)
+          integration=integrated,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 (src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
