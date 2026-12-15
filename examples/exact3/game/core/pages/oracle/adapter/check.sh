@@ -1,5 +1,7 @@
 set -euo pipefail
-export CARGO_TARGET_DIR="$w/build" CARGO_PROFILE_DEV_DEBUG=0
+pin=$(node -p "require(process.env.RUST_TREE+'/package.json').packageManager.split('@')[1]")
+if [[ -x "$HOME/.bun-$pin/bin/bun" ]]; then export PATH="$HOME/.bun-$pin/bin:$PATH"; fi
+export CARGO_TARGET_DIR="$w/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export PAGES_ABI="$w/abi/pages.rs" RUSTFLAGS="-Lnative=$w"
 python3 "$g/oracle/adapter/overlay.py" "$w"
 cd "$w/integrated/game"

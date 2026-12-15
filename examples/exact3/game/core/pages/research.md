@@ -26,3 +26,26 @@ large loss for K including the per-call ABI. The first seven pair medians
 were 11.0 ms Rust and 49.9 ms K. The peak reported by wait4 included
 the Python launcher. Treat this as a process measurement. No inference
 of parity. Rust remains the shipping engine.
+
+## Row and stream trial
+
+The numerical store in rows.lsrk uses 32-row leaves on the same K free
+list as directory nodes. This local game/store specialization is needed
+because the store paged group has no joined implementation here. Its
+physical page size and its full ordered comparison for unequal row
+roots differ from the stock store. Integration uses the actual store
+dependency for the generic rows including 512-row work laws. Do not
+generalize the local costs to that store.
+
+The 70-row round trip first returned a storage refusal on simultaneous
+map, snapshot and decoded map in a 32-page loan. The replay now supplies
+more space and separately checks rollback in a small loan. The 20-row
+guard mutation initially survived. Removing key seven moved the last
+key to its slot. That edit invalidated the hint intended to exercise
+the second guarded write. At 70 rows the two consecutive hints remain
+valid. The negative control uses that input.
+
+The first integration run had one failure outside paged tests.
+`every_test_file_is_registered` reported “Bun 1.3.14 is older than
+the pinned Bun 1.4.5”. The adapter now selects the installed version
+named in the reference package.json. The rerun passed the full suite.

@@ -14,3 +14,10 @@ assert len(data)==6*2736
 for i in range(6):
     encoded = ''.join(f'\\x{x:02x}' for x in data[2736*i:2736*(i+1)])
     print(f'pub fn test_gc_pages_index_{i}() -> u32:\n\treturn gc_pages_trace(b"{encoded}")')
+data=Path('maps.bin').read_bytes()
+for i in range(8):
+    n=int.from_bytes(data[:4],'little')
+    encoded=''.join(f'\\x{x:02x}' for x in data[4:4+n])
+    data=data[4+n:]
+    print(f'pub fn test_gc_pages_map_{i}() -> u32:\n\treturn gc_pages_map_trace(b: b"{encoded}", set_only: {str(bool(i%2)).lower()})')
+assert not data

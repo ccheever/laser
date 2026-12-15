@@ -23,9 +23,20 @@ fn main() {
                 held = Some(map.clone());
             }
             map.work.reset();
-            let old = if op == 0 { map.insert_if_absent(k, i) } else { map.remove_entry(&k).map(|x| x.1) };
+            let old = if op == 0 {
+                map.insert_if_absent(k, i)
+            } else {
+                map.remove_entry(&k).map(|x| x.1)
+            };
             let copies = map.work.counters().pages_copied() as u32;
-            for word in [op,k,old.unwrap_or(u32::MAX),copies,map.len() as u32,map.depth() as u32] {
+            for word in [
+                op,
+                k,
+                old.unwrap_or(u32::MAX),
+                copies,
+                map.len() as u32,
+                map.depth() as u32,
+            ] {
                 out.write_all(&word.to_le_bytes()).unwrap();
             }
         }
@@ -33,7 +44,10 @@ fn main() {
             for from in [0, 27, u32::MAX] {
                 let mut hash = 0u64;
                 for (&k, &v) in m.range(Some(&from), false) {
-                    hash = hash.wrapping_mul(7919).wrapping_add(k as u64).wrapping_add(v as u64 * 111);
+                    hash = hash
+                        .wrapping_mul(7919)
+                        .wrapping_add(k as u64)
+                        .wrapping_add(v as u64 * 111);
                 }
                 out.write_all(&hash.to_le_bytes()).unwrap();
             }

@@ -27,8 +27,9 @@ s=s[:begin]+'''    let declared: Vec<_> = registration.paged.iter().map(|r| r.0)
         return Err(crate::SimError::Shape { what: "paged resource declaration invalid; register its list and declare it paged once, without content" });
     }
 '''+s[end:]
-(src/'paged.rs').write_text(s)
-(src/'paged/stream.rs').write_text((stock/'paged/stream.rs').read_text().replace('|(k, &slot)|','|(k, slot)|'))
+from map import adapt
+(src/'paged.rs').write_text(adapt(s))
+shutil.copyfile(here/'stream.rs',src/'paged/stream.rs')
 for file in (dest/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes()==(original/file.relative_to(dest)).read_bytes()
