@@ -368,3 +368,31 @@ checks that every export in each object exists in the helper, removes
 only those objects from a scratch copy and verifies the remaining
 symbol set. All 20 shared exports come from the K helper. No linker
 error is suppressed.
+
+The earlier control for a cache branch unexpectedly survived. A
+successful path always contains a period and twelve digest bytes,
+so comparing its result with zero using either strict or inclusive
+ordering has the same effect. The explanation is recorded in
+mutation-survivors.tsv. Four other sampled changes were distinguishable.
+The final replay rejects each, checked by rebuilding an unchanged
+control and then the candidate. The final totals were 47 named faults
+refused and 427 sampled refusals with 13 equivalent samples. The
+[response](AUDIT-RESPONSE.md) identifies the additional tests.
+
+Update 6 ran 11 focused tests with 431 calls from ten cases and five
+root tests with 408 calls. Their 33 distinct binding names increased
+to 40 with the four independent probes. All 40 early-return substitutions
+were detected. Twenty-two produced nonzero exits and 18 required the
+trace guard. The original invalid hint case exited 101 without the K
+validator. Evidence assembly checks test bytes in the Contract lower
+module as well as web and the dependent.
+
+The corrected integration ran 88 web targets including rustdoc and
+12 dependent summaries. The full [results](REPORT.md) retain the
+stock failures. The two nested browser failures appear again in the
+parent diagnostic, giving 52 raw failed test lines for 50 web failures.
+Comparing the multisets of names and of name plus panic location with
+the stock outputs gave no additions or omissions for either package.
+The independent clean archive run matched the first vector evidence
+except for elapsed times. The recorded vector timings come from the
+clean run. Neither suite needed a rustdoc or disk retry.
