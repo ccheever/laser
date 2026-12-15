@@ -11,7 +11,7 @@ tests=raw[len(lib):]
 cases='\n'.join(fixtures.cases((group/'oracle/messages.txt').read_text(),(group/'oracle/private.txt').read_text()))
 extra=(group/'oracle/fixtures.lsrk').read_text()+'\n'+cases+'\n'
 modules={
-    'lifecycle':'lifecycle',
+    'lifecycle':'lifecycle', 'declaration':'declaration',
     'restarts':'observer summary', 'name_work':'names', 'limit':'limit', 'tracks':'track',
     'decisions':'ordinal', 'log_window':'serial', 'directory':'names', 'spare_index':'spare',
     'rows':'hints proof abort retirement', 'transaction':'hints proof abort retirement',
@@ -19,7 +19,7 @@ modules={
 }
 def join(file):
     base=(group.parent/'types.lsrk').read_text()+(group.parent/'vendor/game/data/text.lsrk').read_text()
-    if file=='lifecycle': return (group/'oracle/edges_lifecycle.lsrk').read_text()
+    if file in ('lifecycle','declaration'): return (group/'oracle'/('edges_'+file+'.lsrk')).read_text()
     if file=='spare_index':
         import spare
         base='\n'.join(spare.replay((group/'oracle/spare.txt').read_text()))+'\n'

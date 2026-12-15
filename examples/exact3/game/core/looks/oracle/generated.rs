@@ -23,6 +23,7 @@ include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
 include!("wide.rs");
 include!("float.rs");
+include!("shape.rs");
 include!("adapter/log.rs");
 
 struct Seed(u64);
@@ -214,6 +215,7 @@ fn main() {
         compare_floats(&mut floats, i);
         input.clear();
         let shape = payload(&mut seed, i, &mut input);
+        compare_shapes(&shape,i);
         let expected = original::check(&shape, &input);
         let got = publication_limit(&shape, &input);
         assert_eq!(got, expected, "case {i} {shape:?} {input:?}");

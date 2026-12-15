@@ -8,6 +8,11 @@ work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max
 hints=('suite','hints::')
 handoffs=('exact_game_core','handoffs_use_the_completed_set_in_both_orders')
 queries={
+    'gc_looks_enqueue':reader,
+    'gc_looks_dequeue':reader,
+    'gc_looks_diagnostic':reader,
+    'gc_looks_refusal_path':('exact_game_core','publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings'),
+    'gc_looks_shape_equal':reader,
     'gc_looks_touch':handoffs,
     'gc_looks_claimed':handoffs,
     'gc_looks_arrive':('exact_game_core','duplicate_ownership_abandons_the_dense_arrival_before_the_swap'),

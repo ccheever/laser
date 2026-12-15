@@ -91,7 +91,8 @@ if mode=='bench':
 (work/'limits.rs').write_text((here/'limits.rs').read_text())
 (work/'declaration.rs').write_text((here/'adapter/limit.rs').read_text().split('fn publication_limit')[0])
 (work/'names.rs').write_text((here/'names.rs').read_text())
-(work/'record.rs').write_text((here/'record.rs').read_text())
+(work/'record.rs').write_text((here/'record.rs').read_text()+
+    '\n#[allow(dead_code,unused_imports)] mod gc { include!("abi/looks.rs"); }\n')
 run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={rlib}',
     *deps,'-o',work/'record',cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'))
 raw=run('./record',stdout=subprocess.PIPE).stdout

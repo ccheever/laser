@@ -19,6 +19,25 @@ s=s.replace('rows.log.partition_point(|(serial, _)| *serial <= since)',
 s=s.replace('self.log.partition_point(|(at, _)| *at + 1 < serial)',
             'crate::looks::log_boundary(self.log.len(), serial, true, |i| self.log[i].0)')
 assert s.count('crate::looks::log_boundary(')==2
+s=s.replace('published != requested','!same_shape(&published,&requested)')
+s=s.replace('(self.shape)() == (other.shape)()', 'same_shape(&(self.shape)(),&(other.shape)())')
+assert s.count('same_shape(')==3
+a=s.index('            return Err(format!(',s.index('pub fn read_publication'))
+b=s.index('\n    }',a)
+s=s[:a]+'''            return Err(Rows::diagnostic(name,&published,format!("{requested:?}"),false));
+        }
+        data::decode(value.bytes()).map(Some).map_err(|why|
+            Rows::diagnostic(name,&published,why.to_string(),true))'''+s[b:]
+a=s.index('#[derive(Clone)]\nenum Pending')
+s=s[:a]+s[s.index('/// Publication names to their places',a):]
+s=s.replace('pending: Vec<Pending>,','''batch: gc::GcLooksBatch,
+    pending: Vec<gc::GcLooksPending>,
+    withdrawals: Vec<&'static str>,''')
+a=s.index('    fn record(&mut self, slot:')
+s=s[:a]+(here/'batch.rs').read_text()+s[s.index('\n}',a):]
+s=s.replace('fn prepare(&mut self) {','''fn prepare(&mut self) {
+        self.batch = gc::GcLooksBatch::default();
+        self.withdrawals.clear();''')
 a=s.index('    pub fn record(&mut self, serial:')
 s=s[:a]+(here/'project.rs').read_text()+s[s.index('\n}',a):]
 p.write_text(s[:s.index('/// Publication names to their places')]+(here/'names.rs').read_text()+'\n'+s[s.index("/// The publication list's projection"):])

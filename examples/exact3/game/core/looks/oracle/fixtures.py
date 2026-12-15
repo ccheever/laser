@@ -55,6 +55,9 @@ def check(lib,game,work,rlib,deps,records,laser):
     edits.append(('if delay: return replayed','if false: return replayed'))
     edits.append(('data[at+2]=1-data[at+2]', 'data[at+2]=data[at+2]'))
     edits.append(('if slot+1<live: r.action=4','if slot+1>live: r.action=4'))
+    edits.append(('batch.cursor=batch.cursor+1','batch.cursor=batch.cursor+2'))
+    edits.append(('slot: batch.names)', 'slot: slot)'))
+    edits.append(('part: b"cannot decode publication', 'part: b"could not decode publication'))
     for old,new in edits:
         assert old in lib
         path.write_text(lib.replace(old,new)+fixture)

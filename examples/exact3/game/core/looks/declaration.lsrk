@@ -1,0 +1,64 @@
+// One entry per preorder node in gc_publish_limit. The name blob holds
+// the field name followed by the type or variant name, in node order.
+// The Rust declaration's retired tags, default encoder and planned bit
+// are excluded from equality, as are string and sequence capacities.
+pub record GcLooksField:
+	id: u64
+	tag: u32
+	first: u32
+	size: u32
+	type_size: u32
+
+@export_abi
+pub fn gc_looks_shape_equal(a: Slice[u32], lhs: Slice[GcLooksField], names: Slice[u8], b: Slice[u32], rhs: Slice[GcLooksField], other: Slice[u8]) -> bool:
+	facets fuel
+	requires a.len==lhs.len*3 and b.len==rhs.len*3
+	if lhs.len!=rhs.len or names.len!=other.len: return false
+	for i in 0..<lhs.len:
+		let at=i*3
+		let kind=a[at]
+		if kind!=b[at] or a[at+2]!=b[at+2]: return false
+		if kind!=11 and kind!=12 and a[at+1]!=b[at+1]: return false
+		let x=lhs[i]
+		let y=rhs[i]
+		if x.id!=y.id or x.tag!=y.tag: return false
+		if x.size!=y.size or x.type_size!=y.type_size or x.first!=y.first: return false
+	return names.eq_at(0,other)
+
+// A member contributes only under a record or enum variant. Empty
+// names retain the dot when a nonempty prefix has already been written.
+fn gc_looks_path_part(edit dst: Slice[u8], pos: u32, names: Slice[u8], field: GcLooksField) -> u32:
+	facets fuel
+	var at=pos
+	if at!=0:
+		if at>=dst.len: return 0
+		dst[at]=46
+		at=at+1
+	for j in 0..<field.size:
+		if field.first>=names.len or j>=names.len-field.first or at>=dst.len: return 0
+		dst[at]=names[field.first+j]
+		at=at+1
+	return at
+
+@export_abi
+pub fn gc_looks_refusal_path(nodes: Slice[u32], fields: Slice[GcLooksField], names: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	requires nodes.len==fields.len*3
+	if node>=nodes.len or node%3!=0: return 0
+	var member=false
+	var pos: u32=0
+	for i in 0..<fields.len:
+		let at=i*3
+		if at>node: break
+		if nodes[at+2]<=node: continue
+		if member:
+			let field=fields[i]
+			let next=gc_looks_path_part(edit dst:, pos:, names:, field:)
+			if next==0 and (pos!=0 or field.size!=0): return 0
+			pos=next
+		member=nodes[at]==15 or nodes[at]==17
+	if pos!=0: return pos
+	if dst.len<7: return 0
+	let fallback=b"<value>"
+	for j in 0..<7: dst[j]=fallback[j]
+	return 7
