@@ -7,10 +7,15 @@ the 1,891-byte legacy fixture per arm. Compare elapsed ns within each of
 11 alternating pairs and retain every sample. Both arms borrow identical
 storage and allocate no heap per hash. Each streaming state comprises six
 64-bit words. This is a logical memory baseline, excluding stack spills,
-allocator and process RSS. K includes the checked native call. The first run took about 6.7 ms per K sample versus 5.7 ms
+allocator and process RSS. K includes the checked native call. The first
+run took about 6.7 ms per K sample versus 5.7 ms
 in optimized Rust. In the [repeat](oracle/bench.csv) median elapsed time
 was 4,566,944 ns for K and 3,925,228 ns for Rust. Both showed substantial
 variation under concurrent load. The benchmark covers this digest only.
+For a process baseline I ran the paired bench's stock executable five
+times under GNU time with format %M. Maximum RSS in KiB was 3108, 3036,
+3232, 2944 and 3108. These measurements include both libraries, test
+setup and the runtime. They do not isolate the cost of either hash.
 
 The input is built with the pinned crate's malformed/cases.rs and legacy
 fixture. Rust links the unmodified crate. Stock vectors are regenerated
@@ -163,3 +168,51 @@ replay claim. The examples' delivery
 configuration and arbitrary metadata and allocation failures remain
 weak spots. The negative controls sample branches and do not prove
 exhaustiveness.
+
+## Integrated evidence scope
+
+The integration joins static libraries using generated Rust bindings.
+It verifies all 21 test and fixture inputs in the scratch overlay against
+the reference before building. Rust still presents the public API. The
+original keeper module is entirely absent from the overlay. For refusals,
+the declaration text remains available to include_str! and provides the
+static string pool, while every constructor sends its name and typed
+arguments through K. Its code, argument layout and development message
+come from K at run time. No Rust formatting of those templates remains.
+
+Only these two replacements are credited with partial rung 3 evidence.
+The host retains the opaque checkpoint and Fragment objects. Other
+modules have mixed bodies even where many individual calls reach K.
+The final milestone would require eliminating that mixture for the
+whole crate. The unchanged Rust tests of the actual dependent
+exact-game-scenario use the workspace's overlaid replay library.
+The production Rust reference tree is never an output directory.
+
+## Standalone build
+
+With RUST_TREE pointing at a nonexistent directory, `./check.sh build`
+produced the two native libraries from the joined K. A release Wasm
+build of that same portable join with Lean, excluding test functions,
+produced 224,066 bytes. Node's WebAssembly.Module reported 80 gr exports
+and zero imports. The two native archives were 255,950 and 9,696 bytes.
+These sizes include the vendored code. The production Wasm module still
+excludes the native session owner. The source joins matched those of the
+differential run byte for byte.
+
+## Results at the pin
+
+The final run regenerated 1,017 answers. It passed 38 batches on the
+three builds, 36 on Wasm and rejected all 49 seeded changes. Lean
+approved 950 sites with 564 residual on each portable target and
+26 with 19 residual for the native owner. The tests ran without
+tier restrictions. Release passed 101 replay and 61 scenario tests.
+Debug passed 147 and 68 respectively. Counts include doctests.
+Both profiles linked the K keeper, declaration, renderer and catch-up
+functions. The coverage ledger credits 2 partial rows at rung 3,
+12 partial at rung 2, none at rung 1 and 20 at rung 0. This includes
+no completed source files and no test files marked replayed.
+
+The first repository check passed but npm's automatic update notifier
+made an unintended GET to registry.npmjs.org/npm, contrary to the lane's
+network restriction. No package was installed. Rerunning with npm offline
+and the update notifier disabled passed with zero HTTP fetches.
