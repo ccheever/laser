@@ -46,20 +46,22 @@ pub fn notebook_write_stamps(opened: &CollectionPlan) -> bool {
     if id == OS_NONE {
         return false;
     }
-    let field = p.field(exact_plan::FieldsId(id));
+    let fields = v.vec(
+        0,
+        p.fields.iter().map(|f| {
+            let wire = match p.type_(f.ty).kind {
+                TypeKind::Number => 0,
+                TypeKind::Bool => 1,
+                TypeKind::String => 2,
+                _ => 3,
+            };
+            v.block(&[v.text(p.str(f.name)), wire])
+        }),
+    );
+    let resources = v.vec(0, p.resources.iter().map(|r| v.text(p.str(r.source))));
     let ops = v.vec(0, d.sites.iter().map(|s| operation(s.operation)));
-    let flags =
-        (kind(p.type_(field.ty).kind) == 1) as u32 | (time::reads_wall_clock(p) as u32) << 1;
-    v.call(
-        36,
-        &[
-            v.text(&p.app_id),
-            v.text(&d.name),
-            v.text(p.str(field.name)),
-            ops,
-            flags,
-        ],
-    ) != 0
+    let view = v.block(&[order, d.authority as u32, resources]);
+    v.call(36, &[v.text(&p.app_id), v.text(&d.name), fields, ops, view]) != 0
 }
 impl DrawRefusal {
     pub fn capability(self) -> &'static str {

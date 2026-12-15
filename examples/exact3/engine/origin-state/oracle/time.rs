@@ -8,6 +8,13 @@ fn hex(s: &str) -> String {
     b
 }
 fn main() {
+    let mut plan = exact_plan::builder::PlanBuilder::new(0, 0);
+    let num = plan.primitive(exact_plan::TypeKind::Number);
+    assert!(!reads_wall_clock(plan.plan()));
+    plan.resource("other", "exactTimes", &[], num, None);
+    assert!(!reads_wall_clock(plan.plan()));
+    plan.resource("clock", "exactTime", &[], num, None);
+    assert!(reads_wall_clock(plan.plan()));
     let wall = WallTime {
         epoch_at_zero: 111.,
         utc_offset: -45.,

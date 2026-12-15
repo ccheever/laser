@@ -148,22 +148,39 @@ fn os_contract_slots(edit h:Arena[u32]) -> u32:
 	if h[OS_RELEASE]!=1: return 7
 	return 0
 
+fn os_notebook_fixture(edit h:Arena[u32],app,name,field,ops,flags:u32) -> bool:
+	let order=os_vec(edit h:,tag:0)
+	for i in 0..<4:
+		let _=os_add(edit h:,v:order,x:0)
+	let _=os_add(edit h:,v:order,x:1)
+	let fields=os_vec(edit h:,tag:0)
+	let f=os_pack(edit h:,a:field,b:1-(flags&1),c:0,d:0)
+	let _=os_add(edit h:,v:fields,x:f)
+	let resources=os_vec(edit h:,tag:0)
+	let other=os_text(edit h:,s:b"exactTimu")
+	let _=os_add(edit h:,v:resources,x:other)
+	if flags>=2:
+		let clock=os_text(edit h:,s:b"exactTime")
+		let _=os_add(edit h:,v:resources,x:clock)
+	let view=os_pack(edit h:,a:order,b:0,c:resources,d:0)
+	return os_notebook(h:,app:,name:,fields:,ops:,view:)
+
 fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 	let app=os_text(edit h:,s:b"com.exact.notebook")
 	let name=os_text(edit h:,s:b"notes")
 	let field=os_text(edit h:,s:b"updatedAt")
 	let ops=os_vec(edit h:,tag:0)
-	if os_notebook(h:,app:,name:,field:,ops:,flags:3): return 1
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 1
 	let _=os_add(edit h:,v:ops,x:1)
 	let _=os_add(edit h:,v:ops,x:2)
-	if not os_notebook(h:,app:,name:,field:,ops:,flags:3): return 2
-	if os_notebook(h:,app:,name:,field:,ops:,flags:1): return 3
-	if os_notebook(h:,app:,name:,field:,ops:,flags:2): return 4
-	if os_notebook(h:,app:name,name:,field:,ops:,flags:3): return 5
-	if os_notebook(h:,app:,name:field,field:,ops:,flags:3): return 6
-	if os_notebook(h:,app:,name:,field:name,ops:,flags:3): return 7
+	if not os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 2
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:1): return 3
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:2): return 4
+	if os_notebook_fixture(edit h:,app:name,name:,field:,ops:,flags:3): return 5
+	if os_notebook_fixture(edit h:,app:,name:field,field:,ops:,flags:3): return 6
+	if os_notebook_fixture(edit h:,app:,name:,field:name,ops:,flags:3): return 7
 	let _=os_add(edit h:,v:ops,x:3)
-	if os_notebook(h:,app:,name:,field:,ops:,flags:3): return 8
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 8
 	let order=os_vec(edit h:,tag:0)
 	let _=os_add(edit h:,v:order,x:1)
 	let _=os_call(edit h:,op:50,a:order,b:0,c:0,d:0,e:0,x:0)
