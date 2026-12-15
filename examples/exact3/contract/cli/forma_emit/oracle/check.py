@@ -1,5 +1,5 @@
 from pathlib import Path
-import vectors
+import type_replay,vectors
 import deps,stage,sweep,integration
 import json,os,platform,shlex,shutil,re,subprocess,sys
 
@@ -59,11 +59,11 @@ def replay():
     return '\n'.join(tests)+'\n'
 
 latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1] if Path('../../../base/snapshot').exists() else None
-for f in Path('vendor/base').glob('*.lsrk'):
+for f in Path('vendor').glob('**/base/*.lsrk'):
     if latest:
         assert f.read_bytes()==(latest/f.name).read_bytes() and latest.name==Path('vendor/base/SNAPSHOT').read_text().strip()
         print(f,latest.name)
-    shutil.copy(f,work)
+    if f.parent==Path('vendor/base'): shutil.copy(f,work)
 deps.stage(work)
 src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
 (work/'emit.lsrk').write_text(src)
@@ -75,6 +75,9 @@ def all_tests():
 def persist():
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
+if mode==['types']:
+    type_replay.verify(work,laser,run)
+    sys.exit()
 if mode==['names']:
     (work/'tests.lsrk').write_text(Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()+replay())
     run(2,test)
@@ -90,6 +93,7 @@ gen=(cli/'src/forma_gen.rs').read_text()
 shutil.copy(cli/'tests/it/forma_gen.rs',work/'fixture.rs')
 shutil.copy('oracle/names.rs',work)
 run(2,['rustc','--edition=2021','-O','names.rs','-L','.','-lstatic=emit'])
+if mode==['library']: sys.exit()
 if mode==['bench']:
     out=run(2,['./names','bench'])
     print(out)
@@ -145,6 +149,7 @@ for file,before,after,case in [
     out=run(2,[laser,'test','boundary.lsrk'],True)
     assert 'FAIL test_cli_fe_'+case in out
     report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
+type_replay.verify(work,laser,run)
 if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()
@@ -155,7 +160,8 @@ integration.suite(report,'stock')
 stage.capture()
 result=run(2,['cargo','test','--offline','--locked','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'],cwd=stage.tree)
 count=len(re.findall(r'^test .*capture_fe_.* \.\.\. ok$',result,re.M))
-assert count==len(vectors.groups)
+assert count==len(vectors.groups)+1
+assert type_replay.answers(work)==Path('oracle/types.jsonl').read_text()
 report['rungs']['2'][-1].update(passed=count)
 vectors.encode(work,root,False)
 stage.install()

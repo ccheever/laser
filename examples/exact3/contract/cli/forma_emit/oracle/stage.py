@@ -23,6 +23,7 @@ def reference():
     assert (tree/'.emit-copy').exists()
     shutil.copyfile(rust/cli/'Cargo.toml',tree/cli/'Cargo.toml')
     shutil.rmtree(tree/cli/'fe_capture',ignore_errors=True)
+    shutil.rmtree(tree/cli/'fe_route',ignore_errors=True)
     for mod in modules+['main']:
         shutil.copyfile(source/(mod+'.rs'),dest/(mod+'.rs'))
     for path in ['build.rs','src/fe.rs','src/emit.rs','src/designs.json']:
@@ -50,6 +51,8 @@ def capture():
     designs.extend(['forma app\n','forma t\n\naxes\n  a = p | q\n  b = l | r\n\ntheme\n  ink = #123\n    when a=p: #234\n  paper = #777\n    when b=r: #345\n'])
     (dest/'designs.json').write_text(json.dumps(designs))
     (dest/'main.rs').open('a').write('\nmod fe;\n')
+    import type_replay
+    type_replay.capture(dest,rust/cli,root)
     append('fe','adapter/packet.rs','adapter/width.rs','capture.rs')
     append('forma_gen','adapter/design.rs','adapter/folding.rs','generate.rs')
     append('forma_export','adapter/entries.rs','export.rs')
