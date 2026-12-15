@@ -47,6 +47,8 @@ pub fn test_ce_state_named_invalid_trap() -> bool:
 pub fn test_ce_state_refusal_short_text() -> bool:
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var trap: FixedArray[u32, 4]=fixed_new()
+	var prefix: FixedArray[u8, 42]=fixed_new()
+	if ce_action_refusal_message(kind: 4, retry: false, named: false, detailed: false, action: b"", field: b"a", names: b"", trap: trap.as_slice(), x: 1, y: 2, edit dst: prefix.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 8, retry: false, named: false, detailed: false, action: b"", field: b"k", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 1, retry: false, named: false, detailed: false, action: b"", field: b"bad payload", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 1, retry: false, named: true, detailed: false, action: b"\xff", field: b"x", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_BAD: return false
