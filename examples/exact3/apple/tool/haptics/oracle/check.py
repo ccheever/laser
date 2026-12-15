@@ -59,6 +59,8 @@ def harvest():
     workspace()
     log,row=run(cargo+["haptic_vectors","build::ahap::tests::","--nocapture","--test-threads=1"],"harvest",tree)
     vectors=[json.loads(x.split("VECTOR ",1)[1]) for x in log.split("\n") if "VECTOR " in x]
+    from precision import check_precision
+    check_precision(log,"--refresh" in sys.argv,row)
     assert vectors
     row["vectors"]=len(vectors)
     yes,no=map(int,re.search(r"MANIFEST (\d+) (\d+)",log).groups())
@@ -131,7 +133,8 @@ def test_source(vectors):
     return tests+"\n"+Path("oracle/private.lsrk").read_text()
 def replay(source,vectors):
     from typed import typed_tests
-    tests=test_source(vectors)+typed_tests(vectors,lit)
+    from precision import precision_tests
+    tests=test_source(vectors)+typed_tests(vectors,lit)+precision_tests(lit)
     total=tests.count("pub fn test_")
     (work/"replay.lsrk").write_text(source+tests)
     log,row=run([laser,"test","replay.lsrk"],"replay")

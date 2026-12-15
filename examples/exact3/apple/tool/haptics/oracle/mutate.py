@@ -11,6 +11,10 @@ def inputs():
 
 def one():
     source,tests=inputs()
+    if len(sys.argv)>2 and sys.argv[2]=="ahap":
+        from precision import precision_tests
+        from check import lit
+        tests+=precision_tests(lit)
     if len(sys.argv)>2 and sys.argv[2]=="value":
         from typed import typed_tests
         from check import lit
@@ -24,7 +28,7 @@ def audit(work,run,names):
     results={}
     for name in names:
         path=work/(name+".tsv")
-        cmd="if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one"+(" value" if name=="value" else "")
+        cmd="if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one"+(" "+name if name in ("value","ahap") else "")
         log,row=run(["kmutate",name+".lsrk","--root",".","--max","4","--seed","41","--run",cmd,"--out",path],name+"_km",Path.cwd(),None)
         print(name,log[-480:],flush=True)
         stats=re.search(r"(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED",log)
@@ -80,6 +84,9 @@ def fingerprint(name):
         h.update(Path(path).read_bytes())
     for fn in [case,lit,test_source]:
         h.update(inspect.getsource(fn).encode())
+    if name=="ahap":
+        for path in ["oracle/precision.py","oracle/precision.jsonl"]:
+            h.update(Path(path).read_bytes())
     if name=="value":
         for path in ["oracle/typed.py","oracle/value_checks.lsrk"]:
             h.update(Path(path).read_bytes())

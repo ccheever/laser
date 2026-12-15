@@ -141,3 +141,47 @@ fn field_errors() {
         }
     }
 }
+
+// Exercise playback rounding and non-JSON floats directly in the original private methods.
+#[test]
+fn haptic_vectors_precision() {
+    let values = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f32::from_bits(1) as f64,
+        1.0,
+        -1.0,
+        f32::MAX as f64,
+        f64::MAX,
+    ];
+    let emit = |start: f64, offset: f64, value: f64| {
+        let control = Control {
+            time: start,
+            id: "AudioPanControl".into(),
+        };
+        let result = control.validate(offset, value as f32);
+        let bits = |x: f32| (!x.is_nan()).then(|| x.to_bits());
+        println!(
+            "PRECISION {}",
+            json!([
+                start.to_bits(),
+                offset.to_bits(),
+                value.to_bits(),
+                bits(start as f32 + offset as f32),
+                bits(value as f32),
+                valid_timing(start, offset),
+                result.err()
+            ])
+        );
+    };
+    for (a, &start) in values.iter().enumerate() {
+        for (b, &offset) in values.iter().enumerate() {
+            emit(start, offset, values[(a + b) % values.len()]);
+        }
+        emit(0.0, 0.0, start);
+    }
+}
