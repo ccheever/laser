@@ -21,4 +21,4 @@ def install(lower,bindings="cl_ffi"):
         keep('/// Where a literal is written','impl Place {'),
         keep('/// A row the retention build','/// Each of `rows`')])
     assert 'fn ' not in decls
-    path.write_text(decls+'\n'+(here/'retention.rs').read_text()+'\n'+(here/'query.rs').read_text()+'\n'+raw[raw.index('#[cfg(test)]\nmod tests'):])
+    path.write_text(decls+'\n'+(here/'tape.rs').read_text()+'\n'+(here/'retention.rs').read_text()+'\n'+(here/'query.rs').read_text()+'\n'+raw[raw.index('#[cfg(test)]\nmod tests'):])

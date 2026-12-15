@@ -1,46 +1,167 @@
-struct Names {
-    pool: Vec<String>,
-    hit: Vec<u8>,
+// Wire format for the design group's postorder visitor.
+fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
+    fn project<'a>(
+        e: &'a Expr,
+        values: &mut Vec<&'a Expr>,
+        input: &mut Vec<u32>,
+        names: &mut Tape,
+    ) -> u32 {
+        let row = match e {
+            Expr::Ternary(_, a, b, _)
+            | Expr::Match {
+                some: a, none: b, ..
+            } => [
+                1,
+                0,
+                project(a, values, input, names),
+                project(b, values, input, names),
+            ],
+            Expr::Let {
+                name, value, body, ..
+            } => {
+                names.text(name);
+                [
+                    2,
+                    names.finish(),
+                    project(value, values, input, names),
+                    project(body, values, input, names),
+                ]
+            }
+            Expr::Ident(n, _) => {
+                names.text(n);
+                [3, names.finish(), 0, 0]
+            }
+            Expr::Number(..) => [0, 2, 0, 0],
+            _ => [0, 0, 0, 0],
+        };
+        input.extend(row);
+        values.push(e);
+        word(values.len() - 1)
+    }
+    let mut values = vec![];
+    let mut input = vec![];
+    let mut names = Tape::default();
+    project(e, &mut values, &mut input, &mut names);
+    let mut size = values.len() * 5;
+    loop {
+        let mut ids = vec![0; size];
+        let n = k::cl_rows_leaf_order(
+            &names.cells,
+            &names.ends,
+            &input,
+            &mut vec![0; names.ends.len()],
+            &mut vec![0; input.len()],
+            &mut vec![0; size],
+            &mut ids,
+        )
+        .unwrap();
+        assert_ne!(n, u64::MAX);
+        if n == u32::MAX as u64 {
+            size = size.checked_mul(2).unwrap();
+            continue;
+        }
+        return (
+            n >> 32 != 0,
+            ids[..n as u32 as usize]
+                .iter()
+                .map(|&i| values[i as usize])
+                .collect(),
+        );
+    }
 }
-impl Names {
+
+#[derive(Default)]
+struct Packet {
+    text: Vec<u8>,
+    ends: Vec<u32>,
+    styles: Vec<u8>,
+    meta: Vec<u32>,
+    roots: u32,
+    prefix: usize,
+}
+impl Packet {
+    fn push(&mut self, s: &str) {
+        self.text.extend(s.as_bytes());
+        self.ends.push(word(self.text.len()));
+    }
     fn new(touched: &[&str], folded: &forma::Folding) -> Self {
-        let mut pool = vec![];
-        let roots: Vec<_> = touched
-            .iter()
-            .map(|t| intern(&mut pool, t.to_string()))
-            .collect();
-        let mut edges = vec![];
+        let mut p = Self::default();
+        for t in touched {
+            p.push(t);
+        }
+        p.roots = word(touched.len());
         for t in &folded.tokens {
-            let by = intern(&mut pool, t.name.clone());
             for n in t.names.iter().chain(&t.bases) {
-                edges.extend([intern(&mut pool, n.clone()), by]);
+                p.push(n);
+                p.push(&t.name);
             }
         }
-        let mut hit = vec![0; pool.len()];
-        assert_ne!(
-            k::cl_rows_reach(&roots, &edges, &mut hit).unwrap(),
-            u32::MAX
-        );
-        Self { pool, hit }
+        p.prefix = p.ends.len();
+        p
     }
-    fn name(&self, s: &str) -> u32 {
-        self.pool.iter().position(|v| v == s).map_or(u32::MAX, word)
+    fn literal(&mut self, e: &Expr) {
+        for v in leaves(e).1 {
+            if let Expr::Str(s, _) = v {
+                self.push(s);
+            }
+        }
+    }
+    fn row(&mut self, r: &Row) {
+        let a = &r.attr;
+        let styles = style_ids(a);
+        self.literal(&a.value);
+        for f in r.fonts.iter() {
+            for attr in &f.attrs {
+                self.literal(&attr.value);
+            }
+        }
+        let mut flags = u32::from(r.fonts.is_some()) + 2 * u32::from(r.computed.is_some());
+        if k::cl_rows_expanded(a.name.as_bytes(), target(a)).unwrap() {
+            for i in 0..styles.len() {
+                match component(a, i) {
+                    Ok(v) => self.literal(&v),
+                    Err(_) => {
+                        flags |= 4;
+                        break;
+                    }
+                }
+            }
+        }
+        self.styles.extend(styles);
+        self.meta
+            .extend([flags, word(self.styles.len()), word(self.ends.len())]);
+    }
+    fn select(self, stale: bool) -> Vec<u32> {
+        let mut dst = vec![0; self.meta.len() / 3];
+        let n = k::cl_rows_select(
+            &self.text,
+            &self.ends,
+            self.roots,
+            (word(self.prefix) - self.roots) / 2,
+            stale,
+            &self.styles,
+            &self.meta,
+            &mut vec![0; self.prefix],
+            &mut vec![0; self.prefix],
+            &mut vec![0; self.text.len() + 1],
+            &mut dst,
+        )
+        .unwrap();
+        assert_ne!(n, u32::MAX);
+        dst.truncate(n as usize);
+        dst
     }
 }
 impl Left {
     /// Whether a touched token reaches a use outside the row map.
     pub fn reaches(&self, touched: &[&str], folded: &forma::Folding) -> bool {
-        let names = Names::new(touched, folded);
-        let ids = |set: &std::collections::BTreeSet<String>| {
-            set.iter().map(|n| names.name(n)).collect::<Vec<_>>()
-        };
-        k::cl_rows_left_reaches(
-            self.computed,
-            &names.hit,
-            &ids(&self.words),
-            &ids(&self.roles),
-        )
-        .unwrap()
+        let mut p = Packet::new(touched, folded);
+        for n in self.words.iter().chain(&self.roles) {
+            p.push(n);
+        }
+        p.meta
+            .extend([8 + 2 * u32::from(self.computed), 0, word(p.ends.len())]);
+        !p.select(false).is_empty()
     }
 }
 
@@ -50,51 +171,6 @@ fn component(a: &Attr, i: usize) -> Result<Expr, LowerError> {
         2 => crate::shorthands::component(&a.value, &a.name, i),
         _ => unreachable!(),
     }
-}
-
-fn select(names: &Names, r: &Row, stale: bool) -> bool {
-    let mut leaves = vec![];
-    let mut components = vec![];
-    let mut unbound = false;
-    let a = &r.attr;
-    let styles = style_ids(a);
-    if k::cl_rows_expanded(a.name.as_bytes(), target(a)).unwrap() {
-        for i in 0..styles.len() {
-            match component(a, i) {
-                Ok(v) => components.push(v),
-                Err(_) => {
-                    unbound = true;
-                    break;
-                }
-            }
-        }
-    }
-    for v in std::iter::once(&a.value)
-        .chain(
-            r.fonts
-                .iter()
-                .flat_map(|f| f.attrs.iter().map(|a| &a.value)),
-        )
-        .chain(&components)
-    {
-        super::leaves(v, &mut vec![], &mut leaves);
-    }
-    let mut words = vec![];
-    for v in leaves {
-        if let Expr::Str(s, _) = v {
-            words.extend(scan::words(s).map(|name| names.name(name)));
-        }
-    }
-    k::cl_rows_reached(
-        stale,
-        r.fonts.is_some(),
-        r.computed.is_some(),
-        unbound,
-        &styles,
-        &names.hit,
-        &words,
-    )
-    .unwrap()
 }
 
 // Binding and type providers are the original sibling modules. Each request
@@ -139,9 +215,7 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
             uses.clear();
         }
     }
-    let mut leaves = vec![];
-    super::leaves(&a.value, &mut vec![], &mut leaves);
-    let numeric = leaves.iter().all(|v| matches!(v, Expr::Number(..)));
+    let numeric = leaves(&a.value).0;
     let scope = contract_types::Scope::default();
     let shapes = contract_types::Shapes::default();
     let ids = crate::tags::rows(a);
@@ -304,30 +378,30 @@ fn query(
     exprs: &[(String, bool)],
     params: &[crate::params::ParamToken],
 ) -> Option<Vec<Broken>> {
-    let names = Names::new(touched, folded);
+    let mut packet = Packet::new(touched, folded);
     let stale = rows
         .iter()
         .find_map(|r| r.fonts.as_ref())
         .is_some_and(|f| f.declared.stale());
     let mut spans = vec![];
     let mut places = vec![];
-    let mut ids = vec![];
     for (i, r) in rows.iter().enumerate() {
-        if select(&names, r, stale) {
-            ids.push(word(i));
-        }
+        packet.row(r);
         for p in &r.places {
+            let j = word(spans.len());
+            spans.extend([p.row, p.at, p.literal]);
             places.extend([
                 word(i),
-                intern(&mut spans, p.row),
-                intern(&mut spans, p.at),
-                intern(&mut spans, p.literal),
+                j + 0,
+                j + 1,
+                j + 2,
                 word(p.element),
                 word(p.order),
                 word(p.index),
             ]);
         }
     }
+    let ids = packet.select(stale);
     let first = before.is_none();
     if k::cl_rows_request(first, stale, word(ids.len()), &[]).unwrap() == 0 {
         return None;
@@ -342,11 +416,23 @@ fn query(
             Ok(true) => u32::MAX - 1,
             Ok(false) => u32::MAX - 2,
             Err(e) => {
-                let span = intern(&mut spans, e.span);
+                let span = word(spans.len());
+                spans.push(e.span);
                 errors[id as usize] = Some(e);
                 span
             }
         };
+    }
+    let site = site_ids(&spans);
+    for p in places.chunks_exact_mut(7) {
+        for v in &mut p[1..4] {
+            *v = site[*v as usize];
+        }
+    }
+    for v in &mut after {
+        if let Some(&id) = site.get(*v as usize) {
+            *v = id;
+        }
     }
     let coords = spans
         .iter()

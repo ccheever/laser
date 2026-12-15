@@ -238,13 +238,19 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
     }
     let kinds = nodes.iter().map(|n| expr_kind(n)).collect::<Vec<_>>();
     let mut code = vec![0; 4 * nodes.len()];
-    let count = k::cl_rows_program(&kinds, &mut code).unwrap();
-    let mut scopes = vec![typing.clone()];
-    let mut types: Vec<Ty> = vec![];
-    for pair in code[..count as usize * 2].chunks_exact(2) {
-        let t = scopes.last()?;
-        let e = nodes[pair[1] as usize];
-        match (pair[0], e) {
+    let mut calls = vec![0; 10 * nodes.len()];
+    let result = k::cl_rows_calls(&kinds, &mut code, &mut calls).unwrap();
+    assert_ne!(result, u64::MAX);
+    let count = result as u32 as usize;
+    let mut scopes = vec![None; count + 1];
+    let mut types: Vec<Option<Ty>> = vec![None; count + 1];
+    scopes[0] = Some(typing.clone());
+    for (i, request) in calls[..5 * count].chunks_exact(5).enumerate() {
+        let t = scopes[request[2] as usize].as_ref()?;
+        let e = nodes[request[1] as usize];
+        let left = request[3] as usize;
+        let right = request[4] as usize;
+        match (request[0], e) {
             (10, _) => {
                 let mut refs = vec![];
                 e.walk().for_each(|n| {
@@ -256,48 +262,42 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
                     return None;
                 }
             }
-            (2 | 7, _) => types.push(Ty::String),
-            (3, _) => types.push(Ty::Number),
+            (2 | 7, _) => types[i + 1] = Some(Ty::String),
+            (3, _) => types[i + 1] = Some(Ty::Number),
             (4, _) => {
-                let b = types.pop()?;
-                let a = types.pop()?;
-                types.push(a.unify(&b).unwrap_or(Ty::Unknown));
+                let a = types[left].take()?;
+                let b = types[right].take()?;
+                types[i + 1] = Some(a.unify(&b).unwrap_or(Ty::Unknown));
             }
             (6, Expr::Let { name, .. }) => {
-                let bound = types.pop()?;
-                scopes.push(t.pushed(|s| s.push_let(name, 0, bound)))
+                let bound = types[left].take()?;
+                scopes[i + 1] = Some(t.pushed(|s| s.push_let(name, 0, bound)));
             }
-            (11, _) => {
-                scopes.pop()?;
-            }
-            (8, Expr::Ident(n, _)) => types.push(t.scope.lookup(n)?.1.clone()),
+            (11, _) => scopes[request[2] as usize] = None,
+            (8, Expr::Ident(n, _)) => types[i + 1] = Some(t.scope.lookup(n)?.1.clone()),
             (9, Expr::Member(_, f, _)) => {
-                let obj = types.pop()?;
-                types.push(t.shapes.member(&obj, f)?.1.clone());
+                let obj = types[left].take()?;
+                types[i + 1] = Some(t.shapes.member(&obj, f)?.1.clone());
             }
             _ => unreachable!(),
         }
     }
-    types.pop()
+    types[(result >> 32) as usize].take()
 }
 
-fn intern<T: PartialEq>(pool: &mut Vec<T>, v: T) -> u32 {
-    if let Some(i) = pool.iter().position(|old| *old == v) {
-        return word(i);
+fn site_ids(spans: &[Span]) -> Vec<u32> {
+    let mut keys = Tape::default();
+    for s in spans {
+        keys.location(*s);
+        keys.finish();
     }
-    let i = word(pool.len());
-    pool.push(v);
-    i
+    keys.ids()
 }
 
 pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
-    let mut names = vec![];
-    let mut contexts = vec![];
-    let mut types = vec![];
+    let mut data = Tape::default();
+    let mut labels = vec![];
     let mut spans = vec![];
-    let mut values = vec![];
-    let mut literals = vec![];
-    let mut keys = vec![];
     let mut refs = vec![];
     let mut offers = vec![];
     for s in &attrs {
@@ -312,32 +312,40 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
             &mut ids,
         )
         .unwrap();
-        let own = s.fonts.as_ref().map(|f| (&f.attrs, f.children));
-        let within = s
-            .within
-            .iter()
-            .flat_map(|w| w.iter().map(|f| &f.attrs))
-            .collect::<Vec<_>>();
-        let context = intern(
-            &mut contexts,
-            (own, within, s.fonts.is_none() && s.within.is_none()),
-        );
+        data.text(&a.name);
+        let name = data.finish();
+        data.put(s.fonts.is_some() as _);
+        if let Some(f) = &s.fonts {
+            data.font_attrs(f);
+            data.put(f.children as _);
+        }
+        data.put((s.fonts.is_none() && s.within.is_none()) as _);
+        if let Some(around) = &s.within {
+            for f in around.iter() {
+                data.font_attrs(f);
+            }
+        }
+        let context = data.finish();
+        if let Some((ty, _)) = &s.computed {
+            data.ty(ty);
+        }
+        let ty = data.finish();
         for pair in ids[..n as usize * 2].chunks_exact(2) {
             let v = nodes[pair[0] as usize];
-            let key = match (pair[1], v) {
-                (0, _) => intern(&mut values, v),
-                (_, Expr::Str(text, _)) => intern(&mut literals, (2, text.clone())),
-                (_, Expr::Number(x, _)) => intern(&mut literals, (3, x.to_string())),
+            match (pair[1], v) {
+                (0, _) => data.expr(v, 1),
+                (_, Expr::Str(s, _)) => {
+                    data.put(2);
+                    data.text(s);
+                }
+                (_, Expr::Number(x, _)) => {
+                    data.put(3);
+                    data.cells.extend([2, x.to_bits()]);
+                }
                 _ => unreachable!(),
-            };
-            keys.extend([
-                intern(&mut names, &a.name),
-                context,
-                intern(&mut types, s.computed.as_ref().map(|c| &c.0)),
-                pair[1],
-                intern(&mut spans, v.span()),
-                key,
-            ]);
+            }
+            labels.extend([name, context, ty, pair[1], word(spans.len()), data.finish()]);
+            spans.push(v.span());
             let id = word(refs.len());
             let reference = |present| if present { id } else { u32::MAX };
             offers.extend([
@@ -348,15 +356,28 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
                 word(s.element),
                 word(s.order),
                 word(s.index),
-                intern(&mut spans, a.span),
+                word(spans.len()),
             ]);
+            spans.push(a.span);
             refs.push((s, v));
         }
     }
     let mut ids = vec![0; refs.len()];
     let mut rows = vec![0; 6 * refs.len()];
     let mut places = vec![0; 6 * refs.len()];
-    let n = k::cl_rows_materialize(&keys, &offers, &mut ids, &mut rows, &mut places).unwrap();
+    let n = k::cl_rows_capture(
+        &data.cells,
+        &data.ends,
+        &site_ids(&spans),
+        &labels,
+        &offers,
+        &mut vec![0; data.ends.len()],
+        &mut vec![0; labels.len()],
+        &mut ids,
+        &mut rows,
+        &mut places,
+    )
+    .unwrap();
     rows[..n as usize * 6]
         .chunks_exact(6)
         .map(|r| {

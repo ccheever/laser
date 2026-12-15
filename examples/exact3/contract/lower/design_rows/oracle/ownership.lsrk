@@ -1,0 +1,50 @@
+@export_abi
+pub fn test_cl_design_rows_key_limits() -> bool:
+  var c: FixedArray[u64,2]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  if cl_rows_identify(cells: c.as_slice().take(1),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_identify(cells: c.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  ends[0]=1
+  if cl_rows_identify(cells: c.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_rows_identify(cells: c.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  var labels: FixedArray[u32,6]=fixed_new()
+  var keys: FixedArray[u32,6]=fixed_new()
+  if cl_dr_fill_key(labels: labels.as_slice(),sites: ends.as_slice().take(0),ids: ends.as_slice(),p: 0,edit keys: keys.as_mut_slice()): return false
+  if not cl_dr_fill_key(labels: labels.as_slice(),sites: ends.as_slice(),ids: ends.as_slice(),p: 0,edit keys: keys.as_mut_slice()): return false
+  c[0]=3
+  if cl_rows_identify(cells: c.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  c[0]=0
+  ends[0]=2
+  return cl_rows_identify(cells: c.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_token_limits() -> bool:
+  var ends: FixedArray[u32,2]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var hit: FixedArray[u8,1]=fixed_new()
+  var words: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  meta[2]=2
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_select(text: b"a\xff",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 1,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 3,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice().take(1),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice().take(2),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[1]=1
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[1]=0
+  meta[2]=3
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[2]=0
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[2]=2
+  meta[0]=1
+  if cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: true,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  meta[0]=16
+  return cl_rows_select(text: b"aa",ends: ends.as_slice(),roots: 1,pairs: 0,stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE

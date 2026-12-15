@@ -506,3 +506,154 @@ pub(crate) fn materialize(cases: &mut Vec<Value>) {
     }
     cases.push(json!(["rows_materialize",[keys,offers],{"ret":groups.len(),"ids":ids,"rows":rows,"places":places}]));
 }
+
+// Exercise the numeric keys through original grouping. Printed numbers
+// and whole expressions intentionally use different equality relations.
+pub(crate) fn packets(cases: &mut Vec<Value>) {
+    let mut bits = vec![
+        0u64,
+        1 << 63,
+        f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        0xfff8000000000032,
+        1,
+        1,
+        1 << 63,
+        f64::NAN.to_bits(),
+    ];
+    let mut seed = 719u64;
+    for _ in 0..10 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        bits.extend([seed, seed]);
+    }
+    for mode in [1u64, 2] {
+        let mut entries = vec![];
+        let mut cells = vec![0u64, 7];
+        let mut labels = vec![];
+        let mut offers = vec![];
+        let mut sites = vec![];
+        for (i, &raw) in bits.iter().enumerate() {
+            let name = if mode == 1 { "font-family" } else { "color" };
+            let e = Expr::Number(f64::from_bits(raw), place(1));
+            entries.push(Said {
+                attr: attr(name, e, place(2)),
+                fonts: None,
+                computed: None,
+                within: None,
+                element: 0,
+                order: i,
+                index: 0,
+            });
+            cells.extend([mode, raw]);
+            labels.extend([0, 0, 0, if mode == 1 { 0 } else { 2 }, i + 1, i + 1]);
+            offers.extend([i as u32, u32::MAX, u32::MAX, u32::MAX, 0, i as u32, 0, 0]);
+            sites.push(1);
+        }
+        let grouped = grouped(entries);
+        let mut payload = vec![0; bits.len() + 1];
+        let mut ids = vec![0; bits.len()];
+        let mut rows = vec![];
+        let mut places = vec![];
+        for (group, g) in grouped.iter().enumerate() {
+            let lo = places.len() / 6;
+            for p in &g.places {
+                ids[p.order] = group;
+                payload[p.order + 1] = g.places[0].order + 1;
+                places.extend([0, 0, 1, 0, p.order, 0]);
+            }
+            rows.extend([
+                g.places[0].order as u32,
+                lo as u32,
+                u32::MAX,
+                u32::MAX,
+                u32::MAX,
+                places.len() as u32 / 6,
+            ]);
+        }
+        let ends = (1..=payload.len()).collect::<Vec<_>>();
+        cases.push(json!(["rows_identify", [cells, ends], payload]));
+        let mut keys = labels.clone();
+        for row in keys.chunks_exact_mut(6) {
+            row[4] = 1;
+            row[5] = payload[row[5]];
+        }
+        sites.insert(0, 0);
+        cases.push(json!(["rows_capture",[cells,ends,sites,labels,offers],
+            {"ret":grouped.len(),"payload":payload,"keys":keys,"groups":ids,"rows":rows,"places":places}]));
+    }
+
+    let d =
+        forma::parse("forma t\n\ntheme\n  gap = 10px\n  alias = gap\n  deep = alias\n").unwrap();
+    let f = forma::check_design(d, &super::super::vocab()).unwrap();
+    let terms = ["gap", "alias", "deep", "other", "a.b", "é", "a.b-3", ""];
+    let mut seed = 17usize;
+    for iteration in 0..23 {
+        let touched = vec![terms[iteration % terms.len()]; iteration % 3 + 1];
+        let closure = reach(&touched, &f);
+        let mut strings = touched.clone();
+        for t in &f.tokens {
+            for s in t.names.iter().chain(&t.bases) {
+                strings.extend([s.as_str(), t.name.as_str()]);
+            }
+        }
+        let prefix = strings.len();
+        let mut meta = vec![];
+        let mut chosen = vec![];
+        let mut text = strings.concat();
+        let mut ends = vec![];
+        let mut pos = 0;
+        for s in &strings {
+            pos += s.len();
+            ends.push(pos);
+        }
+        for i in 0..8 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let name = terms[(seed >> 15) % terms.len()];
+            let full = format!("({name}), {}!", terms[i]);
+            let (flags, accepted) = if i % 3 == 0 {
+                let left = Left {
+                    words: [name.to_owned()].into_iter().collect(),
+                    roles: Default::default(),
+                    computed: iteration % 5 == 1,
+                };
+                text += name;
+                (
+                    8 + 2 * usize::from(left.computed),
+                    left.reaches(&touched, &f),
+                )
+            } else {
+                text += &full;
+                (
+                    0,
+                    !super::reached(&[row(&full, 0, 3)], &closure).0.is_empty(),
+                )
+            };
+            ends.push(text.len());
+            meta.extend([flags, 0, ends.len()]);
+            if accepted {
+                chosen.push(i);
+            }
+        }
+        cases.push(json!(["rows_select",[text,ends,touched.len(),(prefix-touched.len())/2,false,[],meta],
+            {"ret":chosen.len(),"dst":chosen,"cap_dst":8,"ids":[],"cap_ids":prefix,"hit":[],"cap_hit":prefix,
+            "words":[],"cap_words":text.len()+1}]));
+    }
+    for name in ["x", "y"] {
+        let v = Expr::Let {
+            name: "x".into(),
+            value: Box::new(number()),
+            body: Box::new(Expr::Ident(name.into(), place(2))),
+            span: place(3),
+        };
+        let mut out = vec![];
+        super::super::leaves(&v, &mut vec![], &mut out);
+        let numeric = out.iter().all(|v| matches!(v, Expr::Number(..)));
+        let node = if numeric { 0 } else { 1 };
+        cases.push(
+            json!(["rows_leaf_order",[[0,120,0,name.as_bytes()[0]],[1,2],[0,2,0,0,3,1,0,0,2,0,0,1]],
+            {"ret":(u64::from(numeric)<<32)+1,"leaves":[node],"work":[],"cap_work":15,
+            "nodes":[],"cap_nodes":12,"names":[],"cap_names":2}]),
+        );
+    }
+}

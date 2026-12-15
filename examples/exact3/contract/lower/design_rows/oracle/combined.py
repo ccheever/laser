@@ -8,7 +8,13 @@ folder=work/'joined'
 if folder.exists():
     shutil.rmtree(folder)
 folder.mkdir()
-body,paths=assemble()
+try:
+    body,paths=assemble()
+except ValueError as error:
+    failure=str(error).replace(str(parent)+'/', '')
+    report=dict(initial,command='./check.sh joined',parent_exit=1,failure=failure,checks={})
+    (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
+    raise
 source_text=import_records(body)
 (folder/'combined.lsrk').write_text(source_text)
 shutil.copyfile(parent/'types.lsrk',folder/'types.lsrk')

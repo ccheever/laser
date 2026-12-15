@@ -43,13 +43,19 @@ def integrated(run,work,target,tree):
     install(src,'dr_ffi')
     import runpy
     observe=runpy.run_path(str(here.parents[1]/'oracle/adapter/observed.py'))['observed']
-    (work/'observed.rs').write_text(observe((work/'abi/rows.rs').read_text()))
+    import dr_bypass as bypass
+    witness=work/'witness'
+    if witness.exists():shutil.rmtree(witness)
+    witness.mkdir()
+    os.environ['DR_WITNESS']=str(witness)
+    (work/'observed.rs').write_text(bypass.instrument(observe((work/'abi/rows.rs').read_text())))
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name","dr_ffi","observed.rs","-O","-L",".","-l","static=rows")
     flags=f"-L dependency={work} --extern dr_ffi={work}/libdr_ffi.rlib"
     os.environ["RUSTFLAGS"]=flags
     os.environ["RUSTDOCFLAGS"]=flags
     counts={'observed':{}}
     for package in ['contract-lower','exact-core-eval']:
+        if package!='contract-lower': os.environ.pop('DR_WITNESS',None)
         trace=work/('trace-'+package)
         if trace.exists():shutil.rmtree(trace)
         trace.mkdir()
@@ -61,6 +67,7 @@ def integrated(run,work,target,tree):
         assert counts[package]=={'contract-lower':205,'exact-core-eval':25}[package]
         counts['observed'][package]=sorted(f.name for f in trace.iterdir())
         assert counts['observed'][package],package
+    os.environ['DR_WITNESS']=str(witness)
     provider_test(src,folder/'reply')
     trace=work/'trace-extra'
     if trace.exists():shutil.rmtree(trace)
@@ -71,10 +78,12 @@ def integrated(run,work,target,tree):
     assert '1 passed' in log
     assert (folder/'reply').read_bytes()==(target/'dr_ref/reply').read_bytes()
     counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
-    required={'cl_rows_component','cl_rows_program','cl_rows_materialize','cl_rows_first_failing','cl_control_roles_all'}
+    required={'cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=1
     print('Supplemental retained output matched Rust',flush=True)
+    counts['bypasses']=bypass.check(work,folder,counts['observed'])
+    print(len(counts['bypasses']),'binding bypasses rejected',flush=True)
     return counts
 
 def observe(src):

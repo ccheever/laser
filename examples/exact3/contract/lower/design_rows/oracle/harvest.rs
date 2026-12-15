@@ -44,6 +44,7 @@ fn harvest_design_rows() {
     crate::theme::rows::harvester::timestamps(&mut cases);
     crate::theme::rows::harvester::ordering(&mut cases);
     crate::theme::rows::harvester::materialize(&mut cases);
+    crate::theme::rows::harvester::packets(&mut cases);
     std::fs::write(
         std::env::var("DESIGN_VECTORS").unwrap(),
         cases.iter().map(|v| format!("{v}\n")).collect::<String>(),

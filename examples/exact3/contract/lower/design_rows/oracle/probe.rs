@@ -19,6 +19,7 @@ fn retained_query() {
     };
     let typing = Typing::new(Default::default(), Default::default());
     assert_eq!(typed(&local, &typing), Some(Ty::Number));
+    assert_eq!(typing, typing.clone());
     assert_ne!(typing, typing.pushed(|s| s.push_let("y", 0, Ty::String)));
     assert_eq!(typed(&var, &typing), None);
     assert_eq!(typed(&choice(number.clone(), local), &typing), None);

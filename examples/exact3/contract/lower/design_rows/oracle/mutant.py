@@ -7,6 +7,8 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     k=source()
     tests=emit(k,(here/'vectors.jsonl').read_text())+'\n'+(here/'negative.lsrk').read_text()
     tests+='\n'+(here/'storage.lsrk').read_text()
+    tests+='\n'+(here/'ownership.lsrk').read_text()
+    tests+='\n'+(here/'calls.lsrk').read_text()
     # The complete graph is checked separately. Trim unreachable declarations
     # to avoid compiling unrelated providers on every single mutation.
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
@@ -18,6 +20,12 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     roots=[]
     for name,b in blocks.items():
         if not name.startswith('test_cl_design_rows_'):continue
+        if group=='calls':
+            if 'cl_rows_calls(' in b:roots.append(name)
+            continue
+        if group in ('identity','tokens'):
+            if any(s in b for s in ('cl_rows_identify(', 'cl_rows_select(', 'cl_rows_capture(', 'cl_rows_leaf_order(')):roots.append(name)
+            continue
         storage=any(s in b for s in ('cl_rows_materialize(', 'cl_rows_font_step(', 'cl_rows_program('))
         if storage:
             if group=='storage':roots.append(name)

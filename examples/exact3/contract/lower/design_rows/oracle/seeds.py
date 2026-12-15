@@ -35,6 +35,11 @@ seeds=[
     (479,"rows_materialize","slot+1","slot+0"),
     ("font_io","rows_font_step","phase==2","phase==0"),
     ("program","rows_program","op=11","op=10"),
+    ('calls','rows_calls','calls[p+2]=t.scope','calls[p+2]=0'),
+    (480,'rows_identify','dst[i]=old','dst[i]=i'),
+    (481,'rows_capture','if labels.len%6!=0','if labels.len%6==0'),
+    (484,'rows_select','if start!=text.len','if start==text.len'),
+    (507,'rows_leaf_order','return 4294967296+as_u64(n)','return as_u64(n)'),
 ]
 
 def generate(k,tests):

@@ -8,3 +8,6 @@ diagnostics.lsrk
 retention.lsrk
 query.lsrk
 storage.lsrk
+identity.lsrk
+tokens.lsrk
+calls.lsrk
