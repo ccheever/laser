@@ -198,3 +198,14 @@ with a bounded array inside a single graph. Keep the existing flat
 declarations for cross-module calls. No layout or group assignment
 changes. Use the current compiler for the full check. Keep earlier
 evidence separate when the compiler changes during a run.
+
+### Compiler update 6 and the joined base module
+
+335a4d45 lets a sibling take Slice[LoJob] from the host. A local array
+of an imported record still needs a local row, so the word projections
+stay the shared interface. The combined graph and the unit build stage
+one base.lsrk: vendor/base fields, number and text followed by the six
+vendor/toml modules, import lines dropped. Imports of any of those file
+names are rewritten to base.lsrk. Groups keep importing the original
+file names. The process services archive still uses the separate 006
+files and its 13-word reader with the nested_ prefix.
