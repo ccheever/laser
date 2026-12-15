@@ -7,6 +7,9 @@ import subprocess
 scratch = Path(os.environ["TMPDIR"])
 source = (scratch / "tests.lsrk").read_text()
 cases = [
+    ("line", "TT_LINE_BREAK_VALUES[tag]", "TT_LINE_BREAK_VALUES[0]"),
+    ("run", "runs>>16", "runs>>17"),
+    ("version", "TT_UNICODE_VERSION[i]", "TT_UNICODE_VERSION[0]"),
     ("width", "TT_WIDTH_VALUES[tag]", "TT_WIDTH_VALUES[0]"),
 ]
 for name, old, new in cases:

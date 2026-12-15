@@ -20,3 +20,8 @@ gives the same ABI and leaves the compiler and toolchain unchanged.
 per-call table loans. Transcribing the original byte arrays preserves
 the reference's data budget and exercises K indexing independently
 of the Rust implementation. Timing and memory follow the full crate.
+
+[observed] Line break adds run leaves. The low 16 bits need only a
+small population count. The four staged masks are K arithmetic. Both
+targets match the same inputs and version. Two tests pass, four mutations
+fail, and Lean approves 11/38 sites per target.
