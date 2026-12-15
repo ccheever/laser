@@ -21,3 +21,11 @@ themes/drafts.lsrk	10	0	1	This word reserves space for a count. The final count 
 themes/radius.lsrk	3	0	1	The word is replaced by the actual byte length in diag_close. No failed write publishes any bytes.
 themes/radius.lsrk	15	0	1	The preceding radius segment is always six bytes or longer. Neither zero nor one equals the cursor and both paths emit the dot.
 themes/radius.lsrk	24	0	1	The temporary length word is overwritten by the final byte count. A failed write discards this record.
+themes/owners.lsrk	16	<	<=	At exactly two bytes the subkey scan starts at the end and returns two, the same as the early return.
+themes/owners.lsrk	16	name.len<2	false	For a shorter lookup the scan starting at two has an empty range. It still returns the length.
+themes/owners.lsrk	28	false	true	The cascade has retained only one live slot per variable name. Indexing its first or last occurrence gives the same handle.
+themes/owners.lsrk	61	false	true	The caller ignores the registration result. The collision field was already written and the return still stops processing the key.
+themes/owners.lsrk	75	false	true	The caller ignores the registration result. The earlier base was already recorded before this return.
+themes/owners.lsrk	81	true	false	The registration result is unused. The table records the base, candidates and links regardless of the returned bit.
+themes/shadow.lsrk	58	found==0	false	A missing reference encodes zero start and end. The ensuing lookup of an empty string misses since every indexed CSS variable begins with two hyphens. The next guard skips the same edge.
+themes/slots.lsrk	41	wild!=0	true	When wild is zero the namespace table is empty. Every lookup in twqueue misses and its cursor stays unchanged. The guard only saves work.

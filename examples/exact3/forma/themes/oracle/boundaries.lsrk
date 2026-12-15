@@ -197,10 +197,26 @@ fn forma_test_expand(s,x: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
 	let n=x.len/4
 	for i in 0..<n: jobs[i]=x.read_u32_le(4*i)
 	let m=71+16*forma_count(s:,field: 0)
-	if forma_theme_expand(s:,tab:,jobs: jobs.as_slice().take(n),edit memo: memo.as_mut_slice().take_mut(m-1),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
-	if n!=0 and forma_theme_expand(s:,tab:,jobs: jobs.as_slice().take(n),edit memo: memo.as_mut_slice().take_mut(m),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(0),edit tmp: tmp.as_mut_slice(),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
-	if n!=0 and forma_theme_expand(s:,tab:,jobs: jobs.as_slice().take(n),edit memo: memo.as_mut_slice().take_mut(m),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
-	return forma_theme_expand(s:,tab:,jobs: jobs.as_slice().take(n),edit memo: memo.as_mut_slice().take_mut(m),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+	for pass in 0..<4:
+		var limit=m
+		var saved: u32=8192
+		var fragment: u32=2048
+		if pass==0: limit=m-1
+		else if pass==1: saved=0
+		else if pass==2: fragment=0
+		if n==0 and (pass==1 or pass==2): continue
+		let r=forma_theme_expand(s:,tab:,jobs: jobs.as_slice().take(n),edit memo: memo.as_mut_slice().take_mut(limit),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(saved),edit tmp: tmp.as_mut_slice().take_mut(fragment),edit dst:)
+		if pass==3: return r
+		if r!=FORMA_SHORT: return FORMA_SHORT-2
+	return FORMA_SHORT-2
+
+fn forma_test_redefined(s: Slice[u8],tab: Slice[u32]) -> bool:
+	let count=forma_count(s:,field: 4)
+	for j in 0..<count:
+		let row=forma_entry(s:,field: 4,i: j)
+		let key=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		if forma_twvalue(s:,key:,tab:)!=FORMA_SHORT: return false
+	return true
 
 fn forma_test_requests(s,x: Slice[u8],op: u32,edit dst: Slice[u8]) -> u32:
 	var tab: FixedArray[u32,2048]=fixed_new()
@@ -210,7 +226,9 @@ fn forma_test_requests(s,x: Slice[u8],op: u32,edit dst: Slice[u8]) -> u32:
 		if forma_theme_owners(s:,edit tab: tab.as_mut_slice().take_mut(n-1),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
 		return forma_theme_owners(s:,edit tab: tab.as_mut_slice().take_mut(n),edit dst:)
 	let base=forma_twgear(s:,edit tab: tab.as_mut_slice())
-	if op==39: return forma_test_expand(s:,x:,tab: tab.as_slice(),edit dst:)
+	if op==39:
+		if not forma_test_redefined(s:,tab: tab.as_slice()): return FORMA_SHORT-2
+		return forma_test_expand(s:,x:,tab: tab.as_slice(),edit dst:)
 	var i: u32=0
 	var p: u32=0
 	while i<x.len:
@@ -268,3 +286,31 @@ pub fn test_forma_theme_queue_word() -> bool:
 	if tab[6]!=0 or tab[7]!=0: return false
 	if forma_twqueue(s:,name: b"",slot: 3,start: 8,edit tab: tab.as_mut_slice())!=10: return false
 	return tab[6]==8 and tab[7]==8 and tab[8]==3 and tab[9]==0
+
+// One repeated wildcard reset, one non-initial value, one ordinary
+// rule and one exact reset. Only the first opens a queue.
+@export_abi
+pub fn test_forma_theme_unique_reset() -> bool:
+	var tab: FixedArray[u32,86]=fixed_new()
+	let s=b"\x08\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x20\x00\x00\x00\x47\x00\x00\x00\x6e\x00\x00\x00\x93\x00\x00\x00\xbb\x00\x00\x00\x30\x00\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x08\x00\x00\x00\x2d\x2d\x66\x6f\x6e\x74\x2d\x2a\x07\x00\x00\x00\x69\x6e\x69\x74\x69\x61\x6c\x57\x00\x00\x00\x63\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x08\x00\x00\x00\x2d\x2d\x66\x6f\x6e\x74\x2d\x2a\x07\x00\x00\x00\x69\x6e\x69\x74\x69\x61\x6c\x7e\x00\x00\x00\x8c\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x0a\x00\x00\x00\x2d\x2d\x75\x6e\x75\x73\x65\x64\x2d\x2a\x03\x00\x00\x00\x72\x65\x64\xa3\x00\x00\x00\xb0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x2d\x2d\x63\x6f\x6c\x6f\x72\x2d\x2a\x07\x00\x00\x00\x69\x6e\x69\x74\x69\x61\x6c\xcb\x00\x00\x00\xd7\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x08\x00\x00\x00\x2d\x2d\x74\x65\x78\x74\x2d\x78\x07\x00\x00\x00\x69\x6e\x69\x74\x69\x61\x6c"
+	if forma_twindex(s:,edit tab: tab.as_mut_slice().take_mut(85))!=FORMA_SHORT: return false
+	if forma_twindex(s:,edit tab: tab.as_mut_slice())!=1: return false
+	return forma_xlookup(s:,key: b"--font",tab: tab.as_slice(),start: 33,count: 11)==68
+
+@export_abi
+pub fn test_forma_theme_subkey_owner() -> bool:
+	if forma_twpart(s: b"line-height",style: false)!=0: return false
+	if forma_twpart(s: b"font-weight",style: false)!=0: return false
+	if forma_twpart(s: b"line-height",style: true)!=4: return false
+	return forma_twpart(s: b"font-weight",style: true)==3
+
+// The reset applies to the live --font-abc slot. Its link takes two
+// words after the pair of lookup tables and the two slot records.
+@export_abi
+pub fn test_forma_theme_slot_capacity() -> bool:
+	var tab: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let s=b"\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x14\x00\x00\x00\x3a\x00\x00\x00\x24\x00\x00\x00\x32\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x0a\x00\x00\x00\x2d\x2d\x66\x6f\x6e\x74\x2d\x61\x62\x63\x04\x00\x00\x00\x54\x65\x73\x74\x4a\x00\x00\x00\x56\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x08\x00\x00\x00\x2d\x2d\x66\x6f\x6e\x74\x2d\x2a\x07\x00\x00\x00\x69\x6e\x69\x74\x69\x61\x6c"
+	if forma_theme_slots(s:,edit tab: tab.as_mut_slice().take_mut(39),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	let n=forma_theme_slots(s:,edit tab: tab.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n!=FORMA_SHORT and dst.as_slice().read_u32_le(0)==1 and tab[31]==0
