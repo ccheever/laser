@@ -67,7 +67,7 @@ fn cs_decl_route(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
 
 // The parent handle doubles as an explicit indentation stack. Index
 // fields count only routes. Redirects have their own ordered list.
-fn cs_p_routes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+fn cs_p_routes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
   let check53=cs_p_expect_word(edit p:, tokens:, text:, word: b"routes")
@@ -92,8 +92,12 @@ fn cs_p_routes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   let res63=cs_decl_header(edit p:, tokens:, text:)
   if res63.status!=CS_OK: return res63
   let begin=p.pos
-  var parent=CS_NONE
-  if cs_decl_indent(edit p:, tokens:):
+  return cs_decl_more_routes(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, begin:, from_parent: CS_NONE)
+
+fn cs_decl_more_routes(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root, begin, from_parent: u32) -> CsResult:
+  facets fuel
+  var parent=from_parent
+  if state[0]!=0 or cs_decl_indent(edit p:, tokens:):
     while true:
       if parent==CS_NONE and a[10]!=CS_NONE:
         let hidden=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
@@ -106,6 +110,7 @@ fn cs_p_routes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
         if parent==CS_NONE: break
         parent=a[parent+16]
         continue
+      let saved=cs_decl_save(p:, a:, edit state:, root:, begin: begin, parent: parent, singleton: CS_NONE)
       let at=p.pos
       if parent==CS_NONE:
         if cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-"): a[10]=at
