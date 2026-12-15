@@ -24,7 +24,8 @@ def urls():
     tests=''
     for i,line in enumerate(lines):
         s,t=line.split('\t')
-        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit dst: buf.as_mut_slice())\n\treturn n=={len(t)} and buf.as_slice().eq_at(0, {lit(t)})\n'
+        if t=="-": t=""
+        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 tests,n=urls()
 from join import joined

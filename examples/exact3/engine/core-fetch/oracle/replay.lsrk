@@ -57,9 +57,24 @@ pub fn fetch_replay(s, words, text, expected, checks: Slice[u8], edit w: Slice[u
 	let bytes=as_u64(fetch_u32(s: checks, i: 4))
 	let v=fetch_select(s:, edit w:, edit b:, edit t: t.as_mut_slice(), nodes:, bytes:)
 	if t[7]==2: return 99
+	var dst: FixedArray[u32,4096]=fixed_new()
 	let count=checks.len/8
 	for i in 1..<count:
 		let index=fetch_u32(s: checks, i: 8*i)
-		if t[index]!=as_u64(fetch_u32(s: checks, i: 8*i+4)): return index+1
+		let expected_word=fetch_u32(s: checks, i: 8*i+4)
+		if index<24:
+			if t[index]!=as_u64(expected_word): return index+1
+			continue
+		if index>=1000000:
+			if as_u32(b[as_u32(t[15])+(index-1000000)])!=expected_word: return 31
+			continue
+		if index==24:
+			if fetch_listed(w:, b:, v:, held: w[3], shifted: t[20]!=0, asked: expected_word!=0, edit dst: dst.as_mut_slice())!=1: return 32
+			continue
+		var pos=index-25
+		if index>=27:
+			pos=2+(index-27)/2
+			if (index&1)==0: pos+=w[v+2]
+		if dst[pos]!=expected_word: return 33
 	if not fetch_expected(w:, b:, v:, e: expected): return 30
 	return 0

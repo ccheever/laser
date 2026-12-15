@@ -420,3 +420,49 @@ fn hostile_and_seeded() {
         )
     }
 }
+
+#[test]
+fn requests() {
+    let path = std::env::var("FETCH_REQUESTS").unwrap();
+    let mut f = std::fs::File::create(path).unwrap();
+    for settings in [
+        "",
+        "  header \"X-Id\" \"{id}\"\n",
+        "  header \"Authorization\" \"Bearer {secret:shop.token}\"\n",
+        "  method \"POST\"\n  body json\n",
+        "  graphql \"query { r }\"\n",
+        "  header \"ACCEPT\" \"text/plain\"\n  method \"POST\"\n  body json\n",
+        "  origin serving\n",
+    ] {
+        let url = if settings.contains("serving") {
+            "/api/{id}"
+        } else {
+            "https://example.com/api/{id}"
+        };
+        let source=format!("source load(id: string) -> string:\n  url \"{url}\"\n{settings}component App:\n  resource answer = load(\"a\") as shape string\n  view:\n    text answer\n");
+        let p = contract::compile(&source).unwrap();
+        let row = &p.fetches[0];
+        for (arg, seal) in [
+            (Value::str("a b?π\""), None),
+            (Value::str("a\nb"), Some("seal")),
+            (Value::Unit, None),
+            (Value::Number(-0.0), Some("seal")),
+            (Value::Bool(true), None),
+        ] {
+            let args = [arg];
+            let (w, _) = Wire::request_input(&p, row, &args, seal);
+            let result = match crate::request(&p, row, &args, seal) {
+                Ok(x) => {
+                    json!({"url":x.url,"headers":x.headers,"body":String::from_utf8(x.body).unwrap()})
+                }
+                Err(e) => json!({"error":e.message()}),
+            };
+            writeln!(
+                f,
+                "{}",
+                json!({"words":w.w,"text":String::from_utf8(w.b).unwrap(),"result":result})
+            )
+            .unwrap();
+        }
+    }
+}

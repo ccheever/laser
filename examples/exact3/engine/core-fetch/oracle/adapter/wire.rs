@@ -126,6 +126,70 @@ impl<'a> Wire<'a> {
         };
         p as u32
     }
+    pub fn request_input(
+        p: &Plan,
+        row: &FetchesRow,
+        args: &'a [Value],
+        seal: Option<&str>,
+    ) -> (Self, Vec<(usize, String)>) {
+        let source = &p.sources[row.source.0 as usize];
+        let name = p.str(source.name);
+        let mut a = Wire::new();
+        a.reserve(5);
+        for (i, s) in [
+            name,
+            p.str(row.origin),
+            p.str(row.method),
+            p.str(row.url),
+            p.str(row.document),
+            p.str(row.body),
+            seal.unwrap_or_default(),
+        ]
+        .iter()
+        .enumerate()
+        {
+            a.range(i * 2, s)
+        }
+        a.w[14] = seal.is_some() as u32;
+        let params: Vec<_> = p.fetch_parts(row.params).map(|(n, _)| n).collect();
+        let headers: Vec<_> = p.fetch_parts(row.headers).collect();
+        let base = a.reserve(3 * params.len());
+        a.w[15] = params.len() as u32;
+        a.w[16] = base as u32;
+        for (i, n) in params.iter().enumerate() {
+            a.range(base + 3 * i, n);
+            if let Some(v) = args.get(i) {
+                a.w[base + 3 * i + 2] = a.loan(v)
+            }
+        }
+        let head = a.reserve(4 * headers.len());
+        a.w[17] = headers.len() as u32;
+        a.w[18] = head as u32;
+        for (i, (k, v)) in headers.iter().enumerate() {
+            a.range(head + 4 * i, k);
+            a.range(head + 4 * i + 2, v)
+        }
+        let n = params.len().min(source.params.len as usize).min(args.len());
+        let shape = a.reserve(5);
+        let values = a.reserve(5);
+        let fields = a.reserve(6 * n);
+        let slots = a.reserve(2 * n);
+        a.w[19] = shape as u32;
+        a.w[20] = values as u32;
+        a.w[shape..shape + 5].copy_from_slice(&[7, 0, n as u32, fields as u32, 0]);
+        a.w[values..values + 5].copy_from_slice(&[7, slots as u32, n as u32, 0, 0]);
+        let mut errors = Vec::new();
+        for (i, id) in source.params.iter().take(n).enumerate() {
+            let ty = p.source_param(id).ty;
+            a.range(fields + 6 * i, params[i]);
+            a.w[slots + 2 * i] = a.w[base + 3 * i + 2];
+            match Shape::from_plan(p, ty) {
+                Ok(s) => a.w[fields + 6 * i + 2] = a.shape(&s, Some((p, ty)), &[]),
+                Err(why) => errors.push((i, why)),
+            }
+        }
+        (a, errors)
+    }
     pub fn value(&self, id: u32) -> Value {
         let p = id as usize;
         let a = self.w[p + 1] as usize;

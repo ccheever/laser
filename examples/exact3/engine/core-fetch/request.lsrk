@@ -148,8 +148,7 @@ fn fetch_header_pair(key, value: Slice[u8], edit dst: Slice[u8], edit t: Slice[u
 	t[5]=t[5]+1
 	return n
 
-@export_abi
-pub fn fetch_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit t: Slice[u32]) -> u32:
+fn fetch_build_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit t: Slice[u32]) -> u32:
 	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
 	if fetch_same(x: b.tail(w[2]).take(w[3]), y: b"serving"): return 2
 	let url=b.tail(w[6]).take(w[7])
@@ -201,3 +200,47 @@ pub fn fetch_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp:
 	if n==FETCH_NONE: return 1
 	t[2]=n
 	return 0
+
+fn fetch_uint(x, at: u32, edit dst: Slice[u8]) -> u32:
+	if at>=dst.len: return FETCH_NONE
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(at))
+	if n<0: return FETCH_NONE
+	return at+as_u32(n)
+
+// A refused request publishes just its reason. The source expression,
+// expanded prefix and secret markers never appear in that message.
+fn fetch_reason(w: Slice[u32], b: Slice[u8], code: u32, t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var n=fetch_append(s: b.tail(w[0]).take(w[1]), edit dst:, at: 0)
+	n=fetch_append(s: b": ", edit dst:, at: n)
+	if code==2:
+		return fetch_append(s: b"This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.", edit dst:, at: n)
+	if code==3:
+		return fetch_append(s: b"an argument its URL names is not text", edit dst:, at: n)
+	if code==4 or code==5:
+		let f=w[18]+t[6]*4
+		if code==4:
+			n=fetch_append(s: b"the kept secret `` its header `", edit dst:, at: n)
+		else:
+			n=fetch_append(s: b"the header `", edit dst:, at: n)
+		n=fetch_append(s: b.tail(w[f]).take(w[f+1]), edit dst:, at: n)
+		if code==4: return fetch_append(s: b"` names is absent or not granted, so nothing was sent", edit dst:, at: n)
+		return fetch_append(s: b"` would have a line break", edit dst:, at: n)
+	let f=w[16]+t[6]*3
+	n=fetch_append(s: b"`", edit dst:, at: n)
+	n=fetch_append(s: b.tail(w[f]).take(w[f+1]), edit dst:, at: n)
+	n=fetch_append(s: b"`: ", edit dst:, at: n)
+	if code==6: return fetch_append(s: b"a value outside its declared shape", edit dst:, at: n)
+	if code==7: return fetch_append(s: b"a non-finite number", edit dst:, at: n)
+	n=fetch_append(s: b"a record with ", edit dst:, at: n)
+	n=fetch_uint(x: t[7], at: n, edit dst:)
+	n=fetch_append(s: b" fields where the shape has ", edit dst:, at: n)
+	return fetch_uint(x: t[8], at: n, edit dst:)
+
+@export_abi
+pub fn fetch_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit t: Slice[u32]) -> u32:
+	let code=fetch_build_request(w:, b:, edit dst:, edit tmp:, edit t:)
+	if code<2: return code
+	let n=fetch_reason(w:, b:, code:, t:, edit dst:)
+	if n==FETCH_NONE: return 1
+	t[0]=n
+	return code

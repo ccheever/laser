@@ -33,3 +33,9 @@ projections passed three-arm parity. The initial Wasm run showed 11
 differences. Resetting the second GraphQL pass and observing row values
 before cursor refusal fixed them. The malformed page projection now
 checks the failure status separately from remaining credit.
+After the coordination merge the crate uses base snapshot 003 (including
+its scalar writer, invalid UTF-8 check and hexadecimal reader), refreshed
+js/value, num and the grants lane's IPv4, IPv6 and Punycode helpers.
+An initial request fixture with a JSON body failed lowering because it
+omitted a method. Declaring POST allowed the oracle to return all 35
+request results. The earlier URL-only timing predates these changes.

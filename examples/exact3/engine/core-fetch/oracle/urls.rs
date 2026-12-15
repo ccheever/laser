@@ -24,6 +24,18 @@ fn main() {
         "https://a:65535?",
         "http://a:abc",
         "https://a/a/../b",
+        "http://127.1",
+        "http://0xffffffff",
+        "http://0x100000000",
+        "http://1.2.3.256",
+        "https://[::1]:443/",
+        "https://[2001:0db8::1]:8443/a",
+        "https://[::zz]",
+        "https://bücher.example/über?q=é#ß",
+        "https://a/b c{d}?q='a'",
+        "https://%C3%BC.example",
+        "https://%ff.example",
+        "https://a/%2E%2e/end",
     ] {
         inputs.push(s.into());
     }
@@ -40,6 +52,6 @@ fn main() {
     inputs.sort();
     inputs.dedup();
     for s in inputs {
-        println!("{}\t{}", s, normalize(&s).unwrap_or_default());
+        println!("{}\t{}", s, normalize(&s).unwrap_or_else(|| "-".into()));
     }
 }

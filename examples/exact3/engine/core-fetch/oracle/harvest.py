@@ -36,7 +36,7 @@ pub(crate) fn observe_rows(s:&[u8],sel:&Selection,path:&[String])->Option<Value>
         (src/f).write_text(text)
     path=work/'answers.bin'
     path.unlink(missing_ok=True)
-    subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-fetch','--lib','--','--test-threads=1'],cwd=tree,env=dict(os.environ,FETCH_VECTORS=str(path)),check=True)
+    subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-fetch','--lib','--','--test-threads=1'],cwd=tree,env=dict(os.environ,FETCH_VECTORS=str(path),FETCH_REQUESTS=str(work/'requests.jsonl')),check=True)
 def cases():
     with (work/'answers.bin').open('rb') as f:
         def part(n):return f.read(int.from_bytes(n,'little'))

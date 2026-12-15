@@ -5,6 +5,16 @@ def checks(m):
     extra=m['extra'] or {}
     nodes,size=extra.get('budget',[0,0])
     pairs={} if extra.get('listed') else dict(enumerate(m['counts']))
+    if 'asked' in extra:
+        pairs[24]=int(extra['asked'])
+        for idx,key in enumerate(['places','runs']):
+            values=extra[key]
+            pairs[25+idx]=0xffffffff if values is None else len(values)
+            for i,x in enumerate(values or []):
+                pairs[27+2*i+idx]=x
+    if extra.get('cursor') and extra.get('next'):
+        for i,x in enumerate(extra['next'][0].encode()):
+            pairs[1000000+i]=x
     tags=['missing','number','boolean','string','null','','array','object','string over 4096 bytes','invalid pointer']
     why=m['failure']
     if why:
@@ -45,10 +55,10 @@ def make():
                 args=', '.join(f'{name}: {blob(x)}' for name,x in zip(['s','words','text','expected','checks'],parts))
                 cap=5000 if len(s)>150 or len(b)>100 else 512
                 tests.append(f'''\n@export_abi
-pub fn test_fetch_vector_{i}() -> u32:
+pub fn test_fetch_vector_{i}() -> bool:
 \tvar w: FixedArray[u32,{cap}]=fixed_new()
 \tvar b: FixedArray[u8,1024]=fixed_new()
-\treturn fetch_replay({args}, edit w: w.as_mut_slice(), edit b: b.as_mut_slice())
+\treturn fetch_replay({args}, edit w: w.as_mut_slice(), edit b: b.as_mut_slice())==0
 ''')
     Path('oracle/vectors.jsonl').write_text(''.join(json.dumps(x,separators=(',',':'))+'\n' for x in index))
     return ''.join(tests),len(index),len(tests)

@@ -33,12 +33,12 @@ fn main() {
                     let value = if arm == 0 {
                         exact_core_fetch::normalized_request_url(s)
                     } else {
-                        let mut dst = vec![0; s.len() + 1];
+                        let mut dst = vec![0; s.len() * 3 + 16];
                         let n = fetch_normalize(s.as_bytes(), &mut dst).unwrap();
                         dst.truncate(n as usize);
                         (n != 0).then(|| String::from_utf8(dst).unwrap())
                     };
-                    assert_eq!(black_box(value).as_deref().unwrap_or(""), t);
+                    assert_eq!(black_box(value).as_deref().unwrap_or("-"), t);
                 }
             }
             println!(

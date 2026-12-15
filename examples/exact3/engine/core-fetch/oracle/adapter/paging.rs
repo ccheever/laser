@@ -27,7 +27,7 @@ pub enum PageFailure {
     InvalidRequestUrl,
 }
 pub fn normalized_request_url(s: &str) -> Option<String> {
-    let mut dst = vec![0; s.len() * 3 + 1];
+    let mut dst = vec![0; s.len() * 3 + 16];
     let n = k::fetch_normalize(s.as_bytes(), &mut dst).ok()?;
     dst.truncate(n as usize);
     (n != 0).then(|| String::from_utf8(dst).unwrap())
