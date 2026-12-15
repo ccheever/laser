@@ -4,6 +4,7 @@ vendor/modes_join.lsrk
 admission.lsrk
 bytes.lsrk
 compose.lsrk
+diagnostic.lsrk
 ink.lsrk
 leaf.lsrk
 mode.lsrk

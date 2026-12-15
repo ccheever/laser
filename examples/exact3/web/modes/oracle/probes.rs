@@ -186,3 +186,188 @@ fn mode_probe() {
         }
     }
 }
+
+#[test]
+fn bridge_errors() {
+    use exact_kernel_style::{PropId, StyleValueError};
+    use exact_plan_kernel_helpers::bridge::BridgeError;
+    let actual = "bad\n\u{301}雪";
+    let value = Value::record(vec![
+        Value::list(vec![
+            Value::Number(-0.0),
+            Value::str(actual),
+            Value::Number(1e-12),
+            Value::Bool(true),
+            Value::Bool(false),
+        ]),
+        Value::Option(Some(std::rc::Rc::new(Value::Unit))),
+        Value::Option(None),
+        Value::list(vec![]),
+    ]);
+    for err in [
+        BridgeError::UnknownProp(0),
+        BridgeError::UnknownStyle(u16::MAX),
+        BridgeError::Unset(PropId::Text),
+        BridgeError::PropKind {
+            prop: PropId::Text,
+            value: value.clone(),
+        },
+        BridgeError::StyleKind {
+            style: StyleId::TextColor,
+            value,
+        },
+        BridgeError::FontStack {
+            index: u32::MAX,
+            stacks: usize::from(u16::MAX),
+        },
+        BridgeError::Style(StyleValueError::WrongKind {
+            style: StyleId::TextColor,
+            expected: "an integer",
+        }),
+        BridgeError::Style(StyleValueError::UnknownEnumValue {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::AutoNotAdmitted {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::OutOfRange {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadColor {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::Unsupported {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadGridTracks {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadGridPlacement {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadEnv {
+            style: StyleId::TextColor,
+            refusal: exact_kernel_style::style::EnvRefusal::IndexCount,
+        }),
+        BridgeError::Style(StyleValueError::BadComparison {
+            style: StyleId::TextColor,
+            reason: "bad\nvalue",
+        }),
+        BridgeError::Style(StyleValueError::BadTransition {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadShapeOutside {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadClipPath {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadAspectRatio {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadBackgroundImage {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTextShadow {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadFontVariations {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadFontFeatures {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadMaskImage {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadCornerShape {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadDragTimeline {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadAnimationTimeline {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadAnimationRange {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTimelineScope {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTimelineName {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadViewTimelineInset {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadPositionTryFallbacks {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadRotateAxis {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadSymbolPalette {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTextStroke {
+            style: StyleId::TextColor,
+            reason: "bad\nvalue",
+        }),
+        BridgeError::Style(StyleValueError::BadBoxShadow {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadBackdropFilter {
+            style: StyleId::TextColor,
+            reason: "bad\nvalue",
+        }),
+        BridgeError::Style(StyleValueError::BadPaint {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadDashArray {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTransform {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadTransformOrigin {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadPaintOrder {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadMarker {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadFilter {
+            style: StyleId::TextColor,
+        }),
+        BridgeError::Style(StyleValueError::BadAnimation {
+            style: StyleId::TextColor,
+        }),
+    ] {
+        let answer = match &err {
+            BridgeError::Style(StyleValueError::BadEnv { style, refusal }) => {
+                format!("{}={actual:?}: {}", style.name(), refusal.reason())
+            }
+            BridgeError::Style(StyleValueError::BadComparison { style, reason }) => {
+                format!("{}={actual:?}: {reason}", style.name())
+            }
+            _ => format!("{err:?}"),
+        };
+        let (kind, detail, row, name, reason, payload) =
+            crate::mode_facts::error_fields(&err, actual);
+        save(
+            "modes_bridge",
+            &[
+                n(kind),
+                n(detail),
+                n(row),
+                x(name),
+                x(reason),
+                x(payload),
+                x(answer),
+            ],
+        );
+    }
+}

@@ -374,38 +374,69 @@ pub(crate) mod mode {
         id: NodesId,
         scope: &Scope,
     ) -> Result<(String, Tuples), String> {
-        let mut frames = Vec::new();
+        let pins = chain(p, id);
+        let mut frames = vec![0; pins.len() * 3];
+        for frame in frames.chunks_exact_mut(3) {
+            frame[2] = 2;
+        }
         let mut values = Vec::new();
         let mut pool = Vec::new();
-        for (arm, c) in chain(p, id) {
-            let (js, traps) = finite(p, c, &scope.owner(p, arm)?, &mut |v| {
-                let index = values.len() / 2;
-                values.push(pool.len() as u32);
-                values.push(v.as_str().map_or(u32::MAX, |s| s.len() as u32));
-                pool.extend(v.text().bytes());
-                Ok(format!("\0{index:08x}"))
-            })?;
-            frames.extend([pool.len() as u32, js.len() as u32, traps as u32]);
-            pool.extend(js.bytes());
-        }
         let plan = axes(p);
         let n = k::kh_tuples(&plan).unwrap() as usize;
         let mut digits = vec![0; 2 * p.axes.len()];
-        let mut data = bytes(|dst| {
-            k::web_modes_compose(
-                &plan,
-                window_mode::enabled(p) as u32,
-                &frames,
-                &pool,
-                &values,
-                &mut digits,
-                dst,
-            )
-        })
-        .map_err(|e| {
-            assert_eq!(e, -4);
-            text(k::web_modes_invalid)
-        })?;
+        let mut supplied = 0;
+        let mut error = None;
+        let mut data = loop {
+            let outcome = bytes(|dst| {
+                k::web_modes_compose(
+                    &plan,
+                    window_mode::enabled(p) as u32,
+                    &frames,
+                    &pool,
+                    &values,
+                    &mut digits,
+                    dst,
+                )
+            });
+            match outcome {
+                Ok(data) => break data,
+                Err(-4) => return Err(text(k::web_modes_invalid)),
+                Err(-6) => return Err(error.expect("the rejected expression has a diagnostic")),
+                Err(-5) => {}
+                Err(other) => panic!("invalid frame table {other}"),
+            }
+            let (arm, code) = pins[supplied];
+            let mut visited = String::new();
+            let printed = scope.owner(p, arm).and_then(|owner| {
+                finite(p, code, &owner, &mut |v| {
+                    let ordinal = u32::try_from(values.len() / 2).unwrap();
+                    let marker = text(|dst| k::web_modes_callback(0, ordinal, dst));
+                    visited.push_str(&marker);
+                    values.push(u32::try_from(pool.len()).unwrap());
+                    if let Some(s) = v.as_str() {
+                        values.push(u32::try_from(s.len()).unwrap());
+                        pool.extend(s.bytes());
+                    } else {
+                        values.push(u32::MAX);
+                    }
+                    Ok(marker)
+                })
+            });
+            let (js, kind) = match printed {
+                Ok((js, traps)) => (js, traps as u32),
+                Err(e) => {
+                    error = Some(e);
+                    (visited, 3)
+                }
+            };
+            frames[supplied * 3..supplied * 3 + 3].copy_from_slice(&[
+                u32::try_from(pool.len()).unwrap(),
+                u32::try_from(js.len()).unwrap(),
+                kind,
+            ]);
+            pool.extend(js.bytes());
+            supplied += 1;
+        };
         let js = string(data.split_off(n));
         Ok((
             js,
@@ -459,16 +490,19 @@ pub(crate) mod mode {
             Ok(())
         });
         bridge::set_tuple(old);
-        r.map(|_| (style, names)).map_err(|e| match e {
-            bridge::BridgeError::Style(exact_kernel_style::StyleValueError::BadEnv {
-                style,
-                refusal,
-            }) => message(style.name(), v.text(), refusal.reason(), false),
-            bridge::BridgeError::Style(exact_kernel_style::StyleValueError::BadComparison {
-                style,
-                reason,
-            }) => message(style.name(), v.text(), &reason, false),
-            _ => format!("{e:?}"),
+        r.map(|_| (style, names)).map_err(|e| {
+            let (kind, detail, row, name, reason, payload) = error_fields(&e, &v.text());
+            text(|dst| {
+                k::web_modes_bridge(
+                    kind,
+                    detail,
+                    row,
+                    name.as_bytes(),
+                    reason.as_bytes(),
+                    &payload,
+                    dst,
+                )
+            })
         })
     }
     #[derive(Clone, Default)]
@@ -529,7 +563,7 @@ pub(crate) mod mode {
                             colors[j] = k::web_modes_ink_token(colors[j].into(), token, slices)
                                 .unwrap() as u8;
                         }
-                        Ok(String::new())
+                        Ok(text(|dst| k::web_modes_callback(1, 0, dst)))
                     });
                 }
             }
