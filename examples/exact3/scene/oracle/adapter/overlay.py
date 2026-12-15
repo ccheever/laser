@@ -113,3 +113,4 @@ pub fn generate(table:&serde_json::Value,rust:&mut String,swift:&mut String) {
     }
 }
 """)
+(root.parent/"vector_build.rs").write_text((src/"vector.rs").read_text())
