@@ -102,6 +102,10 @@ assert vectors == frozen.read_text()
 wasm = int(run('node', here / 'wasm.mjs'))
 tests = replay(vectors)
 count = parity(src + tests)
+run(laser, 'build', 'tests.lsrk', '--lean', '--release', '--target=wasm32', '-o', 'tests.wasm')
+wasm_replay = int(run('node', here / 'wasm-replay.mjs'))
+assert wasm_replay == count
+print('Wasm replay', wasm_replay, 'production ABI', wasm)
 mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
@@ -115,7 +119,11 @@ mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('s.poison=3', 's.poison=0'),
              ('delivery.through=plan.through', 'delivery.through=0'),
              ('job.published+=1', 'job.published+=2'),
-             ('folded=folded or paused', 'folded=paused')]
+             ('folded=folded or paused', 'folded=paused'),
+             ('job.quarantined or h.generation==0', 'job.quarantined and h.generation==0'),
+             ('s.quarantined or s.poison!=1', 's.quarantined and s.poison!=1'),
+             ('if s.fork: return true', 'if true: return true'),
+             ('if i==2: return c.args', 'if i==2: return c.queued')]
 for old, new in mutations:
     body = src
     checks = tests
@@ -129,8 +137,9 @@ for old, new in mutations:
 evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc', '--version').strip(),
                 host=platform.platform(), laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
                 rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
-                rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs)',
-                           tests=count, vectors=len(vectors.splitlines()), wasm=wasm, mutants=len(mutations)))
+                rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)',
+                           tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
+                           wasm_physics=wasm, mutants=len(mutations)))
 if mode == 'check':
     print('Running unmodified core and Drift tests', flush=True)
     integration_log = run('bash', here / 'adapter/test.sh', work)
@@ -147,8 +156,11 @@ if mode == 'check':
     integration['edges'] = len(re.findall(r'^test edges::.* \.\.\. ok$', log, re.M))
     poison = log.split('Running tests/poison.rs', 1)[1].split('test result: ok.', 1)[1]
     integration['poison'] = int(poison.split()[0])
+    assert integration['edges'] == 24 and integration['poison'] == 14
+    assert integration['exact-game-core']['passed'] and integration['exact-game-drift']['passed']
     integration['bun'] = (work / 'bun-version').read_text().strip()
     evidence['rung3'] = integration
 assert hashlib.sha256(Path(laser).read_bytes()).hexdigest() == compiler_hash
 assert src == production(core, group)
-(group / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+out = group if mode == 'check' else work
+(out / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
