@@ -3,7 +3,7 @@ engine/core/src/layout_seam/driver.rs,381,src,partial,1,../types.lsrk driver.lsr
 engine/core/src/layout_seam/eligibility.rs,474,src,untouched,0,,J1 geometry
 engine/core/src/layout_seam/env.rs,351,src,partial,1,env.lsrk oracle/env_tests.lsrk,Canonical viewport fold regions validation and units. Host maps public diagnostic strings.
 engine/core/src/layout_seam/kind.rs,186,src,partial,1,../types.lsrk kind.lsrk oracle/kind_tests.lsrk,Wire bounds control sizes and classifications plus all parent and child pairs.
-engine/core/src/layout_seam/points.rs,307,src,partial,1,../types.lsrk,J1 point frame. Operations remain in Rust.
+engine/core/src/layout_seam/points.rs,307,src,partial,1,../types.lsrk points.lsrk oracle/points_tests.lsrk,Point receipts and font flags plus streaming collapse and clamped grid measurements. Host gathers lines and runs.
 engine/core/tests/layout_seam/font_range.rs,544,test,untouched,0,,J1 geometry
 engine/core/tests/layout_seam/limits.rs,149,test,untouched,0,,J1 geometry
 engine/core/src/vm.rs,95,src,partial,1,../types.lsrk loader.lsrk dispatch.lsrk oracle/plan_tests.lsrk,Step stack and mount budgets plus signed division. Admission counts pending.

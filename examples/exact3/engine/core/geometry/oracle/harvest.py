@@ -25,3 +25,4 @@ def generated(lib,run):
     return counts
 focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
 dependents=["exact-core-layout"]
+focus_keys["points"]=["collapsed","receipt","lines"]

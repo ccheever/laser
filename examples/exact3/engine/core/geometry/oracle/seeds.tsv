@@ -45,3 +45,17 @@ environment	if not present: return 0	if false: return 0
 environment	band[0]+band[2]>=h	false
 owner	if gap<=0: return depth	if gap<=0: return 0
 owner	i32_to_f64(port))/64.0	i32_to_f64(port))/63.0
+receipt	kind==2 or kind==5	kind==2
+receipt	if whitespace>=4: flags+=8	if whitespace>=4: flags+=6
+receipt	if overflow>0: flags+=16	if false: flags+=16
+receipt	f32_from_bits(baseline)>f32_from_bits(h)	f32_from_bits(baseline)>=f32_from_bits(h)
+receipt	i32_to_f64(units))/64.0	i32_to_f64(units))/63.0
+collapsed	c==32 or c==9 or c==10 or c==13	c==32 or c==9 or c==10
+collapsed	if not inside: words+=1	if true: words+=1
+collapsed	chars+(words-1)	chars+words
+lines	whitespace!=2 and whitespace!=4	whitespace!=2
+lines	let sum=as_i64(font/2)	let sum=as_i64(font/3)
+lines	if fit>1: grid[1]=as_u64(fit)	if fit>1: grid[1]=1
+lines	if length>0: lines=(length-1)/wrap+1	if length>0: lines=length/wrap+1
+lines	if clamp!=0 and lines>as_u64(clamp)	if false
+lines	dst[2]=font-font/4	dst[2]=font-font/3

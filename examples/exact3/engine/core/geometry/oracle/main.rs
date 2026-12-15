@@ -24,6 +24,7 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    points::collect();
     environment::collect();
     plans();
     kinds();
@@ -214,3 +215,4 @@ fn plans() {
     std::fs::write("layouts.bin", &data).unwrap();
 }
 mod environment;
+mod points;

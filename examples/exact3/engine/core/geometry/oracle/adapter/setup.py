@@ -101,3 +101,51 @@ s=method(s,"OwnerBlock","pub fn from_points(","""let mut v=[0;6];
 s=method(s,"ScrollBounds","pub fn travel(","""(core_k::core_scroll_travel(self.overflow_width,self.width).unwrap(),
             core_k::core_scroll_travel(self.overflow_height,self.height).unwrap())""")
 p.write_text(s)
+p=src/"layout_seam/points.rs"
+s=section(p.read_text(),"    let field = matches!","    FontSize {","""    let flags=core_k::core_point_font(kind as u32,style.white_space() as u32,
+        style.text_overflow() as u32,style.text.weight as u32,start.weight as u32).unwrap();
+""")
+s=section(s,"        flags: u8::from(field)", "        leading_bits:", """        flags:flags as u8,
+        weight:(flags>>16) as u16,
+""")
+s=section(s,"        if p[2] > p[1]", "impl PointFrame {", """        let mut units=[0;3];
+        let [w,h,b]=p.map(f32::to_bits);
+        if core_k::core_point_receipt(w,h,b,&mut units).unwrap()!=0{return Err(CoreFault::OutOfBounds)}
+        Ok((Measurement{width:units[0] as i32,height:units[1] as i32,baseline:units[2] as i32},Some(p)))
+    }
+}
+pub(super) fn points(n:i32)->f32{
+    f32::from_bits(core_k::core_point_value(n).unwrap())
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PointFrame([u32; 4], core::num::NonZeroU32);
+""")
+s=method(s,"Collapsed","pub fn push(","""let mut v=[self.chars as u64,self.words as u64,self.in_word as u64];
+        assert_eq!(core_k::core_collapse(part.as_bytes(),&mut v).unwrap(),0);
+        self.chars=v[0] as usize;
+        self.words=v[1] as usize;
+        self.in_word=v[2]!=0;""")
+s=method(s,"Collapsed","pub fn length(","core_k::core_collapsed_length(self.chars as u64,self.words as u64).unwrap() as usize")
+s=s[:s.index("pub(super) struct GridLines {")]+"""
+pub(super) struct GridLines {
+    font:i32, width:i32, grid:[u64;4], clamp:u32, pub(super) nowrap:bool,
+}
+impl GridLines {
+    pub(super) fn new(font:MeasureFont<'_>,width:i32)->Self{
+        let t=font.typography.copied().unwrap_or_default();
+        let mut grid=[0;4];
+        assert!(core_k::core_grid_start(font.size.units,width,t.spacing,t.whitespace as u32,&mut grid).unwrap());
+        Self{font:font.size.units,width,grid,clamp:t.clamp,nowrap:t.whitespace==WHITE_SPACE_NOWRAP}
+    }
+    pub(super) fn line(&mut self,length:usize,count:usize)->Result<(),CoreFault>{
+        if core_k::core_grid_line(length as u64,count as u64,&mut self.grid).unwrap()!=0 {return Err(CoreFault::IntegerOverflow)}
+        Ok(())
+    }
+    pub(super) fn finish(self)->Result<Measurement,CoreFault>{
+        let mut v=[0;3];
+        if core_k::core_grid_finish(self.font,self.width,self.clamp,&self.grid,&mut v).unwrap()!=0 {return Err(CoreFault::IntegerOverflow)}
+        Ok(Measurement{width:v[0],height:v[1],baseline:v[2]})
+    }
+}
+"""
+p.write_text(s)
