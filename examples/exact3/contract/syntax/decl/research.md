@@ -22,6 +22,8 @@ The first semantic run reported `Semantic mutations refused 32 of 34`. Changing 
 
 The first slice measured 200,000 successful newline and indent lookaheads per arm. Eight paired rounds alternated which arm ran first. Median elapsed time was 11.11 ms for Rust and 18.04 ms for native K through the generated ABI. Four Rust token records occupied 256 bytes and the packed K records occupied 176 bytes. These figures exclude backing text and any heap allocation. They describe this microbenchmark only. See oracle/baseline.txt for all samples. The shared machine was busy, and neither peak process memory nor end-to-end parsing speed follows from these numbers.
 
+On the final join the same eight rounds gave medians of 10.96 ms for Rust and 20.47 ms for K. The packed token sizes were unchanged. The Rust benchmark reuses a parser while the K ABI initializes a fresh cursor. The comparison includes that difference. See oracle/benchmark.txt.
+
 ## Limits
 
 The adapter packs a token suffix for a parser call. Re-entering with an additional child reply revisits earlier decisions. Both costs can grow quadratically across a large file. The child itself runs once. A common document store and typed child calls would let the integrated K driver remove these copies. The standalone parser expects trusted lexer offsets and correctly typed child payloads. Runtime bounds checks remain on sites the verifier cannot prove. Flat shared record imports do not replace the required production join because the cursor has booleans and token records have nested fields. No shared declaration was copied.
