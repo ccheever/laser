@@ -42,3 +42,17 @@ pub fn test_ja_base_edges() -> bool:
   if not ja_equal(buf:dst.as_slice(),lo:0,hi:5,word:b"a\xcf\x83'a"): return false
   if base_case(s:b"\xe2\x82\xac",upper:true,edit dst:dst.as_mut_slice())!=3: return false
   return base_case(s:b"123456789",upper:true,edit dst:dst.as_mut_slice()) == -1
+
+@export_abi
+pub fn test_ja_continuation_contract() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 36]=fixed_new()
+  var buf: FixedArray[u8, 1]=fixed_new()
+  var dst: FixedArray[u8, 28]=fixed_new()
+  var short_state: FixedArray[u32, 23]=fixed_new()
+  var long_state: FixedArray[u32, 25]=fixed_new()
+  var state: FixedArray[u32, 24]=fixed_new()
+  if ja_resume(s:b"",origin:0,grants:0,rewrite:true,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice(),edit state:short_state.as_mut_slice())!=1: return false
+  if ja_resume(s:b"",origin:0,grants:0,rewrite:true,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice(),edit state:long_state.as_mut_slice())!=1: return false
+  if ja_resume(s:b"",origin:0,grants:0,rewrite:true,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice(),edit state:state.as_mut_slice())!=28: return false
+  return ja_resume(s:b"",origin:0,grants:0,rewrite:true,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice(),edit state:state.as_mut_slice())==1
