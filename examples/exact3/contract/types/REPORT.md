@@ -265,3 +265,10 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   argument lists, empty sets, exact field ends, out-of-range spans,
   collection status and write messages. The Rust cases now include
   record, ID and unit cursors and an unpartitioned collection.
+
+* The initial routes adapter formatting reported “unexpected > after
+  inclusive range”. A space separates the range from the match arrow.
+  The first independent routes scan accepted seven changes at pages
+  lines 26, 34, 42 and 59. Added masking and parent range probes.
+  The first check_table vector build reported E0308 at table_cases.rs
+  line 37. The span constructor takes a u32 line number.

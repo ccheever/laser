@@ -1,0 +1,6 @@
+external	p[0]!=1 or ct_shadow_standard	p[0]==1 or ct_shadow_standard
+parameters	pattern[i]==58	pattern[i]==59
+arg	p[i]>3:	p[i]>2:
+typed	p[2]<=3:	p[2]<3:
+member	p[i+1]!=2: continue	p[i+1]==2: continue
+passthrough	p[1]==4: return 0x300000000	p[1]==4: return 0
