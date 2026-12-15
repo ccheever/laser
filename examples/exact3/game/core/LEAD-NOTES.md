@@ -1204,3 +1204,17 @@ subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero ex
 
 The merged probe.rs lines 265 and 266 check both replacement
 exports. No shared layout change is needed.
+
+### Saves
+
+12:38 reproduced the 12:18 failure after 197 three-arm tests.
+The first diagnostic is at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+The merged saves/oracle/adapter/restore.rs line 36 already uses
+the requested statement block. Keep it through the adapter run.

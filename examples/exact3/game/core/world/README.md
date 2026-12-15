@@ -53,8 +53,10 @@ Run ./check.sh with the same environment as the [crate check](../README.md#repro
 Its 15,494 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
-vectors and test dependencies are excluded from that count. Only the registered
-column selector participates in the runtime staging bridge. See [the receipt](evidence.json).
+vectors and test dependencies are excluded from that count. The current runtime
+bridge uses K for column lookup, both ordinal checks and the
+pending pose break queue. Rust still stores arbitrary typed rows.
+See [the receipt](evidence.json) for the last full run.
 
 ## Scratch ownership
 
