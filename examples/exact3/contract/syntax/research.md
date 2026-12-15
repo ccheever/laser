@@ -1587,3 +1587,30 @@ on the same line. Matched each explanation to one row using the
 source fragment and substitution, preserving multiplicity. These
 sweeps are group evidence. The two rows keep their existing rung.
 There are still 49 complete, four partial and 40 untouched files.
+
+## Generated lexer observations and omission tests
+
+The seeded run on compiler 9d7587d8 compared 1,000,000 sources,
+792,153 with lexer refusals and 934,674 individual diagnostics.
+Both scanners also agreed with Rust UTF-8 validation on the first
+invalid byte for a million byte arrays. Valid strings include control
+characters, all initial byte values mapped to Unicode scalar values,
+nested templates, line continuations, long numbers and indentation.
+Malformed arrays include all 256 literal byte values. The test
+compares the private raw token index, which the public API hides.
+Only numeric and ASCII candidates go to split_unit_number directly.
+The separate raw and logical scans include non-ASCII text.
+
+The first instrumented Rust binding build failed E0425 on OMIT in
+the generated module. Qualified the scratch switch with crate::.
+The normal run and the 48-input control passed. All 17 calls used
+by the lexical adapter were necessary. Suppressing one at a time
+returned a default value from the binding. Fifteen trials produced
+a different observation and two broke the installed adapter's own
+assertions. The final script checks the name of the suppressed call
+and the failure location, and disables core file creation. Changing
+the fault selection preserves the generated input sequence.
+
+The installed and original scratch crates linked against the exact
+Cargo-selected motion archive with release LTO disabled. This host
+is Linux x86-64. The Apple linker was not exercised here.

@@ -770,9 +770,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 3,011 lines in check.sh and
-the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
-check and oracle add 8,381 lines, including its adapter. The compiler
+Scaffolding measured with wc -l comprises 3,479 lines in check.sh and
+the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
+check and oracle add 8,380 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -924,3 +924,20 @@ the two call sections needed for resolution. The 18 joined tests
 passed, and all 14 new targeted mutations were rejected. Both
 native and Wasm builds matched the 115 action traces. The Rust
 adapter still supplies its own call lists during integration.
+
+## Generated lexical comparisons
+
+The root check compiles the same observer into two isolated copies,
+one with unchanged Rust bodies and one with the installed lexer.
+A seeded generator sends one million UTF-8 sources to both and
+compares raw tokens, logical tokens, private raw indices, numeric
+bits, errors and recovery. Public first-error and all-error entry
+points run separately. Unit queries use ASCII unit candidates, as
+the Rust splitter expects. Another million byte strings verify the
+raw and logical scanners' invalid UTF-8 offsets against Rust string
+validation. Each omission trial suppresses one generated binding in
+isolation and requires a failed comparison or an adapter assertion.
+
+The checks disable Cargo release LTO so that standalone rustc drivers
+can link ordinary object code. The exact-motion dependency comes from
+the Cargo artifact record of this build.

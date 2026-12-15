@@ -196,6 +196,12 @@ def build():
     replay_batches = sum(int(g[2]) for g in groups)
     mutations = re.findall(r'^seed (\d+) rejected by (\w+)',get('mutations.log'),re.M)
     assert [int(m[0]) for m in mutations]==list(range(25))
+    comparisons,refused,messages=numbers("generated.log",r"(\d+) lexical comparisons, (\d+) refusals, (\d+) diagnostics")
+    malformed,=numbers("generated.log",r"(\d+) malformed byte comparisons")
+    assert comparisons>=1000000 and malformed==comparisons and 0<refused<comparisons and messages>=refused
+    omissions=[line.split()[1] for line in get("skips.txt").splitlines()]
+    assert len(set(omissions))==len(omissions)>=17
+    assert get("skipped.log").splitlines()==["Rejected omission "+name for name in omissions]
     deployed = Path("work/contract/syntax/src")
     for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
         assert (deployed/name).read_bytes().endswith((src/"oracle/adapter"/name).read_bytes()), name
@@ -238,7 +244,10 @@ def build():
                  "mutations_rejected":len(mutations)},
             "3":{"commands":["python3 oracle/adapter/install.py",
                              "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib ffi/abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
-                             "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate","source oracle/adapter/compare.sh"],
+                             "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate","source oracle/adapter/compare.sh",
+                             "source oracle/paired.sh","source oracle/generate.sh"],
+                 "generated_sources":comparisons,"generated_refusals":refused,"generated_messages":messages,
+                 "malformed_bytes":malformed,"rejected_omissions":omissions,
                  "coordinate_pairs":64,"event_selections":48,"type_displays":110,"contract-syntax":syntax,"contract-validate":1,"lexical_replay_by_file":case_counts(rows)}
         },
         "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex","node oracle/wasm.js"],
