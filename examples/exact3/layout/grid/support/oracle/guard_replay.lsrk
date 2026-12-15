@@ -19,7 +19,8 @@ fn gd_guard_replay(bytes: Slice[u8]) -> u32:
 		if value!=as_u64(bytes.read_u32_le(24+4*j)): return 0
 		if gd_hold_action(edit s:, edit ids:, edit retained:, op: 2, index: j*2, id: 0)!=value: return 0
 		if gd_hold_action(edit s:, edit ids:, edit retained:, op: 2, index: j*2, id: 0)!=0: return 0
-	for i in 0..<n+1:
+	let drain_limit=n+1
+	for i in 0..<drain_limit:
 		let value=gd_hold_action(edit s:, edit ids:, edit retained:, op: 4, index: 0, id: 0)
 		if value==0: break
 		if s.next_id!=as_u32(value)-64: return 0

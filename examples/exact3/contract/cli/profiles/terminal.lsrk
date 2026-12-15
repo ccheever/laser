@@ -1,0 +1,121 @@
+const CLI_CELL_WORDS: Slice[u8]=b"0|auto|none|min-content|max-content|fit-content|space.xs|space.sm|space.md|space.lg|space.xl|radius.sm|radius.md|radius.lg|radius.full"
+
+fn cli_terminal_cell(word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if word.len>0 and word[word.len-1]==37: return true
+	if pa_find(s: CLI_CELL_WORDS, key: word)!=PA_FULL: return true
+	return ks_style_cells_parse(word)!=0xffffffff
+
+fn cli_terminal_bad(text: Slice[u8]) -> CliRange:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<text.len:
+		i=ks_trim_start(text:, at: i)
+		let start=i
+		while i<text.len:
+			let scalar=base_scalar(s: text, at: i)
+			if base_whitespace(as_u32(scalar)): break
+			i=as_u32(scalar>>32)
+		if i>start and not cli_terminal_cell(text.tail(start).take(i-start)):
+			return CliRange(start:, end: i)
+	return CliRange(start: 0, end: 0)
+
+fn cli_terminal_reason(tag: Slice[u8]) -> u32:
+	return pa_find(s: b"canvas|audio|video|iframe|svg|picture", key: tag)
+
+fn cli_terminal_tag(s: Slice[u8], i: u32, edit dst: Slice[u8], p: u32) -> u32:
+	let code=cli_terminal_reason(s.tail(i+13).take(cli_pr_len(s:, i:)))
+	if code==PA_FULL: return p
+	var q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i:), id: b"terminal-tag")
+	q=cli_pr_put(edit dst:, p: q, text: b"`")
+	q=cli_pr_copy(s:, i:, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"` in a terminal entry: a terminal ")
+	if code==0: q=cli_pr_put(edit dst:, p: q, text: b"has no canvas")
+	if code==1 or code==2: q=cli_pr_put(edit dst:, p: q, text: b"plays no media")
+	if code==3: q=cli_pr_put(edit dst:, p: q, text: b"embeds no page")
+	if code==4: q=cli_pr_put(edit dst:, p: q, text: b"draws no vector graphics")
+	if code==5: q=cli_pr_put(edit dst:, p: q, text: b"draws one image, not a set of sources: write `image` (kitty, iTerm2 or half-blocks, as the terminal allows)")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)
+
+fn cli_terminal_length(s: Slice[u8], tag, attr: u32, word: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	var q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i: attr), id: b"terminal-length")
+	q=cli_pr_put(edit dst:, p: q, text: b"`")
+	q=cli_pr_copy(s:, i: attr, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"=")
+	q=cli_pr_put(edit dst:, p: q, text: word)
+	q=cli_pr_put(edit dst:, p: q, text: b"` on `")
+	q=cli_pr_copy(s:, i: tag, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"`: a terminal length is in cells \xe2\x80\x94 `Nch` (columns), `Nlh` (rows), a percentage, `auto` or 0; a number is pixels (LLP 1101 D3)")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)
+
+// A ternary contributes both arms in order. Every other nonliteral is opaque.
+fn cli_terminal_lengths(s: Slice[u8], tag, attr, value: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var i=value
+	let end=cli_pr_end(s:, i:)
+	while i<end:
+		let kind=cli_pr_kind(s:, i:)
+		if kind==CLI_PR_NUMBER:
+			let bits=s.read_u64_le(i+13)
+			if f64_from_bits(bits)!=0.0:
+				var buf: FixedArray[u8,350]=fixed_new()
+				let n=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+				if n<0: return CLI_PR_FULL
+				return cli_terminal_length(s:, tag:, attr:, word: buf.as_slice().take(as_u32(n)), edit dst:, p:)
+		if kind==CLI_PR_STR:
+			let text=s.tail(i+13).take(cli_pr_len(s:, i:))
+			let bad=cli_terminal_bad(text)
+			if bad.end!=0:
+				return cli_terminal_length(s:, tag:, attr:, word: text.tail(bad.start).take(bad.end-bad.start), edit dst:, p:)
+		if kind==CLI_PR_BRANCH: i=cli_pr_first(s:, i:)
+		else: i=cli_pr_end(s:, i:)
+	return p
+
+fn cli_terminal_refuse(s: Slice[u8], tag, attr, row: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i: attr), id: b"terminal-refused")
+	q=cli_pr_put(edit dst:, p: q, text: b"`")
+	q=cli_pr_copy(s:, i: attr, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"` on `")
+	q=cli_pr_copy(s:, i: tag, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"`: a terminal entry cannot draw `")
+	let start=q
+	q=cli_pr_copy(s:, i: row, edit dst:, p: q)
+	if q==CLI_PR_FULL: return q
+	for j in start..<q:
+		if dst[j]==95: dst[j]=45
+	q=cli_pr_put(edit dst:, p: q, text: b"` (LLP 1101 \xc2\xa74)")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)
+
+fn cli_terminal_attr(s: Slice[u8], tag, attr: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let value=cli_pr_child(s:, i: attr)
+	if value==s.len: return p
+	let target=cli_pr_end(s:, i: value)
+	if target>=cli_pr_end(s:, i: attr) or cli_pr_kind(s:, i: target)!=35: return p
+	var row=cli_pr_first(s:, i: target)
+	while row<cli_pr_end(s:, i: target) and cli_pr_kind(s:, i: row)==34:
+		let code=cli_admission(cli_pr_bit(s:, i: row))
+		if code==0xffffffff: return cli_terminal_refuse(s:, tag:, attr:, row:, edit dst:, p:)
+		if code==0:
+			let q=cli_terminal_lengths(s:, tag:, attr:, value:, edit dst:, p:)
+			if q!=p: return q
+		row=cli_pr_end(s:, i: row)
+	return p
+
+@export_abi
+pub fn cli_terminal_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pr_valid(s): return -2
+	if cli_pr_kind(s:, i: 0)==38: return cli_pr_result(cli_pr_forward(s:, i: 0, edit dst:, p: 0))
+	var i: u32=0
+	var p: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT:
+			p=cli_terminal_tag(s:, i:, edit dst:, p:)
+			var a=cli_pr_first(s:, i:)
+			while a<cli_pr_end(s:, i:) and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:
+				p=cli_terminal_attr(s:, tag: i, attr: a, edit dst:, p:)
+				a=cli_pr_end(s:, i: a)
+		i=cli_pr_first(s:, i:)
+	return cli_pr_result(p)

@@ -1,0 +1,5 @@
+file	line	class	was	became	reason
+writer.lsrk	20	1	>=	>	Every hook is nonempty. The second search starts after the first match, so a found index is strictly positive.
+writer.lsrk	24	1	>=	>	The diagnostic starts with a nonempty literal. After its append the cursor is positive or the sticky negative refusal.
+writer.lsrk	30	1	>=	>	Every successful replacement passed to this private function is nonempty. The empty replacement in web_timers_entry is only used when the count differs from one and takes the diagnostic return.
+writer.lsrk	36	1	false	true	The private formatter receives u32 values or the sum of two u32 values. Bit 63 is always clear, so base_digits emits the same string for both signedness flags.

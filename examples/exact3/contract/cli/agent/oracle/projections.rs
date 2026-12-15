@@ -90,6 +90,7 @@ fn fixture(case: u32) -> AgentManifest {
         }
         6 => {
             t.doors.clear();
+            t.face_digest = Some("apple".into());
         }
         7 => {
             t.doors = vec!["web".into()];
@@ -125,6 +126,25 @@ fn fixture(case: u32) -> AgentManifest {
                 schema: Value::Null,
             });
         }
+        13 => {
+            m.app_id.clear();
+            t.name.clear();
+        }
+        14..=20 => {
+            t.input_schema = match case {
+                14 => json!({"title":"A","tide":"object"}),
+                15 => json!({"type":"object","child":{"title":"A"}}),
+                16 => json!({"type":"object","title":""}),
+                17 => json!({"type":"object","title":false}),
+                18 => json!({"type":"object"}),
+                19 => json!({"type":"object","title":"A"}),
+                _ => json!({"type":"string","title":"A"}),
+            };
+            t.parameter_entities = [("title".into(),"hidden".into()),("type".into(),"object".into())].into_iter().collect();
+            for name in ["A", "hidden", ""] {
+                m.shapes.push(ShapeEntry {name:name.into(),schema:Value::Null});
+            }
+        }
         _ => {}
     }
     m.tools.push(t);
@@ -157,7 +177,7 @@ fn main() {
         Value::Null,
         &Value::Array(reference::mcp_progressive_tools()),
     );
-    for case in 0..13 {
+    for case in 0..21 {
         let m = fixture(case);
         let v = manifest(&m);
         row(0, v.clone(), &Value::Array(reference::project_webmcp(&m)));

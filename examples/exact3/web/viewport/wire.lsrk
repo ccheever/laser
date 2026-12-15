@@ -1,0 +1,136 @@
+const WEB_VIEWPORT_PLATFORM_SAMPLE_COUNT: Slice[u8]=b"$work.viewportSamples=($work.viewportSamples||0)+1;"
+const WEB_VIEWPORT_PLATFORM_RUNTIME: Slice[u8]=b"\n\nlet platformFrame=null,platformSequence=0;\n\nfunction platformRead(row){/*platform.sample*/return row.platform.read();}\nfunction platformReplay(){/*platform.turn-facts*/for(const i of platformRows){const row=resources[i];/*platform.replay*/row.platform.sequence=platformSequence;if(row.enabled)row.value=row.platform.observed;}}\nfunction platformGate(row,force){const enabled=row.gate();if(enabled&&(!row.enabled||force)){/*platform.gate-read*/if(row.platform.valid(value)){/*platform.gate*//*platform.gate-dirty*/row.platform.observed=value;}}if(enabled)row.value=row.platform.observed;row.enabled=enabled;row.pending=false;row.active=null;}\n\nconst platformRows=resources.map((row,index)=>({row,index})).filter(({row})=>row.platform).map(({index})=>index)/*platform.indices*/,platformLatest=new Map(),platformAttempted=new Map();\nfor(const i of platformRows){const row=resources[i];row.platform.observed=row.value;row.platform.sequence=0;platformLatest.set(i,row.value);platformAttempted.set(i,row.platform.key(row.value));}\nconst platformCapability=Object.freeze({session,generation,owner,ticket:++ticket,kind:'Subscription'}),platformEntry={platform:true,capability:platformCapability,status:'Subscribed',get sequence(){return resources[platformRows[0]].platform.sequence;}};book.set(platformCapability,platformEntry);/*platform.capability*/\nfunction platformDeliver(entry,reply){if(!r.isConnected)platformRetire();if(hidden||entry.status!=='Subscribed')return 'OwnerGone';if(!Number.isSafeInteger(reply.sequence)||reply.sequence<=entry.sequence)return 'StaleSequence';if(!Array.isArray(reply.values)||reply.values.some(v=>!Array.isArray(v)||v.length!==2||/*platform.index-invalid*/))return 'WrongResource';if(reply.values.some(([i,v])=>!resources[i].platform.valid(v)))return 'Shape';if(!reply.values.length&&!reply.first)return 'Accepted';platformSequence=Math.max(platformSequence,reply.sequence);for(const [i,value]of reply.values){platformLatest.set(i,value.slice());platformAttempted.set(i,resources[i].platform.key(value));}return turn(()=>{});}\n"
+const WEB_VIEWPORT_PLATFORM_SAMPLE_START: Slice[u8]=b"function platformSample(first=false){platformFrame=null;if(!r.isConnected)platformRetire();if(hidden)return;"
+const WEB_VIEWPORT_PLATFORM_SAMPLE_ROWS: Slice[u8]=b"const values=[];for(const index of platformRows){const row=resources[index];if(!row.enabled&&!first)continue;const value=platformRead(row);if(!row.platform.valid(value))continue;"
+const WEB_VIEWPORT_PLATFORM_SAMPLE_SINGLE: Slice[u8]=b"const [index]=platformRows,row=resources[index],value=platformRead(row),values=[];if(!first&&equal(value,platformLatest.get(index)))return;if(row.platform.valid(value)){"
+const WEB_VIEWPORT_PLATFORM_CHANGED: Slice[u8]=b"function platformChanged(){if(!r.isConnected)platformRetire();if(!hidden&&platformFrame===null)platformFrame=requestAnimationFrame(()=>platformSample());}\n"
+const WEB_VIEWPORT_PLATFORM_RETIRE: Slice[u8]=b"\nfunction platformRetire(){if(platformEntry.status==='OwnerGone')return;hidden=true;platformEntry.status='OwnerGone';if(platformFrame!==null)cancelAnimationFrame(platformFrame);platformFrame=null;"
+const WEB_VIEWPORT_PLATFORM_LIFETIME: Slice[u8]=b"removeEventListener('pagehide',platformPageHide);removeEventListener('pageshow',platformPageShow);r.removeEventListener('exact-retire',platformRetire);if(wake!==null)clearTimeout(wake);wake=null;for(const entry of book.values())if(entry.status==='Pending'){entry.status='OwnerGone';entry.controller.abort();}}\nconst platformPageHide=event=>{if(!event.persisted)platformRetire();},platformPageShow=event=>{if(event.persisted)platformChanged("
+const WEB_VIEWPORT_PLATFORM_LIFETIME_RELEASE: Slice[u8]=b"removeEventListener('pagehide',platformPageHide);removeEventListener('pageshow',platformPageShow);r.removeEventListener('exact-retire',platformRetire);if(wake!==null)clearTimeout(wake);wake=null;for(const entry of book.values())if(entry.status==='Pending'){book.delete(entry.capability);entry.controller.abort();}}\nconst platformPageHide=event=>{if(!event.persisted)platformRetire();},platformPageShow=event=>{if(event.persisted)platformChanged("
+const WEB_VIEWPORT_PLATFORM_LIFETIME_END: Slice[u8]=b");};\naddEventListener('pagehide',platformPageHide);addEventListener('pageshow',platformPageShow);r.addEventListener('exact-retire',platformRetire);\n"
+
+fn web_viewport_helpers(source: Slice[u8], dev, projected, gated, scalar: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let transactional=projected and gated
+	var p: i64=0
+	p=web_viewport_put(edit dst:,p:,s: source)
+	if dev and not projected: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.sample*/",replacement: b"$work.viewportSamples=($work.viewportSamples||0)+1;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.sample*/",replacement: b"")
+	if transactional: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.turn-facts*/",replacement: b"platformTurnFacts=platformSampling?platformFacts:undefined;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.turn-facts*/",replacement: b"")
+	if transactional: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate-read*/",replacement: b"const facts=platformTurnFacts??=platformMeasure(),value=row.platform.read(facts);")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate-read*/",replacement: b"const value=platformRead(row);")
+	if transactional: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate-dirty*/",replacement: b"platformNeedsProjection||=!equal(facts,platformFacts);")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate-dirty*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.capability*/",replacement: b"capabilities.push(platformCapability);")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.capability*/",replacement: b"")
+	if scalar: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.indices*/",replacement: b"")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.indices*/",replacement: b",platformIndices=new Set(platformRows)")
+	if scalar: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.index-invalid*/",replacement: b"v[0]!==platformRows[0]")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.index-invalid*/",replacement: b"!platformIndices.has(v[0])")
+	if gated: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.replay*/",replacement: b"const latest=platformLatest.get(i);if(row.platform.gateFrom!==latest){row.platform.observed=latest;delete row.platform.gateFrom;delete row.platform.gateKey;}")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.replay*/",replacement: b"row.platform.observed=platformLatest.get(i);")
+	if gated: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate*/",replacement: b"row.platform.gateFrom=platformLatest.get(resources.indexOf(row));row.platform.gateKey=row.platform.key(value);")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate*/",replacement: b"platformLatest.set(resources.indexOf(row),value);")
+	return p
+
+// Source is the transaction program. Extra concatenates the clock sampler,
+// clock events and pointer subscriber supplied for this publication.
+fn web_viewport_wire(op, flags, id: u32, source, extra: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let dev=(flags&1)!=0
+	let gated=(flags&4)!=0
+	if op==18: return web_viewport_helpers(source:,dev:,projected: (flags&2)!=0,gated:,scalar: (flags&8)!=0,edit dst:)
+	var p: i64=0
+	p=web_viewport_put(edit dst:,p:,s: source)
+	if (flags&2)==0: return p
+	if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3
+	let wall=extra.take(meta[0])
+	let events=extra.tail(meta[0]).take(meta[1]-meta[0])
+	let subscriber=extra.tail(meta[1])
+	let projected=web_viewport_projected(all: id,shared: (flags&8)!=0,wall: wall.len!=0,gated:)
+	let transactional=projected and gated
+	let resize=(id&192)!=0
+	let scalar=resize and not projected and not gated
+	let topology=(id&63)!=0
+	p=web_viewport_hook(edit dst:,p:,anchor: b"resources:resources.map(r=>({...r}))",replacement: b"resources:resources.map(r=>({...r,...(r.platform?{platform:{...r.platform}}:{})}))")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"if(hidden)return 'OwnerGone';if(entry.status!==",replacement: b"if(entry.platform)return platformDeliver(entry,reply);if(hidden)return 'OwnerGone';if(entry.status!==")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"function gates(){",replacement: b"function gates(){platformReplay();")
+	if (flags&16)!=0:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"do{changed=false;",replacement: b"do{changed=false;for(const i of platformRows){const row=resources[i],before=row.enabled;platformGate(row,forced.has(i));if(row.enabled!==before)changed=true;}")
+	if transactional:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"const saved=snapshot();",replacement: b"const saved=snapshot();const savedProjection=platformNeedsProjection;")
+		p=web_viewport_hook(edit dst:,p:,anchor: b"commitView();",replacement: b"commitView();platformTurnFacts=undefined;")
+		p=web_viewport_hook(edit dst:,p:,anchor: b"putBack(saved);forced.clear();",replacement: b"platformTurnFacts=undefined;platformNeedsProjection=savedProjection;putBack(saved);forced.clear();")
+		p=web_viewport_put(edit dst:,p:,s: b"let platformNeedsProjection=false,platformSampling=false,platformTurnFacts;\n")
+	if p<0: return p
+	let n=web_viewport_helpers(source: WEB_VIEWPORT_PLATFORM_RUNTIME,dev:,projected:,gated:,scalar:,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	if (flags&32)!=0:
+		p=web_viewport_put(edit dst:,p:,s: b"let platformBeforeAdoption=")
+		if dev: p=web_viewport_put(edit dst:,p:,s: b"globalThis.exactSessionCold?null:")
+		p=web_viewport_put(edit dst:,p:,s: b"snapshot();function platformFirst(){putBack(platformBeforeAdoption);platformBeforeAdoption=null;")
+		if (flags&64)!=0: p=web_viewport_put(edit dst:,p:,s: b"viewportRegions.clear();")
+		if (flags&128)!=0: p=web_viewport_put(edit dst:,p:,s: b"bindingCache.clear();regionCache.clear();if(typeof deriveCache!=='undefined')deriveCache.clear();")
+		p=web_viewport_put(edit dst:,p:,s: b"platformSample(true);}\n")
+	else: p=web_viewport_put(edit dst:,p:,s: b"function platformFirst(){platformSample(true);}\n")
+	if projected:
+		p=web_viewport_put(edit dst:,p:,s: b"let platformFacts;\n")
+		p=web_viewport_put(edit dst:,p:,s: wall)
+		p=web_viewport_put(edit dst:,p:,s: b"function platformMeasure(){return [")
+		var first=true
+		for i in 0..<9:
+			let field=web_viewport_sample_order(i)
+			if not web_viewport_has(mask: id,field:): continue
+			if not first: p=web_viewport_put(edit dst:,p:,s: b",")
+			first=false
+			p=web_viewport_sample(edit dst:,start: p,field:)
+		if wall.len!=0:
+			if not first: p=web_viewport_put(edit dst:,p:,s: b",")
+			p=web_viewport_put(edit dst:,p:,s: b"...wallFacts()")
+		p=web_viewport_put(edit dst:,p:,s: b"];}\n")
+	p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_START)
+	if projected:
+		if dev: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_COUNT)
+		p=web_viewport_put(edit dst:,p:,s: b"const facts=platformMeasure();if(!first&&equal(facts,platformFacts)")
+		if gated: p=web_viewport_put(edit dst:,p:,s: b"&&!platformNeedsProjection")
+		p=web_viewport_put(edit dst:,p:,s: b")return;platformFacts=facts;")
+		if gated: p=web_viewport_put(edit dst:,p:,s: b"platformNeedsProjection=false;")
+	if scalar: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_SINGLE)
+	else: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_ROWS)
+	if not projected and not gated: p=web_viewport_put(edit dst:,p:,s: b"platformLatest.set(index,value);")
+	p=web_viewport_put(edit dst:,p:,s: b"if(first||row.platform.key(value)!==")
+	if gated: p=web_viewport_put(edit dst:,p:,s: b"(row.platform.gateFrom===platformLatest.get(index)?row.platform.gateKey:platformAttempted.get(index))")
+	else: p=web_viewport_put(edit dst:,p:,s: b"platformAttempted.get(index)")
+	p=web_viewport_put(edit dst:,p:,s: b")values.push([index,value]);}if(first||values.length)")
+	if transactional: p=web_viewport_put(edit dst:,p:,s: b"{platformSampling=true;try{")
+	p=web_viewport_put(edit dst:,p:,s: b"complete(platformCapability,{first,kind:'Platform',sequence:++platformSequence,values});")
+	if transactional: p=web_viewport_put(edit dst:,p:,s: b"}finally{platformSampling=false;}}")
+	p=web_viewport_put(edit dst:,p:,s: b"}\n")
+	if topology:
+		p=web_viewport_put(edit dst:,p:,s: b"function platformChanged(restore){if(!r.isConnected)platformRetire();if(hidden)return;if(restore===true&&platformFrame!==null){cancelAnimationFrame(platformFrame);platformFrame=null;}if(platformFrame===null)platformFrame=requestAnimationFrame(()=>{if(restore===true&&r.isConnected){")
+		p=web_viewport_watches(edit dst:,start: p,op: 12,mask: id,changed: b"")
+		p=web_viewport_put(edit dst:,p:,s: b"}platformSample();});}\n")
+	else: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_CHANGED)
+	p=web_viewport_put(edit dst:,p:,s: b"r._viewportReveal?.();")
+	if resize: p=web_viewport_put(edit dst:,p:,s: b"addEventListener('resize',platformChanged);")
+	p=web_viewport_put(edit dst:,p:,s: subscriber)
+	p=web_viewport_watches(edit dst:,start: p,op: 10,mask: id,changed: b"platformTopologyChanged")
+	if topology: p=web_viewport_put(edit dst:,p:,s: b"function platformTopologyChanged(){platformChanged();}")
+	p=web_viewport_put(edit dst:,p:,s: events)
+	p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_RETIRE)
+	if events.len!=0: p=web_viewport_put(edit dst:,p:,s: b"wallStop();")
+	if dev: p=web_viewport_put(edit dst:,p:,s: b"hostRetireStyles?.();")
+	if resize: p=web_viewport_put(edit dst:,p:,s: b"removeEventListener('resize',platformChanged);")
+	if subscriber.len!=0: p=web_viewport_put(edit dst:,p:,s: b"for(const [,list]of platformPointer)list.removeEventListener('change',platformChanged);")
+	p=web_viewport_watches(edit dst:,start: p,op: 11,mask: id,changed: b"platformTopologyChanged")
+	if dev: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_LIFETIME)
+	else: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_LIFETIME_RELEASE)
+	if topology: p=web_viewport_put(edit dst:,p:,s: b"true")
+	p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_LIFETIME_END)
+	if (flags&256)!=0 and (flags&512)==0 and (dev or (flags&1024)!=0) and (flags&2048)==0:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"putBack(saved);forced.clear();",replacement: b"putBack(saved);prepared=view();publishing++;try{commitView()}finally{publishing--;}forced.clear();")
+	else:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"putBack(saved);forced.clear();",replacement: b"putBack(saved);prepared=view();commitView();forced.clear();")
+	return p

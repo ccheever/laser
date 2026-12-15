@@ -71,7 +71,10 @@ def graph(groups):
                 raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")
             add(dep, group)
         paths.append(str(path.relative_to(ROOT)))
-        pieces.append("\n".join(body))
+        # The compiler chooses one indentation convention per file.
+        # Convert only complete indentation levels in the scratch unit.
+        pieces.append(re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2),
+                             "\n".join(body), flags=re.M))
     for group in groups:
         for path in sources(group):
             add(path, group)
@@ -112,6 +115,10 @@ def run_group(group, arguments):
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         env = os.environ.copy()
         env.pop("AT_WORK", None)
+        # LLD 21 cannot read the arm64e.x1 target in macOS 27 stubs.
+        # Apply the same native SDK choice as records and lead replays.
+        if env.get("AT_SDKROOT"):
+            env["SDKROOT"] = env["AT_SDKROOT"]
         env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         return subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
@@ -151,8 +158,8 @@ def main():
     snapshots = published.verify(ROOT)
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
-    if mode not in ([], ["build"], ["integrate"]):
-        raise SystemExit("usage: ./check.sh [build|bench|integrate]")
+    if mode not in ([], ["build"], ["joined"], ["integrate"]):
+        raise SystemExit("usage: ./check.sh [build|joined|bench|integrate]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -176,9 +183,12 @@ def main():
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
             continue
-        if mode == ["build"] and group not in ("controls", "selection"):
-            continue
-        args = mode if group == "controls" or mode == ["build"] else []
+        if mode == ["joined"]:
+            # Repeat every landed writer's check on a merge. The lead's
+            # two long mutation sweeps run in the full check separately.
+            args = ["build"] if group in ("controls", "selection") else []
+        else:
+            args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
         try:
             status = run_group(group, args)
@@ -206,6 +216,8 @@ def main():
     if mode != ["build"]:
         aggregate(rows)
     dest = WORK / "joined-build.json" if mode else Path("joined.json")
+    if mode == ["joined"]:
+        dest = WORK / "joined-merge.json"
     dest.write_text(json.dumps(results, indent=2) + "\n")
     if failures:
         raise SystemExit("Combined check failed: " + ", ".join(failures))

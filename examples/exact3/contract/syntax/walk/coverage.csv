@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/spans.rs,632,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk walk/walk.lsrk walk/spans.lsrk,Ordered location requests and staged edits with K key rebuilding and external visitor and Ord replies
-contract/syntax/src/walk.rs,676,src,complete,3,shared.lsrk walk/binds.lsrk walk/walk.lsrk,Binding lookup and bidirectional child lists with mutable slots and node and expression preorder
+contract/syntax/src/spans.rs,632,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk walk/walk.lsrk walk/spans.lsrk,K owns traversal order; key rebuilding; map sort and collision removal and staged publication. Rust (adapter) still runs the caller's FnMut visitor and the Ord comparison of opaque map keys and translates loans; no serde
+contract/syntax/src/walk.rs,676,src,complete,3,shared.lsrk walk/binds.lsrk walk/walk.lsrk,K owns binding lookup; bidirectional child-list cursors; Fixed refusal; node and expression preorder. Rust (adapter) only marshals rows and returns the K-selected slots as Rust references

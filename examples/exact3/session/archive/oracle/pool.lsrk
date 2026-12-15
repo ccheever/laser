@@ -1,0 +1,125 @@
+pub fn test_ses_archive_pool_growth() -> bool:
+	facets fuel
+	var s: FixedArray[u64,37440]=fixed_new()
+	var pool: FixedArray[u64,65600]=fixed_new()
+	var w: FixedArray[u64,14]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	w[5]=1
+	w[9]=6
+	w[10]=2
+	if ses_archive_begin(edit s: s.as_mut_slice().take_mut(27199), ram: 0xffffffffffffffff, disk: 4000, session: 31, epoch: 5)!=27200: return false
+	if ses_archive_begin(edit s: s.as_mut_slice().take_mut(27200), ram: 0xffffffffffffffff, disk: 4000, session: 31, epoch: 5)!=0: return false
+	for i in 0..<1025:
+		w[0]=as_u64(i/2)
+		w[2]=as_u64(1024-i)
+		if i==1024:
+			if ses_archive_retain(edit s: s.as_mut_slice().take_mut(27200), edit pool: pool.as_mut_slice().take_mut(65536), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=0: return false
+			if need[0]!=37440 or need[1]!=65600 or s[SES_AR_LEN]!=1024 or s[SES_AR_EVICTED]!=0: return false
+		if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=i+1: return false
+	if s[SES_AR_LEN]!=1025 or s[SES_AR_CAP]!=2048 or s[SES_AR_EVICTED]!=0: return false
+	for i in 0..<1024:
+		if ses_archive_get_ram(s: s.as_slice(), ticket: as_u64(i/2), generation: as_u64(1024-i))!=i+1: return false
+		if ses_archive_ram(s: s.as_slice(), ticket: as_u64(i/2), generation: 0, exact: false)!=2*(i/2)+2: return false
+	return ses_archive_close(edit s: s.as_mut_slice())==0
+
+fn ses_archive_test_view(edit s: Slice[u64], edit pool: Slice[u64], w: Slice[u64], text: Slice[u8], edit need: Slice[u64], i, id: u32) -> bool:
+	facets fuel
+	var got: FixedArray[u64,126]=fixed_new()
+	var data: FixedArray[u8,19]=fixed_new()
+	if ses_archive_extent(s: s, pool: pool, slot: id)!=(as_u64(126)<<32)+19: return false
+	if ses_archive_project(s: s, pool: pool, slot: id, edit words: got.as_mut_slice().take_mut(125), edit text: data.as_mut_slice()): return false
+	if ses_archive_project(s: s, pool: pool, slot: id, edit words: got.as_mut_slice(), edit text: data.as_mut_slice().take_mut(18)): return false
+	if not ses_archive_project(s: s, pool: pool, slot: id, edit words: got.as_mut_slice(), edit text: data.as_mut_slice()): return false
+	for j in 0..<126:
+		if got[j]!=w[j]: return false
+	for j in 0..<19:
+		if data[j]!=text[j]: return false
+	return true
+
+fn ses_archive_test_pending(edit s: Slice[u64], edit pool: Slice[u64], w: Slice[u64], text: Slice[u8], edit need: Slice[u64], i, id: u32) -> bool:
+	facets fuel
+	var got: FixedArray[u64,126]=fixed_new()
+	var data: FixedArray[u8,19]=fixed_new()
+	if i>0 and i%2==0:
+		if not ses_archive_project(s: s, pool: pool, slot: 0, edit words: got.as_mut_slice(), edit text: data.as_mut_slice()): return false
+		if got[0]!=as_u64(i/2-1) or got[3]!=as_u64(i-1) or got[125]!=as_u64(i/2): return false
+		if ses_archive_retain(edit s: s, edit pool: pool, words: w, text: text, edit need: need)!=0: return false
+		if ses_archive_spill(edit s: s, length: 0)!=0: return false
+	return true
+
+fn ses_archive_test_recycle(edit s: Slice[u64], edit pool: Slice[u64], edit w: Slice[u64], text: Slice[u8], edit need: Slice[u64], i: u32) -> bool:
+	w[0]=as_u64(i/2)
+	w[2]=0xffffffffffffffff
+	w[3]=as_u64(i)
+	let id=ses_archive_retain(edit s: s, edit pool: pool, words: w, text: text, edit need: need)
+	if id!=1 or need[0]!=0 or need[1]!=0 or s[SES_AR_BLOCKS]>6: return false
+	if not ses_archive_test_view(edit s: s, edit pool: pool, w: w, text: text, edit need: need, i:, id:): return false
+	if not ses_archive_test_pending(edit s: s, edit pool: pool, w: w, text: text, edit need: need, i:, id:): return false
+	if ses_archive_extent(s: s, pool: pool, slot: 0)!=0: return false
+	return true
+
+pub fn test_ses_archive_pool_reuse() -> bool:
+	facets fuel
+	var s: FixedArray[u64,16970]=fixed_new()
+	var pool: FixedArray[u64,384]=fixed_new()
+	var w: FixedArray[u64,126]=fixed_new()
+	var text: FixedArray[u8,19]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	if ses_archive_begin(edit s: s.as_mut_slice(), ram: 0, disk: 1, session: 2, epoch: 5)!=0: return false
+	for i in 0..<19:
+		text[i]=as_u8(40+i)
+	text[17]=195
+	text[18]=169
+	w[4]=2
+	w[5]=1
+	w[6]=1
+	for i in 0..<118:
+		w[i+7]=as_u64(i+7)*1000
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(191), words: w.as_slice(), text: text.as_slice(), edit need: need.as_mut_slice())!=0: return false
+	if need[1]!=192 or need[0]!=0 or s[SES_AR_LEN]!=0: return false
+	for i in 0..<24:
+		if not ses_archive_test_recycle(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), edit w: w.as_mut_slice(), text: text.as_slice(), edit need: need.as_mut_slice(), i:): return false
+	if s[SES_AR_LOST]!=11 or s[SES_AR_EVICTED]!=11: return false
+	if ses_archive_close(edit s: s.as_mut_slice())!=0: return false
+	return ses_archive_extent(s: s.as_slice(), pool: pool.as_slice(), slot: 1)==0
+
+pub fn test_ses_archive_pool_refusals() -> bool:
+	var s: FixedArray[u64,16970]=fixed_new()
+	var pool: FixedArray[u64,128]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	var w: FixedArray[u64,14]=fixed_new()
+	if ses_archive_begin(edit s: s.as_mut_slice(), ram: 1, disk: 12, session: 0, epoch: 1)!=0: return false
+	for i in 0..<4:
+		w[4]=as_u64(i)
+		if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=0: return false
+	w[4]=2
+	w[5]=2
+	w[6]=1
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=0: return false
+	w[5]=1
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice().take(7), text: b"", edit need: need.as_mut_slice())!=0: return false
+	return s[SES_AR_LEN]==0
+
+pub fn test_ses_archive_pool_short() -> bool:
+	var s: FixedArray[u64,16970]=fixed_new()
+	var pool: FixedArray[u64,128]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	var w: FixedArray[u64,14]=fixed_new()
+	if ses_archive_begin(edit s: s.as_mut_slice(), ram: 1, disk: 12, session: 0, epoch: 1)!=0: return false
+	w[5]=1
+	w[4]=0
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"\xff", edit need: need.as_mut_slice())!=0: return false
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice().take_mut(1))!=0: return false
+	return s[SES_AR_LEN]==0
+
+pub fn test_ses_archive_pool_chain() -> bool:
+	var s: FixedArray[u64,16970]=fixed_new()
+	var pool: FixedArray[u64,128]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	var w: FixedArray[u64,14]=fixed_new()
+	if ses_archive_begin(edit s: s.as_mut_slice(), ram: 1, disk: 12, session: 0, epoch: 1)!=0: return false
+	w[5]=1
+	if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=1: return false
+	if ses_archive_extent(s: s.as_slice(), pool: pool.as_slice().take(63), slot: 1)!=0: return false
+	if ses_archive_extent(s: s.as_slice(), pool: pool.as_slice(), slot: 2)!=0: return false
+	return ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(63), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())==0

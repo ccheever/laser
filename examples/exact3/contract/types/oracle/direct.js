@@ -2,7 +2,20 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const [file, prefix, vectors] = process.argv.slice(2)
-const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file))).exports
+const instance = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file))).exports
+const api = {...instance}
+const [variant, ...overrides] = process.argv.slice(5)
+if (variant) {
+  assert.ok(overrides.length)
+  for (const name of overrides) {
+    const original = 'laser_' + name
+    const changed = 'laser_' + variant + name
+    assert.equal(typeof api[original], 'function')
+    assert.equal(typeof api[changed], 'function')
+    assert.equal(api[original].length, api[changed].length)
+    api[original] = api[changed]
+  }
+}
 const base = api.memory.grow(1) * 65536
 const mem = Buffer.from(api.memory.buffer)
 const word = base + 120
@@ -126,6 +139,28 @@ function replay(line, i) {
   }
   function regular() {
     if (api['laser_ct_' + prefix + '_' + op].length === 8) args.push(scratch(4096))
+    if (prefix === 'checks' && (op === 'command' || op === 'attr')) {
+      // Start with no inference answers, just as the Rust adapter does.
+      const data = result(P, input[0].length)
+      const offset = i => (13 + 16 * i) * 4
+      for (let j = 0; j < u32(1); j++) data.writeUInt32LE(0xffffffff, offset(j))
+      for (;;) {
+        const n = call(op, ...args, dest)
+        const answer = high()
+        if (answer < 0x80000000) {
+          packed(n)
+          break
+        }
+        const j = answer & 0x7fffffff
+        assert.ok(j < u32(1), label)
+        const at = offset(j)
+        assert.equal(data.readUInt32LE(at), 0xffffffff, label)
+        const tag = input[0].readUInt32LE(at)
+        assert.notEqual(tag, 0xffffffff, label)
+        data.writeUInt32LE(tag, at)
+      }
+      input[0].copy(data)
+    }
     const count = call(op, ...args, dest)
     if (prefix !== 'ev') return packed(count)
     const id = high()

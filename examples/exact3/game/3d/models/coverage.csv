@@ -1,0 +1,17 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/model_setup_wasm.rs,8,example,untouched,0,,Interface published
+game/3d/examples/models_wasm.rs,15,example,untouched,0,,Interface published
+game/3d/src/model_arrival.rs,412,src,untouched,0,,Interface published
+game/3d/src/model_look.rs,236,src,untouched,0,,Interface published
+game/3d/src/models.rs,960,src,untouched,0,,Interface published
+game/3d/tests/compressed_models.rs,898,test,untouched,0,,Interface published
+game/3d/tests/model_corpus.rs,226,test,untouched,0,,Interface published
+game/3d/tests/model_lifecycle.rs,512,test,untouched,0,,Interface published
+game/3d/tests/model_measure.rs,52,test,untouched,0,,Interface published
+game/3d/tests/model_scene/bundle.rs,19,test,untouched,0,,Interface published
+game/3d/tests/model_scene/mod.rs,298,test,untouched,0,,Interface published
+game/3d/tests/model_setup.rs,8,test,untouched,0,,Interface published
+game/3d/tests/model_setup/mod.rs,35,test,untouched,0,,Interface published
+game/3d/tests/models.rs,333,test,untouched,0,,Interface published
+game/3d/tests/picture_layers.rs,198,test,untouched,0,,Interface published
+game/3d/tests/stand_ins.rs,612,test,untouched,0,,Interface published

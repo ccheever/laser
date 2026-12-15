@@ -11,10 +11,12 @@ const OBSERVATION: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/ob
 const ANCHOR: &str = "#[no_mangle]\npub unsafe extern \"C\" fn exact_snapshot_create";
 
 fn k(src: &str) -> Result<String, String> {
-    let mut dst = vec![0; src.len() * 2 + 128];
+    assert!(aim_span(src.len() as u64).unwrap());
+    let mut dst = vec![0; (src.len() * 2 + 128).min(u32::MAX as usize)];
     let code = aim_exports(src.as_bytes(), &mut dst).unwrap();
-    assert!(code >> 32 <= 1 && code as u32 as usize <= dst.len());
-    dst.truncate(code as u32 as usize);
+    let len = usize::try_from(code & u64::from(u32::MAX)).unwrap();
+    assert!(code >> 32 <= 1 && len <= dst.len());
+    dst.truncate(len);
     let s = String::from_utf8(dst).unwrap();
     if code >> 32 == 0 {
         Ok(s)
@@ -78,6 +80,12 @@ fn main() {
             OBSERVATION,
             &SNAPSHOT.replace(ANCHOR, "pub unsafe extern \"C\" fn exact_snapshot_create"),
             &SNAPSHOT.repeat(2),
+            &ANCHOR.replace("no_mangle", "no_manglf"),
+            &ANCHOR.replace("no_mangle", "no_mangleX"),
+            &ANCHOR.replace("exact_snapshot_create", "exact("),
+            &ANCHOR.replace("exact_snapshot_create", "exact_("),
+            &ANCHOR.replace("exact_snapshot_create", "exact_no_parens"),
+            &format!("{ANCHOR}()\n{}", ANCHOR.replace("create", "creatf")),
             "",
             "pub unsafe extern \"C\" fn exact_f(",
             "#[no_mangle]\npub unsafe extern \"C\" fn bad(",
@@ -86,6 +94,10 @@ fn main() {
             "#[no_mangle]\npub unsafe extern \"C\" fn ",
             "#[no_mangle]\npub unsafe extern \"C\" fn exact_é//!//!\r\n\r\n//!a//!\r",
             &format!("{ANCHOR}()\n{ANCHOR}()"),
+            &format!("{ANCHOR}()\npub unsafe extern \"C\" fn exact_snapshot_create("),
+            "pub unsafe extern \"C\" fn bad()",
+            "#[no_mangle]\npub unsafe extern \"C\" fn exact_🦀(\n//!\r\n",
+
             &format!("//!\n//!\n{ANCHOR}()\n"),
             &format!("{ANCHOR}()\n{}", ANCHOR.replace("create", "delete")),
         ] {
@@ -159,12 +171,12 @@ fn main() {
             let offset = if i % 8 == 0 {
                 u32::MAX
             } else {
-                (next() % (n + 2)) as u32
+                u32::try_from(next() % (n + 2)).unwrap()
             };
             let len = if i % 8 == 1 {
                 u32::MAX
             } else {
-                (next() % (n + 2)) as u32
+                u32::try_from(next() % (n + 2)).unwrap()
             };
             let expected = b
                 .get(offset as usize..)

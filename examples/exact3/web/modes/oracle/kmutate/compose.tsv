@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compose.lsrk	27	1	<	<=	refused	3	if dst.len<total: return -1
+compose.lsrk	27	1	dst.len<total	true	refused	3	if dst.len<total: return -1
+compose.lsrk	28	1	<	<=	refused	0	for i in 0..<total:
+compose.lsrk	33	1	indexed	false	refused	3	if indexed:
+compose.lsrk	37	1	<	<=	refused	0	for root in 0..<count:
+compose.lsrk	38	1	root!=0	false	refused	3	if root!=0: web_modes_put(edit dst:, edit p:, s:b",")
+compose.lsrk	38	1	!=	==	refused	3	if root!=0: web_modes_put(edit dst:, edit p:, s:b",")
+compose.lsrk	39	1	not	(removed)	refused	3	if not stack.push(web_modes_frame(level:0,base:root)): return -1
+compose.lsrk	39	1	not stack.push(web_modes_frame(level:0,base:root))	false	refused	3	if not stack.push(web_modes_frame(level:0,base:root)): return -1
+compose.lsrk	39	1	not stack.push(web_modes_frame(level:0,base:root))	true	refused	3	if not stack.push(web_modes_frame(level:0,base:root)): return -1
+compose.lsrk	40	1	!=	==	refused	3	while stack.len!=0:
+compose.lsrk	40	1	stack.len!=0	false	refused	3	while stack.len!=0:
+compose.lsrk	41	1	p<0	false	refused	3	if p<0: return -1
+compose.lsrk	41	1	<	<=	SURVIVED	3	if p<0: return -1
+compose.lsrk	54	1	f.phase==2	false	refused	3	if f.phase==2:
+compose.lsrk	54	1	==	!=	refused	4	if f.phase==2:
+compose.lsrk	58	1	f.phase==0	true	refused	3	if f.phase==0:
+compose.lsrk	58	1	f.phase==0	false	refused	3	if f.phase==0:
+compose.lsrk	58	1	==	!=	refused	3	if f.phase==0:
+compose.lsrk	59	1	traps	true	refused	3	if traps: web_modes_put(edit dst:, edit p:, s:b"(()=>{try{return ")
+compose.lsrk	59	1	traps	false	refused	3	if traps: web_modes_put(edit dst:, edit p:, s:b"(()=>{try{return ")
+compose.lsrk	65	1	width==rest.len	true	refused	3	if width==rest.len:
+compose.lsrk	65	1	width==rest.len	false	refused	3	if width==rest.len:
+compose.lsrk	72	1	not	(removed)	refused	3	if not stack.push(web_modes_frame(level:f.level+1,base:f.base)): return -1
+compose.lsrk	72	1	not stack.push(web_modes_frame(level:f.level+1,base:f.base))	false	refused	4	if not stack.push(web_modes_frame(level:f.level+1,base:f.base)): return -1
+compose.lsrk	72	1	not stack.push(web_modes_frame(level:f.level+1,base:f.base))	true	refused	3	if not stack.push(web_modes_frame(level:f.level+1,base:f.base)): return -1
+compose.lsrk	75	1	<	<=	refused	4	if marker.len<8: return -3
+compose.lsrk	75	1	marker.len<8	false	refused	3	if marker.len<8: return -3
+compose.lsrk	77	1	<	<=	refused	0	for k in 0..<8:
+compose.lsrk	79	1	nibble==16	true	refused	3	if nibble==16: return -3
+compose.lsrk	79	1	==	!=	refused	3	if nibble==16: return -3
+compose.lsrk	79	1	nibble==16	false	refused	3	if nibble==16: return -3
+compose.lsrk	81	1	>=	>	refused	3	if idx>=values.len/2: return -3
+compose.lsrk	81	1	idx>=values.len/2	true	refused	3	if idx>=values.len/2: return -3
+compose.lsrk	83	1	len==KH_NO	true	refused	3	if len==KH_NO: return -4
+compose.lsrk	83	1	len==KH_NO	false	refused	3	if len==KH_NO: return -4
+compose.lsrk	83	1	==	!=	refused	4	if len==KH_NO: return -4
+compose.lsrk	86	1	==	!=	refused	3	if next==0: return -4
+compose.lsrk	89	1	not	(removed)	refused	3	if not stack.push(web_modes_frame(level:f.level+1,base:as_u32(next))): return -1
+compose.lsrk	89	1	not stack.push(web_modes_frame(level:f.level+1,base:as_u32(next)))	true	refused	3	if not stack.push(web_modes_frame(level:f.level+1,base:as_u32(next))): return -1

@@ -8,10 +8,12 @@ cd "$view"
 export VIEW_WORK="${VIEW_WORK:-$CARGO_TARGET_DIR/contract-syntax-view/mutations}"
 mkdir -p "$VIEW_WORK"
 export TMPDIR="$VIEW_WORK"
+python3 oracle/stage.py
 python3 ../oracle/join.py "$VIEW_WORK" lex tree members cursor
 mv "$VIEW_WORK/joined.lsrk" "$VIEW_WORK/prefix.lsrk"
 cp oracle/extents.txt "$VIEW_WORK"
 (cd "$VIEW_WORK" && python3 "$view/oracle/replay.py" > replay.lsrk)
+python3 -B oracle/audit.py
 
 # Test two files at a time. Every command uses its own kmutate copy.
 view_mutation() {

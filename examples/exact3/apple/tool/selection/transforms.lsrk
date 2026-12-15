@@ -1,6 +1,6 @@
 // cl_layers consumes a binding key, literal class and two byte offsets.
 // Nonliteral code must retain the explicit None + Return exception.
-fn at_selection_translation(body: Slice[u8], id: u32, spans, text: Slice[u8]) -> bool:
+fn at_selection_layer(body: Slice[u8], id: u32, spans, text: Slice[u8], mask: u64) -> bool:
 	facets fuel
 	var layer: FixedArray[u32, 4]=fixed_new()
 	var animation: FixedArray[u32, 1]=fixed_new()
@@ -8,13 +8,13 @@ fn at_selection_translation(body: Slice[u8], id: u32, spans, text: Slice[u8]) ->
 	layer[0]=65536+id
 	if cp_literal(code: body, edit dst: literal.as_mut_slice())!=0:
 		layer[3]=body.len
-		return (cl_layers(rows: layer.as_slice(), text: body, edit animations: animation.as_mut_slice())&4)!=0
+		return (cl_layers(rows: layer.as_slice(), text: body, edit animations: animation.as_mut_slice())&mask)!=0
 	if literal[1]!=2: return false
 	let p=as_u32(literal[2])*8
 	layer[1]=2
 	layer[2]=spans.read_u32_le(p)
 	layer[3]=layer[2]+spans.read_u32_le(p+4)
-	return (cl_layers(rows: layer.as_slice(), text:, edit animations: animation.as_mut_slice())&4)!=0
+	return (cl_layers(rows: layer.as_slice(), text:, edit animations: animation.as_mut_slice())&mask)!=0
 
 fn at_selection_unit_scale(body: Slice[u8]) -> bool:
 	facets fuel
@@ -76,7 +76,7 @@ pub fn at_selection_uses_box_transforms(nodes, bindings, events, pool, spans, te
 		if id!=60 and id!=158 and id!=179: continue
 		let rest=pool.tail(bindings.read_u32_le(at+3))
 		let body=rest.take(bindings.read_u32_le(at+7))
-		if at_selection_translation(body:, id:, spans:, text:): return 1
+		if at_selection_layer(body:, id:, spans:, text:, mask: 4): return 1
 	var next: u32=0
 	for i in 0..<nodes.len/33:
 		let vector=next<skip.len and skip[next]==i

@@ -5,6 +5,9 @@ fn words(s: &[u32]) -> String {
     s.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
 }
 fn list(s: &[String]) -> String {
+    if s.is_empty() {
+        return "-".into();
+    }
     s.iter()
         .map(|v| format!("{}:{}", v.len(), hex(v.as_bytes())))
         .collect::<Vec<_>>()
@@ -20,6 +23,9 @@ fn vectors() {
         r#"{"dependencies":{"@exact/child-process":false}}"#,
         r#"{"devDependencies":{"@exact/child-process":null}}"#,
         r#"{"dependencies":{}}"#,
+        r#"{"depEndencies":{"@exact/child-process":true}}"#,
+        r#"{"grAnts":["k"]}"#,
+        r#"{"grantsMore":["a"]}"#,
         r#"{"grants":["","a","b",3,{},["c"],false]}"#,
         r#"{"nameGrants":["d"],"grants":["a"]}"#,
         r#"{"nameGrants":null,"grants":["β"]}"#,
@@ -47,6 +53,7 @@ fn vectors() {
         "execFile\n@exact/child-process",
         "execPath execFile\nspawn\n@exact/child-process",
         "spawn import x @exact/child-process",
+        "spawn import@exact/child-process",
         "spawn_ @exact/child-process",
         "123spawn @exact/child-process",
         "βspawn @exact/child-process",
@@ -62,6 +69,9 @@ fn vectors() {
         for spec in [
             "",
             "secret.keep ok",
+            "secret.keep ok\nenv.launch bad",
+            "secret.keep ok\nnet.listen unexpected",
+            "secret.keep ok\nprocess.spawn ",
             "secret.keep a\\nsecret.keep b",
             "secret.keep a\nsecret.keep a",
             "secret.keep a\nunknown",
@@ -124,29 +134,64 @@ fn syntax_cases() {
             m.declared = format!("module{i}");
             f.modules.push(m);
         }
-        let (data, tables, spans) = ported::capture(&f);
-        let mut uses = vec![];
-        for (kind, span, offset) in original::uses(&f) {
-            let found = spans.iter().position(|v| *v == span).unwrap();
-            uses.extend([kind, (found + 1) as u32, offset as u32]);
-        }
-        print!("uses\t{}", hex(&data));
-        for table in &tables {
-            print!("\t{}", words(table));
-        }
-        println!("\t{}", words(&uses));
-        for name in ["exactMIDI", "sendMIDI", "requestMIDIAccess", "unknown"] {
-            for commands in [false, true] {
-                let id = original::source_use(&f, name, commands)
-                    .map_or(0, |s| spans.iter().position(|v| *v == s).unwrap() + 1);
-                println!(
-                    "use\t{}\t{}\t{}\t{name}\t{}\t{id}",
-                    hex(&data),
-                    words(&tables[0]),
-                    words(&tables[1]),
-                    commands as u8
-                );
-            }
+        capture_uses(&f);
+    }
+    let mut f = contract_syntax::parse(RESOURCE).unwrap();
+    capture_uses(&f);
+    let r = &mut f.components[0].resources[0];
+    r.shape = contract_syntax::TypeExpr::Infer(r.span);
+    capture_uses(&f);
+    for (i, (extension, lines)) in [
+        ("access", vec![]),
+        ("access", vec!["device.camera", "auth.passkey"]),
+        ("access", vec!["device.camera"]),
+        ("other", vec!["device.camera"]),
+        ("other", vec!["device.camera", "device.microphone"]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut m = module(
+            "exactMIDI",
+            &serde_json::json!({"grants":lines}).to_string(),
+        );
+        m.declared = format!("variant{i}");
+        m.extension = extension.into();
+        f.modules.push(m);
+        capture_uses(&f);
+    }
+}
+
+fn capture_uses(f: &File) {
+    let (data, tables, spans) = ported::capture(&f);
+    let mut uses = vec![];
+    for (kind, span, offset) in original::uses(&f) {
+        let found = spans.iter().position(|v| *v == span).unwrap();
+        uses.extend([kind, (found + 1) as u32, offset as u32]);
+    }
+    print!("uses\t{}", hex(&data));
+    for table in &tables {
+        print!("\t{}", words(table));
+    }
+    println!("\t{}", words(&uses));
+    for name in [
+        "exactMIDI",
+        "sendMIDI",
+        "requestMIDIAccess",
+        "unknown",
+        "exactMIDZ",
+        "exact",
+    ] {
+        for commands in [false, true] {
+            let id = original::source_use(&f, name, commands)
+                .map_or(0, |s| spans.iter().position(|v| *v == s).unwrap() + 1);
+            println!(
+                "use\t{}\t{}\t{}\t{name}\t{}\t{id}",
+                hex(&data),
+                words(&tables[0]),
+                words(&tables[1]),
+                commands as u8
+            );
         }
     }
 }
@@ -192,7 +237,7 @@ fn warning_cases() {
             ] {
                 let mut lines = vec![];
                 if kind == 6 {
-                    lines = vec!["auth.passkey", last];
+                    lines = if last=="device.camera" {vec![last]} else {vec!["auth.passkey", last]};
                     file.modules = vec![module(
                         "exactMIDI",
                         &serde_json::json!({"grants":lines}).to_string(),

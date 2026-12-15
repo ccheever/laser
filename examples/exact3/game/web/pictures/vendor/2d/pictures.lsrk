@@ -31,3 +31,52 @@ pub fn g2_pending_particle(debug: u32, edit dst: Slice[u8]) -> bool:
 	words[11]=15
 	if debug!=0: words[11]=13
 	return g2_encode_payload(words: words.as_slice(), edit dst:)
+
+// Borrowed catalogue lookups return a typed entry or no entry. A
+// missing entry never inherits the default grid of a named picture.
+@export_abi
+pub fn g2_kept_grid(found, own, grid: bool, cols, rows: u32) -> u64:
+	if not found or not own: return 0
+	if not grid: return g2_single_grid()
+	return g2_dimensions(w: cols, h: rows)
+
+@export_abi
+pub fn g2_shelf_plan(nearest, linear: u32, wait, kept: bool) -> u32:
+	var mask: u32=4
+	if wait: mask=mask|8
+	if kept: return mask|16
+	if nearest!=0: mask=mask|1
+	if linear!=0: mask=mask|2
+	return mask
+
+@export_abi
+pub fn g2_picture_past(w, slot, id: u32, computed: bool, ids: Slice[u32]) -> u64:
+	facets fuel
+	if computed: return 0xffffffffffffffff
+	for i in 0..<ids.len:
+		if ids[i]==id: return 0xffffffffffffffff
+	return as_u64(w)+1+(as_u64(slot)<<13)
+
+@export_abi
+pub fn g2_picture_rows(w, h, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
+	facets fuel
+	if w>8192 or h>8192: return 297
+	return g2_validate_rows(w:, h:, line:, base:, glyphs:, pairs:)
+
+@export_abi
+pub fn g2_region_source(tag: u32, layers: bool) -> u32:
+	if layers and (tag==2 or tag==3): return 2
+	return 1
+
+@export_abi
+pub fn g2_picture_payload(px, py, sample, kind: u32, uv: Slice[u32], edit dst: Slice[u8]) -> bool:
+	if uv.len!=4: return false
+	var words: FixedArray[u32, 12]=fixed_new()
+	words[0]=0x3f800000
+	words[1]=0x3f800000
+	words[2]=px
+	words[3]=py
+	for i in 0..<4: words[4+i]=uv[i]
+	words[10]=sample
+	words[11]=kind
+	return g2_encode_payload(words: words.as_slice(), edit dst:)

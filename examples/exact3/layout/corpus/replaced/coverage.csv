@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/cyclic_leaf.rs,78,src,partial,2,cyclic_leaf.lsrk,"K generates 48 flex trees with paired image wrappers, intrinsic dimensions, percentage maxima and box sizing. Rust retains names and capture checks."
+layout/corpus/src/controls/cyclic_minimum.rs,81,src,partial,2,cyclic_minimum.lsrk,"K builds 24 direct and nested minimum-size image pairs with width or maximum constraints. Rust supplies names, reads and seed assertions."
+layout/corpus/src/controls/cyclic_preferred.rs,92,src,partial,2,cyclic_preferred.lsrk,K builds 24 absolutely positioned SVG templates with explicit aspect and optional preferred percentages. Rust supplies names and capture checks.
+layout/corpus/src/controls/positioned_ratio.rs,110,src,partial,2,positioned_ratio.lsrk,"K generates 48 positioned view-box trees with ordered insets, margins, visibility and sizing constraints. Rust supplies names, reads and capture checks."
+layout/corpus/src/controls/ratio_controls.rs,82,src,partial,2,ratio_controls.lsrk,"K builds 36 ordered Control pairs including box sizing and automatic ratios. Rust supplies labels, the forced-ratio negative probe and ledger comparisons."
+layout/corpus/src/controls/ratio_minimum.rs,80,src,partial,2,ratio_minimum.lsrk,"K constructs 54 grid, flex and float Control pairs including the min-content track. Rust supplies labels and ledger assertions."
+layout/corpus/src/controls/replaced.rs,262,src,partial,2,replaced.lsrk,"K generates 342 constrained and natural image cases and inline trees with authored ratio, padding, line widths and trailing text. Rust formats names, invokes the solver and asserts captures and seeds."
+layout/corpus/src/controls/svg_default.rs,71,src,partial,2,svg_default.lsrk,K constructs 64 default-size SVG pairs including explicit overflow and percentage maxima. Rust supplies labels and capture checks.
