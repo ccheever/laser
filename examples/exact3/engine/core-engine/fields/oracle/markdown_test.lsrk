@@ -8,3 +8,12 @@ pub fn test_ce_fields_markdown_capacity() -> bool:
 	if ce_markdown_text(text:bad.as_slice(),edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=-2: return false
 	if ce_markdown_text(text:b"a",edit w:tiny.as_mut_slice(),edit dst:dst.as_mut_slice())!=-1: return false
 	return ce_markdown_text(text:b"ab",edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ce_fields_markdown_unicode() -> bool:
+	var w: FixedArray[u8,20000]=fixed_new()
+	if md_init(s:b"\xd5\x97\xd5\x98\xd5\x99\xd5\x9a",arg:b"",edit w:w.as_mut_slice())!=0: return false
+	if not md_punctuation(i:MD_TEXT,w:w.as_slice()): return false
+	if md_punctuation(i:MD_TEXT+2,w:w.as_slice()): return false
+	if md_punctuation(i:MD_TEXT+4,w:w.as_slice()): return false
+	return md_punctuation(i:MD_TEXT+6,w:w.as_slice())

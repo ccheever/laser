@@ -16,7 +16,7 @@ vendor/scene/shadow.lsrk
 vendor/scene/motion.lsrk
 vendor/markdown/offsets.lsrk
 vendor/markdown/video.lsrk
-vendor/markdown/unicode.lsrk
+integration/unicode.lsrk
 vendor/markdown/base.lsrk
 vendor/markdown/block.lsrk
 vendor/markdown/dest.lsrk
