@@ -42,7 +42,7 @@ fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields:
 						continue
 					if (ordered and ty>=types.len and tag!=13) or size>s.len-at: return false
 					if not jv_valid(s:, start: at, n: size):
-						if ordered or tag!=13 or size!=9 or s[at]!=255: return false
+						if ordered or tag!=13 or size!=9 or s[at]<254: return false
 					if not fields.push(JvField(name: at, size:, ty:)): return false
 					at+=size
 			else:

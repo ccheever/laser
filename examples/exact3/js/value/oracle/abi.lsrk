@@ -174,4 +174,6 @@ fn test_jv_source() -> bool:
 	if not jv_strings(a: buf.as_slice().take(53), b: b"\x04index out of bounds: the len is 2 but the index is 9"): return false
 	if jv_project_source(spec: b"\x00\x00\x00\x00\x07\x00\x00\x00graphql\x04\x00\x00\x00demo\x02\x00\x00\x00/x\x09\x00\x00\x00\xff\x02\x00\x00\x00\x09\x00\x00\x00\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00ok", body: b"{\x22x\x22:\x22other\x22}", edit dst: buf.as_mut_slice())!=53: return false
 	if not jv_strings(a: buf.as_slice().take(53), b: b"\x04index out of bounds: the len is 2 but the index is 9"): return false
+	if jv_project_source(spec: b"\x00\x00\x00\x00\x09\x00\x00\x00\xfe\x02\x00\x00\x00\x09\x00\x00\x00\x04\x00\x00\x00demo\x02\x00\x00\x00/x\x04\x00\x00\x00Enum\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00ok", body: b"{\x22x\x22:\x22other\x22}", edit dst: buf.as_mut_slice())!=17: return false
+	if not jv_strings(a: buf.as_slice().take(17), b: b"\x04string id 9 of 2"): return false
 	return true

@@ -11,7 +11,7 @@ for case in panic + early:
     for executable in ('run_harvest','run_adapter'):
         r = subprocess.run([d/executable, 'probe', case], capture_output=True)
         if case in panic:
-            prefix = b'cannot set a member' if case=='edit' else b'index out of bounds'
+            prefix = b'cannot set a member' if case=='edit' else (b'index out of bounds' if case in ('source','range') else b'string id')
             assert r.returncode != 0 and r.stderr.startswith(b'payload '+prefix), (case, r)
         else:
             assert r.returncode == 0 and r.stdout, (case, r)

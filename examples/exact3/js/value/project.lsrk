@@ -1,10 +1,15 @@
 // A missing external table reference is an index refusal at the
 // point of use. Rust restores its native panic at the ABI boundary.
 fn jv_absent(s: Slice[u8]) -> bool:
-	return s.len==9 and s[0]==255
+	return s.len==9 and s[0]>=254
 
 fn jv_bounds(s: Slice[u8], edit dst: Arena[u8]) -> bool:
 	if not dst.push(4): return false
+	if s[0]==254:
+		if not jv_append(edit buf: dst, s: b"string id "): return false
+		if not jv_uint(edit buf: dst, x: as_u64(jv_word(s:, at: 5))): return false
+		if not jv_append(edit buf: dst, s: b" of "): return false
+		return jv_uint(edit buf: dst, x: as_u64(jv_word(s:, at: 1)))
 	if not jv_append(edit buf: dst, s: b"index out of bounds: the len is "): return false
 	if not jv_uint(edit buf: dst, x: as_u64(jv_word(s:, at: 1))): return false
 	if not jv_append(edit buf: dst, s: b" but the index is "): return false

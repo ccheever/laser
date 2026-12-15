@@ -5,7 +5,8 @@ use exact_plan::{TypeKind, builder::PlanBuilder};
 
 pub fn probe(case: &str) {
     std::panic::set_hook(Box::new(|info| {
-        eprintln!("payload {}", info.payload_as_str().unwrap_or("<unknown>"))
+        eprintln!("payload {}", info.payload_as_str().unwrap_or("<unknown>"));
+        std::process::exit(101);
     }));
     let mut builder = PlanBuilder::new(0, 0);
     let ty = builder.string_enum(&["ok".into(), "new".into()]);

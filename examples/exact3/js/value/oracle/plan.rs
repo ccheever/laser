@@ -51,7 +51,7 @@ pub fn table(p: &Plan) -> Vec<u8> {
                         }
                     } else {
                         b.extend(0u32.to_le_bytes());
-                        absent(&mut b, p.fields.len(), u32::try_from(i).unwrap());
+                        absent(&mut b, p.fields.len(), u32::try_from(i).unwrap(), false);
                     }
                 }
             }
@@ -62,9 +62,9 @@ pub fn table(p: &Plan) -> Vec<u8> {
 
 // Invalid UTF-8 cannot collide with a Rust string. Retain failed
 // lookups until K reaches them in source evaluation order.
-fn absent(b: &mut Vec<u8>, len: usize, index: u32) {
+fn absent(b: &mut Vec<u8>, len: usize, index: u32, string: bool) {
     b.extend(9u32.to_le_bytes());
-    b.push(255);
+    b.push(if string { 254 } else { 255 });
     b.extend(u32::try_from(len).unwrap().to_le_bytes());
     b.extend(index.to_le_bytes());
 }
@@ -73,7 +73,7 @@ fn string(b: &mut Vec<u8>, p: &Plan, id: u32) {
         b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
         b.extend(s.as_bytes());
     } else {
-        absent(b, p.strings.len(), id);
+        absent(b, p.strings.len(), id, true);
     }
 }
 
@@ -83,7 +83,7 @@ pub fn source(p: &Plan, row: &FetchesRow, ty: TypesId) -> Vec<u8> {
     if let Some(source) = p.sources.get(row.source.0 as usize) {
         string(&mut b, p, source.name.0);
     } else {
-        absent(&mut b, p.sources.len(), row.source.0);
+        absent(&mut b, p.sources.len(), row.source.0, false);
     }
     string(&mut b, p, row.pointer.0);
     if let Some(t) = p.types.get(ty.0 as usize) {
