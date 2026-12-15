@@ -17,6 +17,7 @@ export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=$GR_WORK/grants.o"
 cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example typed
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example public > "$GR_WORK/public.k"
+cargo test --offline --locked --release --manifest-path "$GR_WORK/oracle/Cargo.toml" --test boundaries
 unset CARGO_ENCODED_RUSTFLAGS
 export GR_ORIGINS="$GR_WORK/origins.rust"
 cargo run --offline --locked --release --manifest-path "$GR_WORK/oracle/Cargo.toml" --example public > "$GR_WORK/public.rust"

@@ -88,3 +88,39 @@ pub fn test_gr_executor_state() -> u32:
 			if k==4 and not gr_eq(a: s,b: b"host contains an empty DNS label"): return 11
 			if (k==2 or k==5) and not gr_eq(a: s,b: b"invalid URL origin"): return 12
 	return 0
+
+pub fn test_gr_entry_points() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let spec=b"env.read HOME"
+	let n=gr_parse_labels(s: spec,edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=13 or not gr_eq(a: dst.as_slice().take(13),b: spec): return 1
+	if gr_check(s: spec,f: 5,scheme: 0,port: 0,method: 0,name: b"HOME",op: b"",edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=1: return 2
+	if gr_check(s: spec,f: 5,scheme: 0,port: 0,method: 0,name: b"X",op: b"",edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 3
+	if gr_public_prefix(drive: 255,parts: b"",count: 0,component: true,edit dst: dst.as_mut_slice())!=6: return 4
+	if not gr_eq(a: dst.as_slice().take(6),b: b"win:\xc3\xbf"): return 5
+	if gr_public_prefix(drive: 65,parts: b"a",count: 1,component: false,edit dst: dst.as_mut_slice())!=gr_NONE: return 6
+	if gr_public_prefix(drive: 65,parts: b"\x80\xff",count: 1,component: false,edit dst: dst.as_mut_slice())!=gr_NONE: return 7
+	return 0
+
+pub fn test_gr_text_helpers() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if base_find(s: b"abcabc",needle: b"abc",start: 1)!=3: return 1
+	if base_find(s: b"a",needle: b"",start: 1)!=1: return 2
+	if base_find(s: b"a",needle: b"x",start: 0)!=-1: return 3
+	if base_find(s: b"a",needle: b"aa",start: 0)!=-1: return 4
+	if base_split(s: b"a::",sep: 58,edit ends: ends.as_mut_slice())!=3: return 5
+	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3: return 6
+	if base_split(s: b":::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 7
+	if base_case(s: b"a\xc3\x9f\xf0\x9f\x98\x80",upper: true,edit dst: dst.as_mut_slice())!=7: return 8
+	if not gr_eq(a: dst.as_slice().take(7),b: b"ASS\xf0\x9f\x98\x80"): return 9
+	if base_case(s: b"A\xce\xa3B\xce\xa3",upper: false,edit dst: dst.as_mut_slice())!=6: return 10
+	if not gr_eq(a: dst.as_slice().take(6),b: b"a\xcf\x83b\xcf\x82"): return 11
+	if base_case(s: b"\xff",upper: true,edit dst: dst.as_mut_slice())!=-2: return 12
+	if base_case(s: b"xx",upper: true,edit dst: dst.as_mut_slice().tail_mut(15))!=-1: return 13
+	return 0
