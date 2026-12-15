@@ -57,7 +57,7 @@ def install(replace):
     replace("encoding","push_to",'''out.push_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''')
     replace("encoding","fmt",'''f.write_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''','impl std::fmt::Display for Num')
     replace('grants','validate','''let n=1024+16*line.len();
-        let why=crate::wire::text(n,|b|seam_k::seam_grants_link(line.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],b));
+        let why=crate::wire::text(n,|b|seam_k::seam_grants_link(line.as_bytes(),&mut [],&mut vec![0;n],&mut vec![0;n],b));
         if why.is_empty(){Ok(())}else{Err(why)}''')
     replace('grants','parse_with','''let n=1024+16*spec.len();
         let mut t=vec![0;n];

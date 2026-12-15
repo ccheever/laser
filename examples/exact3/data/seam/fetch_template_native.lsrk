@@ -1,4 +1,4 @@
-// Parse the loan into js/value nodes, one per value in preorder.
+// Import the loan into js/value nodes, one per value in preorder.
 // A pointer returns a node index so the host can lend the original value.
 // GraphQL publishes message and code together, split at message length.
 @export_abi
@@ -7,8 +7,7 @@ pub fn seam_fetch_template_lookup(raw,path: Slice[u8],graphql: bool,edit dst: Sl
 	let absent: u64=18446744073709551615
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var c=JvCursor(native: true,at: 0,back: 0)
-	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return absent
+	if not jv_import(s: raw,edit t:,edit pool:): return absent
 	if not graphql:
 		let index=jv_pointer(t:,pool:,root: 0,path:)
 		if index==JV_END: return absent

@@ -97,7 +97,15 @@ pub fn seam_grants_admitting(spec,scope,url: Slice[u8],scoped: bool,sun_path: u3
 	if scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:): return 0
 	let unix=seam_listen_unix_path(address: url,sun_path:)==0
 	if unix and scoped and not seam_subset(admitted: spec,scope:): return 0
-	let origin=gr_origin_of(s: url,edit dst: host,edit scratch: tmp)
+	// URL parsing trims C0 at the ends and discards embedded ASCII
+	// tabs and newlines. Listener paths above use the original bytes.
+	var lo: u32=0
+	var hi=url.len
+	while lo<hi and url[lo]<=32: lo+=1
+	while hi>lo and url[hi-1]<=32: hi-=1
+	let clean=gr_url_copy(s: url.take(hi).tail(lo),edit dst: t)
+	if clean==gr_NONE: return 0
+	let origin=gr_origin_of(s: t.take(clean),edit dst: host,edit scratch: tmp)
 	if not unix and origin==0: return 0
 	let scheme=as_u32(origin>>48)
 	var family: u32=1
@@ -199,7 +207,22 @@ fn seam_grants_line_error(line: u32,reason: Slice[u8],edit dst: Slice[u8]) -> u3
 @export_abi
 pub fn seam_grants_link(spec: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	return as_u32(gr_parse(s: spec,edit rows:,edit t:,edit tmp:,edit dst:)>>32)
+	// Validation consumes the first parse error only. There is no
+	// published GrantSet, so never sort or reinsert previous rows.
+	if not gr_utf8(spec): return SEAM_NONE
+	var pos: u32=0
+	var number: u64=0
+	while pos<spec.len:
+		number+=1
+		let r=seam_line(s: spec,edit pos:)
+		if r.start==r.end or spec[r.start]==35: continue
+		var p=gr_put(edit dst:,p: 0,s: b"line ")
+		p=gr_number(edit dst:,p:,v: number,radix: 10)
+		p=gr_put(edit dst:,p:,s: b": ")
+		var g=gr_blank(f: 0,a: 0)
+		let e=gr_entry(line: spec.take(r.end).tail(r.start),edit g:,edit t:,edit tmp:,edit dst:,p:)
+		if e!=0: return e
+	return 0
 
 // A first or second word of a grant line can be lent without allocation.
 @export_abi
