@@ -224,3 +224,39 @@ a=s.index("        self.state = WidgetRenderState::FallbackQuarantined")
 b=s.index("        self.release(host,false);",a)
 reason=re.search(r'SH_QUARANTINE: Slice\[u8\]=b("[^"]+")',Path("runtime.lsrk").read_text())[1]
 runtime.write_text(s[:a]+"        self.state=state;\n"+s[b:]+"\nconst QUARANTINE:&str="+reason+";\n")
+s=path.read_text().replace("BTreeSet<String>", "Registry").replace("BTreeSet::new()", "Registry::default()")
+for prop,flag in [('registered_components','false'),('allowed_actions','true')]:
+    start=s.index(f'        h.{prop}.insert(')
+    end=s.index('        SDUI_OK',start)
+    s=s[:start]+f'        h.register({flag},name);\n'+s[end:]
+    s=s.replace(f'self.{prop}.clone()',f'self.{prop}.names()')
+path.write_text(s)
+transform('ffi','        if let Some(existing) = h.widgets','    })','        h.mount(arena_id,message_id,widget_hash,frame,fallback)','fn exact_sdui_mount_x3wd_widget(')
+transform('ffi','        let prev = self.projected_scenes','    }\n\n    fn ensure_remote','''
+        let mut prev=None;
+        let mut done=0;
+        let has=self.projected_scenes.contains_key(&arena_id);
+        loop {
+            done=k::sh_history(done,has).unwrap();
+            match done {
+                1=>prev=Some(self.projected_scenes.remove(&arena_id).unwrap().0),
+                2=>self.projected_scenes.insert(arena_id,(scene.clone(),prev.take())),
+                3=>self.last_arena_id=Some(arena_id),
+                _=>break
+            }
+        }''')
+transform('ffi','        let node = h','        let bytes = match crate::leaf_scene','''
+        let widget=h.widgets.get(&arena_id);
+        let remote=h.remotes.get(&arena_id);
+        let node=match k::sh_select(node_idx as _,widget.map_or(0,|v|v.nodes.len() as _),remote.map_or(0,|v|v.nodes.len() as _)).unwrap(){
+            1=>&widget.unwrap().nodes[node_idx as usize],
+            2=>&remote.unwrap().nodes[node_idx as usize],
+            _=>return SDUI_ERR_INVALID_ARG
+        };''','fn exact_sdui_copy_arena_leaf_scene(')
+transform('ffi','        let Some(inst) = remote.islands','            Some(ScalarValue::Number(v))','''
+        let Some(row)=remote.island_index(comp,slot) else{return SDUI_ERR_INVALID_DATA};
+        let inst=remote.islands.values().nth(row).unwrap();
+        let mut data=vec![];
+        let keys:Vec<_>=inst.local_state.keys().flat_map(|s|[crate::bridge::put(&mut data,s.as_bytes()),0]).collect();
+        let pos=k::sh_find(&data,&keys,key.as_bytes(),b"").unwrap();
+        match pos.checked_sub(1).and_then(|i|inst.local_state.values().nth(i as usize)) {''')

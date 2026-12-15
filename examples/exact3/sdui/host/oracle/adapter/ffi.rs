@@ -57,3 +57,67 @@ impl ExactSduiHost{
         }
     }
 }
+
+#[derive(Default)]
+struct Registry {bytes:Vec<u8>,keys:Vec<u64>}
+impl Registry {
+    fn add(&mut self,name:&str){
+        let (p,n)=(self.bytes.len(),self.keys.len());
+        self.bytes.resize(p+name.len(),0);
+        self.keys.push(0);
+        let new=k::sh_register(p as _,n as _,name.as_bytes(),&mut self.bytes,&mut self.keys).unwrap() as usize;
+        self.keys.truncate(new);
+        self.bytes.truncate(p+(new-n)*name.len());
+    }
+    fn names(&self)->Vec<String>{
+        self.keys.iter().map(|&v|String::from_utf8(crate::bridge::span(&self.bytes,v).to_vec()).unwrap()).collect()
+    }
+}
+impl ExactSduiHost {
+    fn register(&mut self,actions:bool,name:&str){
+        let live=self.remotes.values.len();
+        for i in 0..=live+1 {
+            match k::sh_broadcast(actions,i as _,live as _).unwrap(){
+                0=>break,
+                1=>self.registered_components.add(name),
+                2=>self.allowed_actions.add(name),
+                3=>{self.remotes.values[i-1].registered_components.insert(name.to_owned());}
+                4=>{self.remotes.values[i-1].allowed_actions.insert(name.to_owned());}
+                _=>unreachable!()
+            }
+        }
+    }
+    fn mount(&mut self,arena:u32,id:u64,hash:u64,frame:&[u8],fallback:&str)->i32{
+        let existing=self.widgets.contains_key(&arena);
+        let quota=SubArenaQuota::SANDBOXED_DEFAULT;
+        let mut done=0;
+        let mut rc=0;
+        let mut quarantine=false;
+        let mut outcome=None;
+        let mut pending=None;
+        loop {
+            let req=k::sh_install(done,rc,existing,quarantine).unwrap();
+            match req {
+                1=>{
+                    let mut region=WidgetRegion::new(SubArenaId(arena),id,hash,fallback);
+                    match region.mount_skeleton_frame(&mut self.host,frame,quota) {
+                        Ok(v)=>{outcome=Some(v);quarantine=matches!(region.state,WidgetRenderState::FallbackQuarantined{..});}
+                        Err(e)=>rc=e as u32+1
+                    }
+                    pending=Some(region);
+                }
+                2=>match self.widgets.get_mut(&arena).unwrap().remount_preserving(&mut self.host,id,hash,frame,fallback,quota){
+                    Ok(Ok(v))=>outcome=Some(v),
+                    Ok(Err(_))=>quarantine=true,
+                    Err(e)=>rc=e as u32+1,
+                }
+                3=>{let _=self.host.acknowledge_and_bless(id,hash);}
+                4=>{self.pending_widget_events.remove(&arena);}
+                5=>{let v=outcome.take().unwrap();self.record_projection(arena,&v.rendered_texts,&v.projected);}
+                6=>self.widgets.insert(arena,pending.take().unwrap()),
+                _=>return req
+            }
+            done=req as u32;
+        }
+    }
+}

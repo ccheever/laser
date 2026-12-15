@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 sdui/host/examples/sdui_android.rs,6,example,untouched,0,,Android platform entry
 sdui/host/src/chart.rs,493,src,complete,3,chart.lsrk shapes.lsrk types.lsrk,All chart operations replaced. Binding packs columns and returns typed values. Rust scrub packing costs linear time.
-sdui/host/src/ffi.rs,1209,src,partial,3,ffi.lsrk json.lsrk,Sorted indices status probes history gates sheet and unmount. Rust still owns foreign pointers registration sets payload storage and routing.
+sdui/host/src/ffi.rs,1209,src,partial,3,ffi.lsrk json.lsrk,K indexes registrations handles and mount requests and rotates history. Rust holds raw pointers payloads and some entry routing.
 sdui/host/src/jni.rs,916,src,untouched,0,,JVM ABI and Android exports. Two macOS Rust helper tests run.
 sdui/host/src/leaf_scene.rs,349,src,complete,3,leaf_scene.lsrk shapes.lsrk types.lsrk,All SDV1 and lowering operations replaced. Binding lends scratch and materializes results.
 sdui/host/src/lib.rs,36,src,partial,3,order types.lsrk,Joined exports. Rust declarations reexport the mixed surface and JNI.

@@ -73,3 +73,64 @@ pub fn sh_sheet(op: u32,large: bool,height: f32,edit state: Slice[u64]) -> u32:
 pub fn sh_tally(n: u64) -> u32:
 	if n>0xffffffff: return 0xffffffff
 	return as_u32(n)
+
+// Sorted UTF-8 registration index. An unchanged length denotes a duplicate.
+// The caller lends space for the appended bytes and one additional span.
+pub fn sh_register(used,n: u32,name: Slice[u8],edit bytes: Slice[u8],edit keys: Slice[u64]) -> u32:
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let cmp=sh_order(bytes:,s: keys[m],key: name)
+		if cmp==1: return n
+		if cmp==0: lo=m+1
+		else: hi=m
+	for i in 0..<n-lo:
+		keys[n-i]=keys[n-i-1]
+	for i in 0..<name.len:
+		bytes[used+i]=name[i]
+	keys[lo]=sw_span(p: used,n: name.len)
+	return n+1
+
+// Index zero is the session. A registration also updates every live
+// remote, even if the session already has this spelling.
+pub fn sh_broadcast(actions: bool,i,live: u32) -> u32:
+	if i>live: return 0
+	if i==0:
+		if actions: return 2
+		return 1
+	if actions: return 4
+	return 3
+
+// Mount completions. 1 create, 2 remount, 3 acknowledge and bless,
+// 4 discard the old event, 5 publish, 6 install. Only a first mount
+// publishes fallback text. A failed remount leaves history untouched.
+pub fn sh_install(done,rc: u32,existing,quarantine: bool) -> i32:
+	if done==0:
+		if existing: return 2
+		return 1
+	if rc!=0: return sh_wire_error(rc)
+	if done==1 or done==2:
+		if not quarantine: return 3
+		if existing: return -6
+		return 4
+	if done==3: return 4
+	if done==4: return 5
+	if done==5:
+		if quarantine: return -6
+		if not existing: return 6
+	return 0
+
+// Rotate a two-generation projection store before publishing the cursor.
+pub fn sh_history(done: u32,has: bool) -> u32:
+	if done==0:
+		if has: return 1
+		return 2
+	if done==1: return 2
+	if done==2: return 3
+	return 0
+
+pub fn sh_select(idx,widgets,remotes: u64) -> u32:
+	if idx<widgets: return 1
+	if idx<remotes: return 2
+	return 0

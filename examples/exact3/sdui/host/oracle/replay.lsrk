@@ -534,3 +534,74 @@ pub fn test_sh_storage() -> bool:
 		if i==4 and (w[2]!=24 or not b.as_slice().eq_at(0,b"sub-arena quota exceeded")): return false
 		if i==5 and (w[2]!=23 or not b.as_slice().eq_at(0,b"poison-pill quarantined")): return false
 	return true
+
+pub fn test_sh_project_guards() -> bool:
+	var a: FixedArray[u64,29]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	let x=sw_span(p: 0,n: 1)
+	let y=sw_span(p: 2,n: 1)
+	a[7]=x
+	a[8]=sw_span(p: 1,n: 1)
+	a[9]=y
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice())!=2 or spans[0]!=x or spans[1]!=y: return false
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	a[7]=0
+	a[8]=SH_ABSENT
+	if sh_visible(t: a.as_slice(),data: b"aab",edit spans: spans.as_mut_slice())!=1 or spans[0]!=y: return false
+	var pair: FixedArray[u64,2]=fixed_new()
+	pair[0]=0x8000000000000000
+	pair[1]=0x3ff0000000000000
+	if sh_series(raw: pair.as_slice(),present: true)!=0x5e5a3d9b45873af9 or sh_series(raw: pair.as_slice(),present: false)!=0: return false
+	var f: FixedArray[u8,1]=fixed_new()
+	sh_fallback(kind: 128,idx: 1,known: false,edit flags: f.as_mut_slice())
+	if f[0]!=0: return false
+	var action: FixedArray[u64,3]=fixed_new()
+	action[0]=1
+	action[1]=14
+	action[2]=x
+	var attr: FixedArray[u64,20]=fixed_new()
+	attr[0]=1
+	attr[1]=5
+	attr[2]=x
+	attr[5]=3
+	attr[6]=1
+	attr[7]=y
+	attr[8]=2
+	attr[9]=1
+	attr[10]=5
+	attr[11]=3
+	attr[12]=4
+	attr[15]=2
+	attr[16]=3
+	attr[17]=pair[1]
+	var count: FixedArray[u32,1]=fixed_new()
+	count[0]=0xffffffff
+	sh_node(remote: false,idx: 0,parent: 65535,kind: 4,style: 0,slot: SH_ABSENT,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[26]!=14 or a[27]!=x or a[7]!=x or sh_primary(a.as_slice())!=x: return false
+	if a[10]!=SH_ABSENT or a[11]!=1 or a[18]!=SH_ABSENT or a[28]!=0: return false
+	if a[24]!=0xffffffff or count[0]!=0xffffffff: return false
+	sh_node(remote: true,idx: 0,parent: 65535,kind: 4,style: 0,slot: y,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[7]!=y or a[8]!=SH_ABSENT: return false
+	sh_node(remote: true,idx: 0,parent: 65535,kind: 6,style: 0,slot: y,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	return a[7]==0 and a[8]==y
+
+pub fn test_sh_publication() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var keys: FixedArray[u64,4]=fixed_new()
+	if sh_register(used: 0,n: 0,name: b"bb",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=1: return false
+	if sh_register(used: 2,n: 1,name: b"a",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=2: return false
+	if sh_register(used: 3,n: 2,name: b"bb",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=2: return false
+	if sh_register(used: 3,n: 2,name: b"c",edit bytes: b.as_mut_slice(),edit keys: keys.as_mut_slice())!=3: return false
+	if keys[0]!=0x100000002 or keys[1]!=0x200000000 or keys[2]!=0x100000003 or not b.as_slice().eq_at(0,b"bbac"): return false
+	if sh_broadcast(actions: false,i: 0,live: 1)!=1 or sh_broadcast(actions: true,i: 0,live: 1)!=2: return false
+	if sh_broadcast(actions: false,i: 1,live: 1)!=3 or sh_broadcast(actions: true,i: 1,live: 1)!=4: return false
+	if sh_broadcast(actions: false,i: 2,live: 1)!=0: return false
+	if sh_install(done: 0,rc: 0,existing: true,quarantine: false)!=2 or sh_install(done: 0,rc: 0,existing: false,quarantine: false)!=1: return false
+	if sh_install(done: 1,rc: 0,existing: false,quarantine: true)!=4 or sh_install(done: 2,rc: 0,existing: true,quarantine: true)!=-6: return false
+	if sh_install(done: 1,rc: 5,existing: false,quarantine: false)!=-3 or sh_install(done: 2,rc: 0,existing: true,quarantine: false)!=3: return false
+	if sh_install(done: 3,rc: 0,existing: true,quarantine: false)!=4 or sh_install(done: 4,rc: 0,existing: false,quarantine: true)!=5: return false
+	if sh_install(done: 5,rc: 0,existing: false,quarantine: false)!=6 or sh_install(done: 5,rc: 0,existing: true,quarantine: false)!=0: return false
+	if sh_install(done: 5,rc: 0,existing: false,quarantine: true)!=-6 or sh_install(done: 6,rc: 0,existing: false,quarantine: false)!=0: return false
+	if sh_history(done: 0,has: true)!=1 or sh_history(done: 0,has: false)!=2: return false
+	if sh_history(done: 1,has: true)!=2 or sh_history(done: 2,has: false)!=3 or sh_history(done: 3,has: true)!=0: return false
+	return sh_select(idx: 0,widgets: 1,remotes: 2)==1 and sh_select(idx: 1,widgets: 1,remotes: 2)==2 and sh_select(idx: 2,widgets: 1,remotes: 2)==0
