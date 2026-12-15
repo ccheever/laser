@@ -72,8 +72,9 @@ def launcher(path, game, baked):
         code=code.replace('// HANDLES','let (mut failure, mut bundle_bytes) = (None, None);')
         tasks=Path('oracle/adapter/baked.rs').read_text()
         if game==1:
+            code=code.replace('let mut op = 0;', 'let mut admit = Some(admit);\n    let mut op = 0;')
             tasks=tasks.replace('// ADMIT','''3 => {
-                reply = match admit(bundle_bytes.take().unwrap()) {
+                reply = match admit.take().unwrap()(bundle_bytes.take().unwrap()) {
                     Ok(bytes) => { bundle_bytes = Some(bytes); 1 }
                     Err(error) => { failure = Some(error); 2 }
                 };
