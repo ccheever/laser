@@ -1,5 +1,4 @@
 file	line	change	reason
 names.lsrk	6	false to true	Before the first emitted scalar pos is zero. The guard skips lower and overwrites it on the first nonseparator.
 names.lsrk	17	false to true	After a separator first is true. The guard ignores lower until its next assignment.
-import.lsrk	71	> to >=	At count 268435455 the next digit makes count at least 2684354550. Even an all-offset u32 packet has fewer than 1073741824 fields. The following pair bound therefore also returns -2 before publication.
 css.lsrk	84	< to <=	At zero length no supported nonempty selector equals the normalized prelude. Both paths return tag zero.

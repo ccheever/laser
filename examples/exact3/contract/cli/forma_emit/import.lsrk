@@ -63,13 +63,7 @@ fn cli_fe_add(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	var i=5+meta
 	while i<n:
 		if n-i<4: return -2
-		let digits=s.tail(cli_fe_start(s:, i: i+3)).take(cli_fe_size(s:, i: i+3))
-		if digits.len==0: return -2
-		var count: u32=0
-		for j in 0..<digits.len:
-			let c=digits[j]
-			if c<48 or c>57 or count>0x0fffffff: return -2
-			count=count*10+(as_u32(c)-48)
+		let count=cli_fe_count(s:, i: i+3)
 		if count>(n-i-4)/2: return -2
 		let end=i+4+2*count
 		if i!=5+meta:

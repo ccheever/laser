@@ -65,8 +65,8 @@ fn operation(op: &Op) -> Vec<u8> {
                 fields.extend([
                     value.clone(),
                     comment.clone().unwrap_or_default(),
-                    "1".repeat(comment.is_some() as usize),
-                    pairs.len().to_string(),
+                    if comment.is_some() { "1" } else { "" }.into(),
+                    crate::fe::width(pairs.len()),
                 ]);
                 conditions(&mut fields, pairs);
             }

@@ -154,5 +154,37 @@ fn capture_fe_plan() {
         };
         rows.push(("fe_prefix", prefix.into_bytes(), answer));
     }
+    let root = std::env::temp_dir().join(format!("fe-sources-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("sub")).unwrap();
+    for name in [
+        "z.json",
+        "a.json",
+        "sub/雪.JSON",
+        "x.Json",
+        ".json",
+        "file",
+        "one.js",
+        "other.jsonx",
+    ] {
+        std::fs::write(root.join(name), name).unwrap();
+    }
+    let mut inputs = Vec::new();
+    for (key, t) in read_source(&root).unwrap().into_iter().rev() {
+        inputs.extend([key, t]);
+    }
+    let mut answer = String::new();
+    for (name, text) in read_source(&root).unwrap() {
+        answer.push(0 as char);
+        answer.push_str(&crate::fe::width(name.len()));
+        answer.push_str(&crate::fe::width(text.len()));
+        answer.push_str(&name);
+        answer.push_str(&text);
+    }
+    rows.push((
+        "fe_sources",
+        crate::fe::packet(0, 0, &inputs.iter().map(String::as_str).collect::<Vec<_>>()),
+        answer,
+    ));
+    std::fs::remove_dir_all(root).unwrap();
     crate::fe::save("plan.json", rows);
 }
