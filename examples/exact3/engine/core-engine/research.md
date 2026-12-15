@@ -947,3 +947,25 @@ and failed with LSR0002. Naming the output resolved fixed the parse.
 The K failure formatter uses base 006 base_digits for tint roles and
 catalogue line and column numbers. Repeating the generated catalogue
 comparison matched 585,410 visitors and 414,590 refusal messages.
+
+## Catalogue workspace requests
+
+[observed] The old ce_sides path treated a failed image or offset
+reservation like malformed input. On a valid document the error formatter
+could then produce the Option unwrap panic. The build adapter hid this
+by reserving two byte arrays of 16 times the input length plus 1,024,
+and one u32 per input byte plus a sentinel.
+
+ce_catalogue now distinguishes syntax from both storage failures.
+ce_build_render grows just the loan that ran out. It repeats only the
+pure translation using the existing immutable input. No file read or
+Cargo directive repeats. On a refusal K requests room for the error,
+and the bridge reuses the expired image loan. The conservative
+ce_build_capacity helper remains available for single-call clients.
+
+[observed] The 67 tests now include empty loans, terminal growth and
+independent image, offset and output retries. Thirty targeted changes
+were refused. Both interfaces reproduced all one million Rust results,
+including complete failure payloads. Additional host comparisons forced
+wide arrays, dense visitor output, an 8 KiB invalid feature and 64 KiB of
+leading whitespace. No data above the previous size ceiling was allocated.

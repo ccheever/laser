@@ -274,14 +274,18 @@ accounting and conversion into the Rust scene container. See
 * The visitor owner starts with cursor 0. Call ce_build_request, perform
   exactly the returned operation, and pass the completion to ce_build_next.
   The high half gives the message length. Request 1 prints a line, 2 reads
-  variable presence, 3 reads the catalogue and calls ce_sides, 4 writes
+  variable presence, 3 reads the catalogue and calls ce_build_render, 4 writes
   its successful prefix, and 7 acquires the output directory. Request 6
   advances without an effect. Request 5 finishes and 0 aborts. A missing
   optional variable is a negative completion. Failure stays terminal.
-  On abort call ce_build_failure with the cursor, the debug text of
-  any failed I/O and the unpublished output loan. The image storage
-  can now hold the UTF-8 diagnostic. A rejected render can never
-  supply a file prefix.
+  Start a render with empty image, offset and output loans. The high
+  word selects the loan to grow on 1, 2 and 3 respectively. The low
+  word gives the new element count. Retry with the same input bytes.
+  Only 0 publishes the low word's visitor length. On 4 fail the read.
+  On abort call ce_build_message_room with the debug text of any
+  failed I/O and the unpublished output loan. Resize the image to
+  the returned length. Pass the cursor, text and output loan to
+  ce_build_failure to write the diagnostic into the expired image.
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.
@@ -334,8 +338,8 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 3,626 lines of lead oracle code, 1,901 lines under
-engine/oracle and 2,141 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
+Scaffolding includes 3,713 lines of lead oracle code, 1,940 lines under
+engine/oracle and 2,152 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical

@@ -46,10 +46,10 @@ are listed in PLAN.md and GROUPS.tsv.
 * build.rs uses base_pull with serde_json's default depth limit.
   Panic payloads now match the host cases and the generated corpus.
   Source locations and the backtrace note are outside the comparison.
-  The adapter reserves 16 times the input length plus
-  1,024 bytes each for output and image. The u32 capacity formula
-  rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
-  configuration, emission and whether the file can be written.
+  The retrying adapter has removed the previous 268,435,391-byte
+  input limit from the fixed allocation formula. Input must still fit
+  the K slice ABI and each scratch loan must fit 4,294,967,293 elements.
+  The Rust host supplies memory and debug text for failed I/O.
 * border.rs needs the actual core-plan paint reader and lookup of parent
   sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene
   container remain in the adapter. The vector side constructor is not

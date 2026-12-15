@@ -416,3 +416,14 @@ With only the external fixture regenerated in the scratch tree,
 326 engine tests passed with six ignored. The integration command
 exited 1 and no row advances to rung 3. See
 oracle/integration-f46327070.json for the commands and source hash.
+
+## Catalogue storage
+
+The new K retry path and the existing single-call interface matched
+585,410 generated visitors and 414,590 full rejection messages each.
+Both targets verified with 641 approvals and 379 residual sites.
+All 67 tests passed on three arms and Wasm, with all 30 targeted
+changes rejected. The adapter matched four new storage cases as well
+as all eight configurations of the actual catalogue, 25 synthetic
+examples, 26 payloads and four host failures. See
+oracle/loan-comparison.json. The build file stays partial.
