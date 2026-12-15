@@ -45,6 +45,7 @@ def replay(rows):
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
     guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
+    if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
@@ -133,6 +134,23 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag=='mentions':
+        names,values,active,rejected=data
+        ends=[]
+        limits=[]
+        pool=b''
+        for word in names:
+            pool+=word.encode()
+            ends.append(len(pool))
+        for group in values:
+            for val in group:
+                pool+=val.encode()
+                ends.append(len(pool))
+            limits.append(len(ends))
+        checks=array('ends',ends)+array('limits',limits)+array('selected',active)
+        checks+=['var bins: FixedArray[u32,128]=fixed_new()','var words: FixedArray[u32,128]=fixed_new()','var rejected: FixedArray[u32,16]=fixed_new()',
+            f'if cl_theme_profile_mentions(pool: {byte_string(pool)}, ends: ends.as_slice(), limits: limits.as_slice(), active: selected.as_slice().take({len(active)}), edit table: bins.as_mut_slice(), edit words: words.as_mut_slice(), edit rejected: rejected.as_mut_slice())!={len(rejected)}: return false']
+        return checks+[f'if rejected[{i}]!={v}: return false' for i,v in enumerate(rejected)]+['return true']
     if tag=='pkgerr':
         kind,pkg,name,ident,message=data
         code={'forma-package-block':1,'forma-package-name':2}[ident]

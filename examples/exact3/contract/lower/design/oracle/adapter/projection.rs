@@ -94,34 +94,33 @@ pub(super) fn leaf_rows<'a>(expr: &'a Expr) -> (Vec<u32>, Vec<&'a Expr>) {
 }
 
 pub(super) fn css_ids(values: &[String], profile: Option<&str>) -> (Vec<u32>, u32, Vec<String>) {
-    let mut order = Vec::new();
-    let mut ids = BTreeMap::new();
-    let mut intern = |name: &str| {
-        *ids.entry(name.to_owned()).or_insert_with(|| {
-            let key = u32::try_from(order.len()).unwrap();
-            order.push(name.to_string());
-            key
-        })
+    let all: Vec<_> = values.iter().map(String::as_str).chain(profile).collect();
+    let (mut ids, first) = keys(all.iter().map(|&s| (s, 0)));
+    let replacement = if profile.is_some() {
+        ids.pop().unwrap()
+    } else {
+        u32::MAX
     };
-    let keys = values.iter().map(|s| intern(s)).collect();
-    let replacement = profile.map(intern).unwrap_or(u32::MAX);
-    (keys, replacement, order)
+    (
+        ids,
+        replacement,
+        first.into_iter().map(|i| all[i].to_owned()).collect(),
+    )
 }
 
 pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
-    let mut ids = BTreeMap::new();
-    let mut key = |n: &str| {
-        let k = role_named(n).map(|(id, _)| id).ok_or_else(|| n.to_string());
-        let next = ids.len() as u32;
-        *ids.entry(k).or_insert(next)
-    };
-    let mut rows = vec![];
-    let mut data = vec![];
-    for t in &d.tokens {
+    let (ids, first) = keys(
+        d.tokens
+            .iter()
+            .flat_map(|t| [(t.name.value.as_str(), 1), (t.value.value.trim(), 1)]),
+    );
+    let mut rows = Vec::new();
+    let mut data = Vec::new();
+    for (t, id) in d.tokens.iter().zip(ids.chunks_exact(2)) {
         let text = t.value.value.trim();
         rows.extend([
-            key(&t.name.value),
-            key(text),
+            id[0],
+            id[1],
             u32::from(forma::within_bounds(&t.value.value)),
             t.whens.len() as u32,
             u32::from(super::parses(text)),
@@ -129,7 +128,38 @@ pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
         data.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
         data.extend(text.as_bytes());
     }
-    (ids.len() as u32, rows, data)
+    (first.len() as u32, rows, data)
+}
+
+pub(super) fn mentions(d: &forma::Design, active: &[u32]) -> Vec<u32> {
+    let mut pool = Vec::new();
+    let mut ends = Vec::new();
+    let mut limits = Vec::new();
+    for t in &d.tokens {
+        pool.extend(t.name.value.as_bytes());
+        ends.push(u32::try_from(pool.len()).unwrap());
+    }
+    for t in &d.tokens {
+        for v in std::iter::once(&t.value).chain(t.whens.iter().map(|w| &w.value)) {
+            pool.extend(v.value.as_bytes());
+            ends.push(u32::try_from(pool.len()).unwrap());
+        }
+        limits.push(u32::try_from(ends.len()).unwrap());
+    }
+    let mut bad = vec![0; d.tokens.len()];
+    let n = crate::ffi::cl_theme_profile_mentions(
+        &pool,
+        &ends,
+        &limits,
+        active,
+        &mut vec![0; active.len() * 8],
+        &mut vec![0; pool.len() + 1],
+        &mut bad,
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX);
+    bad.truncate(n as usize);
+    bad
 }
 
 pub(super) fn pack_axes(axes: &[(String, Vec<String>)]) -> Vec<u8> {

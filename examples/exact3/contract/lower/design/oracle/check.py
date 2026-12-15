@@ -67,7 +67,7 @@ def mutate(source,rows,selected=None):
     def digest(data):
         return hashlib.sha256(data).hexdigest()
     for p in selected or reversed(parts):
-        tag={'messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
@@ -100,6 +100,10 @@ def mutate(source,rows,selected=None):
 mode=sys.argv[1:]
 source=build(work)
 verified=native(source)
+if mode==['generated']:
+    from generated import generated
+    print(generated(run))
+    sys.exit()
 if mode==['integrate']:
     from integrate import integrate
     print(integrate(run))
@@ -127,6 +131,8 @@ if mode[:1]==['mutate']:
     sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
+from generated import generated
+evidence['rung2']['generated']=generated(run)
 from integrate import integrate
 from concurrent.futures import ThreadPoolExecutor
 # Seeded copies never use the Cargo overlay or its ABI.

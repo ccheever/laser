@@ -10,3 +10,4 @@ index.lsrk
 read.lsrk
 origins.lsrk
 messages.lsrk
+mentions.lsrk
