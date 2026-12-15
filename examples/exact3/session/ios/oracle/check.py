@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib,json,os,platform,re,shlex,subprocess,sys
 env=os.environ
+env["CARGO_NET_OFFLINE"]="true"
 root=Path.cwd()
 work=Path(env["CARGO_TARGET_DIR"]).resolve()/"ios-check"
 work.mkdir(exist_ok=True,parents=True)
@@ -14,6 +15,9 @@ report=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.p
 phase="rung1"
 def run(*args,fail=True,cwd=root):
     cmd=shlex.join(map(str,args)).replace(str(work),"$WORK").replace(laser,"$LASER")
+    cmd=cmd.replace(str(Path(env["CARGO_TARGET_DIR"]).resolve()),"$CARGO_TARGET_DIR")
+    if cwd!=root: cmd="(cd $WORK/workspace && "+cmd+")"
+    print(cmd,flush=True)
     log=report.setdefault(phase,{})
     log.setdefault("commands",[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -68,6 +72,18 @@ def main():
     frozen=Path("oracle/vectors.txt")
     if mode==["capture"]: frozen.write_text(data)
     assert data==frozen.read_text(),"Rust oracle changed"
+    from linked import prepare
+    from workspace import workspace,config
+    args=prepare()
+    lib=run("cargo","build",*config,"-p","exact-session-ios","--lib","--message-format=json",cwd=workspace)
+    (work/"cargo.jsonl").write_text(lib.stdout)
+    harvest=run(*args,cwd=workspace).stdout
+    linked=Path("oracle/linked.txt")
+    if mode==["capture"]: linked.write_text(harvest)
+    assert linked.read_text()==harvest,"linked Rust oracle changed"
+    data+=harvest
+    report[phase]["linked_vectors"]=harvest.count("pub fn test_")
+    report[phase]["stress"]=json.loads(run("python3","-B","oracle/fuzz.py").stdout)
     body=src.read_text()
     private=Path("oracle/private.lsrk").read_text()
     data+=private
@@ -82,13 +98,20 @@ def main():
     count=int(run("node","oracle/wasm.js",wasm).stdout.split()[-1])
     assert count==v["passed"]
     report[phase]["wasm"]=count
-    for before,after in [(">=600000",">600000"),("if released: return 0","if released: return 1")]:
-        assert body.count(before)==1
-        m=test(body.replace(before,after),data)
-        assert m.returncode and json.loads(m.stdout)["failed"]>0
-        report[phase]["rejected"].append([before,after])
-    report["rung3"]=dict(commands=[],passed=0)
-    print(v["passed"],"three-arm tests")
+    from seeds import mutants,changes
+    seeds=work/"mutated.lsrk"
+    seeds.write_text(mutants(body,data))
+    run(laser,"build",seeds,"--target=wasm32","--release","--lean","-o",work/"mutated.wasm")
+    run("node","oracle/refuse.js",work/"mutated.wasm",str(len(changes)))
+    report[phase]["rejected"]=changes
+    print(v["passed"],"three-arm tests",flush=True)
+    save()
+    phase="rung3"
+    from runtime import integrated
+    integrated(run,report.setdefault(phase,{}))
+
+def save():
+    if mode!=["k-only"]: out.write_text(json.dumps(report,indent=2)+"\n")
 try:
     main()
     report["ok"]=True
@@ -96,4 +119,4 @@ except Exception as error:
     report.update(ok=False,error=str(error)[-4000:])
     raise
 finally:
-    if mode!=["k-only"]: out.write_text(json.dumps(report,indent=2)+"\n")
+    save()

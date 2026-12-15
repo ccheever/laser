@@ -449,3 +449,60 @@ pub fn test_ios_lease_space() -> bool:
 	if ios_lease_json(s: b"0", at: 5, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=7: return false
 	if ios_lease_json(s: b"", at: 7, finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=8: return false
 	return dst.as_slice().eq_at(0,b"[null,0]")
+
+pub fn test_ios_lease_diagnostic() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	var err: FixedArray[u8,64]=fixed_new()
+	if ios_lease_json(s: b"[1,]", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice().take_mut(2))!=-1: return false
+	let n=ios_lease_json(s: b"[1,]", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())
+	let msg=b"trailing comma at line 1 column 4"
+	return n==-2-as_i64(msg.len) and err.as_slice().eq_at(0,msg)
+
+pub fn test_ios_spans() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	let line=b"{\"appCalls\":{\"seq\":6},\"at\":[2,3],\"se\x5cu0071\":2}"
+	if ios_response(s: line, edit spans: spans.as_mut_slice())!=1: return false
+	if not line.eq_at(spans[0],b"2}") or spans[1]-spans[0]!=1: return false
+	if spans[5]-spans[4]!=9 or spans[3]-spans[2]!=5: return false
+	if ios_response(s: b"{\"error\":\"\"}", edit spans: spans.as_mut_slice().take_mut(7))!=0: return false
+	return ios_response(s: b"{\"error\":\"a\",\"error\":\"b\"}", edit spans: spans.as_mut_slice())==0
+
+pub fn test_ios_receive() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	if ios_receive(previous: 0, status: 0, chunk: b"abc", edit dst: dst.as_mut_slice())!=21474836483: return false
+	if ios_receive(previous: 0, status: 1, chunk: b"", edit dst: dst.as_mut_slice())!=12884901888: return false
+	if ios_receive(previous: 0, status: 2, chunk: b"", edit dst: dst.as_mut_slice())!=17179869184: return false
+	if ios_receive(previous: 16777215, status: 0, chunk: b"x\n", edit dst: dst.as_mut_slice())!=8589934592: return false
+	if ios_receive(previous: 16777214, status: 0, chunk: b"x\ny", edit dst: dst.as_mut_slice())!=4294967298: return false
+	return dst.as_slice().eq_at(0,b"x\n")
+
+pub fn test_ios_pid() -> bool:
+	facets fuel
+	var pids: FixedArray[i32,3]=fixed_new()
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 0, mode: 1, pid: -1)!=1: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 1, mode: 1, pid: 8)!=2: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 2, mode: 1, pid: -1)!=3: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 3, mode: 1, pid: 8)!=-1: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 3, mode: 0, pid: 8)!=1: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 3, mode: 2, pid: -1)!=2: return false
+	if pids[0]!=8 or pids[1]!=-1: return false
+	if ios_pid(edit pids: pids.as_mut_slice(), count: 2, mode: 3, pid: 8)!=1: return false
+	if pids[0]!=-1: return false
+	return ios_pid(edit pids: pids.as_mut_slice(), count: 1, mode: 4, pid: -1)==0
+
+pub fn test_ios_effect_errors() -> bool:
+	if ios_watch(previous: true, environment: true) or ios_watch(previous: false, environment: false): return false
+	if not ios_watch(previous: false, environment: true): return false
+	if ios_lock(blocked: true, error: false, remaining: true)!=20: return false
+	if ios_lock(blocked: true, error: false, remaining: false)!=2: return false
+	if ios_delete(prev: 0, found: false, booted: true, shutdown_error: false, delete_error: false)!=3: return false
+	if ios_delete(prev: 0, found: true, booted: true, shutdown_error: false, delete_error: false)!=1: return false
+	if ios_delete(prev: 0, found: true, booted: false, shutdown_error: false, delete_error: false)!=2: return false
+	if ios_delete(prev: 1, found: true, booted: true, shutdown_error: true, delete_error: false)!=2: return false
+	if ios_delete(prev: 2, found: true, booted: true, shutdown_error: true, delete_error: false)!=3: return false
+	if ios_delete(prev: 2, found: true, booted: true, shutdown_error: true, delete_error: true)!=5: return false
+	return ios_delete(prev: 2, found: true, booted: true, shutdown_error: false, delete_error: true)==4

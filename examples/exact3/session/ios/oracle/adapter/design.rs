@@ -25,7 +25,7 @@
     let mut store=vec![];
     let (mut rows,mut tokens,mut old)=(vec![],vec![],vec![]);
     let mut span=|text:&str,dst:&mut Vec<u32>| {
-        dst.extend([store.len().try_into().unwrap(),text.len().try_into().unwrap()]);
+        dst.extend([u32::try_from(store.len()).unwrap(),u32::try_from(text.len()).unwrap()]);
         store.extend_from_slice(text.as_bytes());
     };
     for row in &original.theme {
