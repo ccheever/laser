@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/checks.rs,1500,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/list_maximum_tests.rs,29,test,untouched,0,,Original Rust body remains.
+contract/types/src/checks/midi.rs,146,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/observe.rs,49,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/open_url.rs,25,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/permission.rs,31,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/sounds.rs,355,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks/values.rs,85,src,untouched,0,,Original Rust body remains.

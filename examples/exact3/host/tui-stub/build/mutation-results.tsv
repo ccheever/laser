@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+build.lsrk	5	1	<	<=	refused
+build.lsrk	5	1	raw.len<4	true	refused
+build.lsrk	5	1	raw.len<4	false	refused
+build.lsrk	6	1	inner	false	refused
+build.lsrk	6	1	inner	true	refused
+build.lsrk	9	1	not	(removed)	refused
+build.lsrk	9	1	not inner and n>33554432	false	refused
+build.lsrk	10	1	n+4>as_u64(raw.len)	false	refused
+build.lsrk	11	1	inner	true	refused
+build.lsrk	16	1	and	or	refused
+build.lsrk	22	1	not	(removed)	refused
+build.lsrk	22	1	raw.len==0 or not gr_utf8(raw)	false	refused
+build.lsrk	22	1	or	and	refused
+build.lsrk	22	1	raw.len==0 or not gr_utf8(raw)	true	refused
+build.lsrk	23	1	or	and	refused
+build.lsrk	23	1	"gr_eq(a: raw,b: b"".git"") or gr_eq(a: raw,b: b""target"") or gr_eq(a: raw,b: b""node_modules"") or gr_eq(a: raw,b: b""dist"") or gr_eq(a: raw,b: b""build"") or gr_eq(a: raw,b: b"".next"") or gr_eq(a: raw,b: b"".turbo"")"	false	refused
+build.lsrk	23	1	or	and	refused
+build.lsrk	23	1	"gr_eq(a: raw,b: b"".git"") or gr_eq(a: raw,b: b""target"") or gr_eq(a: raw,b: b""node_modules"") or gr_eq(a: raw,b: b""dist"") or gr_eq(a: raw,b: b""build"") or gr_eq(a: raw,b: b"".next"") or gr_eq(a: raw,b: b"".turbo"")"	true	refused
+build.lsrk	23	1	or	and	refused
+build.lsrk	23	1	or	and	refused
+build.lsrk	24	1	==	!=	refused
+build.lsrk	24	1	or	and	refused
+build.lsrk	24	1	or	and	refused
+build.lsrk	24	1	"raw[0]==46 or raw[0]==35 or tui_build_suffix(raw:,s: b"".d.ts"")"	false	refused
+build.lsrk	24	1	"raw[0]==46 or raw[0]==35 or tui_build_suffix(raw:,s: b"".d.ts"")"	true	refused
+build.lsrk	25	1	or	and	refused
+build.lsrk	25	1	"tui_build_suffix(raw:,s: b"".ts"") or tui_build_suffix(raw:,s: b"".tsx"") or tui_build_suffix(raw:,s: b"".js"") or tui_build_suffix(raw:,s: b"".mjs"") or tui_build_suffix(raw:,s: b"".cjs"") or tui_build_suffix(raw:,s: b"".json"")"	false	refused
+build.lsrk	25	1	or	and	refused
+build.lsrk	25	1	or	and	refused
+build.lsrk	25	1	or	and	refused
+build.lsrk	31	1	not gr_utf8(raw)	true	refused
+build.lsrk	37	1	!=	==	refused
+build.lsrk	38	1	not	(removed)	refused
+build.lsrk	38	1	and	or	refused
+build.lsrk	38	1	not dev and not output	false	refused
+build.lsrk	39	1	kernel	true	refused
+build.lsrk	40	1	not dev	false	refused
+build.lsrk	40	1	not dev	true	refused
+build.lsrk	41	1	not watch	false	refused
+build.lsrk	41	1	not watch	true	refused

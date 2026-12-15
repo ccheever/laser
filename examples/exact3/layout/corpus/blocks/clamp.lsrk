@@ -1,0 +1,52 @@
+// clamp.rs, own. Fastest axis last.
+@export_abi
+pub fn lc_blocks_own(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=1
+	if index==1: row[0]=3
+	if index==2: row[0]=7
+	return true
+
+// clamp.rs, limits. Fastest axis last.
+@export_abi
+pub fn lc_blocks_limits(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// clamp.rs, percent. Fastest axis last.
+@export_abi
+pub fn lc_blocks_percent(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))*56+4
+	row[1]=as_i32(index%2)
+	return true
+
+// clamp.rs, image. Fastest axis last.
+@export_abi
+pub fn lc_blocks_image(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)+1
+	return true
+
+// clamp.rs, text image. Fastest axis last.
+@export_abi
+pub fn lc_blocks_text_image(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=37
+	if (index/8)==1: row[0]=51
+	if (index/8)==2: row[0]=61
+	row[1]=as_i32((index/4)%2)+1
+	row[2]=as_i32((index/2)%2)*4+4
+	row[3]=as_i32(index%2)
+	return true
+
+// clamp.rs, legacy. Fastest axis last.
+@export_abi
+pub fn lc_blocks_legacy(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<3: return false
+	row[0]=as_i32((index/4))*2+1
+	row[1]=as_i32((index/2)%2)*3+2
+	row[2]=as_i32(index%2)
+	return true

@@ -1,0 +1,22 @@
+fn lcgr_rectangles(src: Slice[u8]) -> bool:
+	facets fuel
+	var f: FixedArray[i32,6]=fixed_new()
+	var g: FixedArray[i32,4]=fixed_new()
+	var c: FixedArray[i32,4]=fixed_new()
+	for j in 0..<src.len/72:
+		let at=j*72
+		for i in 0..<6: f[i]=as_i32(src.read_u32_le(at+4*i))
+		for i in 0..<4:
+			g[i]=as_i32(src.read_u32_le(at+24+4*i))
+			c[i]=as_i32(src.read_u32_le(at+40+4*i))
+		if not lc_grid_rectangle(flags: f.as_slice(), grid: g.as_slice(), edit child: c.as_mut_slice()): return false
+		for i in 0..<4:
+			if c[i]!=as_i32(src.read_u32_le(at+56+4*i)): return false
+	return true
+
+pub fn test_lc_grid_short() -> bool:
+	var flags: FixedArray[i32,6]=fixed_new()
+	var child: FixedArray[i32,4]=fixed_new()
+	if lc_grid_rectangle(flags: flags.as_slice().take(5), grid: flags.as_slice(), edit child: child.as_mut_slice()): return false
+	if lc_grid_rectangle(flags: flags.as_slice(), grid: flags.as_slice().take(3), edit child: child.as_mut_slice()): return false
+	return not lc_grid_rectangle(flags: flags.as_slice(), grid: flags.as_slice(), edit child: child.as_mut_slice().take_mut(3))

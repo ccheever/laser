@@ -110,3 +110,81 @@ pub fn mac_launch_insert(previous, path: Slice[u8]) -> u32:
 		at+=size
 		index+=1
 	return index
+
+// Keep each module's sorted paths in one growing byte loan. A short
+// loan returns the required length without moving any previously accepted
+// entry. The host materializes PathBuf values only after module commit.
+@export_abi
+pub fn mac_launch_retain(path: Slice[u8], used: u32, edit files: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if used>files.len or base_validate(path)!=as_u64(path.len): return 0xffffffffffffffff
+	let needed=as_u64(used)+4+as_u64(path.len)
+	if needed>as_u64(files.len): return needed
+	let index=mac_launch_insert(previous:files.take(used),path:)
+	if index==0xffffffff: return 0xffffffffffffffff
+	var at: u32=0
+	for i in 0..<index: at+=4+files.read_u32_le(at)
+	var j=used
+	while j>at:
+		j-=1
+		files[j+4+path.len]=files[j]
+	for i in 0..<4: files[at+i]=as_u8(path.len>>(i*8))
+	for i in 0..<path.len: files[at+4+i]=path[i]
+	return needed
+
+// One ordered session for all modules. State is [pending, accepted,
+// module index, bytes used, growth needed]. A request for more room (13)
+// consumes neither the reply nor the pending operation. On 8, transfer
+// the sorted paths for this module and acknowledge once. 14 ends the list.
+@export_abi
+pub fn mac_launch_session(modules, reply: u32, path: Slice[u8], edit state: Slice[u32], edit files: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=5: return 0
+	let op=state[0]
+	if op==0 or op==8:
+		if op==0:
+			if reply!=0 or state[2]!=0: return 0
+		else:
+			if reply!=1 or state[2]>=modules: return 0
+			state[2]+=1
+		state[1]=0
+		state[3]=0
+		state[4]=0
+		state[0]=1
+		if state[2]==modules: state[0]=14
+		return state[0]
+	if op>7 or state[2]>=modules or state[3]>files.len: return 0
+	if reply<1 or reply>2:
+		if op!=6 or reply!=3: return 0
+	if op==7 and reply==1 and base_validate(path)==as_u64(path.len):
+		let size=mac_launch_retain(path:,used:state[3],edit files:)
+		if size>0xffffffff: return 0
+		if size>as_u64(files.len):
+			state[4]=as_u32(size)
+			return 13
+		state[3]=as_u32(size)
+		state[4]=0
+	return mac_launch_step(reply:,path:,edit state:state.take_mut(2))
+
+@export_abi
+pub fn mac_launch_error(code: u32, relative, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==15: return mac_append(edit dst:,n:0,value:b"launch must list distinct module names matching [a-z][a-z0-9]*")
+	var n: u64=0
+	if code==9:
+		n=mac_append(edit dst:,n:,value:b"launch requires an app directory at ")
+	else if code==10:
+		n=mac_append(edit dst:,n:,value:b"launch requires regular Swift files with UTF-8 paths in ")
+	else if code==11:
+		n=mac_append(edit dst:,n:,value:b"launch requires Swift sources in ")
+	else if code==12:
+		n=mac_append(edit dst:,n:,value:b"read ")
+	else:
+		return 0
+	n=mac_append(edit dst:,n:,value:relative)
+	if code==9: return mac_append(edit dst:,n:,value:b" with Swift sources")
+	if code==11: return mac_append(edit dst:,n:,value:b"/*.swift")
+	if code==12:
+		n=mac_append(edit dst:,n:,value:b": ")
+		return mac_append(edit dst:,n:,value:detail)
+	return n

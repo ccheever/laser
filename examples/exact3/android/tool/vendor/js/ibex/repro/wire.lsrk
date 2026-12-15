@@ -1,0 +1,6 @@
+// A decoded guest value must enter the VM root stack before another decode.
+@export_abi
+pub fn test_ibx_wire_gap() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,1]=fixed_new()
+	return ibx_args(edit cursor: c.as_mut_slice(),count: 2,arity: 0,shaped: false,done: 1,ok: true)==2

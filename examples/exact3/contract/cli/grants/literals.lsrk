@@ -1,0 +1,204 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "tokens.lsrk" import cli_lit_ident, cli_lit_pair, cli_lit_comment, cli_lit_tail, cli_lit_quote, cli_lit_regex, cli_lit_ascii, cli_lit_is, cli_cfg, cli_rust_grant
+from "keywords.lsrk" import cli_control, cli_pre_regex, cli_regex_opener, cli_ts_value, cli_lit_joins, cli_ends_grant
+
+const CLI_ABSENT: u32=4294967295
+
+fn cli_template(s: Slice[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		if s[i]==96 or cli_lit_pair(s:, i:, a: 36, b: 123): return i
+		if s[i]==92:
+			i+=1
+			if i==s.len: break
+		i+=1
+	return CLI_ABSENT
+
+fn cli_char_end(s: Slice[u32], start: u32) -> u32:
+	if s.len-start<3:
+		if s.len-start==2 and s[start+1]==92: return CLI_ABSENT
+		return start+1
+	if s[start+1]==92:
+		for j in 0..<12:
+			if j>=s.len-start-3: break
+			if s[start+3+j]==39: return start+4+j
+		return CLI_ABSENT
+	if s[start+2]==39: return start+3
+	return start+1
+
+fn cli_raw(s: Slice[u32], start: u32) -> bool:
+	var i=start
+	if s[i]==98 or s[i]==99: i+=1
+	return i<s.len and s.len-i>=2 and s[i]==114 and (s[i+1]==34 or s[i+1]==35)
+
+fn cli_macro(word: Slice[u8]) -> u32:
+	if cli_lit_is(word:, expected: b"concat"): return 1
+	if cli_lit_is(word:, expected: b"format"): return 2
+	return 0
+
+// Each open parenthesis remembers a control condition (bit 2), concat
+// (bit 0) or an unconsumed format string (bit 1). Track the number of
+// open concat calls separately to keep deeply nested literal runs linear.
+fn cli_scan(s, offsets: Slice[u32], ts: bool, edit parens: Slice[u32], edit holes: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var count: u32=0
+	var depth: u32=0
+	var hp: u32=0
+	var pp: u32=0
+	var concats: u32=0
+	var word: FixedArray[u8, 7]=fixed_new()
+	var n: u32=0
+	var before: u32=0
+	var last=CLI_ABSENT
+	var after_control=false
+	var postfix=false
+	var grant_value=CLI_ABSENT
+	var test_item=CLI_ABSENT
+	var test_attribute=false
+	var i: u32=0
+	while i<s.len:
+		let c=s[i]
+		if c==47 and s.len-i>=2 and (s[i+1]==47 or s[i+1]==42):
+			i=cli_lit_comment(s:, start: i, ts:)
+			if i==CLI_ABSENT: return -2
+			continue
+		if ts and c==47:
+			let keyword=after_control or cli_pre_regex(word.as_mut_slice().take(n))
+			if keyword or (not postfix and cli_regex_opener(last)):
+				if last==125 and not keyword: return -2
+				i=cli_lit_regex(s:, start: i)
+				if i==CLI_ABSENT: return -2
+				last=34
+				n=0
+				continue
+		if base_whitespace(c):
+			i+=1
+			continue
+		after_control=false
+		let follows=i>0 and cli_lit_ident(s[i-1])
+		if not ts and not follows and cli_raw(s:, start: i): return -2
+		if ts and c==101 and depth==0 and pp==0 and hp==0 and not follows and last!=46:
+			let candidate=cli_ts_value(s:, start: i)
+			if candidate!=CLI_ABSENT: grant_value=candidate
+		if not ts and c==35:
+			let attr=cli_cfg(s:, start: i, edit buf:)
+			if attr<0: return -2
+			if attr==1: test_attribute=true
+			if attr==2 and test_item==CLI_ABSENT:
+				test_item=4294967294
+				if depth>0: test_item=depth-1
+		let resume=c==125 and hp>0 and holes[hp-1]==0
+		let template=ts and (c==96 or resume)
+		if template or c==34 or (ts and c==39):
+			var grant=ts and i==grant_value and not resume
+			if not ts and test_item==CLI_ABSENT:
+				grant=cli_rust_grant(s:, at: i, edit buf:)
+			let start=i+1
+			var end: u32=0
+			var more=false
+			if template:
+				if resume: hp-=1
+				end=cli_template(s:, start:)
+				if end==CLI_ABSENT: return -2
+				more=s[end]==36
+				i=end+1
+				if more:
+					holes[hp]=0
+					hp+=1
+					i+=1
+			else:
+				i=cli_lit_quote(s:, start: i, ts:)
+				if i==CLI_ABSENT: return -2
+				end=i-1
+			var joined=more
+			if more:
+				grant=false
+			else:
+				let tail=cli_lit_tail(s:, start: i, ts:, attr: false)
+				grant=grant and cli_ends_grant(s:, tail:, ts:)
+				if pp>0 and (parens[pp-1]&2)!=0:
+					parens[pp-1]-=2
+					var k=start
+					while k<end:
+						if s[k]==123:
+							joined=true
+							break
+						k+=1
+				else:
+					joined=concats!=0 or cli_lit_joins(s:, tail:, ts:)
+			if rows.len-count<4: return -1
+			rows[count]=offsets[start]
+			rows[count+1]=offsets[end]
+			rows[count+2]=0
+			rows[count+3]=0
+			if joined: rows[count+2]=1
+			if grant: rows[count+3]=1
+			count+=4
+			last=34
+			n=0
+			continue
+		if c==39:
+			i=cli_char_end(s:, start: i)
+			if i==CLI_ABSENT: return -2
+			last=39
+			n=0
+			continue
+		if c==40:
+			var bits: u32=0
+			if not ts and last==33:
+				bits=before
+				if bits==1: concats+=1
+			if cli_control(word.as_mut_slice().take(n)): bits+=4
+			parens[pp]=bits
+			pp+=1
+		else if c==41 and pp>0:
+			pp-=1
+			after_control=(parens[pp]&4)!=0
+			if (parens[pp]&1)!=0: concats-=1
+		else if c==123:
+			if test_attribute and test_item==CLI_ABSENT: test_item=depth
+			test_attribute=false
+			depth+=1
+			if hp>0: holes[hp-1]+=1
+		else if c==59 and not ts:
+			test_attribute=false
+		else if c==125:
+			if depth>0: depth-=1
+			if depth==test_item: test_item=CLI_ABSENT
+			if hp>0: holes[hp-1]-=1
+		else if ts and c==91:
+			depth+=1
+		else if ts and c==93 and depth>0:
+			depth-=1
+		if cli_lit_ident(c):
+			if last==CLI_ABSENT or not cli_lit_ident(last): n=0
+			if n<7:
+				word[n]=cli_lit_ascii(c)
+				n+=1
+		else if n!=0:
+			before=cli_macro(word.as_mut_slice().take(n))
+			n=0
+		postfix=(c==43 or c==45) and last==c and i>0 and s[i-1]==c
+		last=c
+		i+=1
+	if hp!=0: return -2
+	return as_i64(count)
+
+// The scanner owns all cursors. Offsets map scalar indices back to
+// byte ranges in the borrowed source. The result counts row words.
+@export_abi
+pub fn cli_literals(text: Slice[u8], ts: bool, edit chars: Slice[u32], edit offsets: Slice[u32], edit parens: Slice[u32], edit holes: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -3
+	if chars.len<text.len or offsets.len<=text.len or parens.len<text.len or holes.len<text.len or buf.len<text.len: return -1
+	var i: u32=0
+	var n: u32=0
+	while i<text.len:
+		let c=base_scalar(s: text, at: i)
+		chars[n]=as_u32(c)
+		offsets[n]=i
+		n+=1
+		i=as_u32(c>>32)
+	offsets[n]=i
+	return cli_scan(s: chars.take(n), offsets:, ts:, edit parens:, edit holes:, edit buf:, edit rows:)

@@ -1,0 +1,177 @@
+// serde_json orders keys lexically with the workspace's default features.
+fn sh_quote(data: Slice[u8],s: u64,edit b: Slice[u8],edit c: SwIO) -> unit:
+	if c.err!=0: return
+	if s==SH_ABSENT:
+		let _=sw_text(edit b:,edit c:,t: b"null")
+		return
+	if not sw_fits(b: data,s:):
+		c.err=3
+		return
+	let n=base_quote(s: data.tail(as_u32(s)).take(sw_len(s)),edit dst: b.tail_mut(c.p))
+	if n<0:
+		c.err=5
+		return
+	c.p+=as_u32(n)
+	return
+
+fn sh_json_num(x: u64,edit b: Slice[u8],edit c: SwIO) -> unit:
+	if c.err!=0: return
+	if (x&0x7fffffffffffffff)>=0x7ff0000000000000:
+		let _=sw_text(edit b:,edit c:,t: b"null")
+		return
+	let n=base_display(bits: x,single: false,json: true,edit dst: b.tail_mut(c.p))
+	if n<0:
+		c.err=5
+		return
+	c.p+=as_u32(n)
+	return
+
+fn sh_json_node(a: Slice[u64],data: Slice[u8],edit b: Slice[u8],edit c: SwIO) -> unit:
+	let _=sw_text(edit b:,edit c:,t: b"{")
+	let start=c.p
+	if a[25]==1:
+		let _=sw_text(edit b:,edit c:,t: b"\"action\":{\"assignments\":")
+		sh_uint(edit b:,edit c:,x: a[26])
+		let _=sw_text(edit b:,edit c:,t: b",\"emit\":")
+		sh_quote(data:,s: a[27],edit b:,edit c:)
+		let _=sw_text(edit b:,edit c:,t: b",\"kind\":\"local\"}")
+	else if a[25]==2:
+		let _=sw_text(edit b:,edit c:,t: b"\"action\":{\"kind\":\"server\",\"name\":")
+		sh_quote(data:,s: a[27],edit b:,edit c:)
+		let _=sw_text(edit b:,edit c:,t: b"}")
+	if a[13]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"ariaLabel\":")
+		sh_quote(data:,s: a[13],edit b:,edit c:)
+	if a[11]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"boolValue\":")
+		if a[11]==0:
+			let _=sw_text(edit b:,edit c:,t: b"false")
+		else:
+			let _=sw_text(edit b:,edit c:,t: b"true")
+	if a[14]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"boundCell\":")
+		sh_uint(edit b:,edit c:,x: a[14])
+	if a[20]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"chart\":")
+		let _=sw_text(edit b:,edit c:,t: b"{\"mark\":")
+		sh_uint(edit b:,edit c:,x: a[20])
+		let _=sw_text(edit b:,edit c:,t: b",\"seriesIdx\":")
+		sh_uint(edit b:,edit c:,x: a[21])
+		let _=sw_text(edit b:,edit c:,t: b"}")
+	if a[24]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"chartIndex\":")
+		sh_uint(edit b:,edit c:,x: a[24])
+	if a[18]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"island\":")
+		let _=sw_text(edit b:,edit c:,t: b"{\"component\":")
+		sh_quote(data:,s: a[18],edit b:,edit c:)
+		let _=sw_text(edit b:,edit c:,t: b",\"slot\":")
+		sh_quote(data:,s: a[19],edit b:,edit c:)
+		let _=sw_text(edit b:,edit c:,t: b"}")
+	if a[8]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"label\":")
+		sh_quote(data:,s: a[8],edit b:,edit c:)
+	if (a[28]&4)!=0:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"max\":")
+		sh_json_num(x: a[16],edit b:,edit c:)
+	if (a[28]&2)!=0:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"min\":")
+		sh_json_num(x: a[15],edit b:,edit c:)
+	if c.p!=start:
+		let _=sw_text(edit b:,edit c:,t: b",")
+	let _=sw_text(edit b:,edit c:,t: b"\"nodeIdx\":")
+	sh_uint(edit b:,edit c:,x: a[0])
+	if (a[28]&1)!=0 and (a[10]&0x7fffffffffffffff)<0x7ff0000000000000:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"numberValue\":")
+		sh_json_num(x: a[10],edit b:,edit c:)
+	if c.p!=start:
+		let _=sw_text(edit b:,edit c:,t: b",")
+	let _=sw_text(edit b:,edit c:,t: b"\"parentIdx\":")
+	if a[1]==SH_ABSENT:
+		let _=sw_text(edit b:,edit c:,t: b"null")
+	else:
+		sh_uint(edit b:,edit c:,x: a[1])
+	if a[12]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"placeholder\":")
+		sh_quote(data:,s: a[12],edit b:,edit c:)
+	if c.p!=start:
+		let _=sw_text(edit b:,edit c:,t: b",")
+	let _=sw_text(edit b:,edit c:,t: b"\"slot\":")
+	sh_uint(edit b:,edit c:,x: a[2])
+	if (a[28]&8)!=0:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"step\":")
+		sh_json_num(x: a[17],edit b:,edit c:)
+	if a[6]!=0:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"style\":")
+		sh_uint(edit b:,edit c:,x: a[6])
+	if c.p!=start:
+		let _=sw_text(edit b:,edit c:,t: b",")
+	let _=sw_text(edit b:,edit c:,t: b"\"tag\":")
+	sh_quote(data:,s: a[5],edit b:,edit c:)
+	if sw_len(a[7])!=0:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"text\":")
+		sh_quote(data:,s: a[7],edit b:,edit c:)
+	if a[9]!=SH_ABSENT:
+		if c.p!=start:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		let _=sw_text(edit b:,edit c:,t: b"\"value\":")
+		sh_quote(data:,s: a[9],edit b:,edit c:)
+	let _=sw_text(edit b:,edit c:,t: b"}")
+	return
+
+pub fn sh_json(t: Slice[u64],data: Slice[u8],edit b: Slice[u8]) -> u64:
+	var c=sw_io()
+	let _=sw_text(edit b:,edit c:,t: b"{\"arenaId\":")
+	sh_uint(edit b:,edit c:,x: t[0])
+	let _=sw_text(edit b:,edit c:,t: b",\"nodes\":[")
+	let size=(t.len-4)/SH_STRIDE
+	for i in 0..<size:
+		if i>0:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		sh_json_node(a: t.tail(4+i*SH_STRIDE),data:,edit b:,edit c:)
+	let _=sw_text(edit b:,edit c:,t: b"],\"profile\":")
+	sh_quote(data:,s: t[1],edit b:,edit c:)
+	let _=sw_text(edit b:,edit c:,t: b",\"revision\":")
+	sh_uint(edit b:,edit c:,x: t[3])
+	let _=sw_text(edit b:,edit c:,t: b",\"skeletonId\":\"")
+	sh_uint(edit b:,edit c:,x: t[2])
+	let _=sw_text(edit b:,edit c:,t: b"\"}")
+	return sh_result(c)
+
+pub fn sh_texts(t: Slice[u64],data: Slice[u8],edit b: Slice[u8]) -> u64:
+	var c=sw_io()
+	let _=sw_text(edit b:,edit c:,t: b"[")
+	for i in 0..<t.len:
+		if i>0:
+			let _=sw_text(edit b:,edit c:,t: b",")
+		sh_quote(data:,s: t[i],edit b:,edit c:)
+	let _=sw_text(edit b:,edit c:,t: b"]")
+	return sh_result(c)

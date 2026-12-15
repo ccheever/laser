@@ -30,6 +30,7 @@ def run(*args,cwd=work,negative=False):
     if 'RUST_TREE' in os.environ: paths.append((tree,'$RUST_TREE'))
     for original,new in paths:
         short=short.replace(str(original),new)
+    if cmd[-1]=='--version' and Path(cmd[0]).name=='bun': short='bun --version'
     log='log'+str(len(commands))
     (work/log).write_text(p.stdout)
     commands.append(dict(command=short,exit=p.returncode,log=log))
@@ -136,7 +137,7 @@ def harvest():
         hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
-    (work/'modules.rs').write_text(modules)
+    (work/'modules.rs').write_text(modules+'\n'+(oracle/'ties.rs').read_text())
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
     from generated import append as generators
     generators(oracle,work,hud_fragments(crate))
@@ -228,6 +229,7 @@ if mode=='mutant':
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
 if mode=='check':
+    shutil.copy(oracle/'ties.rs',work)
     shutil.copytree(oracle/'adapter',work/'adapter')
     sys.path.insert(0,str(work))
 build()
@@ -268,5 +270,5 @@ if mode=='check':
     evidence['unoptimized_wasm']=dict(tests=count,stack_bytes=1048576)
     shutil.copy(oracle/'mutations.tsv',work)
     evidence['files']={filename:hashlib.sha256((work/filename).read_bytes()).hexdigest()
-                       for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}
+                       for filename in ('vectors.txt','captured.txt','visits.tsv','sites.tsv','mutations.tsv')}
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

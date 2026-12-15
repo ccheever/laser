@@ -1,0 +1,28 @@
+// Inputs are the original transactions up to each call to Sim::hash.
+// The hand-spawned reference starts with its own World::new event.
+@export_abi
+pub fn gc_stage_frames(expected: Slice[u8]) -> u32:
+	var mem: FixedArray[u32, 142]=fixed_new()
+	var image: FixedArray[u8, 1024]=fixed_new()
+	let store=mem.as_mut_slice()
+	var pos: u32=0
+	for i in 0..<6:
+		if expected.len-pos<20: return 1
+		let n=expected.read_u32_le(pos)
+		let tick=expected.read_u64_le(pos+4)
+		let digest=expected.read_u64_le(pos+12)
+		pos+=20
+		if expected.len-pos<n: return 2
+		let trace=expected.tail(pos).take(n)
+		if gc_world_replay_into(data: trace, edit store:)!=0: return 10+i
+		pos+=n
+		if gc_stage_digest(store:, tick:)!=digest: return 20+i
+		if i<2:
+			let saved=gc_stage_frame(store:, edit dst: image.as_mut_slice())
+			if saved.status!=0 or saved.length!=524: return 30+i
+			if expected.len-pos<saved.length: return 40+i
+			for j in 0..<524:
+				if image.at(j)!=expected[pos+j]: return 1000+i*524+j
+			pos+=524
+	if pos!=expected.len: return 3
+	return 0

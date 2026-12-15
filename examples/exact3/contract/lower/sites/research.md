@@ -304,3 +304,42 @@ and ten compiled outputs. It refused all 25 bypasses and passed 387
 integrated tests, including the three operand limits and both model
 tests. The 119 earlier supplemental CLI failures remain outside that
 count.
+
+## Independent review and compiler update 4
+
+See [the response](AUDIT-RESPONSE.md) for all five findings. Before the
+production edit the E13 replay failed at `test_cl_sites_body_0` on all
+three engines (40/41). The old binding loop failed the new size check
+with `per-row cost grew by 15.996119679812573x`. The updated join under
+9d7587d8 includes base 006. Both the standalone join and the lead's
+import_records path verified 557/833 sites and passed all 44 groups on
+native, sanitizer, Pilot and Wasm. There are 169 Rust vectors in 29
+groups and 15 private tests. A repeat with RUST_TREE unset rejected
+all 68 targeted faults. The new binding pass retains checks on ID
+arithmetic, page offsets, available capacity and indexed output writes.
+
+The first Wasm binding-page test reported `undefined !== 1` after the
+arena grew guest memory. A new JS view of the same result byte read
+the correct value. The harness now grows memory by one host page for
+the result and refreshes the byte view at each access. The first
+empty-placeholder test failed at `test_cl_sites_declaration_limits`
+(43/44) because its fixture included an additional action in a loan
+sized for the resource and its placeholder. Lending just the resource
+row preserved the exact size assertion and the original broader tests.
+
+A [new region sample](oracle/update4.csv) kept all nine rounds and
+3,220,000 diagnostic bytes per round. Median times were 5,860,458 ns
+Rust, 1,599,682 ns K and 5,900,479 ns Rust control. The median paired
+difference was −1,369,956 ns with inclusive quartiles −4,260,776 and
+−1,117,968 ns. Control minus Rust spanned −3,012,842 to 3,136,459 ns.
+The combined peak RSS was 12,288 KiB. These are elapsed times on the
+shared machine. The binding size check uses process CPU time instead.
+
+The full archive rerun of 98b1d8081 passed in one invocation and left
+all 41 group files unchanged. The [audit response](AUDIT-RESPONSE.md)
+gives the updated counts, timing regression and both mutation samples.
+The recorded source hash includes the lead's current base files. The
+adapter harvest matched the original test crate's 169 vectors and ten
+compiled bodies. It failed each of the 26 bypass trials, including
+the maximum-parent check. The integrated suites again passed 387
+tests. The earlier exploratory CLI failures were outside this rerun.

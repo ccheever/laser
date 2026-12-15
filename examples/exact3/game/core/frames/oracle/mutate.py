@@ -8,7 +8,7 @@ import subprocess as sp
 
 home = Path(__file__).resolve().parents[1]
 src = Path('tests.lsrk').read_text()
-name='extra.tsv' if sys.argv[1:]==['extra'] else 'faults.tsv'
+name={(): 'faults.tsv', ('extra',): 'extra.tsv', ('warm',): 'warm.tsv'}[tuple(sys.argv[1:])]
 cases = list(csv.DictReader((home/'oracle'/name).open(),delimiter='\t'))
 for i,case in enumerate(cases):
     file = case['file']

@@ -67,7 +67,8 @@ It needs no RUST_TREE and writes a separate build.json. The optional
 
 [run.py](oracle/run.py) joins the checked-in K modules in dependency order.
 Omit oracle/replay when building a production-only unit. The vendored text
-helper is unchanged from base snapshot 002. The direct md_range and
+helper matches base snapshot 006. Both modes check the vendored file
+against the published snapshot using ../base/refresh.py. The direct md_range and
 md_caret return the two UTF-16 endpoints packed high then low in u64.
 md_empty takes the kind count and returns the predicate as a u32.
 The direct md_video takes a byte slice and returns 0 for
@@ -78,7 +79,9 @@ md_request(op, a, b, s, arg, kinds, faces, spoken, edit w) -> u32
 ```
 
 The four input slices hold UTF-8 bytes. Other inputs are u32, except for
-w, an exclusive byte slice holding little-endian u32 words. Pass empty slices for unused fields.
+w, an exclusive Slice[u32]. **Rebuild bindings for the word-based ABI.**
+Pass the number of u32 elements in w, even when the byte length exceeds
+32 bits on native64. Pass empty slices for unused fields.
 Selections use a and b in UTF-16 units. For whole plain text use 0 and
 4294967295. Optional atom configuration uses the same two JSON arrays as
 Atoms::parse. Bit 0 of spoken selects accessible labels. Bit 1 transports
@@ -107,20 +110,26 @@ names and scheme case are preserved.
 | 40, 41, 42 | Decimal projections of range, caret and kind emptiness for the oracle |
 
 Only status 0 publishes a result. Interpret the directory in words.
-Read one byte per word starting at the index stored at byte offset 8
-and ending before the index stored at byte offset 0. On 1, discard all work and retry with more storage.
-2 signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
-Discard all work on an ABI trap, with unknown progress. The adapter starts
-with 4096 + 96 times source bytes + 64 times the combined other input bytes
-in **words** and doubles on capacity refusal up to the last aligned u32 byte count. The overlong reply path needs only 12 bytes.
-The adapter checks every incoming slice and segment limit against u32
-and rejects an unrepresentable workspace before allocating. Out-of-order
-replacements return status 3, which the Edit adapter maps to a panic.
-The allocation must fit the 32-bit slice ABI. Supplied storage can be reused
-immediately after consuming the result. The K region owns no heap resources.
-For empty auxiliary inputs the workspace fits at most 11,184,767 source
-bytes. Output expansion can still exhaust the region. The oversized reply
-fast path requires no proportional storage.
+Read one byte per word in w[w[2]..w[0]]. On 1 discard the result and
+retry. If w is nonempty and w[0] exceeds the provided capacity, it gives
+a requested minimum in words. Otherwise double the capacity. Status 2
+signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
+Discard all work on an ABI trap. The Edit adapter maps out-of-order
+replacements (status 3) to a panic.
+
+The adapter starts with 4,096 to 12,288 words, except for an overlong
+reply which needs only three. K can return a text segment or a single
+unformatted paragraph using constant scratch. Plain text in the same
+subset needs three words plus the returned bytes. General parsing counts
+physical lines, reserves columns by operation and checks the size in u64
+before writing. The segment functions accept any usize limit. Distances
+in a K source slice fit u32, so larger limits saturate at u32::MAX.
+
+A slice can contain at most u32::MAX elements. The host must be able to
+lend storage for intermediates and output. A request exceeding a slice
+or exhausting the final word loan can still fail in the adapter. Wasm32
+also has a 32-bit address space. The K region owns no heap resources
+and can be reused after consuming the result.
 
 The non-JSON values use decimal fields terminated by a colon. Strings
 carry a byte count followed by exactly those bytes. A semicolon ends a
@@ -137,7 +146,7 @@ including two zeros, indicates presence.
 The Rust harness regenerates vectors from the pinned source. Both native
 arms and Wasm check every original. The Pilot driver distributes requests
 across test files with one bounded fixed array per test. Each original
-that cannot fit alone gets a smaller request in the same family and an
+over the conservative 1 MiB test budget gets a smaller request in the same family and an
 independent Rust answer. The audit checks the multiset of actual test
 literals including duplicates and requires a passing outcome for every
 batch. [research.md](research.md) describes what is lost by reducing a
@@ -161,6 +170,8 @@ kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
 The runner joins the source in the working copy, calls the Lean-checked
 Wasm build and compares the stored vectors and private guard tests.
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
+[Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
+for entry, base and inline, and up to ten elsewhere.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains
@@ -173,9 +184,9 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 3,206 lines (3,185 under oracle
-excluding adapter and data, plus 21 in check.sh). The adapter occupies
-807 lines including installation and integration scripts. The two root
+The oracle and check harness occupy 3,434 lines (3,412 under oracle
+excluding adapter and data, plus 22 in check.sh). The adapter occupies
+826 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the
 compressed corpus and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the

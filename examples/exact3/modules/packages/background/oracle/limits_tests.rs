@@ -29,3 +29,14 @@ fn both_word_boundaries() {
     assert_eq!(words(1u64 << 32), (1, 0));
     assert_eq!(words(u64::MAX), (last, last));
 }
+
+#[test]
+fn state_sized_first_loan() {
+    use limits::initial_capacity;
+    let limit = usize::try_from(u32::MAX - 2).unwrap();
+    assert_eq!(initial_capacity(0, 0, 0), 256);
+    assert_eq!(initial_capacity(67533, 128, 80), 67997);
+    assert_eq!(initial_capacity(limit - 257, 0, 0), limit - 1);
+    assert_eq!(initial_capacity(limit - 256, 0, 0), limit);
+    assert_eq!(initial_capacity(usize::MAX, 1, 0), limit);
+}

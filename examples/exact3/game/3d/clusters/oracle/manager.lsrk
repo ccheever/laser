@@ -68,6 +68,8 @@ pub fn test_g3_projected_lights() -> bool:
 		if g3_lamp_report(sort:, view:, position:, tint: r[24], edit dst: dst.as_mut_slice())!=r[25]: return false
 		for j in 0..<6:
 			if dst[j]!=r[26+j]: return false
+	if g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice().take(19), position: r.as_slice(), tint: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice(), position: r.as_slice().take(2), tint: 0, edit dst: dst.as_mut_slice())!=2: return false
 	return g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice(), position: r.as_slice(), tint: 0, edit dst: dst.as_mut_slice().take_mut(5))==2
 
 @export_abi
@@ -80,6 +82,7 @@ pub fn test_g3_local_shader() -> bool:
 	var a: FixedArray[u8, 4096]=fixed_new()
 	var b: FixedArray[u8, 4096]=fixed_new()
 	if g3_lamp_capacity(stage: 0, source: 0xfffffffe, local: 1)!=0xffffffff: return false
+	if g3_lamp_capacity(stage: 2, source: 0x3fffffff, local: 0)!=0xfffffffc: return false
 	if g3_lamp_capacity(stage: 2, source: 0x40000000, local: 0)!=0xffffffff: return false
 	if g3_lamp_capacity(stage: 3, source: 0, local: 0)!=0xffffffff: return false
 	for i in 0..<8:

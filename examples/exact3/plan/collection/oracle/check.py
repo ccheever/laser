@@ -201,6 +201,8 @@ test('admit_trace',body,[
     ('_unit','if len==1 or len!=as_u32(hit)','if len==1 or len==as_u32(hit)'),
     ('_status','id: d.pending, initial: true','id: d.pending, initial: false'),
     ('_served','if ty.kind.wire!=5 or ty.elem!=d.shape','if ty.kind.wire==5 or ty.elem!=d.shape')])
+from integrate import integrated
+integrated(run,verify,source,work,oracle,rust,evidence)
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

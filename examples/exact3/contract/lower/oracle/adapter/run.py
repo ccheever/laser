@@ -82,7 +82,12 @@ if not all(checks.values()):
     sys.exit(1)
 # Keep the additional runtime check out of both stock test counts.
 with (lower/"lib.rs").open("a") as lib:
-    lib.write("\n"+(adapter.parents[1]/"tags/oracle/adapter/probe.rs").read_text())
+    for group in ("tags","styles"):
+        lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
 checks["probe"]=suite("probe",["contract-lower","--lib","lower_adapter_spelling_probe"])
 assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
+checks["decorations"]=suite("decorations",["contract-lower","--lib","lower_adapter_decorations_probe"])
+assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_table","decor_json"} <= set(checks["decorations"]["tag_traces"])
+checks["atoms"]=suite("atoms",["contract-lower","--lib","lower_adapter_atom_form_probe"])
+assert checks["atoms"] and {"atom_form","atom_names","atom_finish"} <= set(checks["atoms"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))
