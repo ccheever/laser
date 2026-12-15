@@ -147,7 +147,7 @@ pub fn test_web_images_accounting() -> u32:
 fn web_images_message(reason: u32, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len))
-	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	if n!=as_i64(expected.len) or base_compare(a: buf.as_slice().take(expected.len), b: expected)!=0: return false
 	return web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
 
 pub fn test_web_images_errors() -> u32:
@@ -484,4 +484,21 @@ pub fn test_web_images_resource_tail() -> u32:
 	let task=web_images_task(kind: 4, id: 2, arm: 0, scope: 0, index: 0, path: 0, transform: 0)
 	let n=web_images_follow(rows: rows.as_slice(), text: b"assets/a", edit atoms:, edit queue:, edit seen:, edit writers:, task:, pos: 0, edit dst: dst.as_mut_slice())
 	if n!=24: return 4
+	return 0
+
+pub fn test_web_images_distinct_windows() -> u32:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=8
+	ends[1]=16
+	ends[2]=24
+	var names: FixedArray[u32,4]=fixed_new()
+	if web_assets_collect(text: b"assets/aassets/bassets/a", ends: ends.as_slice(), edit names: names.as_mut_slice())!=2: return 1
+	if names[0]!=0 or names[2]!=8: return 2
+	if web_images_inside(app: b"/app", path: b"/apt/a"): return 3
+	if not web_images_inside(app: b"/app", path: b"/app/a"): return 4
+	if web_images_inside(app: b"/app", path: b"/apple"): return 5
+	let a=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	let b=b"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if web_assets_installed(digest: a, before: b): return 6
+	if not web_assets_installed(digest: a, before: a): return 7
 	return 0
