@@ -1,0 +1,106 @@
+{
+  "src/contact.rs": {
+    "calls": [
+      "co_pair_order",
+      "co_contacts",
+      "co_contact_header",
+      "co_contact_bytes",
+      "co_contacts"
+    ],
+    "sha256": "d9e83f2f3c80ad3b4cb4bd69fff1075832934bc9e65fdde7d2b465a589da2384"
+  },
+  "src/lib.rs": {
+    "calls": [
+      "co_work",
+      "co_seed",
+      "co_refresh",
+      "co_columns",
+      "co_dirty",
+      "co_derive",
+      "co_publish",
+      "co_seed",
+      "co_seed"
+    ],
+    "sha256": "da2bf4d418e30aeb0354fc15228785e4eebcf7d1754247e2b49b9df91d6d094b"
+  },
+  "src/near.rs": {
+    "calls": [
+      "co_facet_equal",
+      "co_facet_name"
+    ],
+    "sha256": "dc36c094aad87631db8c1c63d2bb608c103249acca32baafa9be77e6a5ce3f4a"
+  },
+  "src/pair.rs": {
+    "calls": [
+      "co_pair_seeds",
+      "co_touch",
+      "co_motion",
+      "co_ray_direction",
+      "co_ray_check",
+      "co_pair",
+      "co_swept_bounds",
+      "co_pair"
+    ],
+    "sha256": "430e6502bf331bc40803a7eef228e30d05551014eb040a4d41309cf3f3b843c6"
+  },
+  "src/placed.rs": {
+    "calls": [
+      "co_unplaced",
+      "co_limits",
+      "co_place",
+      "co_extent"
+    ],
+    "sha256": "7e077c08dbc0dbb9b0ce24115ea422f9f0b1989e62ba17c63191e6fd86629c86"
+  },
+  "src/refusal.rs": {
+    "calls": [
+      "co_diagnostic",
+      "co_debug_mask",
+      "co_message"
+    ],
+    "sha256": "bb3af06d8ebb056951b1b0eb56f6ea55e0b3aa55afadf3635ffd721f160856b4"
+  },
+  "src/source.rs": {
+    "calls": [
+      "co_part_cell",
+      "co_part_index",
+      "co_part_as_cell",
+      "co_part_as_index",
+      "co_source_hit",
+      "co_height_request",
+      "co_triangles",
+      "co_range",
+      "co_cell_request",
+      "co_version",
+      "co_grid",
+      "co_window",
+      "co_samples",
+      "co_digest",
+      "co_audit_result",
+      "co_part_bits"
+    ],
+    "sha256": "3a8c5df6cf75fb825ef29a32b6ecb6862e95c12ac152f2c963a0b56b64066441"
+  },
+  "src/wide.rs": {
+    "calls": [
+      "co_wide",
+      "co_outward",
+      "co_outward",
+      "co_wide"
+    ],
+    "sha256": "2464d4d581df21b2f5a5554ca380c66912468a57e4622c595e0a21cf1dec1df3"
+  },
+  "src/world.rs": {
+    "calls": [
+      "co_allows",
+      "co_spatial",
+      "co_order",
+      "co_allows",
+      "co_prepare",
+      "co_hit_order",
+      "co_box_query",
+      "co_batch"
+    ],
+    "sha256": "bdfc4bbf964b9f35407338021fed9ee4f9a5ab5fec9d78bc170be7fe5cf7063f"
+  }
+}

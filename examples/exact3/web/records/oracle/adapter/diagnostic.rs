@@ -30,7 +30,7 @@ pub(crate) fn refusal(id: Id, message: impl Into<String>, fix: impl Into<String>
             dst,
         )
     });
-    serde_json::from_slice(&json).unwrap()
+    unpack(&json)
 }
 
 pub(crate) fn compiler_refusal(
@@ -49,7 +49,7 @@ pub(crate) fn compiler_refusal(
             dst,
         )
     });
-    let text = std::fs::read(Path::new(std::ffi::OsStr::from_bytes(&file)));
+    let (ok, text) = Effects::new(1).read(Path::new(std::ffi::OsStr::from_bytes(&file)));
     let mut name = vec![0; file.len() * 3];
     let span = error.span;
     let json = bytes(|dst| {
@@ -59,8 +59,8 @@ pub(crate) fn compiler_refusal(
             error.message.as_bytes(),
             app.as_os_str().as_bytes(),
             &file,
-            text.as_deref().unwrap_or(&[]),
-            text.is_ok(),
+            &text,
+            ok,
             span.line,
             span.col,
             span.end_col,
@@ -68,41 +68,5 @@ pub(crate) fn compiler_refusal(
             dst,
         )
     });
-    serde_json::from_slice(&json).unwrap()
-}
-
-pub fn usage(message: impl Into<String>) -> exact_op::Envelope {
-    let msg = message.into();
-    let json = bytes(|dst| k::web_usage(msg.as_bytes(), env!("CARGO_PKG_VERSION").as_bytes(), dst));
-    let mut obj: serde_json::Value = serde_json::from_slice(&json).unwrap();
-    let mut receipt = obj["receipt"].take();
-    let mut next = obj["next"].take();
-    let mut commands = Vec::new();
-    for row in next.as_array_mut().unwrap() {
-        commands.push(exact_op::Next {
-            argv: serde_json::from_value(row["argv"].take()).unwrap(),
-            why: serde_json::from_value(row["why"].take()).unwrap(),
-            applicability: serde_json::from_value(row["applicability"].take()).unwrap(),
-        });
-    }
-    assert_eq!(obj["verdict"], "usage");
-    assert_eq!(obj["artifacts"], serde_json::json!([]));
-    exact_op::Envelope {
-        envelope: serde_json::from_value(obj["envelope"].take()).unwrap(),
-        verb: serde_json::from_value(obj["verb"].take()).unwrap(),
-        verdict: exact_op::Verdict::Usage,
-        exit_code: serde_json::from_value(obj["exit_code"].take()).unwrap(),
-        result: obj["result"].take(),
-        findings: serde_json::from_value(obj["findings"].take()).unwrap(),
-        next: commands,
-        artifacts: vec![],
-        text: String::new(),
-        receipt: exact_op::Receipt {
-            tool: serde_json::from_value(receipt["tool"].take()).unwrap(),
-            version: serde_json::from_value(receipt["version"].take()).unwrap(),
-            argv: serde_json::from_value(receipt["argv"].take()).unwrap(),
-            input: receipt["input"].take(),
-            elapsed_ms: serde_json::from_value(receipt["elapsed_ms"].take()).unwrap(),
-        },
-    }
+    unpack(&json)
 }

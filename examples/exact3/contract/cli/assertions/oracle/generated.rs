@@ -117,6 +117,26 @@ fn generated(count:usize) {
         let rhs=b.as_ref().map(prefix).unwrap_or_default();
         let code=compare_code(&a,b.as_ref());
         assert_eq!(k::cli_assert_compare(&encoded,&rhs).unwrap(),code,"compare {i} {a:?} {b:?}");
+        let mut cursor=[0;8];
+        assert_eq!(k::cli_turn_step(0,0,1,0,&[],&[],&mut cursor).unwrap(),1);
+        assert_eq!(k::cli_turn_step(1,1+u32::from(b.is_some()),0,0,&[],&[],&mut cursor).unwrap(),5);
+        let mut next=k::cli_turn_step(5,0,0,0,&encoded,&[],&mut cursor).unwrap();
+        if b.is_some() {
+            assert_eq!(next,6);
+            next=k::cli_turn_step(6,0,0,0,&encoded,&rhs,&mut cursor).unwrap();
+        }
+        assert_eq!(next,if code==0 {100} else {101},"scenario {i} {a:?} {b:?}");
+        assert_eq!(cursor[7],if code==0 {0} else {8+code});
+        let index=r as u32;
+        let (role,label)=match r%4 {
+            0=>(2,format!("req_{i}_{index}")),1=>(3,format!("arg_{i}_{index}")),
+            2=>(5,format!("expect_{i}_lhs")),_=>(6,format!("expect_{i}_rhs"))
+        };
+        check_text(k::cli_turn_binding(role,i as u32,index,&mut dst).unwrap(),&dst,
+            &format!("__assert_{label}"),"binding",i,&encoded);
+        let turn=index%64+1;
+        check_text(k::cli_turn_error(2,turn,index,s.as_bytes(),s.as_bytes(),&[],&[],&mut stack,&mut dst).unwrap(),&dst,
+            &format!("turn {turn} (`do {s}`): `requires` precondition failed before step (state: {s})"),"turn",i,s.as_bytes());
         let finite=value_is_finite(&a);
         assert_eq!(k::cli_value_is_finite(&encoded).unwrap(),finite,"finite {i} {a:?}");
         let kind=(r%3) as u32;

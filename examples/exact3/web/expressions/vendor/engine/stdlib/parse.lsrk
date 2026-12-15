@@ -1,0 +1,17 @@
+const STDLIB_SIGN: u64=0x8000000000000000
+const STDLIB_INF: u64=0x7ff0000000000000
+
+fn stdlib_parse_number(s: Slice[u8]) -> StdlibCount:
+	let t=stdlib_trim(s)
+	let none=StdlibCount(value: 0, status: 1)
+	if t.status!=0 or t.start==t.end: return none
+	let rest=s.tail(t.start)
+	let text=rest.take(t.end-t.start)
+	let d=stdlib_decimal(text)
+	if d.status!=0 or (d.bits&~STDLIB_SIGN)>=STDLIB_INF: return none
+	if (d.bits&~STDLIB_SIGN)==0:
+		for i in 0..<text.len:
+			let c=text[i]
+			if c==69 or c==101: break
+			if c>=49 and c<=57: return none
+	return StdlibCount(value: d.bits, status: 0)

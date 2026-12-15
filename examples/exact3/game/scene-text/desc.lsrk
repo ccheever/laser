@@ -30,7 +30,7 @@ pub fn st_listed_path(s: Slice[u8]) -> u64:
 pub fn st_structure(nodes, members: Slice[u64], arity, columns, tools: Slice[u32], lists: u32) -> i64:
 	facets no_gc, fuel
 	let count=nodes.len/6
-	if count!=arity.len or nodes.len%6!=0 or columns.len%3!=0: return -1
+	if count!=arity.len or nodes.len%6!=0 or columns.len%3!=0 or members.len%2!=0: return -1
 	for i in 0..<(columns.len/3):
 		if columns[i*3]!=0 and columns[i*3+1]>=count: return -1
 		if columns[i*3+2]>=lists: return -1
@@ -41,6 +41,7 @@ pub fn st_structure(nodes, members: Slice[u64], arity, columns, tools: Slice[u32
 	for i in 0..<count:
 		let j=i*6
 		let tag=nodes[j]
+		if nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff: return -1
 		let a=as_u32(nodes[j+1])
 		var d: u32=0
 		if tag==0:
@@ -56,8 +57,8 @@ pub fn st_structure(nodes, members: Slice[u64], arity, columns, tools: Slice[u32
 			let n=as_u32(nodes[j+2])
 			if a>members.len/2 or n>members.len/2-a: return -1
 			for k in 0..<n:
+				if members[(a+k)*2+1]>=as_u64(i): return -1
 				let child=as_u32(members[(a+k)*2+1])
-				if child>=i: return -1
 				if tag==6 and nodes[child*6]!=5: return -1
 				let depth=depths.at(child)
 				if depth>d: d=depth

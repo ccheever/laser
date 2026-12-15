@@ -7,7 +7,8 @@ fn st_transport(data: Slice[u8]) -> u32:
 	var edges: FixedArray[u32,256]=fixed_new()
 	var memo: FixedArray[u8,16]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let tag=data[at]
 		at+=1
 		var length: i64=0
@@ -23,14 +24,21 @@ fn st_transport(data: Slice[u8]) -> u32:
 				if as_u64(n)!=data.read_u64_le(at): return at
 				at+=8
 				if n>0:
-					for i in 0..<as_u32(n):
+					let limit=as_u32(n)
+					var frame_index: u32=0
+					while frame_index<limit:
+						let i=frame_index
+						frame_index+=1
 						if ends[i]!=data.read_u32_le(at): return at
 						at+=4
 				continue
 			else if tag==2:
 				let count=as_u32(data[at])
 				at+=1
-				for i in 0..<count:
+				var arg_index: u32=0
+				while arg_index<count:
+					let i=arg_index
+					arg_index+=1
 					ends[i]=data.read_u32_le(at)
 					at+=4
 				if st_args(pool: s, ends: ends.as_slice().take(count), resident: true, edit slots: slots.as_mut_slice())!=as_u32(data[at]): return at
@@ -49,10 +57,16 @@ fn st_transport(data: Slice[u8]) -> u32:
 			let whole=as_u64(data[at+1])
 			at+=2
 			var n: u32=0
-			for j in 0..<count:
+			var name_index: u32=0
+			while name_index<count:
+				let j=name_index
+				name_index+=1
 				let size=data.read_u32_le(at)
 				at+=4
-				for i in 0..<size:
+				var char_index: u32=0
+				while char_index<size:
+					let i=char_index
+					char_index+=1
 					pool[n]=data[at+i]
 					n+=1
 				at+=size
@@ -85,11 +99,17 @@ fn st_transport(data: Slice[u8]) -> u32:
 			let count=as_u32(data[at])
 			at+=1
 			var n: u32=0
-			for j in 0..<count:
+			var part_index: u32=0
+			while part_index<count:
+				let j=part_index
+				part_index+=1
 				pool[j]=data[at]
 				let size=as_u32(data[at+1])
 				at+=2
-				for i in 0..<size:
+				var edge_index: u32=0
+				while edge_index<size:
+					let i=edge_index
+					edge_index+=1
 					edges[n]=as_u32(data[at+i])
 					n+=1
 				at+=size
@@ -104,6 +124,7 @@ fn st_transport(data: Slice[u8]) -> u32:
 		at+=4
 		if length!=as_i64(want) or not data.eq_at(at,dst.as_slice().take(want)): return at
 		at+=want
+	if at!=data.len: return 1
 	return 0
 
 pub fn test_st_stream() -> bool:
@@ -183,7 +204,8 @@ fn st_shapes(data: Slice[u8]) -> u32:
 	var arity: FixedArray[u32,32]=fixed_new()
 	var buf: FixedArray[u8,1024]=fixed_new()
 	var at: u32=0
-	while at<data.len:
+	for record_index in 0..<data.len:
+		if at==data.len: return 0
 		let tag=data[at]
 		at+=1
 		if tag==0:
@@ -191,13 +213,23 @@ fn st_shapes(data: Slice[u8]) -> u32:
 			let n=as_u32(data[at+1])
 			let want=data[at+2]
 			at+=3
-			for j in 0..<count:
+			var arity_index: u32=0
+			while arity_index<count:
+				let j=arity_index
+				arity_index+=1
 				arity[j]=as_u32(data[at])
 				at+=1
-			for i in 0..<count*6:
+			let limit=count*6
+			var node_word: u32=0
+			while node_word<limit:
+				let i=node_word
+				node_word+=1
 				nodes[i]=data.read_u64_le(at)
 				at+=8
-			for i in 0..<n:
+			var member_word: u32=0
+			while member_word<n:
+				let i=member_word
+				member_word+=1
 				members[i]=data.read_u64_le(at)
 				at+=8
 			let empty=arity.as_slice().take(0)
@@ -208,7 +240,10 @@ fn st_shapes(data: Slice[u8]) -> u32:
 				at+=1
 				var memo: FixedArray[u64,32]=fixed_new()
 				var work: FixedArray[u64,1]=fixed_new()
-				for j in 0..<count:
+				var memo_index: u32=0
+				while memo_index<count:
+					let j=memo_index
+					memo_index+=1
 					let index=count-1-j
 					if st_shape_size(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), root: index, scanned: scan, edit memo: memo.as_mut_slice().take_mut(count), edit work: work.as_mut_slice())!=0: return at
 					if data.read_u64_le(at)!=memo[index] or data.read_u64_le(at+8)!=work[0]: return at
@@ -237,6 +272,7 @@ fn st_shapes(data: Slice[u8]) -> u32:
 		at+=4
 		if n!=as_i64(len) or not data.eq_at(at,buf.as_slice().take(len)): return at
 		at+=len
+	if at!=data.len: return 1
 	return 0
 
 fn st_graphs(data: Slice[u8]) -> u32:
@@ -341,4 +377,226 @@ pub fn test_st_responses() -> u32:
 	if st_response(kind: 9, ok: false, digest: 0, a: b"a", b: b"\"", diagnostics: b"[1]", edit dst: dst.as_mut_slice().take_mut(refusal.len-1))!=-1: return 6
 	if st_response(kind: 2, ok: false, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-3: return 7
 	if st_response(kind: 8, ok: true, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-2: return 8
+	return 0
+
+pub fn test_st_wide_graph() -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var members: FixedArray[u64,2]=fixed_new()
+	var arity: FixedArray[u32,2]=fixed_new()
+	var memo: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	arity[1]=2
+	nodes[6]=5
+	nodes[8]=1
+	let empty=arity.as_slice().take(0)
+	for i in 0..<6:
+		nodes[6]=5
+		nodes[7]=0
+		nodes[8]=1
+		members[1]=0
+		if i==0: members[1]=4294967296
+		if i==1: nodes[7]=4294967296
+		if i==2: nodes[8]=4294967297
+		if i==3:
+			nodes[6]=7
+			nodes[7]=4294967296
+		if i==4:
+			nodes[6]=7
+			nodes[7]=1
+		let depth=st_structure(nodes: nodes.as_slice(), members: members.as_slice(), arity: arity.as_slice(), columns: empty, tools: empty, lists: 0)
+		let status=st_shape_size(nodes: nodes.as_slice(), members: members.as_slice(), root: 1, scanned: false, edit memo: memo.as_mut_slice(), edit work: work.as_mut_slice())
+		if i<5 and (depth!= -1 or status!=2): return i+1
+		if i==5 and (depth!=1 or status!=0 or memo[1]!=18): return 6
+	return 0
+
+pub fn test_st_wide_counts() -> u32:
+	facets no_gc, fuel
+	var result: FixedArray[u64,6]=fixed_new()
+	var edges: FixedArray[u64,4]=fixed_new()
+	var faults: FixedArray[u32,1]=fixed_new()
+	edges[0]=4294967296
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=ST_NONE: return 1
+	edges[0]=3
+	edges[2]=4294967295
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=ST_NONE: return 2
+	edges[2]=4294967294
+	if st_expand(own: 0, edges: edges.as_slice(), flags: 0, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=1 or result[0]!=4294967295: return 3
+	edges[0]=1
+	edges[1]=1
+	edges[2]=0x8000000000000000
+	if not st_path_charge(steps: edges.as_slice(), previous: 0, refused: false, unbounded: false, edit result: result.as_mut_slice()) or result[0]!=0xffffffffffffffff: return 4
+	if st_sat_mul(a: 0, b: 0xffffffffffffffff)!=0 or st_sat_mul(a: 2, b: 0x7fffffffffffffff)!=0xfffffffffffffffe: return 5
+	edges[0]=0
+	edges[1]=4294967296
+	if st_sat_mul(a: 4294967296, b: 4294967296)!=0xffffffffffffffff: return 7
+	if st_sat_mul(a: 0x5555555555555556, b: 3)!=0xffffffffffffffff: return 8
+	if st_sat_mul(a: 0x100000001, b: 0xffffffff)!=0xffffffffffffffff: return 9
+	if st_sat_mul(a: 0x100000000, b: 0xffffffff)!=0xffffffff00000000: return 10
+	var dst: FixedArray[u8,8]=fixed_new()
+	if st_ambiguity(text: b"", fields: edges.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return 6
+	return 0
+
+pub fn test_st_header_order() -> u32:
+	facets no_gc, fuel
+	var frame: FixedArray[u32,8]=fixed_new()
+	frame[3]=42
+	if st_header(s: b"op 4294967296 0 -\x0a", edit frame: frame.as_mut_slice())!= -2 or frame[3]!=42: return 1
+	if st_header(s: b"op 4294967296 x -\x0a", edit frame: frame.as_mut_slice())!= -1: return 2
+	if st_header(s: b"op 4294967296 0 - 8\x0a", edit frame: frame.as_mut_slice())!= -1: return 3
+	if st_header(s: b"op 18446744073709551615 1 -\x0a", edit frame: frame.as_mut_slice())!= -1: return 4
+	if st_header(s: b"op 67108864 0 -\x0a", edit frame: frame.as_mut_slice())!=6 or frame[3]!=67108864: return 5
+	return 0
+
+pub fn test_st_duration_limits() -> u32:
+	facets no_gc, fuel
+	var limbs: FixedArray[u32,4]=fixed_new()
+	if st_digits(s: b"G", radix: 17, edit limbs: limbs.as_mut_slice())!=1 or limbs[0]!=16: return 1
+	if st_ticks(number: b"1", hz: 1, unit: 3, early: false, edit limbs: limbs.as_mut_slice())!=4: return 2
+	if st_ticks(number: b"1", hz: 1, unit: 1, early: false, edit limbs: limbs.as_mut_slice().take_mut(3))!=4: return 3
+	if st_ticks(number: b"199999999999999999999999999999999999999.0_0", hz: 1, unit: 1, early: true, edit limbs: limbs.as_mut_slice())!=0: return 4
+	return 0
+
+pub fn test_st_descriptor_limits() -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	a[0]=1
+	let empty=a.as_slice().take(0)
+	let members=nodes.as_slice().take(0)
+	if st_structure(nodes: nodes.as_slice(), members:, arity: empty, columns: empty, tools: empty, lists: 0)!= -1: return 1
+	if st_structure(nodes: nodes.as_slice(), members:, arity: a.as_slice(), columns: empty, tools: a.as_slice(), lists: 0)!= -1: return 2
+	if st_structure(nodes: nodes.as_slice(), members:, arity: a.as_slice(), columns: a.as_slice(), tools: empty, lists: 0)!= -1: return 6
+	if st_type(tag: 0, bound: 3, text: b"", edit dst: dst.as_mut_slice())!=3 or dst[0]!=117 or dst[1]!=51 or dst[2]!=50: return 3
+	if st_type(tag: 0, bound: 9, text: b"", edit dst: dst.as_mut_slice())!=3 or dst[0]!=102 or dst[1]!=51 or dst[2]!=50: return 4
+	if st_type(tag: 0, bound: 11, text: b"", edit dst: dst.as_mut_slice())!= -2: return 5
+	return 0
+
+pub fn test_st_dag_limits() -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var memo: FixedArray[u8,2]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if st_emitting(own: b"aa", ends: ends.as_slice(), edges: edges.as_slice(), edit memo: memo.as_mut_slice()): return 1
+	ends[0]=1
+	if st_emitting(own: b"\x00\x00", ends: ends.as_slice(), edges: edges.as_slice(), edit memo: memo.as_mut_slice()): return 2
+	edges[0]=2
+	if st_emitting(own: b"\x00\x00", ends: ends.as_slice(), edges: edges.as_slice(), edit memo: memo.as_mut_slice()): return 3
+	return 0
+
+pub fn test_st_shape_limits() -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var members: FixedArray[u64,4]=fixed_new()
+	var memo: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	nodes[6]=5
+	nodes[8]=1
+	memo[0]=0xffffffffffffffee
+	nodes[1]=4294967296
+	if st_shape_size(nodes: nodes.as_slice(), members: members.as_slice(), root: 1, scanned: false, edit memo: memo.as_mut_slice(), edit work: work.as_mut_slice())!=2: return 1
+	nodes[1]=0
+	if st_shape_size(nodes: nodes.as_slice(), members: members.as_slice(), root: 1, scanned: false, edit memo: memo.as_mut_slice(), edit work: work.as_mut_slice())!=0 or memo[1]!=0xffffffffffffffff: return 2
+	memo[1]=0
+	nodes[8]=2
+	if st_shape_size(nodes: nodes.as_slice(), members: members.as_slice(), root: 1, scanned: false, edit memo: memo.as_mut_slice(), edit work: work.as_mut_slice())!=1: return 3
+	return 0
+
+pub fn test_st_command_states() -> u32:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,7]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var job: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=8
+	if st_args(pool: b"ab", ends: ends.as_slice().take(2), resident: true, edit slots: slots.as_mut_slice())!=0: return 1
+	if st_args(pool: b"ab--bake", ends: ends.as_slice(), resident: true, edit slots: slots.as_mut_slice())!=2: return 2
+	if st_args(pool: b"a", ends: ends.as_slice().take(1), resident: false, edit slots: slots.as_mut_slice())!=2: return 3
+	if st_args(pool: b"a", ends: ends.as_slice().take(1), resident: true, edit slots: slots.as_mut_slice())!=2: return 6
+	job[0]=14
+	if st_files(edit job: job.as_mut_slice(), publish: true, direct: false, staging: true, status: 0)!=19: return 4
+	if st_lease(last: 0, flags: 0, status: 0)!=1 or st_lease(last: 0, flags: 1, status: 0)!=11: return 5
+	return 0
+
+pub fn test_st_include_bounds() -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var output: FixedArray[u32,12]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	var work: FixedArray[u64,6]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if st_chain(names: b"AB", ends: ends.as_slice(), whole: 8, edit dst: dst.as_mut_slice())!=5: return 1
+	ends[0]=2
+	ends[1]=1
+	if st_cycles(ends: ends.as_slice(), edges: edges.as_slice(), collected: false, edit output: output.as_mut_slice(), edit work: work.as_mut_slice())!= -2: return 2
+	if st_expand(own: 0, edges: short.as_slice(), flags: 0, edit result: work.as_mut_slice(), edit faults: output.as_mut_slice())!=ST_NONE: return 3
+	return 0
+
+pub fn test_st_session_limits() -> u32:
+	facets no_gc, fuel
+	var frame: FixedArray[u32,6]=fixed_new()
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	frame[5]=1
+	if st_payload(s: b"x", frame: frame.as_slice())!= -2: return 1
+	frame[2]=1
+	if st_payload(s: b"x", frame: frame.as_slice())!= -1: return 8
+	if st_quote(s: b"", edit dst: dst.as_mut_slice().take_mut(2))!=2: return 2
+	if st_session(edit job: job.as_mut_slice().take_mut(1), completion: 0)!=6: return 3
+	job[0]=5
+	if st_session(edit job: job.as_mut_slice(), completion: 0)!=5: return 4
+	if st_inline(path: b"bytes:1234", edit dst: dst.as_mut_slice().take_mut(1))!= -3: return 5
+	if st_response(kind: 2, ok: true, digest: 0, a: b"1", b: b"", diagnostics: b"[]", edit dst: dst.as_mut_slice().take_mut(5))!= -1: return 6
+	if st_response(kind: 3, ok: true, digest: 0, a: b"1", b: b"[]", diagnostics: b"[]", edit dst: dst.as_mut_slice())!=88: return 7
+	return 0
+
+pub fn test_st_field_limits() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,9]=fixed_new()
+	if st_default(s: b"", color: false, edit dst: dst.as_mut_slice().take_mut(0))!= -1: return 1
+	if st_default(s: b"", color: false, edit dst: dst.as_mut_slice().take_mut(1))!= -1: return 2
+	if st_control(pool: b"", ends: ends.as_slice().take(8), effective: false, written: false, source: false, edit dst: dst.as_mut_slice())!= -2: return 3
+	ends[0]=1
+	if st_member(shape: 18, index: 0, count: 3, pool: b"a", ends: ends.as_slice().take(3), name: b"")!=ST_NONE: return 4
+	if st_control(pool: b"", ends: ends.as_slice(), effective: false, written: false, source: false, edit dst: dst.as_mut_slice())!= -2: return 5
+	return 0
+
+pub fn test_st_nesting_and_paths() -> u32:
+	facets no_gc, fuel
+	var steps: FixedArray[u64,4]=fixed_new()
+	var totals: FixedArray[u64,3]=fixed_new()
+	if ST_ENTITY_NESTING!=32 or ST_VALUE_NESTING!=32: return 1
+	if st_path_charge(steps: steps.as_slice(), previous: 268435424, refused: false, unbounded: false, edit result: totals.as_mut_slice()) or totals[2]!=268435456: return 2
+	if not st_path_charge(steps: steps.as_slice(), previous: 268435425, refused: false, unbounded: false, edit result: totals.as_mut_slice()) or totals[2]!=268435457: return 3
+	return 0
+
+pub fn test_st_empty_report_item() -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	ends[1]=1
+	if st_report(records: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=10 or dst[1]!=120: return 1
+	return 0
+
+pub fn test_st_edit_limits() -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	var place: FixedArray[u32,2]=fixed_new()
+	var fields: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let nil=empty.as_slice().take(0)
+	if st_locate(path: b"a/b", pool: b"", ends: nil, rows: nil, spans: nil, anywhere: false, bare: false, short: false, edit place: place.as_mut_slice())!=7: return 1
+	fields[0]=1
+	fields[1]=2
+	fields[2]=4294967299
+	fields[3]=4
+	if st_ambiguity(text: b"aXaY", fields: fields.as_slice(), edit dst: dst.as_mut_slice())!=115: return 2
 	return 0

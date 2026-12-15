@@ -1,0 +1,47 @@
+// Each refusal is a byte count and the UTF-8 bytes that follow it.
+fn lo_units_put_size(at, size: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		dst[at+i]=as_u8((size>>(8*i))&255)
+	return at+4
+
+@export_abi
+pub fn lo_units_violations(command, id: Slice[u8], preparing: bool, prepare: Slice[u8], measured: bool, ms: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let unsafe_probe=preparing and not lo_units_prepare(command: prepare)
+	let advice=b"blocking prepare must be a read-only probe; move binary, Wasm or fixture preparation hourly"
+	let absent=b"blocking units need a declared measured_ms; run scripts/gate measure "
+	let declare=b" --check and declare a measured or hourly row"
+	let over=b"blocking measured_ms is "
+	let maximum=b" ms, over 3500 ms"
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=0
+	var warning: u64=0
+	if not measured:
+		warning=as_u64(absent.len)+as_u64(id.len)+as_u64(declare.len)
+	else if ms>3500:
+		n=as_u32(base_digits(bits: ms, is_signed: false, edit dst: digits.as_mut_slice()))
+		warning=as_u64(over.len+n+maximum.len)
+	var size: u64=0
+	if command.len!=0: size+=4+as_u64(command.len)
+	if unsafe_probe: size+=4+as_u64(advice.len)
+	if warning!=0: size+=4+warning
+	if size>as_u64(dst.len): return size
+	var at: u32=0
+	if command.len!=0:
+		at=lo_units_put_size(at:, size: command.len, edit dst:)
+		at=lo_units_append(at:, text: command, edit dst:)
+	if unsafe_probe:
+		at=lo_units_put_size(at:, size: advice.len, edit dst:)
+		at=lo_units_append(at:, text: advice, edit dst:)
+	if warning!=0:
+		at=lo_units_put_size(at:, size: as_u32(warning), edit dst:)
+		if measured:
+			at=lo_units_append(at:, text: over, edit dst:)
+			at=lo_units_append(at:, text: digits.as_slice().take(n), edit dst:)
+			at=lo_units_append(at:, text: maximum, edit dst:)
+		else:
+			at=lo_units_append(at:, text: absent, edit dst:)
+			at=lo_units_append(at:, text: id, edit dst:)
+			at=lo_units_append(at:, text: declare, edit dst:)
+	return as_u64(at)

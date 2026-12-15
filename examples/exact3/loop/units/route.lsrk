@@ -1,0 +1,39 @@
+fn lo_units_workspace_control(path: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+	if lo_units_equal(text: path, word: b"package.json"): return true
+	return lo_units_equal(text: path, word: b"bun.lock")
+
+fn lo_units_game_inputs(package: bool, keys: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var any=false
+	for i in 0..<keys.len:
+		let key=keys[i]
+		let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if (package and i+1==keys.len) or not lo_units_workspace_control(path:):
+			if not lo_units_game_path(path:): return false
+			any=true
+	return any
+
+// Return 0 to skip or 1 to review. Scope calls 2 and 3 precede Bun
+// checks 4 and 5. Even calls take check, odd calls take prepare.
+// Resume with the last successful call or 1 for a refused call.
+@export_abi
+pub fn lo_units_route(action: u32, gate, source, exempt, preparing, package: bool, keys: Slice[u64], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if not gate: return 0
+	if action==0:
+		if source and lo_units_game_inputs(package:, keys:, text:): return 2
+	else if action==2:
+		if preparing: return 3
+		return 4
+	else if action==3: return 4
+	else if action==4 and preparing: return 5
+	else if action==4 or action==5:
+		if exempt: return 1
+		return 0
+	if exempt: return 0
+	return 1

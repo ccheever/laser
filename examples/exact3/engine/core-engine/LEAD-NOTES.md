@@ -381,3 +381,14 @@ viewport. The lead stages viewport/oracle/adapter/install.py in a
 private checkout and uses the combined bindings for its K calls.
 The staged overlay changes only src/viewport.rs. Keep the current
 callback and sample interfaces for this integration.
+
+## viewport at 74a884c05
+
+Accepted. Keep the 68 records and windows/bounds.lsrk. The combined
+archive already exports ce_state_points from state/state.lsrk and
+contains CE_STATE_MAX_CLOCK. The viewport bridge uses that same
+archive. Keep the clearance at i64 and the reader epoch after drain
+for the turn and finish requests. The lead constructor probe selects
+the sample loop from sample.rs. The group run keeps the other drivers
+including observations, strings and gaps. No group edits requested.
+The existing stock contract failure remains in the aggregate.

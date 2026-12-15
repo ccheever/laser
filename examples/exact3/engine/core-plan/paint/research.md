@@ -15,7 +15,7 @@ tag and side through a checksum. The K arm includes generated Rust FFI
 and the Rust arm includes enum packing. Memory is process peak RSS from
 GNU time. Scheduling noise on the shared machine and FFI cost make the
 numbers unsuitable for a performance claim. The nine paired
-samples on 9d7587d8 yielded medians of 13.097 ms for Rust and 4.460 ms for K
+samples on 9d7587d8 yielded medians of 17.644 ms for Rust and 4.600 ms for K
 per 830,000 lookups. Each process reported 1,536 KiB peak RSS and
 checksum 13578469619541046224.
 
@@ -151,11 +151,12 @@ The timings describe this host. Only result checks determine acceptance.
 
 The default check runs both phases sequentially. This verification used
 the differential and integration phases separately on the same host.
-The new compiler arrived between two early runs. The pin comparison
-rejected mixing their records. Both suites restarted with Update 4.
-While stock ran, I staged the final dynamic index and a freshly verified
-library in the disposable tree before Cargo started either adapted build.
-The differential and final overlay use the same joined production source.
+While stock tests ran, I extracted the animation offset guard and
+rebuilt the library. I staged a fresh overlay before either adapted
+Cargo target existed and restarted the differential. The final joined
+production sources and archives matched byte for byte across phases.
+I checked the compiler, Rust revision and verification results before
+combining the two records.
 The two trees use fresh, disjoint Cargo targets. A test-only binding
 records successful K returns once per function per process. The host
 admission generator uses uninstrumented bindings and cannot satisfy this
@@ -183,6 +184,23 @@ private observations. An isolated early return per entry must then
 change a result or abort. A scratch replacement of cp_paint_dispatch
 with the same Rust answer failed because its successful call vanished.
 
+The review found that checking only the export name let one caller
+fall back to Rust when three others still reached K. Test bindings use
+Rust's track_caller to register the file, line and column after a
+successful K return. The probe checks the expected distribution of
+callers by function independently of line numbers. It skips each
+location of a shared export in isolation, including two registration
+sites and all four lifetime transitions.
+
+For scalar clears the supplied parser returns Clear for both “unset”
+and “clear”. Without a baked link only the former passes region_value.
+With a link only the latter needs a stored clear. A second pair of
+guarded forms has the same red light placeholder colour but black and
+green dark colours. Rust assigns choice indices 0 and 1 and misses a
+third key. The K replay also checks equal pairs, differing animation
+exit modes, the rounding order of a 7% pivot in a 41-unit box and the
+binary32 neighbours of 100% at the maximum finite extent.
+
 The static-only inline case distinguished presence of a paint table
 from presence of a dynamic parser. The previous adapter rejected three
 stock successes. Passing table presence to cp_paint_dispatch and asking
@@ -202,6 +220,14 @@ these needles. The new equal-length negative controls detect
 a zero-length comparison for both payload and text interning. The
 silent-findings inventory lists seven false alarms and no affected
 core-plan sites. The reduced nested-loop case is in repro/failure.lsrk.
+
+The A8 test uses the same offset calculation as the entry decoder.
+Before extraction Lean certified 602 of 1,110 sites. Afterwards it
+certified 601 of 1,111. Both checks inside cp_paint_easing_start are
+proved. At the two flag reads the caller no longer has the local
+inequality for the 16-byte block. Two bounds checks and one addition
+remain guarded at runtime, replacing a residual subtraction check.
+All 510 residual checks stay enabled.
 
 ## Baked integration
 

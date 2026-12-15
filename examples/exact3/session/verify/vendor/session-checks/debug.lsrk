@@ -1,0 +1,10 @@
+// Joined to the unchanged Contract syntax providers in the scratch build.
+pub fn ses_debug_word(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  ranges[1]=text.len
+  return cs_type_word(id: 0, ranges: ranges.as_slice(), text:, quote: true, at: 0, edit dst:)
+
+pub fn ses_debug_byte(byte: u8, edit dst: Slice[u8]) -> u32:
+  if byte==39: return cs_bytes(edit dst:, pos: 0, src: b"\\'")
+  if byte==34: return cs_bytes(edit dst:, pos: 0, src: b"\x22")
+  return cs_debug_char(cp: as_u32(byte), at: 0, edit dst:)

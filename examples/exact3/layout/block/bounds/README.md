@@ -42,3 +42,10 @@ poll kind, solver and question, node index and generation, shaping ticket,
 transaction and cleanup order. It compares every byte, then retains
 counts and digests. The measurement run uses neither the trace driver
 nor the band-call logging used to establish coverage.
+
+An extra release pass drives the original 13-tree comparison through
+its full input set. The gate compares each serialized tree, receipt
+and charge count with its counterpart at the same budget. Differences
+between budgets on the Rust reference are recorded separately. See
+[observed failures](observed-failures.txt) for the original failures
+and the digest of each full measurement log.

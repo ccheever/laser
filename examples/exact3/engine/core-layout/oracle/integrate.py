@@ -44,7 +44,7 @@ t=substitute(t,"            // Active downward-growing","        }\n        let 
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
 save("table.rs",t)
 save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
-save("modal.rs",substitute(source("modal.rs"),"fn scroll_bounds(","/// A solver's refusal",(adapter/"scroll.rs").read_text()))
+save("modal.rs",substitute(source("modal.rs"),"fn box_interior(","/// A solver's refusal",(adapter/"interior.rs").read_text()+(adapter/"scroll.rs").read_text()))
 save("inline.rs",substitute(source("inline.rs"),"    let italic = face.slant","/// Convert a core", """
     FontId(cl_abi::cl_face_font_id(face.family as u32,face.slant as u32).unwrap()).at_size(size)
 }
@@ -64,7 +64,7 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
 save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
 text=substitute(source("text_edit.rs"),"struct TextCopy {","impl TextEdit {",(adapter/"text.rs").read_text())
 text=text.replace("use alloc::collections::BTreeMap;","").replace("use exact_core::layout_seam::Collapsed;","")
-text=text.replace("if value.is_empty() {","if !cl_abi::cl_text_work(0,value.len().try_into().unwrap(),0,true,false).unwrap() {")
+text=text.replace("if value.is_empty() {","if !cl_abi::cl_text_work(0,value.len() as u64,0,true,false).unwrap() {")
 text=substitute(text,"    async fn summarize(","    /// The hostless grid", "")
 text=substitute(text,"        let data = self.0.as_ref().filter", "        // d distinct", """
         if !cl_abi::cl_text_work(1,0,self.0.as_ref().map_or(0,|d| d.lengths.len().try_into().unwrap()),
@@ -79,6 +79,9 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
 (work/"linked").mkdir(exist_ok=True)
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
+if not tracing:
+    (work/"stock.json").unlink(missing_ok=True)
+    subprocess.run([sys.executable,"oracle/stock.py"],check=True)
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 if tracing:
     from bridge import probe
@@ -89,22 +92,7 @@ cmd=["cargo","rustc","--offline","--locked","-p","exact-core-layout","--lib","--
 with (work/"select-feature.log").open("w") as log:
     feature=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
 results["select_build"]=dict(command=" ".join(cmd),exit=feature.returncode)
-for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
-    if package=="exact-core-cost":
-        os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")
-    cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
-    print(" ".join(cmd),file=sys.stderr,flush=True)
-    path=work/(package+".log")
-    with path.open("w") as log:
-        p=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
-    text=path.read_text()
-    totals=[list(map(int,m)) for m in re.findall(r"test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored",text)]
-    fails=re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)
-    results[package]=dict(command=" ".join(cmd),exit=p.returncode,passed=sum(a for a,b,c in totals),
-                         failed=sum(b for a,b,c in totals),ignored=sum(c for a,b,c in totals),
-                         failures=fails,targets=len(totals))
-    print(results[package],file=sys.stderr,flush=True)
-    if p.returncode:
-        print(text[-1800:],file=sys.stderr)
+from stock import packages
+results.update(packages(tree,work))
 (work/"integration.json").write_text(json.dumps(dict(digest=digest,results=results),indent=2))
 sys.exit(int(any(v["exit"] for v in results.values())))
