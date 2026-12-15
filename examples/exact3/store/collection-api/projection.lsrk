@@ -1,0 +1,62 @@
+// The caller packs typed inputs in the prefix and lends the suffix to K.
+// Results are object offsets, borrowed collection indices or scalar flags.
+@export_abi
+fn ca_projection(op, a, b, top: u32, spec: Slice[u32], edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:) or top<8 or top>h.len: return 0
+	h[0]=as_u64(top)
+	if op==1: return ca_component(edit h:, v: a, limit: as_u32(SAPI_MAX_KEY_BYTES))
+	if op==2:
+		let code=ca_check(h:, f: a, v: b)
+		return ca_fail(edit h:, code:)
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return 0
+	let cs=as_u32(h[d+1])
+	if op==3 or op==4:
+		if op==4 and ca_bound(edit h:, d:, source: b, id: a)==0: return 0
+		let i=ca_slot(h:, list: cs, id: a)
+		if i==CA_NONE: return ca_fail(edit h:, code: CA_COLLECTION)
+		return i
+	if h[cs]==0: return ca_fail(edit h:, code: CA_COLLECTION)
+	let c=as_u32(h[cs+1])
+	if op==5:
+		let i=ca_slot(h:, list: as_u32(h[c+4]), id: a)
+		if i==CA_NONE: return ca_fail(edit h:, code: CA_PROJECTION)
+		return i
+	if op==6: return as_u32(ca_key_ascending(h:, c:))
+	if op==7:
+		if not ca_check_origin_order(h:, c:): return ca_fail(edit h:, code: CA_PROJECTION)
+		return 1
+	if op==8: return ca_position(edit h:, c:, row: a)
+	if op==9:
+		let code=ca_check_set(h:, c:, changes: a)
+		return ca_fail(edit h:, code:)
+	if op==10:
+		let code=ca_merge(edit h:, c:, row: a, changes: b)
+		return ca_fail(edit h:, code:)
+	if op==11: return ca_key(edit h:, c:, key: a)
+	if op==12: return ca_key_with_limit(edit h:, c:, key: a, limit: b)
+	if op==13: return ca_prefix_key(edit h:, c:, prefix: a)
+	if op==14: return ca_position_key(edit h:, c:, pos: a)
+	if op==15: return ca_cut_key(edit h:, c:, prefix: a, cut: b)
+	if op==16: return ca_span(edit h:, c:, span: a)
+	return ca_fail(edit h:, code: CA_TAG)
+
+// One completion for a single escaped input chunk. Only the last chunk
+// includes the terminator. The caller relays bytes until push refuses.
+@export_abi
+fn ca_escape_chunk(bytes: Slice[u8], last: bool, edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	for i in 0..<bytes.len:
+		if n>=dst.len: return CA_NONE
+		dst[n]=bytes[i]
+		n+=1
+		if bytes[i]==0:
+			if n>=dst.len: return CA_NONE
+			dst[n]=255
+			n+=1
+	if last:
+		if dst.len-n<2: return CA_NONE
+		dst[n]=0
+		dst[n+1]=0
+		n+=2
+	return n

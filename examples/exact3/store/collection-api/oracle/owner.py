@@ -11,7 +11,8 @@ def run(stem,body):
     print(log.splitlines()[-1],flush=True)
     return result.returncode,log
 ok,log=run('owner',src)
-assert not ok and '35/35 passed' in log
+from suites import verify
+assert not ok and verify('owner')
 for i,(old,new,test) in enumerate([
     ('if h[1]==0: h[1]=as_u64(code)','h[1]=as_u64(code)','keeps_first_error'),
     ('if projected and not ca_reserve_map','rows=a\n\tif projected and not ca_reserve_map','does_not_publish_primary')
