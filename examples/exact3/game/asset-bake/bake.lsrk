@@ -1,0 +1,81 @@
+// Classify only declared file extensions. The ASCII fold is local to
+// the extension. Paths in the catalogue retain their original bytes.
+fn ab_extension(path, ext: Slice[u8]) -> bool:
+	if path.len<ext.len: return false
+	let at=path.len-ext.len
+	for i in 0..<ext.len:
+		var c=path[at+i]
+		if c>=65 and c<=90: c+=32
+		if c!=ext[i]: return false
+	return true
+
+@export_abi
+pub fn ab_kind(path: Slice[u8]) -> u32:
+	if ab_extension(path:, ext:b".png"): return 1
+	if ab_extension(path:, ext:b".wav"): return 2
+	if ab_extension(path:, ext:b".glb") or ab_extension(path:, ext:b".gltf"): return 5
+	return 0
+
+// The caller provides Rust's Debug rendering of the shape. The
+// inclusion of optional and version-dependent key components is K's.
+@export_abi
+pub fn ab_asset_key(shape, path, src: Slice[u8], kind,hz: u32, packed: bool) -> u64:
+	var h=gd_hash_bytes(v:gd_hasher(), data:shape, rounds:1)
+	if packed: h=gd_hash_bytes(v:h, data:b"pack-pcm", rounds:1)
+	if kind==5:
+		h=gd_hash_bytes(v:h, data:b"material-picture-factors", rounds:1)
+		h=gd_hash_bytes(v:h, data:path, rounds:1)
+		if hz!=60: h=gd_word(v:h, word:as_u64(hz), rounds:1)
+	h=gd_hash_bytes(v:h, data:src, rounds:1)
+	return gd_finish(v:h, rounds:1, final_rounds:3)
+
+@export_abi
+pub fn ab_texture_key(src: Slice[u8], encoding: u32, srgb: bool) -> u64:
+	var tag: FixedArray[u8,1]=fixed_new()
+	tag[0]=as_u8(encoding)
+	var h=gd_hash_bytes(v:gd_hasher(), data:b"model-picture-2", rounds:1)
+	h=gd_hash_bytes(v:h, data:tag.as_slice(), rounds:1)
+	h=gd_word(v:h, word:1, rounds:1)
+	tag[0]=0
+	if srgb: tag[0]=1
+	h=gd_hash_bytes(v:h, data:tag.as_slice(), rounds:1)
+	h=gd_hash_bytes(v:h, data:src, rounds:1)
+	return gd_finish(v:h, rounds:1, final_rounds:3)
+
+@export_abi
+pub fn ab_cached_texture(src: Slice[u8], digest: u64, encoding: u32, srgb, decode: bool) -> bool:
+	if decode or ga_hash(src)!=digest: return false
+	var info: FixedArray[u32,4]=fixed_new()
+	if ga_mips(b:src, edit info:info.as_mut_slice())!=0: return false
+	return info[2]==encoding and (info[1]!=0)==srgb
+
+fn ab_cached_model(src: Slice[u8], clips: Slice[u64]) -> bool:
+	var spans: FixedArray[u32,15]=fixed_new()
+	if ga_animation(b:src, edit spans:spans.as_mut_slice())!=0: return false
+	if src[5]==1: return clips.len==0
+	let n=src.read_u32_le(20)
+	if n*2!=clips.len: return false
+	for i in 0..<n:
+		let pos=spans[8]+24*i
+		if ga_long(b:src, p:pos+8)!=clips[2*i]: return false
+		if as_u64(src.read_u32_le(pos+16))!=clips[2*i+1]: return false
+	return true
+
+@export_abi
+pub fn ab_cached_asset(src: Slice[u8], digest: u64, clips: Slice[u64], kind: u32, packed, trusted, decode: bool) -> bool:
+	if decode: return false
+	if trusted: return true
+	if ga_hash(src)!=digest: return false
+	if kind==5: return ab_cached_model(src:, clips:)
+	var info: FixedArray[u32,12]=fixed_new()
+	if kind==2:
+		if ga_sound(b:src, seed:0, edit info:info.as_mut_slice())!=0: return false
+		return (info[2]!=0)==packed
+	return ga_picture(b:src, seed:0, edit info:info.as_mut_slice())==0
+
+@export_abi
+pub fn ab_asset_digest(edit src: Slice[u8], root: Slice[u8], kind: u32, seeded: bool) -> u64:
+	if seeded and kind==2 and src.len>0:
+		let end=src.len-1
+		src[end]=src[end]^(as_u8(gd_fnv1a(root))|1)
+	return ga_hash(src)

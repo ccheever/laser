@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+text/cache.lsrk	8	1	<	<=	refused	0	for i in 0..<key.len:
+text/cache.lsrk	16	1	and	or	refused	14	if table[pos]==hash and table[pos+3]==key.len and bytes.eq_at(table[pos+2],key): return pos
+text/cache.lsrk	21	1	<	<=	SURVIVED	13	if t<0xfffffbff: return 0
+text/cache.lsrk	21	1	t<0xfffffbff	false	refused	7	if t<0xfffffbff: return 0
+text/cache.lsrk	27	1	<	<=	refused	6	if table.len<40964 or output.len<3: return -1
+text/cache.lsrk	27	1	<	<=	refused	9	if table.len<40964 or output.len<3: return -1
+text/cache.lsrk	27	1	table.len<40964 or output.len<3	true	refused	11	if table.len<40964 or output.len<3: return -1
+text/cache.lsrk	28	1	>	>=	refused	10	if table[2]>4096 or table[3]>bytes.len: return -2
+text/cache.lsrk	28	1	or	and	refused	11	if table[2]>4096 or table[3]>bytes.len: return -2
+text/cache.lsrk	28	1	>	>=	refused	9	if table[2]>4096 or table[3]>bytes.len: return -2
+text/cache.lsrk	28	1	table[2]>4096 or table[3]>bytes.len	false	refused	7	if table[2]>4096 or table[3]>bytes.len: return -2
+text/cache.lsrk	29	1	==	!=	refused	9	if table[0]==0xffffffff:
+text/cache.lsrk	29	1	table[0]==0xffffffff	true	refused	14	if table[0]==0xffffffff:
+text/cache.lsrk	29	1	table[0]==0xffffffff	false	refused	11	if table[0]==0xffffffff:
+text/cache.lsrk	31	1	<	<=	refused	0	for i in 0..<table[2]:
+text/cache.lsrk	37	1	==	!=	refused	9	if pos==0: return 0
+text/cache.lsrk	37	1	pos==0	false	refused	13	if pos==0: return 0
+text/cache.lsrk	51	1	table[0]-table[1]>1024	false	refused	12	if table[0]-table[1]>1024: return
+text/cache.lsrk	52	1	<	<=	refused	0	for i in 0..<n:
+text/cache.lsrk	54	1	>	>=	refused	10	if table[0]-table[src+4]>1024: continue
+text/cache.lsrk	73	1	table.len<40964 or values.len<3	true	refused	9	if table.len<40964 or values.len<3: return -1
+text/cache.lsrk	73	1	<	<=	refused	8	if table.len<40964 or values.len<3: return -1
+text/cache.lsrk	73	1	or	and	refused	7	if table.len<40964 or values.len<3: return -1
+text/cache.lsrk	73	1	<	<=	refused	12	if table.len<40964 or values.len<3: return -1
+text/cache.lsrk	74	1	>	>=	refused	12	if table[2]>4096 or table[3]>bytes.len: return -2
+text/cache.lsrk	75	1	key.len>bytes.len-table[3]	true	refused	11	if key.len>bytes.len-table[3]: return -1
+text/cache.lsrk	75	1	key.len>bytes.len-table[3]	false	refused	6	if key.len>bytes.len-table[3]: return -1
+text/cache.lsrk	76	1	table[2]==4096	true	refused	12	if table[2]==4096: ah_text_evict(edit table:,edit bytes:)
+text/cache.lsrk	79	1	==	!=	refused	11	if pos==0:
+text/cache.lsrk	79	1	pos==0	true	refused	10	if pos==0:
+text/cache.lsrk	80	1	table[2]>=4096	true	refused	13	if table[2]>=4096: return -1
+text/cache.lsrk	93	1	<	<=	refused	0	for j in 0..<3:

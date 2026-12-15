@@ -5,34 +5,50 @@
   "rung1": {
     "commands": [
       "$LASER build $TMPDIR/webimages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebimages.a",
-      "$LASER build $TMPDIR/webimages.lsrk --release --lean --target=wasm32 -o $TMPDIR/webimages.wasm"
+      "$LASER build $TMPDIR/webimages.lsrk --release --lean --target=wasm32 -o $TMPDIR/webimages.wasm",
+      "$LASER build $TMPDIR/imageplan.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libimageplan.a"
     ],
     "base": "006",
-    "sha256": "ee7fa5b9c6065b024c76c3b3cd0ceeba92b6de7530173b0a4c321a814c3ed326",
+    "sha256": "e23b83d24b1b0cad103a5a0fbed070c6975c4e45fbc10fe7092ea8b989d3281e",
     "native": {
-      "approved": 832,
-      "residual": 513
+      "approved": 1215,
+      "residual": 675
     },
     "wasm32": {
-      "approved": 832,
-      "residual": 513
+      "approved": 1215,
+      "residual": 675
+    },
+    "plan": {
+      "approved": 232,
+      "residual": 93,
+      "sha256": "16b25036e90f7ac1e131a020b876c59eaa15e338cd17e0893f079695fc8aba57"
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
-      "cargo test --offline --locked --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib -- --exact images_original::web_images_vectors",
+      "python3 -B oracle/tree.py",
       "rustc --edition=2021 -O $TMPDIR/headers.rs -o $TMPDIR/headers",
       "$TMPDIR/headers",
       "rustc --edition=2021 -O $TMPDIR/native.rs -L $TMPDIR -lstatic=webimages -o $TMPDIR/compare",
       "$TMPDIR/compare generate",
       "node oracle/wasm.mjs $TMPDIR/webimages.wasm",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
+      "./check.sh seeds",
+      "./check.sh mutations"
     ],
+    "stock_tests": 3,
     "fixtures": {
       "vectors": 268,
       "sha256": "bab4494c19ea8f44aa6f4ef772affac4211a5fab0703337d006c871ad91f5871"
+    },
+    "flow": {
+      "vectors": 6,
+      "sha256": "f057ee85c1145a3cfe4807f710fe06ba2af2e35fd84872285090476a062b2ed6"
+    },
+    "cache": {
+      "vectors": 16,
+      "sha256": "ccd7ab27c2d6dfb4d829d841fe78edb85fdbb7bf704ce867355b5e9a1de72be4"
     },
     "headers": {
       "vectors": 1085,
@@ -46,7 +62,7 @@
     "wasm": 1085,
     "replay": {
       "ok": true,
-      "passed": 3,
+      "passed": 29,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -56,11 +72,111 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 8792.777
+      "elapsed_ms": 29750.986
     },
     "refused": [
-      "gif width"
-    ]
+      "commit shape",
+      "facts capacity",
+      "digest capacity",
+      "digest omitted",
+      "png",
+      "jpeg",
+      "gif",
+      "webp",
+      "svg",
+      "pixel rounding",
+      "image binding",
+      "style axes",
+      "html",
+      "js",
+      "video detection",
+      "runtime",
+      "pagehide",
+      "after patch",
+      "mount",
+      "retire",
+      "media property",
+      "media selector",
+      "literal",
+      "script protection",
+      "dynamic row",
+      "source suffix",
+      "sha256 hex",
+      "published path",
+      "local url",
+      "cache key",
+      "diagnostic",
+      "projection",
+      "installed metadata",
+      "frame",
+      "flow",
+      "scoped traversal"
+    ],
+    "kmutate": {
+      "seed": 41,
+      "files": {
+        "bytes": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2,
+          "rechecked": []
+        },
+        "img_dims": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2,
+          "rechecked": []
+        },
+        "paths": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2,
+          "rechecked": []
+        },
+        "media": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "rechecked": []
+        },
+        "assets": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "rechecked": [
+            [
+              "155",
+              "or",
+              "and"
+            ]
+          ]
+        },
+        "flow": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "rechecked": [
+            [
+              "347",
+              "last==WEB_IMAGES_FAILED",
+              "false"
+            ]
+          ]
+        },
+        "walk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "rechecked": []
+        },
+        "cache": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "rechecked": []
+        }
+      }
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/assets.rs,1300,src,partial,1,paths.lsrk bytes.lsrk,K hashes and publishes paths. Walker and cache still Rust
-web/src/image_hint_tests.rs,196,test,untouched,0,,Three cases reach K. Invalid hints fail before publication
-web/src/img_dims.rs,594,src,complete,1,img_dims.lsrk bytes.lsrk,Plan supplies lowered expressions and literal flags. Mutation audit in progress
-web/src/media.rs,280,src,complete,1,media.lsrk bytes.lsrk,Lowering and URL admission are sibling calls. Mutation audit in progress
-web/tests/root-assets.rs,564,test,untouched,0,,Waiting for walker
+web/src/assets.rs,1300,src,partial,2,assets.lsrk cache.lsrk flow.lsrk walk.lsrk paths.lsrk bytes.lsrk,K walk and requests. Rust packages plan and resource facts and owns persistent maps
+web/src/image_hint_tests.rs,196,test,untouched,0,,Three cases reach K. The invalid case stops in the contract compiler
+web/src/img_dims.rs,594,src,complete,2,img_dims.lsrk bytes.lsrk,K headers and policy. Vendored K plan literal test. Sibling lowering
+web/src/media.rs,280,src,complete,2,media.lsrk bytes.lsrk,K rows runtime hooks and escaping. URL admission and lowering belong to siblings
+web/tests/root-assets.rs,564,test,replayed,1,walk.lsrk assets.lsrk paths.lsrk cache.lsrk,All five passed through K. Full publication assertions run on the linked native build

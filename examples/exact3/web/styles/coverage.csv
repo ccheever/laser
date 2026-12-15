@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/keyframes.rs,54,src,untouched,0,,Pending
-web/src/option_color.rs,112,src,untouched,0,,Pending
-web/src/styles.rs,945,src,partial,2,escape.lsrk,HTML sinks and quoted CSS only
-web/src/styles_tests.rs,777,test,untouched,0,,Pending
-web/tests/dimensions.rs,1494,test,untouched,0,,Pending
-web/tests/dimensions/regressions.rs,183,test,untouched,0,,Pending
-web/tests/dimensions/writers.rs,46,test,untouched,0,,Pending
-web/tests/inherited_dials.rs,113,test,untouched,0,,Pending
-web/tests/value_projections.rs,45,test,untouched,0,,Pending
+web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,Lowering facts borrowed and motion grammar vendored
+web/src/option_color.rs,112,src,complete,2,option_color.lsrk escape.lsrk,Forward edges and restored slot proof using vendored plan decoder
+web/src/styles.rs,945,src,partial,2,escape.lsrk registry.lsrk styles.lsrk layout.lsrk projection.lsrk lengths.lsrk validation.lsrk,HTML and quoted CSS plus table and declaration and layout and comparison lengths. Rust still provides typed values and const lookup and census traversal
+web/src/styles_tests.rs,777,test,replayed,1,registry.lsrk styles.lsrk escape.lsrk,All eight including ignored. Browser fixture SHA matches stock. Anchor and seed text exercised separately
+web/tests/dimensions.rs,1494,test,replayed,1,lengths.lsrk layout.lsrk styles.lsrk,All 14 root cases through publisher. One fails with the same digest map as stock
+web/tests/dimensions/regressions.rs,183,test,replayed,1,lengths.lsrk layout.lsrk styles.lsrk,Six cases through publisher. One fails with the same digest map as stock
+web/tests/dimensions/writers.rs,46,test,replayed,1,lengths.lsrk styles.lsrk,All writer fixtures passed to publish by generated_length_contexts in both modes
+web/tests/inherited_dials.rs,113,test,untouched,0,,Both tests pass but call contract only. No web adapter path
+web/tests/value_projections.rs,45,test,replayed,1,styles.lsrk projection.lsrk lengths.lsrk,All three publication tests pass through the linked adapter

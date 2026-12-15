@@ -1,0 +1,203 @@
+// The row plan holds state, property offset, first text ID and count,
+// numeric ID and bits, measured operation, solid bit, width presence,
+// and whether the state already exists before the color service.
+fn cl_atom_row_message(name, key, why: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-style\x00`atom ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`'s `")
+  n=cl_put(edit dst:, pos: n, part: key)
+  n=cl_put(edit dst:, pos: n, part: b"` ")
+  n=cl_put(edit dst:, pos: n, part: why)
+  return cl_tags_failure(p: 3, size: n)
+
+fn cl_atom_row_state(name, key, state: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let header=cl_atom_row_message(name:, key:, why: b"is ", edit dst:)
+  if header==CL_TAGS_BAD: return CL_TAGS_BAD
+  var n=as_u32(header)
+  if cl_same(a: key, b: b"padding-inline"):
+    n=cl_put(edit dst:, pos: n, part: b"padding")
+  else if cl_same(a: key, b: b"-exact-icon-size"):
+    n=cl_put(edit dst:, pos: n, part: b"its icon's size")
+  else if cl_same(a: key, b: b"gap"):
+    n=cl_put(edit dst:, pos: n, part: b"the gap after its icon")
+  else if cl_same(a: key, b: b"border-width"):
+    n=cl_put(edit dst:, pos: n, part: b"a border's width")
+  else if cl_same(a: key, b: b"border-style"):
+    n=cl_put(edit dst:, pos: n, part: b"a border's style")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"a border")
+  n=cl_put(edit dst:, pos: n, part: b", which moves the text; it belongs on the atom's own line, and `:")
+  n=cl_put(edit dst:, pos: n, part: state)
+  n=cl_put(edit dst:, pos: n, part: b"` takes paint: `color`, `background-color`, `border-color`, `border-radius`, `outline`, `outline-offset` and `text-decoration-line`")
+  return cl_tags_failure(p: 3, size: n)
+
+fn cl_atom_row_ink(text: Slice[u8], id, count: u64, edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  plan[2]=id
+  plan[3]=count
+  return cl_tags_failure(p: 2, size: cl_put(edit dst:, pos: 0, part: text))
+
+fn cl_atom_bad_line(name, key, text: Slice[u8], outline: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let header=cl_atom_row_message(name:, key:, why: b"takes a width, `solid` and a colour (`", edit dst:)
+  if header==CL_TAGS_BAD: return CL_TAGS_BAD
+  var n=as_u32(header)
+  if outline:
+    n=cl_put(edit dst:, pos: n, part: b"outline=\x222px solid #2563eb\x22")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"border=\x221px solid #d4d4d8\x22")
+  n=cl_put(edit dst:, pos: n, part: b"`), or `none`; \x22")
+  n=cl_put(edit dst:, pos: n, part: text)
+  n=cl_put(edit dst:, pos: n, part: b"\x22 is not that")
+  return cl_tags_failure(p: 3, size: n)
+
+fn cl_atom_line(name, key, text: Slice[u8], outline: bool, edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var words: FixedArray[u32,6]=fixed_new()
+  let count=cl_styles_words(text:, atom: true, edit dst: words.as_mut_slice())
+  if count>3: return cl_atom_bad_line(name:, key:, text:, outline:, edit dst:)
+  var style: u32=0
+  var width=CL_TAGS_BAD
+  var ink=CL_NONE
+  var end: u32=0
+  for i in 0..<count:
+    let at=words[2*i]
+    let word=text.tail(at).take(words[2*i+1]-at)
+    if style==0 and cl_same(a: word, b: b"solid"):
+      style=2
+      continue
+    if style==0 and cl_same(a: word, b: b"none"):
+      style=1
+      continue
+    if width==CL_TAGS_BAD:
+      width=cl_styles_line_width(word)
+      if width!=CL_TAGS_BAD: continue
+    if ink!=CL_NONE: return cl_atom_bad_line(name:, key:, text:, outline:, edit dst:)
+    ink=at
+    end=words[2*i+1]
+  if outline:
+    plan[9]=1
+    if style==2:
+      if width==CL_TAGS_BAD: width=0x4008000000000000
+      if f64_from_bits(width)<0.0:
+        return cl_atom_row_message(name:, key:, why: b"takes a width of 0 or more", edit dst:)
+    else if style==1 and width==CL_TAGS_BAD and ink==CL_NONE:
+      width=0
+    else:
+      return cl_atom_row_message(name:, key:, why: b"draws only with `solid` (CSS's initial `outline-style` is `none`): `outline=\x222px solid #2563eb\x22`, or `none`", edit dst:)
+    plan[4]=225
+    plan[5]=width
+    if ink!=CL_NONE: return cl_atom_row_ink(text: text.tail(ink).take(end-ink), id: 226, count: 1, edit plan:, edit dst:)
+  else:
+    if style==0 and (width!=CL_TAGS_BAD or ink!=CL_NONE):
+      return cl_atom_row_message(name:, key:, why: b"draws only with `solid` (CSS's initial `border-style` is `none`)", edit dst:)
+    plan[6]=6
+    if style==2: plan[7]=1
+    if width!=CL_TAGS_BAD:
+      plan[8]=1
+      plan[5]=width
+    if ink!=CL_NONE: return cl_atom_row_ink(text: text.tail(ink).take(end-ink), id: 53, count: 4, edit plan:, edit dst:)
+  return as_u64(1)<<32
+
+fn cl_atom_measured(name, key, text, state: Slice[u8], edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var op: u64=0
+  if cl_same(a: key, b: b"padding-inline"): op=1
+  if cl_same(a: key, b: b"-exact-icon-size"): op=2
+  if cl_same(a: key, b: b"gap"): op=3
+  if cl_same(a: key, b: b"border-width"): op=4
+  if cl_same(a: key, b: b"border-style"): op=5
+  if cl_same(a: key, b: b"border"): op=6
+  if op==0:
+    return cl_atom_row_message(name:, key:, why: b"is not an atom's: an atom takes one form (`link=\x22scheme:\x22`, `link=\x22relative\x22` or `prefix=\x22@\x22`), an optional `role` (`button` or `link`), `color`, `background-color`, `padding-inline`, `-exact-icon-size`, `gap`, `border`, `border-radius`, `outline`, `outline-offset` and `text-decoration-line`, and the `:hover` and `:checked` states; its height and font are its line's (LLP 1045.000 D3, D4)", edit dst:)
+  if state.len!=0: return cl_atom_row_state(name:, key:, state:, edit dst:)
+  if op==6: return cl_atom_line(name:, key:, text:, outline: false, edit plan:, edit dst:)
+  if op<=3:
+    let length=cl_styles_px_or_em(text:, edit dst:)
+    if length==0:
+      if op==1: return cl_atom_row_message(name:, key:, why: b"takes one length in px or em, both sides the same (`padding-inline=\x220\x22`)", edit dst:)
+      if op==2: return cl_atom_row_message(name:, key:, why: b"takes one length in px or em, the icon's side (`-exact-icon-size=\x221em\x22`)", edit dst:)
+      return cl_atom_row_message(name:, key:, why: b"takes one length in px or em, the space between its icon and its label (`gap=\x220.2em\x22`)", edit dst:)
+    plan[6]=op
+    return cl_tags_failure(p: 1, size: length)
+  if op==4:
+    let width=cl_styles_line_width(text)
+    if width==CL_TAGS_BAD or f64_from_bits(width)<0.0:
+      return cl_atom_row_message(name:, key:, why: b"takes one width in px, every side the same", edit dst:)
+    plan[5]=width
+    plan[8]=1
+  else:
+    if cl_same(a: text, b: b"solid"):
+      plan[7]=1
+    else if not cl_same(a: text, b: b"none"):
+      return cl_atom_row_message(name:, key:, why: b"takes `solid` or `none`", edit dst:)
+  plan[6]=op
+  return as_u64(1)<<32
+
+fn cl_atom_property(name, key, text, state: Slice[u8], edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_same(a: key, b: b"color"): return cl_atom_row_ink(text:, id: 75, count: 1, edit plan:, edit dst:)
+  if cl_same(a: key, b: b"background-color"): return cl_atom_row_ink(text:, id: 47, count: 1, edit plan:, edit dst:)
+  if cl_same(a: key, b: b"border-color"): return cl_atom_row_ink(text:, id: 53, count: 4, edit plan:, edit dst:)
+  if cl_same(a: key, b: b"border-radius"):
+    let r=cl_styles_px(text)
+    if r==CL_TAGS_BAD or f64_from_bits(r)<0.0:
+      return cl_atom_row_message(name:, key:, why: b"takes one length in px, every corner the same (`border-radius=\x224px\x22`)", edit dst:)
+    let n=base_display(bits: r, single: false, json: false, edit dst:)
+    if n<0: return CL_TAGS_BAD
+    plan[2]=49
+    plan[3]=4
+    return cl_tags_failure(p: 1, size: cl_put(edit dst:, pos: as_u32(n), part: b"px"))
+  if cl_same(a: key, b: b"text-decoration-line"):
+    if not cl_same(a: text, b: b"underline") and not cl_same(a: text, b: b"none"):
+      return cl_atom_row_message(name:, key:, why: b"takes `underline` or `none`: the label's underline", edit dst:)
+    plan[2]=71
+    plan[3]=1
+    return cl_tags_failure(p: 1, size: cl_put(edit dst:, pos: 0, part: text))
+  if cl_same(a: key, b: b"outline"):
+    return cl_atom_line(name:, key:, text:, outline: true, edit plan:, edit dst:)
+  if cl_same(a: key, b: b"outline-offset"):
+    let offset=cl_styles_px(text)
+    if offset==CL_TAGS_BAD:
+      return cl_atom_row_message(name:, key:, why: b"takes one length in px, negative inside the pill (`outline-offset=\x22-2px\x22`)", edit dst:)
+    plan[4]=227
+    plan[5]=offset
+    return as_u64(1)<<32
+  if cl_same(a: key, b: b"outline-width") or cl_same(a: key, b: b"outline-color") or cl_same(a: key, b: b"outline-style"):
+    return cl_atom_row_message(name:, key:, why: b"is written through `outline`: `outline=\x222px solid #2563eb\x22`", edit dst:)
+  return cl_atom_measured(name:, key:, text:, state:, edit plan:, edit dst:)
+
+@export_abi
+pub fn cl_styles_atom_style(name, attr, value: Slice[u8], literal: bool, edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if plan.len<10 or not cl_text(name) or not cl_text(attr) or not cl_text(value): return CL_TAGS_BAD
+  for i in 0..<10:
+    plan[i]=0
+  let split=cs_state_of(attr)
+  var pos: u32=0
+  var begin: u32=0
+  var length: u32=0
+  if split!=CS_NONE:
+    pos=split+1
+    begin=1
+    length=split-1
+    let state=attr.tail(1).take(length)
+    if cl_same(a: state, b: b"hover"):
+      plan[0]=1
+    else if cl_same(a: state, b: b"checked"):
+      plan[0]=2
+    else:
+      var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-style\x00`atom ")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"` takes the `:hover` and `:checked` states (the pointer over it, the selection exactly it); `:")
+      n=cl_put(edit dst:, pos: n, part: state)
+      n=cl_put(edit dst:, pos: n, part: b"` is not one")
+      return cl_tags_failure(p: 3, size: n)
+  plan[1]=as_u64(pos)
+  let key=attr.tail(pos)
+  if not literal: return cl_atom_row_message(name:, key:, why: b"takes a literal string", edit dst:)
+  let limits=cl_tags_trim(value)
+  let text=value.take(as_u32(limits)).tail(as_u32(limits>>32))
+  return cl_atom_property(name:, key:, text:, state: attr.tail(begin).take(length), edit plan:, edit dst:)

@@ -17,7 +17,7 @@ fn leb(buf: &mut Vec<u8>, mut x: u32) {
 }
 fn main() {
     let mut seed = 0x848751u32;
-    let mut counts = [0; 6];
+    let mut counts = [0; 8];
     let mut output = [0u8; 256];
     let mut index = [0u32; 512];
     let mut ctx = [0u64; 2];
@@ -25,6 +25,30 @@ fn main() {
     for i in 0..1_000_000 {
         let x = random(&mut seed);
         let y = random(&mut seed);
+        // Build arguments are a sorted set. Include common prefixes,
+        // empty names, duplicate names, Unicode and interior zeros.
+        let names = ["", "a", "a\0", "十", "b", "a", "aaa", "a十", "zz"];
+        let mut text = Vec::new();
+        let mut ends = vec![0];
+        let mut items = Vec::new();
+        for j in 0..(i % 17) {
+            let name = names[(x.rotate_left(j as u32) as usize) % names.len()];
+            items.push(name);
+            text.extend_from_slice(name.as_bytes());
+            ends.push(text.len() as u32);
+        }
+        let mut ids = vec![0; items.len()];
+        let n = wb_sources(&text, &ends, &mut ids).unwrap();
+        let actual: Vec<_> = ids[..n as usize]
+            .iter()
+            .map(|&i| items[i as usize])
+            .collect();
+        let sorted = items
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(actual, sorted.into_iter().collect::<Vec<_>>(), "{items:?}");
+        counts[6] += 1;
         data.clear();
         data.resize((x % 8) as usize, 5);
         let tag = if i % 5 == 0 {
@@ -111,8 +135,20 @@ fn main() {
             json[at] = 0xff;
         }
         let got = wb_package(&json, &mut output).unwrap();
-        let parsed = serde_json::from_slice::<serde_json::Value>(&json);
+        let parsed = serde_json::from_reader::<_, serde_json::Value>(json.as_slice());
         counts[4 + usize::from(parsed.is_err())] += 1;
+        let mut message = [0u8; 256];
+        let end = wb_json_error(&json, &mut message).unwrap() as usize;
+        let expected = parsed
+            .as_ref()
+            .err()
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        assert_eq!(
+            std::str::from_utf8(&message[..end]).unwrap(),
+            expected,
+            "{json:?}"
+        );
         match parsed {
             Ok(doc) => match doc["rust"]["module"]["package"].as_str() {
                 None => assert_eq!(got, 0, "{json:?}"),

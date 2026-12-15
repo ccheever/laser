@@ -1,0 +1,32 @@
+// Ends are cumulative UTF-8 offsets for the concatenated chord lists.
+@export_abi
+pub fn web_events_shortcuts(data: Slice[u8], ends: Slice[u32], editors, repeat: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if editors>repeat or repeat>ends.len: return -3
+	var pos: i64=0
+	var begin: u32=0
+	var index: u32=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"<script>{const policy={\x22in_editors\x22:[")
+	for list in 0..<3:
+		var end=editors
+		if list==1:
+			let _=web_events_put(edit dst:, edit pos:, s: b"],\x22repeat\x22:[")
+			end=repeat
+		if list==2:
+			if repeat==ends.len: break
+			let _=web_events_put(edit dst:, edit pos:, s: b"],\x22when_hidden\x22:[")
+			end=ends.len
+		let first=index
+		while index<end:
+			let at=ends[index]
+			if at<begin or at>data.len: return -3
+			if index!=first:
+				let _=web_events_put(edit dst:, edit pos:, s: b",")
+			if not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:): return pos
+			begin=at
+			index+=1
+	if begin!=data.len: return -3
+	let _=web_events_put(edit dst:, edit pos:, s: b"]};")
+	let _=web_events_put(edit dst:, edit pos:, s: b"const root = document.currentScript.parentElement;\x0aconst modifiers = {Shift:'shiftKey', Control:'ctrlKey', Alt:'altKey', Meta:'metaKey'};\x0alet pointer = false, pointerFocus = null;\x0adocument.addEventListener('pointerdown', event => {\x0a  pointer = true;\x0a  if (document.activeElement?.contains(event.target)) pointerFocus = document.activeElement;\x0a}, true);\x0adocument.addEventListener('keydown', () => { pointer = false; }, true);\x0adocument.addEventListener('focusin', event => { pointerFocus = pointer ? event.target : null; }, true);\x0a\x0afunction matches(chord, event) {\x0a  const plus = chord === '+' || chord.endsWith('++');\x0a  const parts = (plus ? chord.slice(0, -1).replace(/\x5c+$/, '') : chord).split('+').filter(Boolean);\x0a  const key = plus ? '+' : parts.pop();\x0a  for (const [name, field] of Object.entries(modifiers)) if (parts.includes(name) !== event[field]) return false;\x0a  if (!key || parts.some(name => !Object.hasOwn(modifiers, name))) return false;\x0a  return (key === 'Space' ? ' ' : key === 'Plus' ? '+' : key.toLowerCase()) === event.key.toLowerCase();\x0a}\x0afunction claim(event) {\x0a  if (event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph')) return;\x0a  const target = event.target;\x0a  if (!(target instanceof Element) || !root.contains(target) && target !== document.body && target !== document.documentElement) return;\x0a  const plain = !(event.ctrlKey || event.altKey || event.metaKey || event.shiftKey);\x0a  const field = target.isContentEditable || target.closest('input,textarea,select');\x0a  const native = target.closest('button,summary,a[href],[role=button]');\x0a  if (plain && native && native !== pointerFocus &&\x0a      (event.key === 'Enter' || event.key === ' ' && native.localName !== 'a')) return;\x0a  const modal = target.closest('dialog:modal') ?? document.activeElement?.closest('dialog:modal');\x0a  if (!modal && document.querySelector('dialog:modal')) return;\x0a  let hidden;\x0a  function activate(button, chord) {\x0a    event.preventDefault();\x0a    if (!event.repeat || policy.repeat.includes(chord)) button.click();\x0a  }\x0a  for (const button of (modal ?? root).querySelectorAll('button[aria-keyshortcuts]')) {\x0a    const chord = button.getAttribute('aria-keyshortcuts').split(/\x5cs+/).find(chord => matches(chord, event));\x0a    if (!chord || field && !policy.in_editors.includes(chord) || !root.contains(button) ||\x0a        button.matches(':disabled,[aria-disabled=true]') || button.closest('[inert]')) continue;\x0a    if (button.getClientRects().length && getComputedStyle(button).visibility === 'visible') {\x0a      return activate(button, chord);\x0a    }\x0a    if (!hidden && policy.when_hidden?.includes(button.id) &&\x0a        !button.closest('dialog:not([open]),[popover]:not(:popover-open)')) hidden = [button, chord];\x0a  }\x0a  if (hidden) activate(...hidden);\x0a}\x0aroot._claimShortcut = claim;\x0adocument.addEventListener('keydown', claim);\x0a")
+	let _=web_events_put(edit dst:, edit pos:, s: b"}</script>")
+	return pos

@@ -1,0 +1,103 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $TMPDIR/webdata.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/webdata.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
+    ],
+    "native64": {
+      "approved": 83,
+      "residual": 64
+    },
+    "wasm32": {
+      "approved": 83,
+      "residual": 64
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata"
+    ]
+  },
+  "workload": "countLetters 512 ASCII bytes x 30000",
+  "samples": [
+    {
+      "rust": {
+        "ns": 18935166,
+        "maxrss": 15992
+      },
+      "k": {
+        "ns": 61232224,
+        "maxrss": 15992
+      }
+    },
+    {
+      "k": {
+        "ns": 60925756,
+        "maxrss": 15992
+      },
+      "rust": {
+        "ns": 13480386,
+        "maxrss": 15992
+      }
+    },
+    {
+      "rust": {
+        "ns": 11604096,
+        "maxrss": 15992
+      },
+      "k": {
+        "ns": 62713469,
+        "maxrss": 15992
+      }
+    },
+    {
+      "k": {
+        "ns": 61923102,
+        "maxrss": 15992
+      },
+      "rust": {
+        "ns": 16100174,
+        "maxrss": 15992
+      }
+    },
+    {
+      "rust": {
+        "ns": 14627904,
+        "maxrss": 15992
+      },
+      "k": {
+        "ns": 60550411,
+        "maxrss": 15992
+      }
+    },
+    {
+      "k": {
+        "ns": 71937719,
+        "maxrss": 15992
+      },
+      "rust": {
+        "ns": 8983156,
+        "maxrss": 15992
+      }
+    },
+    {
+      "rust": {
+        "ns": 14945441,
+        "maxrss": 15992
+      },
+      "k": {
+        "ns": 59869149,
+        "maxrss": 15992
+      }
+    }
+  ]
+}

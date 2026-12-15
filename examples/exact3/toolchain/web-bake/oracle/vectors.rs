@@ -139,6 +139,7 @@ fn module_cases(tests: &str, reply: &str) {
     for wat in [
         "(module)",
         "(module (memory 0 0))",
+        "(module (memory 1 1) (func (result i32 i64) i32.const 1 i64.const 2))",
         "(module (memory 1024 1024))",
         "(module (memory 1 1 shared))",
         "(module (memory i64 1 2))",
@@ -160,6 +161,12 @@ fn module_cases(tests: &str, reply: &str) {
     let req = Value::record(vec![Value::str(name), Value::list(vec![])]).to_bytes();
     let clean = reply.replace("BODY", "i64.const 8589934592");
     case(&clean, Some(&req));
+    let trap_open = clean.replace(
+        r#"(export "open") (result i32) i32.const 0"#,
+        r#"(export "open") (result i32) unreachable"#,
+    );
+    assert_ne!(trap_open, clean);
+    case(&trap_open, Some(&req));
     for body in tests
         .split_once("for (body, id)")
         .unwrap()
@@ -196,6 +203,13 @@ fn module_cases(tests: &str, reply: &str) {
     ] {case(&reply.replace("BODY",body),Some(&req));}
     let indirect=reply.replace("(table 1 1 funcref)", "(type $t (func (result i64))) (table 1 1 funcref) (elem (i32.const 0) $f) (func $f (type $t) i64.const 8589934592)").replace("BODY","i32.const 0 call_indirect (type $t)");
     case(&indirect, Some(&req));
+    let pair = reply
+        .replace(
+            "(table 1 1 funcref)",
+            "(table 1 1 funcref) (func $pair (result i32 i64) (local i32) i32.const 1 i64.const 1)",
+        )
+        .replace("BODY", "call $pair i64.store8 i64.const 8589934592");
+    case(&pair, Some(&req));
     for b in [
         vec![],
         vec![0],

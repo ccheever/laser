@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	4	1	cmd.len==4 and cmd.eq_at(0,b"plan")	false	refused	24	if cmd.len==4 and cmd.eq_at(0,b"plan"):
+main.lsrk	16	1	code==5	true	refused	8	if code==5: return wb_put(edit dst:, at: 0, s: b"Expected exact-web-bake build APP [PACKAGE SOURCE...]")
+main.lsrk	79	1	==	!=	refused	32	if step==2 and not trace: return 4
+main.lsrk	101	1	i<n/2	false	refused	38	while i<n/2:
+main.lsrk	103	1	c+1<n and wb_name_cmp(text:, ends:, a: ids[c], b: ids[c+1])<0	false	refused	8	if c+1<n and wb_name_cmp(text:, ends:, a: ids[c], b: ids[c+1])<0: c+=1
+main.lsrk	147	1	action==2	true	refused	31	if action==2: return 2

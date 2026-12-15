@@ -1,0 +1,15 @@
+// Wide multiplication regression probes retained after native compiler support.
+@export_abi
+fn motion_product_low(a, b: u64) -> u64:
+	return a*%b
+
+@export_abi
+fn motion_product_high(a, ah, b, bh: u64) -> u64:
+	let mask: u64=0xffffffff
+	let al=a&mask
+	let bl=b&mask
+	let p=al*%bl
+	let q=((a>>32)*%bl)+%(p>>32)
+	let r=(al*%(b>>32))+%(q&mask)
+	let h=((a>>32)*%(b>>32))+%(q>>32)+%(r>>32)
+	return h+%(a*%bh)+%(ah*%b)

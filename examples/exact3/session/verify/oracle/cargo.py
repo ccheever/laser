@@ -5,17 +5,30 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 
 out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge
 scene_bridge(out)
 os.environ['VFY_BUILD']=str(out)
-tree = Path(os.environ['RUST_TREE'])
+tree = Path(os.environ['RUST_TREE']).resolve()
+os.environ['RUST_TREE']=str(tree)
+if os.environ.get('VFY_ORACLE_TARGET_DIR'):
+    os.environ['CARGO_TARGET_DIR']=os.environ['VFY_ORACLE_TARGET_DIR']
 with (out/'original.rs').open('w') as f:
-    for module in ['key','failure_view']:
+    for module in ['key','failure_view','seed','world']:
         path=(tree/'session/verify/src'/(module+'.rs')).resolve()
         print(f'#[allow(dead_code)] #[path={json.dumps(str(path))}] mod {module};',file=f)
-args = ['cargo','build','--offline','--locked','-p','exact-session-verify',
+# Expose private helpers inside the oracle only. The pinned file is a
+# byte-identical prefix of this module, including all its own tests.
+child=(tree/'session/verify/src/child.rs').read_bytes()
+(out/'original_child.rs').write_bytes(child+b"""
+pub fn oracle_note(at:&Path,value:&str)->Result<bool,String>{noted(at,value)}
+pub fn oracle_message(value:&str)->String{message(value)}
+""")
+with (out/'original.rs').open('a') as f:
+    print('#[allow(dead_code)] #[path="original_child.rs"] mod original_child;',file=f)
+args = ['cargo' ,'build','--offline','--locked','-p','exact-session-verify',
         '--config','profile.dev.package.exact-session-verify.opt-level=3',
         '--message-format=json-render-diagnostics']
 log = subprocess.check_output(args, cwd=tree, text=True)
@@ -34,7 +47,19 @@ for line in log.splitlines():
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
-for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax','contract','exact_plan','exact_schema'):
+private=out/'private_src'
+package=tree/'session/verify'
+shutil.copytree(package/'src',private,dirs_exist_ok=True)
+with (private/'lib.rs').open('a') as f:
+    probes=json.dumps(str(Path('oracle/private.rs').resolve()))
+    print(f'\n#[path={probes}] mod probes; fn main() {{ probes::run() }}',file=f)
+# Share the reference Reached type at the private Journal boundary.
+adapter=Path('oracle/adapter/replay.rs').read_text()
+a=adapter.index('#[derive(Clone)]')
+b=adapter.index("/// The session's directory")
+(out/'k_replay.rs').write_text(adapter[:a]+"pub use crate::replay::Reached;\n"+adapter[b:])
+manifest=(package/'Cargo.toml').read_text().split('[dependencies]')[1].split('[dev-dependencies]')[0]
+for name in ['exact_session_verify']+[n.replace('-','_') for n in re.findall(r'^([a-z0-9_-]+) = ',manifest,re.M)]:
     link.extend(['--extern',f'{name}={deps[name]}'])
 link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()
@@ -48,3 +73,4 @@ for suffix in ['', '_skip']:
     compile_rs('--crate-type=rlib','--crate-name=vfy',src,'-o',rlib)
     for name in ['reference','extended']:
         compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))
+    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
