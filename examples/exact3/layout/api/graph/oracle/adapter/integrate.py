@@ -3,10 +3,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+HERE=Path(__file__).resolve().parent
+sys.path[:0]=[str(HERE.parent),str(HERE.parents[2]/"oracle")]
 from workspace import mirror, method, RUST
 from run import run
 
-HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 
 def overlay(peers=True):
@@ -114,6 +116,8 @@ def overlay(peers=True):
             let reply=k::la_graph_poll_done(session,opt(answer.map(|v|v.0)),opt(cursor),n,&mut g.fifo).unwrap();
             if g.fifo[0]!=prior {
                 g.payloads.insert(cursor.unwrap(),Release::Items(Box::new(offered.unwrap().into_iter())));
+            } else if let Some(h)=cursor {
+                g.recycle(h);
             }
             (reply>>32!=0).then_some(LinesId(reply as u32))
         """,
@@ -154,8 +158,7 @@ def overlay(peers=True):
         "natural_flag":"match self.store.borrow_mut().graph.flag(0,node,gen,slot,false){0=>None,1=>Some(false),3=>Some(true),_=>unreachable!()}",
         "set_natural_flag":"""let mut s=self.store.borrow_mut();
             if s.graph.flag(1,node,gen,slot,value)==0{
-                let len=s.graph.flags.len();
-                s.graph.flags.resize(len*2+3,0);
+                Graph::grow_table(&mut s.graph.flags,5);
                 assert_eq!(s.graph.flag(1,node,gen,slot,value),1);
             }""",
         "clear_natural":"self.store.borrow_mut().graph.flag(2,*node,0,0,false);",
@@ -196,7 +199,7 @@ def integrate(small=False):
     flags=binding()
     env={**os.environ,"CARGO_TARGET_DIR":str(OUT/"cargo"),"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
     results=[]
-    for pkg in (["exact-layout"] if small else ["exact-layout","exact-layout-columns"]):
+    for pkg in (["exact-layout"] if small else ["exact-layout","exact-layout-columns","exact-layout-flex","exact-layout-grid"]):
         cmd=["cargo","test","--offline","--locked","-p",pkg]
         if small: cmd+=["--test","publication","--test","reuse"]
         cmd+=["--","--include-ignored"]
