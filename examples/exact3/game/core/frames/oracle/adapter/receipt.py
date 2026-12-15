@@ -16,7 +16,7 @@ def bridge():
         'publish.lsrk': '// Pool layout',
         'shared.lsrk': None,
     }
-    assert list(sections)==(home/'join').read_text().splitlines()
+    assert list(sections)+['keys.lsrk']==(home/'join').read_text().splitlines()
     parts=[(home.parent/'reads/recorder.lsrk').read_text()]
     for path, end in sections.items():
         src=(home/path).read_text()

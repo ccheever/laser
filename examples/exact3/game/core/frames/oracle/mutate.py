@@ -1,5 +1,6 @@
 """Re-run the selected kmutate changes on the full committed-vector replay."""
 import csv
+import sys
 import os
 from pathlib import Path
 import re
@@ -7,7 +8,8 @@ import subprocess as sp
 
 home = Path(__file__).resolve().parents[1]
 src = Path('tests.lsrk').read_text()
-cases = list(csv.DictReader((home/'oracle/faults.tsv').open(),delimiter='\t'))
+name='extra.tsv' if sys.argv[1:]==['extra'] else 'faults.tsv'
+cases = list(csv.DictReader((home/'oracle'/name).open(),delimiter='\t'))
 for i,case in enumerate(cases):
     file = case['file']
     orig = (home/file).read_text()

@@ -1,18 +1,18 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "c325d7c531bb6200a7a8562395e0430e7e577db45437d191b1dd7c7ac4893064",
+  "library_sha256": "c9fa7a778d492b892d3dcd6d0c1bb845cca56e5cab5011a6a4c186fc99fdc62f",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 386,
-        "residual": 317
+        "approved": 427,
+        "residual": 335
       },
       "wasm32": {
-        "approved": 386,
-        "residual": 317
+        "approved": 427,
+        "residual": 335
       },
       "commands": [
         "laser verify frames.lsrk --lean --target=native64 --json",
@@ -23,14 +23,242 @@
       ]
     },
     "2": {
-      "tests": 56,
+      "tests": 77,
+      "main": 56,
+      "additional": 21,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/0078e2abedd38b67/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/4cd1256065c7b4b9/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/4146f756fc7637a3/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -Lnative=. -lstatic=frames order.rs",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
+        "rustc --edition=2021 -O --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
+        "./keys",
         "./order",
         "laser test tests.lsrk",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
-        "node oracle/wasm.mjs 56"
+        "node oracle/wasm.mjs 56",
+        "(cd extra && laser test tests.lsrk)",
+        "(cd extra && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd extra && node oracle/wasm.mjs 21)",
+        "(cd extra && python3 -B oracle/mutate.py extra)",
+        "python3 -B oracle/mutate.py",
+        "laser test mutant<N>.lsrk for each row in oracle/faults.tsv and oracle/extra.tsv"
+      ],
+      "vectors": {
+        "order": 30,
+        "world": 7,
+        "outside": 28,
+        "fold": 8,
+        "keys": 12,
+        "turns": 200,
+        "headless": 12
+      },
+      "arms": [
+        "native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot",
+        "wasm32"
+      ],
+      "replay_sha256": "1f3d8efe7417ccfbc8ec3ef5a7177a9a573b00da0e9bb84f3d8e231975df0102",
+      "extra_sha256": "60cc2d0d19772c289d2a4227f341464b82395c61732745ad443c2de2a2bdc993",
+      "mutations_refused": 26,
+      "witnesses": [
+        {
+          "file": "targets.lsrk",
+          "line": 73,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 79,
+          "witness": "test_gc_frames_members"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 102,
+          "witness": "test_gc_frames_members"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 3,
+          "witness": "test_gc_frames_short_sequence"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 83,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 104,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 25,
+          "witness": "test_gc_frames_members"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 28,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 48,
+          "witness": "test_gc_frames_members"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 49,
+          "witness": "test_gc_frames_members"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 104,
+          "witness": "test_gc_frames_conflict"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 116,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 76,
+          "witness": "test_gc_frames_deadline"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 83,
+          "witness": "test_gc_frames_world"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 86,
+          "witness": "test_gc_frames_deadline"
+        },
+        {
+          "file": "shared.lsrk",
+          "line": 16,
+          "witness": "test_gc_frames_shared"
+        },
+        {
+          "file": "shared.lsrk",
+          "line": 17,
+          "witness": "test_gc_frames_shared"
+        },
+        {
+          "file": "shared.lsrk",
+          "line": 21,
+          "witness": "test_gc_frames_shared"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 11,
+          "witness": "test_gc_frames_order_7"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 48,
+          "witness": "test_gc_frames_order_0"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 10,
+          "witness": "test_gc_frames_key_0"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 12,
+          "witness": "test_gc_frames_key_0"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 6,
+          "witness": "test_gc_frames_key_edges"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 12,
+          "witness": "test_gc_frames_clock_routes"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 42,
+          "witness": "test_gc_frames_break_queue_0"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 76,
+          "witness": "test_gc_frames_turns"
+        }
+      ]
+    },
+    "3": {
+      "scope": "partial runtime forwarding, not full replacement",
+      "source_sha256": "aa94f48dcd33abebd3c9fe8846f52f65f663b68402897b896e4ae46b841fe9bb",
+      "core": {
+        "passed": 887,
+        "ignored": 19
+      },
+      "drift": {
+        "passed": 16,
+        "ignored": 0
+      },
+      "assigned": {
+        "src/tests/instance_edits.rs": {
+          "passed": 9,
+          "ignored": 0
+        },
+        "src/tests/present_machine.rs": {
+          "passed": 7,
+          "ignored": 0
+        },
+        "src/tests/present_prepare.rs": {
+          "passed": 28,
+          "ignored": 0
+        },
+        "src/tests/present_reads.rs": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "src/tests/present_table.rs": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "src/tests/scope_turns.rs": {
+          "passed": 14,
+          "ignored": 0
+        },
+        "tests/gather.rs": {
+          "passed": 13,
+          "ignored": 1
+        },
+        "tests/present_cost.rs": {
+          "passed": 4,
+          "ignored": 1
+        },
+        "tests/present_fixes.rs": {
+          "passed": 16,
+          "ignored": 1
+        },
+        "tests/scopes_at_one_place.rs": {
+          "passed": 1,
+          "ignored": 0
+        }
+      },
+      "release_ignored_run": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "commands": [
+        "laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a",
+        "bash oracle/adapter/check.sh",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-drift",
+        "python3 -B oracle/adapter/timings.py",
+        "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+        "rustc --test --edition=2021 -O -Coverflow-checks=yes -Adead_code [Cargo and K paths] measurements.rs",
+        "./measurements --ignored --test-threads=1 --nocapture"
       ]
     }
   }

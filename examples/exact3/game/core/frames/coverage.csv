@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/present.rs,784,src,partial,1,frames/present.lsrk,Immutable declaration writers and pending breaks. Generic dispatch and destructors in Rust.
-game/core/src/present/driver.rs,234,src,partial,1,frames/driver.lsrk,Outside reads and retry state. Host read-only and proof loans remain.
-game/core/src/present/publish.rs,400,src,partial,1,frames/publish.lsrk,Token interning and atomic Looks handoff. Generic index and projection remain.
-game/core/src/present/scopes.rs,483,src,partial,1,frames/scopes.lsrk,Turn validation and staged edges. No PreparedMap spare replay.
-game/core/src/present/shared.rs,107,src,partial,1,frames/shared.lsrk,Lazy u32 sum with one cache per read. Generic fold remains.
-game/core/src/present/targets.rs,218,src,partial,1,frames/targets.lsrk,Order and target selection on mark triples. Sparse store scans remain.
-game/core/src/tests/instance_edits.rs,190,test,untouched,0,,frames
-game/core/src/tests/present_machine.rs,388,test,untouched,0,,frames
-game/core/src/tests/present_prepare.rs,906,test,untouched,0,,frames
-game/core/src/tests/present_reads.rs,138,test,untouched,0,,frames
-game/core/src/tests/present_table.rs,132,test,untouched,0,,frames
-game/core/src/tests/scope_turns.rs,397,test,untouched,0,,frames
-game/core/tests/gather.rs,593,test,partial,1,frames/targets.lsrk,Two 500-member order traces. Cost laws require store marks.
-game/core/tests/present_cost.rs,127,test,untouched,0,,frames
-game/core/tests/present_fixes.rs,497,test,partial,1,frames/oracle/replay.lsrk,Outside reads and conditional declarations. Host proof and diagnostics pending.
-game/core/tests/scopes_at_one_place.rs,67,test,partial,1,frames/oracle/replay.lsrk,Two globals at the same site. Replaying full trace.
+game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk,Immutable declaration writers and pending breaks. Generic dispatch and destructors in Rust.
+game/core/src/present/driver.rs,234,src,partial,2,frames/driver.lsrk,Outside reads and retry state. Host read-only and proof loans remain.
+game/core/src/present/publish.rs,400,src,partial,2,frames/publish.lsrk,Token interning and atomic Looks handoff. Generic index and projection remain.
+game/core/src/present/scopes.rs,483,src,partial,2,frames/scopes.lsrk,Turn validation and staged edges. No PreparedMap spare replay.
+game/core/src/present/shared.rs,107,src,partial,2,frames/shared.lsrk,Lazy u32 sum with one cache per read. Generic fold remains.
+game/core/src/present/targets.rs,218,src,partial,2,frames/targets.lsrk,Order and target selection on mark triples. Sparse store scans remain.
+game/core/src/tests/instance_edits.rs,190,test,untouched,0,,Private owner edits and dense arrival work still need a prepared index.
+game/core/src/tests/present_machine.rs,388,test,partial,2,frames/oracle/turns.lsrk,Three headless routes at 8 and 64 ticks. Panic and destructor traces remain in Rust.
+game/core/src/tests/present_prepare.rs,906,test,untouched,0,,Clone and deadline callbacks plus unwind-safe scratch inspection remain in Rust.
+game/core/src/tests/present_reads.rs,138,test,partial,1,frames/oracle/clock.lsrk,Wide clock and truncated control on both routes. Incremental PreparedMap replay remains.
+game/core/src/tests/present_table.rs,132,test,untouched,0,,Address stability and page contraction need Sparse and typed scope storage.
+game/core/src/tests/scope_turns.rs,397,test,partial,2,frames/oracle/turns.lsrk,One hundred edits and resting frames. Checkpoints and the private declaration index remain in Rust.
+game/core/tests/gather.rs,593,test,partial,2,frames/targets.lsrk,Two 500-member order traces. Cost laws require store marks.
+game/core/tests/present_cost.rs,127,test,untouched,0,,Allocation and one-lookup laws depend on the retained store and its counters.
+game/core/tests/present_fixes.rs,497,test,partial,2,frames/oracle/replay.lsrk frames/oracle/keys.lsrk,Ordered keys and seven read routes. Full proof and panic behavior remain in Rust.
+game/core/tests/scopes_at_one_place.rs,67,test,replayed,2,frames/oracle/replay.lsrk,All four original frames and three more. K checks both values and reports.

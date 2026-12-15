@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
 case ${1:-check} in
-  build|replay) ;;
+  build|replay|extra) ;;
   bench|check|harvest) export RUST_TREE=$(realpath "${RUST_TREE:?}") ;;
   *) exit 2 ;;
 esac

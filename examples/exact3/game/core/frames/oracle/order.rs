@@ -47,6 +47,8 @@ fn main() {
         bench();
         return;
     }
+    headless::trace();
+    turns::trace();
     world::trace();
     folds::trace();
     outside::trace();

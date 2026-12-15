@@ -1,0 +1,2 @@
+file	line	was	became	reason
+keys.lsrk	12	start==GD_NONE	false	gd_put at GD_NONE returns GD_NONE before writing. Its offset exceeds every shorter slice and a maximal length slice has zero bytes remaining there. The ordinal requires four bytes.

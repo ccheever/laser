@@ -1,5 +1,6 @@
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
+import extra
 from receipt import finish
 from adapter.receipt import bridge
 import json
@@ -25,6 +26,8 @@ def run(rung, *cmd, cwd=None):
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
+    if Path.cwd()==output/'extra':
+        line='(cd extra && '+line+')'
     commands[str(rung)].append(line)
     if cmd[0]=='rustc' and '-O' in cmd:
         line=re.sub(r'(-Ldependency=\S+ )+', '[Cargo dependency paths] ',line)
@@ -37,7 +40,9 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
-    if env.get("K_PIN"): return env["K_PIN"]
+    if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
+        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
+    if env.get('K_PIN'): return env['K_PIN']
     repo = Path(laser).resolve().parent
     head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
     if head.returncode==0:
@@ -45,10 +50,14 @@ def pin():
     return env.get('COMPILER_PIN') or (Path(env['KPORT'])/'compiler-pin').read_text().strip()
 
 
-def library():
+def library(full=True):
     files = [home / f for f in (home/'join').read_text().splitlines()]
     core = Path(env.get("FRAMES_CORE",home.parent))
     files[:0] = [core/f for f in ["types.lsrk","vendor/game/data/text.lsrk","reads/recorder.lsrk","looks/decisions.lsrk","looks/rows.lsrk","looks/transaction.lsrk"]]
+    if full:
+        files[2:2]=[core/f for f in extra.codec]
+    else:
+        assert files.pop()==home/'keys.lsrk'
     return '\n'.join(f.read_text() for f in files)
 
 
@@ -81,6 +90,19 @@ def harvest():
         source.write('\nmod folds {\n'+shared+(oracle/'folds.rs').read_text()+'\n}\n')
         source.write('\nmod outside {\n'+(game/'core/tests/present_fixes.rs').read_text()+
                      '\n'+(oracle/'outside.rs').read_text()+'\n}\n')
+        tests=game/'core/src/tests'
+        machine=(tests/'present_machine.rs').read_text()
+        headless=machine[machine.index('fn entity('):machine.index('struct Scene<')]
+        headless+=machine[machine.index('struct Headless<'):machine.index('fn headless<')]
+        # The fixture's private store lookup has a public equivalent for this bounded trace.
+        assert headless.count('w.store.at(1)')==1
+        headless=headless.replace('w.store.at(1)',
+            '(0..=65).map(|generation|Entity{index:1,generation}).find(|e| w.alive(*e))')
+        turns=(tests/'scope_turns.rs').read_text()
+        turns=turns[turns.index('#[derive('):turns.index('fn refused(')]
+        for name,scene in [('headless',headless),('turns',turns)]:
+            source.write('\nmod '+name+' { use exact_game_core::*;\n'+scene+
+                         (oracle/(name+'.rs')).read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
         f'exact_game_core={release}/libexact_game_core.rlib',*paths,
@@ -90,8 +112,14 @@ def harvest():
         print('Two overlapping ranges, 2000 repetitions\nround,rust_ns,k_ns')
         print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
         sys.exit()
+    run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
+        *paths,oracle/'keys.rs')
+    encoded=run(2,'./keys')
+    if mode=='harvest':
+        (oracle/'keys.txt').write_text(encoded)
+    assert encoded and encoded==(oracle/'keys.txt').read_text()
     rows = run(2,'./order')
-    for name in ['world','fold','outside']:
+    for name in ['world','fold','outside','headless','turns']:
         trace=''.join(x[len(name)+1:] for x in rows.splitlines(True) if x.startswith(name+' '))
         if mode=='harvest':
             (oracle/(name+'.txt')).write_text(trace)
@@ -138,13 +166,17 @@ def replay():
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
-    Path('tests.lsrk').write_text(library()+'\n'+'\n'.join(tests)+'\n')
+    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n',56)
+
+
+def check_cases(body, minimum):
+    Path('tests.lsrk').write_text(body)
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=56
+    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=minimum
     print(n,'three-arm tests passed',flush=True)
-    if mode!='replay':
+    if mode not in ('replay','extra'):
         src=Path('tests.lsrk').read_text()
         Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
         run(2,laser,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','tests.wasm')
@@ -152,6 +184,9 @@ def replay():
     return n
 
 
+if mode=='extra':
+    check_cases(library()+'\n'+extra.cases(),21)
+    sys.exit()
 if mode=='replay':
     replay()
     sys.exit()
@@ -161,20 +196,28 @@ if mode=='build':
     sys.exit()
 harvest()
 n=replay()
+(output/'extra').mkdir()
+os.chdir(output/'extra')
+more=check_cases(library()+'\n'+extra.cases(),21)
+os.chdir(output)
 result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               (Path(env['KPORT'])/'exact3-pin').read_text().strip(), host=platform.platform(),
               rustc=run(1,'rustc','--version').strip(),
               library_sha256=hashlib.sha256(library().encode()).hexdigest(),
               rungs={'1':dict(**stats, commands=commands['1']),
-                     '2':dict(tests=n,commands=commands['2'])})
-sp.run(['python3','-B',oracle/'mutate.py'],check=True)
+                     '2':dict(tests=n+more,main=n,additional=more,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
 (integrated/'frames.lsrk').write_text(bridge())
 run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
     '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)
-print(run(3,'bash',oracle/'adapter/check.sh',cwd=integrated))
-print(run(3,'python3','-B',oracle/'adapter/timings.py',cwd=integrated))
+# Two Cargo jobs and one mutation replay at a time.
+sp.run(['python3','-B',oracle/'mutate.py','extra'],cwd=output/'extra',check=True)
+with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
+    print(run(3,'bash',oracle/'adapter/check.sh',cwd=integrated),flush=True)
+    print(run(3,'python3','-B',oracle/'adapter/timings.py',cwd=integrated),flush=True)
+    if faults.wait():
+        raise sp.CalledProcessError(faults.returncode, faults.args)
 finish(result,output,integrated)
 assert compiler==pin()
 (home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
