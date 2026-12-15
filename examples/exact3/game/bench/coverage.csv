@@ -2,6 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/bench/src/copies.rs,435,src,untouched,0,,Rust reference
 game/bench/src/hier.rs,133,src,untouched,0,,Rust reference
 game/bench/src/joins.rs,299,src,untouched,0,,Rust reference
-game/bench/src/lib.rs,35,src,untouched,0,,Rust reference
+game/bench/src/lib.rs,35,src,partial,2,lib.lsrk,scramble only
 game/bench/src/main.rs,221,src,untouched,0,,Rust reference
 game/bench/tests/laws.rs,184,test,untouched,0,,Rust reference

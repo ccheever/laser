@@ -10,7 +10,7 @@ game/clips/src/curves.rs,31,src,untouched,0,,Rust reference
 game/clips/src/frame.rs,156,src,untouched,0,,Rust reference
 game/clips/src/interpolation.rs,23,src,untouched,0,,Rust reference
 game/clips/src/lib.rs,179,src,untouched,0,,Rust reference
-game/clips/src/library.rs,378,src,untouched,0,,Rust reference
+game/clips/src/library.rs,378,src,partial,2,library.lsrk,ClipId and SpaceId names only
 game/clips/src/motion.rs,256,src,untouched,0,,Rust reference
 game/clips/src/play.rs,443,src,untouched,0,,Rust reference
 game/clips/src/refusal.rs,171,src,untouched,0,,Rust reference

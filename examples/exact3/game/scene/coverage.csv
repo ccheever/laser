@@ -7,7 +7,7 @@ game/scene/src/keys.rs,221,src,untouched,0,,Rust reference
 game/scene/src/lib.rs,352,src,untouched,0,,Rust reference
 game/scene/src/refusal.rs,37,src,untouched,0,,Rust reference
 game/scene/src/resolve.rs,788,src,untouched,0,,Rust reference
-game/scene/src/spawn.rs,294,src,untouched,0,,Rust reference
+game/scene/src/spawn.rs,294,src,partial,2,spawn.lsrk,SceneId and PrefabId names only
 game/scene/src/tables.rs,173,src,untouched,0,,Rust reference
 game/scene/tests/bundle.rs,63,test,untouched,0,,Rust reference
 game/scene/tests/common/mod.rs,259,test,untouched,0,,Rust reference
