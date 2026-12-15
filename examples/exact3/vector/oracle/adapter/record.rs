@@ -201,7 +201,7 @@ pub(crate) fn record(r: &Record) -> Vec<u32> {
     let nodes = node_words(r);
     let mut tape = vec![0; 9 + label.len() + nodes.len() + 2 * rows.len()];
     let n = ffi::vector_pack_record(
-        header,
+        &header,
         &r.view_box.unwrap_or_default().map(f32::to_bits),
         label,
         &nodes,

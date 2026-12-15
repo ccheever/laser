@@ -556,12 +556,19 @@ fn test_vector_private_wire_header() -> bool:
 	var dst: FixedArray[u32,13]=fixed_new()
 	var bytes: FixedArray[u8,128]=fixed_new()
 	v[3]=0x80000000
+	let plain=vector_RecordHeader(nodes: 0,has_box: 0,slice_mode: 0,has_label: 0,fit: 0,x: 0,y: 0)
+	if vector_pack_record(header: plain,box_words: v.as_slice(),label: b"",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+	if dst[0]!=0 or dst[1]!=0 or dst[4]!=23: return false
+	if vector_pack_record(header: plain,box_words: v.as_slice(),label: b"",nodes: v.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
 	let h=vector_RecordHeader(nodes: 0,has_box: 1,slice_mode: 1,has_label: 1,fit: 1,x: 1,y: 2)
+	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=0: return false
+	if dst[7]!=0x80000000: return false
 	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(12))!=0: return false
 	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=13: return false
 	if dst[0]!=7 or dst[1]!=8 or dst[2]!=0 or dst[3]!=1 or dst[7]!=0x80000000: return false
 	if dst[8]!=2 or dst[9]!=104 or dst[10]!=105 or dst[11]!=23 or dst[12]!=2: return false
-	if as_u32(vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice()))!=0: return false
+	let encoded=vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice())
+	if as_u32(encoded)!=0 or as_u32(encoded>>32)==0: return false
 	dst[2]=65536
 	let n=vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice())
 	return as_u32(n)==25 and as_u32(n>>32)>20 and bytes[0]==114
