@@ -62,7 +62,7 @@ if bench:
     print(run(d/"bench"))
     sys.exit()
 build_rs("vectors")
-tests=Path("oracle/round.lsrk").read_text()+run(d/"vectors")
+tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
@@ -150,7 +150,7 @@ different=[case for case in stock if stock[case]!=observed[case]]
 assert not different,different
 for case in stock:
     assert (d/"stock/trace"/case).read_bytes()==(d/"integrated/trace"/case).read_bytes()
-Path("oracle/traces.json").write_text(json.dumps(stock,indent=2)+"\n")
+assert stock==json.loads(Path("oracle/traces.json").read_text()),"stock observations changed"
 ev["rung3"]={"commands":["python3 oracle/harvest.py stock","python3 oracle/workspace.py",
                         "python3 oracle/harvest.py integrated"],
              "stock":reference,"integrated":actual,
