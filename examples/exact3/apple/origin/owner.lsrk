@@ -2,6 +2,7 @@ owner AoQueue:
 	rows: Arena[AoArrival]=arena_new(0)
 	data: Arena[u8]=arena_new(0)
 	head: u32=0
+	base_bits: u64=0
 
 	fn push(meta: Slice[u64], payload: Slice[u8]) -> bool:
 		facets fuel
@@ -27,3 +28,10 @@ owner AoQueue:
 		facets fuel
 		ao_clear(edit rows:, edit data:, edit head:)
 		return true
+
+	fn calibrate(bits: u64) -> bool:
+		base_bits=bits
+		return true
+
+	fn base() -> u64:
+		return base_bits

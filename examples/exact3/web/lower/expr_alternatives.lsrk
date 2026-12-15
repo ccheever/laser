@@ -1,0 +1,113 @@
+// The low byte saturates at 65. Bit 8 preserves literal evidence even
+// when the builder must discard the expanded tree.
+const WEB_LOWER_LIMIT: u32=64
+
+fn web_lower_leaf_count(evidence: u32) -> u32:
+	let n=evidence&255
+	if n==0: return 1
+	return n
+
+@export_abi
+pub fn web_lower_choice(printed, yes, no, taken: u32, bounded: bool) -> u32:
+	if not bounded: return printed
+	if taken==2: return yes
+	if taken==1: return no
+	var count=web_lower_leaf_count(yes)+web_lower_leaf_count(no)
+	if count>WEB_LOWER_LIMIT: count=65
+	return count|((yes|no)&256)
+
+record WebLowerPath:
+	key: u32
+	left: bool
+
+fn web_lower_path_get(path: Arena[WebLowerPath], key: u32) -> u32:
+	facets fuel
+	for i in 0..<path.len:
+		let frame=path.at(i)
+		if frame.key==key:
+			if frame.left: return 2
+			return 1
+	return 0
+
+// Four words per entry: condition key (zero for a leaf), known arm,
+// yes index and no index. Children precede parents. The returned tape
+// contains one row of selected leaf indexes per call to the leaf operator.
+// A 65 result discards the tape. Never issue a 65th call.
+@export_abi
+pub fn web_lower_lift(nodes, roots: Slice[u32], edit tape: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%4!=0: return -3
+	var path: Arena[WebLowerPath]=arena_new(0)
+	var leaves: u32=0
+	var pos: u32=0
+	while true:
+		var key: u32=0
+		var cursor=pos
+		for i in 0..<roots.len:
+			var index=roots[i]
+			if index>=nodes.len/4: return -3
+			while nodes[index*4]!=0:
+				let at=index*4
+				let name=nodes[at]
+				var take=nodes[at+1]
+				if take>2 or nodes[at+2]>=index or nodes[at+3]>=index: return -3
+				if take==0: take=web_lower_path_get(path:, key: name)
+				if take==0:
+					key=name
+					break
+				index=nodes[at+4-take]
+			if key!=0: break
+			if cursor<tape.len:
+				tape[cursor]=index
+				cursor+=1
+		if key!=0:
+			if not path.push(WebLowerPath(key:, left: true)): return -1
+			continue
+		if leaves==WEB_LOWER_LIMIT: return 65
+		if cursor-pos!=roots.len: return -1
+		pos=cursor
+		leaves+=1
+		while path.len>0:
+			let last=path.at(path.len-1)
+			if last.left: break
+			path.pop()
+		if path.len==0: return as_i64(leaves)
+		let slot=path.len-1
+		var last=path.at(slot)
+		last.left=false
+		path[slot]=last
+	return -3
+
+// The caller supplies the predicate answers for strings and fragments.
+// Collapse them in postorder without evaluating an unreachable child.
+@export_abi
+pub fn web_lower_matches(nodes: Slice[u32], hits: Slice[u8], root, evidence: u32) -> bool:
+	facets fuel
+	if (evidence&255)>64: return (evidence&256)!=0
+	if root>=nodes.len/4 or root>=hits.len: return false
+	var stack: Arena[u32]=arena_new(0)
+	if not stack.push(root): return false
+	while stack.len>0:
+		let index=stack.at(stack.len-1)
+		stack.pop()
+		let at=index*4
+		if nodes[at]==0:
+			if hits[index]!=0: return true
+		else:
+			let taken=nodes[at+1]
+			let yes=nodes[at+2]
+			let no=nodes[at+3]
+			if yes>=index or no>=index or taken>2: return false
+			if taken!=2 and not stack.push(no): return false
+			if taken!=1 and not stack.push(yes): return false
+	return false
+
+@export_abi
+pub fn web_lower_attach(printed, known: u32) -> u32:
+	if known!=0: return known
+	return printed
+
+@export_abi
+pub fn web_lower_item_alternatives(count: u32, bounded: bool) -> u32:
+	if bounded and count>WEB_LOWER_LIMIT: return 65
+	return count

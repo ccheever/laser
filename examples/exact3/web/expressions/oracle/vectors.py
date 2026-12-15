@@ -1,0 +1,67 @@
+from pathlib import Path
+import struct,collections
+
+def lit(data):
+    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
+
+def items(data):
+    while data:
+        n=struct.unpack_from('<I',data)[0]
+        assert len(data)>=4+n
+        yield data[4:4+n]
+        data=data[4+n:]
+
+def tests(two,only=None):
+    counts=collections.Counter()
+    rows=Path('oracle/vectors.tsv').read_text().splitlines()
+    rows+=Path('oracle/turn.tsv').read_text().splitlines()
+    for i,row in enumerate(rows):
+        kind,tag,data,status,answer=row.split('\t')
+        if only and kind not in only: continue
+        counts[kind]+=1
+        tag=int(tag)
+        raw=bytes.fromhex(data)
+        a=list(items(raw))
+        expected=bytes.fromhex(answer)
+        head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='runtime':
+            yield head+f'\treturn web_expressions_test_runtime(runtime: {lit(a[0])}, resources: {tag%4}, gated: {str(bool(tag&4)).lower()}, reads: {str(bool(tag&8)).lower()}, expected: {lit(expected)}, error: {str(status=="1").lower()})\n'
+            continue
+        if kind=='dataset':
+            yield head+f'\treturn web_expressions_test_dataset(native: {str(bool(tag)).lower()}, data: {lit(raw)}, expected: {lit(expected)}, error: {str(status=="1").lower()})\n'
+            continue
+        if kind=='definitions':
+            yield head+f'\tvar buf: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_dataset_definitions(edit dst: buf.as_mut_slice())\n\treturn n=={len(expected)} and buf.as_slice().eq_at(0,{lit(expected)})\n'
+            continue
+        if kind=='read':
+            code=bytes.fromhex(a[0].decode())
+            frames=b'\1\0\0\0v\1\0\0\0x' if tag else b''
+            failure=0 if status=='0' else {b'resource LoadItem lowering':-16,b'resource LoadBound lowering':-16,b'resource LoadIndex lowering':-16}[expected]
+            yield head+f'\treturn web_expressions_test_read(code: {lit(code)}, facts: {lit(raw[len(a[0])+4:])}, frames: {lit(frames)}, expected: {lit(expected)}, failure: {failure})\n'
+            continue
+        if kind=='wire':
+            yield head+f'\treturn web_expressions_replay(flags: {tag}, src: {lit(a[0])}, error: {status}, expected: {lit(expected)})\n'
+            continue
+        if kind=='arity':
+            yield head+f'\treturn web_expr_arity({tag})=={expected[0]}\n'
+            continue
+        if kind=='turn': call=f'web_dataset_turn(slots: {tag%256}, finite: {str(bool(tag&256)).lower()}, gated: {str(bool(tag&512)).lower()}'
+        elif kind=='disposition': call=f'web_expr_disposition(row: {tag}'
+        elif kind=='page': call=f'web_expr_page(op: {tag}, id: {int(a[0])}'
+        elif kind=='finite': call=f'web_expr_finite_helper(enabled: {str(bool(tag)).lower()}'
+        elif kind=='script': call=f'web_expr_script(script: {lit(a[0])}, head: {lit(a[1])}, helpers: {lit(a[2])}, encoder: {lit(a[3])}'
+        elif kind=='conditional': call=f'web_expr_conditional(condition: {lit(a[0])}, yes: {lit(a[1])}, no: {lit(a[2])}'
+        elif kind=='print': call=f'web_expr_print(form: {lit(a[0])}, args: {lit(raw[4+len(a[0]):])}'
+        elif kind=='primitive': call=f'web_expr_primitive(op: {tag%256}, scalar: {str(tag>255).lower()}, left: {lit(a[0])}, right: {lit(a[1])}'
+        elif kind=='scalar': call=f'web_dataset_text(tag: {int(a[0])%8}, wrapped: {str(int(a[0])>7).lower()}, bits: {tag}, text: {lit(a[1])}'
+        else: raise ValueError(kind)
+        n=len(expected) if status=='0' else -5 if expected==b'invalid' else -4
+        body=head+f'\tvar buf: FixedArray[u8,{max(1,n)}]=fixed_new()\n'
+        body+=f'\tif {call}, edit dst: buf.as_mut_slice().take_mut({max(0,n)}))!={n}: return false\n'
+        if n>0:
+            body+=f'\tif not buf.as_slice().eq_at(0,{lit(expected)}): return false\n'
+            body+=f'\treturn {call}, edit dst: buf.as_mut_slice().take_mut({n-1}))==-1\n'
+        else: body+='\treturn true\n'
+        yield body
+    two['vectors']=sum(counts.values())
+    two['by_kind']=dict(counts)

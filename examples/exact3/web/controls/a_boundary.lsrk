@@ -1,0 +1,64 @@
+from "types.lsrk" import WebNeeds, WebControlSource, WebDecision, WebAdmission
+from "text.lsrk" import base_validate
+from "json.lsrk" import base_quote
+
+// Each test is a selection bit followed by its byte length. The text
+// store includes the skipped tests, so all offsets advance in source order.
+@export_abi
+pub fn web_control_tested(tests: Slice[u32], text, joiner, suffix: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if tests.len%2!=0: return -3
+	if base_validate(joiner)!=as_u64(joiner.len) or base_validate(suffix)!=as_u64(suffix.len): return -2
+	var p: i64=0
+	var at: u32=0
+	var active=false
+	for i in 0..<(tests.len/2):
+		let flag=tests[i*2]
+		let n=tests[i*2+1]
+		if flag>1 or n>text.len-at: return -3
+		let phrase=text.tail(at).take(n)
+		if base_validate(phrase)!=as_u64(n): return -2
+		if flag==1:
+			if active: let _=web_controls_put(edit d:, edit p:, s: joiner)
+			else: let _=web_controls_put(edit d:, edit p:, s: b"if(")
+			let _=web_controls_put(edit d:, edit p:, s: phrase)
+			active=true
+		at=at+n
+	if at!=text.len: return -3
+	if active:
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+		let _=web_controls_put(edit d:, edit p:, s: suffix)
+	return p
+
+// The audit build marks only complete property names. Scan backwards
+// so inserting a marker cannot invalidate any pending original offset.
+fn web_controls_property(s: Slice[u8], name: Slice[u8]) -> bool:
+	if s.len<name.len or not s.eq_at(0,name): return false
+	if s.len==name.len: return true
+	let c=s[name.len]
+	return not ((c>=48 and c<=57) or (c>=65 and c<=90) or c==95 or (c>=97 and c<=122))
+
+fn web_controls_owned(h: WebControlsState, edit d: Slice[u8], p: i64) -> i64:
+	facets fuel
+	if not h.audit or p<0: return p
+	var end=as_u32(p)
+	var i=end
+	while i>0:
+		i=i-1
+		if d[i]!=46: continue
+		let at=i+1
+		let mark=web_controls_marked(d:, at:, end:)
+		if not mark: continue
+		if d.len-end<11: return -1
+		var j=end
+		while j>at:
+			j=j-1
+			d[j+11]=d[j]
+		var cursor=as_i64(at)
+		let _=web_controls_put(edit d:, edit p: cursor, s: b"/*control*/")
+		end=end+11
+	return as_i64(end)
+
+fn web_controls_marked(d: Slice[u8], at, end: u32) -> bool:
+	let s=d.tail(at).take(end-at)
+	return web_controls_property(s:, name: b"value") or web_controls_property(s:, name: b"checked") or web_controls_property(s:, name: b"selectedIndex")

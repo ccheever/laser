@@ -44,7 +44,7 @@ pub fn sc_satisfied(value,goal: u32, step,target: u64, tolerance: u32, ticks: u6
 	return sc_delta(value:,goal:)<=f32_from_bits(tolerance) and sc_distance(a: step,b: target)<=ticks
 
 @export_abi
-pub fn sc_workers(n,threads: u32) -> u32:
+pub fn sc_workers(n,threads: u64) -> u64:
 	if n==0: return 0
 	if threads==0: return 1
 	if threads>n: return n
@@ -69,12 +69,12 @@ pub fn sc_sweep_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: S
 // phase, candidate, page baseline, copied pages. Workers share no mutable
 // state. Open once, fork, edit, read counters, sample, publish and release.
 @export_abi
-pub fn sc_worker(edit st: Slice[u64], n,first,stride: u32, ok: bool, pages: u64) -> u32:
+pub fn sc_worker(edit st: Slice[u64], n,first,stride: u64, ok: bool, pages: u64) -> u32:
 	if st.len!=4 or stride==0 or first>=stride: return SC_NONE
 	let phase=st[0]
 	if phase>7: return SC_NONE
 	if phase==0:
-		st[1]=as_u64(first)
+		st[1]=first
 		st[0]=1
 		return 1
 	if not ok:
@@ -82,8 +82,12 @@ pub fn sc_worker(edit st: Slice[u64], n,first,stride: u32, ok: bool, pages: u64)
 		if phase==2: return 9
 		return SC_NONE
 	if phase==1 or phase==7:
-		if phase==7: st[1]=st[1]+as_u64(stride)
-		if st[1]>=as_u64(n):
+		if phase==7:
+			if st[1]>18446744073709551615-stride:
+				st[0]=10
+				return 0
+			st[1]=st[1]+stride
+		if st[1]>=n:
 			st[0]=10
 			return 0
 		st[0]=2
@@ -98,5 +102,74 @@ pub fn sc_worker(edit st: Slice[u64], n,first,stride: u32, ok: bool, pages: u64)
 @export_abi
 pub fn sc_sample(start,done,ticks: u64, edit next: Slice[u64]) -> bool:
 	if next.len!=1 or done>=ticks: return false
+	if start>=18446744073709551615-done: return false
 	next[0]=start+done+1
 	return true
+
+// Check the Rust allocation layout before the 64-bit sample cursor.
+// A refused step is distinguishable from a completed trace.
+@export_abi
+pub fn sc_capture(start,done,ticks,limit: u64, edit next: Slice[u64]) -> u32:
+	if ticks>limit: return 2
+	if done>ticks: return 3
+	if done==ticks: return 0
+	if not sc_sample(start:,done:,ticks:,edit next:): return 4
+	return 1
+
+// Streaming trace summary. Step is one-based, zero samples retain zero.
+@export_abi
+pub fn sc_fold(edit summary: Slice[u64], step: u64, sample: u32) -> bool:
+	if summary.len!=3 or step==0: return false
+	if step==1:
+		summary[0]=0xff800000
+		summary[1]=0
+	if f32_from_bits(sample)>f32_from_bits(as_u32(summary[0])):
+		summary[0]=as_u64(sample)
+		summary[1]=step
+	summary[2]=as_u64(sample)
+	return true
+
+// Stable bottom-up merge of indices without a u32-sized backing loan.
+// st = pending comparison, width, run start, left, right, destination,
+// published destination and source. 1 read pair, 2 copy index, 3 swap banks.
+@export_abi
+pub fn sc_merge_rank(edit st: Slice[u64], n: u64, pair: Slice[u64]) -> u32:
+	if st.len!=8 or pair.len!=4 or n>9223372036854775807: return SC_NONE
+	if n<2: return 0
+	if st[1]==0:
+		st[1] = 1
+		st[4]=1
+	let width=st[1]
+	if width>=n: return 0
+	if st[5]==n:
+		st[0]=0
+		st[1]=width*2
+		st[2]=0
+		st[3]=0
+		st[4]=st[1]
+		st[5]=0
+		return 3
+	if st[5]==st[2]+width*2:
+		st[2]=st[5]
+		st[3]=st[5]
+		st[4]=st[5]+width
+	let left=st[3]<n and st[3]<st[2]+width
+	let right=st[4]<n and st[4]<st[2]+width*2
+	var take_left=left
+	if left and right:
+		if st[0]==0:
+			st[0]=1
+			return 1
+		let a=sc_total(as_u32(pair[0]))
+		let b=sc_total(as_u32(pair[2]))
+		take_left=a<b or (a==b and pair[1]<=pair[3])
+	st[0]=0
+	st[6]=st[5]
+	st[5]=st[5]+1
+	if take_left:
+		st[7]=st[3]
+		st[3]=st[3]+1
+	else:
+		st[7]=st[4]
+		st[4]=st[4]+1
+	return 2

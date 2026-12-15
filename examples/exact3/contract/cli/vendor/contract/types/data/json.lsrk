@@ -1,0 +1,93 @@
+// Scalars use one tag byte. Strings add a length and decoded bytes,
+// numbers add eight bytes of IEEE 754 bits, and containers add their total
+// byte extent and child count. Object keys precede their values.
+fn ct_data_literal(s,path,word: Slice[u8],kind: u8,edit cursor: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let at=cursor[0]
+	if s.len-at<word.len or not ct_ag_eq(a: s.tail(at).take(word.len),b: word):
+		return ct_data_invalid(s:,path:,msg: b"invalid JSON literal",at:,edit dst:)
+	dst[cursor[1]]=kind
+	cursor[0]=at+word.len
+	cursor[1]+=1
+	return 0
+
+fn ct_data_atom(s,path: Slice[u8],frames: Slice[u32],depth: u32,edit cursor: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if cursor[1]>=dst.len: return 0xffffffffffffffff
+	let i=cursor[0]
+	let ch=s[i]
+	if ch==110: return ct_data_literal(s:,path:,word: b"null",kind: 0,edit cursor:,edit dst:)
+	if ch==116: return ct_data_literal(s:,path:,word: b"true",kind: 2,edit cursor:,edit dst:)
+	if ch==102: return ct_data_literal(s:,path:,word: b"false",kind: 1,edit cursor:,edit dst:)
+	if ch==34:
+		dst[cursor[1]]=4
+		cursor[1]+=1
+		return ct_data_string(s:,path:,edit cursor:,edit dst:)
+	if ch==45 or ct_data_digit(s:,i:): return ct_data_num(s:,path:,frames:,depth:,edit cursor:,edit dst:)
+	return ct_data_unexpected(s:,path:,at: i,edit dst:)
+
+fn ct_data_close(row,count,pos: u32,edit dst: Slice[u8]) -> u64:
+	let at=ct_data_word(n: pos-row,pos: row+1,edit dst:)
+	return ct_ag_result(code: 0,n: ct_data_word(n: count,pos: at,edit dst:))
+
+// Depth is the source language's MAX_TYPE_DEPTH. Each active frame
+// retains the container, the number of completed children and the key.
+// Phase 0 reads a value, 1 reads a key, 2 completes a child.
+@export_abi
+pub fn ct_data_json(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if base_validate(a)!=as_u64(a.len): return 0xfffffffe00000000
+	for j in 0..<h.len/2: h[2*j]=0
+	var frames: FixedArray[u32,192]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var depth: u32=0
+	var phase: u32=0
+	while true:
+		let i=base_space(s: a,start: cursor[0])
+		cursor[0]=i
+		let pos=cursor[1]
+		if phase==2:
+			if depth==0:
+				if i!=a.len: return ct_data_invalid(s: a,path: b,msg: b"unexpected trailing characters after JSON value",at: i,edit dst:)
+				return as_u64(pos)
+			let frame=3*(depth-1)
+			let row=frames[frame]
+			frames[frame+1]+=1
+			let obj=dst[row]==6
+			if i<a.len and a[i]==44:
+				cursor[0]=i+1
+				phase=as_u32(obj)
+				continue
+			if obj:
+				if i==a.len or a[i]!=125: return ct_data_invalid(s: a,path: b,msg: b"expected `,` or `}` in JSON object",at: i,edit dst:)
+			else:
+				if i==a.len or a[i]!=93: return ct_data_invalid(s: a,path: b,msg: b"expected `,` or `]` in JSON array",at: i,edit dst:)
+			if ct_data_close(row:,count: frames[frame+1],pos:,edit dst:)==0xffffffffffffffff: return 0xffffffffffffffff
+			cursor[0]=i+1
+			depth-=1
+			continue
+		if phase==1:
+			let error=ct_data_key(s: a,path: b,depth:,edit frames: frames.as_mut_slice(),edit cursor: cursor.as_mut_slice(),edit h:,edit dst:)
+			if error!=0: return error
+			phase=0
+			continue
+		if i==a.len: return ct_data_invalid(s: a,path: b,msg: b"unexpected end of JSON input",at: i,edit dst:)
+		let ch=a[i]
+		if ch==91 or ch==123:
+			if depth==64: return ct_data_problem(path: b,raw: b"",frames: frames.as_slice(),depth:,start: pos,code: 3,edit dst:)
+			if dst.len-pos<9: return 0xffffffffffffffff
+			dst[pos]=as_u8(5+as_u32(ch==123))
+			cursor[1]=pos+9
+			let next=base_space(s: a,start: i+1)
+			if next<a.len and as_u32(a[next])==as_u32(ch)+2:
+				if ct_data_close(row: pos,count: 0,pos: pos+9,edit dst:)==0xffffffffffffffff: return 0xffffffffffffffff
+				cursor[0]=next+1
+				phase=2
+				continue
+			frames[depth*3]=pos
+			frames[depth*3+1]=0
+			cursor[0]=next
+			depth+=1
+			phase=as_u32(ch==123)
+			continue
+		let failure=ct_data_atom(s: a,path: b,frames: frames.as_slice(),depth:,edit cursor: cursor.as_mut_slice(),edit dst:)
+		if failure!=0: return failure
+		phase=2
+	return 0xfffffffe00000000

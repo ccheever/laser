@@ -58,3 +58,53 @@ pub fn gw_collision(old, name: Slice[u8], was, has, equal: bool) -> u32:
 @export_abi
 pub fn gw_include(compact: bool, maps: u32, scoped, record_value: bool, name: Slice[u8]) -> bool:
 	return not compact or maps>1 or not scoped or not record_value or gw_scope(name:, inside: true)==0
+
+// A node loan is addressed by its ordinal within its parent. Enter,
+// descend into the returned ordinal, emit a close token, or drop the loan.
+@export_abi
+pub fn gw_visit(kind, count, cursor: u32) -> u64:
+	if cursor==0: return 1
+	if kind<12: return 0
+	var n=count
+	if kind<=14 or kind==17: n=1
+	if cursor<=n: return (as_u64(cursor-1)<<32)+2
+	if cursor-1==n: return as_u64(kind+32)
+	return 0
+
+// 1 named shape, 2 scoped shape and marker, 3 also opens a new map,
+// 4 variant under the enclosing enum. Other nodes have no declaration.
+@export_abi
+pub fn gw_declare(kind: u32, name: Slice[u8], inside: bool) -> u32:
+	if kind==18: return 4
+	if kind==16: return 1
+	if kind!=15: return 0
+	let scope=gw_scope(name:, inside:)
+	if scope==1: return 3
+	if scope==2: return 2
+	return 1
+
+// One cursor per list, plus one final cursor for the additional roots.
+// Low byte identifies the dependency request and high word its row.
+@export_abi
+pub fn gw_registry(extra: bool, cursor, cols, looks, resources, roots: u32) -> u64:
+	if extra:
+		if cursor>=roots: return 0
+		return (as_u64(cursor)<<32)+5
+	if cursor==0: return 1
+	var i=cursor-1
+	if i<cols: return (as_u64(i)<<32)+2
+	i=i-cols
+	if i<looks: return (as_u64(i)<<32)+3
+	i=i-looks
+	if i<resources: return (as_u64(i)<<32)+4
+	return 0
+
+@export_abi
+pub fn gw_root(edit dst: Slice[u8], i: u32) -> u32:
+	facets fuel
+	if i==0: return gd_copy(edit dst:, at: 0, src: b"arguments")
+	return gd_copy(edit dst:, at: 0, src: b"input")
+
+@export_abi
+pub fn gw_column_width() -> u32:
+	return 64

@@ -1,0 +1,582 @@
+style	0	0	1	width
+style	1	0	1	height
+style	2	0	1	min_width
+style	3	0	1	min_height
+style	4	0	1	max_width
+style	5	0	1	max_height
+style	6	0	1	padding_top
+style	7	0	1	padding_right
+style	8	0	1	padding_bottom
+style	9	0	1	padding_left
+style	10	0	1	margin_top
+style	11	0	1	margin_right
+style	12	0	1	margin_bottom
+style	13	0	1	margin_left
+style	14	1	1	flex_direction
+style	15	1	1	flex_wrap
+style	16	1	1	justify_content
+style	17	1	1	align_items
+style	18	1	1	align_self
+style	19	1	1	align_content
+style	20	1	1	flex_grow
+style	21	1	1	flex_shrink
+style	22	0	1	flex_basis
+style	23	1	1	position_type
+style	24	0	1	top
+style	25	0	1	right
+style	26	0	1	bottom
+style	27	0	1	left
+style	28	0	1	row_gap
+style	29	0	1	column_gap
+style	30	1	1	aspect_ratio
+style	31	1	1	display
+style	32	1	1	box_sizing
+style	33	1	1	overflow_x
+style	34	1	1	overflow_y
+style	35	1	0	z_index
+style	36	1	1	grid_auto_flow
+style	37	1	1	grid_template_columns
+style	38	1	1	grid_template_rows
+style	39	1	1	grid_column
+style	40	1	1	grid_row
+style	41	1	1	justify_items
+style	42	4294967295	1	direction
+style	43	2	1	border_width_top
+style	44	2	1	border_width_right
+style	45	2	1	border_width_bottom
+style	46	2	1	border_width_left
+style	47	2	1	background_color
+style	48	4294967295	1	opacity
+style	49	2	1	border_radius_top_left
+style	50	2	1	border_radius_top_right
+style	51	2	1	border_radius_bottom_right
+style	52	2	1	border_radius_bottom_left
+style	53	2	1	border_color_top
+style	54	2	1	border_color_right
+style	55	2	1	border_color_bottom
+style	56	2	1	border_color_left
+style	57	4294967295	0	box_shadow
+style	58	4294967295	0	caret_color
+style	59	4294967295	0	backdrop_filter
+style	60	4294967295	0	translate
+style	61	4294967295	0	scale
+style	62	4294967295	0	rotate
+style	63	4294967295	1	object_fit
+style	64	4294967295	1	font_size
+style	65	2	1	font_weight
+style	66	1	1	font_style
+style	67	4294967295	1	font_family
+style	68	1	1	text_align
+style	69	4294967295	1	line_height
+style	70	4294967295	1	letter_spacing
+style	71	1	1	text_decoration_line
+style	72	4294967295	1	font_variant_numeric
+style	73	1	1	line_clamp
+style	74	1	1	text_overflow
+style	75	2	1	text_color
+style	76	4294967295	0	transition
+style	77	1	1	white_space
+style	78	4294967295	0	overscroll_behavior_x
+style	79	4294967295	0	overscroll_behavior_y
+style	80	4294967295	0	field_sizing
+style	81	4294967295	0	scroll_snap_type
+style	82	4294967295	0	scroll_snap_align
+style	83	4294967295	0	touch_action
+style	84	4294967295	1	clip_path
+style	85	1	0	scrollbar_width
+style	86	4294967295	0	tint_color
+style	87	1	1	overflow_wrap
+style	88	1	1	border_style_top
+style	89	1	1	border_style_right
+style	90	1	1	border_style_bottom
+style	91	1	1	border_style_left
+style	92	4294967295	0	wrap_flow
+style	93	4294967295	0	shape_outside
+style	94	4294967295	0	shape_margin
+style	95	4294967295	0	interpolate_size
+style	96	4294967295	0	scroll_behavior
+style	97	4294967295	0	fill
+style	98	4294967295	0	stroke
+style	99	4294967295	0	stroke_width
+style	100	4294967295	0	stroke_linecap
+style	101	4294967295	0	stroke_linejoin
+style	102	4294967295	0	stroke_miterlimit
+style	103	4294967295	0	stroke_dasharray
+style	104	4294967295	0	stroke_dashoffset
+style	105	4294967295	0	fill_opacity
+style	106	4294967295	0	stroke_opacity
+style	107	4294967295	0	fill_rule
+style	108	4294967295	0	cx
+style	109	4294967295	0	cy
+style	110	4294967295	0	r
+style	111	4294967295	0	animation
+style	112	4294967295	0	x
+style	113	4294967295	0	y
+style	114	4294967295	0	rx
+style	115	4294967295	0	ry
+style	116	4294967295	0	transform
+style	117	4294967295	0	transform_origin
+style	118	4294967295	0	transform_box
+style	119	4294967295	0	vector_effect
+style	120	1	0	visibility
+style	121	4294967295	0	stop_color
+style	122	4294967295	0	stop_opacity
+style	123	4294967295	0	paint_order
+style	124	4294967295	0	clip_rule
+style	125	4294967295	0	text_anchor
+style	126	4294967295	0	dominant_baseline
+style	127	1	0	pointer_events
+style	128	4294967295	0	marker_start
+style	129	4294967295	0	marker_mid
+style	130	4294967295	0	marker_end
+style	131	4294967295	0	svg_mask
+style	132	4294967295	0	mask_type
+style	133	4294967295	0	filter
+style	134	4294967295	0	flood_color
+style	135	4294967295	0	flood_opacity
+style	136	4294967295	0	lighting_color
+style	137	4294967295	0	color_interpolation_filters
+style	138	4294967295	0	mix_blend_mode
+style	139	4294967295	0	isolation
+style	140	1	1	text_transform
+style	141	4294967295	1	background_image
+style	142	4294967295	0	exit_animation
+style	143	4294967295	0	layout_transition
+style	144	4294967295	0	press_scale
+style	145	4294967295	0	accent_color
+style	146	1	0	appearance
+style	147	4294967295	0	drag_timeline
+style	148	4294967295	0	animation_timeline
+style	149	4294967295	0	animation_range
+style	150	4294967295	0	timeline_scope
+style	151	4294967295	0	text_shadow
+style	152	4294967295	0	mask_image
+style	153	4294967295	0	corner_shape
+style	154	4294967295	0	text_stroke_width
+style	155	4294967295	0	text_stroke_color
+style	156	4294967295	0	background_clip
+style	157	4294967295	0	rotate_axis
+style	158	4294967295	0	translate_z
+style	159	4294967295	0	perspective
+style	160	4294967295	0	perspective_origin
+style	161	4294967295	0	backface_visibility
+style	162	4294967295	0	symbol_rendering
+style	163	4294967295	0	symbol_palette
+style	164	4294967295	0	symbol_value
+style	165	4294967295	0	symbol_effect
+style	166	4294967295	0	press_haptic
+style	167	4294967295	0	content_transition
+style	168	4294967295	0	scroll_edge_effect
+style	169	4294967295	0	hover_effect
+style	170	4294967295	0	smart_invert
+style	171	4294967295	0	background_attachment
+style	172	4294967295	0	cursor
+style	173	4294967295	0	resize
+style	174	4294967295	0	user_select
+style	175	1	1	order
+style	176	4294967295	0	position_area
+style	177	0	1	text_indent
+style	178	4294967295	1	hyphens
+style	179	4294967295	0	translate_percent
+style	180	4294967295	0	column_count
+style	181	4294967295	0	column_width
+style	182	4294967295	0	column_fill
+style	183	4294967295	0	column_rule_width
+style	184	4294967295	0	column_rule_style
+style	185	4294967295	0	column_rule_color
+style	186	4294967295	0	widows
+style	187	4294967295	0	orphans
+style	188	4294967295	0	break_before
+style	189	4294967295	0	break_after
+style	190	4294967295	0	break_inside
+style	191	4294967295	0	dynamic_range_limit
+style	192	1	0	color_scheme
+style	193	4294967295	0	animation_trigger
+style	194	4294967295	0	scroll_padding_top
+style	195	4294967295	0	scroll_padding_right
+style	196	4294967295	0	scroll_padding_bottom
+style	197	4294967295	0	scroll_padding_left
+style	198	4294967295	0	control_size
+style	199	4294967295	0	control_corner_style
+style	200	1	0	fit
+style	201	4294967295	1	text_box_trim
+style	202	4294967295	1	text_box_edge
+style	203	1	0	outline_style
+style	204	4294967295	1	text_wrap_style
+style	205	4294967295	0	placeholder_color
+style	206	4294967295	0	position_try_fallbacks
+style	207	4294967295	0	scroll_margin_top
+style	208	4294967295	0	scroll_margin_right
+style	209	4294967295	0	scroll_margin_bottom
+style	210	4294967295	0	scroll_margin_left
+style	211	1	0	mode
+style	212	4294967295	0	press_opacity
+style	213	4294967295	0	press_background_color
+style	214	4294967295	0	press_color
+style	215	4294967295	0	press_opacity_to
+style	216	4294967295	1	font_stretch
+style	217	4294967295	1	font_variation_settings
+style	218	4294967295	0	font_optical_sizing
+style	219	4294967295	0	zoom
+style	220	4294967295	0	vertical_align
+style	221	4294967295	0	baseline_shift
+style	222	1	1	font_smoothing
+style	223	0	1	border_spacing
+style	224	1	0	font_variant_ligatures
+style	225	4294967295	0	outline_width
+style	226	4294967295	0	outline_color
+style	227	4294967295	0	outline_offset
+style	228	4294967295	0	tint_adjustment
+style	229	4294967295	0	hit_slop_top
+style	230	4294967295	0	hit_slop_right
+style	231	4294967295	0	hit_slop_bottom
+style	232	4294967295	0	hit_slop_left
+style	233	1	0	font_feature_settings
+style	234	4294967295	0	glass_tint
+style	235	4294967295	0	translate_velocity
+style	236	4294967295	0	scroll_timeline_name
+style	237	4294967295	0	scroll_timeline_axis
+style	238	4294967295	0	view_timeline_name
+style	239	4294967295	0	view_timeline_axis
+style	240	4294967295	0	view_timeline_inset
+style	241	4294967295	0	scroll_snap_stop
+style	242	4294967295	0	safe_area
+style	243	4294967295	0	local_inset_top
+style	244	4294967295	0	local_inset_right
+style	245	4294967295	0	local_inset_bottom
+style	246	4294967295	0	local_inset_left
+style	247	4294967295	0	image_rendering
+style	248	4294967295	0	inset_block_start
+style	249	4294967295	0	inset_block_end
+style	250	4294967295	0	inset_inline_start
+style	251	4294967295	0	inset_inline_end
+style	252	1	1	content_visibility
+style	253	1	1	contain_intrinsic_height
+style	254	4294967295	0	press_cursor
+style	255	4294967295	0	scroll_edge_effect_hidden
+prop	312	0	decoding
+prop	313	0	safeAreaExtend
+prop	314	0	smartQuotes
+prop	315	0	smartDashes
+prop	316	0	textReplacement
+prop	317	0	searchResultsPlacement
+prop	318	0	springload
+prop	319	0	draggable
+prop	320	0	transferText
+prop	321	0	transferHtml
+prop	322	0	transferType
+prop	323	0	transferData
+prop	324	0	dropAccept
+prop	325	0	dropReject
+prop	326	0	liftInset
+prop	327	0	liftRadius
+prop	328	0	liftBackground
+prop	329	0	transferPictures
+prop	330	0	transferFiles
+prop	331	0	transferNames
+prop	310	0	loading
+prop	311	0	fetchpriority
+prop	0	1	text
+prop	1	1	imageSource
+prop	2	1	placeholder
+prop	3	1	accessibilityLabel
+prop	4	0	checked
+prop	5	0	disabled
+prop	6	0	showsScrollIndicator
+prop	7	0	selectable
+prop	8	0	groupedRowSeparator
+prop	9	1	lang
+prop	10	0	focusable
+prop	11	1	testId
+prop	12	1	nativeId
+prop	13	0	tabIndex
+prop	14	1	href
+prop	15	0	type
+prop	16	0	editable
+prop	17	1	value
+prop	19	0	scrollLocked
+prop	20	0	inert
+prop	21	1	accessibilityRole
+prop	22	1	accessibilityHint
+prop	23	0	accessibilityValueText
+prop	24	0	accessibilityChecked
+prop	25	0	accessibilitySelected
+prop	26	0	accessibilityExpanded
+prop	27	0	accessibilityDisabled
+prop	28	0	accessibilityLive
+prop	29	0	accessibilityBusy
+prop	30	1	accessibilityHeadingLevel
+prop	31	1	accessibilityElementsHidden
+prop	32	0	accessibilityModal
+prop	33	0	semanticTag
+prop	34	0	nativeViewModuleName
+prop	35	0	nativeViewProps
+prop	36	0	scrollTop
+prop	37	0	virtualized
+prop	39	0	inputMode
+prop	40	0	viewportFit
+prop	41	0	interactiveWidget
+prop	42	1	src
+prop	43	0	sandbox
+prop	44	1	id
+prop	45	0	popover
+prop	46	0	popovertarget
+prop	47	0	popovertargetaction
+prop	48	0	accessibilityKeyShortcuts
+prop	49	0	scrollFollowEnd
+prop	50	0	keyboardDismissMode
+prop	51	1	navigationKey
+prop	52	1	navigationBack
+prop	53	0	contextTarget
+prop	54	0	backgroundMaterial
+prop	55	0	retainFocus
+prop	56	0	swipeIndicator
+prop	57	0	autocapitalize
+prop	58	0	autocorrect
+prop	59	0	scrollLeft
+prop	60	0	navigationPresentation
+prop	61	0	closedby
+prop	62	0	spellcheck
+prop	63	0	emojiPicker
+prop	64	0	contextMagnify
+prop	65	0	swipeContent
+prop	66	0	swipeLeading
+prop	67	0	swipeTrailing
+prop	68	0	destructive
+prop	69	0	commandfor
+prop	70	0	command
+prop	71	0	navigationSource
+prop	72	0	navigationDetent
+prop	73	0	accessibilityOrientation
+prop	74	0	toolbarPlacement
+prop	75	0	heightDragFor
+prop	76	0	transformDragFor
+prop	77	0	reorderFor
+prop	78	0	listItemKey
+prop	79	0	estimatedItemHeight
+prop	208	0	estimatedItemWidth
+prop	215	0	initialItemCount
+prop	219	0	dataset
+prop	220	0	navigationScroll
+prop	262	0	navigationSplit
+prop	221	0	accessibilityControls
+prop	309	0	accessibilityActiveDescendant
+prop	222	0	hatch
+prop	214	0	scrollRestoration
+prop	223	0	scrollStart
+prop	224	0	accessibilityPressed
+prop	81	0	accessibilityPosInSet
+prop	82	0	accessibilitySetSize
+prop	83	0	poster
+prop	84	0	autoplay
+prop	85	0	controls
+prop	86	0	loop
+prop	87	0	muted
+prop	88	0	preload
+prop	89	0	playsinline
+prop	90	0	crossorigin
+prop	91	0	controlslist
+prop	92	0	disablepictureinpicture
+prop	93	0	disableremoteplayback
+prop	94	0	volume
+prop	95	0	playbackRate
+prop	96	0	currentTime
+prop	97	0	paused
+prop	98	0	preservesPitch
+prop	99	0	allowsPictureInPicturePlayback
+prop	100	0	canStartPictureInPictureAutomaticallyFromInline
+prop	101	0	entersFullScreenWhenPlaybackBegins
+prop	102	0	exitsFullScreenWhenPlaybackEnds
+prop	103	0	showsTimecodes
+prop	104	0	allowsVideoFrameAnalysis
+prop	105	0	requiresLinearPlayback
+prop	106	0	preferredPeakBitRate
+prop	107	0	preferredForwardBufferDuration
+prop	108	0	automaticallyWaitsToMinimizeStalling
+prop	109	0	preventsDisplaySleepDuringVideoPlayback
+prop	110	0	playbackVisibilityThreshold
+prop	111	0	markup
+prop	112	0	autofocus
+prop	113	0	action
+prop	114	0	headTitle
+prop	115	0	headDescription
+prop	116	0	headImage
+prop	117	0	headCanonical
+prop	118	0	headRobots
+prop	119	0	scrollDocument
+prop	120	0	headStatus
+prop	121	0	refreshing
+prop	122	0	viewBox
+prop	123	0	preserveAspectRatio
+prop	124	0	points
+prop	125	0	d
+prop	126	0	pathLength
+prop	129	0	x1
+prop	130	0	y1
+prop	131	0	x2
+prop	132	0	y2
+prop	133	0	bitmapWidth
+prop	134	0	bitmapHeight
+prop	135	0	fx
+prop	136	0	fy
+prop	137	0	fr
+prop	138	0	gradientUnits
+prop	139	0	gradientTransform
+prop	140	0	spreadMethod
+prop	141	0	offset
+prop	142	0	clipPathUnits
+prop	143	0	textX
+prop	144	0	textY
+prop	145	0	textDx
+prop	146	0	textDy
+prop	147	0	markerWidth
+prop	148	0	markerHeight
+prop	149	0	refX
+prop	150	0	refY
+prop	151	0	orient
+prop	152	0	markerUnits
+prop	153	0	maskUnits
+prop	154	0	maskContentUnits
+prop	155	0	patternUnits
+prop	156	0	patternContentUnits
+prop	157	0	patternTransform
+prop	158	0	fe
+prop	159	0	in
+prop	160	0	in2
+prop	161	0	result
+prop	162	0	stdDeviation
+prop	163	0	feDx
+prop	164	0	feDy
+prop	165	0	operator
+prop	166	0	k1
+prop	167	0	k2
+prop	168	0	k3
+prop	169	0	k4
+prop	170	0	mode
+prop	171	0	values
+prop	172	0	edgeMode
+prop	173	0	feRadius
+prop	174	0	tableValues
+prop	175	0	slope
+prop	176	0	intercept
+prop	177	0	amplitude
+prop	178	0	exponent
+prop	179	0	baseFrequency
+prop	180	0	numOctaves
+prop	181	0	seed
+prop	182	0	stitchTiles
+prop	183	0	feScale
+prop	184	0	xChannelSelector
+prop	185	0	yChannelSelector
+prop	186	0	feOrder
+prop	187	0	kernelMatrix
+prop	188	0	divisor
+prop	189	0	bias
+prop	190	0	targetX
+prop	191	0	targetY
+prop	192	0	preserveAlpha
+prop	193	0	surfaceScale
+prop	194	0	diffuseConstant
+prop	195	0	specularConstant
+prop	196	0	specularExponent
+prop	197	0	azimuth
+prop	198	0	elevation
+prop	199	0	lightX
+prop	200	0	lightY
+prop	201	0	lightZ
+prop	202	0	pointsAtX
+prop	203	0	pointsAtY
+prop	204	0	pointsAtZ
+prop	205	0	limitingConeAngle
+prop	206	0	filterUnits
+prop	207	0	primitiveUnits
+prop	209	0	accept
+prop	210	0	multiple
+prop	211	0	min
+prop	212	1	max
+prop	213	0	step
+prop	216	0	glassGroup
+prop	217	0	buttonStyle
+prop	218	0	symbolEffectValue
+prop	225	0	listStyle
+prop	226	0	sharedElement
+prop	227	0	rows
+prop	228	0	maxlength
+prop	229	0	target
+prop	230	0	enterKeyHint
+prop	231	0	accessibilityInvalid
+prop	232	0	accessibilityDescribedBy
+prop	233	0	accessibilityRequired
+prop	234	0	accessibilityHasPopup
+prop	235	0	accessibilityLabelledBy
+prop	236	0	headEdited
+prop	237	1	title
+prop	238	0	contextPopover
+prop	239	0	contextPreview
+prop	240	0	accessibilityCurrent
+prop	241	0	reorderGroup
+prop	242	0	focusGuide
+prop	243	0	name
+prop	244	0	mediaTitle
+prop	245	0	mediaArtist
+prop	246	0	mediaAlbum
+prop	247	0	mediaArtwork
+prop	248	0	seekbackwardOffset
+prop	249	0	seekforwardOffset
+prop	250	0	colorSpace
+prop	251	0	colorType
+prop	252	0	autocomplete
+prop	254	0	statusBarStyle
+prop	255	0	statusBarAnimation
+prop	256	0	accessibilityValueNow
+prop	257	0	accessibilityValueMin
+prop	258	0	accessibilityValueMax
+prop	259	0	navigationBar
+prop	260	0	intersectMargin
+prop	261	0	menuPlacement
+prop	263	0	menuRemove
+prop	264	0	listRows
+prop	265	0	disabledStyled
+prop	266	0	navigationGrabber
+prop	267	0	accessibilityAtomic
+prop	268	0	wakelock
+prop	269	0	midiInputs
+prop	270	0	fontShorthand
+prop	271	0	navigationInitialDetent
+prop	272	1	datetime
+prop	273	1	timeFormat
+prop	274	1	start
+prop	275	1	end
+prop	276	0	textReservation
+prop	277	0	decorations
+prop	278	0	decorationStyles
+prop	279	0	alertPart
+prop	280	0	defaultSurface
+prop	281	0	groupedAction
+prop	282	0	partition
+prop	283	0	appleAllowsBackForwardNavigationGestures
+prop	284	0	appleAllowsMagnification
+prop	285	0	appleInactiveSchedulingPolicy
+prop	286	0	atoms
+prop	287	0	atomStyles
+prop	288	0	atomFaces
+prop	289	0	reachMargin
+prop	290	0	orientationlock
+prop	291	0	keepMounted
+prop	292	0	menuKeys
+prop	293	0	paragraphDirs
+prop	294	0	accessibilitySort
+prop	295	0	colSpan
+prop	296	0	rowSpan
+prop	297	0	scope
+prop	298	0	navigationHistory
+prop	299	0	returnPresses
+prop	300	0	systemBarsHidden
+prop	301	0	svgRelativeFontWeight
+prop	302	0	menuOrder
+prop	303	0	glassInteractive
+prop	304	0	rel
+prop	305	0	tip
+prop	306	0	tipMessage
+prop	307	0	tipImage
+prop	308	0	tipDone

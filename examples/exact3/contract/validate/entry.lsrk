@@ -7,6 +7,90 @@ fn vl_reset(edit h: Slice[u32]) -> u32:
 	h[15]=1
 	return 0
 
+// Plan::str. The row holds a StrId; on success it holds the text.
+fn vl_name(edit h: Slice[u32],at: u32) -> bool:
+	facets no_gc, fuel
+	let pool=h[66]
+	let id=h[at]
+	if id>=h[pool]:
+		let done6=vl_bounds(edit h:, index: as_u64(id), count: h[pool], string: true)
+		return false
+	h[at]=vl_item(h:, a: pool, i: id)
+	return true
+
+// PlanIdx::from_plan: every slot, derive, resource and mutation name in
+// table order, then the type of each slot.
+fn vl_index(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for k in 0..<4:
+		let rows=h[68+k]
+		let n=h[rows]
+		for i in 0..<n:
+			if not vl_name(edit h:, at: vl_item(h:, a: rows, i:)): return false
+	let slots=h[68]
+	let n=h[slots]
+	for i in 0..<n:
+		let ty=h[vl_item(h:, a: slots, i:)+1]
+		if ty>=h[h[67]]:
+			let done23=vl_bounds(edit h:, index: as_u64(ty), count: h[h[67]], string: false)
+			return false
+	return true
+
+// plan.actions.iter().find(..): names resolve one row at a time into word 5.
+fn vl_action(edit h: Slice[u32],rows,name: u32) -> u32:
+	facets no_gc, fuel
+	let n=h[rows]
+	for i in 0..<n:
+		let row=vl_item(h:, a: rows, i:)
+		if h[row+5]==0:
+			let pool=h[66]
+			if h[row]>=h[pool]:
+				let done37=vl_bounds(edit h:, index: as_u64(h[row]), count: h[pool], string: true)
+				return 4294967295
+			h[row+5]=vl_item(h:, a: pool, i: h[row])
+		if vl_eq(h:, a: h[row+5], b: name): return i
+	return 4294967295
+
+fn vl_overflow(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	h[19]=vl_str(edit h:, t: b"attempt to add with overflow")
+	h[3]=h[19]
+	return false
+
+// The declared slots: plan.write(w).slot for w in row.writes.
+fn vl_declared(edit h: Slice[u32],row: u32) -> bool:
+	facets no_gc, fuel
+	let start=h[row+3]
+	let count=h[row+4]
+	if start>4294967295-count: return vl_overflow(edit h:)
+	let table=h[75]
+	let xs=vl_alloc(edit h:, n: count+1)
+	if h[2]!=0: return false
+	h[xs]=count
+	for i in 0..<count:
+		let w=start+i
+		if w>=h[table]:
+			let done62=vl_bounds(edit h:, index: as_u64(w), count: h[table], string: false)
+			return false
+		h[xs+1+i]=vl_item(h:, a: table, i: w)
+	h[13]=xs
+	return true
+
+// Plan::code: offset+len is checked in Rust's debug build, then sliced.
+fn vl_code(edit h: Slice[u32],size,row: u32) -> bool:
+	facets no_gc, fuel
+	let start=h[row+1]
+	let count=h[row+2]
+	if start>4294967295-count: return vl_overflow(edit h:)
+	let end=start+count
+	if end<=size: return true
+	// Rust 1.100 names the start when it is past the end of the slice.
+	var left=vl_wrap(edit h:, left: b"range end index ", a: vl_decimal(edit h:, x: as_u64(end)), right: b" out of range for slice of length ")
+	if start>size: left=vl_wrap(edit h:, left: b"range start index ", a: vl_decimal(edit h:, x: as_u64(start)), right: b" out of range for slice of length ")
+	h[19]=vl_cat(edit h:, a: left, b: vl_decimal(edit h:, x: as_u64(size)))
+	h[3]=h[19]
+	return false
+
 fn vl_body(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8],pos,src,row: u32,action: bool) -> u32:
 	facets no_gc, fuel
 	let done9=vl_new(edit h:, sharing: h[65])
@@ -17,8 +101,8 @@ fn vl_body(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8],pos,src,row: u32,ac
 	var ast: u32=0
 	var name: u32=0
 	if action:
+		if not vl_declared(edit h:, row:): return vl_panic(h:, edit d:)
 		h[12]=h[src+1]
-		h[13]=h[row+3]
 		name=vl_wrap(edit h:, left: b"action ", a: h[src], right: b"")
 		ast=vl_stmts(edit h:, ss: h[src+2], guard: vl_leaf(edit h:, tag: 2, x: 1))
 	else:
@@ -29,11 +113,16 @@ fn vl_body(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8],pos,src,row: u32,ac
 	let effects=h[9]
 	var detail=h[3]
 	var kind: u32=2
+	// Rust evaluates the VM body even when the AST failed, so its panics
+	// still happen; the AST reason is reported otherwise.
+	h[3]=0
+	let done30=vl_reset(edit h:)
+	if not vl_code(edit h:, size: t.len-h[63], row:): return vl_panic(h:, edit d:)
+	let code=t.tail(h[63]+h[row+1]).take(h[row+2])
+	let vm=vl_vm(edit h:, data: code)
+	if h[2]!=0: return 4294967295
+	if h[19]!=0: return vl_panic(h:, edit d:)
 	if detail==0:
-		let done30=vl_reset(edit h:)
-		let code=t.tail(h[63]+h[row+1]).take(h[row+2])
-		let vm=vl_vm(edit h:, data: code)
-		if h[2]!=0: return 4294967295
 		detail=h[3]
 		if detail==0:
 			detail=vl_compare(edit h:, ast:, vm:, writes:, effects:)
@@ -66,6 +155,9 @@ pub fn vl_run(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 		let size=vl_issues(edit h:, edit d:)
 		if h[2]!=0: return 4294967295
 		return size
+	if not vl_index(edit h:):
+		if h[2]!=0: return 4294967295
+		return vl_panic(h:, edit d:)
 	let mark=h[1]
 	var n: u32=0
 	for pass in 0..<2:
@@ -75,11 +167,16 @@ pub fn vl_run(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 		let limit69=h[rows]
 		for i in 0..<limit69:
 			let src=vl_item(h:, a: rows, i:)
-			let idx=vl_lookup(h:, rows: table, name: h[src], first: pass==1)
+			var idx: u32=4294967295
+			if pass==0: idx=vl_lookup(h:, rows: table, name: h[src], first: false)
+			else:
+				idx=vl_action(edit h:, rows: table, name: h[src])
+				if h[19]!=0 or h[2]!=0: return vl_panic(h:, edit d:)
 			if idx!=4294967295:
 				let row=vl_item(h:, a: table, i: idx)
 				n=vl_body(t:, edit h:, edit d:, pos: n, src:, row:, action: pass==1)
 				if h[2]!=0 or n==4294967295: return 4294967295
+				if h[19]!=0: return n
 				h[1]=mark
 				h[3]=0
 	return n

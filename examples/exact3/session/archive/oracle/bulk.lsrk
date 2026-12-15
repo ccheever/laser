@@ -1,0 +1,65 @@
+pub fn test_ses_archive_churn_5500() -> bool:
+	facets fuel
+	var a: FixedArray[u64,27200]=fixed_new()
+	var f: FixedArray[u64,80000]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: SES_ARCHIVE_RAM, disk: SES_ARCHIVE_DISK, session: 42, epoch: 5): return false
+	var length: u64=0
+	var seq: u64=0
+	for j in 0..<5500:
+		let i=as_u64(j)+1
+		let owner: u64=7
+		if i==1025: length=4428
+		if i==1034: length=4437
+		if i==1124: length=4446
+		if i==2024: length=4455
+		if i>1024: seq+=1
+		if not ses_archive_trace_put(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: i, gen: i*10, owner:, length:, seq:, tomb: false): return false
+		if ses_archive_ram_len(a.as_slice())>1024 or ses_archive_disk_bytes(a.as_slice())>16777216: return false
+	if ses_archive_ram_len(a.as_slice())!=1024 or ses_archive_disk_bytes(a.as_slice())!=11542905 or ses_archive_expired_count(a.as_slice())!=1885: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 10, owner: 7, kind: 0, ticket: 1, include_ram: true)!=true: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 15, owner: 7, kind: 0, ticket: 1, include_ram: true)!=false: return false
+	if ses_archive_check(s: a.as_slice(), session: 999, generation: 10, owner: 7, kind: 0, ticket: 1, include_ram: true)!=false: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 10, owner: 999, kind: 0, ticket: 1, include_ram: true)!=false: return false
+	if not ses_archive_trace_find(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: 1, gen: 10, exact: true, fault: 0, tag: 1, uncertain: true, reference: false, seq: 0): return false
+	if not ses_archive_trace_find(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: 1, gen: 15, exact: true, fault: 0, tag: 3, uncertain: false, reference: false, seq: 0): return false
+	if not ses_archive_trace_find(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: 5500, gen: 55000, exact: true, fault: 0, tag: 0, uncertain: false, reference: true, seq: 0): return false
+	if not ses_archive_trace_find(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: 4000, gen: 40000, exact: true, fault: 0, tag: 0, uncertain: false, reference: true, seq: 4000): return false
+	return ses_archive_trace_close(edit s: a.as_mut_slice(), dir: true)
+pub fn test_ses_archive_churn_1000() -> bool:
+	facets fuel
+	var a: FixedArray[u64,27200]=fixed_new()
+	var f: FixedArray[u64,80000]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: SES_ARCHIVE_RAM, disk: SES_ARCHIVE_DISK, session: 42, epoch: 5): return false
+	var length: u64=0
+	var seq: u64=0
+	for j in 0..<1000:
+		let i=as_u64(j)+1
+		let owner=i
+		if i>1024: seq+=1
+		if not ses_archive_trace_put(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: i, gen: i*1, owner:, length:, seq:, tomb: false): return false
+		if ses_archive_ram_len(a.as_slice())>1024 or ses_archive_disk_bytes(a.as_slice())>16777216: return false
+	if ses_archive_ram_len(a.as_slice())!=1000 or ses_archive_disk_bytes(a.as_slice())!=0 or ses_archive_expired_count(a.as_slice())!=0: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 1, owner: 1, kind: 0, ticket: 1, include_ram: true)!=true: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 1000, owner: 1000, kind: 0, ticket: 1000, include_ram: true)!=true: return false
+	return ses_archive_trace_close(edit s: a.as_mut_slice(), dir: false)
+pub fn test_ses_archive_churn_8000() -> bool:
+	facets fuel
+	var a: FixedArray[u64,27200]=fixed_new()
+	var f: FixedArray[u64,80000]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: SES_ARCHIVE_RAM, disk: SES_ARCHIVE_DISK, session: 42, epoch: 5): return false
+	var length: u64=0
+	var seq: u64=0
+	for j in 0..<8000:
+		let i=as_u64(j)+1
+		let owner=i
+		if i==1025: length=331
+		if i==1034: length=341
+		if i==1124: length=351
+		if i==2024: length=361
+		if i>1024: seq+=1
+		if not ses_archive_trace_put(edit s: a.as_mut_slice(), edit files: f.as_mut_slice(), ticket: i, gen: i*1, owner:, length:, seq:, tomb: false): return false
+		if ses_archive_ram_len(a.as_slice())>1024 or ses_archive_disk_bytes(a.as_slice())>16777216: return false
+	if ses_archive_ram_len(a.as_slice())!=1024 or ses_archive_disk_bytes(a.as_slice())!=2507266 or ses_archive_expired_count(a.as_slice())!=0: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 1, owner: 1, kind: 0, ticket: 1, include_ram: true)!=true: return false
+	if ses_archive_check(s: a.as_slice(), session: 42, generation: 8000, owner: 8000, kind: 0, ticket: 8000, include_ram: true)!=true: return false
+	return ses_archive_trace_close(edit s: a.as_mut_slice(), dir: true)

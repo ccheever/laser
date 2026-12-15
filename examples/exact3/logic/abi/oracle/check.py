@@ -13,6 +13,7 @@ if mode not in ([], ['bench'], ['k'], ['collect']):
 tree = work/'tree'
 abi = tree/'logic/abi'
 env['CARGO_NET_OFFLINE'] = 'true'
+env.setdefault('CARGO_PROFILE_RELEASE_LTO', 'false')
 if mode != ['k']:
     rust = Path(env['RUST_TREE']).resolve()
 
@@ -49,7 +50,8 @@ def observed(name,data):
 
 def run(level, *args, cwd=work, mutation=False):
     cmd = list(map(str,args))
-    name = shlex.join(cmd).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(src),'$SRC')
+    target = str(Path(env['CARGO_TARGET_DIR']).resolve())
+    name = shlex.join(cmd).replace(laser,'$LASER').replace(str(work),'$WORK').replace(target,'$TARGET').replace(str(src),'$SRC')
     print(name, flush=True)
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = p.stdout
@@ -95,7 +97,45 @@ def simple():
     from vectors import header_tests, diagnostic_tests
     return header_tests(lines)+diagnostic_tests()
 
+def check_base():
+    snaps_root = src.parent.parent/'base'/'snapshot'
+    if not snaps_root.is_dir() and 'EXACT3_BASE' in env:
+        snaps_root = Path(env['EXACT3_BASE'])/'snapshot'
+    if not snaps_root.is_dir():
+        raise RuntimeError('examples/exact3/base/snapshot not found; cannot verify vendored base files (R13)')
+    snaps = sorted(p for p in snaps_root.iterdir() if p.is_dir() and p.name.isdigit())
+    assert snaps, f'no base snapshots in {snaps_root}'
+    newest = snaps[-1].name
+    recorded = (src/'vendor/base/snapshot').read_text().strip()
+    if recorded != newest:
+        raise ValueError(f'vendor/base/snapshot is {recorded!r}, newest is {newest!r}')
+    checked = {}
+    for vendored in sorted((src/'vendor/base').rglob('*.lsrk')):
+        rel = vendored.relative_to(src/'vendor/base').as_posix()
+        data = vendored.read_bytes()
+        matches = [s.name for s in snaps if (s/rel).is_file() and (s/rel).read_bytes() == data]
+        print(f'base {rel}: matches {",".join(matches) or "none"} (newest {newest})', flush=True)
+        if not matches:
+            raise ValueError(f'vendor/base/{rel} matches no published base snapshot (private fork)')
+        if newest not in matches:
+            raise ValueError(f'vendor/base/{rel} matches {matches}, not newest snapshot {newest}')
+        checked[rel] = dict(matches=matches, newest=newest)
+    assert checked, 'no vendored base files found'
+    report['base_snapshots'] = checked
+    # Vendored crate files are copies of sibling ports. Record whether each
+    # still equals the sibling in this checkout; the sibling may move later.
+    crates = {}
+    for prefix, upstream in (('plan', src.parent.parent/'plan'), ('seam', src.parent.parent/'data'/'seam')):
+        for vendored in sorted((src/'vendor'/prefix).rglob('*.lsrk')):
+            rel = vendored.relative_to(src/'vendor'/prefix)
+            other = upstream/rel
+            state = 'absent' if not other.is_file() else ('equal' if other.read_bytes() == vendored.read_bytes() else 'differs')
+            print(f'vendor {prefix}/{rel.as_posix()}: {state} to sibling port', flush=True)
+            crates[f'{prefix}/{rel.as_posix()}'] = state
+    report['vendor_crates'] = crates
+
 def main():
+    check_base()
     from prepare import harness, install, capture, pair
     from embed import embed
     parts={name:(src/(name+'.lsrk')).read_text() for name in (src/'order').read_text().split()}

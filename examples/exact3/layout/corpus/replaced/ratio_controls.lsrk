@@ -1,0 +1,64 @@
+// ratio_controls.rs, automatic. Fastest axis last.
+@export_abi
+pub fn lc_replaced_automatic(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=36 or row.len<6: return false
+	row[0]=as_i32((index/12))
+	row[1]=1
+	if (index/4)%3==1: row[1]=2
+	if (index/4)%3==2: row[1]=13
+	row[2]=3
+	if (index/4)%3==1: row[2]=1
+	if (index/4)%3==2: row[2]=7
+	row[3]=1
+	if (index/4)%3==1: row[3]=5
+	if (index/4)%3==2: row[3]=29
+	row[4]=0
+	if (index/4)%3==1: row[4]=2
+	if (index/4)%3==2: row[4]=13
+	row[5]=as_i32(index%4)
+	return true
+
+// Unlike Node properties, C properties retain insertion order. The
+// temporary array holds one parent and its only item, each closed by -1.
+fn lcr_field(edit dst: Slice[i32], n: u32, key, t, a: i32) -> u32:
+	dst[n]=key
+	dst[n+1]=t
+	dst[n+2]=a
+	dst[n+3]=0
+	dst[n+4]=0
+	return n+5
+
+fn lcr_auto(index: u32, edit dst: Slice[i32]) -> u32:
+	facets fuel
+	var p: FixedArray[i32,6]=fixed_new()
+	if not lc_replaced_automatic(index:, edit row: p.as_mut_slice()): return 0
+	var n: u32=0
+	let tag=lcr_display(i: p[0])
+	n=lcr_field(edit dst:, n:, key: 0, t: tag, a: 0)
+	n=lcr_field(edit dst:, n:, key: 39, t: 2, a: 0)
+	n=lcr_field(edit dst:, n:, key: 5, t: 1, a: 697)
+	dst[n]= -1
+	n+=1
+	n=lcr_field(edit dst:, n:, key: 4, t: 1, a: 0)
+	var size: i32=87
+	if p[5]==1: size=383
+	if p[5]==2: size=115
+	if p[5]==3: size=257
+	n=lcr_field(edit dst:, n:, key: 5+p[5]/2, t: 1, a: size)
+	n=lcr_field(edit dst:, n:, key: 18, t: 1, a: p[3])
+	n=lcr_field(edit dst:, n:, key: 17, t: 1, a: 2*p[3])
+	n=lcr_field(edit dst:, n:, key: 20, t: 0, a: p[4])
+	n=lcr_field(edit dst:, n:, key: -3, t: p[1], a: p[2])
+	dst[n]= -1
+	return n+1
+
+fn lcr_control(kind, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var row: FixedArray[i32,64]=fixed_new()
+	var size: u32=0
+	if kind==8: size=lcr_auto(index:, edit dst: row.as_mut_slice())
+	if kind==9: size=lcr_auto_min(index:, edit dst: row.as_mut_slice())
+	if size==0: return -2
+	if dst.len<size: return -1
+	for i in 0..<size: dst[i]=row[i]
+	return as_i64(size)

@@ -1,0 +1,83 @@
+from "types.lsrk" import WebRequest, WebCompletion, WebProgress
+
+// One synchronous host effect per poll. The enclosing publication owns
+// the path and file byte stores. They are addressed by the layout slot.
+// job = epoch, slot, phase, published bytes. Epoch zero is invalid.
+// Phase 0 needs resolve, 1 awaits resolve, 2 needs read, 3 awaits read,
+// 4 committed, 5 failed, 6 cancelled. An active poll spends one credit.
+fn web_draw_report(code,spent,done,credit,detail: u32,edit progress: Slice[u32],length: i64) -> i64:
+	let p=WebProgress(status: code,attempted: spent,published: done,remaining: credit-spent,detail:)
+	progress[0]=p.status
+	progress[1]=p.attempted
+	progress[2]=p.published
+	progress[3]=p.remaining
+	progress[4]=p.detail
+	return length
+
+fn web_draw_issue(epoch,slot: u64,op: u32,edit request: Slice[u64]) -> u32:
+	var capacity: u32=1
+	if op==2: capacity=4294967295
+	let r=WebRequest(serial: 2*slot+as_u64(op),epoch:,operation: op,handle: as_u32(slot)+1,payload: as_u32(slot),capacity:)
+	request[0]=r.serial
+	request[1]=r.epoch
+	request[2]=as_u64(r.operation)
+	request[3]=as_u64(r.handle)
+	request[4]=as_u64(r.payload)
+	request[5]=as_u64(r.capacity)
+	return 1
+
+fn web_draw_matched(data: Slice[u64],epoch,slot: u64,op: u32) -> bool:
+	if data.len!=7 or data[2]>5 or data[3]!=slot+1 or data[4]>1 or data[6]!=slot: return false
+	let c=WebCompletion(serial: data[0],epoch: data[1],status: as_u32(data[2]),handle: as_u32(data[3]),count: as_u32(data[4]),bytes: data[5],payload: as_u32(data[6]))
+	if c.serial!=2*slot+as_u64(op) or c.epoch!=epoch: return false
+	if c.status==5: return c.count==0 and c.bytes==0
+	if c.status!=0 or c.count!=1: return false
+	if op==1: return c.bytes==0
+	return c.bytes<=4294967295
+
+// event 0 polls, 1 consumes one completion, 2 cancels. On a domain
+// error retry a short diagnostic with the same completion and more room.
+// No borrowed address is retained. The host drops both owned values on
+// cancellation. There are no open file descriptors between effects.
+@export_abi
+pub fn web_draw_file(name,detail: Slice[u8],event,credit,flags: u32,pages: u64,completion: Slice[u64],edit job: Slice[u64],edit request: Slice[u64],edit progress: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if job.len!=4 or request.len<6 or progress.len<5: return -1
+	if not web_draw_text(name) or not web_draw_text(detail): return -2
+	let epoch=job[0]
+	let slot=job[1]
+	let phase=job[2]
+	if epoch==0 or slot>=4294967295 or phase>3 or event>2: return -3
+	if event==2:
+		job[0]=0
+		job[2]=6
+		return web_draw_report(code: 4,spent: 0,done: 0,credit:,detail: 0,edit progress:,length: 0)
+	if event==0:
+		if phase!=0 and phase!=2: return -3
+		if credit==0:
+			return web_draw_report(code: 1,spent: 0,done: 0,credit:,detail: 0,edit progress:,length: 0)
+		if phase==0:
+			let n=web_draw_request(name:,detail:,step: 1,flags:,pages:,edit dst:)
+			if n<0: return n
+			if n>0:
+				job[2]=5
+				return web_draw_report(code: 5,spent: 0,done: 0,credit:,detail: 1,edit progress:,length: n)
+		let op=as_u32(phase)/2+1
+		let spent=web_draw_issue(epoch:,slot:,op:,edit request:)
+		job[2]=phase+1
+		return web_draw_report(code: 3,spent:,done: 0,credit:,detail: op,edit progress:,length: 0)
+	if phase!=1 and phase!=3: return -3
+	let op=as_u32(phase)/2+1
+	if not web_draw_matched(data: completion,epoch:,slot:,op:): return -3
+	var bits=flags&2
+	if completion[2]!=0: bits=1
+	let n=web_draw_request(name:,detail:,step: op+1,flags: bits,pages:,edit dst:)
+	if n<0: return n
+	if n>0:
+		job[2]=5
+		return web_draw_report(code: 5,spent: 0,done: 0,credit:,detail: op+1,edit progress:,length: n)
+	job[2]=phase+1
+	if phase==1:
+		return web_draw_report(code: 3,spent: 0,done: 0,credit:,detail: 0,edit progress:,length: 0)
+	else:
+		job[3]=completion[5]
+		return web_draw_report(code: 0,spent: 0,done: 1,credit:,detail: 0,edit progress:,length: 0)

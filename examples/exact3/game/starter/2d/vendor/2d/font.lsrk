@@ -129,3 +129,22 @@ pub fn g2_ascii_set(edit words: Slice[u32]) -> u32:
 pub fn g2_advance(original, seed, advance: u32) -> u32:
 	if seed!=0: return advance
 	return original
+
+// Allocate exactly the returned number of bytes in the caller's
+// raster window. The numeric face uses the same seven immutable rows.
+@export_abi
+pub fn g2_raster_bytes(numbers: u32) -> u32:
+	if numbers!=0: return G2_FONT_WIDTH*G2_GLYPH_HEIGHT*4
+	return G2_ASCII_WIDTH*G2_GLYPH_HEIGHT*4
+
+// Publish both the glyph index and its persistent column from the
+// right. All temporary reverse digits live inside this call.
+@export_abi
+pub fn g2_columns(raw: u64, digits, decimals, pad, percent, clock, ignore: u32, edit rows: Slice[u32]) -> u32:
+	facets fuel
+	var glyphs: FixedArray[u8, 513]=fixed_new()
+	let n=g2_format(raw:, digits:, decimals:, pad:, percent:, clock:, ignore:, edit dst: glyphs.as_mut_slice())
+	if n==0: return 0
+	if rows.len<n: return n
+	for i in 0..<n: rows[i]=(i<<8)|as_u32(glyphs[i])
+	return n

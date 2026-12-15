@@ -20,27 +20,31 @@ and [comparison study](compare/research.md). Keep shipping Rust.
 Run `./check.sh` from the crate with the port environment sourced.
 The combined check builds native and Wasm libraries in dependency
 order and runs each landed group's independent tests even when the
-lead suite fails. Individual evidence lives beside each writer's ledger.
+lead suite fails. [Combined results](combined.json) give the group exit
+codes, build order and source hash. The [lead results](evidence.json)
+and [comparison results](compare/evidence.json) give individual counts.
 The shared record probe passed all 42 layouts in both directions on
 all four targets, including all 194 integer fields. No name or layout
-changed. The lead and comparison library has 906 verified sites and
-752 residual checks, identical across targets.
+changed. The lead and comparison library has 1,336 verified sites and
+1,082 residual checks, identical across targets.
 
 - Lead passed 131 replays per arm, four ABI guards and five million
   generated comparisons. It rejected 46 selected faults and 15 early
   adapter returns.
-- Compare passed 423 replays per arm, including 62 shrink, 84 verdict,
-  78 property companion, 98 gate, 34 batch and 67 corpus cases. It
-  rejected 97 selected faults and 44 early returns. The differential
-  checks include a million generated inputs at each of six boundaries.
+- Compare passed 465 replays per arm, including 62 shrink, 84 verdict,
+  78 property companion, 98 gate, 34 batch, 74 corpus and 35 record
+  cases. It rejected 122 selected faults and 45 early returns.
+  Seven differential checks each cover a million generated inputs.
   Integrated fixture checks cover 16 property programs, 32 paired
   observations and 108 comparisons on 54 scripts.
 - See [the lead study](research.md) and [the comparison study](compare/research.md)
   for supplementary mutation samples, timeouts, survivors and retests.
-- The unmodified recorded gate matched 17 programs and 24 cases.
-  Four default gate unit tests and the opt-in fresh derivation refusal
-  passed. The live Lean state-path comparison and all 14 tests of the
-  real development dependent, exact-core-difftest, also passed.
+- Both the unmodified recorded gate and a fresh Lean derivation agreed
+  on 17 programs and 24 cases. The new JSON writer reproduced all
+  60,909 bytes of the recording. The four default gate unit tests and
+  the opt-in refusal of an edited record passed. The live Lean state-path
+  comparison and all 14 tests of the real development dependent,
+  exact-core-difftest, also passed.
 - The benchmark alternated nine measured pairs after warmup. One
   million bounded draws took 2.22 ms median in Rust and 7.28 ms in K.
   Both reached 1,536 KiB peak RSS. The sample includes one FFI call
@@ -62,15 +66,14 @@ helper copies the two local file packages into scratch. No shipping
 code, gate input or expected output was changed.
 
 The remaining comparison work needs the compiler, script, property
-and runner providers, recursive filesystem traversal, project-relative
-path conversion, JSON processing, diagnostics and typed case storage. The gate currently accumulates all digest frames
+and runner providers, project-relative path conversion, JSON reading,
+diagnostics and typed case storage. The gate accumulates all digest frames
 in a single u32-sized loan. Calls to missing providers still run in Rust
 during integration. There is no independent-review or rung 3 claim.
 
-
 ## Group integration
 
-The last fetch at 3b5476346 had two local groups and no incoming
+The last fetch at 49a000de2 had two local groups and no incoming
 group directory or type request. All eight open groups can now start
 against the frozen interface. The next integration step is to build
 their implementations and replace the corresponding Rust providers

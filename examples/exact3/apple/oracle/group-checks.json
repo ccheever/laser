@@ -1,0 +1,184 @@
+[
+  {
+    "group": "text",
+    "commit": "bc1bc42739c21dc5657c38ca1eb61ec7d273ffbc",
+    "code": 1,
+    "seconds": 268.09,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "bc1bc42739c21dc5657c38ca1eb61ec7d273ffbc",
+    "active_inventory": false,
+    "archives": 5,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  },
+  {
+    "group": "calls",
+    "commit": "01a060c23004d799c3012a38950237253cbefc13",
+    "code": 1,
+    "seconds": 281.47,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "01a060c23004d799c3012a38950237253cbefc13",
+    "active_inventory": false,
+    "archives": 6,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  },
+  {
+    "group": "contracts",
+    "commit": "6ba10c3d5a8c462b0bc6621f2eb53e183652955b",
+    "code": 1,
+    "seconds": 284.17,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "6ba10c3d5a8c462b0bc6621f2eb53e183652955b",
+    "active_inventory": false,
+    "archives": 7,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  },
+  {
+    "group": "gestures",
+    "commit": "904d4a6252e13fc0751fbfb4daf336d64eac62ac",
+    "code": 1,
+    "seconds": 225.42,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "904d4a6252e13fc0751fbfb4daf336d64eac62ac",
+    "active_inventory": false,
+    "archives": 8,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  },
+  {
+    "group": "canvas",
+    "commit": "b79c6d4542676304bcfd8a8570c4d24a3283392f",
+    "code": 1,
+    "seconds": 287.97,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "b79c6d4542676304bcfd8a8570c4d24a3283392f",
+    "active_inventory": false,
+    "archives": 9,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  },
+  {
+    "group": "window",
+    "commit": "6e852687c99c92f98eb53ef1bc85151398bcc161",
+    "code": 1,
+    "seconds": 111.01,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "7f93f061737a4bc973d7ceedcc308ec9f1130866",
+    "active_inventory": false,
+    "archives": 10,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [],
+    "diagnostics": [
+      "RuntimeError: vendored provider changed: plan/codec/validate.lsrk"
+    ]
+  },
+  {
+    "group": "session",
+    "commit": "8dd169da7e585a423f1f40b15db9fc42711eb14d",
+    "code": 1,
+    "seconds": 255.64,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "a020b0dc76152396faed26d002b8871c57224d9c",
+    "active_inventory": true,
+    "archives": 10,
+    "smoke": "passed",
+    "failed_groups": [
+      "gestures",
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var",
+      "gestures: missing check.sh"
+    ]
+  },
+  {
+    "group": "window-retry",
+    "commit": "6e852687c99c92f98eb53ef1bc85151398bcc161",
+    "code": 1,
+    "seconds": 212.29,
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "harness_revision": "a020b0dc76152396faed26d002b8871c57224d9c",
+    "active_inventory": false,
+    "archives": 10,
+    "smoke": "passed",
+    "failed_groups": [
+      "lead"
+    ],
+    "cargo": [
+      "stock {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']",
+      "adapted {'passed': 73, 'failed': 2, 'ignored': 0} {'passed': 29, 'failed': 0, 'ignored': 0} ['applier_and_swift_stay_within_their_ceilings', 'source_limits_and_session_ownership_hold']"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ]
+  }
+]
