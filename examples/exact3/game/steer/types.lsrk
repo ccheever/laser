@@ -1,0 +1,20 @@
+record StWide:
+	x: f64
+	y: f64
+	z: f64
+
+record StTurn:
+	q: GMQuat
+	dir: GMV3
+	rem: f32
+
+record StLimits:
+	speed: f32
+	rate: f32
+	plane: u32
+	dt: f32
+	fault: u32
+
+record StSteer:
+	v: GMV3
+	q: GMQuat

@@ -13,14 +13,14 @@ commands=[]
 def run(*args,cwd=None,expect=True):
     cmd=list(map(str,args))
     commands.append(' '.join(cmd))
-    print('+',*cmd,flush=True)
+    print('+',*cmd[:5],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (d/'latest.log').write_text(p.stdout)
     if expect and p.returncode:
         print(p.stdout[-3500:])
         sys.exit(p.returncode)
-    if not expect:
-        assert p.returncode and re.search('fail|FAIL|false',p.stdout),p.stdout[-900:]
+    if expect is False:
+        assert p.returncode and 'FAIL test_' in p.stdout,p.stdout[-900:]
     return p.stdout
 def join():
     parts=[]
@@ -34,7 +34,7 @@ code=join()
 src=d/'port.lsrk'
 src.write_text(code)
 if 'dev' in sys.argv:
-    print(run(laser,'check',src))
+    print(run(laser,'verify',src,'--lean',expect=None)[:900])
     sys.exit()
 def stock():
     log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,cwd=rust)
@@ -48,6 +48,17 @@ def stock():
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
+import integrate
+def bench():
+    integrate.link(d,run)
+    run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
+    compile_rs('bench',['--extern','port='+str(d/'libport.rlib')])
+    log=run(d/'bench')
+    print(log)
+    Path('oracle/bench.csv').write_text(log)
+if 'bench' in sys.argv and (d/'port.c').exists():
+    bench()
+    sys.exit()
 compile_rs('main')
 vectors=run(d/'main')
 Path('oracle/vectors.txt').write_text(vectors)
@@ -71,4 +82,10 @@ for seed in seeds:
     result=run(laser,'test',mutant,expect=False)
     print(result[-230:])
 evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=re.search('Current pin: (\\w+)',(Path(os.environ['KPORT'])/'COMPILER.md').read_text())[1],host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds)),commands=commands)
+integrate.link(d,run)
+run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
+evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'exact-core-engine',run)
+if 'bench' in sys.argv: bench()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

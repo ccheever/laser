@@ -106,15 +106,15 @@ fn doc_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
   dst[n]=34
   return as_i64(n)+1
 
-record BaseJsonStep:
+record DocJsonStep:
   end: u32
   written: u32
   status: i64
 
-fn doc_bad(code: i64) -> BaseJsonStep:
-  return BaseJsonStep(end: 0, written: 0, status: code)
+fn doc_bad(code: i64) -> DocJsonStep:
+  return DocJsonStep(end: 0, written: 0, status: code)
 
-fn doc_string(s: Slice[u8], start: u32, write: bool, edit dst: Slice[u8], at: u32) -> BaseJsonStep:
+fn doc_string(s: Slice[u8], start: u32, write: bool, edit dst: Slice[u8], at: u32) -> DocJsonStep:
   facets no_gc, fuel
   var i=start+1
   var n=at
@@ -132,7 +132,7 @@ fn doc_string(s: Slice[u8], start: u32, write: bool, edit dst: Slice[u8], at: u3
         if n==dst.len: return doc_bad(-1)
         dst[n]=34
         n+=1
-      return BaseJsonStep(end: i, written: n, status: 0)
+      return DocJsonStep(end: i, written: n, status: 0)
     if write:
       let end=doc_escape(edit dst:, at: n, x: x-1)
       if end<0: return doc_bad(-1)

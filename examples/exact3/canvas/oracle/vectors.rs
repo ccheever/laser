@@ -1,3 +1,7 @@
+include!("fonts.rs");
+include!("images.rs");
+include!("context.rs");
+include!("outline.rs");
 use std::io::Write;
 fn literal(bytes: &[u8]) -> String {
     let mut s = String::from("b\"");
@@ -18,6 +22,10 @@ fn scan(b: &[u8]) {
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    fonts();
+    image_traces();
+    record_cases();
+    outlines();
     values();
     lists();
     seam();
@@ -165,6 +173,8 @@ fn seam() {
     }
     for s in [
         "{}junk",
+        r#"{"error":"\éabc"}"#,
+        r#"{"error":"\é"}"#,
         "",
         "[]",
         "{",

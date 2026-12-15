@@ -70,3 +70,19 @@ cost is unmeasured. The grants codec provides the integer writer and JSON
 unquoter. Base snapshot 001 has no JSON schema support. This parser
 accepts the three named fields in any order. It lacks serde's tolerance
 for unknown fields and array representations. Those are compatibility gaps.
+
+[observed] The follow-up implements positional structs, skipped nested
+values, duplicate rejection and journal decoding. The two compatibility
+gaps identified above passed targeted regressions. Unknown-field skipping
+is bounded to 128 nested containers. Exact serde syntax error strings and
+larger nesting remain unverified. K also handles the file activation log,
+the writable reopen policy, pinned directory admission and mode repair.
+
+[observed] K chooses lease acquisition and marker validation order, including
+the second parent check, identity mismatch, post-cleanup sync and deferred
+pin publication. Host calls return early on OS failure and RAII releases
+temporary descriptors. The file harness reads the marker and checks the
+absolute path. The decimal boundary probe is a private fixture, since inode
+numbers differ on each run. The public error strings and prefix selection
+now come from K. Rust keeps the static projections needed for &'static str.
+The stock and adapted Cargo runs matched the same 89 Linux test names.

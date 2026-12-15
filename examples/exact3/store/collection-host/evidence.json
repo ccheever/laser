@@ -1,0 +1,37 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "price": {
+      "approved": 6,
+      "residual": 4
+    }
+  },
+  "rung2": {
+    "price_vectors": 24,
+    "mutations_rejected": 5,
+    "arms": [
+      "optimized",
+      "forced ASan/UBSan",
+      "Pilot"
+    ]
+  },
+  "rung3": {
+    "dependents": 0
+  },
+  "commands": [
+    "cargo test --release --locked --offline -p exact-collection-host --no-run --message-format=json",
+    "rustup show active-toolchain",
+    "$LASER build price.lsrk --release --lean --emit-abi $WORK/price --static-lib $WORK/libprice.a",
+    "rustc -O --edition=2021 oracle/price.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -o $WORK/oracle",
+    "$WORK/oracle",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER verify price.lsrk --lean --json"
+  ]
+}

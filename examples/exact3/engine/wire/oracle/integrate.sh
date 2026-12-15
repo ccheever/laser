@@ -8,8 +8,20 @@ src=$PWD
 cd "$K_ABI"
 clang -O3 -ffp-contract=off -std=c11 -c "$name.c" -o "$name.o"
 llvm-ar rcsD "libk$name.a" "$name.o"
-mkdir -p integration
-cd integration
+if [ "$name" = op ]; then
+  # The dependent audits every tracked path and workspace member.
+  # Reconstruct the pin's Git inventory in an isolated copy of the archive.
+  if [ ! -e inventory/.git/index ]; then
+    mkdir -p inventory
+    cp -cR "$LANE_ROOT/rust/." inventory/
+    git -C inventory init -q
+    git -C inventory add -f -- .
+  fi
+  cd inventory
+else
+  mkdir -p integration
+  cd integration
+fi
 python3 "$driver/workspace.py" "$name" adapter
 case "$name" in
   stdlib)
@@ -45,4 +57,8 @@ fn main() {
 }
 RS
 cargo metadata --offline --format-version 1 > metadata.json
-cargo test --offline --locked --release --no-fail-fast -p "$1" -p "$2"
+if [ "$name" = op ]; then
+  bash "$src/oracle/adapter/audit.sh"
+else
+  cargo test --offline --locked --release --no-fail-fast -p "$1" -p "$2"
+fi

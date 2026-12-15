@@ -122,6 +122,13 @@ fn dag(p: &Plan, root: TypesId) {
     let b = plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
+    for i in 0..p.types.len() {
+        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(i as u32))) {
+            let mut q = root.0.to_le_bytes().to_vec();
+            put(&mut q, i);
+            save(18, &plan::table(p), &q, &[u8::from(a == &b)]);
+        }
+    }
     save(
         10,
         &b,
@@ -328,6 +335,12 @@ fn projects() {
         );
         let p = builder.plan();
         let row = &p.fetches[0];
+        dag(p, TypesId(p.types.len() as u32));
+        let mut bad = p.clone();
+        bad.types[list.0 as usize].elem = Some(list);
+        dag(&bad, list);
+        bad.types[list.0 as usize].elem = None;
+        dag(&bad, list);
         for s in [
             r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
             r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,

@@ -48,7 +48,11 @@ impl Fix {
 }
 impl Diagnostic {
     pub fn new(id: Id, message: impl Into<String>) -> Self {
-        decode(14, id.name.as_bytes(), message.into().as_bytes())
+        decode(
+            23,
+            &encode(&(id.name, id.class, id.severity)),
+            message.into().as_bytes(),
+        )
     }
     fn update(self, op: u32, v: impl Serialize) -> Self {
         decode(op, &encode(&self), &encode(&v))

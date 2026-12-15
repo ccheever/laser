@@ -144,6 +144,11 @@ impl CrossPlatformKeptStore {
         let mut text = vec![0; raw.len()];
         match k::doc_open(exists, &raw, &mut index, &mut blob, &mut text).unwrap() {
             0 => {}
+            1 => {
+                let mut diagnostic = vec![0; raw.len() + 256];
+                let n = k::doc_diagnostic(&raw, &mut diagnostic).unwrap();
+                return Err(Io(string(&diagnostic[..n as usize])));
+            }
             2 => return Err(Io("kept document manifest checksum mismatch".into())),
             _ => return Err(Io("invalid kept document manifest".into())),
         }

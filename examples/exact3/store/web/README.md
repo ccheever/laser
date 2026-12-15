@@ -146,4 +146,42 @@ u64`, `cleanings: u64`, `emptied: u64`, `left_publications: u64`, `streams: [u64
 u64`, `building: bool`, `returned: u64`
 
 
-The differential Rust harness has 355 lines, benchmark 32, adapter 0.
+## Joined boundary
+
+The adapter in oracle/adapter/overlay.py substitutes Rust bodies in a
+scratch copy only. Its replacement list is the executable inventory.
+The slot array has 25 u64 words in SwSlot declaration order with each
+nested record flattened. The layout array carries IDs, commit, table
+count, list reference and count, file count, six triples and five words
+per inline file. For a hydrated list the writer also receives the sorted
+overflow numbers. A seven-word result gives the root and anchor indices,
+the optional durable, newest and oldest head indices, the current head
+generation and a valid-slot mask. A 182-word result also contains each
+valid descriptor. Only status zero publishes a selection.
+
+For public native readers and writers, K owns validation, field ordering,
+bounds, checksums and selection. Rust supplies result Vec storage,
+projects the return types, retains observation and handles actual file
+calls. the CPU detection and instruction path,
+and diagnostic integration remain Rust. The adapter does not replace
+all store logic. Native read_root uses sw_read_slot with head false
+and head_layout uses sw_read_layout with head true.
+
+Differential Rust harness 1,366 lines, benchmark 32, adapter 692 including the overlay script. The Python and JS runners add 189 lines.
+
+For the manifest pair K drives slot order, bounded length requests,
+authentication, error precedence, run decoding, selection and encoding.
+Each step takes a completion token and produces a file request or a
+terminal result. A zeroed loan of 64 u64 words holds eight control words
+and two candidates of 28 words each. An interrupted read drops this
+private loan. The file layer performs the requests and exposes the
+selected Rust record. It retains any error text across the ABI.
+
+K owns the first log page, its length and checksum checks, new-log
+write and flush order, tail repair and certification failure policy.
+The ten-word operation loan begins with the five Log fields. Pending
+operation, token, length, extent and aligned end follow. Terminal status
+10 indicates absence or an uncertified open, depending on the operation.
+The frame writer consumes ordered batch entry loans and fills one output
+allocation. The host drops it on failure. K places all continuations and
+excludes their bytes from the running checksum.

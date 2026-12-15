@@ -1,0 +1,93 @@
+// Status zero publishes a prefix. A failed write never advances beyond capacity.
+
+fn sw_io() -> SwIO:
+	return SwIO(p: 0, err: 0)
+
+fn sw_error(edit c: SwIO, code: u32) -> u32:
+	if c.err==0: c.err=code
+	return c.err
+
+fn sw_byte(edit b: Slice[u8], edit c: SwIO, v: u32) -> u32:
+	if c.err!=0: return c.err
+	if c.p>=b.len: return sw_error(edit c:, code: 5)
+	b[c.p]=as_u8(v)
+	c.p+=1
+	return 0
+
+fn sw_put(edit b: Slice[u8], edit c: SwIO, x: u64, n: u32) -> u32:
+	for i in 0..<n:
+		let _=sw_byte(edit b:, edit c:, v: as_u32(x>>(i*8)))
+	return c.err
+
+fn sw_read(b: Slice[u8], edit c: SwIO, n: u32) -> u64:
+	if c.err!=0: return 0
+	if n>b.len-c.p:
+		c.err=3
+		return 0
+	var x: u64=0
+	for i in 0..<n:
+		x=x|(as_u64(b[c.p])<<(i*8))
+		c.p+=1
+	return x
+
+fn sw_get(b: Slice[u8], edit c: SwIO, n: u32) -> u32:
+	return as_u32(sw_read(b:, edit c:, n:))
+
+fn sw_span(p, n: u32) -> u64:
+	return (as_u64(n)<<32)|as_u64(p)
+
+fn sw_len(s: u64) -> u32:
+	return as_u32(s>>32)
+
+fn sw_fits(b: Slice[u8], s: u64) -> bool:
+	return as_u32(s)<=b.len and sw_len(s)<=b.len-as_u32(s)
+
+fn sw_same(b: Slice[u8], a, d: u64) -> bool:
+	if sw_len(a)!=sw_len(d): return false
+	let n=sw_len(a)
+	for i in 0..<n:
+		if b[as_u32(a)+i]!=b[as_u32(d)+i]: return false
+	return true
+
+fn sw_eq(b: Slice[u8], p: u32, text: Slice[u8]) -> bool:
+	if p>b.len or text.len>b.len-p: return false
+	for i in 0..<text.len:
+		if b[p+i]!=text[i]: return false
+	return true
+
+fn sw_copy(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
+	if not sw_fits(b: src, s:): return sw_error(edit c:, code: 3)
+	let n=sw_len(s)
+	for i in 0..<n:
+		if sw_byte(edit b:, edit c:, v: as_u32(src[as_u32(s)+i]))!=0: break
+	return c.err
+
+fn sw_text(edit b: Slice[u8], edit c: SwIO, t: Slice[u8]) -> u32:
+	return sw_copy(edit b:, edit c:, src: t, s: sw_span(p: 0, n: t.len))
+
+fn sw_utf8(b: Slice[u8], s: u64) -> bool:
+	if not sw_fits(b:, s:): return false
+	let tail=b.tail(as_u32(s))
+	let size=sw_len(s)
+	return base_validate(tail.take(size))==as_u64(size)
+
+pub fn sw_canonical(x: u64) -> u64:
+	let a=x&0x7fffffffffffffff
+	if a==0: return 0
+	if a>0x7ff0000000000000: return 0x7ff8000000000000
+	return x
+
+pub fn sw_equal(x, y: u64) -> bool:
+	return sw_canonical(x)==sw_canonical(y)
+
+fn sw_abs(x: f64) -> f64:
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn sw_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn sw_floor(x: f64) -> f64:
+	if not sw_finite(x) or sw_abs(x)>=4503599627370496.0: return x
+	let y=i64_to_f64(f64_to_i64_sat(x))
+	if y>x: return y-1.0
+	return y

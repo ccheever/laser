@@ -1,0 +1,69 @@
+fn svg_simple(kind: u32,x,y: f32) -> SvgSeg:
+	return SvgSeg(kind:,x1: 0.0,y1: 0.0,x2: 0.0,y2: 0.0,x:,y:)
+
+fn svg_store(edit rows: Slice[u32],i: u32,v: SvgSeg) -> bool:
+	rows[i]=v.kind
+	rows[i+1]=f32_to_bits(v.x1)
+	rows[i+2]=f32_to_bits(v.y1)
+	rows[i+3]=f32_to_bits(v.x2)
+	rows[i+4]=f32_to_bits(v.y2)
+	rows[i+5]=f32_to_bits(v.x)
+	rows[i+6]=f32_to_bits(v.y)
+	return true
+
+fn svg_segment(rows: Slice[u32],i: u32) -> SvgSeg:
+	return SvgSeg(kind: rows[i],x1: f32_from_bits(rows[i+1]),y1: f32_from_bits(rows[i+2]),x2: f32_from_bits(rows[i+3]),y2: f32_from_bits(rows[i+4]),x: f32_from_bits(rows[i+5]),y: f32_from_bits(rows[i+6]))
+
+fn svg_within(rows: Slice[u32],start,n: u32,limit: u32) -> bool:
+	for i in start..<n:
+		for j in 1..<7:
+			if (rows[i*7+j]&0x7fffffff)>limit: return false
+	return true
+
+fn svg_reflect(c,p: f32) -> f32:
+	return f64_to_f32(2.0*f32_to_f64(c)-f32_to_f64(p))
+
+fn svg_raise(end,q: f32) -> f32:
+	let x=f32_to_f64(end)
+	return f64_to_f32(x+2.0/3.0*(f32_to_f64(q)-x))
+
+fn svg_quad(cx,cy,qx,qy,x,y: f32) -> SvgSeg:
+	return SvgSeg(kind: 3,x1: svg_raise(end: cx,q: qx),y1: svg_raise(end: cy,q: qy),x2: svg_raise(end: x,q: qx),y2: svg_raise(end: y,q: qy),x:,y:)
+
+@export_abi
+fn svg_transformed(rows: Slice[u32],n: u32,m: SvgAffine,edit dst: Slice[u32]) -> u32:
+	certify no_alloc
+	if n>rows.len/7: return SVG_BAD
+	if n>dst.len/7: return SVG_FULL
+	for j in 0..<n:
+		let i=j*7
+		var v=svg_segment(rows:,i:)
+		if v.kind!=4:
+			let p=svg_apply(m:,x: v.x,y: v.y)
+			v.x=p.x
+			v.y=p.y
+		if v.kind==3:
+			let a=svg_apply(m:,x: v.x1,y: v.y1)
+			let b=svg_apply(m:,x: v.x2,y: v.y2)
+			v.x1=a.x
+			v.y1=a.y
+			v.x2=b.x
+			v.y2=b.y
+		let wrote=svg_store(edit rows: dst,i:,v:)
+	return n
+
+@export_abi
+fn svg_polyline(points: Slice[u32],n: u32,close: bool,edit dst: Slice[u32]) -> u32:
+	certify no_alloc
+	if n>points.len/2: return SVG_BAD
+	var count=n
+	if close and n!=0: count+=1
+	if count>dst.len/7: return SVG_FULL
+	for i in 0..<n:
+		var kind: u32=2
+		if i==0: kind=1
+		let v=svg_simple(kind:,x: f32_from_bits(points[i*2]),y: f32_from_bits(points[i*2+1]))
+		let wrote=svg_store(edit rows: dst,i: i*7,v:)
+	if count>n:
+		let closed=svg_store(edit rows: dst,i: n*7,v: svg_simple(kind: 4,x: 0.0,y: 0.0))
+	return count
