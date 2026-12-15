@@ -8,12 +8,12 @@ markdown/src/lib.rs,89,untouched,,,Rust only
 markdown/src/offsets.rs,58,untouched,,,Rust only
 markdown/src/pieces.rs,498,untouched,,,Rust only
 markdown/src/reply.rs,124,untouched,,,Rust only
-markdown/src/segment.rs,547,untouched,,,Rust only
+markdown/src/segment.rs,547,partial,video.lsrk,oracle/video.sh,Rust retains figures and segmentation and plain
 markdown/src/selection.rs,159,untouched,,,Rust only
 markdown/src/style.rs,519,untouched,,,Rust only
 markdown/src/wire.rs,194,untouched,,,Rust only
 markdown/tests/autolinks/mod.rs,1026,untouched,,,Rust only
 markdown/tests/code_spans/mod.rs,124,untouched,,,Rust only
 markdown/tests/commands/mod.rs,333,untouched,,,Rust only
-markdown/tests/markdown.rs,1493,untouched,,,Rust only
+markdown/tests/markdown.rs,1493,partial,video_test.lsrk,oracle/video.sh,video assertion only
 markdown/tests/titles/mod.rs,72,untouched,,,Rust only
