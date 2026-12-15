@@ -1,0 +1,9 @@
+kinds	CORE_LAYOUT_KINDS: u32=35	CORE_LAYOUT_KINDS: u32=36
+kinds	kind>=27	kind>27
+kinds	kind==13 or kind==22	kind==13
+kinds	kind==4 or kind==5	kind==4
+kinds	kind>=15 and kind<=21	kind>=15 and kind<21
+kinds	kind==25 or kind==26	kind==25
+kinds	parent==29	parent==28
+kinds	child==1 or child==4	child==1
+kinds	(kind-27)*8	(kind-27)*4
