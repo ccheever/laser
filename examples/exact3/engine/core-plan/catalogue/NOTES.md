@@ -33,7 +33,7 @@ The original reference run produces 83 apps and 103 plans. The fixture
 expects 81 and 101. The group gate retains the reference failure.
 
 The schema compiler is an offline tool in generator.lsrk. The runtime
-join.txt is unchanged. The standalone join also includes the base 005
+join.txt is unchanged. The standalone join also includes the base 006
 JSON dependencies and generator. cp_catalogue_generate emits ordered
 rows with a selector and payload. The Cargo probe compares the
 recompiled names to the immutable runtime snapshot for all 128 masks.

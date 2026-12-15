@@ -5,11 +5,11 @@ def read(name):
     return Path(name+".lsrk").read_text()
 
 def join(types):
-    text=read("vendor/base/005/text")
-    radix=read("vendor/base/005/radix")
-    pull=read("vendor/base/005/pull")
-    string=read("vendor/base/005/json")
-    math=read("vendor/base/005/libm/integral")
+    text=read("vendor/base/006/text")
+    radix=read("vendor/base/006/radix")
+    pull=read("vendor/base/006/pull")
+    string=read("vendor/base/006/json")
+    math=read("vendor/base/006/libm/integral")
     wire=read("vendor/core-eval/wire")
     plan=read("vendor/plan/sources")
     data=[Path(types).read_text(),

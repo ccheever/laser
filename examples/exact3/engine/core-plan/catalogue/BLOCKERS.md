@@ -73,7 +73,7 @@ independently of target selection. Do not edit the tests or suppress
 this failure. The direct dependent exact-core-cost can run normally.
 
 The former schema-generation gap is resolved by generator.lsrk and
-the base 005 JSON reader. File reads and Cargo's output remain host
+the base 006 JSON reader. File reads and Cargo's output remain host
 operations. Changed kernel ids and new Plan field types require the
 same coordinated schema and consumer changes as in the original build.
 

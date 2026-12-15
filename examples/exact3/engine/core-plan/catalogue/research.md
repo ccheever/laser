@@ -21,7 +21,7 @@ support and the no-std exclusions. Names and lowerings are K data.
 
 Local dependencies include the format 7 TypeKind vocabulary, the fixed
 list-row-inset metric projected from kernel/schema, style and field tags
-and command names. Base snapshot 005 supplies UTF-8 validation, JSON
+and command names. Base snapshot 006 supplies UTF-8 validation, JSON
 parsing, binary64 truncation, ceiling and half-away rounding. The
 core-eval wire roster and plan semantics supply call and host source
 membership. The standalone join selects the needed declarations. The
@@ -72,7 +72,7 @@ hash index, reader/carried classifications and strings. In particular
 the ordinal gap from retired properties stays visible. Plan TypeKind
 and Stdlib names and kernel StylePropId/Field tags are local projections.
 The build-time compiler reads raw plan and scene JSON bytes through
-base 005. It follows decoded keys, keeps the last duplicate, uses the
+base 006. It follows decoded keys, keeps the last duplicate, uses the
 reader's bounded stack and emits typed rows into temporary buffers.
 No Rust source or schema files are needed to compile the K library
 or run the committed replay. At Cargo build time the host reads the

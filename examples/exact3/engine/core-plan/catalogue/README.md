@@ -54,7 +54,7 @@ in the reference checkout are changed.
 
 ## Schema compiler
 
-The build tool uses generator.lsrk and the JSON reader from base 005.
+The build tool uses generator.lsrk and the JSON reader from base 006.
 The standalone join includes it. The lead's runtime join uses only the
 published tables and the functions in join.txt. A K build and replay need
 no Rust sources. With RUST_TREE set, the adapter passes the two original

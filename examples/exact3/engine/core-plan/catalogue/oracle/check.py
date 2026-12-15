@@ -78,6 +78,11 @@ from join import join
 from replay import tests
 
 def main(mode):
+    import provenance
+    evidence.update(provenance.compiler(laser))
+    evidence["snapshots"]=provenance.snapshots()
+    if mode not in ("build","bench","harvest"):
+        provenance.linker()
     if mode not in ("all","replay","build","harvest","bench","differential","integrated","mutations"):
         raise SystemExit("unknown check mode")
     vectors=root/"oracle/vectors.tsv"
@@ -103,9 +108,6 @@ def main(mode):
         evidence["rustc"]=run(None,"rustc","--version").strip()
         assert evidence["rustc"].split()[1]=="1.100.1"
         evidence["exact3"]=os.environ.get("EXACT3_PIN") or run(None,"git","rev-parse","HEAD",cwd=tree).strip()
-        pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
-        evidence["compiler"]=pin.read_text().strip() if pin.exists() else os.environ.get("LASER_PIN") or run(None,"git","rev-parse","HEAD",cwd=Path(laser).resolve().parent).strip()
-        evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
         assert harvest(compare=True)==data, "reference vectors changed"
     evidence["vectors"]=len(data.splitlines())
     evidence["vectors_sha256"]=hashlib.sha256(data.encode()).hexdigest()
@@ -126,7 +128,7 @@ def main(mode):
             ok=integrated(work,tree,run,evidence)
         if mode in ("all","differential"):
             evidence["mutations"]=seeded.result()
-    if evidence["compiler_sha256"] != hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+    if evidence["compiler_sha256"] != provenance.compiler(laser)["compiler_sha256"]:
         raise RuntimeError("compiler changed during this run")
     if not ok: raise SystemExit("Rust integration failed, see evidence.json")
 
