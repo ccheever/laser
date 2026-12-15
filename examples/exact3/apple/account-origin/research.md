@@ -105,3 +105,23 @@ Measure concurrent flights and close latency separately before retaining
 this design. K and Rust share no host pointer. Rust keeps the mutexes,
 typed payloads, worker and door object dispatch, including its generic
 lifetimes. No performance conclusion for integrated origin work.
+
+## Startup
+
+[observed] A single u32 per completion under the host mutex transfers
+the prepared value once. The loser cannot take it again. A typed
+payload stays with the Rust worker. K selects the lease action, cache
+lookup, busy error, write update and invalidation. The oracle probes
+Trying against the reference test backend with absent, successful and
+refused cached answers. All four million generated comparisons for
+record and header codecs agreed on this host, with 419,884 accepted
+header lists and 69,557 accepted records (seed 417). These grammars
+sample the application's configuration shape. They do not establish
+URL equivalence over the entire OAuth domain.
+
+[inferred] The virtual lease needs both thread identity and scope.
+Pass the equality observation across the boundary. Encoding a ThreadId
+as an integer would require a separate identity map. The host still
+owns the typed HashMap, Try scope cleanup and synchronization. Each
+lookup takes an extra ABI call, and a through read now probes the
+answer map. These are unresolved overheads. No K syntax change proposed.

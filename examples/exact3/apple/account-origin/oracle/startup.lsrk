@@ -1,0 +1,30 @@
+pub fn test_ao_start_slot() -> bool:
+	var s: FixedArray[u32,1]=fixed_new()
+	if ao_slot(edit slot: s.as_mut_slice(),publish: false): return false
+	if not ao_slot(edit slot: s.as_mut_slice(),publish: true): return false
+	if ao_slot(edit slot: s.as_mut_slice(),publish: true): return false
+	if not ao_slot(edit slot: s.as_mut_slice(),publish: false): return false
+	if ao_slot(edit slot: s.as_mut_slice(),publish: false): return false
+	return not ao_slot(edit slot: s.as_mut_slice(),publish: true)
+
+pub fn test_ao_lease_routes() -> bool:
+	if ao_scope(same_thread: true,recording: true)!=2: return false
+	if ao_scope(same_thread: false,recording: true)!=2: return false
+	if ao_scope(same_thread: true,recording: false)!=1: return false
+	if ao_scope(same_thread: false,recording: false)!=0: return false
+	if ao_lease(mode: 0,primed: true,refused: true,blocking: true)!=1: return false
+	if ao_lease(mode: 1,primed: false,refused: false,blocking: true)!=2: return false
+	if ao_lease(mode: 1,primed: false,refused: false,blocking: false)!=0: return false
+	if ao_lease(mode: 0,primed: false,refused: false,blocking: false)!=0: return false
+	if ao_read(mode: 2,cached: true,held: true)!=2: return false
+	if ao_read(mode: 0,cached: true,held: true)!=0: return false
+	if ao_read(mode: 1,cached: false,held: true)!=0: return false
+	if ao_read(mode: 1,cached: true,held: true)!=1: return false
+	return ao_read(mode: 2,cached: true,held: false)==3
+
+pub fn test_ao_writes() -> bool:
+	if ao_wrote(primed: true,ok: true,wrote: true)!=1: return false
+	if ao_wrote(primed: true,ok: true,wrote: false)!=0: return false
+	if ao_wrote(primed: false,ok: false,wrote: false)!=0: return false
+	if ao_wrote(primed: false,ok: true,wrote: true)!=0: return false
+	return ao_wrote(primed: true,ok: false,wrote: false)==2

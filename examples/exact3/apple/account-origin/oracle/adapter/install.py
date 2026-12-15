@@ -78,4 +78,6 @@ def install(crate, work):
         #[cfg(not(target_os = "android"))]
         let row_pairs = pairs''').replace('session: SESSION,','session: policy[0],').replace('silent: SILENT,','silent: Duration::from_secs(policy[1]),')
     (src/'launch.rs').write_text(launch)
+    from .startup import adapt as startup
+    (src/"startup.rs").write_text(startup((src/"startup.rs").read_text(),part))
     return trace

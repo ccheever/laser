@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 fn main() {
     headers();
     lifecycle();
+    startup();
     records();
     let epoch = Instant::now();
     let mut seed = 417u64;
@@ -162,5 +163,28 @@ fn lifecycle(){
 \tif f[6]!={mount} or ao_engine(mount: {mount},current: f[6])!={live}: return false
 \tif ao_engine(mount: 0,current: f[6])!={gone}: return false
 \treturn ao_settled(door: true,starting: false,unlocking: false,debt: {debt})=={settled}",mode==Startup::Active);
+    }
+}
+
+fn startup(){
+    use exact_apple_account_origin::{Answers,Trying};
+    use exact_secrets::{CredentialLease,LeasedBackend,SecretError};
+    let world=support::World::local();
+    for (i,(refused,cached)) in [(true,true),(false,true),(false,false)].into_iter().enumerate(){
+        let store=Trying::new(world.backend());
+        let mut answers=Answers::default();
+        if refused {answers.refused=Some(SecretError::Busy);}
+        if cached {answers.reads.insert("example".to_owned(),Ok(None));}
+        store.prime(answers);
+        let (lease,read)=store.trying(||match store.try_lease(){
+            Err(SecretError::Busy)=>(4,None),
+            Ok(lease)=>(3,Some(match lease.read_credential("example"){
+                Ok(None)=>1,Err(SecretError::Busy)=>3, other=>panic!("{other:?}")
+            })),
+            _=>panic!("unexpected lease failure"),
+        });
+        println!("pub fn test_ao_startup_{i}() -> bool:\n\tif ao_lease(mode: 1,primed: true,refused: {refused},blocking: false)!={lease}: return false");
+        if let Some(code)=read {println!("\tif ao_read(mode: 1,cached: {cached},held: false)!={code}: return false");}
+        println!("\treturn true");
     }
 }

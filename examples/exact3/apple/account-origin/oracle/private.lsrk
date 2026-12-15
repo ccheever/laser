@@ -97,3 +97,14 @@ pub fn test_ao_launch() -> bool:
 	if ao_launch(has_list: false,edit product: policy.as_mut_slice()): return false
 	if not ao_launch(has_list: true,edit product: policy.as_mut_slice()): return false
 	return policy[0]==1 and policy[1]==2
+
+pub fn test_ao_scope_room() -> bool:
+	let s=b"a\nb\nc\nd\ne\nf\ng"
+	var fields: FixedArray[u64,8]=fixed_new()
+	if ao_record(s:,edit fields: fields.as_mut_slice())!=8: return false
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var c: FixedArray[u8,256]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	var e: FixedArray[u8,256]=fixed_new()
+	return ao_validate(s:,fields: fields.as_slice(),edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())==10

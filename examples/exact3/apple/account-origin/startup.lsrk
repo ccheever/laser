@@ -1,0 +1,46 @@
+// Under the host mutex, publish once and allow exactly one take. A
+// failed spawn publishes its error synchronously without another wake.
+@export_abi
+pub fn ao_slot(edit slot: Slice[u32],publish: bool) -> bool:
+	if publish:
+		if slot[0]!=0: return false
+		slot[0]=1
+		return true
+	if slot[0]!=1: return false
+	slot[0]=2
+	return true
+
+// 0 pass through, 1 serve cached reads, 2 record backend results.
+@export_abi
+pub fn ao_scope(same_thread,recording: bool) -> u32:
+	if recording: return 2
+	if same_thread: return 1
+	return 0
+
+// 0 try once, 1 wait until deadline, 2 try at now, 3 virtual lease,
+// 4 replay the refusal. Only the opening thread can use primed answers.
+@export_abi
+pub fn ao_lease(mode: u32,primed,refused,blocking: bool) -> u32:
+	if mode==1 and primed:
+		if refused: return 4
+		return 3
+	if not blocking: return 0
+	if mode==1: return 2
+	return 1
+
+// 0 read through, 1 return cached result, 2 read and record, 3 busy.
+@export_abi
+pub fn ao_read(mode: u32,cached,held: bool) -> u32:
+	if mode==1 and cached: return 1
+	if not held: return 3
+	if mode==2: return 2
+	return 0
+
+// Conditional refusal leaves the previous answer intact. An error
+// invalidates it because durable state is then unknown.
+@export_abi
+pub fn ao_wrote(primed,ok,wrote: bool) -> u32:
+	if not primed: return 0
+	if not ok: return 2
+	if wrote: return 1
+	return 0

@@ -140,6 +140,17 @@ pub fn test_ao_activation_1() -> bool:
 	if f[6]!=1 or ao_engine(mount: 1,current: f[6])!=true: return false
 	if ao_engine(mount: 0,current: f[6])!=false: return false
 	return ao_settled(door: true,starting: false,unlocking: false,debt: 0)==true
+pub fn test_ao_startup_0() -> bool:
+	if ao_lease(mode: 1,primed: true,refused: true,blocking: false)!=4: return false
+	return true
+pub fn test_ao_startup_1() -> bool:
+	if ao_lease(mode: 1,primed: true,refused: false,blocking: false)!=3: return false
+	if ao_read(mode: 1,cached: true,held: false)!=1: return false
+	return true
+pub fn test_ao_startup_2() -> bool:
+	if ao_lease(mode: 1,primed: true,refused: false,blocking: false)!=3: return false
+	if ao_read(mode: 1,cached: false,held: false)!=3: return false
+	return true
 pub fn test_ao_write_0() -> bool:
 	var dst: FixedArray[u8,154]=fixed_new()
 	var ends: FixedArray[u32,9]=fixed_new()
