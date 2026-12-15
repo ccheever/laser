@@ -16,7 +16,7 @@ have explicit integer codes there. Keep private invariants inside each
 owner. Copy the file unchanged beside consumers in scratch and import
 by name, for example `from "types.lsrk" import TuiStatus`. Fixed integer
 record declarations and calls can use native sibling imports on compiler
-update 3. All 20 records passed a real sibling function round trip including every
+updates 3 and 4. All 20 records passed a real sibling function round trip including every
 field, under all three K test arms and Wasm. The root check regenerates
 this probe. Import each needed name from the single types.lsrk sibling,
 including for the joint archive. Use scalar and slice exports at the Rust ABI.
@@ -66,10 +66,11 @@ unknown. Do not retry an already published effect.
   orders pipe setup, signal, drain and close. The module facade preserves
   the Unix, builder, dev and net feature boundaries.
 * **surface** (1,042). tui_signature reads a plan and name and returns
-  TuiSignature. tui_args and tui_reply convert between plan bytes and VM
-  slots with balanced transient roots on refusal. tui_surface_step takes
-  TuiSurface, stages validated presentations into the terminal store and
-  wakes the host. Surface owns subscription indices until generation
+  TuiSignature. The tui_args and tui_reply paths use tui_wire_action
+  and tui_wire_emit for admission and canonical reply bytes. Rust holds
+  transient roots during conversion. tui_surface_step controls staging
+  and wakes. tui_surface_add tags each listener using TuiSurface.
+  tui_surface_field publishes names, native opcodes and property order. Surface owns subscription indices until generation
   disposal. Terminal owns committed pixels, geometry and acknowledgments.
 * **serve** (2,977). tui_serve_step accepts TuiServe and completions,
   publishes request and socket events and disposes generation resources.

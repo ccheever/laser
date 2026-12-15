@@ -127,6 +127,27 @@ existing single-module adapter call all exports. The driver joins the
 implementation bodies for that binding. It imports the shared records
 without joining their definitions. All 20 passed on all four targets.
 
+### Mutable slice parameters
+
+In the surface listener trace corresponding to surface_js.rs, grouping
+parameters after one edit leaves the second loan read-only. Running
+laser check mut-slice.lsrk on
+
+```
+fn surface_edit(edit a,b: Slice[u64]) -> u64:
+	a[0]=1
+	let dst=b.take_mut(1)
+	return dst[0]
+```
+
+printed the following error.
+
+    [LSR1003] Error line 3:2 (55..76): cannot `.take_mut(...)` on read-only `Slice`
+
+The trace now spells `edit a: Slice[u64], edit b: Slice[u64]` to mark
+both loans. A diagnostic pointing to the second parameter and showing
+where to repeat edit would have helped.
+
 ## Work assigned to other writers
 
 GROUPS.tsv leaves 14 files, 11,678 Rust lines, with the five ready
@@ -150,23 +171,9 @@ replacement of the whole module needs that VM boundary and a worker
 owner. No K stand-in for those effects is credited.
 
 
-### Mutable slice parameters
-
-In the surface listener trace corresponding to surface_js.rs, grouping
-parameters after one edit leaves the second loan read-only. Running
-laser check mut-slice.lsrk on
-
-```
-fn surface_edit(edit a,b: Slice[u64]) -> u64:
-	a[0]=1
-	let dst=b.take_mut(1)
-	return dst[0]
-```
-
-printed the following error.
-
-    [LSR1003] Error line 3:2 (55..76): cannot `.take_mut(...)` on read-only `Slice`
-
-The trace now spells `edit a: Slice[u64], edit b: Slice[u64]` to mark
-both loans. A diagnostic pointing to the second parameter and showing
-where to repeat edit would have helped.
+The same boundary applies to surface_js.rs and wire.rs. The scratch
+adapter still invokes VM coercions, dispatches methods, extracts typed
+arrays and retains rooted JS objects during recursive conversions. The
+terminal store and Plan argument decoder are Rust. K owns the terminal
+frame validation, the admission decision at each conversion and reply
+byte encoding. Neither partial file earns a full replacement claim.

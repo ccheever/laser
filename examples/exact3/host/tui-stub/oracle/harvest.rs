@@ -51,6 +51,7 @@ fn main() {
     signatures();
     conversions();
     session_trace();
+    surface_keys();
     frames();
     rings();
     text();

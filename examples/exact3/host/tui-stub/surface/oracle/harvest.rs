@@ -564,3 +564,38 @@ fn conversions() {
     }
     println!("\treturn true");
 }
+fn surface_keys() {
+    let store = Arc::new(SurfaceStore::new());
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    surface_js::install_surface_tui_api(&mut vm, store, Arc::new(|| {})).unwrap();
+    script(&mut vm, "globalThis.panel=tui.surface('panel');");
+    println!("pub fn test_tui_properties_keys() -> bool:");
+    for (i, expr) in [
+        "tui",
+        "panel",
+        "tui.capabilities()",
+        "panel.geometry()",
+        "panel.presentPixels(1,1,new Uint8Array(3))",
+    ]
+    .iter()
+    .enumerate()
+    {
+        script(
+            &mut vm,
+            &format!("globalThis.keys=Object.keys({expr}).join(',');"),
+        );
+        let keys = vm.get_global("keys");
+        let s = ibex_vm::coerce::to_string_val(&mut vm, keys).unwrap();
+        println!(
+            "\tif not tui_properties_case(group: {},want: {}): return false",
+            i + 1,
+            bytes(&s)
+        );
+    }
+    println!("\treturn true");
+    surface_js::clear_surface_tui_api();
+}

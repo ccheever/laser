@@ -3,8 +3,9 @@
 Experimental port of the single-file terminal runtime and packager.
 [PLAN.md](PLAN.md) defines publication, cleanup and integration order.
 [GROUPS.tsv](GROUPS.tsv) assigns every Rust file. This directory's
-[coverage.csv](coverage.csv) tracks the lead group only. Other groups
-report in their own directories. The table is the interface design.
+[coverage.csv](coverage.csv) tracks reload. The other lead rows are in
+[surface/coverage.csv](surface/coverage.csv). Each other group reports
+in its own directory. The table is the interface design.
 Coverage and evidence determine which bodies actually run in K.
 
 ## Lead scope and current ownership
@@ -18,6 +19,8 @@ covered in that file. See [evidence.json](evidence.json) and
 | --- | --- | --- |
 | src/wake.rs | complete, rung 2 | K owns setup, flag changes, signal, drain, error exits and release order. Rust lends two owned descriptors, executes each requested OS operation and retains the OS error. |
 | src/reload.rs | partial, rung 2 | K owns bounded history, labels and diagnostics, the sorted kernel name index, metric updates, hot session decisions, visible status, JS validation and field order. Rust holds Arc payloads and backing stores, implements locks and atomics, constructs VM objects and invokes callbacks. |
+| src/wire.rs | partial, rung 2 | K selects signatures, admits typed conversions and encodes canonical reply bytes. Rust decodes raw Plan arguments, traverses the heap and holds transient roots and the result buffer. |
+| src/surface_js.rs | partial, rung 2 | K validates frames, controls staging, wake decisions, listener retirement, native method names and property order. Rust retains VM effects, JS arrays, typed array borrowing, terminal store operations and dispatch. |
 | src/lib.rs | untouched, rung 0 | Rust exposes modules and feature-gated reexports. K users import the frozen declarations directly. |
 
 The hot adapter still uses parts of the original Rust dispatch and
@@ -30,20 +33,22 @@ test-file replay is claimed here.
 
 ### Size of the lead work
 
-Physical lines, excluding generated bindings. Only the first two rows
-are new production K.
+Physical lines for both lead groups. The first three rows are production
+K. The counts exclude generated bindings. Harness and adapter counts
+include both oracle directories.
 
 | Files | Lines |
 | --- | ---: |
 | reload/*.lsrk | 463 |
+| surface/*.lsrk | 272 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 731 |
-| Rust adapter in oracle/adapter | 607 |
-| Adapter installation in oracle/integrate.py and oracle/adapter/hot.py | 213 |
-| Rust probes and benchmark in oracle | 976 |
-| K replay helpers in oracle | 339 |
-| Other Python, JavaScript and shell harness | 501 |
-| Generated oracle/vectors.txt | 1,011 |
+| Unchanged vendor K | 2,454 |
+| Rust adapters | 954 |
+| Python adapter installation | 325 |
+| Rust probes and benchmark | 1,725 |
+| K replay helpers | 583 |
+| Other Python, JavaScript and shell harness | 717 |
+| Generated oracle/vectors.txt | 1,338 |
 
 ## Public interface
 
@@ -82,9 +87,9 @@ OS descriptor or VM root while live.
 | supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor, supervise. Supervisor owns child, timers, watched files and compile queue |
 | format_tui_dts, emit_dts_atomic, extract_ts_exports, missing_exports_for_plan, compile_ibx_kernel | dts, emit_dts, exports, missing_exports, compile_kernel. Builder owns temporary bytes, module closure and diagnostics |
 | DigestCache, default, hashes_computed, digest, collect_ts_import_files, scan_contract_digests, scan_ts_digests | digest, imports, scan. Supervisor owns path, mtime, length, hash and count |
-| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_step. VM session owns retained method and listener slots |
-| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | TuiSurface, surface_step. Terminal store publishes geometry and acknowledgments |
-| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, reply. Plan borrowed, converter owns traversal stack and temporary roots |
+| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_step, surface_field, surface_add and surface_take. VM session owns retained method and listener slots |
+| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | TuiSurface, surface_step, frame, surface_mount and surface_field. Terminal store publishes geometry and acknowledgments |
+| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, wire_action and wire_emit. Plan borrowed. Rust retains traversal stack and temporary roots |
 | worker::AotBootSpec, WorkerConfig, TsWorkerBridge, spawn, Drop | TuiAot, TuiWorkerConfig, spawn, worker_step. Bridge owns thread, wake pair, queues and shutdown |
 | kernel_metrics, wake_handle, stage_ts_reload, commit_reload, abort_ts_reload, notify_reload_status, settle_reload_request, drain_reload_events | TuiCommand, TuiEvent, worker_step. Bridge shares handles and transfers commands and results |
 | take_structural_failures, exit_code, take_captured_logs, has_in_flight_or_dirty, wait_for_async_settle | worker_step, wait. Bridge owns drain cursors, outstanding work and exit state |
@@ -102,7 +107,9 @@ with the lockfile, Python 3 and Node. It builds a private copy of this
 package under CARGO_TARGET_DIR, leaving the source tree unchanged.
 
 * `./check.sh` builds and verifies the archive, regenerates Rust observations
-  for comparison with the committed vectors, runs three K arms and Wasm,
+  for comparison with the committed vectors, tests the shared imports,
+  runs landed group checks in TSV order, builds the joint archive,
+  runs the lead cases on three K arms and Wasm,
   challenges explicit mutations and parser inputs, runs both Cargo suites
   and checks that bypassing each K binding fails. It writes evidence.json
   only after success. An expected K mutant failure has an explicit entry.
@@ -124,3 +131,10 @@ the serve owner. Cargo metadata enumerates workspace dependents each run.
 The native K archive and Wasm replay share the same K source and vectors.
 Wasm runs the pure controller tests, including scripted syscall replies.
 The live VM and pipe probes run on the native host only.
+
+
+The wire comparison treats a non-finite JS number as a refusal. It
+compares accepted binary64 numbers by their bytes, including signed
+zero. Frame conversion checks the Rust integer result of each numeric
+input, including NaNs. See [surface/research.md](surface/research.md)
+for coverage and remaining VM work.

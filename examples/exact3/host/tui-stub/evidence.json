@@ -49,7 +49,7 @@
       "exit": 0
     },
     {
-      "command": "bash ./check.sh",
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
       "exit": 0,
       "cwd": "surface"
     },
@@ -530,6 +530,46 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/properties.lsrk",
+        "before": "b\"onCapabilitiesChange\"",
+        "after": "b\"onCapabilities\""
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/properties.lsrk",
+        "before": "b\"presentPixels\",slot: 5",
+        "after": "b\"presentPixels\",slot: 6"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/properties.lsrk",
+        "before": "b\"mountGen\"",
+        "after": "b\"generation\""
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/properties.lsrk",
+        "before": "b\"dropped\"",
+        "after": "b\"drop\""
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -611,7 +651,7 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 898,
+    "approved": 922,
     "residual": 400
   },
   "groups": {
@@ -631,20 +671,22 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 898,
+    "approved": 922,
     "residual": 400
   },
   "rung2": {
-    "tests_per_arm": 74,
+    "tests_per_arm": 76,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 74,
-    "vectors": 908,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "wasm": 76,
+    "vectors": 913,
     "wake_traces": 26,
-    "mutations_refused": 46,
+    "mutations_refused": 50,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -654,10 +696,11 @@
       "ring": 2,
       "wake": 5,
       "labels": 4,
-      "conversion": 6,
-      "session": 5,
+      "signature": 3,
       "frames": 4,
-      "signature": 3
+      "session": 5,
+      "conversion": 6,
+      "properties": 4
     },
     "generated_per_surface_option_and_signature": 1000000,
     "generated_wire_strings": 1000000,
@@ -710,6 +753,7 @@
         "tui_signature",
         "tui_status",
         "tui_surface_add",
+        "tui_surface_field",
         "tui_surface_label",
         "tui_surface_step",
         "tui_surface_take",
@@ -740,6 +784,7 @@
         "tui_signature",
         "tui_status",
         "tui_surface_add",
+        "tui_surface_field",
         "tui_surface_label",
         "tui_surface_mount",
         "tui_surface_step",
@@ -751,10 +796,10 @@
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 656,
+    "adapter_vectors": 661,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 30,
+      "refused": 31,
       "results": {
         "tui_admit": "process failure",
         "tui_capacity": "process failure",
@@ -778,6 +823,7 @@
         "tui_signature": "answer mismatch",
         "tui_status": "process failure",
         "tui_surface_add": "answer mismatch",
+        "tui_surface_field": "process failure",
         "tui_surface_label": "process failure",
         "tui_surface_mount": "answer mismatch",
         "tui_surface_step": "process failure",

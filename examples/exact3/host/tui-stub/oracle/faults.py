@@ -54,3 +54,10 @@ FAULTS += [
     ("conversion", "if not plan_writer_f64(edit dst: buf,v: payload)", "if not plan_writer_f64(edit dst: buf,v: 0)"),
     ("conversion", "v: as_u32(payload)", "v: as_u32(payload)+1"),
 ]
+
+FAULTS += [
+    ("properties", 'b"onCapabilitiesChange"', 'b"onCapabilities"'),
+    ("properties", 'b"presentPixels",slot: 5', 'b"presentPixels",slot: 6'),
+    ("properties", 'b"mountGen"', 'b"generation"'),
+    ("properties", 'b"dropped"', 'b"drop"'),
+]

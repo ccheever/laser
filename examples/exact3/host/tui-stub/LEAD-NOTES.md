@@ -16,3 +16,12 @@ production sources and dependencies one relative path per line. Without
 one the root reads top-level *.lsrk in that group's directory. Keep test
 scaffolding in oracle. Prefix project symbols with tui_ and the group
 name where needed to prevent collisions. Keep your own coverage.csv.
+
+## Compiler update 4
+
+Integration through 3b5476346 found reload and surface only. No group
+submitted a type request. All 20 record imports still work with the
+installed pin. The private-helper and single-binding reproductions
+still require joins. No change to the shared declarations, file owners
+or readiness. The root validates the Rust inventory and surface source
+order before linking additional sources.

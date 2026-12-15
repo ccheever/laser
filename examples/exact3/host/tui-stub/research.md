@@ -226,3 +226,24 @@ still need a join. An experiment concatenating a consumer after a helper
 printed `K line 230: imports require a native K project or a script entry`.
 Place imports before any body. The separate joined library and all
 previous replay and integration checks passed with the imported records.
+
+## Integration on compiler update 4
+
+The lead now owns reload and surface. The five other groups each have
+a ready interface. Both lead groups share the same scratch Rust package.
+All 20 record imports still pass on all four arms. The two minimal
+helper import and ABI binding experiments in BLOCKERS.md were rerun
+against this pin. The non-public function remains inaccessible, and
+only the entry function appears in the generated Rust binding although
+both symbols are present in the archive. No record required a layout
+change. The root check verifies every published Rust path and the order
+of lead production modules, invokes landed checks and builds one joint
+archive including the lead modules.
+
+See [surface/research.md](surface/research.md) for the frame, conversion,
+session and property probes. The surface owner added 223 assertions
+and five implementation files. K can now own a per-call Plan writer
+arena on Wasm as well as native. With these modules Lean approved 922
+sites and kept 400 runtime checks. All 76 tests passed on each arm and
+Wasm with no Pilot exhaustion. No other group or shared type request
+had landed at 3b5476346.

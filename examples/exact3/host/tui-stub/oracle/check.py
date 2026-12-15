@@ -53,7 +53,9 @@ def test(answers):
     r = json.loads(run(laser, "test", path, "--json"))
     assert r["ok"] and r["passed"] > 0 and not r["failed"]
     assert set(r["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
-    return dict(tests_per_arm=r["passed"], arms=r["arms"])
+    assert r["fuel_exhausted"] == 0
+    return dict(tests_per_arm=r["passed"], arms=r["arms"], pilot_fuel=r["pilot_fuel"],
+                fuel_exhausted=r["fuel_exhausted"])
 
 
 def vendors():

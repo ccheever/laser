@@ -13,10 +13,11 @@ MODULES = {
     "labels": ("labels", "diagnostics"),
 }
 SURFACE = {
-    "conversion": ("conversion",),
-    "session": ("session",),
-    "frames": ("frames",),
     "signature": ("signature",),
+    "frames": ("frames",),
+    "session": ("session",),
+    "conversion": ("conversion",),
+    "properties": ("properties",),
 }
 MODULES.update(SURFACE)
 
@@ -72,6 +73,8 @@ def suite():
 def focused(name, answers):
     # The hot owner imports types.lsrk directly from its scratch sibling.
     prior = "" if read(implementation(name)).startswith("from ") else read("types.lsrk")
+    if name == "properties":
+        prior = read("surface/session.lsrk")
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":

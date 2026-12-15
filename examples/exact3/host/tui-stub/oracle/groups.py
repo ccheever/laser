@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+from sources import SURFACE, implementation
 
 
 def inventory():
@@ -83,10 +84,12 @@ def joined(run, tmp, laser, lead, root):
         if name == "reload":
             continue  # The root driver checks this owner directly.
         if (folder / "check.sh").is_file():
-            run("bash", "./check.sh", cwd=folder)
+            run("bash", "-c", 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . "$0"', "./check.sh", cwd=folder)
             checks.append(name)
         group_files = members(name)
-        if name != "surface":
+        if name == "surface":
+            assert group_files == [implementation(key) for key in SURFACE]
+        else:
             files.extend(group_files)
     # Lead modules are also linked into the scratch Rust package. Other
     # owners keep their own adapters and checks, with one cross-group link.

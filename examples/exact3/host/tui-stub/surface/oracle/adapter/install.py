@@ -61,6 +61,25 @@ def install_surface(src, replace_between):
     span("                    ctx.gen_entries.push((","                }\n            });\n            bind_unsubscribe",
          "                    ctx.remember(op,bucket,Some(id.clone()),idx);")
     code += "\n" + Path("surface/oracle/adapter/session.rs").read_text()
+    span("fn build_caps_obj(", "fn extract_arc_bytes(",
+         Path("surface/oracle/adapter/properties.rs").read_text())
+    span("            let id_str = alloc_str(vm, &id)?;", "            let out = vm.root_at(r_handle);", """
+            for (slot, name) in surface_fields(2) {
+                let v=if slot==10 {
+                    alloc_str(vm,&id)?
+                } else {
+                    let a=vm.roots.atoms.intern(&name);
+                    get_prop_by_atom(vm, vm.root_at(r_methods), a)
+                };
+                set_prop(vm, r_handle, &name, v)?;
+            }""")
+    for group, target, prefix in [(2, "r_methods", "surface"), (1, "r_tui", "tui")]:
+        span("    for (name, op) in [", f'            .map_err(|_| format!("failed setting {prefix}.', f"""
+    for (op, name) in surface_fields({group}) {{
+        if op==10 {{ continue; }}
+        let f = alloc_external_native_fn(vm, &name, mod_id, op)
+            .map_err(|_| format!("OOM allocating {prefix}.{{name}}"))?;
+        set_prop(vm, {target}, &name, JsValue::from_object(f))""")
     path.write_text(code)
 
 
