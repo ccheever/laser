@@ -4,19 +4,24 @@ import re
 
 def implementation(types,group="all"):
     body=types.read_text()
+    text=Path("vendor/base/text.lsrk").read_text()
+    body+=text[:text.index("@export_abi\npub fn base_find(")]
     if group in ("all","columns"):
-        text=Path("vendor/base/004/text.lsrk").read_text()
         body+=text[text.index("pub fn base_scalar("):text.index("// Case data")]
-        body+=text[text.index("@export_abi\npub fn base_whitespace("):]
-        body+=Path("vendor/base/005/libm/integral.lsrk").read_text()
+        for line in text.splitlines():
+            if line.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")):
+                body+=line+"\n"
+        body+=text[text.index("fn base_flags("):text.index("@export_abi\npub fn base_alphabetic(")]
+        body+=text[text.index("@export_abi\npub fn base_whitespace("):text.index("@export_abi\npub fn base_control(")]
+        body+=Path("vendor/base/libm/integral.lsrk").read_text()
     for file in Path("join.txt").read_text().splitlines():
         if group!="all" and Path(file).stem!=group:
             if not (group=="columns" and file.startswith("vendor/") or group in ("regions","columns") and file=="links.lsrk"):
                 continue
         fragment=Path(file).read_text()
-        if file=="vendor/base/004/fields.lsrk":
+        if file=="vendor/base/fields.lsrk":
             body+=fragment
-        elif file=="vendor/base/004/number.lsrk":
+        elif file=="vendor/base/number.lsrk":
             # The shared manifest supplies the complete snapshot. Only the
             # reader and base_float are used by the standalone ABI.
             reader,read_float,_=fragment.split("@export_abi",2)

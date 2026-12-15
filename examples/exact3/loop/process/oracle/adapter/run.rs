@@ -107,11 +107,8 @@
     }
     if state[11]!=0 {
         return Err(match state[15] {
-            106=>"budget-exceeded: no time to start a command".into(),
-            107=>"interrupted: retry the command".into(),
+            code @ (106|107|117|131)=>lo_failure(code),
             108=>reason.unwrap(),
-            117=>"interrupted: the recorded process group was stopped and reaped; retry the command".into(),
-            131=>"helper output is not UTF-8".into(),
             _=>failure.unwrap_or_else(||"command output exceeds the byte limit".into()),
         });
     }

@@ -1,11 +1,11 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "cases": {
     "checks": 283,
     "archive": 109,
     "sources": 250,
     "waits": 140,
-    "carriers": 19,
+    "carriers": 22,
     "editing": 69
   },
   "commands": [
@@ -204,11 +204,11 @@
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
   "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
-  "passed": 870,
+  "passed": 873,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 870
+  "wasm": 873
 }

@@ -1,0 +1,60 @@
+// The key is (graph file, line, byte column). A source ordinal breaks
+// ties so the last insertion wins exactly as in the authored map.
+fn ses_edit_less(keys: Slice[u32], a, b: u32) -> bool:
+	for i in 0..<3:
+		let left=keys[a*3+i]
+		let right=keys[b*3+i]
+		if left!=right: return left<right
+	return a<b
+
+fn ses_edit_sift(keys: Slice[u32], start, n: u32, edit order: Slice[u32]) -> bool:
+	var root=start
+	while root<n/2:
+		var child=root*2+1
+		if child+1<n and ses_edit_less(keys:,a: order[child],b: order[child+1]): child+=1
+		if not ses_edit_less(keys:,a: order[root],b: order[child]): break
+		let item=order[root]
+		order[root]=order[child]
+		order[child]=item
+		root=child
+	return true
+
+@export_abi
+pub fn ses_edit_calls(keys: Slice[u32], edit order: Slice[u32]) -> bool:
+	if keys.len%3!=0 or keys.len/3!=order.len: return false
+	for i in 0..<order.len: order[i]=i
+	var start=order.len/2
+	while start>0:
+		start-=1
+		let ok=ses_edit_sift(keys:,start:,n: order.len,edit order:)
+	var n=order.len
+	while n>1:
+		n-=1
+		let last=order[0]
+		order[0]=order[n]
+		order[n]=last
+		let ok=ses_edit_sift(keys:,start: 0,n:,edit order:)
+	return true
+
+@export_abi
+pub fn ses_edit_get(keys, order: Slice[u32], file, line, col: u32) -> i64:
+	if keys.len%3!=0 or keys.len/3!=order.len: return -1
+	var lo: u32=0
+	var hi=order.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if order[mid]>=order.len: return -1
+		let at=3*order[mid]
+		let f=keys[at]
+		let l=keys[at+1]
+		let c=keys[at+2]
+		if f>file or (f==file and (l>line or (l==line and c>col))):
+			hi=mid
+		else:
+			lo=mid+1
+	if lo==0: return 0
+	let last=order[lo-1]
+	if last>=order.len: return -1
+	let at=last*3
+	if keys[at]!=file or keys[at+1]!=line or keys[at+2]!=col: return 0
+	return as_i64(last)+1

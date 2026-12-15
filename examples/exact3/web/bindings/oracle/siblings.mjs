@@ -26,7 +26,8 @@ function float(word){
     ram.writeBigUInt64LE(BigInt(word),p+112)
     return ram.readDoubleLE(p+112)
 }
-for(const line of readFileSync('../windows/oracle/cold.tsv','utf8').trim().split('\n')){
+const scoped=process.argv[3]==="scope"
+if(!scoped)for(const line of readFileSync('../windows/oracle/cold.tsv','utf8').trim().split('\n')){
     const [pitch,height,count,expected]=line.split(' ')
     assert.equal(k.laser_web_window_cold_count(float(pitch),float(height),+count,result),0)
     assert.equal(ram.readUInt32LE(result),+expected)
@@ -35,8 +36,16 @@ for(const line of readFileSync('../windows/oracle/cold.tsv','utf8').trim().split
 for(const [op,flags,outer,key,request,dominated] of JSON.parse(readFileSync('oracle/queries.json'))){
     if(op!==14||!request)continue
     const a=lend(0,144,new Uint32Array([0,2]),4)
+    let names=Buffer.from('ab')
+    if(scoped){
+        const frames=lend(24,512,Buffer.from([1,0,0,0,97,1,0,0,0,98,1,0,0,0,99,0,0,0,0]))
+        assert.equal(k.laser_web_expr_scope(2,0,1,0,frames,dst,result),0)
+        assert.deepEqual(read(),Buffer.from('a,b'))
+        names=Buffer.concat([read().subarray(0,1),read().subarray(2)])
+        stats.scopes=(stats.scopes??0)+1
+    }
     const ends=lend(8,192,new Uint32Array([0,1,2]),4)
-    const text=lend(16,256,Buffer.from('ab'))
+    const text=lend(16,256,names)
     assert.equal(k.laser_web_shapes_emit(54,a,ends,text,dst,result),0)
     assert.deepEqual(read(),Buffer.from(key))
     const enclosing=lend(24,384,Buffer.from(outer))
@@ -46,5 +55,5 @@ for(const [op,flags,outer,key,request,dominated] of JSON.parse(readFileSync('ora
     ram.writeUInt32LE(8192,dst+4)
     stats.keys++
 }
-assert.ok(stats.cold&&stats.keys&&stats.derives)
+assert.ok((scoped?stats.scopes:stats.cold)&&stats.keys&&stats.derives)
 console.log(JSON.stringify(stats))

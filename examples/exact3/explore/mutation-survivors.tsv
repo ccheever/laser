@@ -1,0 +1,3 @@
+file	line	was	became	reason
+alphabet.lsrk	8	<=	<	The only changed case is pos equal to dst.len. The original then tests whether zero remaining words hold six, which is false. Neither form writes and both return pos plus six.
+errors.lsrk	24	100	101	For quotient 12 the intervals are 1200..1299 and 1212..1312. The differing ends have issue modulo 100 in 0..12 and fail the unchanged index guard of at least 52. Both select exactly 1252..1299.

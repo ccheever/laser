@@ -71,5 +71,8 @@ fn links() {
         }
         compare_links(&s, i==1, i);
     }
-    std::fs::write("link_count", "257").unwrap();
+    let rows = std::fs::read_to_string("links.tsv").unwrap();
+    let count = rows.lines().count();
+    assert_eq!(count % 2, 0);
+    std::fs::write("link_count", (count / 2).to_string()).unwrap();
 }

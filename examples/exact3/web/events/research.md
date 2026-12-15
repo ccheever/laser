@@ -316,3 +316,88 @@ and 11.4% lower. The repeated Rust control shifted by −0.37%. Combined
 RSS was 2,539,520 bytes. The native archive occupied 373,304 bytes.
 The loop performs no heap allocation. The test compares all 92 results
 before measurement, then checks sums for each 1,840,000-operation run.
+
+## Update 5 comparison of four publication paths
+
+[observed] The [paired run](page-baseline.json) uses compiler 91ed8193
+and the same rustc 1.100.1 as the oracle. Cargo compiles the web package
+at opt-level 3. Its dependencies retain their test profile. K uses the
+release static library with Lean and the handwritten adapters without
+traces or injected skips. The Rust bodies are the unchanged sources.
+Both paths use the same compiled fixtures. The benchmark checks equality
+of the HTML, inline bit, rule set, marker list, manifest, route aliases,
+source map and single-row flag before timing. It measures conversions,
+plan views, scratch, returned allocations and drops. It excludes contract
+compilation. Each row uses 512 iterations per batch, three warmups,
+15 alternating pairs and a repeated Rust control.
+
+| Path | Rust ns | K ns | Paired delta | Median bounds | Control |
+|---|---:|---:|---:|---:|---:|
+| Press rows | 824 | 1,032 | +24.3% | +20.2% to +27.6% | −0.44% |
+| Haptic batch | 1,801 | 19,872 | +996.1% | +891.0% to +1,070.6% | −0.67% |
+| Shortcuts | 968 | 2,297 | +139.0% | +135.8% to +146.3% | −0.24% |
+| Tooltip | 11,576 | 2,672 | −77.0% | −77.7% to −75.8% | +0.55% |
+| Combined | 15,343 | 26,448 | +87.7% | +71.9% to +178.9% | +0.64% |
+
+Times are marginal medians per iteration. Deltas are medians of paired
+ratios. Bounds use order statistics 4 and 12. The combined case shares a
+page and plan for the two policies. The cue fixture visits each view node
+for three tags, emits the runtime and builds the installation string. The
+test process peaked at 26,869,760 bytes including fixture setup and both
+implementations. This does not isolate allocation counts or per-path RSS.
+The earlier 9d7587d8 combined result was +84.8% (commit 0d6008074).
+
+[observed] The separate [disposition](baseline.json) loop now has a
+median of −11.9% with bounds of −27.2% to −10.9% and a +0.04% control.
+It uses zero heap bytes per call. The native archive is 373,304 bytes.
+The combined process peak was 2,539,520 bytes.
+
+[inferred] The largest measured gap is in the cue batch. The adapter
+currently copies event and binding values for each marker query, even
+for a node whose element tag might immediately rule out a marker.
+Profile those copies and the repeated scratch growth in the shared text
+writer first. Compare a single plan-level cue scan and direct writes into
+reserved page space, preserving the lazy cache, sticky emission flag and
+short-output behavior. Tooltip expansion selects static fragments once
+where the original performs several replacements. The comparison covers
+a small fixed workload on a shared machine. The build profile and the
+omitted full publisher prevent a shipping parity claim. Keep Rust.
+
+[observed] Sites, admission and windows evidence uses the providers
+present at 0b618a2e6. The reach example now calls web_reach_runtime
+twice. Changing only the retirement bit changes the guard embedded in
+the emitted event script. The shared records added at this merge are
+compatible. The consumer still needs live window flags, route choices
+and expression evaluation within the same build. There is no remaining
+compiler workaround for these owner boundaries.
+
+## Full check on 91ed8193
+
+[observed] The final command-target boundary test distinguishes a short
+buffer from an invalid JSON string and checks all four whitespace bytes
+plus vertical tab and form feed. It caught both changes that previously
+survived. Across 18 files the refreshed sweep refused 686 of 696 seeded
+changes. The ten equivalences are in mutation-survivors.tsv. All 2,044
+assertions, including 2,004 observations regenerated from the pinned
+Rust tree, passed in optimized native, ASan/UBSan, Pilot and wasm32.
+The 39 binding probes and eight direct adapter early returns failed as
+intended. A separate generated test bypassed each of five operations
+and the policy reader. All six were detected.
+
+[observed] The 513a16a27 merge includes the current compiler sources
+and a new census claim reader using plan facts. Both census consumers
+passed after restaging. The regions reader now depends on web_regions_at.
+The provider test imports the function body from the owning file. All
+eight provider and trace checks passed on four paths. The small web
+join now includes sanitize. It retains 1,172 checks and approves 2,560.
+The larger join and its control both report duplicate NumWidth in edits
+and modes. The events build still approves 943 sites and retains 321.
+
+[observed] The release decision stays open. The linked web tests passed
+1,041 cases and failed 43. The dependent passed 86 and failed five.
+The assigned run passed 32 and failed four. Stock Rust reproduced each
+failure by name and panic site, including the same publication-change
+messages and draft size in the assigned run. The controls reran the
+specific failures. These findings do not establish equality of all
+artifact bytes. Five assigned test threads still bypass the adapter.
+No tests, recordings or acceptance limits were changed in the Rust tree.

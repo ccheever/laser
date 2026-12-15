@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/resolved_use.rs,273,src,partial,1,resolved_use.lsrk alias.lsrk,Plan view and scope queries awaiting differential
-contract/cli/src/resolved_use/evaluator.rs,247,src,partial,1,evaluator.lsrk,Constant scope and bytecode execution awaiting differential
-contract/cli/src/tests_json.rs,736,src,partial,1,quote.lsrk layouts.lsrk tests_json.lsrk,Awaiting declaration replay and Expr debug
-contract/cli/tests/it/tests_decl.rs,1220,test,untouched,0,,projection
+contract/cli/src/resolved_use.rs,272,src,complete,1,resolved_use.lsrk alias.lsrk,Plan and alias vectors. Mutation audit pending
+contract/cli/src/resolved_use/evaluator.rs,246,src,complete,1,evaluator.lsrk,Compiled and synthetic values. Mutation audit pending
+contract/cli/src/tests_json.rs,735,src,complete,1,quote.lsrk layouts.lsrk tests_json.lsrk debug.lsrk debug_layouts.lsrk,K owns both writers and expression Debug. Mutations pending
+contract/cli/tests/it/tests_decl.rs,1219,test,partial,1,oracle/replay.lsrk,All parsed declarations projected. Syntax errors remain upstream

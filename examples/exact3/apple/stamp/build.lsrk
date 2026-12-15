@@ -90,9 +90,37 @@ fn ast_properties(s: Slice[u8], tape: Slice[u32],obj: u32, edit buf: Slice[u8]) 
 	if props<s.len and s[props]==123: return props
 	return s.len
 
-fn ast_emit_table(s: Slice[u8], tape: Slice[u32],obj: u32,name: Slice[u8],edit key: Slice[u8],edit buf: Slice[u8],edit w: AstWriter,edit dst: Slice[u8]) -> i64:
+// A negative result replaces partial source with a length-prefixed
+// diagnostic. The first four bytes give the capacity needed for a retry.
+fn ast_build_failure(code: i64, scope,key,raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if obj>=s.len: return -4
+	var w=AstWriter(n: 4)
+	if code==-7:
+		let _=ast_put(edit w:,edit dst:,s: b"apple/app.schema.json key `")
+		let _=ast_put(edit w:,edit dst:,s: key)
+		let _=ast_put(edit w:,edit dst:,s: b"` is missing from tools/browser/app.schema.json")
+	else if code==-5 or code==-6:
+		let _=ast_put(edit w:,edit dst:,s: b"tools/browser/app.schema.json property `")
+		let _=ast_put(edit w:,edit dst:,s: scope)
+		let _=ast_put(edit w:,edit dst:,s: b".")
+		let _=ast_put(edit w:,edit dst:,s: key)
+		if code==-5:
+			let _=ast_put(edit w:,edit dst:,s: b"` lacks `x-ios-impact` (LLP 1242 D4, P15)")
+		else:
+			let _=ast_put(edit w:,edit dst:,s: b"` has invalid `x-ios-impact`: ")
+			let _=ast_debug(s: raw,fold: false,edit w:,edit dst:)
+	else:
+		let _=ast_put(edit w:,edit dst:,s: scope)
+	if w.n>4294967295: return -1
+	if dst.len>=4: let _=vector_store32(edit dst:,p: 0,v: as_u32(w.n))
+	return code
+
+fn ast_emit_table(s: Slice[u8], tape: Slice[u32],obj: u32,name,scope: Slice[u8],edit key: Slice[u8],edit buf: Slice[u8],edit w: AstWriter,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if obj>=s.len:
+		if ast_eq(a: scope,b: b"app"): return ast_build_failure(code: -4,scope: b"app.properties",key: b"",raw: b"",edit dst:)
+		if ast_eq(a: scope,b: b"host"): return ast_build_failure(code: -4,scope: b"host.properties",key: b"",raw: b"",edit dst:)
+		return ast_build_failure(code: -4,scope: b"host.ios.properties",key: b"",raw: b"",edit dst:)
 	let _=ast_put(edit w:,edit dst:,s: b"pub const ")
 	let _=ast_put(edit w:,edit dst:,s: name)
 	let _=ast_put(edit w:,edit dst:,s: b"_IMPACT: &[(&str, ManifestImpact)] = &[\n")
@@ -103,11 +131,11 @@ fn ast_emit_table(s: Slice[u8], tape: Slice[u32],obj: u32,name: Slice[u8],edit k
 		if n<0: return -1
 		let val=base_space(s:,start: base_space(s:,start: next[0])+1)
 		let prop=ast_member(s:,tape:,obj: val,name: b"x-ios-impact",edit buf:)
-		if prop==s.len or s[prop]!=34: return -5
+		if prop==s.len or s[prop]!=34: return ast_build_failure(code: -5,scope: scope,key: key.take(as_u32(n)),raw: b"",edit dst:)
 		let m=base_unquote(s:,start: prop,edit next: next.as_mut_slice(),edit dst: buf)
 		if m<0: return -1
 		let tag=ast_annotation(buf.take(as_u32(m)))
-		if tag==0: return -6
+		if tag==0: return ast_build_failure(code: -6,scope: scope,key: key.take(as_u32(n)),raw: buf.take(as_u32(m)),edit dst:)
 		let _=ast_put(edit w:,edit dst:,s: b"    (")
 		let _=ast_debug(s: key.take(as_u32(n)),fold: false,edit w:,edit dst:)
 		let _=ast_put(edit w:,edit dst:,s: b", ManifestImpact::")
@@ -126,10 +154,10 @@ fn ast_emit_table(s: Slice[u8], tape: Slice[u32],obj: u32,name: Slice[u8],edit k
 pub fn ast_generate(s,apple,admission: Slice[u8],edit tape: Slice[u32],edit subset: Slice[u32],edit key: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if tape.len<s.len or subset.len<apple.len or key.len<s.len or key.len<apple.len or buf.len<s.len or buf.len<apple.len: return -1
-	if not base_index(s:,edit tape:): return -2
-	if not base_index(s: apple,edit tape: subset): return -3
+	if not base_index(s:,edit tape:): return ast_build_failure(code: -2,scope: b"parse tools/browser/app.schema.json",key: b"",raw: b"",edit dst:)
+	if not base_index(s: apple,edit tape: subset): return ast_build_failure(code: -3,scope: b"parse apple/app.schema.json",key: b"",raw: b"",edit dst:)
 	let top=ast_properties(s:,tape:,obj: base_space(s:,start: 0),edit buf:)
-	if top==s.len: return -4
+	if top==s.len: return ast_build_failure(code: -4,scope: b"app.schema.json root properties",key: b"",raw: b"",edit dst:)
 	let other=ast_properties(s: apple,tape: subset,obj: base_space(s: apple,start: 0),edit buf:)
 	if other!=apple.len:
 		var next: FixedArray[u32,1]=fixed_new()
@@ -137,7 +165,7 @@ pub fn ast_generate(s,apple,admission: Slice[u8],edit tape: Slice[u32],edit subs
 		while at<apple.len and apple[at]!=125:
 			let n=base_unquote(s: apple,start: at,edit next: next.as_mut_slice(),edit dst: key)
 			if n<0: return -1
-			if ast_member(s:,tape:,obj: top,name: key.take(as_u32(n)),edit buf:)==s.len: return -7
+			if ast_member(s:,tape:,obj: top,name: key.take(as_u32(n)),edit buf:)==s.len: return ast_build_failure(code: -7,scope: b"",key: key.take(as_u32(n)),raw: b"",edit dst:)
 			at=subset[at]
 	var w=AstWriter(n: 0)
 	var digest: FixedArray[u8,64]=fixed_new()
@@ -145,18 +173,20 @@ pub fn ast_generate(s,apple,admission: Slice[u8],edit tape: Slice[u32],edit subs
 	let _=ast_put(edit w:,edit dst:,s: b"pub const CORE_ADMISSION_DIGEST: &str = \"")
 	let _=ast_put(edit w:,edit dst:,s: digest.as_slice())
 	let _=ast_put(edit w:,edit dst:,s: b"\";\n\n")
-	let a=ast_emit_table(s:,tape:,obj: top,name: b"TOP_LEVEL",edit key:,edit buf:,edit w:,edit dst:)
+	let a=ast_emit_table(s:,tape:,obj: top,name: b"TOP_LEVEL",scope: b"root",edit key:,edit buf:,edit w:,edit dst:)
 	if a<0: return a
 	let app=ast_member(s:,tape:,obj: top,name: b"app",edit buf:)
+	if app==s.len: return ast_build_failure(code: -4,scope: b"no entry found for key",key: b"",raw: b"",edit dst:)
 	let props=ast_properties(s:,tape:,obj: app,edit buf:)
-	let b=ast_emit_table(s:,tape:,obj: props,name: b"APP_KEY",edit key:,edit buf:,edit w:,edit dst:)
+	let b=ast_emit_table(s:,tape:,obj: props,name: b"APP_KEY",scope: b"app",edit key:,edit buf:,edit w:,edit dst:)
 	if b<0: return b
 	let host=ast_member(s:,tape:,obj: top,name: b"host",edit buf:)
+	if host==s.len: return ast_build_failure(code: -4,scope: b"no entry found for key",key: b"",raw: b"",edit dst:)
 	let platforms=ast_properties(s:,tape:,obj: host,edit buf:)
-	let c=ast_emit_table(s:,tape:,obj: platforms,name: b"HOST_PLATFORM",edit key:,edit buf:,edit w:,edit dst:)
+	let c=ast_emit_table(s:,tape:,obj: platforms,name: b"HOST_PLATFORM",scope: b"host",edit key:,edit buf:,edit w:,edit dst:)
 	if c<0: return c
 	let ios=ast_member(s:,tape:,obj: platforms,name: b"ios",edit buf:)
 	let settings=ast_properties(s:,tape:,obj: ios,edit buf:)
-	let d=ast_emit_table(s:,tape:,obj: settings,name: b"HOST_IOS_KEY",edit key:,edit buf:,edit w:,edit dst:)
+	let d=ast_emit_table(s:,tape:,obj: settings,name: b"HOST_IOS_KEY",scope: b"host.ios",edit key:,edit buf:,edit w:,edit dst:)
 	if d<0: return d
 	return as_i64(w.n)

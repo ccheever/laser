@@ -82,6 +82,7 @@ pub fn panel_request(keyboard: bool, title, text: Slice[u8], edit dst: Slice[u8]
 pub fn panel_post(step: u32, ok: bool, line: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not ok: return 7
+	if step==0: return 1
 	if step==4 and panel_trim(line).n!=0: return 4
 	if step>=1 and step<=5: return step+1
 	return 7
@@ -116,3 +117,46 @@ pub fn panel_host(step: u32, present: bool) -> u32:
 		if present: return 5
 		return 6
 	return 0
+
+// Host callback completions. A failed keyboard operation logs then gives
+// cancellation. A leave callback only reports whether the POST succeeded.
+@export_abi
+pub fn panel_callback(keyboard, ok: bool) -> u32:
+	if keyboard:
+		if ok: return 1
+		return 2
+	if ok: return 3
+	return 4
+
+// The request carries the exact encoded path, including both query values.
+// 0 and 1 request the environment key and its missing-variable error.
+// 2 is a transport failure, 3 a non-200 status, 4 malformed text, 5 log.
+@export_abi
+pub fn panel_message(code: u32, request, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==0: return panel_copy(edit dst:, pos: 0, text: b"FLIPCTL_SOCKET")
+	if code==1: return panel_copy(edit dst:, pos: 0, text: b"FLIPCTL_SOCKET is not set: the app runs outside the system interface")
+	if base_validate(detail)!=as_u64(detail.len): return 0xffffffff
+	var p: u32=0
+	if code==5:
+		p=panel_copy(edit dst:, pos: 0, text: b"exact: ")
+		return panel_copy(edit dst:, pos: p, text: detail)
+	let span=panel_trim(detail)
+	if code==4:
+		p=panel_copy(edit dst:, pos: 0, text: b"the system interface answered the keyboard with \x60")
+		var end=span.at+span.n
+		if span.n==0: end=0
+		p=panel_copy(edit dst:, pos: p, text: detail.take(end))
+	else:
+		if code!=2 and code!=3: return 0xffffffff
+		let end=base_find(s: request, needle: b" ", start: 5)
+		if end<5: return 0xffffffff
+		if code==2: p=panel_copy(edit dst:, pos: 0, text: b"the system interface did not take POST ")
+		else: p=panel_copy(edit dst:, pos: 0, text: b"the system interface answered POST ")
+		p=panel_copy(edit dst:, pos: p, text: request.tail(5).take(as_u32(end)-5))
+		if code==2:
+			p=panel_copy(edit dst:, pos: p, text: b": ")
+			return panel_copy(edit dst:, pos: p, text: detail)
+		p=panel_copy(edit dst:, pos: p, text: b" with \x60")
+		p=panel_copy(edit dst:, pos: p, text: detail.tail(span.at).take(span.n))
+	return panel_copy(edit dst:, pos: p, text: b"\x60")

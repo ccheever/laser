@@ -133,3 +133,21 @@ pub fn apple_gesture_dispatch(op: u32, success: bool) -> u32:
 	// Low bits select record, engine removal and FIFO purge.
 	if op==305: return 7
 	return 1
+
+// The engine reports one slot per property. Eligibility depends on all
+// held slots, including the properties that have no transform component.
+@export_abi
+pub fn apple_gesture_held(slots: Slice[u8]) -> bool:
+	for i in 0..<slots.len:
+		if slots[i]!=0: return true
+	return false
+
+@export_abi
+pub fn apple_gesture_height(nodes: Slice[u64], node: u64) -> bool:
+	for i in 0..<nodes.len:
+		if nodes[i]==node: return true
+	return false
+
+@export_abi
+pub fn apple_gesture_same_target(present: bool, x,y,tx,ty: f64) -> bool:
+	return present and x==tx and y==ty

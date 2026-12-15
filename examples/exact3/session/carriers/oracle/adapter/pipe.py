@@ -1,7 +1,7 @@
 """Run carried_tests.rs verbatim with the real engine pipe and small engine value projections."""
 from pathlib import Path
-import os, shutil, subprocess
-from install import overlay
+import shutil, subprocess
+from .install import overlay
 
 def run(tree,dest,target):
     carrier=tree/"engine/carrier/src"
@@ -35,6 +35,7 @@ mod ses_bindings {include!("channel.rs");}
     pre+=protocol[protocol.index("pub const MARK"):protocol.index("/// An app's data source")]
     dirs=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/lib*.*lib")))
     dirs+=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/libserde_derive-*")))
+    if (target/"debug/deps").is_dir(): dirs.append(target/"debug/deps")
     args=["rustc","-Awarnings","--edition=2021","--test","pipe.rs","-L",str(dest),"-lstatic=carrier"]
     for d in dirs: args.extend(["-L","dependency="+str(d)])
     for dep in ["serde","serde_json"]:
@@ -49,7 +50,3 @@ mod ses_bindings {include!("channel.rs");}
         if subprocess.run(["./"+label,"--test-threads=1"],cwd=work).returncode:
             failures.append(label)
     if failures: raise RuntimeError(failures)
-
-if __name__=="__main__":
-    target=Path(os.environ["CARGO_TARGET_DIR"])
-    run(Path(os.environ["RUST_TREE"]),target/"probe",target)

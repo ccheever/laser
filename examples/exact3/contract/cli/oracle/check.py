@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 repo = Path.cwd()
 oracle = repo / 'oracle'
@@ -289,6 +290,8 @@ def audit():
             '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
             cwd=root, audit=True)
         entry = evidence['rungs']['2'][-1]
+        if not path.is_file():
+            raise RuntimeError('missing audit output for '+module+': '+clean((work/('audit_'+module+'.log')).read_text(errors='replace')[-1000:]))
         with path.open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         entry['seeded'] = len(rows)
@@ -361,6 +364,23 @@ def summarize(text):
     failures = sorted(re.findall(r'^test (.*?) \.\.\. FAILED$', text, re.M))
     total = (sum(map(int, col)) for col in zip(*counts))
     return dict(zip(('passed', 'failed', 'ignored'), total)), failures
+
+
+def current_paths():
+    # A dependency can change during the long group audits. In particular
+    # the filesystem host and its generated ABI must describe the same call.
+    artifacts = target/'cli-paths'
+    driver = repo/'paths/oracle'
+    with tempfile.TemporaryDirectory(dir=work) as fresh:
+        for args, joined, built in [
+            (['directory.py','join'], 'fs.lsrk', 'fs.lsrk'),
+            (['local_schema.py'], 'cli_local.lsrk', 'local-schema/cli_local.lsrk'),
+        ]:
+            subprocess.run([sys.executable,driver/args[0],*args[1:]],cwd=fresh,check=True)
+            if (Path(fresh)/joined).read_bytes() != (artifacts/built).read_bytes():
+                return False
+    return all((driver/'adapter/directory'/f).read_bytes()==(artifacts/'cli_fs'/f).read_bytes()
+               for f in ('mod.rs','host.rs'))
 
 
 def integrate(groups='render'):
@@ -437,6 +457,11 @@ def integrate(groups='render'):
 def main():
     inventory()
     if suites:
+        evidence['integration_groups'] = sys.argv[2].split(',')
+        if 'paths' in evidence['integration_groups'] and not current_paths():
+            run(3,'refresh_paths',['./paths/check.sh','--group'],repo)
+            if failures or not current_paths():
+                raise RuntimeError('path dependencies changed during build or failed verification')
         integrate(sys.argv[2])
         return
     prepare()

@@ -101,6 +101,18 @@ Retain bytes across suspension. K decides retries, short reads, deadlines,
 cleanup and cancellation. A trap discards unpublished state with unknown
 charge. Never repeat a committed host effect on restart.
 
+### Admission and haptics
+
+After the manifest read succeeds, the admission job lends the app path,
+manifest bytes and validated plan to the haptics job. Only one answer
+crosses back. A zero status means success and a one carries the UTF-8
+error span. Haptics retains AtPatterns. Admission consumes only the
+error, if any, and constructs the AtIosAdmissionRefusal with no nodes
+or binding, the apple.haptics key and the original guidance. Continue
+with the remaining checks in order. A failed manifest read returns its
+own refusal before requesting haptics. This boundary lets the admission
+writer replay both completions before the haptics body lands.
+
 ## Writer order and calls
 
 Read each row with its exact source and test paths in GROUPS.tsv.

@@ -288,8 +288,8 @@ def main():
     assert selection.capture(c) == chosen
     settings = (base / 'configure.jsonl').read_text()
     assert configure.capture(c) == settings
-    saved = (base / 'resources.jsonl').read_text()
-    assert resources.capture(c) == saved
+    resource_rows = (base / 'resources.jsonl').read_text()
+    assert resources.capture(c) == resource_rows
     journals = (base / 'turn.jsonl').read_text()
     assert turn.capture(c) == journals
     turns = (base / 'clock.jsonl').read_text()
@@ -313,7 +313,7 @@ def main():
     assert query.capture(c, adapted=True) == answers
     assert selection.capture(c, adapted=True) == chosen
     assert configure.capture(c, adapted=True) == settings
-    assert resources.capture(c, adapted=True) == saved
+    assert resources.capture(c, adapted=True) == resource_rows
     assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
     assert retire.capture(c, adapted=True) == transfers
@@ -333,7 +333,7 @@ def main():
         settings_traces=len(settings.splitlines()),
         selection_traces=len(chosen.splitlines()),
         saved_images=decoded,
-        resource_traces=len(saved.splitlines()),
+        resource_traces=len(resource_rows.splitlines()),
         journal_traces=len(journals.splitlines()),
         clock_traces=len(turns.splitlines()),
         constructor_samples=189, generated_samples=1000000,

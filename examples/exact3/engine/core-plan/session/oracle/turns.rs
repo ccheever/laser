@@ -940,15 +940,7 @@ fn resource_refresh_views() {
                     &[decision],
                 );
             } else {
-                record(
-                    trace,
-                    51,
-                    "",
-                    &[],
-                    &[1, 0, 3, (value == stand_in) as u64],
-                    0,
-                    &[decision],
-                );
+                compare_resource(trace, &value, &stand_in, decision);
             }
         }
     }
@@ -1070,6 +1062,30 @@ fn resource_page_views() {
                     &[index],
                 );
             }
+        }
+    }
+}
+
+fn compare_resource(trace: &str, a: &Value, b: &Value, decision: u64) {
+    let mut bytes = a.to_bytes();
+    let split = bytes.len() as u64;
+    bytes.extend(b.to_bytes());
+    record_bytes(trace, 92, &bytes, &[], &[split], 0, &[decision]);
+}
+
+fn structural_cases() {
+    let nested = |n| Value::list(vec![Value::some(Value::record(vec![
+        Value::str("字\0after"), Value::Number(n), Value::NONE,
+    ]))]);
+    let cases = [
+        nested(0.), nested(-0.), nested(f64::NAN), nested(f64::INFINITY),
+        Value::NONE, Value::some(Value::Unit), Value::Unit, Value::Bool(true),
+        Value::list(vec![]), Value::record(vec![]), Value::record(vec![Value::NONE]),
+        Value::list(vec![Value::NONE]), Value::str("字"), Value::str("宇"),
+    ];
+    for a in &cases {
+        for b in &cases {
+            compare_resource("aggregate_pairs", a, b, (a != b) as u64);
         }
     }
 }

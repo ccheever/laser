@@ -48,8 +48,8 @@ Use the return value of ah_entries_delta_encode_entries_tail as a byte
 count. Empty entries add no header. For nonempty entries reserve eight
 bytes plus 36 per row. A short loan returns -1 before writing anything.
 Use the revision's own columns, popped visits and selected orders for
-extraction and incoming flags. The two field stand-ins remain local
-until the scene field catalogue and ah_delta_rgba_to_argb are available.
+extraction and incoming flags. The colour rotation is in delta/rgba.lsrk. The field lookup remains local
+until the scene field catalogue is available.
 
 ## Joined check at 3b5476346
 
@@ -70,3 +70,18 @@ all such adapters in the same disposable package. Each group checks its
 own bypass faults separately. A published group remains responsible for
 its own check and evidence. See [effects](effects/README.md) for what
 still crosses the Rust session boundary.
+
+## Joining the feature groups
+
+The seven-group aggregate at 8c3c258d1 includes the motion provider
+with its own symbol prefix. The schema declarations used by the
+palette and SVG readers are joined once. The native-view additions
+publish previous membership and path flags separately. The dialog
+writer lends its previous wire bytes ahead of the string region.
+Only a successful call may clear or replace that cache. Dropping
+a dialog stack entry also invalidates the projection.
+
+The joined hostless tests retain the device and JVM ignore attributes.
+The separate JVM mode selects the four host suites by name. Its
+scratch package links the same K functions. A successful Kotlin-only
+case does not establish a Rust dependent or a K replay of Kotlin.

@@ -226,3 +226,47 @@ calls and completions, 23 tests across three builds and 825 wasm32 rows.
 Thirteen prefixes and the complete printed and exported digest agree.
 All 147 camera tests, including both doctests, and 261 dependent session
 tests passed. The two additional typed-delivery checks are reruns.
+
+## Second audit and compiler 9d7587d8
+
+The audit of f871cbfb on compiler 2f0700f0 refuted the port with three
+wrong results (F1 to F3), one unguarded saturation (F4) and a bypass
+check that could not fail (F5). The fixes and the check that now covers
+each are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). Everything below ran
+on compiler 9d7587d8 with rustc 1.100.1 on Linux x86-64.
+
+Refusal text moved into K. Rust's refusal.rs is message templates and
+their formatting, and the adapter used to hold both. K now renders every
+byte: the template, f32 Display through the shared base 006
+`base_display` (vendored unchanged with its `fields.lsrk`), f32 Debug
+(Display with a fractional digit, exponential below 1e-4 and from 1e16),
+decimal integers and the Debug form of a lens. K also lists the typed
+delivery arguments. The adapter raises the bytes or converts the list
+to core's `Refusal`; it leaks each delivered string once because
+`Refusal` holds `&'static str`. The K replay renders all 114 recorded
+Rust panic texts on three builds and on wasm32 with 209 boundary texts,
+`oracle/text.rs` compares five templates against `format!` on 1,002,604
+generated values, and the typed configuration of stock and adapter
+raises 96 equal `Refusal` values over every vector.
+
+A seeded generator of random rig trees, `oracle/fuzz.rs`, found wrong
+results the fixed vectors had not. It builds trees of up to three levels
+from all six rigs with random configuration (invalid ones included) and
+random seeded faults, then drives each with 40 random steps, projections,
+cuts, clones, blend and director operations under random views, world
+edits and reduced motion. A panic is recorded and ends its scenario.
+
+- Frame and Director adopted a projection at once. Rust keeps it in a
+  cell outside the motion and adopts it when the next step runs. Under
+  CutSkipsReset a cut dropped the projection but K had already replaced
+  the stepped camera. Under CloneSharesMotion a shared-motion pull or a
+  clone's builder push carried the projection to the other copy. K now
+  parks the pending camera (Frame in `first`; Director in fields only
+  leaf rigs use, see `cam_park`) and adopts it in `cam_prepare`.
+- The adapter built a retained inner Blend from the state before the
+  shared-motion pull. Rust clones the motion after `h.pull`. The adapter
+  now takes the state K started from (`Machine::set_from`).
+
+All three need seeded faults, so no release path changed. After the
+fixes 400,000 scenarios (12,133,214 transcript lines) were identical.
+The check runs 20,000 and the mutation check runs the same transcript.

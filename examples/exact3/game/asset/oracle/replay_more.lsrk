@@ -401,7 +401,17 @@ fn ga_record_edges() -> bool:
 	var info: FixedArray[u32,12]=fixed_new()
 	info[0]=1
 	info[1]=2
-	if ga_pixels(b: b"abcdefgh", info: info.as_slice(), y: 0, rows: 2, prior: 0, above: b"", edit dst: pixels.as_mut_slice())!=0 or pixels[4]!=198: return false
+	// A one-by-two record without a palette: header, then "abcdefgh".
+	var rec: FixedArray[u8,36]=fixed_new()
+	rec[8]=1
+	rec[12]=2
+	let text=b"abcdefgh"
+	let _=ga_copy(edit dst: rec.as_mut_slice(), p: 28, src: text)
+	info[6]=28
+	if ga_pixels(b: rec.as_slice(), info: info.as_slice(), y: 0, rows: 2, prior: 0, above: b"", edit dst: pixels.as_mut_slice())!=0 or pixels[4]!=198: return false
+	if ga_pixels(b: rec.as_slice(), info: info.as_slice(), y: 0, rows: 2, prior: 2, above: b"", edit dst: pixels.as_mut_slice())!=0 or pixels[4]!=198: return false
+	if ga_pixels(b: rec.as_slice(), info: info.as_slice(), y: 0, rows: 1, prior: 2, above: b"", edit dst: pixels.as_mut_slice().take_mut(4))!=842: return false
+	info[6]=0
 	var encoded: FixedArray[u8,37]=fixed_new()
 	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice().take_mut(36))!=37 or encoded[0]!=0: return false
 	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice())!=37 or encoded[0]!=69: return false

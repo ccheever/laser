@@ -80,6 +80,10 @@ fn types() -> Vec<T> {
     all
 }
 fn main() {
+    #[cfg(check_adapter)]
+    if std::env::args().nth(1).as_deref() == Some("wide") {
+        return cases::wide();
+    }
     schemas();
     cases::run();
     fixture::run();
@@ -95,6 +99,11 @@ fn main() {
             let b = d.ty(&all[j]);
             emit("same", &d, a, b, &[modules::same(t, &all[j]) as u8]);
         }
+    }
+    cases::nested_events();
+    #[cfg(check_adapter)]
+    for op in 0..=6 {
+        assert!(cli_k::calls(op) > 0, "no K call for op {op}");
     }
 }
 fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {

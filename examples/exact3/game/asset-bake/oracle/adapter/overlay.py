@@ -242,3 +242,31 @@ fn unpack_key(row:&[u32])->CurveKey{
     CurveKey{tick:row[0],interpolation:row[1],value:vector(2),out:vector(6),into:vector(10)}
 }
 ''')
+replace('gltf_motion.rs','    let skins = json.get("skins")','    let meshes = json.get("meshes")',(here/'palette.rs').read_text())
+replace('gltf_motion.rs','        if skin != NONE as usize && skin >= skins.len()', '            return Err(no(', '        if skin != NONE as usize && skin >= starts.len()-1 {')
+replace('gltf_motion.rs','                if ![5121, 5123].contains(&ja.kind)', '                first\n', (here/'weights.rs').read_text())
+replace('gltf_motion.rs','            bindings.push(Binding {','            part += 1;', '            bindings.extend([node_index as u32,first]);')
+replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    let mut budget =', '''
+    let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;rig.len()]).unwrap();
+    let base_bytes=40+baked.record.len()+rig.len()*56+palette.len()*4+bindings.len()*4+weights.len()*4+
+        rig.iter().map(|n|n.name.len()).sum::<usize>();
+''')
+replace('gltf_motion.rs','    let views: Vec<_> = animations','    baked.clips =', (here/'animation_write.rs').read_text())
+replace('gltf_motion.rs','        let rest = rest(item, n.matrix)','        rig.push(RigNode {','''
+        let Json::Document(_,t,text)=json else{unreachable!()};
+        let mut bits=[0;10];
+        let c=ab_bridge::ab_source_rest(t,text,source as u32,&n.matrix.map(f32::to_bits),&mut bits).unwrap();
+        if c!=0{
+            let why=match c{
+                1=>"export a singular matrix as TRS",
+                2=>"node matrix has shear; export a TRS hierarchy",
+                8=>"wrong vector length",
+                9=>"expected a finite float",
+                _=>"expected an array",
+            };
+            return Err(no("A-model-pose",&format!("nodes[{source}]"),why));
+        }
+        let [a,b,c,x,y,z,w,d,e,f]=bits.map(f32::from_bits);
+        let rest=Pose{translation:Vec3::new(a,b,c),rotation:Quat{x,y,z,w},scale:Vec3::new(d,e,f)};
+''')
+replace('gltf_motion.rs','fn rest(',None,'')

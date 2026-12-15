@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+observe.lsrk	5	1	at>src.len or src.len-at<4	false	SURVIVED	16	if at>src.len or src.len-at<4: return 0
+observe.lsrk	5	1	at>src.len or src.len-at<4	true	refused	16	if at>src.len or src.len-at<4: return 0
+observe.lsrk	18	1	not reads	true	refused	14	if not reads: return base_compare(a: seen, b: want)==0
+observe.lsrk	18	1	not reads	false	refused	15	if not reads: return base_compare(a: seen, b: want)==0
+observe.lsrk	20	1	pos<want.len	false	refused	14	while pos<want.len:
+observe.lsrk	27	1	<	<=	SURVIVED	16	while p<seen.len:
+observe.lsrk	29	1	false	true	SURVIVED	15	if next==0: return false
+observe.lsrk	31	1	==	!=	refused	14	if base_compare(a: word, b: rest.take(next-p))==0:
+observe.lsrk	31	1	base_compare(a: word, b: rest.take(next-p))==0	true	refused	16	if base_compare(a: word, b: rest.take(next-p))==0:
+observe.lsrk	32	1	true	false	refused	18	found=true
+observe.lsrk	35	1	false	true	refused	15	if not found: return false
+observe.lsrk	37	1	true	false	refused	15	return true
+observe.lsrk	42	1	<	<=	refused	14	while p<seen.len:
+observe.lsrk	44	1	false	true	SURVIVED	15	if next==0 or seen.read_u32_le(p)==4294967295: return false
+observe.lsrk	44	1	==	!=	refused	16	if next==0 or seen.read_u32_le(p)==4294967295: return false
+observe.lsrk	44	1	next==0 or seen.read_u32_le(p)==4294967295	false	SURVIVED	17	if next==0 or seen.read_u32_le(p)==4294967295: return false
+observe.lsrk	46	1	base_compare(a: tail.take(next-p-4), b: want)!=0	false	refused	14	if base_compare(a: tail.take(next-p-4), b: want)!=0: return false
+observe.lsrk	46	1	base_compare(a: tail.take(next-p-4), b: want)!=0	true	refused	15	if base_compare(a: tail.take(next-p-4), b: want)!=0: return false
+observe.lsrk	54	1	dst.len<src.len	false	SURVIVED	14	if dst.len<src.len: return -1
+observe.lsrk	57	1	p<src.len	false	refused	13	while p<src.len:
+observe.lsrk	59	1	or	and	SURVIVED	14	if next==0 or src.read_u32_le(p)==4294967295: return -2
+observe.lsrk	59	1	next==0 or src.read_u32_le(p)==4294967295	false	SURVIVED	15	if next==0 or src.read_u32_le(p)==4294967295: return -2
+observe.lsrk	60	1	>=	>	refused	16	if used>=offsets.len: return -1
+observe.lsrk	67	1	base_compare(a: rest.take(src.read_u32_le(prior)), b: name)<=0	true	refused	17	if base_compare(a: rest.take(src.read_u32_le(prior)), b: name)<=0: break
+observe.lsrk	75	1	<	<=	refused	7	for i in 0..<count:
+observe.lsrk	78	1	not	(removed)	refused	14	if not slice_append(edit w:, edit dst:, text: view.take(src.read_u32_le(at)+4)): return -1
+observe.lsrk	83	1	or	and	SURVIVED	14	if start>end or end>text.len or base_validate(text)!=as_u64(text.len): return false
+observe.lsrk	83	1	start>end or end>text.len or base_validate(text)!=as_u64(text.len)	true	SURVIVED	20	if start>end or end>text.len or base_validate(text)!=as_u64(text.len): return false
+observe.lsrk	83	1	>	>=	SURVIVED	17	if start>end or end>text.len or base_validate(text)!=as_u64(text.len): return false
+observe.lsrk	83	1	or	and	SURVIVED	16	if start>end or end>text.len or base_validate(text)!=as_u64(text.len): return false
+observe.lsrk	84	1	==	!=	refused	14	if start<text.len and (text[start]&192)==128: return false
+observe.lsrk	84	1	start<text.len and (text[start]&192)==128	false	refused	15	if start<text.len and (text[start]&192)==128: return false
+observe.lsrk	84	1	<	<=	SURVIVED	13	if start<text.len and (text[start]&192)==128: return false
+observe.lsrk	84	1	and	or	SURVIVED	16	if start<text.len and (text[start]&192)==128: return false
+observe.lsrk	85	1	==	!=	refused	14	if end<text.len and (text[end]&192)==128: return false
+observe.lsrk	85	1	end<text.len and (text[end]&192)==128	false	refused	14	if end<text.len and (text[end]&192)==128: return false
+observe.lsrk	85	1	<	<=	SURVIVED	17	if end<text.len and (text[end]&192)==128: return false
+observe.lsrk	86	1	true	false	SURVIVED	20	return true
+observe.lsrk	89	1	or	and	SURVIVED	14	return not has_want or (has_seen and want==seen)
+observe.lsrk	89	1	and	or	refused	15	return not has_want or (has_seen and want==seen)

@@ -34,11 +34,11 @@ axis_3	alignment between	free/(count-1)	free/count
 axis_4	alignment around	free/(2*%count)	free/count
 axis_5	alignment evenly	free/(count+1)	free/(count+2)
 axis_24	alignment stretch	s.free-s.distributed	s.free
-axis_0	positioned before	line<s.first or tracks.len	line<=s.first or tracks.len
+axis_0	positioned before	as_i64(i)<0 or tracks.len	as_i64(i)<=0 or tracks.len
 axis_0	positioned after	i>as_u64(tracks.len)	i>=as_u64(tracks.len)
 axis_0	track span	last: b.start+as_i64(b.base)	last: b.start
 axis_0	area	b.start-a.start+as_i64(b.base)	b.start-a.start
-fraction_0	simple definite	if w.lo!=0 or w.hi!=0: s.flexible=true	if false: s.flexible=true
+fraction_0	simple definite	if gd_sz_positive(w): s.flexible=true	if false: s.flexible=true
 recent	recent span window	for i in 0..<4:	for i in 0..<3:
 provider	refusal slot	payload: input.refusal	payload: 0
 overlap	clear frozen	t.fr_frozen=0	t.fr_frozen=1
@@ -55,3 +55,22 @@ dispatch	unconditional plan	if tracks.len>plans.len:	if true:
 dispatch	step allocation forwarding	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)	if false: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
 fit_cap	beyond fit cap	if p.stage==2 or p.stage>=4: entry.beyond=fit	if false: entry.beyond=fit
 fit_cap	prepare status	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn true	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn false
+exact_boundary	coalesce at 4096	a.count>4096:	a.count>=4096:
+authored_floor	authored minimum floor	gd_track_max(a: gd_track_min(a: c.minimum, b: c.fixed_max), b: c.authored_minimum)	gd_track_min(a: c.minimum, b: c.fixed_max)
+authored_floor	baseline authored floor	c.authored_minimum=lu_add(a: c.authored_minimum, b: shim)	c.authored_minimum=c.authored_minimum
+authored_floor	merged authored minimum	d.authored_minimum=gd_track_max(a: d.authored_minimum, b: c.authored_minimum)	d.authored_minimum=d.authored_minimum
+authored_floor	merged explicit minimum	d.explicit_minimum=gd_track_max(a: d.explicit_minimum, b: c.explicit_minimum)	d.explicit_minimum=d.explicit_minimum
+authored_floor	baseline explicit minimum	c.explicit_minimum=lu_add(a: c.explicit_minimum, b: shim)	c.explicit_minimum=c.explicit_minimum
+zero_remaining	zero remaining space	or f.remaining<=0:	or f.remaining<0:
+inverted	reversed limit priority	gd_track_min(a: gd_track_max(a: size, b: s.lower), b: s.upper)	gd_track_max(a: gd_track_min(a: size, b: s.upper), b: s.lower)
+signed_simple	simple collapsed row	let active=s.simple or t.collapsed==0	let active=t.collapsed==0
+signed_simple	negative expansion	return as_i64(w.hi)>0 or (w.hi==0 and w.lo!=0)	return w.hi!=0 or w.lo!=0
+signed_simple	negative freeze	as_i64(weight.hi)<0 or lu_less	false or lu_less
+wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
+initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
+initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:
+exact_boundary	prefix end guard	span.end>=slots.len or span.start>=span.end	span.end>slots.len or span.start>=span.end
+plan_state	blank preference	preferred: false, dirty: false	preferred: true, dirty: false
+plan_state	preferred maxima	p.stage==2 or p.stage==3: entry.preferred	p.stage==2 and p.stage==3: entry.preferred
+plan_state	only adjust flexible weights	p.targets==0 and p.flexible and lu_less	p.targets==0 or p.flexible and lu_less
+plan_state	propagate dirty exhaustion	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return true

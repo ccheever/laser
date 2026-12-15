@@ -1,0 +1,142 @@
+@export_abi
+pub fn seam_fetch_template_encode(text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(text): return SEAM_NONE
+	let digits=b"0123456789ABCDEF"
+	var n: u32=0
+	for i in 0..<text.len:
+		let c=text[i]
+		if n>=dst.len: return SEAM_NONE
+		if gr_alpha(c) or gr_digit(c) or c==45 or c==46 or c==95 or c==126:
+			dst[n]=c
+			n+=1
+		else:
+			if dst.len-n<3: return SEAM_NONE
+			dst[n]=37
+			dst[n+1]=digits[as_u32(c)>>4]
+			dst[n+2]=digits[as_u32(c)&15]
+			n+=3
+	return n
+
+// Cursor slots are input offset, output frontier, name start and end.
+// An answer is consumed only after a request. Overflow leaves the cursor
+// reusable with a larger backing loan. 0 done, 1 parameter, 2 secret.
+@export_abi
+pub fn seam_fetch_template_expand(s,answer: Slice[u8],edit cursor: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<4 or cursor[0]>s.len or not gr_utf8(answer): return SEAM_NONE
+	let i=cursor[0]
+	if i==0 and not gr_utf8(s): return SEAM_NONE
+	let rest=s.tail(i)
+	let open=gr_find(s: rest,c: 123)
+	let a=gr_put(edit dst:,p: cursor[1],s: answer)
+	let b=gr_put(edit dst:,p: a,s: rest.take(open))
+	if b==SEAM_NONE: return 3
+	cursor[1]=b
+	if open==rest.len:
+		cursor[0]=s.len
+		return 0
+	let tail=rest.tail(open+1)
+	let close=gr_find(s: tail,c: 125)
+	if close==tail.len: return SEAM_NONE
+	cursor[2]=i+open+1
+	cursor[3]=cursor[2]+close
+	cursor[0]=cursor[3]+1
+	if gr_starts(s: tail.take(close),p: b"secret:"):
+		cursor[2]+=7
+		return 2
+	return 1
+
+@export_abi
+pub fn seam_fetch_template_argument(names: Slice[u8],ends: Slice[u32],name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<p or end>names.len: return SEAM_NONE
+		if gr_eq(a: names.take(end).tail(p),b: name): return i
+		p=end
+	return SEAM_NONE
+
+// Transport events: 0 null, 1 false, 2 true, 3 number (raw LE64),
+// 4 string, 5 array, 6 object, 7 end, 8 key. Blobs are length-prefixed
+// LE32. Published result is (node visits, byte length), or all ones.
+// Modes are request JSON, value_json, untyped_json and argument text.
+fn seam_fetch_number(bits: u64,mode,at: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var fmt: u32=0
+	if mode==0 or mode==3: fmt=5
+	if fmt==0 and (bits&0x7ff0000000000000)==0x7ff0000000000000: return gr_put(edit dst:,p: at,s: b"null")
+	if mode==2 and (bits<<1)==0: return gr_put(edit dst:,p: at,s: b"0")
+	let n=num_float(edit dst:,pos: as_u64(at),bits:,mode: fmt,frac: 0)
+	if n>as_u64(dst.len): return SEAM_NONE
+	return as_u32(n)
+
+@export_abi
+pub fn seam_fetch_template_write(tape: Slice[u8],mode: u32,edit stack: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let bad: u64=18446744073709551615
+	var i: u32=0
+	var p: u32=0
+	var depth: u32=0
+	var visited: u32=0
+	while i<tape.len:
+		let tag=tape[i]
+		i+=1
+		if mode==3 and (tag==0 or tag>4): return bad
+		if tag==7:
+			if depth==0: return bad
+			depth-=1
+			if stack[depth]==4: return bad
+			if stack[depth]>=2: p=gr_put(edit dst:,p:,s: b"}")
+			else: p=gr_put(edit dst:,p:,s: b"]")
+			if p==SEAM_NONE: return bad
+			continue
+		if depth>0:
+			let k=stack[depth-1]
+			if (tag==8)!=(k==2 or k==3): return bad
+			if k==1 or k==3: p=gr_put(edit dst:,p:,s: b",")
+			if k<=1: stack[depth-1]=1
+			else if tag==8: stack[depth-1]=4
+			else: stack[depth-1]=3
+		else:
+			if visited!=0 or tag==8: return bad
+		if tag!=8: visited+=1
+		if tag==0: p=gr_put(edit dst:,p:,s: b"null")
+		else if tag==1: p=gr_put(edit dst:,p:,s: b"false")
+		else if tag==2: p=gr_put(edit dst:,p:,s: b"true")
+		else if tag==3:
+			if tape.len-i<8: return bad
+			let bits=as_u64(tape.read_u32_le(i))|(as_u64(tape.read_u32_le(i+4))<<32)
+			p=seam_fetch_number(bits:,mode:,at: p,edit dst:)
+			i+=8
+		else if tag==4 or tag==8:
+			if tape.len-i<4: return bad
+			let n=tape.read_u32_le(i)
+			i+=4
+			if n>tape.len-i: return bad
+			let s=tape.tail(i).take(n)
+			if mode==3:
+				if not gr_utf8(s): return bad
+				p=gr_put(edit dst:,p:,s:)
+			else if mode==0:
+				if p>dst.len: return bad
+				let m=base_quote(s:,edit dst: dst.tail_mut(p))
+				if m<0: return bad
+				p+=as_u32(m)
+			else: p=seam_quote(s:,js: false,edit dst:,at: p)
+			if tag==8: p=gr_put(edit dst:,p:,s: b":")
+			i+=n
+		else if tag==5 or tag==6:
+			if depth>=stack.len: return bad
+			if tag==5:
+				stack[depth]=0
+				p=gr_put(edit dst:,p:,s: b"[")
+			else:
+				stack[depth]=2
+				p=gr_put(edit dst:,p:,s: b"{")
+			depth+=1
+		else: return bad
+		if p==SEAM_NONE: return bad
+	if depth!=0 or visited==0: return bad
+	return (as_u64(visited)<<32)|as_u64(p)

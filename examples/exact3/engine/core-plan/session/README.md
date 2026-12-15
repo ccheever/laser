@@ -331,7 +331,10 @@ caller must supply the stand-in for a pending value. A failed request
 always hides the value. For tag 1, words 3 and 4 carry f64 bits. For
 tag 2, the text loan concatenates two UTF-8 strings and word 3 gives
 the first byte length. Tag 4 takes two booleans. For any other Value
-pair use tag 3 and the host's structural equality bit in word 3.
+pair use the direct cp_session_other entry, trace op 92. Lend two
+independent mutable canonical byte buffers. K converts the tags and
+calls ce_equal with IEEE comparison. A malformed loan returns 8.
+Tag 3 of op 51 is now invalid.
 Only a pending value equal to its stand-in is hidden on this second
 call. The Rust graph still holds the cells and the borrowed results.
 
@@ -574,8 +577,13 @@ sources. The runner exclusion comes from plan_runner_owned_source.
 
 ## Settlement values
 
-The adapter lends the schema at most once per turn and serializes
-each candidate into its own scratch loan. Trace op 75 enters the same
+The adapter projects the schema at most once per turn. For number
+lists it loans up to 256 raw words at a time to cp_session_number_page.
+The three cursor words hold the count consumed, first refusal and
+number of reply visits. K checks the declared length against the
+whole list. An incompatible outer type refuses before the first
+item. For other values, including a nonnumber found partway through
+a list, the adapter supplies a fresh canonical loan. Trace op 75 enters the same
 cp_session_candidate ABI directly. Use 1 for an authored write, 2
 for a derive and 3 for a delivered value. A write distinguishes a
 type mismatch, a nonfinite number and excessive text. A derive
@@ -658,3 +666,74 @@ Op 84 returns a two-bit request for an existing derive. Bit 0 waits
 on the reserved forward source for an alias to a later derive. Bit 1
 requests a projection from linked data. If the projection is missing,
 the callback reads the original slot. An absent derive returns 8.
+
+## Time context
+
+Op 85 stages a presentation turn for a live time when the context
+changes or a tick is due. It compares the epoch and offset as f64 and
+the locale and zone as separate UTF-8 loans. The adapter supplies the
+clocks group's K formatter and live-time logic through the same ABI.
+The host still commits the core turn and publishes the name table.
+
+## Persistent settings
+
+Op 86 compacts a mutable slice of slot declarations in place. The
+low word holds the slot index, bit 32 marks a persistent slot and
+bit 33 marks component ownership. With a store attached, K selects
+persistent roots in declaration order for boot and in commit order
+for saves. The host calls RootSettings. The candidate checker applies
+the declared type before the next initializer can see the value.
+
+## Viewport projection and resize
+
+Op 87 projects six signed layout units, an optional point pair and
+an optional layout environment. The first 34 result words use
+core-data's viewport layout. The last two preserve the separate
+viewport used for font calculations. A full environment supplies
+the data sample even when the host supplies explicit dimensions.
+The router receives the nonnegative whole-pixel width.
+
+Op 88 takes either two point words or a complete sample. On change
+it returns 1, fills the rollback loan and replaces the current sample.
+A return of zero preserves both loans. Status 8 rejects an incorrect
+length. Rust applies the sample to layout and restores the old value
+when the surrounding settlement fails.
+
+## Source graph and initialization
+
+Op 89 takes the slot, derive, resource, page, failure reader,
+mutation and each counts, followed by the data switch, executable
+selection and member/schedule link bits. It returns the page count,
+first mutation cell, total graph size and the join and schedule
+decisions. Use u64 for the combined sizes. The mounted adapter
+allocates Rust Bindings for that exact count.
+
+Op 90 selects an initializer. The first pass yields an owned
+placeholder, a late source, the router or the regular setting and
+evaluator path. The second pass visits late rows after guard
+enforcement. The mounted checker rejects invalid types and nonfinite
+values before installing initializers, carries or computed derives.
+
+Op 91 partitions the topological order at boot. Supply the code pool,
+derive spans, sorted guard resource ids, optional router and hold ids
+and the ordered vertices. Scratch needs one word per derive and one
+per vertex. K returns the number of vertices to evaluate before guard
+enforcement. The returned order preserves both subsequences. An
+invalid span, resource namespace or scratch size returns u64::MAX
+without changing the order.
+
+
+Op 93 probes a windowed parent. First pass the selection and
+u32::MAX in place of a node type. Only status 2 permits reading the
+node. An unselected window returns 0 even for a missing parent.
+On the second call pass the node type, pool and pairs of binding
+keys and code spans. A span packs the offset above the length.
+K uses the bytecode group's literal decoder and the lists group's
+local binding predicate. It returns 1 for a virtualized list.
+
+Op 94 enumerates snapshot overrides. Start at cursor zero and pass
+the number of graph slots and a strict flag. The result holds the
+next cursor or u64::MAX, the number of records and up to eight
+pairs of slot id and loan position packed high and low. Pending
+values live in the host until settlement. The marked hook skips
+out-of-range slots. The scalar projection refuses the same input.

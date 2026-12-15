@@ -9,7 +9,7 @@ A malformed wire ordinal has a separate tag and fails closed.
 
 [Eleven raw pairs](oracle/baseline.csv) follow one warmup. Each sample
 classifies 100,000 passes of 63 calls with an identical checksum. Rust
-took 5.57 ms at median and K 13.07 ms including the generated ABI.
+took 6.81 ms at median and K 19.98 ms including the generated ABI.
 Both classifiers use scalar locals, zero heap bytes and no retained
 storage. This is a storage accounting baseline, not process RSS. The
 Rust compiler can inline the match. The measurement includes K call
@@ -31,9 +31,13 @@ values, walks the active plan, owns the caller's map and builds the
 witness body list. The K digest feeds base 006 compression one block at a
 time. The adapter copies the input map into a byte store, so the integrated
 path has an extra allocation relative to Rust. Base validation and plan
-predicates come from unchanged vendors. The definitions writer uses local
-constant prefixes for the dataset limit and the development number hook
-until the expressions and timers groups publish those routines.
+predicates come from unchanged vendors. Lower keeps the dataset limit and the
+bounded development number substitution next to the fixed helper sources.
+The later web_dataset_definitions and web_turn_work_emit providers live
+outside the embed, facts and lower join. Those groups own the general
+operations. Lower handles only the exact helper strings. The in-place
+script escape works backwards in the quoted buffer, whereas sanitize's
+web_escape_inline_script consumes a separate source slice.
 
 ## Body and derive graphs
 
@@ -43,10 +47,9 @@ arms. A merge shares the unchanged prefix and builds assignments from
 the bottom up, using an explicit worklist instead of recursion. This
 costs more intermediate rows than the Rust stack. Errors discard the
 entire unpublished graph. The printed result uses an explicit stack and
-base 006 decimal and JSON rendering. The local backwards script escape
-pass works on the freshly quoted buffer. The plan view is a temporary
-projection of decoded instructions and immutable flags. The current
-facts group provides baked arms only. The active walker, general
+base 006 decimal and JSON rendering. The plan view is a temporary
+projection of decoded instructions and immutable flags. At the first
+checkpoint the facts group provided baked arms only. The active walker, general
 expression callback and the plan publication owner are still Rust.
 
 ## Further ownership
@@ -117,7 +120,7 @@ that replay using the same Rust reference data.
 
 ## Audit
 
-The 20 deliberately changed expressions each produced test failures.
+All 21 directed changes produced test failures on the latest pin.
 The separate kmutate sweep sampled 40 faults each in the call roster,
 helper writer and bounded expansion, and eight in each other production
 file. Of 208 sampled changes, 202 were refused. Six have an equivalence
@@ -132,3 +135,37 @@ The repository budget scan succeeded. The combined gate exhausted its
 wall-clock budget. Running the components separately passed all four,
 including 22 budget tests and all 1,978 document references. See
 [the command output](oracle/repository-checks.txt).
+
+
+## Compiler and fixture refresh
+
+The 91ed8193 rerun includes the list writer and sanitizer in the
+facts join, as well as the new expression reader. The joined binaries
+initially exposed 133 functions, including all 54 from lower. Lean approved
+3,412 sites and retained 1,812 checks on each target. The updated
+timing pairs above include the same workload on a busy machine.
+
+Both original hourly test invocations in the first comparison passed.
+The stock and adapted pages had identical bytes. A separate observer
+incorrectly required every intermediate string literal to appear in
+the final HTML. The failure is in [the log](oracle/finite-observer.txt).
+The publication can fold static styles. The check now verifies those
+outputs against the Rust mapper directly. All three choices must be
+present verbatim in the Rust page, and every final byte must match.
+The fixture calls the renderer nine times with eight distinct inputs.
+This covers the test's style choices. It leaves general scope resolution,
+lazy unfolding and the style map outside K.
+
+The earlier integration driver was retired during the mechanism matrix
+when the compiler pin changed. [The completed batches](oracle/v4-batches.txt)
+belong to 9d7587d8. The fresh run builds new bindings and schedules the
+single-threaded matrix batch alongside other test targets.
+
+
+The next expressions merge added WebExprFrame reads, checked PC
+alignment and result handling. The join now exposes 143 functions.
+Lean approved 3,881 sites and retained 2,073 per architecture. The
+standalone build approved 1,504 and retained 871. All 575 tests passed
+in each arm. Replacing the finite conditional delimiter with a colon
+failed all three fixture choice replays. The script still requires
+the separate direct publication comparison to pass.

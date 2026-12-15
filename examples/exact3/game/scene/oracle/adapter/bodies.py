@@ -1,4 +1,11 @@
 dependents=["exact-game-scene-text"]
+# Preserve Reader prefix semantics. The owned Data derive still decodes
+# the individual fields after K has admitted the full remaining byte count.
+lib=src/"lib.rs"
+before=lib.read_text()
+assert before.count("if r.rest().len() > HELD {")==1
+lib.write_text(before.replace("if r.rest().len() > HELD {",
+    'if !crate::laser_lane::gs_content_fits(u64::try_from(r.rest().len()).expect("reader length")).unwrap() {'))
 replace_body("spawn","fn is_path(", "crate::laser_lane::gs_is_path(text.as_bytes()).unwrap()")
 replace_body("spawn","fn continued(", "crate::laser_lane::gs_continued(hash, bytes).unwrap()")
 replace_body("keys","fn words(","[crate::laser_lane::gs_roll_kind().unwrap(),self.0]")

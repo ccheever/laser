@@ -1,5 +1,5 @@
 #[allow(dead_code)]
-mod k { include!(env!("BINDINGS")); }
+pub mod k { include!(env!("BINDINGS")); }
 
 pub fn attach(enabled: bool, text: String) -> Result<String,String> {
     let mut dst=vec![0; text.len()+128];
@@ -12,4 +12,37 @@ pub fn attach(enabled: bool, text: String) -> Result<String,String> {
     dst.truncate(n.try_into().unwrap());
     let result=String::from_utf8(dst).unwrap();
     if fail { Err(result) } else { Ok(result) }
+}
+
+pub fn observed(entry: &str) {
+    use std::io::Write;
+    if let Some(path) = std::env::var_os("MODULES_TRACE") {
+        let line = format!("{}\t{}\n",std::thread::current().name().unwrap_or("-"),entry);
+        let mut file = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+        file.write_all(line.as_bytes()).unwrap();
+    }
+}
+
+pub fn table<'a>(items: impl Iterator<Item=&'a str>) -> (Vec<u8>,Vec<u32>) {
+    let mut bytes=Vec::new();
+    let mut ends=Vec::new();
+    for s in items {
+        bytes.extend_from_slice(s.as_bytes());
+        ends.push(bytes.len().try_into().unwrap());
+    }
+    (bytes,ends)
+}
+
+pub fn text(entry: &str, mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>)->String {
+    let mut buf=vec![0;256];
+    loop {
+        let n=write(&mut buf).unwrap();
+        if n == -1 {
+            buf.resize(buf.len().checked_mul(2).unwrap(),0);
+            continue;
+        }
+        buf.truncate(n.try_into().unwrap());
+        observed(entry);
+        return String::from_utf8(buf).unwrap()
+    }
 }

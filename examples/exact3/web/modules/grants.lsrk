@@ -1,0 +1,80 @@
+from "text.lsrk" import base_scalar, base_whitespace
+
+fn web_modules_grant_name(line: Slice[u8]) -> WebSpan:
+	facets fuel
+	var start: u32=0
+	var pos: u32=0
+	while pos<line.len:
+		let ch=base_scalar(s: line, at: pos)
+		if base_whitespace(as_u32(ch)):
+			if pos!=start: break
+			start=as_u32(ch>>32)
+		pos=as_u32(ch>>32)
+	return WebSpan(start:, count: pos-start)
+
+// Preserve declaration order, whitespace, arguments and duplicate grants.
+// The first metadata word selects copyText before provider discovery.
+// The second requests the local runtime branch, independent of activation.
+@export_abi
+pub fn web_modules_grants(lines: Slice[u8], ends: Slice[u32], loaders: Slice[u8], ids: Slice[u32], local: Slice[u8], allowed: Slice[u32], edit meta: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_table(data: lines, ends:) or not web_modules_table(data: loaders, ends: ids) or not web_modules_table(data: local, ends: allowed): return -2
+	if meta.len<2: return -1
+	var all=false
+	var any_local=false
+	for i in 0..<ids.len:
+		let span=web_modules_span(ends: ids, index: i)
+		if web_modules_local(loaders.tail(span.start).take(span.count)):
+			any_local=true
+		else:
+			all=true
+	var joined=false
+	var clipboard=false
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let span=web_modules_span(ends:, index: i)
+		let line=lines.tail(span.start).take(span.count)
+		let part=web_modules_grant_name(line)
+		let name=line.tail(part.start).take(part.count)
+		if web_modules_eq(x: name, y: b"clipboard.write"): clipboard=true
+		if ids.len==0: continue
+		if not all and (part.count==0 or not web_modules_has(data: local, ends: allowed, name:)): continue
+		if joined and not web_modules_put(edit dst:, edit pos:, s: b"\n"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: line): return -1
+		joined=true
+	meta[0]=0
+	meta[1]=0
+	if clipboard: meta[0]=1
+	if any_local: meta[1]=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_entry(mjs, js: u8) -> u32:
+	if mjs==1: return 1
+	if js==1: return 2
+	return 0
+
+// The host resolves the paths. Compare whole path components, including
+// the root edge, before allowing a provider input or copying a web asset.
+@export_abi
+pub fn web_modules_asset(root, canonical: Slice[u8], directory, regular: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(root) or not web_modules_valid(canonical): return -2
+	if root.len==0 or canonical.len<root.len or not canonical.eq_at(0,root): return -5
+	var at=root.len
+	if at<canonical.len and root[root.len-1]!=47:
+		if canonical[at]!=47: return -5
+		at+=1
+	if directory==1: return -4
+	if regular==0: return 0
+	let relative=canonical.tail(at)
+	if relative.len==0: return -5
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"exact-app-modules/"): return -1
+	for i in 0..<relative.len:
+		if pos>=dst.len: return -1
+		var c=relative[i]
+		if c==92: c=47
+		dst[pos]=c
+		pos+=1
+	return as_i64(pos)

@@ -18,10 +18,10 @@ groups={
     'effects':'effects',
     'selections':'origin site css expression bounds_selection',
     'input_error':'input_error bounds_error',
-    'ranges':'binding lines bounds bad_index',
+    'ranges':'binding lines bounds bad_index compiler_edge',
     'diagnostic':'diagnostic usage compiler bad_index bounds',
     'paths':'key limits',
-    'names':'path consult bad_index',
+    'names':'path consult bad_index compiler_edge',
     'build_record':'sidecar receipt missing refusal bounds fields',
     'stage':'inputs stage',
     'inputs':'inputs bad_inputs',
@@ -30,8 +30,8 @@ groups={
     'writer':'diagnostic usage compiler bounds',
 }
 if which=="single":
-    from faults import faults
-    before,after,group=faults[int(sys.argv[2])]
+    from faults import faults,audit_faults
+    before,after,group=(faults+audit_faults)[int(sys.argv[2])]
     groups[which]=group
     assert before in src
     src=src.replace(before,after,1)
@@ -48,6 +48,14 @@ if which in groups:
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
     unit.write_text(src)
+    if which=="single" and int(sys.argv[2])>=len(faults):
+        p=subprocess.run([os.environ['LASER'],'test',unit,'--json'],capture_output=True,text=True,timeout=120)
+        result=json.loads(p.stdout)
+        if p.returncode and result['failed']:
+            print(json.dumps(result['failures'][0]),flush=True)
+            sys.exit(1)
+        assert result['ok']
+        sys.exit(0)
     wasm = Path(d)/'mutant.wasm'
     subprocess.run([os.environ['LASER'],'build',unit,'--release','--lean','--target=wasm32','-o',wasm,'--json'], check=True, stdout=subprocess.DEVNULL)
     try:

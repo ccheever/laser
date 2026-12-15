@@ -1,0 +1,140 @@
+fn ah_dg_byte(v: u32) -> u8:
+	if v>255: return 255
+	return as_u8(v)
+
+fn ah_dg_text(x: Slice[u32],data: Slice[u8],i,p: u32,edit dst: Slice[u8]) -> u32:
+	let at=x[i]
+	let n=x[i+1]
+	if dst.len-p<4 or n>dst.len-p-4 or at>data.len or n>data.len-at: return AH_DG_SHORT
+	scene_put32(edit dst:,i:p,v:n)
+	for k in 0..<n: dst[p+4+k]=data[at+k]
+	return p+4+n
+
+fn ah_dg_actions(x: Slice[u32],data: Slice[u8],work: Slice[u32],n,count,start: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=start
+	for j in 0..<count:
+		let a=work[n+j]
+		if dst.len-p<10: return AH_DG_SHORT
+		scene_put32(edit dst:,i:p,v:x[a])
+		scene_put32(edit dst:,i:p+4,v:x[a+2])
+		dst[p+8]=2
+		if x[a+12]<2: dst[p+8]=as_u8(x[a+12])
+		dst[p+9]=0
+		if (x[a+4]&x[2])==0 and x[a+3]==0: dst[p+9]=1
+		p=ah_dg_text(x:,data:,i:a+22,p:p+10,edit dst:)
+		if p==AH_DG_SHORT: return p
+		p=ah_dg_text(x:,data:,i:a+24,p:,edit dst:)
+		if p==AH_DG_SHORT: return p
+	return p
+
+// A visited bitmap suppresses cycles. Children are pushed backwards
+// so that both message fragments and action indices retain tree order.
+fn ah_dg_walk(x: Slice[u32],root: u32,data: Slice[u8],pos: u32,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=x[0]
+	let base=n*2
+	for i in 0..<n: work[i]=0
+	work[base]=root
+	var top: u32=1
+	var count: u32=0
+	var p=pos+4
+	while top!=0:
+		top-=1
+		let id=work[base+top]
+		let j=ah_dg_index(x:,id:)
+		if j==n or work[j]!=0: continue
+		work[j]=1
+		let a=AH_DG_HEAD+j*AH_DG_ROW
+		if id!=root and x[a+6]!=0: continue
+		if x[a+1]==0: continue
+		if x[a+10]==root:
+			if x[a+11]==4:
+				work[n+count]=a
+				count+=1
+				continue
+			if x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0:
+				let at=x[a+20]
+				let size=x[a+21]
+				if p!=pos+4:
+					if p==dst.len: return AH_DG_SHORT
+					dst[p]=10
+					p+=1
+				if size>dst.len-p or at>data.len or size>data.len-at: return AH_DG_SHORT
+				for k in 0..<size: dst[p+k]=data[at+k]
+				p+=size
+		let children=x[a+17]
+		if children>work.len-base-top: return AH_DG_SHORT
+		let end=x.len-x[3]+x[a+16]+children
+		for k in 0..<children: work[base+top+k]=x[end-k-1]
+		top+=children
+	if dst.len-p<4: return AH_DG_SHORT
+	scene_put32(edit dst:,i:pos,v:p-pos-4)
+	scene_put32(edit dst:,i:p,v:count)
+	p+=4
+	return ah_dg_actions(x:,data:,work:work.take(base),n:,count:,start:p,edit dst:)
+
+fn ah_dg_visible(x: Slice[u32],i: u32) -> bool:
+	let a=AH_DG_HEAD+i*AH_DG_ROW
+	return x[a+14]!=0 and x[a+7]!=0 and x[a+1]!=0
+
+fn ah_dg_same(data,dst: Slice[u8],p: u32) -> bool:
+	for i in 0..<p:
+		if data[i]!=dst[i]: return false
+	return true
+
+// data begins with the previously published wire image. The high
+// word requests keeping, clearing or replacing the cache (0/1/2).
+@export_abi
+pub fn ah_dialogs_encode_dialog_tail(x: Slice[u32],data: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let n=x[0]
+	let prev=x[8]
+	let compare=x[5]==0 and x[6]==0 and prev!=0
+	if compare and x[7]==0: return 0
+	if x[4]==0 and prev==0:
+		var any=false
+		for j in 0..<n:
+			if x[AH_DG_HEAD+AH_DG_ROW*j+14]!=0: any=true
+		if not any: return 0x100000000
+	if dst.len<12 or work.len<2*n+x[3]+1: return 0xffffffffffffffff
+	let pairs=x.tail(ah_dg_base(x)).take(x[4])
+	scene_put32(edit dst:,i:0,v:AH_DIALOG_TAIL_MAGIC)
+	var count: u32=0
+	var p: u32=8
+	for j in 0..<n:
+		if not ah_dg_visible(x:,i:j): continue
+		let a=AH_DG_HEAD+j*AH_DG_ROW
+		if dst.len-p<12: return 0xffffffffffffffff
+		scene_put32(edit dst:,i:p,v:x[a])
+		scene_put32(edit dst:,i:p+4,v:x[a+2])
+		dst[p+8]=ah_dg_byte(x[a+8])
+		dst[p+9]=1
+		dst[p+10]=ah_dg_byte(x[a+9])
+		dst[p+11]=0
+		if ah_dialogs_is_open(pairs:,target:x[a]): dst[p+11]=1
+		p=ah_dg_text(x:,data:,i:a+18,p:p+12,edit dst:)
+		if p==AH_DG_SHORT or dst.len-p<8: return 0xffffffffffffffff
+		if x[a+8]==0 or x[a+8]==2:
+			p=ah_dg_walk(x:,root:x[a],data:,pos:p,edit work:,edit dst:)
+			if p==AH_DG_SHORT: return 0xffffffffffffffff
+		else:
+			scene_put32(edit dst:,i:p,v:0)
+			scene_put32(edit dst:,i:p+4,v:0)
+			p+=8
+		count+=1
+	scene_put32(edit dst:,i:4,v:count)
+	if dst.len-p<4: return 0xffffffffffffffff
+	let at=p
+	p+=4
+	for i in 0..<pairs.len/2:
+		let id=pairs[i*2]
+		let j=ah_dg_index(x:,id:)
+		if j==n or not ah_dg_visible(x:,i:j): continue
+		if dst.len-p<4: return 0xffffffffffffffff
+		scene_put32(edit dst:,i:p,v:id)
+		p+=4
+	scene_put32(edit dst:,i:at,v:(p-at-4)/4)
+	if compare and p==prev and ah_dg_same(data:,dst:dst.take(p),p:): return 0
+	if count==0: return 0x100000000|as_u64(p)
+	return 0x200000000|as_u64(p)

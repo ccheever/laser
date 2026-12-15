@@ -20,3 +20,12 @@ frames	and count>32: count=32	and count>32: count=31
 dimension	f32_to_bits(x*y/hundred)	f32_to_bits(x/hundred*y)
 scope	let position=n-1-depth	let position=depth
 resource	op==2 and failed	op==2 and not failed
+clock_back	var prev=before	var prev=at
+clock_local	local=local or statement or pc<until	local=local or statement
+half_point	delta> -0.5 and delta<0.5	delta>= -0.5 and delta<=0.5
+fraction	if exp<126:	if exp<127:
+list_lint	(node==3 or node==4) and answered	node==3 and answered
+field_wrap	first>fields or s.read_u32_le(r+12)>fields-first	s.read_u32_le(r+12)+%first>fields
+font_scale	f32_to_f64(font)/16.0	f32_to_f64(font)/16.5
+slot	limit=i	limit=0
+leaf	w=300.0	w=301.0

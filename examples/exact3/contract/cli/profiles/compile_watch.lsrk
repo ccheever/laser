@@ -5,7 +5,7 @@
 pub fn cli_compile_watch_with_sites(session, generation, capture, loaded: u32, history: Slice[u32], edit request: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if request.len<10: return 2
-	if loaded>1 or history.len%5!=0: return 3
+	if capture>7 or loaded>1 or history.len%5!=0: return 3
 	let steps=b"\x15\x16\x17\x18\x16\x19"
 	let base=loaded*3
 	let n=history.len/5
@@ -27,6 +27,7 @@ pub fn cli_compile_watch_with_sites(session, generation, capture, loaded: u32, h
 	if op==25:
 		request[4]=capture
 		request[5]=1
+		request[6]=1 // Web
 	return 4
 
 @export_abi

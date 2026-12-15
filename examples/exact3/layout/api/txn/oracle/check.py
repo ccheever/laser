@@ -188,6 +188,7 @@ e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
     reject(replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
     reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
+    reject(replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()

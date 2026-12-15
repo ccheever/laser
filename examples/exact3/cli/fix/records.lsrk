@@ -1,0 +1,188 @@
+// Serde Value semantics. All events are provisional until the final
+// event, including after an otherwise valid array. Later object keys
+// replace earlier ones. An ill-typed argv is absent, never a refusal.
+fn xcli_f_key(s: Slice[u8], at: u32, edit tmp: Slice[u8]) -> u32:
+	facets fuel
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: tmp)
+	if n<0: return 4
+	if n==8 and tmp.eq_at(0,b"findings"): return 1
+	if n==7 and tmp.eq_at(0,b"receipt"): return 2
+	if n==4 and tmp.eq_at(0,b"argv"): return 3
+	return 0
+
+// The parser cursor is the byte after the last byte in the reported
+// column. The CLI asks for that column minus one, clamped to the start
+// of a UTF-8 character in the lossy display string.
+fn xcli_f_position(s: Slice[u8], at: u32, edit tmp: Slice[u8], edit result: Slice[u32]) -> bool:
+	facets fuel
+	if at>s.len: return false
+	let length=xcli_ce_lossy(s:, edit tmp:)
+	if length<0: return false
+	var before: u32=0
+	var lines: u32=0
+	for i in 0..<at:
+		if s[i]==10:
+			before=i+1
+			lines+=1
+	var start: u32=0
+	while lines>0 and as_i64(start)<length:
+		if tmp[start]==10: lines-=1
+		start+=1
+	var pos=start
+	if at>before: pos+=at-before-1
+	let range=dg_range(s: tmp.take(as_u32(length)), start: as_u64(pos), end: as_u64(pos))
+	result[5]=range.start
+	result[6]=as_u32(range.line)
+	result[7]=as_u32(range.column)
+	return true
+
+// Successful results carry two half-open source ranges, for records
+// and optional receipt arguments. Refusals name the shape or a JSON
+// error and a point range. Do not expose any partial range on error.
+@export_abi
+pub fn xcli_fix_records(s: Slice[u8], edit tmp: Slice[u8], edit result: Slice[u32]) -> i64:
+	facets fuel
+	if result.len<8: return -1
+	for i in 0..<8: result[i]=0
+	var st: FixedArray[u32, 135]=fixed_new()
+	var root: u32=0
+	var key: u32=0
+	var receipt=false
+	var findings=false
+	var argv=false
+	var valid=true
+	while true:
+		let prior=st[1]
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		let depth=st[1]
+		let at=st[3]
+		if tag>=16:
+			for i in 0..<8: result[i]=0
+			if not xcli_f_position(s:, at: st[0], edit tmp:, edit result:): return -1
+			result[0]=tag
+			return 0
+		if tag==0: break
+		if root==0:
+			root=tag
+			if tag==1:
+				result[1]=at
+				findings=true
+			continue
+		if tag==5:
+			key=0
+			if (root==3 and depth==1) or (receipt and depth==2):
+				key=xcli_f_key(s:, at:, edit tmp:)
+				if key==4: return -1
+			continue
+		if findings and tag==2 and ((root==1 and depth==0) or (root==3 and depth==1)):
+			findings=false
+			result[2]=st[4]
+		if argv:
+			if tag==2 and depth==2:
+				argv=false
+				if valid: result[4]=st[4]
+				else: result[3]=0
+			else if prior==3 and tag!=6: valid=false
+		if receipt and tag==4 and depth==1: receipt=false
+		if prior==1 and root==3:
+			if key==1:
+				result[1]=0
+				result[2]=0
+				findings=tag==1
+				if findings: result[1]=at
+			else if key==2:
+				receipt=tag==3
+				result[3]=0
+				result[4]=0
+		else if prior==2 and receipt and key==3:
+			result[3]=0
+			result[4]=0
+			argv=tag==1
+			valid=true
+			if argv: result[3]=at
+		key=0
+	if root!=1 and root!=3: result[0]=2
+	else if result[2]==0:
+		result[0]=1
+		result[3]=0
+		result[4]=0
+	return 0
+
+fn xcli_f_syntax(tag: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	if tag==16: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a list")
+	if tag==17: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing an object")
+	if tag==18: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a string")
+	if tag==19: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a value")
+	if tag==20: xcli_p_b(edit d:, edit p:, s: b"expected `:`")
+	if tag==21: xcli_p_b(edit d:, edit p:, s: b"expected `,` or `]`")
+	if tag==22: xcli_p_b(edit d:, edit p:, s: b"expected `,` or `}`")
+	if tag==23: xcli_p_b(edit d:, edit p:, s: b"expected ident")
+	if tag==24: xcli_p_b(edit d:, edit p:, s: b"expected value")
+	if tag==25: xcli_p_b(edit d:, edit p:, s: b"invalid escape")
+	if tag==26: xcli_p_b(edit d:, edit p:, s: b"invalid number")
+	if tag==27: xcli_p_b(edit d:, edit p:, s: b"number out of range")
+	if tag==28: xcli_p_b(edit d:, edit p:, s: b"invalid unicode code point")
+	if tag==29: xcli_p_b(edit d:, edit p:, s: b"control character (\x5cu0000-\x5cu001F) found while parsing a string")
+	if tag==30: xcli_p_b(edit d:, edit p:, s: b"key must be a string")
+	if tag==31: xcli_p_b(edit d:, edit p:, s: b"lone leading surrogate in hex escape")
+	if tag==32: xcli_p_b(edit d:, edit p:, s: b"trailing comma")
+	if tag==33: xcli_p_b(edit d:, edit p:, s: b"trailing characters")
+	if tag==34: xcli_p_b(edit d:, edit p:, s: b"unexpected end of hex escape")
+	if tag==35: xcli_p_b(edit d:, edit p:, s: b"recursion limit exceeded")
+
+// 1 and 2 classify the JSON root. 3 names the first ill-typed record.
+// 4 names the failed input operation. 16 through 35 name syntax errors.
+// Output includes the location policy and all fields of the remedy.
+@export_abi
+pub fn xcli_fix_malformed(path, detail: Slice[u8], tag, arg: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==0 or (tag>4 and tag<16) or tag>35: return -2
+	var p: u32=0
+	var locate: u32=0
+	if tag==4: locate=1
+	if tag>=16: locate=2
+	xcli_p_u(edit d: dst, edit p:, x: locate)
+	let slot=p
+	p+=4
+	if tag==4:
+		if path.len==1 and path[0]==45: xcli_p_b(edit d: dst, edit p:, s: b"cannot read stdin")
+		else:
+			xcli_p_b(edit d: dst, edit p:, s: b"cannot read ")
+			xcli_f_quoted(edit d: dst, edit p:, s: path)
+	else if tag==3:
+		xcli_p_b(edit d: dst, edit p:, s: b"record ")
+		xcli_p_decimal(edit d: dst, edit p:, bits: as_u64(arg))
+		xcli_p_b(edit d: dst, edit p:, s: b" of ")
+		xcli_f_quoted(edit d: dst, edit p:, s: path)
+		xcli_p_b(edit d: dst, edit p:, s: b" is not a record: ")
+		xcli_p_b(edit d: dst, edit p:, s: detail)
+	else:
+		xcli_f_quoted(edit d: dst, edit p:, s: path)
+		if tag==1: xcli_p_b(edit d: dst, edit p:, s: b" is an object without `findings`")
+		else if tag==2: xcli_p_b(edit d: dst, edit p:, s: b" is neither an envelope nor an array")
+		else:
+			xcli_p_b(edit d: dst, edit p:, s: b" is not JSON: ")
+			xcli_f_syntax(tag:, edit d: dst, edit p:)
+	xcli_p_close(edit d: dst, p:, start: slot)
+	xcli_p_s(edit d: dst, edit p:, s: b"No file was changed.")
+	xcli_p_s(edit d: dst, edit p:, s: b"a result envelope from `exact <verb> --json`, or a JSON array of diagnostic records")
+	xcli_p_s(edit d: dst, edit p:, s: b"See what `fix` reads")
+	xcli_p_u(edit d: dst, edit p:, x: 3)
+	xcli_p_s(edit d: dst, edit p:, s: b"exact")
+	xcli_p_s(edit d: dst, edit p:, s: b"help")
+	xcli_p_s(edit d: dst, edit p:, s: b"fix")
+	let actual=p
+	p+=4
+	if locate==0: xcli_f_quoted(edit d: dst, edit p:, s: path)
+	else if locate==1:
+		if arg==4: xcli_p_b(edit d: dst, edit p:, s: b"input exceeds 16777216 byte limit")
+		else: xcli_f_io(missing: arg==1, description: detail, edit d: dst, edit p:)
+	xcli_p_close(edit d: dst, p:, start: actual)
+	if p>dst.len: return -1
+	return as_i64(p)
+
+fn xcli_f_quoted(edit d: Slice[u8], edit p: u32, s: Slice[u8]) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"\x60")
+	xcli_p_b(edit d:, edit p:, s:)
+	xcli_p_b(edit d:, edit p:, s: b"\x60")

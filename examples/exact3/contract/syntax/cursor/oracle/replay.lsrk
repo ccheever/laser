@@ -39,7 +39,7 @@ fn cs_verify_tree(v: Slice[u8]) -> bool:
     if range.start!=v.read_u32_le(pos+4) or range.end!=v.read_u32_le(pos+8): return false
     if cs_cst_node_count(nodes: rows, id: i)!=v.read_u32_le(pos+16): return false
     if cs_cst_node_token_count(nodes: rows, id: i)!=v.read_u32_le(pos+20): return false
-    if as_u32(cs_cst_node_is_balanced(src:, nodes: rows, id: i))!=v.read_u32_le(pos+24): return false
+    if as_u32(cs_cst_node_is_balanced(src:, raw: raw.as_slice().take(fields), nodes: rows, id: i))!=v.read_u32_le(pos+24): return false
     let len=v.read_u32_le(pos+28)
     pos+=32
     let rest=v.tail(pos)
@@ -62,7 +62,7 @@ fn cs_verify_tree(v: Slice[u8]) -> bool:
   let extra=v.tail(pos+4)
   let wrapped=extra.take(length)
   pos+=4+length
-  let report=cs_measure_edit_geometry(src:, wrapped:, nodes: rows, slip_ok: v.read_u32_le(pos)!=0)
+  let report=cs_measure_edit_geometry(src:, wrapped:, raw: raw.as_slice().take(fields), nodes: rows, slip_ok: v.read_u32_le(pos)!=0)
   if report.wrap_diff_lines!=v.read_u32_le(pos+4): return false
   if as_u32(report.silent_reparent_on_slip)!=v.read_u32_le(pos+8): return false
   if as_u32(report.cst_roundtrip_exact)!=v.read_u32_le(pos+12): return false

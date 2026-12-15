@@ -48,7 +48,7 @@ def assembly(files):
     providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [library()]
     if providers:
-        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags"}))
+        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags", "base_digits"}))
     for p in files:
         code = p.read_text()
         pieces.append(re.sub(r"(?m)^from .*\n", "", code))

@@ -10,7 +10,7 @@ from join import assemble
 with open('GROUPS.tsv') as f:
     groups=[r['group'] for r in csv.DictReader(f,delimiter='\t') if Path(r['group']).is_dir()]
 report={}
-for name,subset in [('events',['events']),('lead',['embed','facts','events']),
+for name,subset in [('events',['events']),('lead',['embed','sanitize','facts','events']),
                     ('all',groups),('without_events',[g for g in groups if g!='events'])]:
     entry=report[name]=dict(groups=subset)
     with tempfile.TemporaryDirectory() as tmp:

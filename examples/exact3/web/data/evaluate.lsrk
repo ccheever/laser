@@ -94,3 +94,49 @@ pub fn web_data_orders(types, fields: Slice[u32], names, orders: Slice[u8], root
 	detail[1]=ordinal
 	if ordinal!=0 and pos!=orders.len: return 2
 	return 0
+
+// A validated plan lends raw type rows (kind, elem, start, count,
+// maximum), field rows (type, name start, name count) and field bytes.
+// Decode and check the nested answer with the plan group's implementation.
+// 0 mismatch, 1 conforms, 2 invalid wire, 3 invalid schema, 4 capacity.
+@export_abi
+pub fn web_data_conforms(data: Slice[u8], root: u32, rows, members: Slice[u32], strings: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len%5!=0 or members.len%3!=0 or root>=rows.len/5: return 3
+	var types: Arena[PlanTypesRow]=arena_new(0)
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	var names: Arena[PlanBytes]=arena_new(0)
+	for i in 0..<rows.len/5:
+		let at=i*5
+		let kind=rows[at]
+		let elem=rows[at+1]
+		let start=rows[at+2]
+		let len=rows[at+3]
+		if kind>6 or (elem!=PLAN_NONE and elem>=rows.len/5): return 3
+		if start>members.len/3 or len>members.len/3-start: return 3
+		let row=PlanTypesRow(kind: PlanTypeKind(wire: as_u8(kind)), elem:, fields: PlanRange(start:, len:), name: PlanStrId(index: 0))
+		if not types.push(row): return 4
+		if not maxima.push(PlanListMaximaRow(maximum: rows[at+4])): return 4
+	for i in 0..<members.len/3:
+		let ty=members[3*i]
+		let offset=members[3*i+1]
+		let len=members[3*i+2]
+		if ty>=types.len or offset>strings.len or len>strings.len-offset: return 3
+		if not names.push(PlanBytes(offset:, len:)): return 4
+		if not fields.push(PlanFieldsRow(name: PlanStrId(index: i), ty:)): return 4
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let answer=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_value_tag(answer)==255: return 2
+	var path: Arena[PlanValuesVisit]=arena_new(0)
+	let result=plan_values_check(slots:, cells:, types:, fields:, maxima:, names:, data: strings, v: answer, ty: root, finite: true, edit path:)
+	if result==4: return 4
+	if result==0: return 1
+	return 0
+
+@export_abi
+pub fn web_data_answer_target(resource: bool, index: u64, known: Slice[u8]) -> bool:
+	if not resource or index>=as_u64(known.len): return false
+	return known[as_u32(index)]==1

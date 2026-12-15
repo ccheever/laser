@@ -2,16 +2,15 @@
 pub fn test_gm_guard() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var runs: FixedArray[u64, 4]=fixed_new()
 	s[GM_ENTRIES_F]=65
 	s[GM_BYTES_F]=65536
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 5)!=GM_SHADERS_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 5)!=GM_SHADERS_OP: return false
 	s[GM_ENTRIES_F]=66
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
 	s[GM_FAILED_F]=0
 	s[GM_ENTRIES_F]=1
 	s[GM_BYTES_F]=65537
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
 	s[GM_BYTES_F]=1
 	for i in 0..<4:
 		s[GM_FAILED_F]=0
@@ -22,44 +21,43 @@ pub fn test_gm_guard() -> bool:
 		if i==1: s[GM_COSTS_F]=2
 		if i==2: s[GM_X_F]=1
 		if i==3: s[GM_ADMITTED_F]=1
-		if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 42)!=0 or s[GM_FAILED_F]!=6: return false
+		if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=0 or s[GM_FAILED_F]!=6: return false
 	s[GM_FAILED_F]=0
 	s[GM_ADMITTED_F]=0
 	s[GM_V_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
 	s[GM_V_F]=0
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 42)!=0: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=0: return false
 	return s[GM_FAILED_F]==0 and s[GM_PC_F]==44 and s[GM_SERIAL_F]==1
 
 pub fn test_gm_due() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var runs: FixedArray[u64, 4]=fixed_new()
 	s[GM_DEVICE_F]=1
 	s[GM_ACTIVE_F]=1
 	s[GM_ATTACHED_F]=1
 	s[GM_NEXT_F]=2
 	s[GM_SLEEP_F]=11
 	s[GM_NOW_F]=10
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP: return false
 	if s[GM_IDLE_F]!=2 or s[GM_TIMED_F]!=1 or s[GM_DEADLINE_F]!=11: return false
 	s[GM_V_F]=1
 	s[GM_X_F]=9
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 62)!=0 or s[GM_DEADLINE_F]!=9: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 62)!=0 or s[GM_DEADLINE_F]!=9: return false
 	s[GM_NOW_F]=11
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP or s[GM_IDLE_F]!=0: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP or s[GM_IDLE_F]!=0: return false
 	s[GM_HIDDEN_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP or s[GM_IDLE_F]!=1: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 61)!=GM_POLL_BY_OP or s[GM_IDLE_F]!=1: return false
 	s[GM_X_F]=11
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 27)!=0 or s[GM_FAILED_F]!=5: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 27)!=0 or s[GM_FAILED_F]!=5: return false
 	s[GM_FAILED_F]=0
 	s[GM_X_F]=12
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 27)!=0 or s[GM_FAILED_F]!=0: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 27)!=0 or s[GM_FAILED_F]!=0: return false
 	let a=gm_picture(edit s: s.as_mut_slice(), id: 2, began: 0, target: 1, period: 1, kind: 0, command: 1, surface: 1)
 	let b=gm_picture(edit s: s.as_mut_slice(), id: 3, began: 0, target: 1, period: 1, kind: 0, command: 1, surface: 1)
 	let c=gm_commit(edit s: s.as_mut_slice(), id: 2, expiry: 12)
 	let d=gm_commit(edit s: s.as_mut_slice(), id: 3, expiry: 11)
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), pc: 26)!=0 or s[GM_FAILED_F]!=4: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 26)!=0 or s[GM_FAILED_F]!=4: return false
 	return gm_expiry(s.as_slice())==189
 
 pub fn test_gm_receipts() -> bool:
@@ -82,43 +80,48 @@ pub fn test_gm_receipts() -> bool:
 		b[5*i+1]=7
 	b[2]=5
 	b[3]=7
+	b[4]=gm_drawn(runs: runs.as_slice(), n: 2, id: 2, current: 4)
 	b[7]=4
 	b[8]=11
 	b[12]=5
 	b[13]=9
-	let index=gm_classify(edit s: s.as_mut_slice(), runs: runs.as_slice(), edit b: b.as_mut_slice())
-	if b[4]!=2 or b[9]!=3 or b[14]!=0 or s[174]!=3 or s[175]!=11: return false
+	b[14]=b[4]
+	let index=gm_classify(edit s: s.as_mut_slice(), edit b: b.as_mut_slice())
+	if gm_grade(b: b.as_slice(), p: 0)!=2 or gm_grade(b: b.as_slice(), p: 5)!=3 or gm_grade(b: b.as_slice(), p: 10)!=0 or s[174]!=3 or s[175]!=11: return false
 	s[GM_GEN_F]=4294967295
-	if gm_replies(edit s: s.as_mut_slice(), runs: runs.as_slice(), edit b: b.as_mut_slice(), pc: 250)!=0 or s[GM_FAILED_F]!=7: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 250)!=0 or s[GM_FAILED_F]!=7: return false
 	s[GM_FAILED_F]=0
 	s[GM_GEN_F]=7
-	if gm_replies(edit s: s.as_mut_slice(), runs: runs.as_slice(), edit b: b.as_mut_slice(), pc: 250)!=GM_RECOVER_OP or s[GM_V_F]!=8: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 250)!=GM_RECOVER_OP or s[GM_V_F]!=8: return false
 	s[GM_V_F]=7
-	if gm_replies(edit s: s.as_mut_slice(), runs: runs.as_slice(), edit b: b.as_mut_slice(), pc: 251)!=0 or s[GM_FAILED_F]!=8: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 251)!=0 or s[GM_FAILED_F]!=8: return false
 	s[GM_MODE_F]=2
-	if gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_KEEP_ERROR_OP: return false
-	if gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ABORT_OP: return false
-	return gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)==GM_REFUSE_OP
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_KEEP_ERROR_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ABORT_OP: return false
+	return gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)==GM_REFUSE_OP
 
 pub fn test_gm_transport() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
-	if not gm_batch_fits(858993459) or gm_batch_fits(858993460): return false
-	if not gm_runs_fit(pairs: 2147483646, extend: true): return false
-	if not gm_runs_fit(pairs: 2147483647, extend: false): return false
-	if gm_runs_fit(pairs: 2147483647, extend: true) or gm_runs_fit(pairs: 2147483648, extend: false): return false
+	s[GM_TOTAL_F]=858993460
+	if gm_page(edit s: s.as_mut_slice(), base: 858993459, resume: 310)!=GM_PAGE_OP: return false
+	if s[GM_BASE_F]!=858993459 or s[GM_PAGE_LEN_F]!=1 or s[GM_PC_F]!=310: return false
+	s[GM_TOTAL_F]=4294967361
+	if gm_page(edit s: s.as_mut_slice(), base: 4294967296, resume: 304)!=GM_PAGE_OP: return false
+	if s[GM_PAGE_LEN_F]!=64: return false
 	s[GM_PICTURE_F]=1
 	s[GM_FITS_F]=1
 	s[GM_V_F]=4294967295
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 41)!=GM_PRESENT_OP or s[GM_COMMAND_F]!=4294967296: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 41)!=GM_PRESENT_OP or s[GM_COMMAND_F]!=4294967296: return false
 	s[GM_V_F]+=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 41)!=0 or s[GM_FAILED_F]!=9: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 41)!=GM_PRESENT_OP or s[GM_COMMAND_F]!=1: return false
+	s[GM_V_F]=4294967297
+	if gm_mount(edit s: s.as_mut_slice(), pc: 41)!=GM_PRESENT_OP or s[GM_COMMAND_F]!=2: return false
 	s[GM_FAILED_F]=0
 	s[GM_V_F]=1
 	s[GM_SERIAL_F]=18446744073709551614
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=GM_SERIAL_PANIC_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=GM_SERIAL_PANIC_OP: return false
 	if gm_observe(s: s.as_slice(), field: 7)!=0: return false
 	s[GM_PICS]=2
 	s[GM_FIRST]=7
@@ -134,18 +137,17 @@ pub fn test_gm_transport() -> bool:
 pub fn test_gm_setup_limits() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	s[GM_V_F]=1
 	s[GM_ENTRIES_F]=66
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 4)!=0 or s[GM_FAILED_F]!=2: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 4)!=0 or s[GM_FAILED_F]!=2: return false
 	s[GM_FAILED_F]=0
 	s[GM_X_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 4)!=GM_ASIDE_OP: return false
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 4)!=GM_ASIDE_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
 	s[GM_FAILED_F]=0
 	var other: FixedArray[u64, 5]=fixed_new()
 	s[GM_GEN_F]=4294967294
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: other.as_mut_slice(), pc: 250)!=GM_RECOVER_OP: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: other.as_mut_slice(), pc: 250)!=GM_RECOVER_OP: return false
 	return s[GM_V_F]==4294967295 and s[GM_FAILED_F]==0
 
 pub fn test_gm_first_submission() -> bool:
@@ -161,7 +163,6 @@ pub fn test_gm_first_submission() -> bool:
 pub fn test_gm_cleanup() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	var b: FixedArray[u64, 5]=fixed_new()
 	for i in 0..<6:
 		s[GM_CATCH_F]=0
@@ -187,42 +188,41 @@ pub fn test_gm_cleanup() -> bool:
 		if i==5:
 			s[GM_MODE_F]=2
 			expected=70
-		if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_KEEP_ERROR_OP: return false
+		if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_KEEP_ERROR_OP: return false
 		if s[GM_PC_F]!=expected or s[GM_SP_F]!=depth or s[GM_ERROR_F]!=2 or s[GM_FAILED_F]!=0: return false
 		if s[GM_CATCH_F]!=0: return false
 		if i==1 and s[GM_STAGE_F]!=1: return false
 	s[GM_FAILED_F]=7
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ABORT_OP or s[GM_ERROR_F]!=2: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ABORT_OP or s[GM_ERROR_F]!=2: return false
 	s[GM_LIVE_F]=1
 	s[GM_SP_F]=3
 	s[GM_FAILED_F]=7
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 4)!=GM_WALL_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 4)!=GM_WALL_OP: return false
 	if s[GM_ERROR_F]!=0 or s[GM_SP_F]!=0 or s[GM_PC_F]!=81: return false
 	s[GM_FAILED_F]=99
-	return gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)==999
+	return gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)==999
 
 pub fn test_gm_continue() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	var b: FixedArray[u64, 5]=fixed_new()
 	s[GM_LIVE_F]=1
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 3)!=GM_ARM_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 3)!=GM_ARM_OP: return false
 	s[GM_PC_F]=38
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ARM_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ARM_OP: return false
 	s[GM_PC_F]=54
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ARM_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ARM_OP: return false
 	s[GM_MODE_F]=2
 	s[GM_PC_F]=38
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_WAIT_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_WAIT_OP: return false
 	s[GM_PC_F]=99
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=999: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=999: return false
 	s[GM_PC_F]=100
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_PENDING_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_PENDING_OP: return false
 	s[GM_PC_F]=250
-	if gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_RECOVER_OP: return false
+	if gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_RECOVER_OP: return false
 	s[GM_LIVE_F]=0
-	return gm_step(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), edit batch: b.as_mut_slice(), action: 4)==GM_END_OP
+	return gm_step(edit s: s.as_mut_slice(), edit batch: b.as_mut_slice(), action: 4)==GM_END_OP
 
 pub fn test_gm_notice_order() -> bool:
 	facets fuel
@@ -313,13 +313,12 @@ pub fn test_gm_window_cleanup() -> bool:
 pub fn test_gm_fault_pass() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	var b: FixedArray[u64, 5]=fixed_new()
 	s[GM_GEN_F]=4
 	s[GM_V_F]=5
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 251)!=GM_POLL_OP: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 252)!=0 or s[GM_RETIRED_F]!=1 or s[GM_PC_F]!=300: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 253)!=0 or s[GM_SETTLING_F]!=2: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 251)!=GM_POLL_OP: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 252)!=0 or s[GM_RETIRED_F]!=1 or s[GM_PC_F]!=300: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 253)!=0 or s[GM_SETTLING_F]!=2: return false
 	s[GM_PICS]=1
 	s[160]=5
 	s[165]=3
@@ -329,43 +328,45 @@ pub fn test_gm_fault_pass() -> bool:
 	b[1]=4
 	b[2]=5
 	b[3]=6
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 300)!=0: return false
+	b[4]=6
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 300)!=0 or s[GM_PC_F]!=304: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 304)!=0: return false
 	if s[GM_PC_F]!=310 or s[GM_INDEXED_F]!=0 or s[174]!=2 or s[175]!=0: return false
 	b[2]=6
 	b[3]=3
 	b[4]=0
 	s[GM_RETIRED_F]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 300)!=0 or s[GM_PC_F]!=301: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 301)!=GM_EXPIRES_OP or s[GM_ROW_F]!=160: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 300)!=0 or s[GM_PC_F]!=304: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 304)!=0 or s[GM_PC_F]!=301: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=GM_EXPIRES_OP or s[GM_ROW_F]!=160: return false
 	s[GM_V_F]=21
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 302)!=0 or s[173]!=21: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 302)!=0 or s[173]!=21: return false
 	s[GM_POS_F]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 301)!=0 or s[GM_PC_F]!=310: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=0 or s[GM_PC_F]!=310: return false
 	s[168]=0
 	s[169]=3
 	s[170]=42
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 301)!=0 or s[168]!=1: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 310)!=GM_EMIT_OP or s[GM_AT]!=42: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 312)!=GM_REPLY_ERROR_OP: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=0 or s[168]!=1: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=GM_EMIT_OP or s[GM_AT]!=42: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 312)!=GM_REPLY_ERROR_OP: return false
 	s[GM_RETIRED_F]=1
 	s[GM_POS_F]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 310)!=GM_REPLY_ERROR_OP or s[GM_PC_F]!=315: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=GM_REPLY_ERROR_OP or s[GM_PC_F]!=315: return false
 	s[GM_NEXT_F]=1
 	s[GM_OWED]=1
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 303)!=0 or s[GM_NEXT_F]!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 303)!=0 or s[GM_NEXT_F]!=0: return false
 	s[GM_PICS]=1
 	s[GM_POS_F]=0
 	s[GM_OWED]=0
 	s[168]=0
 	s[169]=0
 	b[2]=7
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 301)!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=0: return false
 	return s[GM_PICS]==0 and s[GM_PC_F]==303 and s[GM_OWED]==1
 
 pub fn test_gm_batch_order() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	var b: FixedArray[u64, 10]=fixed_new()
 	s[GM_PICS]=1
 	s[160]=2
@@ -375,94 +376,93 @@ pub fn test_gm_batch_order() -> bool:
 	b[3]=16
 	b[5]=2
 	b[7]=3
-	let x=gm_classify(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice())
+	let x=gm_classify(edit s: s.as_mut_slice(), edit b: b.as_mut_slice())
 	if s[174]!=3 or s[175]!=16: return false
-	s[GM_SCAN_F]=1
 	s[GM_SP_F]=1
 	s[96]=277
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 310)!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=0: return false
 	if s[GM_PC_F]!=310 or s[GM_PICS]!=1 or s[169]!=3 or s[170]!=16: return false
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 310)!=0 or s[GM_PC_F]!=277: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=0 or s[GM_PC_F]!=277: return false
 	s[GM_ROW_F]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 320)!=0 or s[GM_PC_F]!=310: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 320)!=0 or s[GM_PC_F]!=310: return false
 	s[GM_ROW_F]=160
 	s[174]=3
 	s[175]=21
 	s[GM_V_F]=60
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 321)!=GM_EMIT_OP or s[GM_AT]!=16: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 321)!=GM_EMIT_OP or s[GM_AT]!=16: return false
 	s[GM_OWED]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 322)!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 322)!=0: return false
 	s[GM_PICS]=1
 	s[GM_SP_F]=1
 	s[GM_SETTLING_F]=3
 	s[165]=0
 	s[171]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 350)!=0 or s[GM_PICS]!=1: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 350)!=0 or s[GM_PICS]!=1: return false
 	s[GM_SETTLING_F]=4
 	s[171]=3
 	s[172]=27
 	s[167]=1
 	s[GM_LIVE]=1
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 350)!=GM_EMIT_OP: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 350)!=GM_EMIT_OP: return false
 	if s[GM_PICS]!=0 or s[GM_MEASURED]!=27: return false
 	s[GM_SP_F]=1
 	s[GM_SETTLING_F]=2
 	s[GM_PICS]=1
 	s[165]=1
 	s[169]=0
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 350)!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 350)!=0: return false
 	return s[168]==1 and s[GM_PC_F]==277
 
 pub fn test_gm_interrupted_open() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	s[GM_ENDED_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 2)!=GM_CANCEL_OP: return false
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 7)!=0 or s[GM_PC_F]!=15: return false
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 12)!=GM_ENDED_OP or s[GM_PC_F]!=13: return false
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 13)!=GM_CANCEL_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 2)!=GM_CANCEL_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 7)!=0 or s[GM_PC_F]!=15: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 12)!=GM_ENDED_OP or s[GM_PC_F]!=13: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 13)!=GM_CANCEL_OP: return false
 	s[GM_ENDED_F]=0
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 13)!=GM_ERROR_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 13)!=GM_ERROR_OP: return false
 	s[GM_LIVE_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 73)!=0 or s[GM_PC_F]!=200: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 73)!=0 or s[GM_PC_F]!=200: return false
 	return s[GM_SAVE_F]==0 and s[96]==74
 
 pub fn test_gm_poll_schedule() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	s[GM_NOW_F]=13
 	s[GM_FEEDBACK_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 24)!=0 or s[GM_PC_F]!=270: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 24)!=0 or s[GM_PC_F]!=270: return false
 	s[GM_FEEDBACK_F]=0
 	s[GM_V_F]=1
 	s[GM_X_F]=14
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 25)!=0 or s[GM_PC_F]!=28: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 25)!=0 or s[GM_PC_F]!=28: return false
 	s[GM_X_F]=13
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 25)!=0 or s[GM_PC_F]!=270: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 25)!=0 or s[GM_PC_F]!=270: return false
 	s[GM_IDLE_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 30)!=0 or s[GM_PC_F]!=31: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 30)!=0 or s[GM_PC_F]!=31: return false
 	s[GM_TIMED_F]=0
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 63)!=0 or s[GM_IDLE_F]!=1: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 63)!=0 or s[GM_IDLE_F]!=1: return false
 	s[GM_TIMED_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 63)!=0 or s[GM_IDLE_F]!=2: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 63)!=0 or s[GM_IDLE_F]!=2: return false
 	s[GM_ACCEPT]=2
 	s[GM_ENTRIES_F]=3
 	s[GM_REMAIN_F]=1
 	s[GM_ADMITTED_F]=1
 	s[GM_X_F]=0
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
 	s[GM_RUNS]=2147483648
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=0: return false
-	return s[GM_FAILED_F]==9 and s[GM_SERIAL_F]==1
+	if gm_mount(edit s: s.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
+	s[GM_SURFACE_F]=7
+	if gm_mount(edit s: s.as_mut_slice(), pc: 43)!=GM_GROW_OP or s[GM_V_F]!=2147483648: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 43)!=0 or s[GM_RUNS]!=2147483649: return false
+	return s[GM_FAILED_F]==0 and s[GM_SERIAL_F]==2
 
 // The clock passed in by the host has four consecutive wire fields.
 // An expiry row selected before recovery cannot become a settle mode.
 pub fn test_gm_timing_fields() -> bool:
 	facets fuel
 	var s: FixedArray[u64, 1728]=fixed_new()
-	var r: FixedArray[u64, 2]=fixed_new()
 	var b: FixedArray[u64, 5]=fixed_new()
 	s[66]=31
 	s[67]=32
@@ -471,11 +471,127 @@ pub fn test_gm_timing_fields() -> bool:
 	s[GM_SERIAL_F]=5
 	s[GM_COMMAND_F]=3
 	s[GM_PICTURE_F]=1
-	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 46)!=0: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 46)!=0: return false
 	if s[161]!=31 or s[162]!=32 or s[163]!=17 or s[164]!=1: return false
 	if gm_observe(s: s.as_slice(), field: 7)!=5: return false
 	s[GM_ROW_F]=160
-	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 253)!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 253)!=0: return false
 	if s[GM_ROW_F]!=160 or s[GM_SETTLING_F]!=2: return false
 	let clear=gm_retire(edit s: s.as_mut_slice())
 	return gm_observe(s: s.as_slice(), field: 7)==0 and s[GM_FIRST]==5
+
+// Use the numeric host protocol, independent of the imported K constants.
+pub fn test_gm_resume_codes() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	if gm_mount(edit s: s.as_mut_slice(), pc: 12)!=12: return false
+	s[GM_LIVE_F]=1
+	if gm_mount(edit s: s.as_mut_slice(), pc: 13)!=0 or s[GM_PC_F]!=15: return false
+	s[GM_LIVE_F]=0
+	if gm_mount(edit s: s.as_mut_slice(), pc: 22)!=4: return false
+	s[GM_ERROR_F]=1
+	if gm_mount(edit s: s.as_mut_slice(), pc: 22)!=0 or s[GM_PC_F]!=70: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 70)!=70: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 71)!=34: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 38)!=3: return false
+	if gm_lifecycle(edit s: s.as_mut_slice(), pc: 150)!=45: return false
+	if gm_lifecycle(edit s: s.as_mut_slice(), pc: 154)!=46: return false
+	if gm_lifecycle(edit s: s.as_mut_slice(), pc: 185)!=58: return false
+	s[29]=2
+	s[30]=1
+	if gm_mount(edit s: s.as_mut_slice(), pc: 50)!=32: return false
+	if gm_mount(edit s: s.as_mut_slice(), pc: 51)!=0 or s[30]!=2: return false
+	return gm_mount(edit s: s.as_mut_slice(), pc: 50)==0 and s[GM_PC_F]==53
+
+pub fn test_gm_paged_receipts() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	s[GM_TOTAL_F]=65
+	s[GM_PICS]=1
+	s[160]=1
+	s[165]=2
+	s[174]=1
+	b[0]=1
+	b[2]=2
+	if gm_grade(b: b.as_slice(), p: 0)!=1: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 300)!=76 or s[174]!=0 or s[GM_PAGE_LEN_F]!=64: return false
+	b[2]=4
+	b[3]=11
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 304)!=76: return false
+	if s[GM_BASE_F]!=64 or s[GM_PC_F]!=304 or s[GM_PAGE_LEN_F]!=1 or s[175]!=11: return false
+	b[3]=17
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 304)!=76: return false
+	if s[GM_BASE_F]!=0 or s[GM_PC_F]!=301 or s[GM_PAGE_LEN_F]!=64 or s[175]!=11: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=76 or s[GM_BASE_F]!=64: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)!=76 or s[GM_PC_F]!=310 or s[GM_BASE_F]!=0: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=0 or s[170]!=11: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=76 or s[GM_BASE_F]!=64: return false
+	s[GM_SP_F]=1
+	s[96]=277
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=0: return false
+	return s[GM_PC_F]==277 and s[GM_INDEXED_F]==1 and s[170]==11
+
+pub fn test_gm_fault_position() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	b[0]=1
+	b[2]=6
+	for i in 0..<4:
+		s[GM_POS_F]=0
+		s[GM_PICS]=1
+		s[160]=1
+		s[165]=2
+		b[3]=as_u64(i)
+		let op=gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 301)
+		if i==2:
+			if op!=62 or s[GM_PICS]!=1: return false
+		else:
+			if op!=0: return false
+			if i==1:
+				if s[GM_PICS]!=1 or s[GM_PC_F]!=310: return false
+			else:
+				if s[GM_PICS]!=0 or s[GM_PC_F]!=303: return false
+	s[GM_NEXT_F]=1
+	s[GM_OWED]=1
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 322)!=66 or s[GM_NEXT_F]!=0: return false
+	s[GM_PICS]=1
+	s[165]=0
+	s[171]=2
+	s[GM_SETTLING_F]=3
+	s[GM_SP_F]=1
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 350)!=0 or s[GM_PICS]!=0: return false
+	return s[GM_PC_F]==350
+
+pub fn test_gm_retired() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 254)!=0: return false
+	if s[GM_SETTLING_F]!=4 or s[GM_PC_F]!=350 or s[96]!=255: return false
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 284)!=0 or s[GM_PC_F]!=255: return false
+	s[GM_GEN_F]=4
+	b[1]=4
+	b[2]=8
+	for i in 3..<5:
+		s[GM_SP_F]=1
+		s[GM_POS_F]=0
+		b[3]=as_u64(i)
+		if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=63: return false
+		if s[GM_LOSS_F]!=as_u64(i-3): return false
+	b[2]=7
+	s[GM_POS_F]=0
+	s[GM_LOSS_F]=0
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=64 or s[GM_LOSS_F]!=1: return false
+	s[GM_RETIRED_F]=1
+	s[GM_POS_F]=0
+	b[2]=9
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 310)!=63: return false
+	s[GM_PICS]=1
+	s[GM_ROW_F]=160
+	b[2]=6
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 315)!=0 or s[GM_PICS]!=1: return false
+	b[2]=7
+	if gm_replies(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), pc: 315)!=0: return false
+	return s[GM_PICS]==0 and s[GM_PC_F]==313

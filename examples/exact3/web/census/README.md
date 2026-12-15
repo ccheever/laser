@@ -13,10 +13,10 @@ specifies the interface and names the remaining Rust responsibilities. [Coverage
 | expression, action_expression, check_expression | web_census_expression | Expressions supplies value and errors. Census keeps command sites for actions only. |
 | diagnostics, CommandSite | web_census_site, web_census_owner, web_census_diagnostics | K parses site IDs, finds the first owner and selects range priority, labels and resource hints. Rust supplies plan rows and source locations. |
 | one_handler, handler_count | web_census_one_handler, web_census_handler_count | Census counts current document, subtracts excluded dead handlers and checks both counts. |
-| want, record, drops | web_census_want, web_census_record, web_census_entries, web_census_drops | Census owns expected keys and unique classes per publication and per document. |
+| want, record, drops | web_census_want, web_census_record, web_census_entries, web_census_delta, web_census_drops | Census owns expected keys and unique classes per publication and per document. |
 | plan, finish | web_census_plan, web_census_claims, web_census_finish | Census marks excluded sites, settles immutable bindings and reports missing or conflicting keys in byte order. |
 | RouterWork::counts, PublicationWork::record_timer_guard, record_url_write, observe_routes | web_census_work | K accumulates URL bytes, writes and maximum length. The other counters and route sharing are Rust. |
-| check_source, check_session | web_check_source, web_check_session | K joins paths, computes relative offsets and identifies one allowed warning. Rust owns overlays, compilation, preparation and application of the path map. |
+| check_source, check_session | web_census_begin, web_census_complete, web_check_source, web_check_session, web_census_source_index | K requests canonicalization, compilation and release preparation, handles replies, joins paths, chooses the last matching source and selects warnings. Rust performs the requested work, owns overlays and retains payloads. |
 | authored_account, account_sources, account_refusal, compile_refusal | web_census_account, web_census_compile_refusal | K formats messages, recognizes error codes and fix suffixes and finds line starts. Rust owns manifest admission, account source lookup and range construction. |
 | authored_data, snapshot_data | web_census_data, web_census_snapshot | K checks each word and formats snapshot errors. Rust reads arrays and evaluates the route. |
 | omit_native_hatch_props, authored_hatches | web_census_hatch, web_census_replacements | K classifies hatches and plans stable substitutions. Rust still owns the plan, mutation and diagnostics. |
@@ -30,9 +30,11 @@ The [lead descriptor](../types.lsrk) names the shared tables. All public
 Census fields stay in Rust until their producers can return deltas. These
 include the session and caches, policy and feature flags, scripts, styles,
 controls, regions, routes, strings, sites, source locations and the live
-publisher's expected, emitted, document and refusal maps. K holds no host
-pointer. It builds private ordered tables per call, then releases them.
-The Rust adapter packs facts and applies marks to the live maps.
+publisher's emitted and document maps. K holds no host pointer. It builds
+private ordered tables per call, then releases them. The adapter appends
+expected keys to a vector for K to deduplicate at settlement. It retains
+diagnostic payloads at the indices K selects on each insertion. Concurrent
+routing counters and test-only route sharing remain in Rust.
 
 * Accounting events contain a tag, two little-endian u32 lengths and UTF-8
   key and class bytes. Tags 0 and 1 mean want and record. Settlement adds
@@ -41,11 +43,19 @@ The Rust adapter packs facts and applies marks to the live maps.
 * The full ordered index uses tags 4, 5 and 6 for document reset and
   publication-only or document-only cache replay. It returns input event
   ordinals for every retained entry. Each destination can be rebuilt from
-  the same unmodified log. The current adapter uses the settlement summary
+  the same unmodified log. The typed WebCensusEmission consumer reads key and class handles from
+  one table of (offset, length) pairs, validates both spans and emits an
+  event only for applicable destinations. The current adapter uses the settlement summary
   and does not consume this separate full index.
 * Refusals have a tag, two lengths, action, pc and the site and message.
   The low bit marks a command, the next bit selects replacing insertion.
   Ordinals carry the selected diagnostic's identity back to the caller.
+* Each synchronous editor check has an epoch, a request serial, one
+  session handle, a root fallback flag and a packed status and operation.
+  These five u64 words retain no borrowed pointers. The host canonicalizes
+  the root, compiles a mapped overlay and prepares a release. K rejects
+  stale completions and selects compiler errors, filtered warnings or
+  remapped findings. Rust still handles non-UTF-8 OS paths.
 * Signed length results reserve −1 for capacity, −2 for invalid text and
   −3 for malformed input. Discard scratch output on failure. A positive
   message length is a successfully formatted business refusal.
@@ -61,6 +71,7 @@ The lane environment also permits the local rust directory by default.
 | `./check.sh k` | Both targets and replay including explicit faults from committed vectors, without a Rust checkout. |
 | `./check.sh mutations` | Seed each implementation with kmutate and repeat changed boundary cases. |
 | `./check.sh vectors` | Rebuild the Rust harness and check committed vectors, skipping the larger sweep and integration. |
+| `./check.sh verify && python3 -B oracle/repro.py` | Run both missing-input examples against the joined K source. |
 | `./check.sh bench` | Alternate optimized one_handler calls including error allocation, reporting elapsed time and process peak RSS. |
 
 The harness adds a private test module to a scratch copy of the crate.
@@ -71,6 +82,16 @@ the Cargo targets from metadata and runs each test target once, plus the
 library and documentation. On Linux the web lead's offline runner blocks
 Internet sockets. Keep the original tests and receipts intact.
 
-The Rust harness and benchmark are 525 and 30 lines. The Rust adapter
-fragments total 258 lines. The Python installer is 78 lines and the
-integration driver is 162 lines. None of these count as ported source.
+The opt-in phase reuses the assigned binaries and runs the three census
+cases and the three Duo Lab cases separately from Cargo's normal counts.
+A temporary additional integration target compares complete diagnostic
+output for six editor inputs through both fresh and reused sessions.
+The bypass probe returns a default result early at each generated entry
+in turn. Each must fail the post-call count check. Package binding
+counts record one successful call per name and test thread. Running a
+case through the mixed library cannot by itself earn a replay row.
+
+The Rust vector harness, editor probe and benchmark have 580, 27 and 30
+lines. Rust adapter fragments total 511 lines. The Python installer
+and integration driver have 77 and 184 lines, with another 77 for the
+assigned cases and 36 for the editor comparison. All are test scaffolding.

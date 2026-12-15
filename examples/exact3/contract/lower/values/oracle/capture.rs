@@ -2,6 +2,10 @@ use super::*;
 use std::fmt::Write as _;
 
 fn hex(bytes: impl AsRef<[u8]>) -> String {
+    // A dash is outside the hex alphabet and keeps empty final fields visible.
+    if bytes.as_ref().is_empty() {
+        return "-".to_owned();
+    }
     bytes.as_ref().iter().map(|b| format!("{b:02x}")).collect()
 }
 

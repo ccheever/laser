@@ -379,6 +379,11 @@ fn os_contract_answers(edit h:Arena[u32]) -> u32:
 	if os_lookup(h:,v:h[OS_OWED],key:2,off:0)!=OS_NONE: return 8
 	let _=os_store(edit h:,p:head,x:18446744073709551615)
 	if os_successor(h:,head:next,e:): return 9
+	let _=os_store(edit h:,p:next,x:0)
+	if os_successor(h:,head:next,e:): return 10
+	let _=os_store(edit h:,p:head,x:18446744073709551614)
+	let _=os_store(edit h:,p:next,x:18446744073709551615)
+	if not os_successor(h:,head:next,e:): return 11
 	return 0
 
 fn os_contract_failures(edit h:Arena[u32]) -> u32:
@@ -621,4 +626,33 @@ fn os_contract_repair(edit h:Arena[u32]) -> u32:
 	h[OS_DIFF]=0
 	let based=os_based(edit h:,head:,rows:)
 	if h[based+3]!=row or h[OS_COPY]!=2 or h[OS_DIFF]!=1: return 4
+	return 0
+
+// Both sides keep an unvisited sibling at every level. Layout exactly
+// matches the nested list regression in the stock and adapter drivers.
+fn os_contract_depth(edit h:Arena[u32]) -> u32:
+	let first=os_number(edit h:,bits:f64_to_bits(1.0))
+	let leaf=os_number(edit h:,bits:f64_to_bits(42.0))
+	let second=os_number(edit h:,bits:f64_to_bits(42.0))
+	var a=leaf
+	var b=second
+	for i in 0..<400:
+		let left=os_vec(edit h:,tag:5)
+		let right=os_vec(edit h:,tag:5)
+		let _=os_add(edit h:,v:left,x:first)
+		let _=os_add(edit h:,v:left,x:a)
+		let _=os_add(edit h:,v:right,x:first)
+		let _=os_add(edit h:,v:right,x:b)
+		a=left
+		b=right
+	if not os_equiv(h:,a:,b:): return 1
+	let _=os_store(edit h:,p:second,x:f64_to_bits(43.0))
+	if os_equiv(h:,a:,b:): return 2
+	let row=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:row,x:a)
+	let fields=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:fields,x:0)
+	let _=os_add(edit h:,v:fields,x:b)
+	let step=os_step(edit h:,kind:3,key:0,data:fields)
+	if os_merged(edit h:,s:step,row:)==row: return 3
 	return 0

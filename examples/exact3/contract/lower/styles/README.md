@@ -13,7 +13,7 @@ selection arms, omitted spans, calls and budgets.
 | PRESS_OPACITY_TO | CL_PRESS_OPACITY_TO is an immutable UTF-8 name. |
 | shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
 | shorthands::bind_shorthand | cl_styles_bind_shorthand emits validation and publication commands. The caller supplies typing and Plan services. |
-| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
+| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_store and cl_styles_class_read index both views. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
 | states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
 | states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
@@ -224,6 +224,12 @@ Zero in the high word publishes the canonical string. One publishes
 the diagnostic ID, NUL and message at the literal span. The low word
 counts bytes. CL_TAGS_BAD discards the private buffers.
 
+The role scanner is the values group's cl_edits_role_hint in
+non-colour mode. For an admitted bare role, cl_edits_clause writes
+the suggested spelling. The standalone driver reads overflow, style_syntax, format,
+containment and edits from the same values directory that the joined
+build uses. The edit declarations are included in mutation replay.
+
 ## State choices
 
 cl_styles_state_choices takes the literal-choice preorder kinds and
@@ -261,6 +267,21 @@ u64 work array and byte storage. The root is at byte zero. See
 A row is a tag and four little-endian u32 words. Pointers are absolute
 byte offsets. Strings use start and byte length. Lists are arrays of
 u32 row offsets. Each function has one shared body, even in a cycle.
+
+The [name index](fold_link.lsrk) uses the base byte map. Each graph
+has one append-only name buffer and a zeroed u64 slice holding a
+count followed by key and metadata pairs. Only K writes the index.
+Pass the name at the end of the buffer and the byte offset of the
+call's target word to cl_styles_fold_link for keyframes (call tag
+6) or cl_styles_computed_link for shorthands (call tag 7). The
+keyframe target is a byte offset and the shorthand target is a node
+number. A new graph needs a fresh index. Zero reserves the first
+use. Patch that word with the body row or CL_NONE before the next
+lookup. A high word of one reuses the low word as the target and
+allows discarding the duplicate name. Two requests a larger slice.
+Call cl_styles_fold_grow with the old slice and replace it only on
+success. Three indicates malformed input. Drop the index and its
+name storage once the graph is resolved.
 
 | Tag | Row words in order |
 |---|---|
@@ -546,6 +567,27 @@ The high word is 1 to remove the omitted entry or 2 to install those
 attributes. Install the kept rows either way. When the low word is
 nonzero, report that many bytes of diagnostic ID, NUL and message at
 the declaration span. All ones refuses an invalid argument or buffer.
+
+### Kept and omitted rows
+
+The [class registry](class_store.lsrk) shares a single handle between
+the kept and omitted views. Start with three zero u32 words. Their
+values are the distinct name count, number of name bytes in use and
+number of names with omitted rows. The name arena is the exact
+length-prefixed stream consumed by cl_styles_class_index. The index
+follows the header with three words per distinct name, in UTF-8 byte
+order. Those words hold the name offset, stable one-based row handle
+and omitted bit.
+
+Pass the publication action and the name to cl_styles_class_store.
+Lend space for one more record and four bytes plus the name length
+on insertion. Replacement works with the original storage. K returns
+the handle whose two row ranges to install. A duplicate with action 1
+removes the previous omitted range. cl_styles_class_read returns the
+handle for the chosen view or zero for an absent name or range.
+CL_NONE reports refusal. Keep names and rows live with the job. The
+adapter lends syntax arrays, indexed by the returned handles, to
+class resolution, node omissions and selection capture.
 
 ### Scroll and list defaults
 
@@ -836,8 +878,9 @@ as `cl_tags_attr_valued`. The output contains style IDs in publication
 order. A high word of 0 returns no rows, 1 copies the input expression,
 2 requests a sides result, 3 requests one component per row, and 4
 uses the side at each index. Reply 1 if sides returned no split and 2
-if it supplied expressions. Return service failures immediately. The
-pair and quadruple tables match the two-row and four-row families in
+if it supplied expressions. Return service failures immediately.
+The values group’s cl_values_four_sided matches the two-row and
+four-row families in
 the pinned schema.
 
 `cl_styles_component` walks an expression projection in preorder.
@@ -859,8 +902,12 @@ check replies 1 if accepted and 2 otherwise. A role hint replies 3
 with the lead text or 4 if absent. For a dotted design name, reply 8
 plus bits for a bound theme, a named token, a scale base and a length
 measurement. The returned storage belongs to the calling projection.
-Rust still supplies the kernel colour and design services and the
-edit wording from edits.rs.
+For request 3 use cl_styles_border_hint with the original attribute
+name, full value, rejected word and byte position from the first four
+output bytes. It calls cl_edits_role_hint in colour mode, shifts the
+range with cl_edits_shifted and renders the proposal with cl_edits_lead.
+Zero means absent. A positive length returns the lead bytes. Discard
+output on CL_NONE. Rust supplies the kernel colour and design services.
 
 `cl_styles_bind_shorthand` publishes triples for normalization,
 component selection, typed compilation, validation, row publication

@@ -1,0 +1,78 @@
+"""Replace only claimed bodies in a scratch copy. Run original tests without edits."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+env=os.environ
+work=Path(env['TMPDIR'])
+root=work/'integration'
+target=Path(env['RUST_TREE'])
+here=Path(__file__).resolve().parent
+def read(name):
+    return (here/(name+'.rs')).read_text()
+
+def setup():
+    if root.exists(): shutil.rmtree(root)
+    shutil.copytree(target,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    subprocess.run(['rustc','--crate-name','webnodes_k','--edition=2021','--crate-type=rlib','-O',
+        work/'webnodes.rs','-L','native='+str(work),'-lstatic=nodes','-o',work/'libwebnodes_k.rlib'],check=True)
+    build=root/'web/build.rs'
+    source=build.read_text()
+    assert 'fn main() {' in source
+    build.write_text(source.replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("WEB_NODES_WORK"));
+    println!("cargo:rerun-if-changed={}/libwebnodes_k.rlib", env!("WEB_NODES_WORK"));'''))
+    src=root/'web/src'
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text()+'\n'+read('host'))
+    nodes=src/'nodes.rs'
+    text=nodes.read_text()
+    nodes.write_text(text[:text.index('pub(crate) const fn disposition')]+read('nodes')+text[text.index("pub(crate) fn element"):])
+    props=src/'props.rs'
+    text=props.read_text()
+    for start,end in [('#[rustfmt::skip]','pub(crate) fn editor_scope'),
+                      ('pub(crate) fn omitted','// Compare with the last request'),
+                      ('/// Maps internal','pub(crate) fn has_prop')]:
+        text=text[:text.index(start)]+text[text.index(end):]
+    props.write_text(text+'\n'+read('props'))
+    ids=src/'idref.rs'
+    text=ids.read_text()
+    start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')
+    ids.write_text(text[:start]+'''crate::webnodes_k::ffi::web_nodes_edges(
+        name.as_bytes(),prefix.as_bytes(),suffix.as_bytes(),false).unwrap()'''+text[text.index(',',start):])
+    for file in ['src/nodes_tests.rs','src/regressions_tests.rs','tests/nodes.rs','tests/wprops.rs','tests/support/wprops-test.rs']:
+        assert (target/'web'/file).read_bytes()==(root/'web'/file).read_bytes()
+
+def suites():
+    result={}
+    cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::']),
+           ('nodes',['exact-static-web','--test','nodes','--test','wprops']),
+           ('dependent',['exact-session-web'])]
+    if 'full' in sys.argv: cases.append(('web',['exact-static-web']))
+    for name,args in cases:
+        calls=work/(name+'.trace')
+        calls.write_bytes(b'')
+        cmd=['cargo','test','--locked','--offline','--no-fail-fast','-p']+args
+        log=work/(name+'.log')
+        print(cmd,flush=True)
+        with log.open('w') as output:
+            code=subprocess.call(cmd,cwd=root,stdout=output,stderr=subprocess.STDOUT,
+                env=dict(env,WEB_NODES_WORK=str(work),NODES_TRACE=str(calls),EXACT_NODES_CASES=str(work/'cases.json')))
+        text=log.read_text(errors='replace')
+        counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+        stats=dict(zip(['passed','failed','ignored'],[sum(map(int,x)) for x in zip(*counts)]))
+        stats.update(command=' '.join(cmd),exit=code,calls=len(calls.read_text().splitlines()))
+        if code or not stats.get('passed') or not stats['calls']:
+            stats['error']=text[-2400:].replace(str(work),'$TMPDIR')
+        result[name]=stats
+        print(stats,flush=True)
+        Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+    return any('error' in s for s in result.values())
+
+if __name__=='__main__':
+    setup()
+    if 'prepare' not in sys.argv: sys.exit(suites())

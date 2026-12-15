@@ -60,6 +60,13 @@ fn main() {
         document: 1,
         ..Default::default()
     };
+    assert_eq!(web_window_items(1, 0, 2, true).unwrap().margin, 2);
+    assert_eq!(
+        web_window_runtime_fields(1, 0x1800000, 0)
+            .unwrap()
+            .page_items_indexed,
+        2
+    );
     assert_eq!(web_window_flags(&row).unwrap(), 1);
     assert_eq!(web_window_selection(1).unwrap().document, 1);
     assert!(web_window_estimated(8).unwrap());

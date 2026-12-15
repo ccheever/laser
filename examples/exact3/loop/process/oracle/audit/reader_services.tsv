@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+reader_services.lsrk	13	1	!=	==	refused	12	while parent!=0 and path[parent-1]!=47: parent-=1
+reader_services.lsrk	19	1	or	and	refused	11	if events[id]==5 or events[id]==6: child=events[id+10]
+reader_services.lsrk	25	1	size==0 or text[events[value+5]]!=47	true	SURVIVED	12	if size==0 or text[events[value+5]]!=47: required+=as_u64(parent)
+reader_services.lsrk	30	1	child==id	true	refused	11	if child==id: break
+reader_services.lsrk	40	1	==	!=	refused	12	if name.len==0 or name[0]!=47:
+reader_services.lsrk	52	1	base_validate(data)!=as_u64(data.len)	true	refused	12	if base_validate(data)!=as_u64(data.len): return -1
+reader_services.lsrk	54	1	as_u32(span)<=dst.len	true	SURVIVED	12	if as_u32(span)<=dst.len:
+reader_services.lsrk	58	1	==	!=	refused	12	if size==-4294967297: return -3

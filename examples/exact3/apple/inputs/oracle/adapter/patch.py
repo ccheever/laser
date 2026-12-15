@@ -39,6 +39,9 @@ def patch(dst):
     p.write_text(s)
     p=dst/'worker.rs'
     s=p.read_text()
+    release='if !self.ctx.is_null() {'
+    assert s.count(release)==1
+    s=s.replace(release,'if crate::k::ai_token(true,!self.ctx.is_null()).unwrap()==2 {')
     start=s.index('unsafe fn start_styled')
     plain=s.index('pub unsafe extern "C" fn exact_worker_create_inputs',start)
     guard='if bytes.is_null() || len == 0 {'

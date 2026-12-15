@@ -8,8 +8,8 @@ pub fn test_cli_profiles_protocol() -> bool:
 		let p=i*5
 		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p), edit request: req.as_mut_slice())!=4: return false
 		if req[0]!=32 or req[1]!=4 or req[2]!=i or req[3]!=as_u32(ops[i]) or req[4]!=0: return false
-		if i<5 and req[5]!=0: return false
-		if i==5 and req[5]!=1: return false
+		if i<5 and (req[5]!=0 or req[6]!=0): return false
+		if i==5 and (req[5]!=1 or req[6]!=1): return false
 		for k in 0..<4: log[p+k]=req[k]
 		log[p+4]=1
 		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p+5), edit request: req.as_mut_slice())!=1: return false
@@ -40,7 +40,11 @@ pub fn test_cli_profiles_loaded() -> bool:
 		if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 1, history: log.as_slice().take(p), edit request: req.as_mut_slice())!=4: return false
 		if req[3]!=as_u32(ops[i]): return false
 		for k in 0..<4: log[p+k]=req[k]
-	if req[4]!=7 or req[5]!=1: return false
+	if req[4]!=7 or req[5]!=1 or req[6]!=1: return false
+	for c in 0..<8:
+		if cli_compile_watch_with_sites(session: 1, generation: 2, capture: c, loaded: 1, history: log.as_slice().take(10), edit request: req.as_mut_slice())!=4: return false
+		if req[4]!=c or req[5]!=1 or req[6]!=1: return false
+	if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 8, loaded: 1, history: log.as_slice().take(10), edit request: req.as_mut_slice())!=3: return false
 	if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 1, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
 	return cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 2, history: log.as_slice().take(0), edit request: req.as_mut_slice())==3
 

@@ -1,7 +1,7 @@
 import json, re
 from pathlib import Path as P
 
-def normal(css,work,run,vectors,compare):
+def style_defs():
     rows = [json.loads(x) for x in P("../styles/oracle/table.jsonl").read_text().splitlines()]
     # The Rust implementation queries only the Print rows and their style bits.
     ids = ",".join(f"{name}={i}" for i,name,*_ in rows)
@@ -24,6 +24,11 @@ mod styles {{
     }}
 }}
 """
+    return defs
+
+
+def normal(css,work,run,vectors,compare):
+    defs = style_defs()
     cases = re.findall(r'let (?:body|corners) = (".*?");',css[css.index("mod tests {"):],re.S)
     assert len(cases)==3
     body = css[css.index("fn split_declarations"):css.index("fn base36_class")]

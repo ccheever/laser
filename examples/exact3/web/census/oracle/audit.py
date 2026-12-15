@@ -18,6 +18,7 @@ for name in sources:
     shutil.copyfile(name,root/name)
 env = dict(os.environ, WEB_FILES=' '.join(sources), WEB_MUTATE=str(Path('oracle/mutate.py').resolve()))
 results = {}
+(work/'counts.json').unlink(missing_ok=True)
 for name in sources:
     if sys.argv[1:] and name not in sys.argv[1:]:
         continue
@@ -25,7 +26,7 @@ for name in sources:
     limit = 1000 if name in ['census.lsrk','common.lsrk'] else 16
     command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"'
     cmd = ['kmutate',str(root/name),'--root',str(root),'--run',command,'--max',str(limit),
-           '--jobs','1','--seed','41','--timeout','120','--out',str(output)]
+           '--jobs','2','--seed','41','--timeout','300','--out',str(output)]
     label = shlex.join(cmd).replace(str(work),'$WORK/audit')
     print(label,flush=True)
     p = subprocess.run(cmd,capture_output=True,text=True,env=env)

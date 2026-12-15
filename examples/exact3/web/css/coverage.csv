@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/css_sheet.rs,1055,src,partial,2,numeric.lsrk normalize.lsrk properties.lsrk,Numeric vectors and declaration normalization via extracted private Rust. Sheet pending
-web/src/motion.rs,299,src,untouched,0,,Interface
+web/src/css_sheet.rs,1055,src,partial,2,numeric.lsrk normalize.lsrk properties.lsrk attributes.lsrk javascript.lsrk state.lsrk resolve.lsrk,Number differential. Sheet checks in progress. Adapter supplies plan facts and physical storage
+web/src/motion.rs,299,src,partial,0,motion.lsrk runtime.lsrk,Detection and script bytes and digest. Wasm validation and discovery still Rust. Pending updated compiler
 web/tests/omitted.rs,1074,test,untouched,0,,Pending adapter
 web/tests/shadow.rs,738,test,untouched,0,,Pending adapter
 web/tests/support/style_session.rs,104,test,untouched,0,,Used by omitted and mode_pins

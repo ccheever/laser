@@ -1,0 +1,45 @@
+"""Exercise all committed vectors and refusal cases in each kmutate copy."""
+import os
+import re
+import shlex
+import struct
+import subprocess
+
+
+def replay(work, here, source, raw, lit, run):
+    import edge
+    tests = (here / 'tests.lsrk').read_text() + edge.tests(raw, lit)
+    tests = tests.replace('fn cl_wl_batch(', '@export_abi\npub fn cl_wl_batch(')
+    tests = tests.replace('pub fn test_', '@export_abi\npub fn test_')
+    (work / 'probe.lsrk').write_text(source + '\n' + tests)
+    run([os.environ['LASER'], 'build', 'probe.lsrk', '--dev', '--lean',
+         '--emit-abi', 'abi', '--static-lib', 'probe.a'], 'compile')
+    with (work / 'cases').open('wb') as f:
+        for line in raw.splitlines():
+            op, data, reply = line.split('\t')
+            data = bytes.fromhex(data)
+            reply = bytes.fromhex(reply) if reply != '-' else b''
+            f.write(struct.pack('<III', int(op), len(data), len(reply)))
+            f.write(data)
+            f.write(reply)
+    length = (work / 'cases').stat().st_size
+    assert 0 < length < 2**32
+    checks = ''.join('    if (laser_'+name+'(&ok) || !ok) return 3;\n'
+                     for name in re.findall(r'pub fn (test_cl_\w+)', tests))
+    (work / 'main.c').write_text('''#include "probe.h"
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+    const uint32_t n = '''+str(length)+''';
+    uint8_t *data = malloc(n);
+    bool ok = false;
+    if (!data || fread(data,1,n,stdin)!=n) return 1;
+    if (laser_cl_wl_batch((LaserSliceU8){data,n},&ok) || !ok) return 2;
+    free(data);
+'''+checks+'''    return 0;
+}
+''')
+    run(shlex.split(os.environ.get('CC', 'cc')) + ['-std=c11', '-Iabi', 'main.c',
+        'probe.a', '-lm', '-o', 'replay'], 'link')
+    with (work / 'cases').open('rb') as cases:
+        subprocess.run([work/'replay'], cwd=work, stdin=cases, check=True, timeout=30)

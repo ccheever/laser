@@ -420,7 +420,7 @@ impl core::ops::Index<usize> for ChildList {
     type Output = LayoutPoint;
     fn index(&self, i: usize) -> &LayoutPoint {
         let mut d = [0; 2];
-        assert_eq!(self.read(8, i, &mut d), 1, "a child");
+        assert!(self.read(8, i, &mut d) == 1, "a child");
         let v = &self.values()[i].offset;
         assert_eq!((v.x.raw(), v.y.raw()), (d[0] as i32, d[1] as i32));
         v

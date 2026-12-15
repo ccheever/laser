@@ -76,6 +76,8 @@ fn main() {
     page_error_vectors();
     pass_vectors();
     turn_vectors();
+    name_vectors();
+    selection_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
 }
 mod k { include!("negative.rs"); }

@@ -40,3 +40,6 @@ compile_length	required>4294967295	required>=4294967295
 compile_prefix	if source.len==0 or source[0]!=47:	if false:
 compile_flag	if op==25:	if true:
 watch_plain	let sep=cs_state_of(raw.tail(i))	let sep=CS_NONE
+watch_origin	id.len==15	id.len==14
+compile_profile	request[6]=1	request[6]=0
+compile_capture	capture>7	capture>=7

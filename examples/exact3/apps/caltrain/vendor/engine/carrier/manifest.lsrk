@@ -1,0 +1,222 @@
+// Cargo manifest projection. Operate on byte spans, keeping quoted
+// target names opaque and skipping comments outside literal strings.
+fn ec_space(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if s[i]!=32 and s[i]!=9 and s[i]!=13: return i
+	return s.len
+
+fn ec_quoted(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start+1
+	while i<s.len:
+		if s[i]==s[start]: return i+1
+		if s[i]==92 and s[start]==34: i+=1
+		i+=1
+	return 0
+
+fn ec_key_end(s: Slice[u8], start: u32) -> u32:
+	if start<s.len and (s[start]==34 or s[start]==39): return ec_quoted(s:, start:)
+	for i in start..<s.len:
+		let c=s[i]
+		if c==45 or c==95 or (c>=48 and c<=57) or ((c|32)>=97 and (c|32)<=122): continue
+		return i
+	return s.len
+
+fn ec_is(s: Slice[u8], lo,hi: u32, word: Slice[u8]) -> bool:
+	if hi<=lo: return false
+	if s[lo]==34 or s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word)
+	return style_eq(s:, lo:, hi:, key: word)
+
+// 1 package, 2 direct, 3 build, 4 target, 5 registry, 6 crates.io.
+// 16 added for an individual dependency section.
+fn ec_section(line: Slice[u8], start: u32, edit name: Slice[u32]) -> u32:
+	facets fuel
+	var i=ec_space(s: line, at: start+1)
+	var kind: u32=0
+	var target=false
+	var registry=false
+	var depth: u32=0
+	while i<line.len:
+		let end=ec_key_end(s: line, start: i)
+		if end<=i: return 99
+		if depth==0:
+			target=ec_is(s: line, lo: i, hi: end, word: b"target")
+			registry=ec_is(s: line, lo: i, hi: end, word: b"patch")
+		if depth==1 and registry:
+			kind=5
+			if ec_is(s: line, lo: i, hi: end, word: b"crates-io"): kind=6
+		else if depth==0 or (target and depth==2):
+			if depth==0 and ec_is(s: line, lo: i, hi: end, word: b"package"): kind=1
+			if ec_is(s: line, lo: i, hi: end, word: b"dependencies"): kind=2
+			if ec_is(s: line, lo: i, hi: end, word: b"build-dependencies"): kind=3
+			if kind!=0 and target: kind=4
+		else if kind>=2 and kind<=6:
+			name[0]=i
+			name[1]=end
+			kind+=16
+		else:
+			kind=0
+		i=ec_space(s: line, at: end)
+		if i>=line.len: return 99
+		if line[i]==93: return kind
+		if line[i]!=46: return 99
+		depth+=1
+		i=ec_space(s: line, at: i+1)
+	return 99
+
+// Find an assignment at inline-table depth one, a dotted path or
+// the path attribute under a dependency's own header.
+fn ec_attr(s: Slice[u8], at: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	var i=at
+	while i<s.len:
+		if s[i]==35: break
+		if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
+			let end=ec_key_end(s:, start: i)
+			if end<=i: return 0
+			if ec_is(s:, lo: i, hi: end, word: key):
+				let eq=ec_space(s:, at: end)
+				if eq<s.len and s[eq]==61: return ec_space(s:, at: eq+1)
+			i=end
+		else:
+			i+=1
+	return 0
+
+fn ec_string(s: Slice[u8], at: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	if at>=s.len or (s[at]!=34 and s[at]!=39): return STYLE_BAD
+	let end=ec_quoted(s:, start: at)
+	if end==0: return STYLE_BAD
+	if s[at]==39: return style_copy(edit dst:, p: pos, s:, lo: at+1, hi: end-1)
+	var p=pos
+	var i=at+1
+	while i<end-1:
+		let step=base_unit(s:, at: i)
+		if step==0 or p>=dst.len: return STYLE_BAD
+		let next=base_emit(edit dst:, at: p, x: as_u32(step)-1)
+		if next==p: return STYLE_BAD
+		p=next
+		i=as_u32(step>>32)
+	return p
+
+// mode 0 package, 1 dependencies separated by NUL, 2 absolute patches.
+@export_abi
+fn ec_manifest(s, root: Slice[u8], mode: u32, edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len): return STYLE_BAD
+	var p: u32=0
+	var start: u32=0
+	var section: u32=0
+	var patches=false
+	var name: FixedArray[u32, 2]=fixed_new()
+	while start<s.len:
+		var end=start
+		while end<s.len and s[end]!=10: end+=1
+		let line=s.take(end)
+		let i=ec_space(s: line, at: start)
+		start=end
+		if start<s.len: start+=1
+		if i>=end or s[i]==35: continue
+		if s[i]==91:
+			section=0
+			if end-i>=2 and s[i+1]==91: continue
+			section=ec_section(line:, start: i, edit name: name.as_mut_slice())
+			if section==99: return STYLE_BAD
+			if section==6:
+				if patches: return STYLE_BAD
+				patches=true
+			if mode==2 and (section==6 or section==22):
+				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
+				if p==STYLE_BAD: return STYLE_BAD
+			continue
+		if mode==0:
+			if section!=1: continue
+			let at=ec_attr(s: line, at: i, key: b"name")
+			if at!=0:
+				if p!=0: return STYLE_BAD
+				p=ec_string(s: line, at:, edit dst:, pos: 0)
+			continue
+		if section<2: continue
+		let single=section>=16
+		if mode==2 and section!=6 and section!=22: continue
+		var search=i
+		if not single:
+			name[0]=i
+			name[1]=ec_key_end(s: line, start: i)
+			search=name[1]
+		let at=ec_attr(s: line, at: search, key: b"path")
+		if at==0:
+			if mode==2:
+				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
+				if p==STYLE_BAD: return STYLE_BAD
+			continue
+		if mode==1:
+			if at>=end or (s[at]!=34 and s[at]!=39): continue
+			p=ec_string(s: line, at:, edit dst:, pos: p)
+			p=style_write(edit dst:, p:, s: b"\x00")
+		else:
+			if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+			let after=ec_quoted(s: line, start: at)
+			if after==0: return STYLE_BAD
+			p=style_copy(edit dst:, p:, s:, lo: i, hi: at)
+			var q: u32=0
+			if at+1>=end or s[at+1]!=47:
+				q=style_write(edit dst: scratch, p: 0, s: root)
+				if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
+			q=ec_string(s: line, at:, edit dst: scratch, pos: q)
+			if q==STYLE_BAD: return STYLE_BAD
+			p=ec_quote(s: scratch.take(q), edit dst:, pos: p, plan: false)
+			p=style_copy(edit dst:, p:, s:, lo: after, hi: start)
+		if p==STYLE_BAD: return STYLE_BAD
+	return p
+
+@export_abi
+fn ec_runner(data, package, carrier, patches: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=style_write(edit dst:, p: 0, s: b"[package]\nname = \"exact-carrier\"\nversion = \"0.0.0\"\nedition = \"2021\"\npublish = false\n\n[[bin]]\nname = \"exact-carrier\"\npath = \"main.rs\"\n\n[dependencies]\napp-data = { path = ")
+	p=ec_quote(s: data, edit dst:, pos: p, plan: false)
+	p=style_write(edit dst:, p:, s: b", package = ")
+	p=ec_quote(s: package, edit dst:, pos: p, plan: false)
+	p=style_write(edit dst:, p:, s: b" }\nexact-engine-carrier = { path = ")
+	p=ec_quote(s: carrier, edit dst:, pos: p, plan: false)
+	p=style_write(edit dst:, p:, s: b" }\n\n[workspace]\n\n")
+	return style_write(edit dst:, p:, s: patches)
+
+// Reconstruct patch assignments from the shared reader's decoded table.
+// A dotted declaration, an inline table and a header get the same path
+// handling. Keep scalar spellings except for strings, including paths.
+fn ec_patch_value(s,text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
+	if e[a]==14:
+		let value=text.tail(e[a+5]).take(e[a+7])
+		return ec_quote(s: value, edit dst:, pos:, plan: false)
+	if e[a]<=3 or e[a]==6: return STYLE_BAD
+	return style_copy(edit dst:, p: pos, s:, lo: e[a+5], hi: e[a+6])
+
+fn ec_patch_rows(s,text: Slice[u8], e: Slice[u32], registry: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=style_write(edit dst:, p: 0, s: b"[patch.crates-io]\n")
+	var row=e[registry+10]
+	while row!=0:
+		p=style_copy(edit dst:, p:, s:, lo: e[row+2], hi: e[row+3])
+		p=style_write(edit dst:, p:, s: b"=")
+		if e[row]<=4:
+			p=style_write(edit dst:, p:, s: b"{")
+			let path=base_toml_get(events: e, text:, parent: row, key: b"path")
+			if path!=0:
+				if e[path]!=14: return STYLE_BAD-1
+				p=style_write(edit dst:, p:, s: b"path=")
+				p=ec_patch_value(s:, text:, e:, a: path, pos: p, edit dst:)
+			var j=e[row+10]
+			while j!=0:
+				if j!=path:
+					if path!=0 or j!=e[row+10]: p=style_write(edit dst:, p:, s: b",")
+					p=style_copy(edit dst:, p:, s:, lo: e[j+2], hi: e[j+3])
+					p=style_write(edit dst:, p:, s: b"=")
+					p=ec_patch_value(s:, text:, e:, a: j, pos: p, edit dst:)
+				j=e[j+11]
+			p=style_write(edit dst:, p:, s: b"}")
+		else:
+			p=ec_patch_value(s:, text:, e:, a: row, pos: p, edit dst:)
+		p=style_write(edit dst:, p:, s: b"\n")
+		if p==STYLE_BAD: return p
+		row=e[row+11]
+	return p

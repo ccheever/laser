@@ -1,7 +1,7 @@
 // Seeded text comparisons using the same private functions as capture.rs.
 #![allow(dead_code)]
-use contract_syntax::Span;
 use contract_lower::tags;
+use contract_syntax::Span;
 use exact_kernel_style::{StyleId, style::theme::typeface};
 use exact_plan::StacksId;
 use std::collections::BTreeMap;
@@ -89,7 +89,90 @@ mod absolute {
         );
     }
 }
+// Exercise index movement separately from expression projection. Use the
+// ordinary Rust maps as the reference for publication and first access.
+fn compare_indices(rng: &mut Rng, value: &str) {
+    use std::collections::HashMap;
+    let first = rng.pick(&["", "x", "é", "a\0b", "天", value]);
+    let second = rng.pick(&[first, "X", "é", "x", "🦊", value]);
+    let keys = [first, second, value, first];
+    let mut classes = BTreeMap::new();
+    let mut omissions = BTreeMap::new();
+    let mut index = [0; 12];
+    let mut arena = vec![0; first.len() + second.len() + value.len() + 12];
+    for (i, &name) in keys.iter().enumerate() {
+        let id = (classes.len() + 1) as u32;
+        let handle = *classes.entry(name).or_insert(id);
+        let hidden = rng.next() & 1 == 1;
+        if hidden {
+            omissions.insert(name, handle);
+        } else {
+            omissions.remove(name);
+        }
+        let stored = k::cl_styles_class_store(
+            name.as_bytes(),
+            1 + u32::from(hidden),
+            &mut index,
+            &mut arena,
+        )
+        .unwrap();
+        assert_eq!(stored, handle, "{i} {keys:?}");
+        assert_eq!(index[0] as usize, classes.len());
+        assert_eq!(index[2] as usize, omissions.len());
+        let query = rng.pick(&[first, second, value, name, "absent"]);
+        for (omitted, table) in [(false, &classes), (true, &omissions)] {
+            let actual =
+                k::cl_styles_class_read(query.as_bytes(), omitted, &index, &arena).unwrap();
+            assert_eq!(
+                actual,
+                table.get(query).copied().unwrap_or_default(),
+                "{keys:?} {query:?}"
+            );
+        }
+    }
+
+    let mut roots = HashMap::new();
+    let mut names = Vec::new();
+    let mut graph = Vec::new();
+    let mut computed = Vec::new();
+    let mut other = vec![0u64; 9];
+    let mut slots = vec![0u64; 9];
+    for (i, &name) in keys.iter().enumerate() {
+        let start = names.len() as u32;
+        names.extend(name.as_bytes());
+        graph.push(6);
+        computed.push(7);
+        let call = graph.len() as u32;
+        graph.extend(u32::MAX.to_le_bytes());
+        computed.extend(u32::MAX.to_le_bytes());
+        if i == 2 {
+            let mut next = vec![u64::MAX; 17];
+            assert!(k::cl_styles_fold_grow(&names, &slots, &mut next).unwrap());
+            slots = next;
+            let mut next = vec![u64::MAX; 17];
+            assert!(k::cl_styles_fold_grow(&names, &other, &mut next).unwrap());
+            other = next;
+        }
+        let expected = roots
+            .get(name)
+            .copied()
+            .map_or(0, |id: u32| 1u64 << 32 | u64::from(id));
+        let code = k::cl_styles_fold_link(&graph, &names, start, call, &mut slots).unwrap();
+        assert_eq!(code, expected, "{keys:?} {name:?}");
+        let code = k::cl_styles_computed_link(&computed, &names, start, call, &mut other).unwrap();
+        assert_eq!(code, expected, "{keys:?} {name:?}");
+        assert_eq!(slots, other);
+        let target = *roots
+            .entry(name)
+            .or_insert_with(|| rng.pick(&[0, u32::MAX, rng.0 as u32]));
+        graph[call as usize..].copy_from_slice(&target.to_le_bytes());
+        computed[call as usize..].copy_from_slice(&target.to_le_bytes());
+        assert_eq!(slots[0] as usize, roots.len());
+    }
+}
+
 fn main() {
+    let mut index_rng = Rng(0x1121_2026);
     let mut position_rng = Rng(0x1074_0001);
     let mut rng = Rng(0x1121_1045_1081);
     let mut count = 0;
@@ -224,6 +307,7 @@ fn main() {
             Some(expected.as_bytes()),
             "{i} {value:?} {data:?}"
         );
+        compare_indices(&mut index_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
@@ -249,6 +333,22 @@ fn main() {
                 k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
                 u32::MAX,
                 "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_class_store(&bad, 1, &mut [0; 6], &mut bytes).unwrap(),
+                u32::MAX
+            );
+            assert_eq!(
+                k::cl_styles_class_read(&bad, false, &[0; 3], &[]).unwrap(),
+                u32::MAX
+            );
+            assert_eq!(
+                k::cl_styles_fold_link(&[6, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
+                3 << 32
+            );
+            assert_eq!(
+                k::cl_styles_computed_link(&[7, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
+                3 << 32
             );
             invalid += 1;
         }

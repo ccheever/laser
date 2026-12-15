@@ -1,0 +1,107 @@
+from "number.lsrk" import base_integer
+from "order.lsrk" import base_sort64
+from "text.lsrk" import base_validate
+
+fn xtc_origin_prefix(s,p: Slice[u8]) -> bool:
+	return s.len>=p.len and s.eq_at(0,p)
+
+fn xtc_origin_root(name: Slice[u8], canonical: bool) -> u64:
+	facets no_gc, fuel
+	if name.len<10 or not name.eq_at(0,b"root.") or not name.eq_at(name.len-4,b".txt"): return 0
+	if canonical and (name[5]==43 or name[5]==48): return 0
+	var buf: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: name.tail(5).take(name.len-9),is_signed: false,edit dst: buf.as_mut_slice())!=0: return 0
+	return buf[0]
+
+// Class 1 holds uncommitted stages and obsolete snapshots. Class 2
+// holds old checkpoints which must outlive the first durability barrier.
+fn xtc_origin_class(name: Slice[u8],kind: u32,active: u64) -> u32:
+	facets no_gc, fuel
+	if kind!=3:
+		if xtc_origin_root(name:,canonical: false)>0: return 1
+		if name.len==11 and name.eq_at(0,b"targets.txt"): return 1
+		if name.len==13 and name.eq_at(0,b"timestamp.txt"): return 1
+	if kind!=1 and xtc_origin_prefix(s: name,p: b".trust-stage-"): return 1
+	if xtc_origin_prefix(s: name,p: b".trust-restore-"): return 1
+	if xtc_origin_prefix(s: name,p: b".trust-exposed-ts-"): return 1
+	if xtc_origin_prefix(s: name,p: b".trust-prev-targets."): return 1
+	if xtc_origin_prefix(s: name,p: b".trust-ts-targets."): return 1
+	if not xtc_origin_prefix(s: name,p: b".trust-active."): return 0
+	if kind!=3: return 1
+	var keep: FixedArray[u8,48]=fixed_new()
+	let n=xtc_origin_marker(kind: 0,version: active,edit dst: keep.as_mut_slice())
+	if name.len==n and name.eq_at(0,keep.as_slice().take(n)): return 0
+	return 2
+
+fn xtc_scan_finish(edit job: Slice[u64],tag: u64,edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	job[0]=0
+	job[2]=tag
+	if tag==2: job[11]=as_u64(xtc_origin_put(edit dst: text,off: 0,text: b"origin trust directory exceeds entry cap (8192)"))
+	if tag==3: job[11]=as_u64(xtc_origin_put(edit dst: text,off: 0,text: b"origin trust root history exceeds cap (4096)"))
+	return 0
+
+fn xtc_scan_phase(edit job: Slice[u64],order: Slice[u32],edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job[8]==0 and job[6]==0: job[8]=1
+	if job[8]>=2 or (job[8]==1 and job[7]==0):
+		return xtc_scan_finish(edit job:,tag: 0,edit text:)
+	if job[9]>=job[6+as_u32(job[8])]: return xtc_origin_next(edit job:,op: 5)
+	var at=as_u32(job[9])
+	if job[8]==1: at=8191-at
+	job[10]=as_u64(order[at])
+	return xtc_origin_next(edit job:,op: 4)
+
+// kind 0 enumerates canonical roots, 1 and 2 probe metadata without
+// and with stages, 3 cleans stale files. Read status 0 means EOF,
+// 1 means a name, 2 means error. Only unlink accepts status 3 (gone).
+@export_abi
+pub fn xtc_origin_scan(action,kind: u32, active,ticket: u64, status: u32, name: Slice[u8], edit job: Slice[u64], edit versions: Slice[u64], edit order: Slice[u32], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.len!=12 or kind>3 or text.len<64: return 255
+	if kind==0 and (versions.len<4096 or order.len<4096): return 255
+	if kind==3 and order.len<8192: return 255
+	if action==0:
+		for i in 0..<12:
+			if job[i]!=0: return 255
+		job[3]=as_u64(kind)
+		job[4]=active
+		return xtc_origin_next(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>5 or job[3]!=as_u64(kind) or job[4]!=active or job[1]!=ticket: return 255
+	if action==2: return xtc_scan_finish(edit job:,tag: 99,edit text:)
+	if action!=1 or status>3 or (status==3 and op!=4): return 255
+	if op==2 and status!=0:
+		if job[5]>=8192: return xtc_scan_finish(edit job:,tag: 2,edit text:)
+		job[5]+=1
+	if status==2: return xtc_scan_finish(edit job:,tag: 1,edit text:)
+	if op==1: return xtc_origin_next(edit job:,op: 2)
+	if op==2:
+		if status==0: return xtc_origin_next(edit job:,op: 3)
+		if base_validate(name)!=as_u64(name.len): return xtc_origin_next(edit job:,op: 2)
+		if kind==0:
+			let v=xtc_origin_root(name:,canonical: true)
+			if v!=0:
+				if job[6]>=4096: return xtc_scan_finish(edit job:,tag: 3,edit text:)
+				versions[as_u32(job[6])]=v
+				job[6]+=1
+		else:
+			let group=xtc_origin_class(name:,kind:,active:)
+			if group!=0 and kind!=3:
+				job[10]=1
+				return xtc_origin_next(edit job:,op: 3)
+			if group==1:
+				order[as_u32(job[6])]=as_u32(job[5]-1)
+				job[6]+=1
+			if group==2:
+				order[8191-as_u32(job[7])]=as_u32(job[5]-1)
+				job[7]+=1
+		return xtc_origin_next(edit job:,op: 2)
+	if op==3 and kind!=3:
+		if kind==0 and not base_sort64(keys: versions.take(as_u32(job[6])),edit p: order): return 255
+		return xtc_scan_finish(edit job:,tag: 0,edit text:)
+	if op==4: job[9]+=1
+	if op==5:
+		job[8]+=1
+		job[9]=0
+	return xtc_scan_phase(edit job:,order:,edit text:)

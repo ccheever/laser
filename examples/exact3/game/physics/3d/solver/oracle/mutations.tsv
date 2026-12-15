@@ -1,0 +1,27 @@
+leader@islands	if x>y:	if x<y:
+link@islands	dynamic[a]!=0 and dynamic[b]!=0	dynamic[a]!=0 or dynamic[b]!=0
+starting@islands	roots[i]=i	roots[i]=0
+cost@islands	2976	2975
+allocation@islands	)>room	)>=room
+rolling@islands	rolls[j]>0.0	rolls[j]<0.0
+origin@order	dynamic[end]==0	dynamic[end]!=0
+sign@order	^0x80000000	^0
+island@order	keys[base]=island	keys[base]=0
+kind@order	keys[base+1]=rows[base+2]	keys[base+1]=0
+compare@order	keys[base+2]=k	keys[base+2]=0
+high@order	if k>hi:	if k<hi:
+span@order	span<=4096	span<4096
+room@order	bytes<=room	bytes<room
+last@order	rows[rows.len-10]==0	rows[rows.len-10]!=0
+reuse@order	islands: not single	islands: single
+destination@order	sequence[i]=keys[12*i+11]	sequence[i]=i
+sequence@groups	let i=sequence[j]	let i=j
+left@groups	ordered[j*3+1]=rows[i*12]	ordered[j*3+1]=0xffffffff
+right@groups	ordered[j*3+2]=rows[i*12+1]	ordered[j*3+2]=0xffffffff
+joint@groups	if rows[12*i+2]!=0:	if rows[12*i+2]==0:
+single@groups	dst[at+1]=slot	dst[at+1]=0
+count@groups	dst[at]=1	dst[at]=2
+pack@groups	if used==4:	if used==3:
+tail@groups	else if used>1:	else if used>2:
+lane@groups:0	dst[at+1]=packs	dst[at+1]=packs+1
+scalars@groups:0	scalars=scalars+1	scalars=scalars+2

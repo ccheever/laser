@@ -49,8 +49,11 @@ lookups. The full check compares the fixture with Rust's encoded plan.
 with a separate peak RSS probe per implementation. See research.md for
 the measurements, negative controls and limits of the checks.
 
-The default check also runs the focused K boundary suites. Use
-`./check.sh bounds` to replay only these tests and
+The default check also runs the focused K boundary suites. It requires
+specific tests to fail for eight audit mutations. Seven additional
+public probes compare conditional headers and delivery counts across
+the Rust and K implementations, including at the maximum timestamp.
+Use `./check.sh bounds` to replay only these tests and
 `./check.sh mutate` to run kmutate and verify both mutation ledgers.
 Use `./check.sh all` for the default check followed by the full mutation sweep.
 The focused checks use the local K sources and committed vectors without a Rust tree.
@@ -153,8 +156,8 @@ byte charges and times use u64. An unexpected trap discards the session.
 ## Size
 
 The 2,874 lines of local production K exclude vendored files and the two-line Unicode table. Scaffolding
-consists of 1,779 lines of Rust oracle and benchmark code, 1,985 lines
-of Rust adapter including typed projections, 3,660 lines of K replay
-helpers and 920 lines of Python, C, shell and JavaScript. These counts
+consists of 1,841 lines of Rust oracle and benchmark code, 1,985 lines
+of Rust adapter including typed projections, 3,725 lines of K replay
+helpers and 941 lines of Python, C, shell and JavaScript. These counts
 exclude generated bindings, the unchanged Rust tests and scratch-generated vectors.
 No scaffolding counts as ported code.

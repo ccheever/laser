@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -22,6 +22,22 @@
     {
       "command": "$LASER test replay.lsrk --json --pilot-fuel 200000000",
       "status": 0
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
     },
     {
       "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
@@ -124,11 +140,23 @@
       "status": 0
     },
     {
+      "command": "./skip wide",
+      "status": 0
+    },
+    {
       "command": "./skip control",
       "status": 0
     },
     {
       "command": "OMIT=dev_bind ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_stream ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_wide ./skip control",
       "status": 101
     },
     {
@@ -212,6 +240,14 @@
       "status": 0
     },
     {
+      "command": "APPLE_OMIT=dev_submit ./mixed_test --exact reply_tests::plan_flags_derive_runtime_bits_without_info_plist",
+      "status": 101
+    },
+    {
+      "command": "APPLE_OMIT=dev_candidate ./mixed_test --exact reply_tests::legacy_owner_can_retry_with_the_outstanding_record",
+      "status": 101
+    },
+    {
       "command": "RUSTFLAGS=\"--cfg exact_app_calls\" cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
@@ -226,6 +262,10 @@
     {
       "command": "./calls_test --test-threads=1",
       "status": 0
+    },
+    {
+      "command": "APPLE_OMIT=dev_settle ./calls_test a_mistyped_call_reply_keeps_its_cause_in_inspection",
+      "status": 101
     },
     {
       "command": "rustc --edition=2021 -O wire.rs  --extern [serde serde_json exact_engine_api exact_scene] -lstatic=port",
@@ -250,6 +290,10 @@
     {
       "command": "./native_test --test-threads=1",
       "status": 0
+    },
+    {
+      "command": "./native_test --exact reply_tests::resident_alert_checks_the_construction_before_running_a_turn --test-threads=1",
+      "status": 0
     }
   ],
   "sources": {
@@ -262,19 +306,20 @@
     "calls_wire.lsrk": "2bf470e15c665e85769e1bb165b1fd77601ced2225a87338eb183c9757836950",
     "ledger.lsrk": "10a6f9fe3cf2815224c5f63bda8b7746536905f53f54c1ad81ed5d160932cf20",
     "listener.lsrk": "1da4c1492e70bdf3bc35a347af335a2de6d69cb00c3cfc8ef56472985c3c56f6",
-    "selections.lsrk": "0e8438e9b6ed0de1760814b551292e2e2cc4020730144fca1569e5a1836786df"
+    "selections.lsrk": "5c0c64c673fb6f97f5afa8b3aa3fb4dfcf74b7c63554e1a19ff2f6b206b8f2af",
+    "wide.lsrk": "c8bdf47dd06749256adb72c5dd09fee8ae0bc93b0a1eb2b8968398f5c26e87e4"
   },
   "base": "006",
   "vectors": 18,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "338/477 CheckIr sites approved by Lean, 139 residual",
+  "lean": "365/515 CheckIr sites approved by Lean, 150 residual",
   "wasm": {
-    "tests": 33,
-    "lean": "461/601"
+    "tests": 37,
+    "lean": "539/698"
   },
   "laser_test": {
     "ok": true,
-    "passed": 33,
+    "passed": 37,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -284,37 +329,42 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1134.925
+    "elapsed_ms": 2104.278
   },
   "test_processes": [
     {
       "binary": "exact_apple_development-a4fd800a37412684",
-      "peak_rss_bytes": 26525696,
+      "peak_rss_bytes": 26640384,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 26836992,
+      "peak_rss_bytes": 27967488,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-1948d7cc5627391b",
-      "peak_rss_bytes": 20774912,
-      "ignored": 0
-    },
-    {
-      "binary": "calls_test",
       "peak_rss_bytes": 20758528,
       "ignored": 0
     },
     {
+      "binary": "calls_test",
+      "peak_rss_bytes": 21020672,
+      "ignored": 0
+    },
+    {
       "binary": "exact_apple_development-7113fb2ecd04ae58",
-      "peak_rss_bytes": 29392896,
+      "peak_rss_bytes": 28803072,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 29720576,
+      "peak_rss_bytes": 29573120,
+      "ignored": 0
+    },
+    {
+      "binary": "native_test",
+      "peak_rss_bytes": 24985600,
       "ignored": 0
     }
   ],
@@ -327,89 +377,96 @@
     ],
     "pairs": [
       [
-        2280125,
-        4334167,
-        2946209
+        8644250,
+        5054209,
+        3345750
       ],
       [
-        2939166,
-        4395500,
-        2935167
+        2949125,
+        4256083,
+        8058625
       ],
       [
-        2336500,
-        4522125,
-        2424833
+        34576375,
+        3260958,
+        2961750
       ],
       [
-        2958042,
-        4560041,
-        2926125
+        2237875,
+        3249292,
+        2876083
       ],
       [
-        2246541,
-        4450584,
-        2927750
+        21281917,
+        4277041,
+        2967750
       ],
       [
-        2241750,
-        4132750,
-        2244792
+        2242375,
+        3252292,
+        2242959
       ],
       [
-        2952750,
-        4405166,
-        2550459
+        20820167,
+        40054000,
+        2954291
       ],
       [
-        2241167,
-        3383584,
-        2234083
+        2966208,
+        4280750,
+        2967125
       ],
       [
-        2614500,
-        4384750,
-        2308000
+        2966333,
+        4280541,
+        2964625
       ],
       [
-        2631791,
-        3392917,
-        2241083
+        2956834,
+        4282833,
+        2968667
       ],
       [
-        2958708,
-        3410958,
-        2949458
+        2248334,
+        4275750,
+        3686459
       ],
       [
-        2937958,
-        4388917,
-        2940792
+        2244167,
+        20403583,
+        2247625
       ],
       [
-        2945292,
-        3738250,
-        2239959
+        69451667,
+        6103292,
+        2882666
       ],
       [
-        2936250,
-        3394500,
-        2318084
+        10870166,
+        3252416,
+        2242375
       ],
       [
-        2942875,
-        3624500,
-        2941750
+        2241042,
+        3250458,
+        32614792
       ]
     ],
-    "median_ratio": 1.495492258688349,
+    "median_ratio": 1.443172562409649,
     "range": [
-      1.152853880815545,
-      1.9810829181394864
+      0.08787826503862031,
+      9.091829173140859
     ]
+  },
+  "bounded_abi": {
+    "limit": 65536,
+    "guards": 64,
+    "comparisons": 127
   },
   "skips_refused": [
     "dev_bind",
+    "dev_stream",
+    "dev_wide",
     "dev_bind_error",
     "dev_slot",
     "dev_rebuild",
@@ -429,6 +486,48 @@
     "dev_seed",
     "dev_batch"
   ],
+  "integration_entries": {
+    "listener": [
+      "dev_bind",
+      "dev_bind_error",
+      "dev_binding",
+      "dev_candidate",
+      "dev_design",
+      "dev_disposition",
+      "dev_flags",
+      "dev_missing",
+      "dev_plan_status",
+      "dev_role",
+      "dev_submit"
+    ],
+    "app_calls": [
+      "dev_bind",
+      "dev_bind_error",
+      "dev_disposition",
+      "dev_held",
+      "dev_order",
+      "dev_rebuild",
+      "dev_sequence",
+      "dev_settle",
+      "dev_slot"
+    ],
+    "native": [
+      "dev_bind",
+      "dev_bind_error",
+      "dev_binding",
+      "dev_candidate",
+      "dev_design",
+      "dev_disposition",
+      "dev_flags",
+      "dev_missing",
+      "dev_plan_status",
+      "dev_role",
+      "dev_submit"
+    ],
+    "native_alert": [
+      "dev_disposition"
+    ]
+  },
   "integrated": [
     "reply_tests::abort_preserves_the_reply_for_retry",
     "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
@@ -443,6 +542,11 @@
     "reply_tests::seeded_null_and_corrupt_plan_return_zero_flags",
     "reply_tests::the_wire_record_must_match_session_and_owner",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
+  ],
+  "overlay_omissions_refused": [
+    "dev_submit",
+    "dev_candidate",
+    "dev_settle"
   ],
   "calls_flags": "--cfg exact_app_calls",
   "calls_stock": [
@@ -509,34 +613,40 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "c82e9989816cc96ab9709933a9aa38ed394bfba493d7c077aebe7e4734d2605d"
+      "sha256": "fbe9672e2ea3aaf8c1947d6fa1ec063b5dd34a696ae4b28ffdb02a93d33ee66a"
     },
     "calls_wire.lsrk": {
       "seeded": 17,
       "refused": 14,
       "survived": 3,
-      "sha256": "5689e63f58c9d4c6023975d51870eb1312f1fba707339a823eded14f0010cce0"
+      "sha256": "f7d1b71511f105bc1eaa87499d16336e4bb050811aa50556abe7b6d46442f3a9"
     },
     "ledger.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "c3f8794352b00200227a094b4e7a2fd3ea2a473ad4b157887ec05c51aa58c2b0"
+      "sha256": "b0ab4e41c37d55dbe998b1f1b385d3c03789abe309ac4bc4c12c059cc67dcbad"
     },
     "listener.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "1278e25206a72b1fb615b3f2f7a5c8d7d44f6db028221205e0333fca8662a205"
+      "sha256": "8b9f4295a6eef519ecc583ddef8a0501b6b0b6250edce7f91a449f429ac12ac4"
     },
     "selections.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "1dd54c0ed72424a7f2419f9e1f25f544b922cc6a505b1e3431e43d73854ed6bd"
+      "sha256": "c16bb7645bacfbd66660131af3588f4f31f43797cd8d9a42083cce236cbbc09e"
+    },
+    "wide.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "78d6117daa7a392f33fccef5062e7b2aa2d82b2c76169eb1c9b61468ff47a00f"
     }
   },
-  "seeded_faults": 9,
+  "seeded_faults": 11,
   "lines": {
     "calls.lsrk": 26,
     "calls_wire.lsrk": 38,
@@ -548,18 +658,21 @@
     "oracle/adapter/ledger.rs": 33,
     "oracle/adapter/lookup.rs": 12,
     "oracle/adapter/overlay.py": 32,
-    "oracle/adapter/selections.rs": 30,
+    "oracle/adapter/selections.rs": 37,
+    "oracle/adapter/stream.rs": 40,
     "oracle/adapter/writer.rs": 10,
-    "oracle/check.py": 218,
-    "oracle/probe.rs": 161,
-    "oracle/tests.lsrk": 155,
+    "oracle/check.py": 231,
+    "oracle/integration.py": 58,
+    "oracle/probe.rs": 183,
+    "oracle/tests.lsrk": 252,
     "oracle/wasm.js": 14,
     "oracle/wire_probe.rs": 24,
-    "selections.lsrk": 50,
+    "selections.lsrk": 57,
     "vendor/base/ascii.lsrk": 63,
     "vendor/base/digest.lsrk": 261,
     "vendor/base/order.lsrk": 148,
     "vendor/base/radix.lsrk": 58,
-    "vendor/base/table.lsrk": 74
+    "vendor/base/table.lsrk": 74,
+    "wide.lsrk": 78
   }
 }

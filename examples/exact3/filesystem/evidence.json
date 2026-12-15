@@ -1,25 +1,45 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
+      {
+        "name": "snapshot",
+        "cwd": ".",
+        "command": "python3 ../base/refresh.py vendor/base",
+        "exit": 0,
+        "log": "check-snapshot.log",
+        "snapshot": 6
+      },
       {
         "name": "build",
         "cwd": ".",
         "command": "bash oracle/build.sh",
         "exit": 0,
         "log": "check-build.log",
-        "approved": 788,
-        "residual": 413
+        "approved": 1090,
+        "residual": 462
       },
       {
         "name": "lean",
         "cwd": ".",
-        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify /home/ccheever/k-port/lanes/filesystem/scratch/fs.lsrk --target=native64 --lean",
+        "command": "$LASER verify $TMPDIR/fs.lsrk --target=native64 --lean",
         "exit": 0,
         "log": "check-lean.log",
-        "verified_sites": 788
+        "verified_sites": 1090
+      },
+      {
+        "name": "wasm",
+        "cwd": ".",
+        "command": "bash oracle/wasm.sh",
+        "exit": 0,
+        "log": "check-wasm.log",
+        "wasm_tests": 16,
+        "wasm_receipts": 178,
+        "wasm_approved": 1101,
+        "wasm_sites": 1593
       }
     ],
     "2": [
@@ -42,7 +62,7 @@
         "passed": 22,
         "failed": 0,
         "ignored": 0,
-        "race_observations": 7685,
+        "race_observations": 7070,
         "snapshots": 173,
         "direct_observations": 18
       },
@@ -58,6 +78,27 @@
         "residual": 4
       },
       {
+        "name": "decoder",
+        "cwd": ".",
+        "command": "bash oracle/decoder.sh",
+        "exit": 0,
+        "log": "check-decoder.log",
+        "inputs_per_entry": 1000000,
+        "refusals": {
+          "json": 615549,
+          "index": 689280,
+          "base64": 448258
+        }
+      },
+      {
+        "name": "process",
+        "cwd": ".",
+        "command": "python3 oracle/process.py",
+        "exit": 0,
+        "log": "check-process.log",
+        "process_cases": 846
+      },
+      {
         "name": "vectors",
         "cwd": ".",
         "command": "python3 oracle/vectors.py",
@@ -69,10 +110,26 @@
       {
         "name": "replay",
         "cwd": ".",
-        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test /home/ccheever/k-port/lanes/filesystem/scratch/vectors.lsrk",
+        "command": "$LASER test $TMPDIR/vectors.lsrk",
         "exit": 0,
         "log": "check-replay.log",
-        "tests": 183
+        "tests": 194
+      },
+      {
+        "name": "kmutate",
+        "cwd": ".",
+        "command": "python3 -u oracle/km.py",
+        "exit": 0,
+        "log": "check-kmutate.log",
+        "seeded": 120,
+        "refused": 119,
+        "survived": 1,
+        "files": [
+          "kmutate: visit.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
+          "kmutate: api.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
+          "kmutate: directory.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED",
+          "kmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED"
+        ]
       },
       {
         "name": "mutations",
@@ -98,9 +155,17 @@
         "matched_direct_observations": 18
       },
       {
+        "name": "bypass",
+        "cwd": ".",
+        "command": "python3 -u oracle/bypass.py",
+        "exit": 0,
+        "log": "check-bypass.log",
+        "bypasses_rejected": 22
+      },
+      {
         "name": "contract",
-        "cwd": "/home/ccheever/k-port/lanes/filesystem/scratch/overlay",
-        "command": "cargo test --offline --locked -p contract --no-fail-fast -- --test-threads=2",
+        "cwd": "$TMPDIR/overlay",
+        "command": "env TMPDIR=$FS_FIXTURES cargo test --offline --locked -p contract --no-fail-fast -- --test-threads=2",
         "exit": 101,
         "log": "check-contract.log",
         "passed": 2274,
@@ -138,7 +203,7 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands",
+          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -225,7 +290,7 @@
           "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
-        "output_tail": "e=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (263493) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --bin contract`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+        "output_tail": "    text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (2108471) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
       },
       {
         "name": "stock",
@@ -233,8 +298,8 @@
         "command": "bash oracle/stock.sh",
         "exit": 101,
         "log": "check-stock.log",
-        "passed": 2275,
-        "failed": 116,
+        "passed": 2274,
+        "failed": 117,
         "ignored": 4,
         "failures": [
           "a_ported_entry_that_keeps_no_omissions_is_refused",
@@ -268,6 +333,7 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -354,14 +420,12 @@
           "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
-        "output_tail": "     text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (311798) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+        "output_tail": "    text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (2286554) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
       }
     ]
   },
   "dependent_delta": {
-    "only_in_adapter": [
-      "forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands"
-    ],
+    "only_in_adapter": [],
     "only_in_stock": []
   },
   "failed_steps": [

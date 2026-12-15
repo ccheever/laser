@@ -1,0 +1,195 @@
+file	line	class	was	became	result	seconds	source
+endpoints.lsrk	7	1	not lo_units_gate(setting: gate)	false	refused	1	if not lo_units_gate(setting: gate): return 0
+endpoints.lsrk	7	1	not	(removed)	refused	1	if not lo_units_gate(setting: gate): return 0
+endpoints.lsrk	7	1	not lo_units_gate(setting: gate)	true	refused	1	if not lo_units_gate(setting: gate): return 0
+endpoints.lsrk	7	3	0	1	refused	1	if not lo_units_gate(setting: gate): return 0
+endpoints.lsrk	8	1	<	<=	refused	0	for i in 0..<paths.len/2:
+endpoints.lsrk	8	3	2	1	refused	1	for i in 0..<paths.len/2:
+endpoints.lsrk	8	3	2	3	refused	1	for i in 0..<paths.len/2:
+endpoints.lsrk	9	3	2	1	refused	1	let key=paths[i*2]
+endpoints.lsrk	9	3	2	3	refused	0	let key=paths[i*2]
+endpoints.lsrk	10	1	and	or	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	1	as_u32(key)==1 and text[as_u32(key>>32)]==46	true	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	1	==	!=	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	1	as_u32(key)==1 and text[as_u32(key>>32)]==46	false	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	1	==	!=	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	2	>>	<<	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	46	45	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	1	0	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	1	0	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	46	47	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	32	31	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	1	2	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	32	33	refused	1	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	10	3	1	2	refused	0	if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+endpoints.lsrk	11	3	2	3	refused	1	return 2
+endpoints.lsrk	11	3	2	1	refused	2	return 2
+endpoints.lsrk	17	1	lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl")	false	refused	1	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return true
+endpoints.lsrk	17	1	true	false	refused	1	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return true
+endpoints.lsrk	17	1	lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl")	true	refused	1	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return true
+endpoints.lsrk	18	1	true	false	refused	1	if lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml"): return true
+endpoints.lsrk	18	1	lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml")	true	refused	2	if lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml"): return true
+endpoints.lsrk	18	1	lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml")	false	refused	1	if lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml"): return true
+endpoints.lsrk	19	1	lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl")	true	refused	1	if lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl"): return true
+endpoints.lsrk	19	1	true	false	refused	1	if lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl"): return true
+endpoints.lsrk	19	1	lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl")	false	refused	1	if lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl"): return true
+endpoints.lsrk	25	2	>>	<<	refused	1	let start=as_u32(span>>32)
+endpoints.lsrk	25	3	32	33	refused	1	let start=as_u32(span>>32)
+endpoints.lsrk	25	3	32	31	refused	2	let start=as_u32(span>>32)
+endpoints.lsrk	27	1	>=	>	refused	1	if start>=end: return
+endpoints.lsrk	27	1	start>=end	false	refused	1	if start>=end: return
+endpoints.lsrk	27	1	start>=end	true	refused	1	if start>=end: return
+endpoints.lsrk	28	1	==	!=	refused	1	if pass==0:
+endpoints.lsrk	28	1	pass==0	false	refused	1	if pass==0:
+endpoints.lsrk	28	1	pass==0	true	refused	1	if pass==0:
+endpoints.lsrk	28	3	0	1	refused	1	if pass==0:
+endpoints.lsrk	29	2	+	-	refused	1	cells[4+start]+=1
+endpoints.lsrk	29	3	4	5	refused	1	cells[4+start]+=1
+endpoints.lsrk	29	3	4	3	refused	1	cells[4+start]+=1
+endpoints.lsrk	29	3	1	0	refused	1	cells[4+start]+=1
+endpoints.lsrk	29	3	1	2	refused	0	cells[4+start]+=1
+endpoints.lsrk	30	2	+	-	refused	1	cells[4+end]+=1
+endpoints.lsrk	30	3	4	3	refused	1	cells[4+end]+=1
+endpoints.lsrk	30	3	1	2	refused	1	cells[4+end]+=1
+endpoints.lsrk	30	3	4	5	refused	1	cells[4+end]+=1
+endpoints.lsrk	30	3	1	0	refused	1	cells[4+end]+=1
+endpoints.lsrk	32	2	+	-	refused	1	let a=5+count+start
+endpoints.lsrk	32	2	+	-	refused	1	let a=5+count+start
+endpoints.lsrk	32	3	5	4	refused	1	let a=5+count+start
+endpoints.lsrk	32	3	5	6	refused	1	let a=5+count+start
+endpoints.lsrk	33	2	+	-	refused	1	let b=5+count+end
+endpoints.lsrk	33	2	+	-	refused	1	let b=5+count+end
+endpoints.lsrk	33	3	5	6	refused	1	let b=5+count+end
+endpoints.lsrk	33	3	5	4	refused	1	let b=5+count+end
+endpoints.lsrk	34	2	+	-	refused	1	let events=6+2*count
+endpoints.lsrk	34	3	2	3	refused	1	let events=6+2*count
+endpoints.lsrk	34	3	2	1	refused	1	let events=6+2*count
+endpoints.lsrk	34	3	6	7	refused	1	let events=6+2*count
+endpoints.lsrk	34	3	6	5	refused	1	let events=6+2*count
+endpoints.lsrk	35	2	+	-	refused	1	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	35	2	+	-	refused	1	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	35	3	1	2	refused	1	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	35	3	1	0	refused	1	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	35	3	2	1	refused	1	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	35	3	2	3	refused	2	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+endpoints.lsrk	36	2	+	-	refused	1	cells[events+as_u32(cells[b])]=as_u64(row)*2
+endpoints.lsrk	36	3	2	3	refused	1	cells[events+as_u32(cells[b])]=as_u64(row)*2
+endpoints.lsrk	36	3	2	1	refused	0	cells[events+as_u32(cells[b])]=as_u64(row)*2
+endpoints.lsrk	37	3	1	0	refused	1	cells[a]+=1
+endpoints.lsrk	37	3	1	2	refused	1	cells[a]+=1
+endpoints.lsrk	38	3	1	0	refused	1	cells[b]+=1
+endpoints.lsrk	38	3	1	2	refused	1	cells[b]+=1
+endpoints.lsrk	42	1	kind==0	true	refused	1	if kind==0: return
+endpoints.lsrk	42	1	==	!=	refused	1	if kind==0: return
+endpoints.lsrk	42	1	kind==0	false	refused	1	if kind==0: return
+endpoints.lsrk	42	3	0	1	refused	1	if kind==0: return
+endpoints.lsrk	43	1	pass==0	true	refused	1	if pass==0:
+endpoints.lsrk	43	1	pass==0	false	refused	1	if pass==0:
+endpoints.lsrk	43	1	==	!=	SURVIVED	1	if pass==0:
+endpoints.lsrk	43	3	0	1	SURVIVED	1	if pass==0:
+endpoints.lsrk	44	3	1	0	refused	1	cells[0]+=1
+endpoints.lsrk	44	3	0	1	refused	1	cells[0]+=1
+endpoints.lsrk	44	3	1	2	refused	0	cells[0]+=1
+endpoints.lsrk	45	3	2	1	refused	1	cells[1]+=as_u64(paths.len/2)
+endpoints.lsrk	45	3	1	2	refused	1	cells[1]+=as_u64(paths.len/2)
+endpoints.lsrk	45	3	2	3	refused	1	cells[1]+=as_u64(paths.len/2)
+endpoints.lsrk	45	3	1	0	refused	0	cells[1]+=as_u64(paths.len/2)
+endpoints.lsrk	46	1	<	<=	refused	0	for j in 0..<paths.len/2:
+endpoints.lsrk	46	3	2	3	refused	1	for j in 0..<paths.len/2:
+endpoints.lsrk	46	3	2	1	refused	2	for j in 0..<paths.len/2:
+endpoints.lsrk	47	3	2	3	refused	1	let key=paths[j*2]
+endpoints.lsrk	47	3	2	1	refused	1	let key=paths[j*2]
+endpoints.lsrk	48	2	>>	<<	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+endpoints.lsrk	48	3	32	33	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+endpoints.lsrk	48	3	32	31	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+endpoints.lsrk	49	1	lo_units_equal(text: path, word: b".")	false	refused	1	if lo_units_equal(text: path, word: b"."):
+endpoints.lsrk	49	1	lo_units_equal(text: path, word: b".")	true	refused	1	if lo_units_equal(text: path, word: b"."):
+endpoints.lsrk	51	1	or	and	refused	2	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	51	1	==	!=	refused	1	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	51	1	kind==2 or lo_units_timing(path:)	true	refused	1	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	51	1	kind==2 or lo_units_timing(path:)	false	refused	1	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	51	3	2	3	refused	1	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	51	3	2	1	refused	0	else if kind==2 or lo_units_timing(path:):
+endpoints.lsrk	52	2	+	-	refused	1	lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+endpoints.lsrk	52	3	1	2	refused	1	lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+endpoints.lsrk	52	3	2	3	refused	1	lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+endpoints.lsrk	52	3	1	0	refused	1	lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+endpoints.lsrk	52	3	2	1	refused	0	lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+endpoints.lsrk	53	1	kind==1	false	SURVIVED	1	if kind==1: return
+endpoints.lsrk	53	1	kind==1	true	refused	1	if kind==1: return
+endpoints.lsrk	53	1	==	!=	refused	1	if kind==1: return
+endpoints.lsrk	53	3	1	2	refused	1	if kind==1: return
+endpoints.lsrk	53	3	1	0	refused	0	if kind==1: return
+endpoints.lsrk	54	1	pass==0	false	refused	1	if pass==0: cells[0]+=as_u64(owners.len)
+endpoints.lsrk	54	1	==	!=	SURVIVED	1	if pass==0: cells[0]+=as_u64(owners.len)
+endpoints.lsrk	54	1	pass==0	true	refused	1	if pass==0: cells[0]+=as_u64(owners.len)
+endpoints.lsrk	54	3	0	1	refused	1	if pass==0: cells[0]+=as_u64(owners.len)
+endpoints.lsrk	54	3	0	1	SURVIVED	1	if pass==0: cells[0]+=as_u64(owners.len)
+endpoints.lsrk	55	1	<	<=	refused	0	for i in 0..<owners.len:
+endpoints.lsrk	62	2	+	-	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	2	+	-	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	2	+	-	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	2	3	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	2	1	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	2	3	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	6	5	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	6	7	refused	1	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	62	3	2	1	refused	0	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+endpoints.lsrk	63	1	size>as_u64(cells.len)	true	refused	0	if size>as_u64(cells.len): return size
+endpoints.lsrk	63	1	>	>=	refused	1	if size>as_u64(cells.len): return size
+endpoints.lsrk	63	1	size>as_u64(cells.len)	false	refused	1	if size>as_u64(cells.len): return size
+endpoints.lsrk	64	1	<	<=	refused	0	for i in 0..<5+count:
+endpoints.lsrk	64	2	+	-	refused	1	for i in 0..<5+count:
+endpoints.lsrk	64	3	5	4	refused	1	for i in 0..<5+count:
+endpoints.lsrk	64	3	5	6	refused	0	for i in 0..<5+count:
+endpoints.lsrk	65	3	0	1	refused	1	cells[i]=0
+endpoints.lsrk	66	1	<	<=	refused	0	for pass in 0..<2:
+endpoints.lsrk	66	3	2	1	refused	1	for pass in 0..<2:
+endpoints.lsrk	66	3	2	3	refused	0	for pass in 0..<2:
+endpoints.lsrk	67	1	<	<=	refused	0	for i in 0..<rows.len/3:
+endpoints.lsrk	67	3	3	4	refused	1	for i in 0..<rows.len/3:
+endpoints.lsrk	67	3	3	2	refused	1	for i in 0..<rows.len/3:
+endpoints.lsrk	68	2	+	-	refused	1	let p=rows[i*3+1]
+endpoints.lsrk	68	3	3	2	refused	1	let p=rows[i*3+1]
+endpoints.lsrk	68	3	1	2	refused	1	let p=rows[i*3+1]
+endpoints.lsrk	68	3	1	0	refused	1	let p=rows[i*3+1]
+endpoints.lsrk	68	3	3	4	refused	1	let p=rows[i*3+1]
+endpoints.lsrk	69	2	+	-	refused	1	let o=rows[i*3+2]
+endpoints.lsrk	69	3	2	3	refused	1	let o=rows[i*3+2]
+endpoints.lsrk	69	3	3	4	refused	1	let o=rows[i*3+2]
+endpoints.lsrk	69	3	3	2	refused	1	let o=rows[i*3+2]
+endpoints.lsrk	69	3	2	1	refused	1	let o=rows[i*3+2]
+endpoints.lsrk	70	2	>>	<<	refused	1	let names=paths.tail(as_u32(p>>32)).take(as_u32(p))
+endpoints.lsrk	70	3	32	31	refused	1	let names=paths.tail(as_u32(p>>32)).take(as_u32(p))
+endpoints.lsrk	70	3	32	33	refused	0	let names=paths.tail(as_u32(p>>32)).take(as_u32(p))
+endpoints.lsrk	71	2	>>	<<	refused	1	let ranges=owners.tail(as_u32(o>>32)).take(as_u32(o))
+endpoints.lsrk	71	3	32	33	refused	1	let ranges=owners.tail(as_u32(o>>32)).take(as_u32(o))
+endpoints.lsrk	71	3	32	31	refused	0	let ranges=owners.tail(as_u32(o>>32)).take(as_u32(o))
+endpoints.lsrk	72	3	3	2	refused	1	let kind=lo_units_event_kind(gate: as_u32(rows[i*3]), paths: names, text:)
+endpoints.lsrk	72	3	3	4	refused	1	let kind=lo_units_event_kind(gate: as_u32(rows[i*3]), paths: names, text:)
+endpoints.lsrk	74	1	pass==0	false	refused	1	if pass==0:
+endpoints.lsrk	74	1	pass==0	true	refused	1	if pass==0:
+endpoints.lsrk	74	1	==	!=	refused	1	if pass==0:
+endpoints.lsrk	74	3	0	1	refused	1	if pass==0:
+endpoints.lsrk	75	1	<	<=	refused	0	for i in 0..<count+1:
+endpoints.lsrk	75	2	+	-	refused	1	for i in 0..<count+1:
+endpoints.lsrk	75	3	1	2	refused	1	for i in 0..<count+1:
+endpoints.lsrk	75	3	1	0	refused	2	for i in 0..<count+1:
+endpoints.lsrk	76	2	+	-	refused	1	cells[4+i]+=cells[3+i]
+endpoints.lsrk	76	2	+	-	refused	1	cells[4+i]+=cells[3+i]
+endpoints.lsrk	76	3	3	2	refused	1	cells[4+i]+=cells[3+i]
+endpoints.lsrk	76	3	4	3	refused	1	cells[4+i]+=cells[3+i]
+endpoints.lsrk	76	3	3	4	refused	1	cells[4+i]+=cells[3+i]
+endpoints.lsrk	76	3	4	5	refused	0	cells[4+i]+=cells[3+i]
+endpoints.lsrk	77	2	+	-	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	2	+	-	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	2	+	-	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	3	5	4	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	3	3	4	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	3	5	6	refused	1	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	77	3	3	2	refused	0	cells[5+count+i]=cells[3+i]
+endpoints.lsrk	78	2	+	-	refused	1	cells[2]=cells[4+count]
+endpoints.lsrk	78	3	4	5	refused	1	cells[2]=cells[4+count]
+endpoints.lsrk	78	3	4	3	refused	2	cells[2]=cells[4+count]
+endpoints.lsrk	78	3	2	1	refused	1	cells[2]=cells[4+count]
+endpoints.lsrk	78	3	2	3	refused	0	cells[2]=cells[4+count]

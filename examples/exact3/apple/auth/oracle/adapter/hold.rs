@@ -18,6 +18,7 @@ impl<S: SecOps> KeychainBackend<S> {
         let path = match flight {
             None => self.lease.clone(),
             Some(name) => {
+                check_record_room(name)?;
                 if k::sec_name(name.as_bytes(), false).unwrap() != 0 {
                     return Err(error(26, text(6, name, "")));
                 }
@@ -46,12 +47,17 @@ impl<S: SecOps> KeychainBackend<S> {
             let result = match phase {
                 1 => fs::DirBuilder::new()
                     .recursive(true)
-                    .mode(state[6] as u32)
+                    .mode(u32::try_from(state[6]).expect("K request field exceeds u32"))
                     .create(self.parent()),
-                2 => fs::DirBuilder::new().mode(state[6] as u32).create(&path),
+                2 => fs::DirBuilder::new()
+                    .mode(u32::try_from(state[6]).expect("K request field exceeds u32"))
+                    .create(&path),
                 3 => {
                     let opened = match flight {
-                        Some(_) => open_file(&path, state[7] as u32),
+                        Some(_) => open_file(
+                            &path,
+                            u32::try_from(state[7]).expect("K request field exceeds u32"),
+                        ),
                         None => OpenOptions::new()
                             .read(true)
                             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
@@ -66,7 +72,9 @@ impl<S: SecOps> KeychainBackend<S> {
                         response = 4;
                         remaining = deadline
                             .saturating_duration_since(Instant::now())
-                            .as_nanos() as u64;
+                            .as_nanos()
+                            .try_into()
+                            .expect("remaining time is bounded by the u64 deadline");
                         continue;
                     }
                     Err(TryLockError::Error(e)) => Err(e),
@@ -81,9 +89,11 @@ impl<S: SecOps> KeychainBackend<S> {
                     response = u32::from(!valid);
                     continue;
                 }
-                8 => {
-                    open_file(&path.join(text(20, "", "")), state[7] as u32).map(|f| file = Some(f))
-                }
+                8 => open_file(
+                    &path.join(text(20, "", "")),
+                    u32::try_from(state[7]).expect("K request field exceeds u32"),
+                )
+                .map(|f| file = Some(f)),
                 9 => protect(file.as_ref().unwrap()),
                 10 => {
                     drop(file.take());
@@ -124,7 +134,14 @@ impl<S: SecOps> KeychainBackend<S> {
                     let detail = failure
                         .map(|e: io::Error| e.to_string())
                         .unwrap_or_default();
-                    return Err(error(phase, text(state[4] as u32, &detail, "")));
+                    return Err(error(
+                        phase,
+                        text(
+                            u32::try_from(state[4]).expect("K request field exceeds u32"),
+                            &detail,
+                            "",
+                        ),
+                    ));
                 }
                 _ => unreachable!("{phase}"),
             };

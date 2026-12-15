@@ -91,10 +91,12 @@
     let patch_items=mask&32768!=0;
     let (lazy,recycle,item_only_key)=lazy::classify(plan,arm,&row,root,&region,fragments,patch_items,
         &|_,_,_,_,f|descendants(f));
+    let items=k::web_window_items(id.0+1,mask as u32,u32::from(margin.is_some()),item_only_key).unwrap();
+    assert_eq!(items.window,id.0+1);
     Some(Window{
         pitch:f64::from_bits(result[0]),port:(result[1]!=0).then(||f64::from_bits(result[1])),
-        measured,document:result[2]&1!=0,pins:mask&64!=0,fragments,patch_items,
-        fragment_children:mask&131072!=0,start:events&2048!=0,end:events&4096!=0,
-        scroll:events&8192!=0,edge_margin:events&262144!=0,margin,lazy,recycle,item_only_key,row_root:root,
+        measured,document:result[2]&1!=0,pins:mask&64!=0,fragments,patch_items:items.patch_items!=0,
+        fragment_children:items.fragment_children!=0,start:events&2048!=0,end:events&4096!=0,
+        scroll:events&8192!=0,edge_margin:events&262144!=0,margin:margin.filter(|_|items.margin!=0),lazy,recycle,item_only_key:items.item_only_key!=0,row_root:root,
     })
 }

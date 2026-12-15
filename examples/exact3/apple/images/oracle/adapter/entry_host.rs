@@ -110,26 +110,7 @@ pub(super) unsafe fn dialogs(
         _ => Verdict::Accepted,
     };
     let completed = match k::aim_finish_entry(3, v as u32, result.is_ok()).unwrap() {
-        3 => {
-            let commands = result.unwrap().unwrap();
-            if !k::aim_span(commands.len() as u64).unwrap() {
-                return s.base.record_acknowledgement(Err(
-                    "dialog count exceeds the image ABI length".into(),
-                ));
-            }
-            let actions: Vec<_> = commands.iter().map(|c| c.action as u32).collect();
-            let mut modal = vec![0; actions.len()];
-            let mut reason = [0u8; 96];
-            let len = k::aim_dialog_list(&actions, &mut modal, &mut reason).unwrap();
-            if len == 0 {
-                for (command, flag) in commands.iter().zip(modal) {
-                    receive(context, command.target, flag != 0);
-                }
-                Ok(())
-            } else {
-                Err(String::from_utf8(reason[..len as usize].to_vec()).unwrap())
-            }
-        }
+        3 => deliver(result.unwrap().unwrap(), context, receive),
         7 => Err(message(7, v)),
         8 => Err(result.err().unwrap()),
         _ => unreachable!(),
@@ -223,5 +204,36 @@ pub(super) fn flush(
             5 => return Err(drained.unwrap().unwrap_err()),
             _ => unreachable!(),
         }
+    }
+}
+
+#[cfg(exact_native)]
+pub(super) fn deliver(
+    commands: Vec<DialogCommand>,
+    context: *mut c_void,
+    receive: extern "C" fn(*mut c_void, u32, bool),
+) -> Result<(), String> {
+    let mut modal = vec![0; commands.len()];
+    let mut reason = [0u8; 96];
+    let mut start = 0;
+    let len = loop {
+        let end = start + (commands.len() - start).min(65536);
+        let actions: Vec<_> = commands[start..end]
+            .iter()
+            .map(|c| c.action as u32)
+            .collect();
+        let len = k::aim_dialog_list(&actions, &mut modal[start..end], &mut reason).unwrap();
+        if len != 0 || end == commands.len() {
+            break len;
+        }
+        start = end;
+    };
+    if len == 0 {
+        for (command, flag) in commands.iter().zip(modal) {
+            receive(context, command.target, flag != 0);
+        }
+        Ok(())
+    } else {
+        Err(String::from_utf8(reason[..len as usize].to_vec()).unwrap())
     }
 }

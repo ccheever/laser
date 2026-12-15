@@ -34,6 +34,23 @@ def save(package,output):
     path.write_text(clean(output).rstrip()+'\n')
     return str(path)
 
+def matrix_pair(env,runner):
+    """Use the matrix's own fixture reader and publisher in a separate Cargo target."""
+    file=tree/'web/tests/bindings_matrix_probe.rs'
+    assert not file.exists()
+    cmd=runner+['cargo','test','--offline','--locked','--manifest-path',str(tree/'Cargo.toml'),
+                '-p','exact-static-web','--test','bindings_matrix_probe','--','--exact','bindings_matrix_pair','--nocapture']
+    try:
+        file.write_bytes((rust/'web/tests/mechanism_matrix.rs').read_bytes()+Path('oracle/matrix.rs').read_bytes())
+        p=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    finally:
+        file.unlink(missing_ok=True)
+    m=re.search(r'PAIR (\d+)/10',p.stdout)
+    ok=p.returncode==0 and m and m[1]=='10'
+    print('Isolated matrix',m[0] if m else 'failed to run',flush=True)
+    return dict(command=clean(shlex.join(cmd)),exit=p.returncode,passed=int(m[1]) if m else 0,
+                output=clean(m[0] if ok else p.stdout[-2200:]))
+
 def compare():
     env,runner=environment()
     report={}
@@ -59,6 +76,7 @@ def compare():
             passed=counts[0],failed=counts[1],ignored=counts[2],linked=len(failed),stock=len(stock),
             only_linked=sorted(failed-stock),only_stock=sorted(stock-failed),
             location_differences=location_differences(prior,output),output=save('stock-'+package,detail))
+        if package=='exact-static-web': report[package]['isolated_pair']=matrix_pair(env,runner)
         Path('stock.json').write_text(json.dumps(report,indent=2)+'\n')
         print('Only linked',sorted(failed-stock),'Only stock',sorted(stock-failed),flush=True)
     return report

@@ -10,7 +10,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 11022 scanned, 73 skipped as generated, 207 skipped as vendored
+  source files: 12040 scanned, 73 skipped as generated, 267 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -48,4 +48,4 @@ Checking LLP references and metadata
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 
-2 check(s) failed in 60.02s.
+2 check(s) failed in 60.00s.

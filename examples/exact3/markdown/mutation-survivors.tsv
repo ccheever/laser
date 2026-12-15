@@ -26,3 +26,7 @@
 "newline.lsrk"	"63"	"51"	">"	">="	"md_split_inline orders construct starts. A marker consumed as an opener cannot be reused as an opener at the same byte. Delimiter pairs in a run consume distinct subranges and link and code openers have distinct starts, so the compared positions cannot tie."
 "style.lsrk"	"217"	"11"	">"	">="	"The only added case has next equal to end. The preceding word exists since end is at least MD_TEXT, and md_hide over [end,end) performs no writes even if that word is an LF."
 "url.lsrk"	"115"	"87"	"<"	"<="	"Consuming a final underscore instead of stopping on it changes u from b-1 to b. Neither position passes the following u<b and w[u]==64 test, the only use of u. The input is padded at b."
+"base.lsrk"	"217"	"6"	"<"	"<="	"Only byte 128 changes branch. It is not ASCII whitespace, 11 or 12, and the original falls through to the c!=226 false return. Both branches classify it as nonspace."
+"dest.lsrk"	"24"	"23"	"<"	"<="	"Only a final backslash changes this bump. Either cursor reaches or passes b, so the immediate i>=b guard rejects the unterminated title. Word b is readable in the padded source."
+"edit.lsrk"	"291"	"12"	"<"	"<="	"At y equal to MD_END the zero padding set by md_init cannot equal LF. Both versions fall through to the preceding-line check."
+"segment.lsrk"	"153"	"7"	">="	">"	"md_figure starts with a nonempty range. The only way x can equal b is after advancing over a lone exclamation mark. Then w[b-1] is 33, never the required closing parenthesis. The following word at b is in the padded region."

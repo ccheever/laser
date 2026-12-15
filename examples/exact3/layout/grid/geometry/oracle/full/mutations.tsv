@@ -14,3 +14,10 @@
 26	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0:	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&256)!=0:
 27	if space.fixed_block.present: return gd_some	if not space.fixed_block.present: return gd_some
 27	clamp_edges: pair.second	clamp_edges: pair.first
+25	if not clamped.ok: return clamped	if false: return clamped
+10	if src[2]==LA_DIRECTION_RTL and gd_geo_sub_overflows	if false and gd_geo_sub_overflows
+10	if src[1]==LA_WRITING_MODE_VERTICAL_RL and gd_geo_sub_overflows	if false and gd_geo_sub_overflows
+10	as_i64(parent.first)-%i-%as_i64(child.first)	as_i64(parent.first)-i-%as_i64(child.first)
+10	as_i64(parent.first)-%i-%as_i64(child.first)	as_i64(parent.first)-%i-as_i64(child.first)
+10	as_i64(parent.second)-%b-%as_i64(child.second)	as_i64(parent.second)-b-%as_i64(child.second)
+10	as_i64(parent.second)-%b-%as_i64(child.second)	as_i64(parent.second)-%b-as_i64(child.second)

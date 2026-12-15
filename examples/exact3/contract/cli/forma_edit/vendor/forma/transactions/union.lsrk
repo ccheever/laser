@@ -1,0 +1,81 @@
+// One insertion-ordered union per declaration class. The rows have
+// three declaration offsets, a restoration anchor and a spelling flag.
+fn forma_hlookup(s,key: Slice[u8],table: Slice[u32],count: u32) -> u32:
+	return table[forma_bucket(data: s,key:,table:,start: 0,count:)+2]
+
+fn forma_hregister(s: Slice[u8],field,version,count,first: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var next=first
+	let rows0=forma_count(s:,field:)
+	for j in 0..<rows0:
+		let row=forma_entry(s:,field:,i: j)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: work,start: 0,count:)
+		var id=work[slot+2]
+		if id==0:
+			id=forma_bucket_set(edit table: work,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: next)
+			for k in 0..<5:
+				work[id+k]=0
+			next+=5
+		if work[id+version]==0: work[id+version]=row
+	return next
+
+fn forma_hanchors(edit work: Slice[u32],start,end: u32) -> u32:
+	facets no_gc, fuel
+	var next: u32=0
+	var j=end
+	while j>start:
+		j-=5
+		let old=work[j]
+		work[j+3]=next
+		if old!=0 and work[j+2]!=0: next=old
+	return next
+
+fn forma_hspellings(s: Slice[u8],edit work: Slice[u32],count,end: u32) -> u32:
+	facets no_gc, fuel
+	var p=count*3
+	while p<end:
+		var row=work[p]
+		if row==0: row=work[p+1]
+		if row==0: row=work[p+2]
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		var j=name.len
+		while j>0 and name[j-1]!=35:
+			j-=1
+		if j!=0:
+			let other=forma_hlookup(s:,key: name.tail(j),table: work,count:)
+			if other!=0:
+				work[p+4]=1
+				work[other+4]=1
+		p+=5
+	return p
+
+fn forma_hunion(s: Slice[u8],field,count: u32,revert: bool,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		work[3*i+2]=0
+	let a=forma_hregister(s:,field:,version: 0,count:,first: 3*count,edit work:)
+	let b=forma_hregister(s:,field: field+48,version: 1,count:,first: a,edit work:)
+	if revert:
+		let c=forma_hregister(s:,field: field+96,version: 2,count:,first: b,edit work:)
+		if field==12:
+			let next=forma_hanchors(edit work:,start: 3*count,end: a)
+		if field==20:
+			let last=forma_hspellings(s:,edit work:,count:,end: c)
+	return b
+
+fn forma_hscratch(s: Slice[u8],field: u32) -> u32:
+	facets no_gc, fuel
+	var words: u32=0
+	let rows1=forma_count(s:,field:)
+	for i in 0..<rows1:
+		let row=forma_entry(s:,field:,i:)
+		var size: u32=0
+		if field%48==4: size=forma_count(s:,field: row+16)
+		else if field%48==12 or field%48==20:
+			let rows2=forma_count(s:,field: row+28)
+			for j in 0..<rows2:
+				let w=forma_entry(s:,field: row+28,i: j)
+				let n=forma_count(s:,field: w+20)
+				if size<n: size=n
+		if words<size: words=size
+	return words

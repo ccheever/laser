@@ -18,9 +18,10 @@ def session(text):
     text=text.replace('field && self.shown_field_secure(target)','k::aim_secure(field,false,true,self.shown_field_secure(target)).unwrap()')
     text=section(text,'    if n == 0 {','        return s.base.record(Err(','''    let op=k::aim_size_start(n==0,!records.is_null(),!arena.is_null(),len as u64).unwrap();
     if op==0 {return true}
-    if op==1 || !k::aim_span(n as u64).unwrap() || !k::aim_span(len as u64).unwrap() {
+    if op==1 {
 ''')
-    text=section(text,'        let text = bytes','            return s.base.record(Err(','''        if !k::aim_size_source(bytes,r.source_offset,r.source_count).unwrap() {
+    text=section(text,'        let text = bytes','            return s.base.record(Err(','''        if !k::aim_size_range(len as u64,r.source_offset,r.source_count).unwrap()
+            || !k::aim_size_source(&bytes[r.source_offset as usize..][..r.source_count as usize],0,r.source_count).unwrap() {
 ''')
     text=text.replace('        sizes.push(ImageSize {','''        // The K check established both the range and UTF-8 validity.
         let source=std::str::from_utf8(&bytes[r.source_offset as usize..][..r.source_count as usize]).unwrap();

@@ -1,0 +1,14 @@
+duplicate wake	state&7	state&3
+cancel between dequeue and delivery	if queued>1:	if queued>=1:
+module admission	mode!=1 and mode!=2	mode==1 and mode!=2
+module loss	if mode==1: action+=1	if true: action+=1
+exact message size	end<=as_u64(dst.len)	end<as_u64(dst.len)
+short message buffer	end<=as_u64(dst.len)	true
+plain failure	tag!=0: return 18446744073709551615	true: return 18446744073709551615
+stale answer	h[SES_C_EPOCH]!=epoch	h[SES_C_EPOCH]==epoch
+double launch	h[SES_C_MODE]==3	h[SES_C_MODE]==1
+lost key	h[leaf+2]=key	h[leaf+2]=key^1
+failed write	h[SES_C_WRITE]=1	h[SES_C_WRITE]=0
+source conflict	if exists: return 3	if exists: return 4
+stale launch serial	request.serial==answer.serial	request.serial!=answer.serial
+readiness before arm	if op==17: return 18	if op==17: return 16

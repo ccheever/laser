@@ -15,7 +15,7 @@ def stage(work,log):
         folder=work/'production'
         if folder.exists(): shutil.rmtree(folder)
         folder.mkdir()
-        src=join.assemble(['facts','data'],folder,log)
+        src=join.assemble(['sanitize','facts','data'],folder,log)
         return src.rename(folder/'webdata.lsrk')
     finally:
         sys.path.pop(0)

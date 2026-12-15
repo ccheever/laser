@@ -160,11 +160,11 @@ fn os_scalar_eq(h:Arena[u32],x,y:u32,tag:u32) -> bool:
 
 fn os_equiv(h: Arena[u32], a,b: u32) -> bool:
 	facets fuel
-	var stack: FixedArray[u32, 768]=fixed_new()
+	var stack:Arena[u32]=arena_new(0)
 	var depth: u32=0
 	var x=a
 	var y=b
-	while depth<=768:
+	while true:
 		if x!=y:
 			let tag=os_tag(h:,a:x)
 			if tag!=os_tag(h:,a:y): return false
@@ -173,6 +173,9 @@ fn os_equiv(h: Arena[u32], a,b: u32) -> bool:
 			else if h[x]!=h[y]: return false
 			if tag==3 and os_cmp(h:,a:x,b:y)!=0: return false
 			if (tag==4 or tag==5 or tag==7) and h[x]!=0:
+				if depth==stack.len:
+					for k in 0..<3:
+						if not stack.push(0): return stack[stack.len]!=0
 				stack[depth]=h[x+1]
 				stack[depth+1]=h[y+1]
 				stack[depth+2]=h[x]

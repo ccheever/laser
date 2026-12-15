@@ -1,0 +1,33 @@
+"""Build one isolated mutation at a time against the committed oracle."""
+from pathlib import Path
+import csv,os,shutil,subprocess,sys
+from wasm import flags
+
+def audit(work,modules):
+    root=work/'audit'
+    root.mkdir(exist_ok=True)
+    for f in [*Path('.').glob('*.lsrk'),Path('../shared.lsrk'),*Path('oracle').glob('*.tsv'),
+              *[Path('oracle')/x for x in ('join.py','wasm.py','audit.py','wasm.js')]]:
+        shutil.copy(f,root)
+    shutil.copytree('vendor',root/'vendor',dirs_exist_ok=True)
+    counts={}
+    for module in modules:
+        out=work/(module+'-audit.tsv')
+        command='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec python3 audit.py trial'
+        args=['kmutate',module+'.lsrk','--root','.', '--max','10','--seed','1','--jobs','1','--timeout','120','--out',str(out),'--run',command]
+        print(*args,flush=True)
+        result=subprocess.run(args,cwd=root,env=dict(os.environ,TMPDIR=str(work)))
+        if not out.exists() or result.returncode not in [0,1]:raise RuntimeError(module)
+        with out.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
+        assert rows and all(r['result'] in ('refused','SURVIVED') for r in rows)
+        counts[module]=rows
+    return counts
+
+if __name__=='__main__':
+    if sys.argv[1]=='trial':
+        from join import join
+        src=join(Path('.'))
+        subprocess.run(flags(src),check=True)
+        subprocess.run(['node','wasm.js'],check=True)
+    else:
+        audit(Path(os.environ['CARGO_TARGET_DIR'])/'cli-projection',sys.argv[1:])

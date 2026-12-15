@@ -93,6 +93,7 @@ fn web_expressions_harvest() {
     arguments(dst);
     dataset::harvest_status(dst);
     dataset::harvest_groups(dst);
+    dataset::harvest_paint(&plan);
     super::read_harvest::harvest(dst);
     for flag in [false,true] {
         plan.facts.expr_finite.set(flag);

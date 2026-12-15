@@ -43,14 +43,14 @@
     }
   },
   "audit_source": {
-    "joined_names": 2754,
+    "joined_names": 2771,
     "largest_local_arrays": 56880,
     "coverage_rows": 9,
     "rust_lines": 2813
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "03404ce444700d18eda36a89d9fbd9061fa4f018ebf1d42b22010315e8c38c73",
-  "replay_sha256": "11919a73ca616d0099b58b285880e3d5dc5bdbcfce6dc0feeec5b308676c4a54",
+  "source_sha256": "2db7c75ecb7e3f3bc41611353cc62361d637f0fc253c75a482799907eb64053d",
+  "replay_sha256": "cebae2f9e1f82f71007e2611e4c0cb6155abbb7f4601ae63676e0e660f1d0c68",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -58,20 +58,20 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 7351,
-      "total": 12853,
-      "residual": 5502
+      "approved": 7378,
+      "total": 12912,
+      "residual": 5534
     },
     "wasm32": {
-      "approved": 7351,
-      "total": 12853,
-      "residual": 5502
+      "approved": 7378,
+      "total": 12912,
+      "residual": 5534
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "laser_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
-  "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "laser_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+  "lean_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "products": {
     "commands": [
@@ -115,7 +115,7 @@
     "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 140,
+      "passed": 145,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -125,9 +125,9 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 37287.128
+      "elapsed_ms": 28383.939
     },
-    "wasm_cases": 270,
+    "wasm_cases": 275,
     "calculation": {
       "command": "rustc oracle/calc.rs against exact-layout and txn_k, then calc",
       "seed": "0xe7ce6e2138190001",
@@ -151,6 +151,12 @@
         "command": "laser test seed_serial.lsrk --json",
         "original": "kind==0 and serial!=0 and has_children",
         "mutated": "kind==0 and has_children",
+        "failed": 1
+      },
+      {
+        "command": "laser test seed_inside.lsrk --json",
+        "original": "(q.old!=q.fresh or q.inside)",
+        "mutated": "q.old!=q.fresh",
         "failed": 1
       },
       {
@@ -825,39 +831,39 @@
         ],
         "revalidate.lsrk": [
           {
-            "line": 18,
-            "was": "count>=heap.len/2",
-            "became": "true",
+            "line": 4,
+            "was": "!=",
+            "became": "==",
             "result": "refused"
           },
           {
-            "line": 18,
-            "was": ">=",
-            "became": ">",
-            "result": "refused"
-          },
-          {
-            "line": 33,
-            "was": "false",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 120,
-            "was": "q.answered!=0",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 131,
-            "was": "<",
-            "became": "<=",
-            "result": "refused"
-          },
-          {
-            "line": 158,
+            "line": 51,
             "was": "or",
             "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 78,
+            "was": "span.count>=receipts.len/2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 123,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 126,
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 137,
+            "was": "kind==0",
+            "became": "true",
             "result": "refused"
           }
         ],
@@ -1181,9 +1187,15 @@
         ],
         "holds.lsrk": [
           {
+            "line": 6,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
             "line": 21,
             "was": "old.present and tag!=LA_TXN_OBS",
-            "became": "true",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -1193,7 +1205,7 @@
             "result": "refused"
           },
           {
-            "line": 41,
+            "line": 55,
             "was": "not",
             "became": "(removed)",
             "result": "refused"
@@ -1205,14 +1217,8 @@
             "result": "refused"
           },
           {
-            "line": 94,
-            "was": "and",
-            "became": "or",
-            "result": "refused"
-          },
-          {
-            "line": 100,
-            "was": "live.length==length",
+            "line": 109,
+            "was": "length>64",
             "became": "false",
             "result": "refused"
           }
@@ -1259,7 +1265,7 @@
           {
             "line": 13,
             "was": "parent",
-            "became": "false",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -1269,6 +1275,12 @@
             "result": "refused"
           },
           {
+            "line": 18,
+            "was": "tag==LA_TXN_EPOCH",
+            "became": "true",
+            "result": "refused"
+          },
+          {
             "line": 19,
             "was": "tag==LA_TXN_MOVE",
             "became": "true",
@@ -1278,12 +1290,6 @@
             "line": 19,
             "was": "tag==LA_TXN_MOVE",
             "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 20,
-            "was": "parent",
-            "became": "true",
             "result": "refused"
           },
           {
@@ -1295,7 +1301,7 @@
           {
             "line": 22,
             "was": "tag==LA_TXN_REMOVE",
-            "became": "false",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -1305,14 +1311,20 @@
             "result": "refused"
           },
           {
-            "line": 24,
-            "was": "root",
+            "line": 23,
+            "was": "observed",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 26,
+            "line": 24,
             "was": "root",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "tag==LA_TXN_OBS",
             "became": "true",
             "result": "refused"
           },
@@ -1329,19 +1341,19 @@
             "result": "refused"
           },
           {
-            "line": 30,
-            "was": "tag==LA_TXN_ROOT",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 30,
-            "was": "tag==LA_TXN_ROOT",
+            "line": 29,
+            "was": "tag==LA_TXN_HEADER",
             "became": "false",
             "result": "refused"
           },
           {
             "line": 30,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 31,
             "was": "==",
             "became": "!=",
             "result": "refused"
@@ -1354,8 +1366,8 @@
           },
           {
             "line": 31,
-            "was": "==",
-            "became": "!=",
+            "was": "tag==LA_TXN_PATCH or tag==LA_TXN_CHAIN",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -1365,135 +1377,129 @@
             "result": "refused"
           },
           {
-            "line": 45,
-            "was": "tag==LA_TXN_INSERT and attached",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 45,
+            "line": 46,
             "was": "and",
             "became": "or",
             "result": "refused"
           },
           {
-            "line": 45,
-            "was": "==",
-            "became": "!=",
-            "result": "refused"
-          },
-          {
-            "line": 46,
+            "line": 47,
             "was": "tag==LA_TXN_MOVE and attached",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 47,
+            "line": 48,
+            "was": "(tag==LA_TXN_MOVE or tag==LA_TXN_REMOVE) and former",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 48,
             "was": "and",
             "became": "or",
             "result": "refused"
           },
           {
-            "line": 47,
+            "line": 48,
             "was": "or",
             "became": "and",
             "result": "refused"
           },
           {
-            "line": 54,
+            "line": 55,
             "was": "not active",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 54,
-            "was": "not active",
-            "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 55,
+            "line": 56,
             "was": "commit",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 64,
+            "line": 57,
+            "was": "suspended",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 65,
+            "was": "saved",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 65,
             "was": "saved",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 65,
+            "line": 66,
             "was": "current",
             "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 65,
-            "was": "current",
-            "became": "true",
             "result": "refused"
           },
           {
             "line": 74,
-            "was": "live!=0",
+            "was": "tag==LA_TXN_PATCH",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 77,
+            "line": 75,
+            "was": "live!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 78,
             "was": "tag!=LA_TXN_CHAIN",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 78,
+            "line": 79,
             "was": "live>held",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 78,
+            "line": 79,
             "was": ">",
             "became": ">=",
             "result": "refused"
           },
           {
-            "line": 79,
+            "line": 80,
             "was": "live==held",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 79,
+            "line": 80,
             "was": "==",
             "became": "!=",
             "result": "refused"
           },
           {
-            "line": 79,
+            "line": 80,
             "was": "live==held",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 80,
+            "line": 81,
             "was": ">",
             "became": ">=",
             "result": "SURVIVED"
           },
           {
-            "line": 80,
+            "line": 81,
             "was": "held-live>64",
             "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 80,
-            "was": "held-live>64",
-            "became": "true",
             "result": "refused"
           }
         ],
@@ -1797,7 +1803,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 43886.287
+      "elapsed_ms": 25627.854
     },
     "stock": {
       "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
@@ -1871,7 +1877,7 @@
         "paired_outputs": 5,
         "private_vectors": {
           "command": "cargo test --offline --locked -p exact-layout --lib txn_runtime_observations -- --nocapture",
-          "rows": 34,
+          "rows": 44,
           "errors": "cargo run --offline --locked -p exact-layout --example txn_errors",
           "panics": 3
         }
@@ -1886,6 +1892,8 @@
           "la_txn_calc_px",
           "la_txn_candidate",
           "la_txn_capture",
+          "la_txn_chain_batch",
+          "la_txn_chain_debit",
           "la_txn_changed",
           "la_txn_changed_range",
           "la_txn_chunk",
@@ -1898,6 +1906,7 @@
           "la_txn_evict_program",
           "la_txn_factory",
           "la_txn_find_calc",
+          "la_txn_find_root",
           "la_txn_finish_frame",
           "la_txn_fixed_frame",
           "la_txn_frame_handoff",
@@ -1938,6 +1947,9 @@
           "la_txn_work_event"
         ],
         "changed_successful_results": {
+          "la_txn_chain_batch": "0x100000000",
+          "la_txn_chain_debit": "0",
+          "la_txn_find_root": "keys.len() as u32",
           "la_txn_skip_new": "!out_ret",
           "la_txn_changed": "!out_ret",
           "la_txn_calc_px": "out_ret ^ (1u64<<62)",
@@ -1997,6 +2009,9 @@
           "la_txn_work_event": "6"
         },
         "substitution_outcomes": {
+          "la_txn_chain_batch": "failed invocation",
+          "la_txn_chain_debit": "changed private observations",
+          "la_txn_find_root": "failed invocation",
           "la_txn_skip_new": "failed invocation",
           "la_txn_changed": "failed invocation",
           "la_txn_calc_px": "changed private observations",
@@ -2039,7 +2054,7 @@
           "la_txn_frame_handoff": "failed invocation",
           "la_txn_inserted": "changed private observations",
           "la_txn_move_effects": "changed private observations",
-          "la_txn_next_frame": "changed private observations",
+          "la_txn_next_frame": "failed invocation",
           "la_txn_order_parent": "failed invocation",
           "la_txn_pop": "failed invocation",
           "la_txn_product_metrics": "changed example output",
@@ -2058,7 +2073,151 @@
           "la_txn_turn_needed": "changed private observations",
           "la_txn_undo_program": "failed invocation",
           "la_txn_work_counts": "failed invocation",
-          "la_txn_work_event": "failed invocation"
+          "la_txn_work_event": "failed invocation",
+          "valid_la_lengths_parse": "failed invocation",
+          "valid_la_lengths_probe": "failed invocation",
+          "valid_la_tree_project_admission": "failed invocation",
+          "valid_la_txn_changed_range": "changed private observations",
+          "valid_la_txn_close_request": "changed private observations",
+          "valid_la_txn_end_poll": "failed invocation",
+          "valid_la_txn_escalate": "changed private observations",
+          "valid_la_txn_evict_program": "changed private observations",
+          "valid_la_txn_find_calc": "changed private observations",
+          "valid_la_txn_finish_frame": "changed private observations",
+          "valid_la_txn_fixed_frame": "changed example output",
+          "valid_la_txn_frame_handoff": "failed invocation",
+          "valid_la_txn_next_frame": "failed invocation",
+          "valid_la_txn_order_parent": "failed invocation",
+          "valid_la_txn_patch_request": "failed invocation",
+          "valid_la_txn_product_program": "changed example output",
+          "valid_la_txn_publication": "changed private observations",
+          "valid_la_txn_receipt_reserve": "changed private observations",
+          "valid_la_txn_removal": "changed private observations",
+          "valid_la_txn_replace": "failed invocation",
+          "valid_la_txn_restore_epoch": "changed private observations",
+          "valid_la_txn_review_answer": "failed invocation",
+          "valid_la_txn_review_begin": "failed invocation",
+          "valid_la_txn_review_drop": "failed invocation",
+          "valid_la_txn_review_poll": "failed invocation",
+          "valid_la_txn_run_request": "changed example output",
+          "valid_la_txn_seed_lookup": "changed example output",
+          "valid_la_txn_suspend": "changed private observations",
+          "valid_la_txn_undo_program": "failed invocation",
+          "valid_la_txn_work_counts": "changed private observations",
+          "valid_la_txn_work_event": "failed invocation"
+        },
+        "alternate_results": {
+          "la_txn_run_request": [
+            "out_ret==4",
+            "5"
+          ],
+          "la_txn_product_program": [
+            "product==1",
+            "0x060103"
+          ],
+          "la_txn_publication": [
+            "true",
+            "0x0807"
+          ],
+          "la_txn_undo_program": [
+            "true",
+            "9"
+          ],
+          "la_txn_evict_program": [
+            "patched",
+            "0x07060504"
+          ],
+          "la_txn_escalate": [
+            "true",
+            "0"
+          ],
+          "la_txn_order_parent": [
+            "true",
+            "2"
+          ],
+          "la_txn_review_poll": [
+            "true",
+            "9"
+          ],
+          "la_txn_end_poll": [
+            "true",
+            "3"
+          ],
+          "la_txn_frame_handoff": [
+            "true",
+            "5"
+          ],
+          "la_txn_next_frame": [
+            "true",
+            "1"
+          ],
+          "la_txn_removal": [
+            "out_ret==2",
+            "3"
+          ],
+          "la_txn_work_event": [
+            "out_ret==0",
+            "6"
+          ],
+          "la_txn_suspend": [
+            "true",
+            "2"
+          ],
+          "la_txn_patch_request": [
+            "out_ret==3",
+            "2"
+          ],
+          "la_lengths_parse": [
+            "true",
+            "1"
+          ],
+          "la_lengths_probe": [
+            "true",
+            "1"
+          ],
+          "la_tree_project_admission": [
+            "true",
+            "1"
+          ],
+          "la_txn_find_calc": [
+            "true",
+            "0"
+          ],
+          "la_txn_review_begin": [
+            "true",
+            "4"
+          ],
+          "la_txn_review_answer": [
+            "true",
+            "3"
+          ],
+          "la_txn_close_request": [
+            "out_ret==4 && { static SENT: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false); !SENT.swap(true,std::sync::atomic::Ordering::Relaxed) }",
+            "5"
+          ],
+          "la_txn_review_drop": [
+            "kind==1",
+            "3"
+          ],
+          "la_txn_finish_frame": [
+            "true",
+            "1"
+          ],
+          "la_txn_receipt_reserve": [
+            "true",
+            "0"
+          ],
+          "la_txn_replace": [
+            "true",
+            "out_ret ^ 3"
+          ]
+        },
+        "changed_writes": {
+          "la_txn_fixed_frame": "fields[3] ^= 64",
+          "la_txn_seed_lookup": "extra[0] ^= 1",
+          "la_txn_restore_epoch": "value[0] ^= 1",
+          "la_txn_changed_range": "range[0] ^= 1",
+          "la_txn_work_counts": "totals[0] = totals[0].wrapping_add(1)"
         }
       }
     }

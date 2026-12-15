@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/material_maps_wasm.rs,30,example,untouched,0,,Interface published
+game/3d/examples/sampling_wasm.rs,15,example,untouched,0,,Interface published
+game/3d/src/model_draw.rs,747,src,untouched,0,,Interface published
+game/3d/tests/material_maps.rs,443,test,untouched,0,,Interface published
+game/3d/tests/material_maps/scene.rs,101,test,untouched,0,,Interface published
+game/3d/tests/material_maps/triangle.rs,48,test,untouched,0,,Interface published
+game/3d/tests/metal.rs,172,test,untouched,0,,Interface published
+game/3d/tests/model_cast_shadows.rs,591,test,untouched,0,,Interface published
+game/3d/tests/pipeline_counts.rs,301,test,untouched,0,,Interface published
+game/3d/tests/sampling.rs,66,test,untouched,0,,Interface published
+game/3d/tests/sampling/mod.rs,236,test,untouched,0,,Interface published
+game/3d/tests/sampling/model.rs,291,test,untouched,0,,Interface published

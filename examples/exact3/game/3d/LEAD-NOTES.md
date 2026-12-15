@@ -76,3 +76,25 @@ keeps renderer-owned bound identifiers opaque.
 Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
 Four open groups depend on it. The [models interface](models/README.md)
 uses the existing look, arrival and asset records. No layouts changed.
+
+## Animation
+
+Commit ba7512d6b reserved animation after the coordinator fetch. The
+[animation interface](animation/README.md) uses the existing clock,
+instance and progress records. The sockets and producer groups can use
+the current table. No additional shared types were requested as of the
+09:39 merge at 0b618a2e6. The shared layout is unchanged.
+
+## Sockets
+
+Commit 5225bc28d reserved sockets after fetching the shared ref at
+513a16a27 and checking for a group directory. The [socket interface](sockets/README.md)
+uses G3AtJoint, G3Host, G3Socket and G3SocketView unchanged. The 09:58
+merge brought no new requests for shared records.
+
+## Maps
+
+Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
+There was no group directory or separate 3D branch for maps. The
+[maps interface](maps/README.md) uses the existing attached, pool,
+report and batch rows. No layout or path changed.

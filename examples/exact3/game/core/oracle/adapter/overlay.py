@@ -58,6 +58,14 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    # World supplies the queue that Tree drains. Leave hierarchy
+    # traversal, generation filtering and publication in their owner.
+    s += '\n' + (here/'breaks.rs').read_text()
+    hier = src/'hier.rs'
+    code = hier.read_text()
+    old = 'pub breaks: RefCell<Vec<Entity>>,'
+    assert code.count(old) == 1
+    hier.write_text(code.replace(old, 'pub breaks: RefCell<crate::world::PendingBreaks>,'))
     start = s.index('        crate::pose::bind_fallback(&mut store);')
     end = s.index('            outbox: RefCell::default()', start)
     s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
@@ -146,6 +154,14 @@ if joined:
     p.write_text(s)
     p = src / 'staged.rs'
     s = p.read_text()
+    for before, after in [
+        ('    staged: Staged,', '    staged: Staged,\n    count: u32,'),
+        ('            staged,', '            staged,\n            count: n,'),
+        ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, after)
+    s += (here / 'ordinals.rs').read_text()
     start = s.index('        let found = schema')
     end = s.index('        let store = &self.world.store;', start)
     p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])

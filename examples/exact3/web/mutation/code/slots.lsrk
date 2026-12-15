@@ -1,0 +1,48 @@
+// JavaScript slot names follow the projection order. The optional resumed
+// initializer reads its prior slot only when that slot exists on the page.
+@export_abi
+pub fn web_mutation_declare(index: u32, init: Slice[u8], resumed: u8, edit dst: Slice[u8]) -> i64:
+	if resumed>1: return -3
+	if not web_mutation_valid(init): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"let s")
+	n=web_mutation_decimal(edit dst:, pos: n, index:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"=")
+	if resumed==1:
+		n=web_mutation_put(edit dst:, pos: n, text: b"Object.hasOwn(regionState.slots,")
+		n=web_mutation_decimal(edit dst:, pos: n, index:)
+		n=web_mutation_put(edit dst:, pos: n, text: b")?regionState.slots[")
+		n=web_mutation_decimal(edit dst:, pos: n, index:)
+		n=web_mutation_put(edit dst:, pos: n, text: b"]:")
+	n=web_mutation_put(edit dst:, pos: n, text: init)
+	return web_mutation_put(edit dst:, pos: n, text: b";")
+
+fn web_mutation_values(count: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	var n=pos
+	for i in 0..<count:
+		if n<0: return n
+		if i>0: n=web_mutation_put(edit dst:, pos: n, text: b",")
+		n=web_mutation_put(edit dst:, pos: n, text: b"s")
+		n=web_mutation_decimal(edit dst:, pos: n, index: i)
+	return n
+
+@export_abi
+pub fn web_mutation_slots(reached, slots: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"const read=()=>[")
+	n=web_mutation_values(count: reached.len, pos: n, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"],restore=v=>{[")
+	n=web_mutation_values(count: reached.len, pos: n, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"]=v}")
+	if slots.len!=0:
+		n=web_mutation_put(edit dst:, pos: n, text: b",writes=[")
+		for i in 0..<reached.len:
+			if n<0: return n
+			if i!=0: n=web_mutation_put(edit dst:, pos: n, text: b",")
+			var found=false
+			for j in 0..<slots.len:
+				if reached[i]==slots[j]:
+					n=web_mutation_decimal(edit dst:, pos: n, index: j)
+					found=true
+					break
+			if not found: n=web_mutation_put(edit dst:, pos: n, text: b"-1")
+		n=web_mutation_put(edit dst:, pos: n, text: b"]")
+	return web_mutation_put(edit dst:, pos: n, text: b";")

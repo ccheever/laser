@@ -1,0 +1,174 @@
+// Invalid byte strings cannot be passed from a Rust &str.
+pub fn test_web_modules_invalid_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_world_wire(enabled: 0, runtime: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_world_wire(enabled: 2, runtime: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	return web_preview_origin(source: b"http://\xc0\x80", edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_modules_offsets() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	if web_modules_table(data: b"x", ends: ends.as_slice()): return false
+	ends[1]=2
+	if web_modules_table(data: b"x", ends: ends.as_slice()): return false
+	if web_modules_table(data: b"\xc3\xa9", ends: ends.as_slice()): return false
+	return web_modules_table(data: b"ab", ends: ends.as_slice())
+
+pub fn test_web_modules_loader_prefix() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let path=b"exact-pkg/keyboard/keyboard.mjs"
+	let relative=b"\"keyboard\":()=>import(\"./exact-pkg/keyboard/keyboard.mjs\")"
+	let absolute=b"\"keyboard\":()=>import(\"/exact-pkg/keyboard/keyboard.mjs\")"
+	let first=web_modules_loader(ext: b"keyboard", path:, routed: false, edit dst: dst.as_mut_slice().take_mut(relative.len))
+	if first!=as_i64(relative.len) or not dst.as_slice().eq_at(0,relative): return false
+	let second=web_modules_loader(ext: b"keyboard", path:, routed: true, edit dst: dst.as_mut_slice().take_mut(absolute.len))
+	return second==as_i64(absolute.len) and dst.as_slice().eq_at(0,absolute)
+
+pub fn test_web_modules_event_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let expected=b"Object.assign(f,{moduleEvent:\"changed\",moduleArgs:[\"string\"]})"
+	let small=web_modules_local_handler(present: 1, press: b"f", name: b"changed", schema: b"[\"string\"]", edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+	if small!= -1: return false
+	let full=web_modules_local_handler(present: 1, press: b"f", name: b"changed", schema: b"[\"string\"]", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return full==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_modules_private_writers() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let expected=b",nativeView:[\"meter\",({x:1})]"
+	let n=web_modules_view_row_field(admitted: 1, tag: b"meter", props: b"({x:1})", edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let small=web_world_children(site: 0, admitted: 0, bundle: 0, cursor: 0, name: b"", options: b"", scale: b"", children: b"[]", edit dst: dst.as_mut_slice().take_mut(1))
+	if small!= -1: return false
+	let ok=web_world_children(site: 0, admitted: 0, bundle: 0, cursor: 0, name: b"", options: b"", scale: b"", children: b"[]", edit dst: dst.as_mut_slice().take_mut(2))
+	return ok==2 and dst.as_slice().eq_at(0,b"[]")
+
+pub fn test_web_modules_bridge() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 128]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	var topics: FixedArray[u8, 64]=fixed_new()
+	let manifest=b"{\"files\":[\"embed.mjs\",\"a\\u002Fb\"],\"messagesIn\": { \"z\": \"Str\", \"a\": {\"seq\":\"I8\"} },\"ignored\":null}"
+	let n=web_world_bridge(manifest:, edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())
+	if n!=2 or ends[0]!=9 or ends[1]!=12 or meta[0]!=12: return false
+	if not names.as_slice().eq_at(0,b"embed.mjsa/b"): return false
+	let expected=b"{\"a\":{\"seq\":\"I8\"},\"z\":\"Str\"}"
+	if meta[1]!=expected.len or not topics.as_slice().eq_at(0,expected): return false
+	let wrong=b"{\"files\":[\"embed.mjs\"],\"messagesIn\":[]}"
+	if web_world_bridge(manifest: wrong, edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())!= -9: return false
+	let bad=b"{\"files\":[\"embed.mjs\"],\"files\":[]}"
+	if web_world_bridge(manifest: bad, edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())!= -6: return false
+	return web_world_bridge(manifest: b"{\"files\":[]}", edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())== -10
+
+pub fn test_web_modules_effects() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	ends[0]=9
+	ends[1]=20
+	ends[2]=24
+	ends[3]=33
+	let names=b"embed.mjsbridge.json../xembed.mjs"
+	var request=WebRequest(serial: 0, epoch: 0, operation: 0, handle: 0, payload: 0, capacity: 0)
+	let empty=web_world_request(epoch: 9, serial: 1, handle: 7, index: 1, capacity: 40, credit: 0, names:, ends: ends.as_slice(), edit request:)
+	if empty.status!=1 or empty.attempted!=0 or request.serial!=0: return false
+	let begin=web_world_request(epoch: 9, serial: 1, handle: 7, index: 1, capacity: 40, credit: 2, names:, ends: ends.as_slice(), edit request:)
+	if begin.status!=3 or request.serial!=1 or begin.remaining!=1 or begin.attempted!=1: return false
+	var reply=WebCompletion(serial: 1, epoch: 8, status: 0, handle: 7, count: 41, bytes: 41, payload: 1)
+	let stale=web_world_complete(edit request:, reply:, cancel: false, late: false, remaining: 1)
+	if stale.status!=2 or request.serial!=1: return false
+	reply.epoch=9
+	let excess=web_world_complete(edit request:, reply:, cancel: false, late: false, remaining: 1)
+	if excess.status!=2 or request.serial!=1: return false
+	reply.count=0
+	reply.bytes=0
+	reply.status=1
+	let missing=web_world_complete(edit request:, reply:, cancel: false, late: true, remaining: 1)
+	if missing.status!=0 or missing.published!=1 or request.serial!=0: return false
+	let twice=web_world_complete(edit request:, reply:, cancel: false, late: true, remaining: 1)
+	if twice.status!=2: return false
+	for i in 2..<5:
+		let next=web_world_request(epoch: 9, serial: 2, handle: 7, index: i, capacity: 40, credit: 1, names:, ends: ends.as_slice(), edit request:)
+		if i==2:
+			if next.status!=0 or next.published!=1: return false
+		else if next.status!=5: return false
+	let retry=web_world_request(epoch: 9, serial: 3, handle: 7, index: 1, capacity: 40, credit: 1, names:, ends: ends.as_slice(), edit request:)
+	if retry.status!=3: return false
+	let cancelled=web_world_complete(edit request:, reply:, cancel: true, late: false, remaining: 0)
+	return cancelled.status==4 and request.serial==0 and request.epoch==0
+
+pub fn test_web_modules_grants_and_paths() -> bool:
+	facets fuel
+	let lines=b"  clipboard.write  xmedia.camera\xe2\x80\x83media.microphone y"
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[0]=20
+	ends[1]=32
+	ends[2]=lines.len
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=9
+	ids[1]=12
+	var allowed: FixedArray[u32, 1]=fixed_new()
+	allowed[0]=16
+	var meta: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let local=web_modules_grants(lines:, ends: ends.as_slice(), loaders: b"local/one", ids: ids.as_slice().take(1), local: b"media.microphone", allowed: allowed.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if meta[0]!=1 or meta[1]!=1 or local!=21 or not dst.as_slice().eq_at(0,lines.tail(32)): return false
+	let mixed=web_modules_grants(lines:, ends: ends.as_slice(), loaders: b"local/oneapp", ids: ids.as_slice(), local: b"media.microphone", allowed: allowed.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if mixed!=55 or not dst.as_slice().eq_at(0,b"  clipboard.write  x\nmedia.camera\n\xe2\x80\x83media.microphone y"): return false
+	if web_modules_asset(root: b"/app", canonical: b"/app2/x.js", directory: 0, regular: 1, edit dst: dst.as_mut_slice())!= -5: return false
+	if web_modules_asset(root: b"/app", canonical: b"/app/x.js", directory: 0, regular: 1, edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0,b"exact-app-modules/x.js")
+
+pub fn test_web_modules_bridge_invalid() -> bool:
+	facets fuel
+	var req=WebRequest(serial: 0, epoch: 0, operation: 0, handle: 0, payload: 0, capacity: 0)
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	let duplicate=web_world_request(epoch: 9, serial: 1, handle: 7, index: 2, capacity: 40, credit: 1, names: b"aa", ends: ends.as_slice(), edit request: req)
+	if duplicate.status!=5 or duplicate.detail!=0: return false
+	let empty=web_world_request(epoch: 9, serial: 1, handle: 7, index: 0, capacity: 40, credit: 1, names: b"", ends: ends.as_slice().take(0), edit request: req)
+	if empty.status!=3: return false
+	let overwrite=web_world_request(epoch: 9, serial: 2, handle: 7, index: 0, capacity: 40, credit: 1, names: b"", ends: ends.as_slice().take(0), edit request: req)
+	return overwrite.status==2 and req.serial==1
+
+pub fn test_web_modules_relative() -> bool:
+	facets fuel
+	if web_modules_relative(b"") or web_modules_relative(b"../bad"): return false
+	if web_modules_relative(b"./a") or web_modules_relative(b"."): return false
+	if web_modules_relative(b"/a") or web_modules_relative(b"a/"): return false
+	if web_modules_relative(b"a//b") or web_modules_relative(b"a\x00b"): return false
+	if web_modules_relative(b"a\\b") or web_modules_relative(b"a/.."): return false
+	return web_modules_relative(b"chunks/game.mjs")
+
+pub fn test_web_modules_provider_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let name=b"exact-pkg/media/camera.mjs"
+	let n=web_modules_read(ext: b"media", pkg: b"@exact/media", slice: b"camera", provider: 0, index: 0, edit dst: dst.as_mut_slice().take_mut(name.len))
+	if n!=as_i64(name.len) or not dst.as_slice().eq_at(0,name): return false
+	if web_modules_read(ext: b"media", pkg: b"@exact/media", slice: b"camera", provider: 0, index: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if web_modules_read(ext: b"app", pkg: b"local/demo", slice: b"", provider: 1, index: 0, edit dst: dst.as_mut_slice())!= -4: return false
+	if web_modules_read(ext: b"other", pkg: b"custom", slice: b"", provider: 0, index: 0, edit dst: dst.as_mut_slice())!= -5: return false
+	let path=b"exact-pkg/sign-in/google.mjs"
+	if web_modules_read(ext: b"id", pkg: b"@exact/sign-in", slice: b"", provider: 0, index: 2, edit dst: dst.as_mut_slice())!=as_i64(path.len): return false
+	return dst.as_slice().eq_at(0,path)
+
+pub fn test_web_modules_exports() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=4
+	ends[1]=10
+	var req: FixedArray[u32, 1]=fixed_new()
+	req[0]=4
+	let exports=b"readroster"
+	if web_modules_local_exports(outputs: 1, roster: 1, exports:, ends: ends.as_slice(), required: b"read", req: req.as_slice(), imports: 0)!=0: return false
+	if web_modules_local_exports(outputs: 1, roster: 1, exports:, ends: ends.as_slice(), required: b"read", req: req.as_slice(), imports: 1)!= -7: return false
+	if web_modules_local_exports(outputs: 1, roster: 1, exports: b"read", ends: ends.as_slice().take(1), required: b"read", req: req.as_slice(), imports: 0)!= -6: return false
+	if web_modules_local_exports(outputs: 2, roster: 1, exports:, ends: ends.as_slice(), required: b"read", req: req.as_slice(), imports: 0)!= -5: return false
+	return web_modules_local_exports(outputs: 1, roster: 1, exports:, ends: ends.as_slice(), required: b"save", req: req.as_slice(), imports: 0)== -9

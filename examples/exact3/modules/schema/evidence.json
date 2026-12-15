@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
   "rung2": {
@@ -221,23 +221,35 @@
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json"
     ],
     "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
-    "unique_declarations": 936,
-    "committed_vectors": 1910,
-    "fresh_vectors": 1910,
-    "fresh_sha256": "375b011f9acd16333f86ab94efcb51be2dac9ddbdfb17057f0b351ef17d929fb",
+    "unique_declarations": 943,
+    "committed_vectors": 1993,
+    "fresh_vectors": 1993,
+    "fresh_sha256": "ecc626b9d74041d3a26176289b5e9cefb2facea2f2ef0b5a031f85f2fa17b8ab",
     "additional_host_rows": 0,
-    "reachable_functions": 434,
+    "reachable_functions": 441,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1910,
-    "boundary_passed": 12,
-    "sha256": "375b011f9acd16333f86ab94efcb51be2dac9ddbdfb17057f0b351ef17d929fb",
+    "passed": 1993,
+    "boundary_passed": 14,
+    "sha256": "ecc626b9d74041d3a26176289b5e9cefb2facea2f2ef0b5a031f85f2fa17b8ab",
     "refused": {
       "pascal_slug\tvalue=c-32\tvalue=c": 22,
       "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": 1,
@@ -253,7 +265,7 @@
       "slice_decl_adapter_sources\tp:)==12 and\tp:)==11 and": 1,
       "target_support_refusal_for_slice\tif s[yes+5]==0\tif s[yes+5]==1": 5,
       "slug\tsegments: true\tsegments: false": 2,
-      "kotlin_package\tlet quoted=ms_keyword(s)\tlet quoted=false": 4,
+      "kotlin_package\tlet quoted=ms_keyword(s)\tlet quoted=false": 28,
       "view_tag\tlocal-s\tlocal-X": 10,
       "package_short_name\ts.len<=7\ts.len<7": 1,
       "type_string\tb\"enum<\"\tb\"kind<\"": 5,
@@ -386,12 +398,12 @@
       "module_schema_from_toml\t\\x22unattended\\x22\t\\x22attended\\x22": 1,
       "module_schema_from_toml\tif code==119: return ms_put(edit dst:, edit n:, v: b\"16\")\tif code==119: return ms_put(edit dst:, edit n:, v: b\"17\")": 1,
       "module_schema_from_toml\tkey with no value\tkey is empty": 3,
-      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": 58,
+      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": 62,
       "protocol_schema_from_toml\tmissing field \\x60\tabsent field \\x60": 31,
-      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": 272,
+      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": 279,
       "inputs\tif order!=0: return order\tif order!=0: return -order": 2,
       "release_for\tb\" (fix: \"\tb\" (help: \"": 1,
-      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": 43,
+      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": 46,
       "parse_read\tif end>first:\tif end<first:": 6,
       "parse_read\tif k==11:\tif k==12:": 2,
       "module_schema_from_toml\tlet size=base_digits(bits: value, is_signed: true\tlet size=base_digits(bits: value+1, is_signed: true": 18,
@@ -414,9 +426,9 @@
       "protocol_schema_from_toml\tif err[4]!=0 and err[1]!=7: span=err[4]\tif err[4]!=0 and err[1]==7: span=err[4]": 5,
       "parse_read\tif depth>0 and kinds[depth-1]==6\tif depth>0 and kinds[depth-1]==7": 8,
       "parse_read\tif old: opens[level]=pos+1\tif old: opens[level]=pos": 4,
-      "parse_read\tif cs_is_reserved(name):\tif not cs_is_reserved(name):": 232,
+      "parse_read\tif cs_is_reserved(name):\tif not cs_is_reserved(name):": 241,
       "parse_read\ta decimal number cannot have leading zeroes\ta number has a leading zero": 2,
-      "parse_read\tif s[start]>=128:\tif s[start]>=127 and s[start]<128:": 3,
+      "parse_read\tif s[start]>=127 or (s[start]<32 and not cs_space(s[start])):\tif s[start]==127 or (s[start]<32 and not cs_space(s[start])):": 3,
       "parse_read\tif mark>0 and s[mark-1]==44:\tif mark>0 and s[mark-1]==45:": 1,
       "parse_read\tif level==128: return ms_type_depth\tif level==127: return ms_type_depth": 1,
       "parse_read\tif depth==128: return ms_type_depth\tif depth==127: return ms_type_depth": 2,
@@ -449,12 +461,24 @@
       "parse_read\tline=error_line\tline=1": 2,
       "module_schema_from_toml\tand s[at]!=10 and not (s[at]==13\tand not bt_line(s[at]) and not (s[at]==13": 2,
       "protocol_schema_from_toml\tif at==s.len and depth>0 and not header:\tif at==s.len and depth>0 and header:": 4,
-      "module_schema_from_toml\tif at<end and s[at]!=13: return ms_t_key_error\tif at<end: return ms_t_key_error": 1
+      "module_schema_from_toml\tif at<end and s[at]!=13: return ms_t_key_error\tif at<end: return ms_t_key_error": 1,
+      "package_short_name\tif base_find(s:, needle: b\"/\", start: 7)>=0:\tif base_find(s:, needle: b\"/\", start: 8)>=0:": 2,
+      "kotlin_package\ttypealias typeof val\ttypealias val": 1,
+      "parse_read\tif depth == 128: return ms_type_depth(edit dst:)\tif depth == 129: return ms_type_depth(edit dst:)": 1,
+      "parse_read\tif s[start]>=127 or (s[start]<32 and not cs_space(s[start])):\tif s[start]>=128:": 3,
+      "module_schema_from_toml\tif code==79: return ms_put\tif code==179: return ms_put": 3,
+      "protocol_schema_from_toml\tif code==80: return ms_put\tif code==180: return ms_put": 3,
+      "materialize\tif tag==49:\tif tag==47:": 1,
+      "materialize\tif tag==29 and col==0:\tif tag==29 and col==1:": 1,
+      "materialize\tif tag>=50 and tag<=54:\tif tag>=50 and tag<54:": 1,
+      "materialize\tif kind==48:\tif kind==47:": 4,
+      "materialize\tsingle: false, edit dst: bits.as_mut_slice()\tsingle: true, edit dst: bits.as_mut_slice()": 8,
+      "materialize\t(tag==30 and col==4)\t(tag==30 and col==3)": 1
     },
     "kmutate": {
       "seed": 1,
       "limit_per_file": 1,
-      "files": 52,
+      "files": 53,
       "no_candidates": [
         "unicode.lsrk"
       ],
@@ -529,7 +553,7 @@
           "line": 11,
           "old": "not ms_put(edit dst:, edit n:, v: s.tail(7))",
           "new": "false",
-          "failed": 2
+          "failed": 3
         },
         "fields.lsrk": {
           "line": 50,
@@ -610,10 +634,10 @@
           "failed": 5
         },
         "literals.lsrk": {
-          "line": 129,
-          "old": "and",
-          "new": "or",
-          "failed": 7
+          "line": 54,
+          "old": "!=",
+          "new": "==",
+          "failed": 6
         },
         "local.lsrk": {
           "line": 30,
@@ -622,10 +646,16 @@
           "failed": 3
         },
         "manifest.lsrk": {
-          "line": 159,
-          "old": "<",
-          "new": "<=",
-          "failed": 5
+          "line": 55,
+          "old": "ch==34",
+          "new": "true",
+          "failed": 19
+        },
+        "materialize.lsrk": {
+          "line": 150,
+          "old": "child==MS_NONE and ((tag==30 and col==4) or (tag==32 and col>=4))",
+          "new": "false",
+          "failed": 2
         },
         "names.lsrk": {
           "line": 23,
@@ -646,7 +676,7 @@
           "failed": 14
         },
         "parse_type.lsrk": {
-          "line": 160,
+          "line": 161,
           "old": "ms_is_text(a: s.take(p), b: b\"lossless\")",
           "new": "true",
           "failed": 2
@@ -730,16 +760,16 @@
           "failed": 2
         },
         "toml.lsrk": {
-          "line": 76,
-          "old": ">",
-          "new": ">=",
-          "failed": 1
+          "line": 104,
+          "old": "(v.len>=5 and v[2]==58) or (v.len>=10 and v[4]==45)",
+          "new": "false",
+          "failed": 6
         },
         "toml_decode.lsrk": {
-          "line": 436,
-          "old": "false",
-          "new": "true",
-          "failed": 424
+          "line": 110,
+          "old": "and",
+          "new": "or",
+          "failed": 38
         },
         "toml_fields.lsrk": {
           "line": 125,
@@ -780,7 +810,7 @@
     "toml/position.lsrk": "006",
     "toml/reader.lsrk": "006"
   },
-  "source_sha256": "b58d0c870024a5a716da4014bac0984749ed640f978038732d273e690651b33d",
+  "source_sha256": "8ab2301c21bd423fa14f8e67841e8d5a93c50c41121ec9394bf12253f7855597",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -792,15 +822,15 @@
       "node $SCHEMA_ROOT/oracle/wasm.js schema.wasm"
     ],
     "native64": {
-      "approved": 6033,
-      "residual": 2944
+      "approved": 6135,
+      "residual": 3014
     },
     "wasm32": {
-      "approved": 6033,
-      "residual": 2944
+      "approved": 6135,
+      "residual": 3014
     },
-    "wasm_boundary_passed": 12,
-    "wasm_passed": 1910
+    "wasm_boundary_passed": 14,
+    "wasm_passed": 1993
   },
   "rung3": {
     "commands": [
@@ -813,10 +843,11 @@
       "cargo run --offline --locked -q -p exact-module-schema --example linked -- $SCHEMA_ROOT/oracle/vectors.jsonl",
       "cargo run --offline --locked -q -p exact-module-schema --example surface",
       "cargo test --offline --locked --lib -p exact-module-schema",
-      "cargo test --offline --locked --lib -p exact-module-receipts"
+      "cargo test --offline --locked --lib -p exact-module-receipts",
+      "cargo test --offline --locked --lib -p exact-module-schema"
     ],
     "scope": "original tests through K over typed loans and host request dispatch",
-    "executed_functions": 434,
+    "executed_functions": 441,
     "rust_fallback_refused": true,
     "grammar": {
       "entries": {
@@ -834,6 +865,11 @@
           300023,
           699977,
           0
+        ],
+        "materialize": [
+          878423,
+          0,
+          121577
         ],
         "module_schema_from_toml": [
           412870,
@@ -916,20 +952,21 @@
       "inputs": 3,
       "inspect": 6,
       "interface": 42,
-      "kotlin_package": 9,
+      "kotlin_package": 36,
       "load": 4,
       "mac_framework_alias": 16,
+      "materialize": 22,
       "module_schema_default_provider": 4,
-      "module_schema_from_toml": 424,
+      "module_schema_from_toml": 435,
       "module_schema_provider": 3,
       "module_schema_slice": 3,
       "module_schema_validate": 12,
-      "package_short_name": 5,
-      "parse_read": 285,
+      "package_short_name": 8,
+      "parse_read": 294,
       "pascal_slug": 29,
       "preflight_offline": 37,
       "protocol_routes": 36,
-      "protocol_schema_from_toml": 330,
+      "protocol_schema_from_toml": 341,
       "protocol_schema_predicates_for": 3,
       "protocol_schema_validate": 2,
       "reachable_types": 10,
@@ -963,23 +1000,52 @@
     "adapter_calls": {
       "surface": [
         "add_sources",
+        "artifact_kind_as_str",
         "assemble_android_manifest",
         "child",
+        "closure_error_display",
+        "distribution_profile_as_str",
+        "effective_resources",
+        "embed_mode_swift_module_alias",
+        "embed_mode_xcframework_name",
+        "evaluate_response_predicate",
         "implementation",
         "inputs",
         "inspect",
         "interface",
+        "materialize",
+        "module_schema_default_provider",
         "module_schema_from_toml",
+        "module_schema_provider",
+        "module_schema_slice",
         "module_schema_validate",
+        "package_short_name",
         "parse_read",
+        "pascal_slug",
         "protocol_routes",
         "protocol_schema_from_toml",
+        "protocol_schema_predicates_for",
+        "protocol_schema_validate",
         "release",
         "release_for",
         "release_json",
+        "resource_key_new",
+        "schema_error_display",
+        "schema_json",
         "sha256_hex",
+        "slice_decl_adapter_sources",
         "slug",
-        "source_files"
+        "source_files",
+        "swift_type",
+        "symbol_ref_kind_tag",
+        "symbol_ref_package_id",
+        "symbol_ref_symbol_name",
+        "target_as_str",
+        "target_is_apple",
+        "target_support_refusal_for_slice",
+        "type_string",
+        "valid_scheme",
+        "view_tag"
       ],
       "exact-module-schema": [
         "add_sources",
@@ -1008,6 +1074,7 @@
         "kotlin_package",
         "load",
         "mac_framework_alias",
+        "materialize",
         "module_schema_validate",
         "parse_read",
         "preflight_offline",
@@ -1033,51 +1100,57 @@
         "target_schema_digest"
       ]
     },
-    "surface_outputs": 34,
-    "surface_sha256": "c5a29fe3e662ff383dfe14a68940af7392835d92d9770d97859446d664e3644a",
+    "surface_outputs": 56,
+    "surface_sha256": "a439becc0f82829b9cc9fd129a92637c5a0d395bdabba547680b741cd196da65",
     "exact-module-schema": [
       "android::tests::distinct_fragments_sharing_a_path_both_merge_and_duplicates_merge_once",
       "android::tests::fragments_join_the_application_and_permissions_precede_it",
-      "export::tests::seeded_invalid_declaration_is_refused",
       "tests::a_slice_named_types_is_refused_only_beside_a_types_file",
+      "export::tests::seeded_invalid_declaration_is_refused",
       "tests::kotlin_slice_files_declare_each_callback_handle",
-      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
       "tests::package_without_named_types_has_no_types_file",
       "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
-      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
       "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
       "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
+      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
+      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
       "tests::seeded_unreached_and_foreign_types_in_a_slice_file_are_refused",
       "tests::seeded_closure_refuses_store_profile_for_direct_only_module_and_defers_boot_prewarm",
-      "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
       "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
+      "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
       "tests::seeded_offline_preflight_refuses_bad_cert_missing_arm64_and_oversized_head",
-      "tests::single_slice_files_declare_exactly_the_types_their_slice_reaches",
       "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
       "tests::slices_whose_names_normalize_alike_are_refused_naming_both",
       "local::tests::imported_interfaces_are_validated_even_without_a_provider",
-      "tests::unknown_repeated_and_missing_slice_names_are_refused",
-      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
-      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
       "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
+      "tests::single_slice_files_declare_exactly_the_types_their_slice_reaches",
+      "tests::unknown_repeated_and_missing_slice_names_are_refused",
+      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
+      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
       "local::tests::seeded_ambiguous_identity_invalid_member_and_cycles_fail_at_the_source",
       "local::tests::platform_dependencies_are_inputs_and_permissions_need_app_approval",
       "local::tests::removing_a_swift_dependency_preserves_the_remaining_pins",
-      "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
-      "local::tests::unused_implementations_stay_out_of_the_target_record_and_changed_libraries_require_rebuild",
       "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
       "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
+      "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
+      "local::tests::unused_implementations_stay_out_of_the_target_record_and_changed_libraries_require_rebuild",
       "local::tests::versioned_framework_aliases_are_local_and_part_of_the_receipt",
       "local::tests::callback_schemes_are_disjoint_from_app_navigation",
       "local::tests::android_library_source_and_locks_are_selected_but_gradle_outputs_are_not"
     ],
     "exact-module-receipts": [
-      "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
       "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
+      "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
       "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
-    ]
+    ],
+    "missing_marker_refusals": {
+      "surface": 47,
+      "exact-module-schema": 44,
+      "exact-module-receipts": 4
+    },
+    "partial_fallback_refused": "exact-module-schema skipped K entries ['export_declaration_json']"
   }
 }

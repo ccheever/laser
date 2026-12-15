@@ -1,0 +1,209 @@
+// Bit 0 selects a provider source. Bit 1 requests recursive consultation.
+// Bit 2 is an Android file-only dependency.
+fn ms_scan_action(name: Slice[u8], t, depth: u32) -> u32:
+	facets no_gc, fuel
+	var bits: u32=0
+	if depth!=0:
+		bits=2
+	else if t==4:
+		bits=2
+		if ms_is_text(a: name, b: b"index.js") or ms_is_text(a: name, b: b"index.mjs") or ms_is_text(a: name, b: b"index.ts"): bits=3
+	else if t==3:
+		if ms_suffix(s: name, suffix: b".kt"): bits=1
+		if ms_is_text(a: name, b: b"SDK"): bits=2
+		if ms_is_text(a: name, b: b"AndroidManifest.xml") or ms_suffix(s: name, suffix: b".aar") or ms_suffix(s: name, suffix: b".jar"): bits=4
+	else if t<2:
+		if ms_suffix(s: name, suffix: b".swift"): bits=1
+		if ms_is_text(a: name, b: b"SDK") or ms_is_text(a: name, b: b"Frameworks") or ms_is_text(a: name, b: b"Resources") or ms_is_text(a: name, b: b"Package.resolved"): bits=2
+	if (bits&2)==0: return bits
+	if ms_is_text(a: name, b: b".git"): return 0
+	if t==3:
+		if depth==1 and (ms_is_text(a: name, b: b"build") or ms_is_text(a: name, b: b".gradle") or ms_is_text(a: name, b: b".kotlin")): return 0
+	else if t==4:
+		if ms_is_text(a: name, b: b"node_modules"): return 0
+	else if ms_is_text(a: name, b: b".build") or ms_is_text(a: name, b: b".swiftpm"): return 0
+	return bits
+
+fn ms_io_error(s: Slice[u8], p: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let why=ms_fs_value(s:, p:)
+	return ms_parse_fail(msg: s.tail(why+5).take(s.read_u32_le(why)-1), edit dst:)
+
+fn ms_tree_alias(dir: Slice[u8], depth: u32) -> bool:
+	facets no_gc, fuel
+	if depth!=3 and depth!=4: return false
+	var end=dir.len
+	if depth==4:
+		let tail=ms_basename(s: dir)
+		if tail==0: return false
+		end=tail-1
+	let i=ms_basename(s: dir.take(end))
+	return ms_suffix(s: dir.take(i), suffix: b"/macos/Frameworks/macosx/")
+
+fn ms_bad_source(s: Slice[u8], name: u32, android: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if android:
+		if not ms_fmt(s:, fmt: b"invalid Android input %0", a: name, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	else:
+		if not ms_fmt(s:, fmt: b"invalid provider source %0", a: name, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	return -3-as_i64(n)
+
+fn ms_walk_one(s: Slice[u8], dir, entry, t, depth: u32, edit pos: u32, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let key=entry+5
+	if s[key+4]==0:
+		let why=ms_next(s:, p: key)
+		if s.read_u32_le(why)>1: return ms_parse_fail(msg: s.tail(why+5).take(s.read_u32_le(why)-1), edit dst:)
+		if depth==0: return ms_parse_fail(msg: b"provider file name must be UTF-8", edit dst:)
+		return ms_parse_fail(msg: b"non-UTF-8 provider file", edit dst:)
+	let name=s.tail(key+5).take(s.read_u32_le(key)-1)
+	let action=ms_scan_action(name:, t:, depth:)
+	if action==0: return 0
+	let parent=s.tail(dir+5).take(s.read_u32_le(dir)-1)
+	if depth>=64: return ms_parse_detail(msg: b"provider input path is too deep under ", v: parent, edit dst:)
+	var n=s.len
+	if not ms_fmt(s:, fmt: b"$0/$1", a: dir, b: key, c: 0, d: 0, edit dst: work, edit n:): return -1
+	let got=ms_io(s:, op: b"stat:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if got<0: return got
+	let p=as_u32(got)
+	let k=ms_fs_kind(s:, p:)
+	if k==3 and t==1 and ms_tree_alias(dir: parent, depth:):
+		let a=ms_io(s:, op: b"alia:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+		if a<0: return a
+		if ms_fs_kind(s:, p: as_u32(a))==5: return ms_io_error(s:, p: as_u32(a), edit dst:)
+		work[p]=2
+		return 0
+	let valid=ms_child_error(s:, p:, edit dst:)
+	if valid!=0: return valid
+	if (action&2)!=0:
+		if k==2:
+			let sub=ms_io(s:, op: b"list:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+			if sub<0: return sub
+			if ms_fs_kind(s:, p: as_u32(sub))==5: return ms_io_error(s:, p: as_u32(sub), edit dst:)
+			return sub
+		work[p]=2
+	if action==4:
+		if k!=1: return ms_bad_source(s:, name: key, android: true, edit dst:)
+		work[p]=2
+	if (action&1)!=0:
+		if k!=1: return ms_bad_source(s:, name: key, android: false, edit dst:)
+		for i in 0..<name.len:
+			if name[i]==10 or name[i]==13 or name[i]==92: return ms_bad_source(s:, name: key, android: false, edit dst:)
+		work[p]=as_u8(action)
+	return 0
+
+fn ms_walk_tree(s: Slice[u8], root, t: u32, edit pos: u32, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var dirs: FixedArray[u32,65]=fixed_new()
+	var entries: FixedArray[u32,65]=fixed_new()
+	var selected=MS_NONE
+	var depth: u32=0
+	dirs[0]=root
+	entries[0]=ms_at(s:, p: root, i: 3)+5
+	while depth<65:
+		let p=entries[depth]
+		let dir=dirs[depth]
+		if p==ms_next(s:, p: dir):
+			if depth==0: return 0
+			if depth==1 and selected!=MS_NONE: return ms_bad_source(s:, name: selected, android: false, edit dst:)
+			depth-=1
+			continue
+		entries[depth]=ms_next(s:, p:)
+		let code=ms_walk_one(s:, dir: dir+5, entry: p, t:, depth:, edit pos:, edit work:, edit dst:)
+		if code<0: return code
+		if code==0: continue
+		if depth==0 and t==4:
+			let name=s.tail(p+10).take(s.read_u32_le(p+5)-1)
+			if ms_scan_action(name:, t:, depth:)==3: selected=p+5
+		depth+=1
+		if depth>=65: return -2
+		dirs[depth]=as_u32(code)
+		entries[depth]=ms_at(s:, p: as_u32(code), i: 3)+5
+	return -2
+
+fn ms_shared_lock(s: Slice[u8], edit pos: u32, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let root=s.tail(10).take(s.read_u32_le(5)-1)
+	let i=ms_basename(s: root)
+	if i==0: return ms_parse_fail(msg: b"missing modules directory", edit dst:)
+	var n=s.len
+	if not ms_put(edit dst: work, edit n:, v: root.take(i)): return -1
+	if not ms_put(edit dst: work, edit n:, v: b"Package.resolved"): return -1
+	let exists=ms_io(s:, op: b"have:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if exists<0: return exists
+	if ms_fs_kind(s:, p: as_u32(exists))!=8: return 0
+	let file=ms_io(s:, op: b"stat:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if file<0: return file
+	let ok=ms_child_error(s:, p: as_u32(file), edit dst:)
+	if ok==0: work[as_u32(file)]=2
+	return ok
+
+fn ms_scan(s: Slice[u8], target, log: u32, edit pos: u32, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let t=ms_ord(s:, p: target)
+	var n=s.len
+	if not ms_fmt(s:, fmt: b"$0/$1", a: 5, b: target, c: 0, d: 0, edit dst: work, edit n:): return -1
+	let exists=ms_io(s:, op: b"test:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if exists<0: return exists
+	let k=ms_fs_kind(s:, p: as_u32(exists))
+	if k==0: return 0
+	if k==5: return ms_io_error(s:, p: as_u32(exists), edit dst:)
+	let stat=ms_io(s:, op: b"stat:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if stat<0: return stat
+	let ok=ms_child_error(s:, p: as_u32(stat), edit dst:)
+	if ok!=0: return ok
+	let folder=ms_io(s:, op: b"list:", path: work.take(n).tail(s.len), edit pos:, edit dst:)
+	if folder<0: return folder
+	let dir=as_u32(folder)
+	if ms_fs_kind(s:, p: dir)==5: return ms_child_error(s:, p: dir, edit dst:)
+	let result=ms_walk_tree(s:, root: dir, t:, edit pos:, edit work:, edit dst:)
+	if result<0: return result
+	var p=log+5
+	var count: u32=0
+	while p<pos:
+		if (work[p]&1)!=0: count+=1
+		p=ms_next(s:, p:)
+	if t==4 and count>1:
+		return ms_parse_detail(msg: s.tail(dir+10).take(s.read_u32_le(dir+5)-1), v: b": select one web entry file", edit dst:)
+	if t<2 and count!=0: return ms_shared_lock(s:, edit pos:, edit work:, edit dst:)
+	return 0
+
+@export_abi
+pub fn ms_source_files(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	if work.len<s.len: return -1
+	let target=ms_next(s:, p: 5)
+	let log=ms_next(s:, p: target)
+	var p=log+5
+	while p<s.len:
+		work[p]=0
+		p=ms_next(s:, p:)
+	var pos=log+5
+	let code=ms_scan(s:, target:, log:, edit pos:, edit work:, edit dst:)
+	if code==-1 or code==-2: return code
+	// Requests are returned as negative strings. Refusals publish any
+	// inputs consulted before the bad entry, even for an unselected host.
+	var n: u32=8
+	if dst.len<8: return -1
+	if code<0:
+		let len=as_u32(-3-code)
+		if len>=5 and (dst.eq_at(0,b"stat:") or dst.eq_at(0,b"list:") or dst.eq_at(0,b"test:") or dst.eq_at(0,b"have:") or dst.eq_at(0,b"alia:")): return code
+		if dst.len-8<len: return -1
+		for i in 0..<len:
+			dst[len+7-i]=dst[len-1-i]
+		n+=len
+	let done=ms_finish(edit dst:, start: 0, n:)
+	p=ms_ordered(s:, list: log, prev: MS_NONE)
+	while p!=MS_NONE:
+		if code==0 and (work[p]&1)!=0:
+			let start=n
+			if not ms_put(edit dst:, edit n:, v: b"00000000p"): return -1
+			let from=p+10+s.read_u32_le(5)
+			if not ms_put(edit dst:, edit n:, v: s.tail(from).take(ms_next(s:, p: p+5)-from)): return -1
+			let ready=ms_finish(edit dst:, start:, n:)
+		if (work[p]&2)!=0 or (code==0 and work[p]==1):
+			if not ms_field(s:, fmt: b"c$0", a: p+5, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+		p=ms_ordered(s:, list: log, prev: p)
+	return as_i64(n)

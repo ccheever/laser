@@ -1,0 +1,195 @@
+from "escape.lsrk" import web_styles_html_css
+from "sanitize.lsrk" import web_escape_inline_script
+from "text.lsrk" import base_validate, base_find
+from "json.lsrk" import base_quote, base_unquote
+
+fn web_css_uint(edit dst: Slice[u8], pos: i64, value, radix: u32) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let digits=b"0123456789abcdefghijklmnopqrstuvwxyz"
+	var buf: FixedArray[u8, 10]=fixed_new()
+	var at: u32=10
+	var v=value
+	while true:
+		at-=1
+		buf[at]=digits[v%radix]
+		v=v/radix
+		if v==0: break
+	return web_css_put(edit dst:, pos:, s: buf.as_slice().tail(at))
+
+fn web_css_class(edit dst: Slice[u8], pos: i64, code: u32) -> i64:
+	facets fuel
+	let n=web_css_put(edit dst:, pos:, s: b"e")
+	return web_css_uint(edit dst:, pos: n, value: code-1, radix: 36)
+
+fn web_css_space(edit buf: Arena[u8], n: u32) -> bool:
+	facets fuel
+	while buf.len<n:
+		if not buf.push(0): return false
+	return true
+
+fn web_css_quote(raw: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let tail=dst.tail_mut(as_u32(pos))
+	var buf: Arena[u8]=arena_new(0)
+	var size=tail.len
+	let upper=as_u64(raw.len)*6+2
+	if upper<as_u64(size): size=as_u32(upper)
+	if not web_css_space(edit buf:, n: size): return -1
+	let n=base_quote(s: raw, edit dst: buf.as_mut_slice())
+	if n<0: return n
+	let count=web_escape_inline_script(raw: buf.as_slice().take(as_u32(n)), edit dst: tail)
+	if count<0: return count
+	return pos+count
+
+fn web_css_html(css: Slice[u8], context: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let n=web_styles_html_css(css:, context:, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return n
+	return pos+n
+
+fn web_css_kind(tag: u8) -> bool:
+	return tag==72 or tag==74 or tag==80 or tag==81
+
+fn web_css_render(tag: u8, css: Slice[u8], code: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	if tag==72 or tag==80:
+		if code!=0:
+			n=web_css_put(edit dst:, pos: n, s: b" class=\"")
+			n=web_css_class(edit dst:, pos: n, code:)
+			n=web_css_put(edit dst:, pos: n, s: b"\"")
+			if tag==80: n=web_css_put(edit dst:, pos: n, s: b" style=\"")
+		else:
+			n=web_css_put(edit dst:, pos: n, s: b" style=\"")
+			n=web_css_html(css:, context: 0, edit dst:, pos: n)
+			if tag==72: n=web_css_put(edit dst:, pos: n, s: b"\"")
+		return n
+	if code!=0:
+		n=web_css_put(edit dst:, pos: n, s: b"class:'")
+		n=web_css_class(edit dst:, pos: n, code:)
+		n=web_css_put(edit dst:, pos: n, s: b"'")
+		if tag==81: n=web_css_put(edit dst:, pos: n, s: b",style:")
+	else:
+		n=web_css_put(edit dst:, pos: n, s: b"style:")
+		n=web_css_quote(raw: css, edit dst:, pos: n)
+		if tag==81: n=web_css_put(edit dst:, pos: n, s: b"+")
+	return n
+
+fn web_css_token(tag: u8, id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<2: return -1
+	dst[0]=29
+	dst[1]=tag
+	let n=web_css_uint(edit dst:, pos: 2, value: id, radix: 10)
+	return web_css_put(edit dst:, pos: n, s: WEB_CSS_MARK)
+
+// Prepare the entire token and reserve both table suffixes before the
+// first persistent write. A retry must never double-charge a document.
+@export_abi
+pub fn web_css_attr(edit s: Slice[u32], edit data: Slice[u8], tag: u8, css: Slice[u8], edit used: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:) or not web_css_kind(tag): return -3
+	if used.len==0: return -1
+	if base_validate(css)!=as_u64(css.len): return -2
+	used[0]=0
+	if css.len==0:
+		if tag==72: return 0
+		if tag==80: return web_css_put(edit dst:, pos: 0, s: b" style=\"")
+		if tag==81: return web_css_put(edit dst:, pos: 0, s: b"style:")
+	let count=s[3]
+	var id=count
+	for i in 0..<count:
+		let r=5+6*i
+		if s[r+1]==css.len and data.eq_at(s[r],css):
+			id=i
+			break
+	let r=5+6*id
+	if s[1]!=0:
+		var code: u32=0
+		if id<count: code=s[r+5]
+		let n=web_css_render(tag:, css:, code:, edit dst:, pos: 0)
+		if n>=0 and code!=0 and (tag==74 or tag==81): used[0]=id+1
+		return n
+	if s[0]==0 or css.len==0 or base_find(s: css, needle: WEB_CSS_MARK, start: 0)>=0 or base_find(s: css, needle: b"revert-layer", start: 0)>=0:
+		return web_css_render(tag:, css:, code: 0, edit dst:, pos: 0)
+	let n=web_css_token(tag:, id:, edit dst:)
+	if n<0: return n
+	if id<count:
+		if not web_css_charge(edit s:, r:, count: 1): return -1
+		return n
+	let at=s[4]
+	if s.len-r<6 or data.len-at<css.len: return -1
+	for i in 0..<css.len:
+		data[at+i]=css[i]
+	s[r]=at
+	s[r+1]=css.len
+	s[r+2]=1
+	s[r+3]=1
+	let doc=s[2]
+	s[r+4]=doc
+	s[r+5]=0
+	s[3]=count+1
+	s[4]=at+css.len
+	return n
+
+fn web_css_json_ws(c: u8) -> bool:
+	return c==9 or c==10 or c==13 or c==32
+
+fn web_css_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var next: FixedArray[u32, 1]=fixed_new()
+	var start: u32=0
+	while start<s.len and web_css_json_ws(s[start]): start+=1
+	let n=base_unquote(s:, start:, edit next: next.as_mut_slice(), edit dst:)
+	if n<0: return n
+	for i in next[0]..<s.len:
+		if not web_css_json_ws(s[i]): return -2
+	return n
+
+// Return the number of output parts. Each end is an exclusive byte offset.
+// A malformed JSON string is a dynamic part, preserved byte for byte.
+@export_abi
+pub fn web_css_fold(text: Slice[u8], ends: Slice[u32], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not web_css_space(edit buf:, n: text.len): return -1
+	var start: u32=0
+	var pending=false
+	var size: u32=0
+	var n: i64=0
+	var count: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -3
+		let part=text.tail(start).take(end-start)
+		if base_validate(part)!=as_u64(part.len): return -2
+		start=end
+		let added=web_css_literal(s: part, edit dst: buf.as_mut_slice().tail_mut(size))
+		if added>=0:
+			size+=as_u32(added)
+			pending=true
+			continue
+		if pending:
+			if count>=offsets.len: return -1
+			n=web_css_quote(raw: buf.as_slice().take(size), edit dst:, pos: n)
+			if n<0: return n
+			offsets[count]=as_u32(n)
+			count+=1
+			pending=false
+			size=0
+		if count>=offsets.len: return -1
+		n=web_css_put(edit dst:, pos: n, s: part)
+		if n<0: return n
+		offsets[count]=as_u32(n)
+		count+=1
+	if start!=text.len: return -3
+	if pending:
+		if count>=offsets.len: return -1
+		n=web_css_quote(raw: buf.as_slice().take(size), edit dst:, pos: n)
+		if n<0: return n
+		offsets[count]=as_u32(n)
+		count+=1
+	return as_i64(count)

@@ -31,6 +31,13 @@ impl From<BudgetError> for ActorError {
 }
 type Q = [u64; 22];
 
+// Each table and the string lengths within it share the K slice limit.
+pub(crate) fn table_length(n: usize) -> Result<u32, ActorError> {
+    u32::try_from(n).map_err(|_| ActorError::BudgetExceeded {
+        field: "actor_predicate_bytes", value: n, limit: u32::MAX as usize,
+    })
+}
+
 impl ActorDoor {
     pub fn new(
         account_partition_id: impl Into<String>,
@@ -80,7 +87,8 @@ impl ActorDoor {
             if code != 99 {
                 return code;
             }
-            let size = m.len() * 2;
+            let size = (m.len() * 2).min(u32::MAX as usize);
+            assert!(size > m.len(), "actor region exceeds K slice limit");
             m.resize(size, 0)
         }
     }
@@ -337,25 +345,28 @@ impl ActorDoor {
         request: &BTreeMap<String, String>,
         reply: &BTreeMap<String, String>,
     ) -> Result<(), ActorError> {
-        fn string(v: &mut Vec<u8>, s: &str) {
-            v.extend((s.len() as u32).to_le_bytes());
+        fn string(v: &mut Vec<u8>, s: &str) -> Result<(), ActorError> {
+            let n = table_length(s.len())?;
+            table_length(v.len() + 4 + s.len())?;
+            v.extend(n.to_le_bytes());
             v.extend(s.as_bytes());
+            Ok(())
         }
-        fn table(m: &BTreeMap<String, String>) -> Vec<u8> {
+        fn table(m: &BTreeMap<String, String>) -> Result<Vec<u8>, ActorError> {
             let mut v = vec![];
             for (k, s) in m {
-                string(&mut v, k);
-                string(&mut v, s)
+                string(&mut v, k)?;
+                string(&mut v, s)?;
             }
-            v
+            Ok(v)
         }
         let mut fields = vec![];
         for p in predicates {
             fields.push(p.admission as _);
-            string(&mut fields, &p.request_field);
-            string(&mut fields, &p.reply_field)
+            string(&mut fields, &p.request_field)?;
+            string(&mut fields, &p.reply_field)?;
         }
-        let i = k::actor_predicate(&fields, &table(request), &table(reply)).unwrap();
+        let i = k::actor_predicate(&fields, &table(request)?, &table(reply)?).unwrap();
         if i == 0 {
             return Ok(());
         }
@@ -363,14 +374,10 @@ impl ActorDoor {
 
         let lhs = format!("{:?}", request.get(&p.request_field));
         let rhs = format!("{:?}", reply.get(&p.reply_field));
-        let mut reason = vec![
-            0;
-            128 + p.name.len()
-                + p.request_field.len()
-                + p.reply_field.len()
-                + lhs.len()
-                + rhs.len()
-        ];
+        let capacity = 128 + p.name.len() + p.request_field.len()
+            + p.reply_field.len() + lhs.len() + rhs.len();
+        table_length(capacity)?;
+        let mut reason = vec![0; capacity];
         let size = k::actor_reason(
             &mut reason,
             p.name.as_bytes(),

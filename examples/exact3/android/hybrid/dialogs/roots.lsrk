@@ -1,0 +1,93 @@
+const AH_DG_HEAD: u32=18
+const AH_DG_ROW: u32=26
+
+fn ah_dg_index(x: Slice[u32],id: u32) -> u32:
+	var lo: u32=0
+	var hi=x[0]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=x[AH_DG_HEAD+mid*AH_DG_ROW]
+		if key==id: return mid
+		if key<id: lo=mid+1
+		else: hi=mid
+	return x[0]
+
+fn ah_dg_base(x: Slice[u32]) -> u32:
+	return AH_DG_HEAD+AH_DG_ROW*x[0]
+
+@export_abi
+pub fn ah_dg_blocks(x: Slice[u32],node: u32) -> bool:
+	facets fuel
+	let n=x[0]
+	var cur=node
+	for depth in 0..<x[17]:
+		if x[4]!=0 and x[ah_dg_base(x)+x[4]-2]==cur: return false
+		let j=ah_dg_index(x:,id:cur)
+		if j==n: break
+		let p=AH_DG_HEAD+AH_DG_ROW*j
+		if x[p+14]!=0: return true
+		cur=x[p+13]
+		if cur==0: break
+	return x[4]!=0
+
+@export_abi
+pub fn ah_dialogs_clear_cache(edit meta: Slice[u32]) -> bool:
+	if meta.len<3: return false
+	meta[0]=0
+	meta[1]=0
+	meta[2]=1
+	return true
+
+// The first two output words hold dirty and flip count. The next
+// n bits (one per word) are the new roots. Flips follow in rev order.
+@export_abi
+pub fn ah_dg_roots(x: Slice[u32],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let n=x[0]
+	if dst.len<n+2+x[10]+x[12]: return false
+	dst[0]=x[7]
+	dst[1]=0
+	if x[5]!=0 or x[9]==0:
+		for i in 0..<n:
+			let p=AH_DG_HEAD+i*AH_DG_ROW
+			dst[i+2]=0
+			if x[p+15]!=0 and x[p+7]!=0: dst[i+2]=1
+		dst[0]=1
+		return true
+	for i in 0..<n: dst[i+2]=x[AH_DG_HEAD+i*AH_DG_ROW+14]
+	if x[10]!=0 or x[11]!=0: dst[0]=1
+	var start=ah_dg_base(x)+x[4]
+	for i in 0..<x[10]:
+		let id=x[start+i]
+		let j=ah_dg_index(x:,id:)
+		if j==n: continue
+		let commanded=x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0
+		if (dst[j+2]!=0)==commanded: continue
+		dst[j+2]=1-dst[j+2]
+		dst[2+n+dst[1]]=id
+		dst[1]+=1
+	start+=x[10]
+	for i in 0..<x[12]:
+		let table=x[start+2*i]
+		let id=x[start+2*i+1]
+		if table==x[14] or table==x[15]: dst[0]=1
+		else if table!=x[16]: continue
+		let j=ah_dg_index(x:,id:)
+		if j==n or dst[j+2]==0 or x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0: continue
+		dst[j+2]=0
+		dst[0]=1
+		if table!=x[16]:
+			dst[2+n+dst[1]]=id
+			dst[1]+=1
+	start+=2*x[12]
+	if dst[0]!=0: return true
+	for i in 0..<x[13]:
+		var cur=x[start+i]
+		for depth in 0..<x[17]:
+			let j=ah_dg_index(x:,id:cur)
+			if j==n: break
+			if dst[j+2]!=0:
+				dst[0]=1
+				return true
+			cur=x[AH_DG_HEAD+j*AH_DG_ROW+13]
+	return true

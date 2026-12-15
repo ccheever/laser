@@ -142,3 +142,74 @@ pub(super) fn harvest_groups(dst:&mut std::fs::File) {
         emit(dst,"group",48,&inputs,layout);
     }
 }
+
+#[cfg(test)]
+pub(super) fn harvest_paint(plan:&Plan) {
+    use super::web_harvest::emit;
+    let file=std::path::PathBuf::from(std::env::var("EXPR_VECTORS").unwrap()).with_extension("paint.tsv");
+    let mut programs=std::fs::File::create(file.with_extension("").with_extension("program.tsv")).unwrap();
+    let mut out=std::fs::File::create(file).unwrap();
+    let width="exact-slider-thumb-size";
+    let color="exact-slider-track-color";
+    let mut samples=vec![
+        vec![],vec!["n","0","yes"],vec![width,"2","x"],vec![width,"1",""],
+        vec![width,"0","1",width,"0","1",color,"0","#987654",width,"0","0"],
+        vec![width,"0","1",width,"0","bad"],vec![width,"0","1","x","0","abc"],
+        vec!["x","0","abc",width,"0","bad"],vec!["a","2","x",width,"0","14px"],
+        vec![width,"0","\0"],vec![color,"0","#ff0000","exact-swatch-radius","0","19px"],
+        vec!["exact-selection-background","0","blue",color,"0","#12345678"],
+    ];
+    for &(_,key,property) in contract_lower::dataset::PAINT_PARTS {
+        let values:&[&str]=match property {
+            "background-color"=>&["#face02","#aabb00FF","#fff","#001122z0","red"],
+            "transition"=>&["box-shadow 0.2s ease","box-shadow 200ms ease-in 20ms","color 1s","box-shadow 1s, opacity 2s","<"],
+            "box-shadow"=>&["0 0 0 2px #ff0000","none","bad","0px 8px 4px #abcdef","\n","\\"],
+            "backdrop-filter"=>&["blur(.1px)","blur(64px)","blur(64.1px)","blur(1.px)","abc"],
+            _=>&["0","65535","65536","1px","001px","px","-1","bad"],
+        };
+        for value in values { samples.push(vec![key,"0",value]); }
+    }
+    for fields in samples {
+        use exact_plan::{asm::Asm,builder::PlanBuilder};
+        let mut builder=PlanBuilder::new(0,1);
+        let mut asm=Asm::new();
+        for field in fields.chunks_exact(3) {
+            asm.str(builder.str(field[0]));
+            match field[1] {
+                "0"=>asm.str(builder.str(field[2])),
+                "1"=>asm.simple(Opcode::None),
+                _=>asm.load_param(0),
+            };
+        }
+        asm.native_props((fields.len()/3) as u32);
+        let code=builder.code(asm);
+        let compiled=builder.finish().unwrap();
+        let current=Plan::new(&compiled);
+        let mut args=vec![current.code(code).iter().map(|b|format!("{b:02x}")).collect::<String>()];
+        for op in exact_plan::bytecode::instructions(current.code(code)).flatten() {
+            args.push(if op.op==Opcode::Str {current.str(exact_plan::StrId(op.args[0] as u32)).into()}else{String::new()});
+        }
+        let scope=super::Scope{authored_data:Scope::Live,..Default::default()};
+        let result=lower_checked(&current,code,&scope,None,&mut false,None).map(|entry|entry.js);
+        let saved=current.facts.part_rules.borrow();
+        let args=args.iter().map(String::as_str).collect::<Vec<_>>();
+        emit(&mut programs,"program",saved.len() as u64,&args,result);
+        for rule in saved.iter() { emit(&mut programs,"rule",0,&[],Ok(rule.clone())); }
+
+        plan.facts.part_rules.borrow_mut().clear();
+        let mut pairs=Vec::new();
+        for field in fields.chunks_exact(3) {
+            pairs.push(known(Value::str(field[0])).unwrap());
+            pairs.push(match field[1] {
+                "1"=>known(Value::NONE).unwrap(),
+                "2"=>entry(field[2].into(),false),
+                _=>known(Value::str(field[2])).unwrap(),
+            });
+        }
+        let result=lower(plan,pairs).map(|e|e.js);
+        let rules=plan.facts.part_rules.borrow();
+        emit(&mut out,"paint",rules.len() as u64,&fields,result);
+        for rule in rules.iter() { emit(&mut out,"rule",0,&[],Ok(rule.clone())); }
+    }
+    plan.facts.part_rules.borrow_mut().clear();
+}

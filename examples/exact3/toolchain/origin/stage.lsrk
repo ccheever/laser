@@ -1,0 +1,48 @@
+// A successful lock transfers the descriptor into the prepared handle.
+// On a later error the handle still owns every successfully created
+// file. Leave the stage set unchanged for Drop and forward recovery.
+fn xtc_origin_next(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+@export_abi
+pub fn xtc_origin_stage(action,flags: u32, edit job: Slice[u64], ticket: u64, ok: bool) -> u32:
+	facets no_gc, fuel
+	if job.len!=5 or flags>7: return 255
+	if action==0:
+		if job[0]!=0 or job[1]!=0 or job[2]!=0: return 255
+		job[3]=as_u64(flags)
+		job[4]=as_u64(flags&1)
+		if (flags&1)==0: return xtc_origin_next(edit job:,op: 1)
+		if (flags&2)==0: return xtc_origin_next(edit job:,op: 3)
+		return xtc_origin_next(edit job:,op: 4)
+	let op=job[0]
+	if op==0 or op>7 or job[3]!=as_u64(flags) or ticket!=job[1]: return 255
+	if action==2:
+		job[0]=0
+		job[2]=99
+		return 0
+	if action!=1: return 255
+	if not ok:
+		job[0]=0
+		job[2]=op
+		return 0
+	if op==1: return xtc_origin_next(edit job:,op: 2)
+	if op==2:
+		job[4]=1
+		if (flags&2)!=0: return xtc_origin_next(edit job:,op: 4)
+		return xtc_origin_next(edit job:,op: 3)
+	if op==3:
+		job[4]=job[4]|2
+		return xtc_origin_next(edit job:,op: 4)
+	if op==4:
+		job[4]=job[4]|4
+		if (flags&4)==0: return xtc_origin_next(edit job:,op: 6)
+		return xtc_origin_next(edit job:,op: 5)
+	if op==5:
+		job[4]=job[4]|8
+		return xtc_origin_next(edit job:,op: 6)
+	if op==6: return xtc_origin_next(edit job:,op: 7)
+	job[0]=0
+	return 0

@@ -96,7 +96,7 @@ fn ga_replay_delivery(b: Slice[u8]) -> bool:
 	if ga_request(edit s: s.as_mut_slice(), edit shelf: sh.as_mut_slice(), order: order.as_slice(), slots: slots.as_slice(), begin: true, edit req: req.as_mut_slice())!=2: return false
 	let small=ga_step(cat:, b: wire, above: above.as_slice(), slots: slots.as_slice(), edit s: s.as_mut_slice(), shelf: sh.as_slice(), edit dst: dst.as_mut_slice(), edit req: req.as_mut_slice())
 	if small!=819+as_u32(b[27]) or s[15]!=ga_long(b:, p: 28) or s[6]!=0: return false
-	let _=ga_bound(edit s: s.as_mut_slice(), bound: b.read_u32_le(36), seed: 0)
+	let _=ga_bound(edit s: s.as_mut_slice(), bound: b.read_u32_le(36), seed: 0, staging: 0)
 	if s[7]!=ga_long(b:, p: 40): return false
 	return ga_write_steps(b:, cat:, wire:, times:, edit s: s.as_mut_slice(), edit sh: sh.as_mut_slice(), order: order.as_slice(), edit slots: slots.as_mut_slice())
 

@@ -12,7 +12,7 @@ outlive a K call, the adapter retains it and lends K a slot or handle.
 | Rust item including reexports | K interface and state owner |
 | --- | --- |
 | lib, android, boundary, post | Modules grouped below. lib reexports the carriers and entry points. |
-| LaunchClock, start, wall_at, for_activity, boottime_ns, monotonic_ns | clock, negative, wall, nanos, clock_request. Each Activity owns an independent sampled offset. Host reads the requested clock. |
+| LaunchClock, start, wall_at, for_activity, boottime_ns, monotonic_ns | clock, negative, wall, nanos, clock_request. Each Activity owns an independent sampled offset. Host reads the requested clock. Debug displays the signed offset decoded from K’s low word and sign. |
 | Insets, union, RawViewFacts, derive, ViewFacts | union, extent, derive. Caller lends four rectangles, dimensions and density. K validates and publishes pixels, density, points and safe area together. |
 | INPUT_CAPACITY, Phase, PointerSample, points, strays_farther | points, farther, pointer, move_slot, plan, append, previous and spare. K owns quantization, admission, slot credit and order. The host pins typed samples and lends the anchor coordinates. |
 | KeySample, PadButtonSample, PadAxisSample, Input (Pointer, Key, PadButton, PadAxis, PadRemoved, Cancel, Focus) | press, held, key, pad, pointer, focus. K owns the key table, device masks and focus actions. dispatch, settle, record and cancel govern delivery through pinned payloads. |
@@ -82,6 +82,9 @@ rejects a stock-only run as a bypass, and checks the required binding
 list separately from the build-time constant generator. A separate
 public probe calls Insets::union through the actual adapter, compares
 the result with Rust and requires a successful ash_union return.
+A second binding complements the K result to check that union uses it.
+The clock probe compares signed Debug output, wall times and equality
+with Rust, including offsets outside the i64 range.
 The additional Darwin thermal run enables the
 original mock manager tests and supplies Darwin clock reads. It does not certify Linux signal or fd behavior.
 
@@ -90,7 +93,7 @@ original mock manager tests and supplies Darwin clock reads. It does not certify
 * `./check.sh audit` runs the same full gate. Both modes regenerate
   mutations.tsv under scratch and compare the edits and results with the
   saved sample. `./check.sh sample` validates the saved ledger alone.
-* `./check.sh public` compares direct union calls, clock overflow and
+* `./check.sh public` compares direct union calls, clock formatting, overflow and
   paged device reservations with Rust, including large descending runs.
 * `./check.sh replay` uses committed vectors without Rust sources.
   An optional module name restricts fault runs to relevant groups.
@@ -101,8 +104,8 @@ original mock manager tests and supplies Darwin clock reads. It does not certify
 * `./check.sh generated` compares one million cases per input path
   and runs the debug and release batch misuse checks.
 
-Scaffolding includes 1,621 lines of Rust oracle and benchmark code,
-1,029 lines of drivers and private K checks, 1,316 lines of handwritten
+Scaffolding includes 1,660 lines of Rust oracle and benchmark code,
+1,034 lines of drivers and private K checks, 1,324 lines of handwritten
 Rust adapters and 928 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
 the 1,461 local K implementation lines. The Rust tests stay at the pin.

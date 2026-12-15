@@ -1,0 +1,283 @@
+// Public constants exported in the adapter with the same widths.
+const VFY_DEPTH: u32=6
+const VFY_BUDGET: u64=400
+const VFY_SESSION: u64=1
+
+// Count only nonempty path segments. Rendering preserves empty ones.
+// A parameter consumes its whole segment, even an empty name after ':'.
+@export_abi
+pub fn vfy_pattern(op: u32,s: Slice[u8],longest: u64,short: bool,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: VFY_UNMATCHED)
+    if short: return p
+    for j in 0..<as_u32(longest):
+      p=vfy_append(edit dst:,at: p,data: b"/x")
+    return p
+  var start=true
+  var named=false
+  var count: u64=0
+  for i in 0..<s.len:
+    let c=s[i]
+    if c==47:
+      start=true
+      named=false
+    else if start:
+      start=false
+      named=c==58
+      count+=1
+      if named and op==1: p=vfy_append(edit dst:,at: p,data: VFY_PARAMETER)
+    if not named and op==1:
+      if p<as_u64(dst.len): dst[as_u32(p)]=c
+      p+=1
+  if op==0:
+    if count>longest: return count
+    return longest
+  return p
+
+// Host decisions, protocol coverage, and receipt order.
+@export_abi
+pub fn vfy_verify(op: u32,a,b,c: bool,n: u64,x,y: Slice[u8]) -> u64:
+  if op==0:
+    if n==0: return as_u64(VFY_DEPTH)
+    if n==1: return VFY_BUDGET
+    if n==2: return VFY_SESSION
+    return 0
+  if op==1:
+    if vfy_same(a: x,b: b"lower-collection-port"): return 1
+    return 2
+  if op==2:
+    if a: return 1
+    if b: return 2
+    return 3
+  if op==3:
+    if a: return 4
+    return 5
+  if op==4:
+    if vfy_same(a: x,b: y): return 1
+    return 2
+  if op==5:
+    if not a: return 6
+    if b: return 7
+    if c: return 8
+    return 9
+  if op==6:
+    if x.len<10: return 2
+    for i in 0..<(x.len-9):
+      if x.eq_at(i,b"collection") or x.eq_at(i,b"Collection"): return 1
+    return 2
+  if op==7:
+    if a: return 10
+    if not b and c: return 11
+    return 12
+  if op==8:
+    if n<5: return n+1
+    return 0
+  if op==9:
+    if n==0:
+      if a: return 6
+      return 5
+    if n==1: return 7
+    if n==2:
+      if b: return 8
+      return 9
+    if n==3: return 40
+    if c and n<7: return n+6
+    return 0
+  if op==10:
+    if a: return 13
+    if b: return 14
+    if c: return 15
+    return 16
+  if op==11:
+    if a: return n
+    return n+1
+  if op==12:
+    if a and b: return 17
+    if c: return 18
+    return 19
+  if op==13:
+    if a: return 20
+    return 21
+  if op==14:
+    if a: return 1
+    if b: return 2
+    return 0
+  if op==15: return n+1
+  if op==16:
+    if a: return 1
+    return 2
+  if op==17:
+    if a: return 22
+    if b: return 23
+    return 24
+  return 0
+
+fn vfy_bound_text(bits: u64,debug: bool,edit dst: Slice[u8]) -> u64:
+  var buf: FixedArray[u8,350]=fixed_new()
+  let size=base_display(bits:,single: true,json: false,edit dst: buf.as_mut_slice())
+  if size<0: return 0
+  let s=buf.as_slice().take(as_u32(size))
+  if not debug or (bits&0x7f800000)==0x7f800000: return vfy_append(edit dst:,at: 0,data: s)
+  var digits: FixedArray[u8,350]=fixed_new()
+  var used: u32=0
+  var first: u32=350
+  var last: u32=0
+  var point: u32=350
+  for i in 0..<s.len:
+    if s[i]==45: continue
+    if s[i]==46: point=used
+    else:
+      if s[i]!=48:
+        if first==350: first=used
+        last=used
+      digits[used]=s[i]
+      used+=1
+  var decimal=point
+  if point==350: decimal=used
+  let exponent=as_i64(decimal)-as_i64(first)-1
+  if first==350 or (exponent>= -4 and exponent<16):
+    let p=vfy_append(edit dst:,at: 0,data: s)
+    if point==350: return vfy_append(edit dst:,at: p,data: b".0")
+    return p
+  var n: u64=0
+  if s[0]==45: n=vfy_append(edit dst:,at: 0,data: b"-")
+  n=vfy_append(edit dst:,at: n,data: digits.as_slice().tail(first).take(1))
+  if last>first:
+    n=vfy_append(edit dst:,at: n,data: b".")
+    n=vfy_append(edit dst:,at: n,data: digits.as_slice().tail(first+1).take(last-first))
+  if exponent<0:
+    n=vfy_append(edit dst:,at: n,data: b"e-")
+    return vfy_decimal(edit dst:,at: n,value: as_u64(0-exponent))
+  n=vfy_append(edit dst:,at: n,data: b"e")
+  return vfy_decimal(edit dst:,at: n,value: as_u64(exponent))
+
+@export_abi
+pub fn vfy_verify_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n,m: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==31: return vfy_bound_text(bits: n,debug: true,edit dst:)
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"app.contract")
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": `exact verify` walks only apps without an origin collection; run this app's tests with `exact test`, whose sessions start its writer")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"/")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"a host's build of an engine with app calls is not walked: walk it as the session builds it")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"the session's own engine, with no host, at a 390 x 844 viewport, text measured monospace")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"a host's engine, built from the delivered plan with the links its registry selects, at a 390 x 844 viewport, text measured by the host's platform")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"HTTP is withheld in the main walk; separate worlds inject failures and late, duplicate and newer-first HTTP replies")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"time does not move")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"the walk may take the next engine deadline when the plan declares timers")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"each app call is answered by the app's carrier once per source and arguments, and that answer is kept")
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"the app-call failure world withholds carrier replies from the selected release batch onward and delivers one protocol failure")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"the app-call ordering world holds selected calls for late, duplicate and newer-first delivery and tries one same-identity root pair across an engine restore")
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"vm-lowering")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"VM lowering validation detected a semantic mismatch between Contract IR and plan bytecode")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"VM lowering validated (contract-validate-vm-lowering)")
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"strict VM lowering validation requires every body in the validated fragment")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"VM lowering partially validated (")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" body/bodies outside Stage 2 fragment)")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"quiet-scroll app-authoring advisory: ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b"/")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" scroll container(s) have zero engine scroll readers")
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"protocol-coverage")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"provide qualified E12 L0/L1 doubles for unmodeled native package(s): ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"reached native module package(s) lack E12 doubles")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"control node ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" at ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" is occluded in hostless hit-test (bounds ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b", hits ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"pointer-reachability")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"a counterexample that replays (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"(")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: u)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"Some(")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: b"None")
+    return p
+  if op==30:
+    p=vfy_append(edit dst:,at: p,data: b"[")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"]")
+    return p
+  return 0

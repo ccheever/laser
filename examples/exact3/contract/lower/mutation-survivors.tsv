@@ -16,3 +16,5 @@ styles/class.lsrk	8	0	1	Both node kinds 0 and 6 are valid and do not trigger any
 styles/class.lsrk	9	256	255	No descriptor expands past 255 rows. See test_cl_styles_axis_descriptors for the full attribute and style inventories.
 styles/class.lsrk	9	256	257	The extra slot cannot be read. The loop visits exactly the count from cl_tags_rows.
 styles/class.lsrk	15	n==CL_NONE	false	Validated attribute keys, a valid expression and complete descriptor rows fit in 255 slots. Unlisted properties return zero. Keep the guard for future tables.
+styles/fold_link.lsrk	28	>	>=	At call == graph.len, graph.len-call < 4 rejects the read under either comparison. Both reject larger offsets.
+styles/fold_link.lsrk	34	>	>=	At first == graph.len, graph.len-first < 4 rejects the cached read under either comparison. Both reject larger offsets.

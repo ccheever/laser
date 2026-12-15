@@ -1,15 +1,15 @@
 {
-  "combined": "51026c1bd76d779c0c4748fe12fd5f7a6d4ee7c6cae769285340c1cd2da6c44e",
+  "combined": "85f7b4e5749133bcd54c73b88929c37081eb0b2b144e369b76fe2c21b5d09d6b",
   "commands": [
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3f911422bca4584f",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3a7e271363567812",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --release --target-dir $TMPDIR/target-reference -p exact-layout-block --test bounded_runs -- --ignored --test-threads=1 --nocapture)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --ignored --test-threads=1 --nocapture)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --ignored --test-threads=1 --nocapture)",
     "rustc --version"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "results": {
     "parity": {
@@ -22,7 +22,7 @@
       "ignored": 0,
       "log": "parity-instructions.log",
       "passed": 14,
-      "sha256": "afd7d4a7a9edb8d738d2a5279d7ba41940523cfb1a327040f71d6a178ba86e55",
+      "sha256": "7d0dc262c6b4ce1901ba4a37459bac4ee47cfb3200d4956430837e6ae619ce33",
       "tests": [
         "a_cold_pass_is_read_in_a_process_of_its_own",
         "checks::a_costly_start_is_refused",
@@ -53,7 +53,7 @@
       "ignored": 0,
       "log": "reference-instructions.log",
       "passed": 14,
-      "sha256": "e42bbf37ed79fc0aa78199aeaf2be2eb0280f6f96304a1228035ddb7407b6325",
+      "sha256": "1249d64b155f5ea57353a1b4e6c652de03c04e876981721ffaf4d098ae0640d4",
       "tests": [
         "a_cold_pass_is_read_in_a_process_of_its_own",
         "checks::a_costly_start_is_refused",

@@ -56,7 +56,16 @@ def lookup_cases(rows):
         checks.append(f'sw_lookup(last: 1, status: {status}, parent: true)!={op}')
         if op in (2,3):
             checks.append(f'sw_lookup(last: {op}, status: {int(not exists and op==3)}, parent: true)!={4 if "Ok" in result else 10}')
-    return group('lookup',checks,['var pin: FixedArray[u8,64]=fixed_new()'])
+        if error:
+            code=10 if op in (2,3) else op
+            detail=''
+            if code==7:
+                prefix,suffix='Read toolchain manifest: ','; refetch the pin'
+                assert error.startswith(prefix) and error.endswith(suffix)
+                detail=error[len(prefix):-len(suffix)]
+            checks.append(f'sw_lookup_reason(op: {code},detail: {literal(detail)},edit dst: msg.as_mut_slice())!={len(error.encode())}')
+            checks.append(f'not msg.as_slice().eq_at(0,{literal(error)})')
+    return group('lookup',checks,['var pin: FixedArray[u8,64]=fixed_new()','var msg: FixedArray[u8,192]=fixed_new()'])
 
 def carrier_cases(rows):
     checks=[]
@@ -318,3 +327,36 @@ def shift_cases(rows):
     return '\n'.join(['pub fn test_sw_shifts() -> bool:', '\tfacets no_gc, fuel',
         '\tvar rev: FixedArray[u8,32]=fixed_new()','\tvar delta: FixedArray[i64,1]=fixed_new()',
         '\tvar place: FixedArray[u32,7]=fixed_new()']+['\t'+line for line in out]+['\treturn true',''])
+
+def restore_cases(rows):
+    checks=[]
+    workspace=['var lines: FixedArray[u32,48]=fixed_new()',
+               'var words: FixedArray[u32,128]=fixed_new()',
+               'var tmp: FixedArray[u8,512]=fixed_new()',
+               'var packet: FixedArray[u8,512]=fixed_new()',
+               'var heads: FixedArray[u32,17]=fixed_new()',
+               'var slots: FixedArray[u32,64]=fixed_new()',
+               'var dst: FixedArray[u8,64]=fixed_new()']
+    def call(text,name,expected,short='',size=0):
+        args=[]
+        for field in ('lines','words','tmp','packet','heads','rows','dst'):
+            buf='slots' if field=='rows' else field
+            take=f'.take_mut({size})' if short==field else ''
+            args.append(f'edit {field}: {buf}.as_mut_slice(){take}')
+        checks.append(f'sw_restore(text: {literal(text)},roles: b"",name: {literal(name)},'+','.join(args)+f')!={expected}')
+    for row in rows:
+        if row[0]!='restore':continue
+        _,text,name,answer=row
+        checks.append(f'sw_restore_lines(text: {literal(text)})!={sum(1 for s in text.splitlines() if s.strip())}')
+        call(text,name,-1 if answer is None else len(answer.encode()))
+        if answer is not None:
+            checks.append(f'not dst.as_slice().eq_at(0,{literal(answer)})')
+    text='forma s\ntheme\n  x = 1\n'
+    for field in ('lines','words','tmp','packet','heads','rows','dst'):
+        call(text,'x',-2,field)
+    call(text,'x',1,'dst',1)
+    call(text,'n'*96,-2,'tmp',48)
+    call(text,'n'*96,-1)
+    call('malformed','x',-1,'heads')
+    call(b'\xff','x',-1)
+    return group('restore',checks,workspace)

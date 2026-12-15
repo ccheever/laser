@@ -1,6 +1,7 @@
 fn main() {
     attributes();
     edges();
+    urls();
     use nodes::Disposition as N;
     use props::{Disposition::*, Target};
     let emit = |family, id, label: &str, row| {
@@ -86,6 +87,40 @@ fn edges() {
                 let keyed=name.strip_prefix(prefix).and_then(|r|r.strip_suffix(suffix)).is_some();
                 println!("edges\t{name}\t{prefix}\t{suffix}\t{}\t{}",edges.could_be(name) as u8,keyed as u8);
             }
+        }
+    }
+}
+
+fn urls() {
+    use sanitize::{admit_url_scheme,UrlSink::*,UrlRefusal::*};
+    let mut seed=7341u32;
+    let mut corpus=vec![];
+    for _ in 0..32 {
+        let mut s=String::new();
+        for _ in 0..10 {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push(b" /:?#ATazp0\\"[seed as usize%12] as char);
+        }
+        corpus.push(s);
+    }
+    for s in IMAGES.iter().chain(HREFS).copied().chain([
+        "", " //a", "/\\x", "data:image/png;base64,AAA", "assets/a",
+        "symbol:plus", "javascript:x", "j:x", "ftp:x", "a\u{80}b"
+    ]).chain(corpus.iter().map(String::as_str)) {
+        for sink in [Href,ImageSrc,MediaSrc,SvgHref] {
+            let got=match sink {
+                Href=>href_url(s),ImageSrc=>image_url(s),MediaSrc=>media_url(s),
+                SvgHref=>href_url_for(s,sink),
+            };
+            let tag=if sink==ImageSrc && s.starts_with("symbol:") {8} else {
+                match admit_url_scheme(s,sink,&[]) {
+                    Ok(())=>0,Err(ForbiddenScheme(_))=>1,Err(DisallowedDataUrl)=>2,
+                    Err(SchemeRelative)=>3,Err(UndeclaredScheme(_))=>4,Err(ControlCharacter)=>5
+                }
+            };
+            assert_eq!(got.is_ok(),tag==0);
+            let hex=|v:&str|v.bytes().map(|b|format!("{b:02x}")).collect::<String>();
+            println!("url\t{}\t{}\t{tag}\t{}",sink as u32,hex(s),hex(&got.err().unwrap_or_default()));
         }
     }
 }

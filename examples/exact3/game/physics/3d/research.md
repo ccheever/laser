@@ -298,3 +298,81 @@ The first 363-row projection passed nine native bypass checks. The
 caused the observer itself to panic on an expected successful fixture.
 The observer now records the refusal as a different row, preserving the
 remaining observations in the same run.
+
+## Continuous collision search
+
+The K trajectory samples a body from an absolute clock, including
+a prescribed parent with an independent drift clock. Its clearance
+table has 64 wrapping nonzero versions and 128 paired stamps. The
+oracle touches a body 65,535 times and reads the cache both before
+and after a global invalidation. Turning replay supplies the two
+endpoint poses only after K requests the matching time. A test-only
+copy of the same function enables the Rust work counter. An initial
+version comparing only requested times missed elimination of the
+two rotating support frames. Counting support evaluations caught it.
+
+Directional grants use the unchanged physics/core drift error and
+straight advance. The standalone observer extracts the original
+reserve and grant closures from src/ccd/search.rs. Zero elapsed time
+exercises the reduced closing-speed retry at zero budget. A reset
+to the stamp 1 is invisible since both 16-bit halves of a valid tag
+are nonzero. The replacement fault 65537 is the initial live tag.
+For a centred symmetric box, reversing the support direction on the
+first body leaves the support value unchanged. Zeroing the direction
+makes that mutation observable.
+
+Search still depends on Ground borrowing the live Derived table,
+the terrain source interface and the physics/core path callbacks
+target_snap, prescribed_end and turning_cells. The native projection
+keeps the outer event decisions and future-plane search in Rust.
+No ownership is claimed for those decisions. The 304 files in
+vendor are byte copies of the current providers.
+
+## Drift
+
+The replay generator takes the impact and scheduling expressions
+from the original ccd.rs in the same order as the event loop. It
+uses the existing PhysicsConfig, bodies, Flight and Support variants.
+The fixture supplies two velocities sampled at the event time.
+The original strike runs before the normal impulse is checked.
+The result includes the updated support even on nonfinite refusal.
+The K operation returns the impulse and the classification together.
+The second operation resolves the friction disk in the two tangents.
+K applies the impulse to each non-clamped endpoint with the original
+sign. Separate checks cover the remaining budget, the first strictly
+earlier event, the terminal clock and the next-up recheck floor.
+The Rust adapter supplies live trajectory and terrain loans and still
+stages changed paths and publishes the event. No end-to-end K drift
+claim follows from those local comparisons.
+
+An earlier development mutation sample against 236 body vectors
+refused 34 of 40 validation edits, 34 of 40 motion edits and 31 of
+34 bridge edits with no timeouts. Survivors included principal-minor
+checks, stationary prescriptions, quaternion failure checks and
+unused bridge states. The sample predates the 590-row replay. Its
+survivors remain separate from the targeted production campaign.
+
+## Solver schedules
+
+The row index is the last of twelve unsigned comparison words. K
+selects the dynamic endpoint's island, orders the contact flag before
+the signed gravity bucket and flips the sign bit of the bucket for
+unsigned comparison. Six words preserve both generation-bearing
+endpoints and both subshape keys. Two more preserve the optional
+joint identity. The fallback calls physics/core's stable merge with
+all twelve words, giving the same total order as the original heap
+sort. When the last row is a contact, the gathered keys are already
+ordered. K can use the provider's counting pass on bucket alone, or
+on bucket followed by island, if the portable byte charge fits.
+
+The group builder calls pc_colour with the original row IDs in solve
+order. A joint consumes one scalar slot immediately without closing
+the open contact group. Contact packs and lone scalar rows are
+numbered separately across batches. The observer checks row order,
+group membership, indices, charge and the decision to set up batches.
+The native adapter stages flattened rows and scratch arrays. Its
+extra transport storage precludes a retained-allocation claim.
+The original solver still runs the enclosing passes and the sleep
+and held-support paths. The projection composes the scalar and
+packed row adapters, renaming the packed copies of two Row methods
+that would otherwise conflict.

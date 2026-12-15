@@ -26,3 +26,8 @@ input.lsrk	73	first < to <=	When caret equals n the last boundary equals the out
 vt.lsrk	3	<= to <	Equal counters produce delta zero, then the delta branch returns zero.
 vt.lsrk	5	<= to <	When delta equals rows the packed skip is zero and the low word is delta either way.
 measure.lsrk	192	+% and -% to checked	The width_bounds check proves every reachable edge preserves a nonnegative minimum and the largest input cannot overflow u64.
+image.lsrk	67	< to <=	At exact charge equality the extra assignment stores cost into bytes, which already equals cost. Subtraction gives zero in both cases.
+vt.lsrk	35	condition to false	Successful base_scalar consumes 1 to 4 available bytes. An invalid scalar already returned on line 33, so next always lies in (at,line.len].
+vt.lsrk	35	or to and	Neither disjunct is reachable after the invalid scalar return. A valid decode consumes at least one byte within the slice.
+vt.lsrk	35	<= to <	Successful base_scalar strictly advances, so next cannot equal at.
+vt.lsrk	35	0xffffffff to 0xfffffffe	On every valid scalar the progress guard is false. Invalid scalars exit before this return.

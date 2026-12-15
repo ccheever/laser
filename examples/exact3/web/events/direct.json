@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rung1": {},
   "rung2": {
     "direct": {
@@ -33,6 +33,6 @@
     "env EVENT_BYPASS=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture"
   ],
-  "source_sha256": "ee7d0a13f7c0266d0126a56e6e549708e00e2c37966153f6aaa64029b35cbc59",
+  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

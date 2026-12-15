@@ -11,16 +11,42 @@ impl Input {
             }
             assert!(n>=0 && n as usize<=buf.len(),"{name}: {n}");
             buf.truncate(n as usize);
-            if let Some(path)=std::env::var_os("HISTORY_CALLS") {
-                use std::io::Write;
-                let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
-                let line=format!("{}\t{}\n",std::thread::current().name().unwrap_or("-"),name);
-                f.write_all(line.as_bytes()).unwrap();
-            }
+            HISTORY_CALLS.with(|trace|{
+                if let Some(counts)=trace {
+                    let mut map=counts.entries.borrow_mut();
+                    if let Some(n)=map.get_mut(name){*n+=1;}else{map.insert(name.to_owned(),1);}
+                }
+            });
             return buf;
         }
     }
     pub fn string(&self,write:Writer,name:&str)->String {
         String::from_utf8(self.bytes(write,name)).unwrap()
+    }
+}
+
+// Each libtest thread records only successful, completed writer calls.
+// A single append on thread exit keeps tracing off the hot I/O path.
+struct HistoryTrace {
+    path: std::ffi::OsString,
+    thread: String,
+    entries: std::cell::RefCell<std::collections::BTreeMap<String,u64>>,
+}
+thread_local! {
+    static HISTORY_CALLS: Option<HistoryTrace> =
+        std::env::var_os("HISTORY_CALLS").map(|path|HistoryTrace{
+            path,thread:std::thread::current().name().unwrap_or("-").to_owned(),
+            entries:Default::default(),
+        });
+}
+impl Drop for HistoryTrace {
+    fn drop(&mut self) {
+        use std::io::Write;
+        let mut batch=Vec::new();
+        for (entry,count) in self.entries.get_mut() {
+            writeln!(&mut batch,"{}\t{}\t{}",self.thread,entry,count).unwrap();
+        }
+        let mut file=std::fs::OpenOptions::new().create(true).append(true).open(&self.path).unwrap();
+        file.write_all(&batch).unwrap();
     }
 }

@@ -211,3 +211,41 @@ pub fn test_cp_lists_slice_needles() -> u32:
 	if cp_lists_contains(d:value.as_slice(),s:b":block!",v:0,t:pool.tail(5)): return 7
 	if cp_lists_contains(d:value.as_slice(),s:pool,v:0,t:pool): return 8
 	return 0
+
+@export_abi
+pub fn test_cp_lists_parent_paths() -> u32:
+	var empty:FixedArray[u32,18]=fixed_new()
+	if not cp_lists_valid(d:empty.as_slice(),s:b""): return 8
+	if cp_lists_valid(d:empty.as_slice().take(17),s:b""): return 9
+	var d:FixedArray[u32,58]=fixed_new()
+	d[0]=4
+	for i in 0..<4:
+		let n=cp_lists_node(i)
+		d[n+1]=CP_LISTS_VIEW
+		d[n+2]=CP_LISTS_VIEW
+		d[n+3]=CP_LISTS_VIEW
+		d[n+4]=CP_LISTS_VIEW
+	d[32]=0
+	d[42]=1
+	d[52]=2
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 1
+	d[22]=3
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 2
+	d[42]=CP_LISTS_VIEW
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 3
+	d[32]=3
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 4
+	d[42]=2
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 5
+	d[42]=4
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 6
+	d[42]=1
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 7
+	return 0
+
+@export_abi
+pub fn test_cp_lists_rule_wrap() -> u32:
+	var dst:FixedArray[u32,17]=fixed_new()
+	if cp_cells_rules(mask:15,inset:0,order:4294967294,edit dst:dst.as_mut_slice())!=17: return 1
+	if dst[4]!=4294967294 or dst[8]!=4294967295 or dst[12]!=0 or dst[16]!=1: return 2
+	return 0

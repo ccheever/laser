@@ -120,3 +120,46 @@ until the matching checker was installed at 17:20 UTC. The full
 number module and both reductions then passed. No vendor edits or
 shared record changes are needed. Rebuild any comparison spanning
 the change of checker.
+
+### Optional parts and bootstrap
+
+The command selector and application pin validator passed the
+isolated archive comparison on 91ed8193. The bootstrap waits to
+report incorrect update operands until after location checks.
+Client can pass the decoded application view to xtc_archive_pin.
+The Windows filename check and command selection are portable tests.
+There is still no native Windows driver.
+
+### Matched checker gate
+
+The 17:35 UTC synchronization found 0b618a2e6 unchanged. The five
+groups passed their comparisons with the paired 91ed8193 tools.
+The full gate still reports the three uncalled entries and the
+existing CLI diagnostic mismatch. No requests for shared declaration
+changes arrived. The current records and layouts stay frozen.
+
+### Tar records and the target suite
+
+The archive writer now accepts a size query and a bounded output
+loan. The eight targets cases all reached K in individual runs. The
+hourly Python retention case in archive.rs logged no calls. Keep
+that suite open. There are no changes to the shared type file.
+
+### Origin and rotation
+
+The 17:51 UTC merge to 513a16a27 contained the compiler crates and
+the earlier archive slice. No other group or type request appeared.
+All 88 vendored K files match, including the upstream filesystem
+changes. The lead took origin in b9c10e9eb. Both original origin unit
+tests and all eight recovery tests reached K for staging, merging
+and marker names. Rotation is now ready to use the Unix overlay and
+observe these calls. Keep the remaining Rust exposure, rollback and
+destructor logic visible in any coverage claim.
+
+### Origin scan
+
+Rotation can now compare stale cleanup and the first durability
+barrier through xtc_origin_scan. Modes 0 through 2 also handle
+root history and metadata probes. The original interruption matrix
+recorded 5,322 scan calls. After an interrupted cleanup, discard all
+work state and inspect the visible directory on retry.

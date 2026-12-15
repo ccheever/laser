@@ -6,7 +6,11 @@ def install(web,replace,part):
     s=replace(s,'const FORBIDDEN_GLOBALS:', '#[derive(Clone, Default)]','')
     s=s.replace('FORBIDDEN_GLOBALS.contains(&ident)','k::web_data_forbidden(ident.as_bytes(),true).unwrap()')
     s=s.replace('!self.asset_path.is_empty() || !self.exports.is_empty()', 'k::web_data_enabled(self.asset_path.len() as u32,self.exports.len() as u32).unwrap()')
-    s=s.replace('if bytes.len() > MAX_ESM_BYTES','if !k::web_data_read_module(bytes.len() as u64).unwrap()')
+    s=replace(s,'    use std::io::Read;', 'pub(crate) type Inputs',part('read'))
+    s=replace(s,'    if !(name.starts_with(', '/// Link native ESM',part('import'))
+    s=s.replace('if specifier.starts_with("local/") {','if k::web_data_import(specifier.as_bytes(),false,&[]).unwrap()==1 {')
+    s=s.replace('let grouped = !local && required.len() > 1;', 'let mode=k::web_data_module_mode(local,required.len() as u32).unwrap(); let grouped=mode==1;')
+    s=s.replace('    if local {\n        use exact_js_ts_build', '    if mode==2 {\n        use exact_js_ts_build')
     s=replace(s,'    matches!(\n        name,\n        "constructor"','fn is_math_ident','    k::web_data_forbidden(name.as_bytes(),false).unwrap()\n}\n')
     s=replace(s,'    let mut edits: Vec<','/// Express a Contract',part('apply'))
     s=replace(s,'    if depth > 32 {','pub(crate) fn source_arguments',part('encode'))
@@ -21,6 +25,7 @@ def install(web,replace,part):
     p.write_text(s.replace('    mut remove: Vec','    remove: Vec'))
     p=web/'src/app_data_rust.rs'
     s=p.read_text().replace('use super::rust_plan','use super::k;\nuse super::rust_plan')
+    s=replace(s,'    let mut child = evaluator(app)?','    let mut response = output.stdout',part('invoke'))
     s=replace(s,'    let mut response = output.stdout','    let plan = exact_plan::Plan::decode',part('protocol'))
     s=s.replace('if d.id.starts_with("toolchain.") {','if k::web_data_fix(d.id.as_bytes()).unwrap()==1 {').replace('if d.id == "web.rust-bake-tool" {','if k::web_data_fix(d.id.as_bytes()).unwrap()==2 {')
     s=s.replace('if let Some(executable) = std::env::var_os("EXACT_WEB_BAKE") {','''let explicit=std::env::var_os("EXACT_WEB_BAKE");
@@ -37,4 +42,4 @@ def install(web,replace,part):
 fn protocol(error:''').replace('format!("Evaluator exchange failed: {error}")','protocol_message(false,error.to_string())').replace('format!("Cannot start exact-web-bake: {error}")','protocol_message(true,error.to_string())')
     p.write_text(s)
     p=web/'src/app_data_types.rs'
-    p.write_text(p.read_text().split('pub(crate) fn check(')[0]+'use super::k;\n'+part('types'))
+    p.write_text(p.read_text().split('pub(crate) fn check(')[0]+'use super::k;\n'+part('type_sources')+part('types'))

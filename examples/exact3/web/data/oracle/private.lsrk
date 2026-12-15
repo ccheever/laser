@@ -327,3 +327,158 @@ pub fn test_web_data_empty_names() -> bool:
 	spans[3]=1
 	if web_data_admit_resources(store: b"\xff", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=-2: return false
 	return web_data_admit_resources(store: b"", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())==-3
+
+pub fn test_web_data_dynamic_needles() -> bool:
+	let probe=b"abc"
+	if web_data_prefix(s: b"_abd", part: probe, pos: 1): return false
+	if not web_data_prefix(s: b"_abc", part: probe, pos: 1): return false
+	if web_data_prefix(s: b"_ab", part: probe, pos: 1): return false
+	if web_data_prefix(s: b"", part: b"", pos: 1): return false
+	if web_data_query_status(expected: probe, actual: b"abd", argc: 1, string_arg: true, length: 3)!=1: return false
+	if web_data_lookup(cache: b"\x03\x00\x00\x00abd", request: probe)!=0: return false
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=3
+	spans[2]=3
+	spans[3]=3
+	if web_data_page_calls(store: b"abcabd", spans: spans.as_slice(), exports: 1)!=0: return false
+	if web_data_page_calls(store: b"abcabc", spans: spans.as_slice(), exports: 1)!=1: return false
+	return web_data_page_calls(store: b"abcab", spans: spans.as_slice(), exports: 1)==-3
+
+pub fn test_web_data_literals() -> bool:
+	var owners: FixedArray[u32,2]=fixed_new()
+	if web_data_literal_owners(target: b"x", sources: b"", sizes: owners.as_slice().take(0))!=1: return false
+	owners[0]=1
+	owners[1]=1
+	if web_data_literal_owners(target: b"x", sources: b"xx", sizes: owners.as_slice())!=0: return false
+	if web_data_literal_owners(target: b"x", sources: b"xy", sizes: owners.as_slice())!=1: return false
+	if web_data_literal_owners(target: b"x", sources: b"x", sizes: owners.as_slice())!=1: return false
+	if web_data_literal_owners(target: b"x", sources: b"xxx", sizes: owners.as_slice())!=1: return false
+	if web_data_literal_signature(fixed: false, number: false, argc: 0)!=2: return false
+	if web_data_literal_signature(fixed: true, number: false, argc: 0)!=3: return false
+	if web_data_literal_signature(fixed: true, number: true, argc: 0)!=4: return false
+	if web_data_literal_signature(fixed: true, number: true, argc: 1)!=0: return false
+	if web_data_literal_signature(fixed: true, number: true, argc: 2)!=4: return false
+	if web_data_literal_argument(text: false, bytes: 0)!=5: return false
+	if web_data_literal_argument(text: true, bytes: 16777216)!=0: return false
+	if web_data_literal_argument(text: true, bytes: 16777217)!=6: return false
+	if web_data_literal_reads(b"\x29\x2b")!=0 or web_data_literal_reads(b"\x29\x2a")!=7: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 1..<8:
+		if web_data_literal_carrier(i)!=(i<3 or i==5 or i==7): return false
+		if web_data_literal_reason(code: i, edit dst: dst.as_mut_slice())<=0: return false
+	if web_data_literal_reason(code: 8, edit dst: dst.as_mut_slice())!=-3: return false
+	return dst.as_slice().eq_at(0,b"the call can refresh at run time")
+
+pub fn test_web_data_jobs() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	if web_data_begin(epoch: 0, first: 1, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_begin(epoch: 1, first: 2, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_begin(epoch: 1, first: 1, edit job: state.as_mut_slice())!=1: return false
+	if web_data_begin(epoch: 2, first: 4, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_complete(epoch: 1, serial: 1, operation: 1, ok: true, cancelled: false, edit job: state.as_mut_slice())!=2: return false
+	if web_data_complete(epoch: 1, serial: 1, operation: 2, ok: true, cancelled: false, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_complete(epoch: 1, serial: 2, operation: 3, ok: true, cancelled: false, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_complete(epoch: 1, serial: 2, operation: 2, ok: false, cancelled: true, edit job: state.as_mut_slice())!=12: return false
+	if web_data_begin(epoch: 1, first: 4, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_begin(epoch: 2, first: 4, edit job: state.as_mut_slice())!=4: return false
+	if web_data_complete(epoch: 1, serial: 1, operation: 4, ok: true, cancelled: false, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_complete(epoch: 2, serial: 1, operation: 4, ok: true, cancelled: false, edit job: state.as_mut_slice())!=5: return false
+	if web_data_complete(epoch: 2, serial: 2, operation: 5, ok: false, cancelled: false, edit job: state.as_mut_slice())!=6: return false
+	if web_data_complete(epoch: 2, serial: 3, operation: 6, ok: true, cancelled: false, edit job: state.as_mut_slice())!=10: return false
+	if web_data_complete(epoch: 2, serial: 4, operation: 10, ok: true, cancelled: false, edit job: state.as_mut_slice())!=-3: return false
+	if web_data_begin(epoch: 3, first: 7, edit job: state.as_mut_slice())!=7: return false
+	return web_data_complete(epoch: 3, serial: 1, operation: 7, ok: false, cancelled: false, edit job: state.as_mut_slice())==11
+
+pub fn test_web_data_checker_sources() -> bool:
+	var rows: FixedArray[u32,12]=fixed_new()
+	var indices: FixedArray[u32,2]=fixed_new()
+	rows[1]=9
+	rows[3]=9
+	rows[4]=1
+	rows[5]=1
+	rows[6]=10
+	rows[7]=1
+	rows[8]=2
+	rows[9]=11
+	rows[10]=1
+	let store=b"exactPageabc"
+	if web_data_type_sources(store:, rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=1: return false
+	if indices[0]!=3: return false
+	rows[8]=0
+	if web_data_type_sources(store:, rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=2: return false
+	if indices[0]!=2 or indices[1]!=3: return false
+	rows[5]=0
+	if web_data_type_sources(store:, rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=-1: return false
+	rows[5]=4
+	if web_data_type_sources(store:, rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=-3: return false
+	rows[5]=1
+	if web_data_type_sources(store: b"exactPageab\xff", rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=-2: return false
+	return web_data_type_plan(true)==1 and web_data_type_plan(false)==0
+
+pub fn test_web_data_refusal_object() -> bool:
+	var scratch: FixedArray[u8,32]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	let line=b"{\x22detail\x22:\x22x\\ny\x22,\x22source\x22:null,\x22i\\u0064\x22:\x22a\x22}"
+	if web_data_refusal(line:, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[0]!=3 or fields[1]!=1 or fields[2]!=0 or fields[3]!=3 or fields[4]!=PLAN_NONE: return false
+	if not text.as_slice().eq_at(0,b"x\x0aya"): return false
+	let full=b"{\x22id\x22:\x22a\x22,\x22detail\x22:\x22xy\x22,\x22source\x22:\x22z\x22}"
+	if web_data_refusal(line: full, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[4]!=3 or fields[5]!=1: return false
+	var short_buf: FixedArray[u8,3]=fixed_new()
+	if web_data_refusal(line: full, edit scratch: scratch.as_mut_slice(), edit decoded: short_buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=1: return false
+	if web_data_refusal(line: full, edit scratch: short_buf.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=1: return false
+	let duplicate=b"{\x22id\x22:\x22x\x22,\x22id\x22:\x22y\x22}"
+	if web_data_refusal(line: duplicate, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	return web_data_refusal(line: b"{}", edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())==2
+
+pub fn test_web_data_conforms() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var members: FixedArray[u32,3]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[4]=1
+	rows[5]=1
+	rows[6]=PLAN_NONE
+	let one=b"\x06\x01\x00\x00\x00\x01\x01"
+	let two=b"\x06\x02\x00\x00\x00\x01\x00\x01\x01"
+	if web_data_conforms(data: one, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=1: return false
+	if web_data_conforms(data: two, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=0: return false
+	rows[4]=2
+	if web_data_conforms(data: two, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=1: return false
+	if web_data_conforms(data: one, root: 1, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=0: return false
+	if web_data_conforms(data: one, root: 2, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=3: return false
+	if web_data_conforms(data: b"\xff", root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"")!=2: return false
+	rows[0]=6
+	rows[1]=PLAN_NONE
+	rows[3]=1
+	members[0]=1
+	members[2]=1
+	let record_value=b"\x07\x01\x00\x00\x00\x01\x01"
+	if web_data_conforms(data: record_value, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"x")!=1: return false
+	return web_data_conforms(data: record_value, root: 0, rows: rows.as_slice(), members: members.as_slice(), strings: b"") == 3
+
+pub fn test_web_data_answer_target() -> bool:
+	if web_data_answer_target(resource: false, index: 0, known: b"\x01"): return false
+	if web_data_answer_target(resource: true, index: 0, known: b"\x00"): return false
+	if web_data_answer_target(resource: true, index: 1, known: b"\x01"): return false
+	if web_data_answer_target(resource: true, index: 4294967296, known: b"\x01"): return false
+	return web_data_answer_target(resource: true, index: 0, known: b"\x01")
+
+pub fn test_web_data_module_request() -> bool:
+	if web_data_module_limit()!=262145: return false
+	if web_data_import(name: b"local/a", has_extension: false, extension: b"")!=1: return false
+	if web_data_import(name: b"local", has_extension: false, extension: b"")!=5: return false
+	if web_data_import(name: b"../a.ts", has_extension: true, extension: b"ts")!=2: return false
+	if web_data_import(name: b"./a", has_extension: false, extension: b"")!=3: return false
+	if web_data_import(name: b"./a.js", has_extension: true, extension: b"js")!=4: return false
+	if web_data_import(name: b"../a.", has_extension: true, extension: b"")!=4: return false
+	if web_data_import(name: b"../\xff", has_extension: false, extension: b"")!=5: return false
+	if web_data_module_mode(local: false, required: 1)!=0: return false
+	if web_data_module_mode(local: false, required: 2)!=1: return false
+	if web_data_module_mode(local: true, required: 2)!=2: return false
+	if web_data_module_path(resolved: false, inside: true, regular: true)!=1: return false
+	if web_data_module_path(resolved: true, inside: false, regular: true)!=2: return false
+	if web_data_module_path(resolved: true, inside: true, regular: false)!=2: return false
+	return web_data_module_path(resolved: true, inside: true, regular: true)==0

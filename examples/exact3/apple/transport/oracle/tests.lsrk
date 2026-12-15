@@ -9,7 +9,7 @@ fn at_case(prefix,decl,body: Slice[u8]) -> bool:
   if at_binding(prefix:,aliases: true,edit dst: swift.as_mut_slice())!=as_u64(body.len): return false
   let a=header.as_slice()
   let b=swift.as_slice()
-  return a.eq_at(0,decl) and b.eq_at(0,body)
+  return at_same(got: a,expected: decl) and at_same(got: b,expected: body)
 
 pub fn test_at_capacity() -> bool:
   facets no_gc, fuel
@@ -173,7 +173,7 @@ fn at_text(id: u32, expected: Slice[u8]) -> bool:
   var buf: FixedArray[u8,64]=fixed_new()
   if at_word(id:,edit dst: buf.as_mut_slice())!=as_u64(expected.len): return false
   let got=buf.as_slice()
-  return got.eq_at(0,expected)
+  return at_same(got: got,expected: expected)
 
 pub fn test_at_arguments_and_paths() -> bool:
   facets no_gc, fuel
@@ -270,7 +270,7 @@ pub fn test_at_bridge() -> bool:
   let n=at_debug(body: b"[]",capability: b"{}",headers: b"[]",method: b"null",target: b"1",url: b"2",forced: true,edit dst: d.as_mut_slice())
   let expected=b"{\x22body\x22:[],\x22capability\x22:{},\x22forced\x22:true,\x22headers\x22:[],\x22method\x22:null,\x22target\x22:1,\x22url\x22:2}"
   let bytes=d.as_slice()
-  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+  return n==as_u64(expected.len) and at_same(got: bytes,expected: expected)
 
 pub fn test_at_state() -> bool:
   facets no_gc, fuel
@@ -278,14 +278,14 @@ pub fn test_at_state() -> bool:
   let n=at_state(texts: b"{}",turns: b"[1]",url: b"null",edit dst: d.as_mut_slice())
   let expected=b"{\x22texts\x22:{},\x22turns\x22:[1],\x22url\x22:null}"
   let bytes=d.as_slice()
-  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+  return n==as_u64(expected.len) and at_same(got: bytes,expected: expected)
 
 fn at_id(i: u32,s: Slice[u8]) -> bool:
   facets no_gc, fuel
   var b: FixedArray[u8,5]=fixed_new()
   if at_probe(index: i,edit dst: b.as_mut_slice())!=as_u64(s.len): return false
   let loan=b.as_slice()
-  return loan.eq_at(0,s)
+  return at_same(got: loan,expected: s)
 
 pub fn test_at_nodes() -> bool:
   facets no_gc, fuel
@@ -302,14 +302,14 @@ pub fn test_at_bridge_bounds() -> bool:
   let n=at_debug(body: b"[]",capability: b"{}",headers: b"[]",method: b"null",target: b"1",url: b"2",forced: false,edit dst: debug_buf.as_mut_slice())
   let expected=b"{\x22body\x22:[],\x22capability\x22:{},\x22forced\x22:false,\x22headers\x22:[],\x22method\x22:null,\x22target\x22:1,\x22url\x22:2}"
   let bytes=debug_buf.as_slice()
-  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+  return n==as_u64(expected.len) and at_same(got: bytes,expected: expected)
 
 fn at_named(tag: u32, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var d: FixedArray[u8,32]=fixed_new()
   if at_verdict(tag:,edit dst: d.as_mut_slice())!=as_u64(expected.len): return false
   let got=d.as_slice()
-  return got.eq_at(0,expected)
+  return at_same(got: got,expected: expected)
 
 pub fn test_at_names() -> bool:
   facets no_gc, fuel
@@ -357,3 +357,49 @@ pub fn test_at_transfer() -> bool:
     if at_transfer(op: 2,done: d,ok: true)!=want: return false
     if at_transfer(op: 3,done: d,ok: true)!=0: return false
   return true
+
+// Deliberately independent of the production comparisons.
+fn at_same(got,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if got.len<expected.len: return false
+  for i in 0..<expected.len:
+    if got[i]!=expected[i]: return false
+  return true
+
+pub fn test_at_different_bytes() -> bool:
+  facets no_gc, fuel
+  if at_same(got: b"a",expected: b"ab"): return false
+  if at_same(got: b"ab",expected: b"ac"): return false
+  if at_same(got: b"ab",expected: b"xb"): return false
+  return at_same(got: b"ab",expected: b"ab")
+
+pub fn test_at_argument_roots() -> bool:
+  facets no_gc, fuel
+  if at_span(4)!=5376 or at_span(5)!=7701 or at_span(3)!=0 or at_span(6)!=0: return false
+  let expected=b"00000000000000000000100021020200000"
+  for i in 0..<expected.len:
+    if at_base(i)+48!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_at_parts() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,128]=fixed_new()
+  let pat=b"a@@bc@"
+  if at_run(pattern: pat,part: 0,edit dst: buf.as_mut_slice())!=3 or buf[0]!=97: return false
+  if at_run(pattern: pat,part: 1,edit dst: buf.as_mut_slice())!=1: return false
+  if at_run(pattern: pat,part: 2,edit dst: buf.as_mut_slice())!=2: return false
+  if at_run(pattern: pat,part: 4,edit dst: buf.as_mut_slice())!=4 or buf[0]!=98 or buf[1]!=99: return false
+  if at_run(pattern: pat,part: 5,edit dst: buf.as_mut_slice())!=1: return false
+  if at_run(pattern: pat,part: 6,edit dst: buf.as_mut_slice())!=2: return false
+  if at_run(pattern: pat,part: 7,edit dst: buf.as_mut_slice())!=0: return false
+  if at_piece(aliases: false,part: 0,edit dst: buf.as_mut_slice())!=7 or buf[0]!=118: return false
+  if at_piece(aliases: true,part: 0,edit dst: buf.as_mut_slice())!=27 or buf[0]!=108: return false
+  if at_piece(aliases: true,part: 8,edit dst: buf.as_mut_slice())!=20 or buf[0]!=99: return false
+  return at_piece(aliases: false,part: 9,edit dst: buf.as_mut_slice())==0
+
+pub fn test_at_open_error() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  let n=at_open_error(original: b"a:///",detail: b"Gone",edit dst: buf.as_mut_slice())
+  let expected=b"unknown location a:///: Gone; open exact3:///"
+  return n==as_u64(expected.len) and at_same(got: buf.as_slice(),expected:)

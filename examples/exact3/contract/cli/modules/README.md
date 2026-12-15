@@ -45,7 +45,8 @@ outside this projection remain with the caller. It preserves original
 expression and span identities. The importer checks arities, byte ranges,
 UTF-8, edge ranges and selected scalar domains. It relies on the syntax
 owner for correctly typed child IDs and finite syntax trees. Named shape
-cycles are legal inputs to the schema walk.
+cycles are legal inputs to the schema walk. Missing event scope IDs
+produce malformed status 3. Rust panics for that invalid projection.
 
 K reserves eight header words, grows payloads from the front and a
 five-word private directory from the back of the cell loan. IDs survive
@@ -74,7 +75,9 @@ and locked, Python 3, Node, kmutate and the pinned Laser and Lean tools.
 * `./check.sh` also rebuilds the Rust oracle, requires byte-identical
   vectors, runs native fixtures, adapter bypass probes, Wasm, generated
   JSON, color and UTF-8 inputs, Unicode scalar comparisons and mutations.
-  It also compares the stock and adapted suites.
+  It compares stock and adapted suites, observes completed K calls in
+  the test binding and measures wide substitutes against Rust. See the
+  [audit response](AUDIT-RESPONSE.md) for fault and call coverage.
   It writes [evidence.json](evidence.json) and exits unsuccessfully if
   either suite fails. Logs remain in `$CARGO_TARGET_DIR/cli-modules`.
 * `./check.sh harvest` emits the reference to `harvest.log` there for
@@ -90,8 +93,8 @@ The oracle compares projected number bits including signed zero.
 No operation returns a computed floating-point value. Numeric literals
 in an ordinary Rust syntax file are finite.
 
-The group implementation has 1,696 K lines. Scaffolding excluded from
-coverage includes 1,738 oracle lines (Rust, K, Python and JavaScript)
-and 800 adapter lines (779 Rust and 21 Python), counted with `wc -l`
+The group implementation has 1,747 K lines. Scaffolding excluded from
+coverage includes 2,313 oracle lines (Rust, K, Python and JavaScript)
+and 817 adapter lines (779 Rust and 38 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).

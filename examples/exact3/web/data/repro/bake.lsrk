@@ -1,0 +1,10 @@
+// One runner callback can depend on the preceding settled resource.
+// A request cache alone cannot supply the next computed argument.
+pub fn web_data_repro_bake(answers: Slice[u32], dependency: u32) -> u32:
+	if dependency>=answers.len: return 3
+	return answers[dependency]
+
+pub fn test_web_data_repro_bake() -> bool:
+	var answers: FixedArray[u32,2]=fixed_new()
+	answers[0]=7
+	return web_data_repro_bake(answers: answers.as_slice().take(1), dependency: 1)==3 and web_data_repro_bake(answers: answers.as_slice(), dependency: 0)==7

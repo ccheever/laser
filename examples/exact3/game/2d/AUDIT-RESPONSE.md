@@ -86,11 +86,33 @@ counts and vector replays remain separate checks.
 
 The stale-base list contains no game/2d entry. Vendored text is
 identical to the latest snapshot 006 and to 005. I refreshed the
-two core files identified by the reviewer and two more changed
-provider files in the merged checkout. None participates in the join.
+two core files identified by the reviewer and two more provider files,
+then 13 further copies after merging. None participates in the join.
+All 196 copies matched their providers at the clean archive revision.
 I applied the reviewer’s rung 2 ratings at 564e260e0 before repairs.
 The current [coverage table](coverage.csv) lists the remaining Rust
 owners and [blockers](BLOCKERS.md) gives their reproducers.
+
+I restored the local rung 3 ratings after the unmodified full
+check passed in a clean archive of 591c46bdf on macOS arm64.
+The build with RUST_TREE unset and the full run left all 47,967
+archive entries unchanged. The new [evidence](evidence.json) uses
+compiler 91ed8193 and its matching Lean checker. All 251 primary
+tests, 89 captured tests and 263 combined unoptimized Wasm tests
+passed. The original suites passed 236 ordinary and two timing
+2D tests and 62 tiles tests. Both report.rs and pixel.rs use the
+K-owned projection with no Rust tie decision. The third independent
+audit remains pending.
+
+The [sample](oracle/round2-sweep.tsv) covers all 21 modules with
+830 immediate refusals and ten survivors. Seven are equivalent
+across the line. The first comparison on particle_report.lsrk line
+28 is also equivalent. See [the explanations](mutation-survivors.tsv).
+Each of the seven other candidate positions failed a named test in
+the [retry](oracle/round2-recheck.tsv). The [guard table](oracle/round2-guards.tsv)
+identifies the failing Wasm tests for M3, M10, missing tie handling
+and validation bypass. The full gate separately required all 276
+permanent edits to produce a false result.
 
 ## Retained checks from the first round
 

@@ -55,7 +55,7 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 		let arg=steps[frame.next*2+1]
 		frame.next+=1
 		frame.op=op
-		frame.pc=pc
+		frame.pc=as_u64(pc)
 		if op==40:
 			if frame.next!=frame.end: return 12
 			if mode==CP_ACTION_DERIVE:
@@ -129,7 +129,7 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 			else: err=ce_push_number(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, bits: value)
 		else:
 			if op>=37 and op<=39:
-				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg: as_u32(arg))
+				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg: arg)
 			else:
 				if op>1 and (op<15 or op>27) and op!=29 and op!=30 and op!=36: return 12
 				err=ce_expression(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg:)

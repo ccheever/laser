@@ -12,11 +12,18 @@ fn main() -> ExitCode {
         let mut next = q;
         let request = explore_cli(&mut m, &mut next, &input).unwrap();
         if request == 99 {
-            m.resize(m.len() * 2, 0);
+            let size = (m.len() * 2).min(u32::MAX as usize);
+            assert!(size > m.len(), "CLI region exceeds K slice limit");
+            m.resize(size, 0);
             continue;
         }
         q = next;
         let (start, end) = (q[9] as usize, (q[9] + q[10]) as usize);
+        if request == 95 {
+            // Use the original Rust range diagnostic with the K-selected bounds.
+            let _ = &std::str::from_utf8(&input).unwrap()[start..q[10] as usize];
+            unreachable!();
+        }
         let text = || String::from_utf8(m[start..end].iter().map(|&x| x as u8).collect()).unwrap();
         if request == 0 {
             println!("{}", text());

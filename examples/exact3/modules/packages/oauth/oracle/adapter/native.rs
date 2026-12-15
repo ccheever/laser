@@ -23,12 +23,32 @@ impl OAuthCsprng for OsCsprng {
         #[cfg(unix)]
         {
             use std::io::Read;
-            let mut file = std::fs::File::open("/dev/urandom").map_err(|e| {
-                OAuthError::Unavailable(format!("OS CSPRNG /dev/urandom unavailable: {e}"))
-            })?;
-            file.read_exact(dest)
-                .map_err(|e| OAuthError::Unavailable(format!("OS CSPRNG read failed: {e}")))?;
-            Ok(())
+            let mut file: Option<std::fs::File> = None;
+            let mut stage = 0;
+            let mut failure = None;
+            loop {
+                stage = k::oa_host(&mut [], 3, stage, failure.is_some()).unwrap();
+                match stage {
+                    7 => match std::fs::File::open("/dev/urandom") {
+                        Ok(handle) => file = Some(handle),
+                        Err(e) => {
+                            failure = Some(OAuthError::Unavailable(format!(
+                                "OS CSPRNG /dev/urandom unavailable: {e}"
+                            )))
+                        }
+                    },
+                    8 => {
+                        if let Err(e) = file.as_mut().unwrap().read_exact(dest) {
+                            failure = Some(OAuthError::Unavailable(format!(
+                                "OS CSPRNG read failed: {e}"
+                            )));
+                        }
+                    }
+                    9 => return Err(failure.unwrap()),
+                    10 => return Ok(()),
+                    _ => unreachable!(),
+                }
+            }
         }
         #[cfg(not(unix))]
         {
@@ -42,7 +62,7 @@ impl OAuthCsprng for OsCsprng {
 
 /// Generates a 43-char RFC 7636 base64url token backed by 32 bytes (256 bits) from `rng`.
 pub fn generate_csprng_token(rng: &mut dyn OAuthCsprng) -> Result<String, OAuthError> {
-    let mut bytes = vec![0u8; k::oa_entropy_size().unwrap() as usize];
+    let mut bytes = vec![0u8; usize::try_from(k::oa_entropy_size().unwrap()).unwrap()];
     rng.fill_bytes(&mut bytes)?;
     Ok(base64url_encode(&bytes))
 }
@@ -529,7 +549,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                                 "refresh completion does not belong to this session",
                             ),
                         },
-                    )))
+                    )));
                 }
                 2 => return Err(stale_refresh_error().into()),
                 3 => {
@@ -545,7 +565,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                         "StaleRefreshFlight",
                         "refresh request is no longer pending on this door",
                     )
-                    .into())
+                    .into());
                 }
                 5 => {
                     return Err(map_oauth_error(
@@ -554,7 +574,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                         coords,
                         f.request_id,
                     )
-                    .into())
+                    .into());
                 }
                 6 => {
                     authority = match door.issue_callback_authority(f.request_id) {
@@ -682,10 +702,21 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         Ok(answer)
     }
     pub fn destroy(&mut self, door: &mut ModuleDoor, coords: &mut HostCoordinatorRegistry) {
-        k::oa_publish(&mut self.words, 4, 0).unwrap();
-        let _ = self.client.complete_revocation(true);
-        self.edge.destroy();
-        door.destroy(coords);
+        let mut step = 0;
+        loop {
+            step = k::oa_host(&mut self.words, 2, step, false).unwrap();
+            match step {
+                4 => {
+                    let _ = self.client.complete_revocation(true);
+                }
+                5 => self.edge.destroy(),
+                6 => {
+                    door.destroy(coords);
+                }
+                10 => break,
+                _ => unreachable!(),
+            }
+        }
     }
 
     /// Runs the canonical `@exact/oauth` scenario for L0/L1/Real door-alphabet trace parity (E12).
@@ -695,10 +726,25 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         coords: &mut HostCoordinatorRegistry,
     ) -> Result<(Json, Json), DoorError> {
         let issuer = self.config.issuer.clone();
-        let signed = self.sign_in(door, coords, 1, &issuer)?;
-        let refreshed = self.refresh_coalesced(door, coords, 1, None)?;
-        self.destroy(door, coords);
-        Ok((signed, refreshed))
+        let (mut signed, mut refreshed, mut failure) = (None, None, None);
+        let mut step = 0;
+        loop {
+            step = k::oa_host(&mut self.words, 1, step, failure.is_some()).unwrap();
+            match step {
+                1 => match self.sign_in(door, coords, 1, &issuer) {
+                    Ok(v) => signed = Some(v),
+                    Err(e) => failure = Some(e),
+                },
+                2 => match self.refresh_coalesced(door, coords, 1, None) {
+                    Ok(v) => refreshed = Some(v),
+                    Err(e) => failure = Some(e),
+                },
+                3 => self.destroy(door, coords),
+                9 => return Err(failure.unwrap()),
+                10 => return Ok((signed.unwrap(), refreshed.unwrap())),
+                _ => unreachable!(),
+            }
+        }
     }
 }
 
@@ -709,11 +755,17 @@ fn refresh_flight_error(code: &str, message: &str) -> DoorError {
     }
 }
 
-fn stale_refresh_error() -> DoorError {
+pub(super) fn redacted(tag: u32) -> DoorError {
+    let image = bytes(|d| k::oa_redact(tag, d).unwrap());
+    let mut fields =
+        crate::store::fields(&image).map(|s| std::str::from_utf8(s).unwrap().to_owned());
     DoorError::Custom {
-        code: "AuthEpochStale".into(),
-        message: "OAuth operation failed with AuthEpochStale".into(),
+        code: fields.next().unwrap(),
+        message: fields.next().unwrap(),
     }
+}
+fn stale_refresh_error() -> DoorError {
+    redacted(5)
 }
 
 fn map_oauth_error(
@@ -722,26 +774,26 @@ fn map_oauth_error(
     coords: &mut HostCoordinatorRegistry,
     request_id: u64,
 ) -> DoorError {
-    let code = match &err {
-        OAuthError::StateMismatch => "StateMismatch",
-        OAuthError::IssuerMismatch { .. } => "IssuerMismatch",
-        OAuthError::TokenExpired { .. } => "TokenExpired",
-        OAuthError::NoRefreshToken => "NoRefreshToken",
-        OAuthError::AuthEpochStale => "AuthEpochStale",
-        OAuthError::SessionChanged => "session_changed",
-        OAuthError::SignedOut => "signed_out",
-        OAuthError::Unavailable(_) => "Unavailable",
-        OAuthError::UngrantedOrigin(_) => "UngrantedOrigin",
-        OAuthError::InvalidPkce(_) => "InvalidPkce",
-        OAuthError::MissingCode => "MissingCode",
-        OAuthError::InvalidIdToken(_) => "InvalidIdToken",
-        OAuthError::RevocationRequiredBeforeLogout => "RevocationRequiredBeforeLogout",
-        OAuthError::RevocationFailed(_) => "RevocationFailed",
+    let tag = match &err {
+        OAuthError::StateMismatch => 1,
+        OAuthError::IssuerMismatch { .. } => 2,
+        OAuthError::TokenExpired { .. } => 3,
+        OAuthError::NoRefreshToken => 4,
+        OAuthError::AuthEpochStale => 5,
+        OAuthError::SessionChanged => 6,
+        OAuthError::SignedOut => 7,
+        OAuthError::Unavailable(_) => 8,
+        OAuthError::UngrantedOrigin(_) => 9,
+        OAuthError::InvalidPkce(_) => 10,
+        OAuthError::MissingCode => 11,
+        OAuthError::InvalidIdToken(_) => 12,
+        OAuthError::RevocationRequiredBeforeLogout => 13,
+        OAuthError::RevocationFailed(_) => 14,
     };
-    let _ = door.deliver_reply(coords, request_id, &Err(code.into()));
-    // Never include secret tokens in error messages.
-    DoorError::Custom {
-        code: code.into(),
-        message: format!("OAuth operation failed with {code}"),
-    }
+    let error = redacted(tag);
+    let DoorError::Custom { code, .. } = &error else {
+        unreachable!()
+    };
+    let _ = door.deliver_reply(coords, request_id, &Err(code.clone()));
+    error
 }

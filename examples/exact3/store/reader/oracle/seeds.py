@@ -6,7 +6,7 @@ controls out of the normal static library. Fail on a stale mutation site.
 import os,pathlib,re
 s=pathlib.Path(os.environ['S'])
 text=(s/'full.lsrk').read_text()
-names='sr_record sr_log sr_index sr_blocks sr_run sr_slot sr_recover sr_read'.split()
+names='sr_record sr_probe sr_log sr_index sr_blocks sr_run sr_slot sr_recover sr_read'.split()
 functions=[]
 for name in names:
  match=re.search(r'^(?:@export_abi\n)?(?:pub )?fn '+name+r'\(.*?\n(?=\S|\Z)',text,re.M|re.S)

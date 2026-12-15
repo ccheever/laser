@@ -1,5 +1,17 @@
 #![allow(dead_code, unused_imports)]
+#[cfg(not(typed))]
 mod model;
+#[cfg(typed)]
+#[path = "typed_model/model.rs"]
+mod model;
+#[cfg(typed)]
+mod parse;
+#[cfg(typed)]
+mod bridge {
+    pub mod library {
+        include!(env!("XCLI_BINDINGS"));
+    }
+}
 use exact_diag::{ids, Action, Applicability, Diagnostic, FileEdit, Fix, Id, Severity};
 use model::*;
 use std::path::PathBuf;
@@ -13,7 +25,10 @@ fn part(d: &mut Vec<u8>, raw: &[u8]) {
     d.extend(raw)
 }
 fn render(items: &[Item], records: &[&Diagnostic], dry: bool) -> (Vec<u8>, Vec<u8>) {
-    let data = loan::Data::items(items, records).0;
+    let producer = dry.then(|| vec!["exact".to_string(), "check".into(), "file".into()]);
+    let mut data = loan::Data::items(items, records);
+    data.producer(&producer);
+    let data = data.0;
     let mut out = vec![];
     let c = counts(items);
     for n in [c.applied, c.would_apply, c.skipped, c.failed] {
@@ -42,14 +57,144 @@ fn render(items: &[Item], records: &[&Diagnostic], dry: bool) -> (Vec<u8>, Vec<u
         part(&mut out, a.revision.as_bytes());
         out.extend(a.bytes.to_le_bytes());
     }
+    let mut left = vec![];
+    let remaining = without_edits(items, records);
+    put(&mut left, remaining.len());
+    for d in &remaining {
+        put(
+            &mut left,
+            records.iter().position(|r| std::ptr::eq(*r, *d)).unwrap(),
+        );
+    }
+    part(&mut out, &left);
+    let mut commands = vec![];
+    let ns = next(records);
+    put(&mut commands, ns.len());
+    for step in ns {
+        part(&mut commands, step.why.as_bytes());
+        put(&mut commands, step.applicability as usize);
+        put(&mut commands, step.argv.len());
+        for arg in step.argv {
+            part(&mut commands, arg.as_bytes());
+        }
+    }
+    part(&mut out, &commands);
+    let mut ds = vec![];
+    let errors = findings(items, records, &producer);
+    put(&mut ds, errors.len());
+    let groups = rows(items);
+    let failed = groups
+        .iter()
+        .filter(|r| r.outcome.reason().is_some())
+        .collect::<Vec<_>>();
+    assert_eq!(errors.len(), failed.len() + remaining.len());
+    for (index, d) in errors.iter().enumerate() {
+        let mut originals = vec![];
+        if index < failed.len() {
+            let row = failed[index];
+            let why = row.outcome.reason().unwrap();
+            assert_eq!(
+                (d.id.as_str(), d.class, d.severity),
+                (why.id.name, why.id.class, why.id.severity)
+            );
+            assert_eq!(d.range, None);
+            put(&mut ds, 0);
+            for item in &row.items {
+                originals.push(items.iter().position(|i| std::ptr::eq(*item, i)).unwrap());
+            }
+            put(&mut ds, originals[0]);
+        } else {
+            let record = remaining[index - failed.len()];
+            assert_eq!(d.id, ids::FIX_UNREPAIRED.name);
+            assert_eq!(d.range, record.range);
+            put(&mut ds, 1);
+            put(
+                &mut ds,
+                records
+                    .iter()
+                    .position(|r| std::ptr::eq(*r, record))
+                    .unwrap(),
+            );
+        }
+        for s in [
+            &d.message,
+            d.lost.as_ref().unwrap(),
+            d.expected.as_ref().unwrap(),
+            d.actual.as_ref().unwrap(),
+        ] {
+            part(&mut ds, s.as_bytes());
+        }
+        put(&mut ds, d.fixes.len());
+        for (j, step) in d.fixes.iter().enumerate() {
+            if index >= failed.len() && !remaining[index - failed.len()].fixes.is_empty() {
+                assert_eq!(*step, remaining[index - failed.len()].fixes[j]);
+                put(&mut ds, 2);
+                put(&mut ds, j);
+            } else if let Some(&i) = originals.iter().find(|&&i| items[i].fix == step) {
+                put(&mut ds, 0);
+                put(&mut ds, i);
+            } else if let Action::Command { argv } = &step.action {
+                put(&mut ds, 1);
+                part(&mut ds, step.title.as_bytes());
+                put(&mut ds, step.applicability as usize);
+                put(&mut ds, argv.len());
+                for arg in argv {
+                    part(&mut ds, arg.as_bytes());
+                }
+            } else {
+                panic!("unexpected inline fix")
+            }
+        }
+    }
+    part(&mut out, &ds);
     (data, out)
 }
+fn timing(task: &str) {
+    use std::hint::black_box;
+    use std::time::Instant;
+    let mut ns = 0;
+    let mut count = 0;
+    cases::samples(|items, records| {
+        let dry = count % 2 != 0;
+        let producer = dry.then(|| vec!["exact".to_string(), "check".into(), "file".into()]);
+        let start = Instant::now();
+        match task {
+            "rows" => {
+                black_box(rows(black_box(items)));
+            }
+            "envelope" => {
+                black_box(result(items, records, dry));
+                black_box(text(items));
+                black_box(findings(items, records, &producer));
+                black_box(next(records));
+                black_box(artifacts(items));
+            }
+            _ => unreachable!(),
+        }
+        ns += start.elapsed().as_nanos();
+        count += 1;
+    });
+    println!("{ns} {count}");
+}
+
 fn main() {
+    if let Some(task) = std::env::args().nth(1) {
+        return timing(&task);
+    }
+    use std::io::Write;
+    let mut all = std::io::BufWriter::new(std::fs::File::create("answers.bin").unwrap());
     let mut vectors = vec![];
     let mut seen = 0;
     cases::samples(|items, records| {
         let dry = seen % 2 != 0;
         let (input, want) = render(items, records, dry);
+        all.write_all(&(want.len() as u32).to_le_bytes()).unwrap();
+        all.write_all(&want).unwrap();
+        for item in items {
+            all.write_all(item.outcome.word().as_bytes()).unwrap();
+            all.write_all(&[u8::from(item.outcome.reason().is_some())])
+                .unwrap();
+        }
         if seen < 36 || seen >= 4000 {
             put(&mut vectors, usize::from(dry));
             part(&mut vectors, &input);
@@ -59,7 +204,7 @@ fn main() {
         check(&input, &want, dry, seen);
         seen += 1;
     });
-    assert_eq!(seen, 4002);
+    assert_eq!(seen, 4007);
     std::fs::write("rows.bin", vectors).unwrap();
     println!("{seen}");
 }

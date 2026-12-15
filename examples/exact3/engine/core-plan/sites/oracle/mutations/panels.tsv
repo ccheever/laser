@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
 panels.lsrk	4	1	<	<=	refused	0	for i in 0..<nb:
-panels.lsrk	6	1	or	and	refused	10	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	key==51 or key==259 or key==220	false	refused	8	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	or	and	refused	12	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	==	!=	refused	9	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	==	!=	refused	9	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	key==51 or key==259 or key==220	true	refused	8	if key==51 or key==259 or key==220: return 16384
-panels.lsrk	6	1	==	!=	refused	8	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	or	and	refused	7	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	key==51 or key==259 or key==220	false	refused	6	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	or	and	refused	7	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	==	!=	refused	7	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	==	!=	refused	7	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	key==51 or key==259 or key==220	true	refused	7	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	6	1	==	!=	refused	7	if key==51 or key==259 or key==220: return 16384
 panels.lsrk	12	1	<	<=	refused	0	for i in 0..<nr:
-panels.lsrk	13	1	p[p[19]+i]==1	true	refused	12	if p[p[19]+i]==1: return 8192
-panels.lsrk	13	1	p[p[19]+i]==1	false	refused	8	if p[p[19]+i]==1: return 8192
-panels.lsrk	13	1	==	!=	refused	8	if p[p[19]+i]==1: return 8192
+panels.lsrk	13	1	p[p[19]+i]==1	true	refused	7	if p[p[19]+i]==1: return 8192
+panels.lsrk	13	1	p[p[19]+i]==1	false	refused	7	if p[p[19]+i]==1: return 8192
+panels.lsrk	13	1	==	!=	refused	7	if p[p[19]+i]==1: return 8192
 panels.lsrk	20	1	<	<=	refused	0	for i in 0..<nn:
-panels.lsrk	22	1	cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6	false	refused	8	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
-panels.lsrk	22	1	!=	==	refused	11	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
-panels.lsrk	22	1	cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6	true	refused	8	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
+panels.lsrk	22	1	cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6	false	refused	7	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
+panels.lsrk	22	1	!=	==	refused	7	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
+panels.lsrk	22	1	cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6	true	refused	7	if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
 panels.lsrk	23	1	<	<=	refused	0	for j in 0..<nn:
-panels.lsrk	25	1	parent==CP_SITES_NONE	false	refused	8	if parent==CP_SITES_NONE: break
-panels.lsrk	25	1	parent==CP_SITES_NONE	true	refused	9	if parent==CP_SITES_NONE: break
-panels.lsrk	25	1	==	!=	refused	8	if parent==CP_SITES_NONE: break
-panels.lsrk	27	1	cp_sites_has(p:,n:,key:51)	true	refused	12	if cp_sites_has(p:,n:,key:51):
-panels.lsrk	27	1	cp_sites_has(p:,n:,key:51)	false	refused	11	if cp_sites_has(p:,n:,key:51):
-panels.lsrk	28	1	cp_sites_has(p:,n:,key:52)	false	refused	11	if cp_sites_has(p:,n:,key:52): count+=1
-panels.lsrk	28	1	cp_sites_has(p:,n:,key:52)	true	refused	10	if cp_sites_has(p:,n:,key:52): count+=1
+panels.lsrk	25	1	parent==CP_SITES_NONE	false	refused	7	if parent==CP_SITES_NONE: break
+panels.lsrk	25	1	parent==CP_SITES_NONE	true	refused	7	if parent==CP_SITES_NONE: break
+panels.lsrk	25	1	==	!=	refused	7	if parent==CP_SITES_NONE: break
+panels.lsrk	27	1	cp_sites_has(p:,n:,key:51)	true	refused	6	if cp_sites_has(p:,n:,key:51):
+panels.lsrk	27	1	cp_sites_has(p:,n:,key:51)	false	refused	7	if cp_sites_has(p:,n:,key:51):
+panels.lsrk	28	1	cp_sites_has(p:,n:,key:52)	false	refused	7	if cp_sites_has(p:,n:,key:52): count+=1
+panels.lsrk	28	1	cp_sites_has(p:,n:,key:52)	true	refused	7	if cp_sites_has(p:,n:,key:52): count+=1

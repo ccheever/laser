@@ -1,0 +1,17 @@
+// Stable public refusals. Host-reported OS errors and callback messages
+// travel separately and must never be replaced with a fabricated reason.
+@export_abi
+pub fn lo_process_failure_text(code: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==40: return lo_process_message(text: b"lock needs a parent directory", edit dst:)
+	if code==48: return lo_process_message(text: b"lease expired; retry the operation with a fresh lease", edit dst:)
+	if code==106: return lo_process_message(text: b"budget-exceeded: no time to start a command", edit dst:)
+	if code==107: return lo_process_message(text: b"interrupted: retry the command", edit dst:)
+	if code==117: return lo_process_message(text: b"interrupted: the recorded process group was stopped and reaped; retry the command", edit dst:)
+	if code==131: return lo_process_message(text: b"helper output is not UTF-8", edit dst:)
+	return 0
+
+fn lo_process_message(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if text.len>dst.len: return text.len
+	return lo_process_put(edit dst:, at: 0, src: text)

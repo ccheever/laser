@@ -57,6 +57,7 @@ while IFS= read -r group; do
     echo "Checking $group"
     touch "$group.started"
     if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1 &&
+       verify_compiler >> "$group-check.log" 2>&1 &&
        python3 "$GC_ROOT/oracle/base/receipts.py" "$group" >> "$group-check.log" 2>&1; then
         tail -10 "$group-check.log"
         echo "Passed $group"

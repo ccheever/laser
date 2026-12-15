@@ -30,6 +30,20 @@ fn direct(bytes: &[u8]) -> String {
     buf.truncate(pos);
     String::from_utf8(buf).unwrap()
 }
+#[path = "adapter/lib.rs"]
+mod port;
+macro_rules! frame {
+    ($app:ident) => {{
+        let machine = $app::Machine {
+            root: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/machine"),
+            history: Default::default(),
+        };
+        let plan = exact_plan::Plan::decode($app::PLAN).unwrap();
+        let mut host =
+            exact_linux::Host::boot(plan, "/", machine, (), $app::flipper::PANEL).unwrap();
+        host.frame().unwrap().ppm()
+    }};
+}
 fn main() {
     let s = "Add IP address: café?✨/192.0.2.1&-._~".repeat(8);
     compare(
@@ -44,4 +58,6 @@ fn main() {
         || direct(black_box(s.as_bytes())),
         || encode(black_box(&s)),
     );
+
+    compare("frame", 1, || frame!(panel_monitor), || frame!(port));
 }

@@ -69,4 +69,8 @@ scratch. All adapter and oracle lines are excluded from ported code.
 The adapter also delegates frame parsing and timing, key and memo
 validation, material and node parsing, motion preflight and key times.
 The interface table above describes the intended public surface.
-Scaffolding includes 1250 lines under oracle/adapter and 2415 lines directly under oracle.
+The scratch model adapter calls K for mesh and primitive validation,
+flattening, weight mapping, palette and pose data, keys and record writing.
+The oracle provides the example input streams. See research.md for two
+local substitutions needed to pass the compiler's proof checks.
+Scaffolding includes 1497 lines under oracle/adapter and 2877 lines directly under oracle.

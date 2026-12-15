@@ -6,25 +6,28 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-[observed] The original machine fixture, load updates, missing files and additional rounding, Unicode, high-exponent, invalid and saturation examples give exact field bytes and numeric bits. The [Rust harness](oracle/harvest.rs) records all pixels through a rolling digest and compares request bytes from a local Unix listener. Its extra 125-sample trace wraps the ring. The seven original tests include actual keyboard cancellation, timers and graph frames. The headless plan and PPM compare byte for byte. The Linux Wayland path is unexecuted on macOS. Rust supplies the build directive and CLI refusal vectors. The captured host effects cover success and two CLI refusals. Compiler and filesystem failures have only protocol checks.
+## Correctness and ownership
 
-[observed] A 243-word array holds two raw floating-point series and three state words. A bit per graph replaces drawn counters. A refused draw preserves both bits. The first adapter allocated 24,960 bytes even for an unchanged picture. A zero-capacity probe now leaves the dirty bit set until the destination has been allocated. The 60 replay checks and seven original tests passed after this change. The host reads the requested paths as UTF-8 with missing files mapped to empty text. K chooses fields, formatting, reply type, header iteration, body interpretation and publication. The adapter performs reads, writes, threads and callbacks, owns the Rust Value representation and renders system errors.
+The original Unix interface test and six monitor tests use real sockets and files. A supplemental in-memory harness substitutes the two OS endpoints and the answer sink in both scratch trees. It compares the Rust parsing and state transitions with the K-backed adapter. The recorded cases include UTF-8 errors, malformed responses, cancellation, a missing socket, read failures, partial lines and all Unicode whitespace classifications. Original and adapted build failures match on invalid Contract, missing OUT_DIR and a failed write. CLI comparisons include a failed frame write.
 
-[observed] Base 003 supplies decimal parsing, digit output, hex digits and Unicode. Joined portable source removes the import and public record qualifiers from scratch copies. panel_rounded supplies Rust precision-zero formatting including ties, signed zero and large integral values. panel_trim retains Unicode whitespace semantics. The local panel_build, panel_main and panel_host request protocols bridge incomplete Contract, Plan and Exact Linux interfaces. Frozen interfaces are vendored. No K Exact Linux host was available.
+K owns file order and fallback, field layout, ring state and graph publication. A 243-word ring holds two readings per slot and three state words. Dirty bits permit independent redraws. The host supplies storage and holds Unix, thread and display objects. K issues requests through panel_build, panel_main, panel_post and panel_host. Snapshot 006 supplies text, numeric parsing and digits. The local panel_rounded implements fixed precision zero with ties to even. The Linux and Contract reference units are vendored, while their live platform APIs still come from Rust.
 
-[inferred] Measure picture allocation with dirty checking before giving the adapter production consideration. The [encoding samples](oracle/baseline.txt) cover only the string function. They cannot establish integrated parity. Retain Rust. No language change is proposed. The host-operation pattern in WORKAROUNDS 17 sufficed. The lane prohibits independent reviews.
+The original join needed import lines removed and public records made local in scratch. A skipped panel_config changed the key table without changing the plan. The control now observes both. The [two remaining mutations](mutation-survivors.tsv) are equivalent by integer narrowing and saturating conversion. No live Wayland loop ran. The CLI frame comparison reads the live root. A Linux host with changing proc readings could produce a different image between invocations. The separate paired frame workload uses a static fixture.
 
-## Paired samples
+[Evidence](evidence.json) records compiler `91ed8193ec878057442a32463ff2c33e4a7b57be` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 71 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 7 tests. The check rejected 20 skipped adapter entries and 39 deliberate K faults. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
 
-[observed] [Raw samples](oracle/baseline.txt) are nanoseconds per batch on macOS arm64. The driver uses optimized Rust for the measured crate and a release Lean K build with Clang at O3 and contraction disabled. Shared dependencies retain the Cargo test profile. The equality assertion precedes the warmup. A separate metered executable reports requested heap bytes and allocation calls, including growth. These are cumulative costs, excluding stack use and peak RSS.
+## Paired measurements
 
-| Workload | Rust ns/call | K with adapter ns/call | Paired change | Median interval | Rust control noise |
-|---|---:|---:|---:|---:|---:|
-| encoded before | 6,450.8 | 1,237.4 | -80.5% | -81.8% to -80.0% | 4.8% |
-| direct before | 436.4 | 1,232.7 | +167.3% | +153.2% to +183.1% | 6.5% |
-| encoded | 7,169.3 | 536.5 | -92.6% | -92.8% to -92.2% | 4.6% |
-| direct | 490.5 | 544.2 | +10.2% | +2.9% to +12.3% | 0.6% |
+[Raw samples](oracle/baseline.txt) include the benchmark run and two repeats of the same binary. Each run excluded a warmup pair and alternated the order of 13 measured pairs. The app uses optimized Rust and release K with Lean, Clang O3 and disabled FP contraction. Shared dependencies retain their Cargo test profile. An equality assertion precedes timing. The separate allocator run counts requested heap bytes including growth. Stack space and peak resident memory are unmeasured.
 
-[observed] After one warmup the test alternated execution order for 13 pairs. Columns show marginal medians, median paired percentage change, the third and eleventh ordered paired changes, and the median absolute difference between the Rust control and Rust as a percentage. The interval has about 97.8% coverage for a continuous median with independent samples. Shared-machine contention and serial correlation limit that interpretation.
+| Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| encoded | 7,625.6 | 536.0 | -93.1% | -94.2% to -92.5% | 13.5% | 423 / 2,200 | 1 / 960 |
+| direct | 487.2 | 534.6 | +10.0% | +9.0% to +10.4% | 1.3% | 1 / 960 | 1 / 960 |
+| frame | 11,808,875.0 | 10,514,250.0 | -2.1% | -19.5% to +11.6% | 16.8% | 10,082 / 1,799,034 | 10,080 / 1,802,486 |
 
-[observed] The [first run](oracle/before.txt) validated every byte before escaping. The revision skips ASCII decoding and tracks the end of each validated multibyte scalar. A short loan still checks the complete input before refusing capacity. The shipping encoder requests 423 allocations totaling 2,200 bytes. The matched Rust encoder and K each request one 960-byte buffer. K beats the shipping implementation but loses to the direct Rust loop. This measures encoding only, without a display or socket.
+Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
+
+Encoded compares returning a String with the shipping per-byte formatting implementation. Direct uses a Rust byte loop with the same output capacity and UTF-8 checks. K beats the shipping encoder but trails the direct loop. Frame includes plan decode, fixture reads, application boot, rendering and PPM serialization through the same Linux host. The full pixel buffers must match before timing. The paired frame interval crosses zero. Retain Rust. A future profile should separate frame construction, file reads and graph allocation.
+
+The old before.txt records an earlier development experiment. Its samples are excluded from this comparison.

@@ -11,3 +11,44 @@ list or a new set of remembered ancestor flags. The tail writer
 accepts the previous membership and revision streams and publishes
 its draft together with the membership change bit. The reader
 returns node IDs and borrowed UTF-8 ranges in wire order.
+
+## Interface
+
+The first 17 words identify the scene kind and side tables, display
+mask, entry and coverage changes, and lengths of the following
+regions. A snapshot row holds 12 words. These are node, presence,
+kind, parent, cover bit, authored state, inherited inert bit, remembered
+flags, child offset and count, payload start and length. Live IDs,
+changed native IDs, removed table and ID pairs, authored IDs, node and
+kind pairs, projected IDs and children follow. Previous membership and
+the sent flags come from the Rust delta owner.
+
+The first bit of each scratch word is membership. The next two request
+publication or retirement. A path walk marks visited rows with bit
+three, stores the remembered flags from bit four and appends dirty IDs
+in visit order. Forced self updates precede the shared-ancestor check.
+The encoder reports the byte count below the membership change bit.
+All ones requests a new draft. On decoding a zero result means malformed
+input. An all-ones count requests more storage. The decoder uses base
+snapshot 006 to sort a permutation of all IDs. Duplicate detection
+covers both halves and leaves the wire order unchanged.
+
+## Comparison
+
+Run `./views/check.sh` from the crate root for the differential, Wasm
+and replacement tests. `./views/check.sh audit` also seeds new copies
+of the mechanical changes. `./views/check.sh bench` prints nine pairs
+of Rust and K nanosecond samples for 200,000 payload splits. The K ABI
+validates UTF-8. The Rust signature already requires valid UTF-8.
+
+The adapter indexes the session's scene and commits membership and
+flag maps after successful calls. The Kotlin and JVM source checks and
+the ignored handset journey do not supply a complete K replay. The
+additional parent-cover test runs against both implementations and
+checks the acknowledged and unacknowledged walks separately.
+
+The three implementation files have 300 K lines. The two Rust
+adapter files contain 229 lines. Test scaffolding uses 338 Rust
+lines, 254 K lines, 65 Python lines and ten shell lines. These counts
+exclude generated bindings, the unchanged base permutation provider,
+vectors and the parent check.

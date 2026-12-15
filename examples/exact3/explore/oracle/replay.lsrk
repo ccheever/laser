@@ -442,3 +442,327 @@ pub fn test_spent_position() -> bool:
 	m[39]=1
 	m[167]=1
 	return ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 42, verdict: 15)==722
+
+pub fn test_cli_failure_state() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 384]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	m[0]=384
+	m[1]=1
+	if ex_file(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), data: 0)!=99: return false
+	q[0]=1
+	q[1]=8
+	q[7]=2
+	q[8]=1
+	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"App\x00why\x00test")!=0: return false
+	return model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b"{\"verdict\":\"fail\",\"law\":\"App\",\"detail\":\"why\",\"seed\":0,\"bound_reached\":2,\"states\":0,\"transitions\":0,\"schedule\":\"test\"}")
+
+pub fn test_ex_panic_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[226]=1
+	m[227]=11
+	m[152]=1
+	m[157]=2
+	m[154]=1
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)!=95: return false
+	m[98]=1
+	m[99]=11
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)!=1036: return false
+	m[154]=0
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)!=94: return false
+	m[60]=1
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)!=94: return false
+	m[61]=2
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)!=94: return false
+	m[60]=2
+	return ex_requests(m: m.as_slice(), before: 0, after: 128, app: 6, restore: true)==1040
+
+pub fn test_ex_count_limit() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 128]=fixed_new()
+	var s: FixedArray[u64, 64]=fixed_new()
+	var words: FixedArray[u64, 32]=fixed_new()
+	m[0]=4294967294
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 1)!=98: return false
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 1)!=93: return false
+	m[0]=7
+	m[11]=357913834
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=98: return false
+	m[0]=8
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=93: return false
+	m[11]=18446744073709551615
+	return explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)==93
+
+pub fn test_ex_mutant_panic() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	q[0]=5
+	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"MUTANTS_FOUND 1\nMUTANT x")!=95: return false
+	if q[9]!=16 or q[10]!=0: return false
+	return ex_process(status: 0, input: b"MUTANTS_FOUND x\nMUTANT x", expected: b"{\"verdict\":\"error\",\"fix\":\"Invalid mutant count; rerun the model test.\"}")
+
+pub fn test_ex_spent_release() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[24]=1
+	m[152]=1
+	m[167]=1
+	m[98]=1
+	m[99]=11
+	m[226]=1
+	m[227]=11
+	m[230]=3
+	m[231]=15
+	if ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 25, verdict: 15)!=0: return false
+	m[226]=0
+	if ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 25, verdict: 15)!=722: return false
+	m[226]=1
+	m[196]=1
+	m[202]=7
+	m[279]=1
+	m[152]=2
+	m[153]=7
+	m[158]=7
+	m[167]=0
+	m[184]=1
+	return ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 25, verdict: 15)==0
+
+pub fn test_ex_restore_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[188]=3
+	m[191]=1
+	m[193]=2
+	m[111]=1
+	m[114]=2
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 0, restore: true)!=1039: return false
+	m[114]=1
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 0, restore: true)!=0: return false
+	m[194]=1
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 0, restore: true)!=1040: return false
+	m[194]=0
+	m[152]=1
+	m[157]=2
+	m[98]=1
+	m[99]=11
+	m[102]=2
+	m[226]=1
+	m[227]=11
+	m[230]=2
+	m[231]=7
+	if ex_requests(m: m.as_slice(), before: 0, after: 128, app: 0, restore: true)!=1037: return false
+	m[231]=0
+	m[236]=1
+	return ex_requests(m: m.as_slice(), before: 0, after: 128, app: 0, restore: true)==1037
+
+pub fn test_ex_issue_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[16]=1
+	m[22]=4
+	if ex_life(m: m.as_slice(), o: 0, id: 0)!=8: return false
+	m[22]=0
+	m[152]=1
+	m[169]=1
+	m[162]=2
+	m[196]=1
+	m[202]=1
+	m[206]=1
+	if ex_before(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290)!=1511: return false
+	m[206]=0
+	if ex_before(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290)!=0: return false
+	m[196]=0
+	m[169]=0
+	m[290]=6
+	m[262]=6
+	if ex_turn(m: m.as_slice(), before: 0, resp: 123, cmd: 290, app: 0, edit s: s.as_mut_slice())!=1443: return false
+	m[124]=15
+	m[268]=15
+	m[290]=4
+	m[262]=4
+	return ex_turn(m: m.as_slice(), before: 0, resp: 123, cmd: 290, app: 0, edit s: s.as_mut_slice())==722
+
+pub fn test_ex_drop_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	var a: u32=0
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[16]=1
+	m[152]=1
+	m[167]=2
+	m[290]=5
+	m[268]=4
+	if ex_delivery(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290, p: 25, edit admitted: a)!=0: return false
+	m[268]=1
+	if ex_delivery(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290, p: 25, edit admitted: a)!=2220: return false
+	m[268]=4
+	m[132]=1
+	if ex_delivery(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290, p: 25, edit admitted: a)!=2220: return false
+	m[132]=0
+	m[169]=1
+	if ex_delivery(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290, p: 25, edit admitted: a)!=2220: return false
+	m[169]=0
+	m[167]=0
+	return ex_delivery(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290, p: 25, edit admitted: a)==2220
+
+// A valid nested drain must resume its parent, which has the wrong input.
+pub fn test_ex_wait_return() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 640]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[50]=1
+	m[122]=1
+	m[123]=160
+	m[127]=159
+	m[188]=3
+	m[262]=1
+	m[274]=21
+	let child=ex_copy(edit m: m.as_mut_slice(), dst: 305, src: 123, n: 160)
+	m[123]=342
+	m[127]=181
+	m[262]=4
+	m[281]=1
+	m[304]=1
+	let nested=ex_copy(edit m: m.as_mut_slice(), dst: 282, src: 442, n: 22)
+	return ex_check(edit m: m.as_mut_slice(), before: 0, resp: 123, cmd: 500, app: 0, edit s: s.as_mut_slice())==1205
+
+pub fn test_ex_process_edges() -> bool:
+	facets no_gc, fuel
+	if not ex_process(status: 0, input: b"prefix MUTANT abc", expected: b"{\"verdict\":\"error\",\"fix\":\"Missing mutant count; rerun the model test.\"}"): return false
+	if not ex_process(status: 0, input: b"xMUTANT aMUTANT bMUTANTS_FOUND 1\nMUTANTS_FOUND 2", expected: b"{\"verdict\":\"pass\",\"bound\":3,\"mutants_found\":1,\"minimal_schedules\":\"MUTANT aMUTANT b\"}"): return false
+	var m: FixedArray[u64, 256]=fixed_new()
+	var tiny: FixedArray[u64, 70]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	var short: FixedArray[u64, 13]=fixed_new()
+	if explore_cli(edit m: m.as_mut_slice(), edit q: short.as_mut_slice(), input: b"model\x00")!=99: return false
+	if explore_cli(edit m: tiny.as_mut_slice(), edit q: q.as_mut_slice(), input: b"model\x00x")!=99 or q[1]!=0: return false
+	q[0]=4
+	q[6]=3
+	q[13]=1
+	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"")!=0: return false
+	return q[6]==3
+
+pub fn test_ex_trace_forest() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var s: FixedArray[u64, 512]=fixed_new()
+	s[34]=64
+	s[71]=96
+	s[106]=64
+	s[103]=128
+	s[138]=96
+	s[96]=160
+	s[170]=64
+	s[166]=192
+	s[193]=9
+	if not ex_issued(s: s.as_slice(), turn: 0, ticket: 9): return false
+	if ex_issued(s: s.as_slice(), turn: 0, ticket: 8): return false
+	let text: Slice[u8]=b"exact-trace 2\r\n"
+	for i in 0..<text.len:
+		m[i]=as_u64(text[i])
+	if ex_codec(m: m.as_slice(), p: 0, n: text.len, trace: true, edit s: s.as_mut_slice())!=1244: return false
+	m[15]=128
+	m[128]=20
+	if ex_press_next(edit m: m.as_mut_slice(), stage: 24)!=10 or m[25]!=1: return false
+	m[2]=10
+	return explore_replay(edit m: m.as_mut_slice(), back: 99)==10 and m[8]==1752
+
+pub fn test_ex_end_keys() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 640]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[123]=160
+	m[127]=159
+	m[274]=21
+	m[290]=13
+	m[262]=13
+	m[188]=3
+	m[60]=3
+	m[62]=7
+	m[63]=1
+	m[65]=2
+	m[66]=8
+	let copied=ex_copy(edit m: m.as_mut_slice(), dst: 320, src: 0, n: 300)
+	m[10]=610
+	m[15]=443
+	m[18]=320
+	for i in 5..<10:
+		m[2]=as_u64(i)
+		m[37]=0
+		m[38]=0
+		m[16]=0
+		if ex_replay_next(edit m: m.as_mut_slice(), stage: 14, edit s: s.as_mut_slice())!=10: return false
+		if i==5 or i==7:
+			if m[37]!=0 or m[38]!=0: return false
+		else:
+			if m[37]!=7 or m[38]!=8: return false
+	m[380]=2
+	m[16]=0
+	return ex_replay_next(edit m: m.as_mut_slice(), stage: 14, edit s: s.as_mut_slice())==94
+
+pub fn test_ex_search_limits() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1536]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	var words: FixedArray[u64, 64]=fixed_new()
+	m[0]=257
+	m[1]=99
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=98: return false
+	m[0]=256
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=0: return false
+	m[1]=0
+	m[9]=3
+	m[8]=100
+	if ex_dispatch(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=10 or m[1]!=51: return false
+	m[1]=50
+	if ex_dispatch(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=0: return false
+	m[2]=6
+	let setup=ex_setup(edit m: m.as_mut_slice(), root: 1)
+	if m[11]!=8 or m[158]!=13 or m[164]!=14 or m[170]!=13: return false
+	m[25]=1
+	m[21]=128
+	m[22]=5
+	if explore_exhaustive(edit m: m.as_mut_slice(), stage: 63, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=10 or m[8]!=1149: return false
+	m[8]=1202
+	if explore_exhaustive(edit m: m.as_mut_slice(), stage: 73, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=10 or m[41]!=1202: return false
+	m[92]=12
+	m[4]=1
+	m[80]=256
+	m[0]=1300
+	m[15]=1299
+	if explore_random(edit m: m.as_mut_slice(), stage: 82, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=5: return false
+	return m[92]==12 and m[10]==128
+
+pub fn test_ex_search_panics() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 640]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	var words: FixedArray[u64, 64]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[123]=160
+	m[127]=159
+	m[274]=21
+	m[290]=14
+	m[262]=14
+	let copied=ex_copy(edit m: m.as_mut_slice(), dst: 320, src: 0, n: 300)
+	m[2]=6
+	m[18]=320
+	m[90]=443
+	m[89]=610
+	if explore_exhaustive(edit m: m.as_mut_slice(), stage: 72, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=94: return false
+	m[15]=443
+	if explore_random(edit m: m.as_mut_slice(), stage: 85, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=94: return false
+	m[472]=1
+	m[477]=2
+	m[546]=1
+	m[547]=11
+	return explore_random(edit m: m.as_mut_slice(), stage: 85, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())==95

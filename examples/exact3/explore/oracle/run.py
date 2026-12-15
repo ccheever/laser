@@ -7,7 +7,6 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode not in ('check','record','bench','k-only') or len(sys.argv)>2:
     raise SystemExit("usage: ./check.sh [record|bench|k-only]")
 work=prepare(mode)
-target = Path(os.environ['CARGO_TARGET_DIR'])/'release'
 evidence = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
                 compiler_pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
                 compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
@@ -17,6 +16,8 @@ def group(key):
     results = evidence[key] = dict(commands=[])
 def run(*cmd, refuse=False, **kw):
     results['commands'].append(display(shlex.join(list(map(str,cmd)))).replace(sys.executable,'python3'))
+    if kw.get('env',{}).get('SKIP_ENTRY'):
+        results['commands'][-1]='SKIP_ENTRY='+kw['env']['SKIP_ENTRY']+' '+results['commands'][-1]
     p=sp.run(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,**kw)
     if (p.returncode==0)==refuse:
         print(p.stdout[-4000:])
@@ -30,7 +31,7 @@ def compile_k(src):
 rlibs={}
 def rustc(src,out,link=False):
     args=[]
-    for dep in [crate,'exact-model']:
+    for dep in [crate,'exact-model']+(['exact-engine-wire'] if actor else []):
         lib=dep.replace('-','_')
         args+=['--extern',f'{lib}={rlibs[lib]}']
     if link:
@@ -44,6 +45,8 @@ def wasm(tests):
 
 def main():
     group('oracle')
+    if mode in ('check','record'):
+        (work/'evidence.json').unlink(missing_ok=True)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
@@ -105,6 +108,7 @@ def main():
         vectors=vectors.replace('ACTOR_N','10',1).replace('ACTOR_N','1000',1)
     snapshot=Path('oracle/vectors.txt')
     if mode=='record':
+        snapshot=work/'vectors.txt'
         snapshot.write_text(vectors)
     assert snapshot.read_text()==vectors,'Rust vector drift'
     results.update(vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),cases=vectors.count('pub fn test_'))
@@ -137,11 +141,14 @@ def main():
     group('wasm32')
     results['passed']=wasm(tests)
     assert results['passed']==v['passed']
-    if (root/'oracle/adapter/install.py').exists():
-        group('rung3')
-        print(run(sys.executable,Path(__file__).with_name('integrate.py')))
-        results.update(json.loads((work/'integration.json').read_text()))
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    group('comparison')
+    from probes import probe
+    results.update(probe(root,rust,work,name,run,rustc))
+    group('rung3')
+    print(run(sys.executable,Path(__file__).with_name('integrate.py')))
+    results.update(json.loads((work/'integration.json').read_text()))
+    (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('Evidence:',work/'evidence.json',flush=True)
     if any(not value.get('passed') or value.get('exit') for value in evidence.get('rung3',{}).values() if isinstance(value,dict)):
         sys.exit(1)
 main()

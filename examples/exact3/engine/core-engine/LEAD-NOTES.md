@@ -418,3 +418,20 @@ the shared CeRequest and CeCompletion records from types.lsrk. Keep
 each exchange and both callback grants with the object owner until
 the synchronous reply finishes or fails. Keep the existing i64
 clearance and the state points export. No new declaration is needed.
+
+## fields at 513a16a27
+
+The earlier joined run on the 0b618a2e6 group sources failed
+publication::structure::structural_rows_move_whole_tables_into_empty_destinations
+at engine/core-engine/src/publication/structure.rs:151:5 with
+`assertion left == right failed: rebuilt the text table`.
+The engine library passed 89 tests with this one failure and four
+ignored. Please retain the ce_fields_side_visit action 2 in the
+new scene.py before row iteration. Transfer the whole incoming map
+on that action to preserve row addresses. This merge already contains
+the requested change. No shared type changes.
+
+Confirmed the correction with the former combined archive. Replacing
+only the generated carried.rs from the new fields installer passed
+the exact regression. Running the library again passed 90 with four
+ignored and no failures. No further change requested.

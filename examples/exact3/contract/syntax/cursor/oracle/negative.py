@@ -18,6 +18,7 @@ seeds=[
     ('address','pos<4: return CS_NONE','pos<5: return CS_NONE','crossing'),
     ('leaf','if kind==CS_UNIT: k=29','if kind==CS_UNIT: k=37','green'),
     ('unclosed','let opens=depth','let opens: u32=0','green'),
+    ('balance_leaf','raw[limit*5-4]!=hi-1','false','green'),
     ('balance','cs_cst_closed(src[hi-1])!=expected','cs_cst_closed(src[hi-1])==expected','green'),
     ('at','offset>nodes[id*9+4]','offset>=nodes[id*9+4]','green'),
     ('line_budget','if count>=lines.len/2: return false','if count+1>=lines.len/2: return false','digits'),

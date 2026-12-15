@@ -77,10 +77,18 @@ fn door_snapshot(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 				r[i].c=staged
 				r[i].d=0
 		return 0
+	// A zero package is reserved for borrowing the whole frozen map.
+	if op==49 and x[0]==0:
+		var count: u64=0
+		for i in 1..<r.len:
+			let v=r.at(i)
+			if v.t==47 and v.c!=0: count+=1
+		return count
 	var p=door_find(r:,t: 47,a: x[0],b: x[1])
 	if op==49:
 		if p==0: return 0
 		let found=r.at(p)
+		r[0]=found
 		return found.c
 	if p==0: p=door_put(edit r:,v: door_row(t: 47,a: x[0],b: x[1]))
 	let payload=x[2]

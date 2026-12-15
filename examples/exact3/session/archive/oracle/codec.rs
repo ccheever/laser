@@ -134,6 +134,25 @@ fn codec_vectors() {
         let short =
             serde_json::to_vec(&(&e.capability, Option::<Requested>::None, u64::MAX)).unwrap();
         let literal = |s: &[u8]| s.iter().map(|b| format!("\\x{b:02x}")).collect::<String>();
+        if let Some(at) = tape.words.iter().position(|v| *v == u16::MAX as u64) {
+            let line = std::str::from_utf8(&full).unwrap();
+            assert!(line.contains("\"status\":65535"));
+            println!("pub fn test_ses_archive_wire_status() -> bool:");
+            println!("\tvar w: FixedArray[u64,{}]=fixed_new()", tape.words.len());
+            println!("\tvar dst: FixedArray[u8,2048]=fixed_new()");
+            for (k, v) in tape.words.iter().enumerate() {
+                println!("\tw[{k}]={v}");
+            }
+            for n in [0u64, 65534, 65535, 65536, 65537] {
+                let input = line.replace("\"status\":65535", &format!("\"status\":{n}"));
+                let valid = serde_json::from_str::<SpillRecord>(&input).is_ok();
+                let expected = if valid { input.len() as i64 + 1 } else { -2 };
+                println!("\tif not ses_archive_wire_number(s: b\"{}\", token: b\"{n}\", t: 4, valid: {valid}): return false",literal(input.as_bytes()));
+                println!("\tw[{at}]={n}");
+                println!("\tif ses_archive_write(words: w.as_slice(), text: b\"{}\", tomb: false, edit dst: dst.as_mut_slice())!={expected}: return false",literal(&tape.text));
+            }
+            println!("\treturn true");
+        }
         println!("pub fn test_ses_archive_wire_{i}() -> bool:");
         println!("\tvar w: FixedArray[u64,{}]=fixed_new()", tape.words.len());
         for (k, v) in tape.words.iter().enumerate() {
@@ -141,4 +160,21 @@ fn codec_vectors() {
         }
         println!("\treturn ses_archive_wire_test(w: w.as_slice(), text: b\"{}\", full: b\"{}\", small: b\"{}\")",literal(&tape.text),literal(&full),literal(&short));
     }
+    println!("pub fn test_ses_archive_wire_zero() -> bool:");
+    for token in [
+        "0",
+        "00",
+        "02",
+        "2",
+        "20",
+        "18446744073709551615",
+        "18446744073709551616",
+    ] {
+        let line = format!(
+            r#"[{{"ticket":0,"session":{token},"generation":0,"owner":0,"kind":"OneShot"}},null,1]"#
+        );
+        let valid = serde_json::from_str::<SpillRecord>(&line).is_ok();
+        println!("\tif not ses_archive_wire_number(s: b\"{}\", token: b\"{token}\", t: 3, valid: {valid}): return false",line.escape_default());
+    }
+    println!("\treturn true");
 }

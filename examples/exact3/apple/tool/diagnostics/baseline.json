@@ -1,0 +1,69 @@
+{
+  "command": "cargo test --offline --locked -p exact-apple-tool --test compile_products --test list --test origin_startup --test row_raster_host_sim --test row_raster_link --test vectors --no-fail-fast -- --test-threads=1",
+  "status": 101,
+  "suites": 6,
+  "passed": 17,
+  "failed": 6,
+  "ignored": 71,
+  "filtered": 0,
+  "failures": [
+    "test caltrain_release_names_the_missing_app_source_carrier ... FAILED",
+    "test row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources ... FAILED",
+    "test all_origin_seed_anchors_resolve_exactly_once ... FAILED",
+    "test row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator ... FAILED",
+    "test row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected ... FAILED",
+    "test arguments::argument_fixture_has_an_executed_scene_reference ... FAILED"
+  ],
+  "summary": "error: 6 targets failed:\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n",
+  "targets": {
+    "compile_products.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 55,
+      "filtered": 0
+    },
+    "list.rs": {
+      "passed": 3,
+      "failed": 1,
+      "ignored": 6,
+      "filtered": 0
+    },
+    "origin_startup.rs": {
+      "passed": 9,
+      "failed": 1,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "row_raster_host_sim.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "row_raster_link.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "vectors.rs": {
+      "passed": 5,
+      "failed": 1,
+      "ignored": 8,
+      "filtered": 0
+    }
+  },
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "panics": [
+    "called `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"",
+    "xcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "called `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\""
+  ],
+  "errors": [
+    "Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+    "Internal(\"swiftc failed:\\napple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\napple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")",
+    "Internal(\"swiftc (row_raster=false) failed:\\napple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\napple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")"
+  ]
+}

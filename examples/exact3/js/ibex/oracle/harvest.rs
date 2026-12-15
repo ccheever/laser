@@ -18,7 +18,7 @@ fn capture(bytes: &[u8], wide: bool) {
         .open(std::env::var("IBX_CASES").unwrap())
         .unwrap();
     for n in [wide as usize, bytes.len(), full.out.len()] {
-        file.write_all(&(n as u32).to_le_bytes()).unwrap();
+        file.write_all(&(u32::try_from(n).unwrap()).to_le_bytes()).unwrap();
     }
     file.write_all(bytes).unwrap();
     file.write_all(&full.out).unwrap();
@@ -30,7 +30,7 @@ fn capture(bytes: &[u8], wide: bool) {
         let end = match encode(&mut w) {
             Ok(()) => {
                 assert_eq!(w.out, full.out);
-                w.out.len() as u32
+                u32::try_from(w.out.len()).unwrap()
             }
             Err(ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded { limit_bytes })) => {
                 assert_eq!(limit, limit_bytes);
@@ -40,7 +40,7 @@ fn capture(bytes: &[u8], wide: bool) {
             _ => panic!("unexpected writer error"),
         };
         file.write_all(&end.to_le_bytes()).unwrap();
-        let reserved = w.out.capacity() as u32 - 1;
+        let reserved = u32::try_from(w.out.capacity()).unwrap() - 1;
         file.write_all(&reserved.to_le_bytes()).unwrap();
     }
 }

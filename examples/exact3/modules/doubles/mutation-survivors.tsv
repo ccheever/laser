@@ -1,0 +1,6 @@
+file	line	change	reason
+defaults.lsrk	18	< to <=	base_quote emits both enclosing quotes even for empty input. Zero is impossible.
+defaults.lsrk	192	< to <=	db_slot starts at one and returns a positive or negative one-based index. Zero is impossible.
+table.lsrk	18	< to <=	At four bytes, a nonempty key exceeds the remaining length and an empty one lacks the entire value header. Both cases return -2.
+wire.lsrk	44	> to >= on mark	At mark equal to p, p minus mark is zero and the adjacent guard already rejects any difference under four bytes.
+wire.lsrk	51	> to >=	At DB_FULL minus four the computed result is exactly DB_FULL. Both branches return the same sentinel.

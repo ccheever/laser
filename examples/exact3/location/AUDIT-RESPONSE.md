@@ -1,6 +1,169 @@
 # Location audit response
 
+## Round 3
+
+The third audit covered `location/src/declared.rs` only and refuted it
+with five wrong results on generated route tables (F1 to F5). All five
+are fixed in K, each has a fixed vector that failed before the fix, and
+`check.sh` now generates tables of the kinds the reviewer used. The run
+described here is at Laser 91ed8193ec878057442a32463ff2c33e4a7b57be.
+Figures for the whole run are in research.md and evidence.json.
+
+### The five findings
+
+| Finding | Change in K | Named mutation |
+|---|---|---|
+| F1. Wrong refusal when `default_context` names a static-pages tab with a capture | `loc_check_row` in model.lsrk also refuses when the implied target has pages and a capture. `loc_route` stores the implied context only when it is not empty. | r3-f1-implied-pages |
+| F2. A leading `:capture` was dropped when the pattern has no leading `/` | `loc_declared_params` in declared.lsrk splits from byte 0 and tests the first byte of each segment for a colon. | r3-f2-leading-capture |
+| F3. `StaticPages` on a `notfound` row that shares a live row's name was ignored | `loc_declared` collects page domains by name over all rows, then assigns them to the live rows. | r3-f3-notfound-pages |
+| F4. A row with both `notfound` and `tab` lost its tab flag | The table frame has a fourth flag, `B`. `loc_is_notfound` and `loc_is_tab` both accept it. | r3-f4-notfound-tab |
+| F5. `match_route_names` with an empty name or a name holding a newline | Each returned name is framed by a little-endian u64 length (`loc_emit_text`). The adapter reads the frames (`Reply::names`) and sends each address as an escaped field. | r3-f5-framing |
+| Gap: `d6-tab-with-req` survived every vector | The reviewer's witness is now a vector: tabs `/t1/:id` and `/t2`, `detail` at `/detail/:id` with parent 0, URL `/detail/42`. | d6-tab-with-req |
+
+I recorded the new inputs first and replayed them against the unfixed K.
+That run, kept in the lane's scratch as `r3/before.log`, ended with
+`vectors 164729 matched 17 failed`: five in operation 25, one each in
+26, 27 and 28, and nine in 29. The lines it printed include
+
+```
+FAIL #1963 op=25 ... expected=1 detail actual=5 item
+FAIL #1965 op=27 ... expected=8 id actual=0
+FAIL #1967 op=26 ... expected=1 home actual=0
+FAIL #1970 op=29 trap=0 mismatch=7
+```
+
+for F1, F2, F3 and F5. The nine failures in operation 29 are not all F5:
+the recorder had already been changed to write framed name sets, so
+earlier records with a non-empty answer, such as #1795, failed on the
+old K as well. All of them match now.
+
+`oracle/round3.rs` records 108 vectors (records 1,962 to 2,069). Besides
+the findings it holds the inputs that close sweep survivors in
+declared.lsrk (lines 83, 160, 168, 182, 197), model.lsrk (312),
+restore.lsrk (75, 77: version-2 trees with a fragment at every depth)
+and values.lsrk (148, 151: an explicit context replacing a declared root
+that is also the parent), and 32 records for `Routes::unmatched_url`
+(operation 30), which had none.
+
+The six mutations in the table bring the named Wasm set to 65. All 65
+compiled and produced an answer mismatch in this run.
+
+### The method: generated tables inside the check
+
+Fixed vectors missed this file three times, so the check now runs two
+seeded generators against the unchanged Rust crate. Both print the first
+mismatches with their whole input and fail the check on any difference.
+
+`oracle/fuzz_declared.rs` builds route tables and URLs and compares nine
+entry points, a million cases each: `canonical` with and without a URL,
+`canonical_with_fragment`, `canonical_typed` with and without fragments,
+`canonical_resolved`, `match_route_names`, `canonical_entity_key` and
+`canonical_entity_key_for_policy`. The first 20% of tables are
+well-formed, the next 20% general and clean, the last 60% unrestricted:
+static-pages tabs, `notfound` rows that share a live name, rows with
+both `notfound` and `tab`, patterns without a slash, empty names and
+names with a newline, parents out of range, and zero to six rows. The
+run reported `fuzz_declared 9000000 matched 0 failed`, with 808,935
+successes and 8,191,065 refusals compared by reason, detail and fix.
+`undeclared` is compared once.
+
+`oracle/fuzz_url.rs` compares 26,000,000 cases: a million for each of
+the eleven URL functions, a million each for `Query::read` and the
+stored-tree reader, and a million for each of thirteen calls on typed
+tables. It reported `fuzz_url 26000000 matched 0 failed`.
+
+`declared.rs` is `complete` again on that basis. I wrote my generator
+from the audit's description. The reviewer's own generator has not been
+run on this revision, so its rerun at the freeze is still the test.
+
+### What is not generated
+
+- The thirteen typed-table calls in `fuzz_url` run on four fixed tables
+  with generated URLs, stored bytes and redirect rules. Only
+  `fuzz_declared` generates tables, and it reaches table construction
+  only through the declaration builder. `Routes::new`,
+  `with_static_pages`, `observed` and `check_path_patterns` are never
+  compared on generated typed tables with outlets, explicit contexts or
+  presentations.
+- Calls that take a typed value or a callback (interface operations 50
+  to 54, 56 to 66, 68 to 77 and 79 to 84) have fixed and harvested
+  vectors, guard tests, the probe and the adapter suites only.
+- The three alternative spellings (operations 40 to 42 and 90 to 92)
+  are private to Rust's tests. Their vectors come from seeded generators
+  at harvest and are fixed after that.
+- The measurement traces (43 to 48) and the `Refusal` display (49) are
+  fixed vectors.
+- A live declared row with an empty pattern and static pages is not
+  compared at all. Rust itself panics on it at model.rs:638
+  (`&pattern[1..]`), so `fuzz_declared` clears the pages for that
+  combination. K's answer for that input is unchecked.
+
+`model.rs` is therefore `partial` in coverage.csv, with this remainder
+and the serde derive below.
+
+### R9 to R13
+
+- R9. `oracle/adapter/skip_k.sh` runs inside the check. It replaces the
+  K binding with one whose every entry returns 0, and separately with
+  one where only the stack call does. The integrated exact-location and
+  exact-route suites must fail. All three seeds were refused
+  (skip-k-location, skip-k-route, skip-k-stack).
+- R10. No oracle or adapter file derives a serde trait. The Rust crate
+  itself derives `Serialize` and `Deserialize` for `Reason`
+  (model.rs:18), and nothing replaces that derive with K. K holds the
+  ordered variant names and indices, compared by the 11 display vectors.
+  That is not a serializer, so `model.rs` is `partial`.
+- R11. See the two sections above.
+- R12. Refusals are compared by reason, detail and fix in every
+  generated case. The Rust panic above is the one input class left out.
+  Capacity refusals: one-MiB URLs pass after one retry on all three
+  builds, and no request near a gigabyte was tried.
+- R13. The vendored text helper moved from `vendor/base/001/text.lsrk`
+  to `vendor/base/text.lsrk` and is byte-equal to base snapshot 006.
+  The check runs `../base/refresh.py vendor/base` and fails when that
+  script or its snapshots are absent. This run printed
+  `vendor/base: 1 files match 006, copied 0`.
+
+### File sweep, repeated
+
+I ran `kmutate` again on all 26 implementation files (`--max 40 --seed
+1`): 997 changes. `mutation-sweep.tsv` has one row per file with the
+columns `seeded`, `round2_first_survivors` (265 in total),
+`round3_first_survivors` (44), `final_refused` (970) and
+`final_survivors` (27).
+
+Of the 44 survivors at the start of this round, 27 change nothing
+observable and 17 had no such reason: two in restore.lsrk, two in
+values.lsrk and 13 in `vendor/base/text.lsrk`. The new vectors refuse
+the first four. The guard test `test_loc_base_edges` refuses the 13.
+`mutation-survivors.tsv` explains each of the 27, and two earlier cases
+marked `initial-` that the current sample no longer draws. I rechecked
+both by hand and they still pass for the stated reason.
+
+The compiler binary was replaced by 91ed8193 while that sweep was
+running, so I ran all 26 files again afterwards, wholly at 91ed8193.
+Every change got the same verdict. Sweep refusals still include
+failed builds, traps and the 15-second timeout. Only the 65 named
+mutations require an answer mismatch.
+
+### Reproduction and runtime
+
+The reviewer's run did not finish in 38 minutes on a host with a load
+above 200. The check is not shorter now. The two generators add about
+four minutes. On macOS arm64 with warm caches the full run took 13
+minutes 34 seconds. I have no Linux timing.
+
+`check.sh` asks `pkgutil` for the macOS 26 SDK when `SDKROOT` is unset,
+and contains no lane path. A clean `git archive` of this directory and
+`../base`, run with an empty environment plus the tool variables and no
+Rust tree, completed `bash check.sh build` with 3,010 of 3,584 sites
+approved.
+
 ## Round 2
+
+This section describes the round-2 revision. Its counts (164,728
+vectors, 59 named mutations, 22 survivors, 8 minutes 34 seconds) are
+history. Round 3 above has the current ones.
 
 ### R2-1. Legacy fallback
 

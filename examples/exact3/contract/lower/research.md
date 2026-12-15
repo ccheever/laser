@@ -914,3 +914,155 @@ records checker_sha256 and verifies both binaries and the pin before
 publishing results. The 17:21 UTC merge check still found 0b618a2e6.
 Nested record imports remain unsupported according to the new notes.
 The public shared record declarations are unchanged.
+
+## Compiler change during the group replays
+
+The 74a884c05 snapshot stopped after locales when the pin changed.
+On 91ed8193 the 244-file library verified with 13,226 of 21,645
+sites certified. The record test checked all 143 records and 647
+fields on native, sanitizer, Pilot and Wasm. Its source hashes match
+the earlier import experiment. The first 244-file dependent build
+failed on the shared scratch volume with OS error 28 before the
+origin tests could run.
+
+## 277-file library on 91ed8193
+
+The combined library at f456d45e3 built with 14,825 approved sites
+of 23,982. Its imports and the fresh foundation checks are in
+join_0b6. The latter passed 111 native and 111 portable cases,
+1,109 Rust vectors, 58 mutations and 19 bypasses, one million generated
+samples and 499,968 ill-formed byte cases. The foundation library
+approved 305 of 458 sites. Its Wasm suite approved 1,630 of 1,791.
+The repository gate passed 299 LLP documents and 2,028 references
+in 45,964 files. The staged combined run also includes a new family
+order regression in styles, added before the driver started.
+
+The disk retry of the 244-file adapter passed both stock suites,
+three widths, two sessions and the style-values probe itself. The
+trace assertion then failed. Literal padding reaches sides_literal.
+The supplemental test now also projects a ternary over two different
+padding literals and requires both K paths. It checks each resulting
+row, condition, branch value and span. The two remaining probes
+passed separately on the same binary. A full rerun follows.
+
+## Joining the values adapter
+
+The combined harness now runs the values group's installer in an
+isolated Python namespace, after the tag and style projections.
+It reads the same seven two-row families from CL_VALUES_PAIRS
+for the static borrow in shorthands. A source scan found 138 distinct
+K calls in the resulting Rust modules, all present in the 277-file
+binding output. The driver requires a separate values trace for the
+lower and origin tests. Standalone group test counts remain separate.
+
+## Shared role and class adapter
+
+The 277-file library at 4c62020ef approved 14,815 of 23,973 sites.
+The adapter passed 205 lower and 177 origin cases, three width tests,
+two sessions with seed 1245 and all nine separate probes. Both sides
+paths ran. The class probe reached projection, pairing, merging,
+covering and the four-sided predicate. The stock run reached keyframe
+substitution and the limit probe checked function lookup, folding and
+the diagnostic. These two source rows remain partial at rung 3.
+They depend on Rust expression storage and style services. The
+root evidence now points to this run and the 91ed8193 foundation
+and record import checks. The group run remains separate.
+
+The separate run at c6718e522 used the same K binary with the values
+installer enabled. The 205 lower tests reached arms, box_transform,
+metric, overflow, positioned, prop, role_hint, syntax and value_edit.
+The 177 origin tests reached all of those except role_hint and
+value_edit. The three width cases, both seeded sessions and all
+nine supplemental probes also passed. See join_values for the
+per-suite calls. The values group's ledger remains authoritative
+for which portions of each file those calls cover.
+
+## Joining the name index
+
+The 278-file library at 710998f59 added the K index for function bodies.
+It verified and built with 14,843 of 24,010 sites approved. The standalone
+native run passed 2,317 cases. The new merge at 513a16a27 brings code
+from expressions, params and values. The published design, anatomy
+and warning visitor interfaces and the frozen records permit borrowed
+fixtures for design_rows, controls and diagnostics. See LEAD-NOTES.md.
+
+The run against the 278-file library passed 205 lower tests, 177 origin
+tests, three ignored widths, both seeded sessions and all nine probes.
+The last probe reached fold_link, fold_grow and fold_reuse. It checked
+a first definition in the presence of a duplicate, a missing function
+twice, six calls across five distinct names and a cycle. The trace
+and the callback counts both matched the single lookup per name rule.
+The inventory includes the newer 513a16a27 ledgers, whose groups keep
+their own results and pins.
+
+## Installing locale and expression adapters
+
+The combined driver installs expression projections first, including
+the collection width check in contract-types and the Plan interning
+boundary. Foundation then installs the error module with its original
+tests and the same K local counter. The locale installer uses the same
+media constants as the values projections. A dry installation over a
+copy of the pinned tree referenced 233 distinct exported functions.
+The new trace inserts one observation after successful status conversion
+in each generated lower binding and the collection shape binding. The
+test counts are pinned to 205, 177, three and two. The probes run after
+these stock tests. The standalone group replays remain mandatory.
+
+## 513a16a27 and the class registry
+
+The first join after the merge used 284 files with 15,391 of 24,692
+check sites approved. The version with the registry used 285 with
+15,424 of 24,778 approved. Both libraries were built against the same
+shared records on 91ed8193. The native registry suite passed 2,325
+tests. The offline repository check passed 310 LLP documents and
+2,089 references in 47,010 files. Group checks are still separate.
+
+## Style syntax after the values update
+
+The 285-file stock run passed all 205 lower tests, then stopped at
+`integrated did not reach values calls ['syntax']`. The updated
+cl_values_check_style_value calls cl_values_row_syntax inside K.
+The Rust forwarding function no longer needed the separate query.
+The combined adapter now checks both syntax-bearing responses, 10
+and 11, against the standalone API on the same rows. It retains
+the syntax requirement and adds both property and style validation
+markers. This additional observation is part of the oracle only.
+
+## Media payloads in the joined adapter
+
+The first wider overlay could not compile. Seven E0599 errors arose
+when the values adapter attempted to construct the pinned media enum
+after the locale adapter had installed a packed Literal. The parent
+now asks cl_media_literal for that name and checks the packed result
+against the values response. A separate probe covers all eleven known
+names and an unknown name. Neither group's files changed.
+
+## Selection and the class registry
+
+The sites projection previously looked up the ordinal of a name in
+Rust map order. In the combined adapter K returns the stable handle
+from cl_styles_class_read. The projection iterates the borrowed rows
+in the same handle order. Inserting a name before another name in
+UTF-8 order leaves the earlier handle valid. A dry installation reached
+259 distinct binding references, all present in the joined source.
+
+## Joining sources and termination
+
+The standalone drivers construct their own crates. The parent installs
+their forwarding files into the existing scratch workspace instead.
+It retains declaration types from fetches and surface_signatures,
+both termination test files and the test input helper. Termination
+uses the parent bindings in place of its standalone term_abi crate.
+A dry installation found 292 direct cl_ffi references across lower,
+types and Plan and another 16 termination calls through its alias.
+All 16 were in the 285-file generated bindings. The adapters must
+also pass the stock suites and trace checks before claiming a run.
+
+## Provenance of long runs
+
+Foundation, tags and styles now take the same snapshot of the compiler,
+Lean checker and both source pins before running. The group drivers
+check again before publishing. The root also checks after each group
+and the joined build. An isolated control passed with equivalent
+copies of the pins. Changing either pin or either binary caused all
+four scratch checks to stop before publication.

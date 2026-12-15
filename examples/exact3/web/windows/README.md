@@ -11,12 +11,12 @@ of diagnostic deltas. No row stores a Rust borrow.
 
 | Rust item in scope | K counterpart | Owner |
 |---|---|---|
-| list_window::Window (pitch, port, document, measured, pins, end, start, scroll, fragments, edge_margin, lazy, recycle, item_only_key, row_root) | WebWindow and window flags with raw f64 payloads | windows, cached by facts |
+| list_window::Window (pitch, port, document, measured, pins, end, start, scroll, fragments, edge_margin, lazy, recycle, item_only_key, row_root) | WebWindow and WebWindowItems with raw f64 payloads | windows, cached by facts |
 | Window::cold_count, row_fields | window_cold_count, window_row_fields | projection takes count and field bytes |
 | pitch, enabled, contains_region, owns_intersection, contains_node | window_index, window_root, window_walk, window_literal, window_pitch, window_summary bit 0, window_contains with three policies | windows reads indexed ancestry |
 | lazy_parent and lazy::lazy_parent | window_lazy_parent | windows filters cached parent |
 | kept_ports, containment, unwindowed_reach | window_kept_ports, window_summary bits 1 and 2 | windows reduces live plan facts |
-| Selection (reach, measured_reach, measured_end, scroll, fragments, patch_items, edge_margin, margin, lazy, page_items_indexed, recycle) | WebWindowSelection and selection flags, margin payload | census owns accumulated selection |
+| Selection (reach, measured_reach, measured_end, scroll, fragments, patch_items, edge_margin, margin, lazy, page_items_indexed, recycle) | WebWindowSelection and WebWindowRuntime, margin payload | census owns accumulated selection |
 | Selection::include, include_lazy, merge_from, estimated, enabled | list_window_select, window_include_lazy, window_merge, window_estimated, window_selection_enabled | windows computes selection deltas |
 | route_restore, runtime | window_route_restore, window_runtime | windows assembles JS, history takes restore bytes |
 | lazy::classify, parts, LazyParts (recycle_selection, close_scopes, discover_open, discover_close, slot_scope_drop, clear_stub, leave_slot, enter_slot, pool_drain, drop_node_scope, patch_runtime, slot_item, lazy_runtime) | window_classify and inline lazy fragments of window_runtime | windows owns eligibility and JS |
@@ -46,7 +46,7 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 | Command | Work |
 |---|---|
 | `./check.sh` | Stock fixture controls, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
-| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 61 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 63 early returns and hand seeds. Reads the recorded per-file mutation sample. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
 | `./check.sh controls` | Stock fixture publication, construction of keyed-stack cases, and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
@@ -72,8 +72,8 @@ slow on a shared host. The focused tests overlap with the full run.
   child index with facts, selects the root, walks nested regions,
   decodes two-instruction literal bindings with the plan reader and decides
   eligibility, pinning, retention, classification, selection, margins,
-  row field order and script contents. See NOTES.md for the flags missing
-  from the common records.
+  row field order and script contents. See NOTES.md for the companion
+  records and their handle lifetimes.
 * Grouped code indexes shared style bodies, decodes instructions,
   computes operand marks and remaps targets in K. The
   adapter installs the changed code and ranges, interns plan strings and
@@ -99,7 +99,7 @@ measures the emitted helper with Node Brotli. The original cost test
 uses the Rust Brotli crate on the linked web publication.
 
 The adapter and harness are excluded from coverage. At this revision
-oracle/adapter contains 1,215 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 1,565
+oracle/adapter contains 1,229 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 1,582
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.

@@ -1,0 +1,7 @@
+// Compare the parser's first diagnostic with the pinned Rust result.
+fn web_chunks_diagnostic_equal(expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let rc=web_session_names(session: b"function f(){", edit dst: dst.as_mut_slice())
+	if rc>=0: return false
+	let n=web_chunks_closure_message(code: rc, name: b"", edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

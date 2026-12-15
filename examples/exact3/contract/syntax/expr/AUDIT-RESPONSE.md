@@ -1,5 +1,52 @@
 # Expression parser audit response
 
+## Third audit of 0b618a2e6
+
+The reviewer confirmed the four rung-3 rows and the five corrections
+from round two. Finding F identified three mutations that changed
+results while passing the check. The original implementation agreed
+with Rust on the witnesses. The changes below extend the tests.
+
+### F. Retired operators, indentation and a trailing dollar
+
+| Fault | Mandatory replay | Isolated failures |
+|---|---|---|
+| A1 narrows the retired `or` check to precedence 1 | ast_193, `a ?? b or c` | 193, 194, 197 |
+| A3 skips newlines but leaves indentation before the colon | ast_198, `c ? a\n  : b` | 198 |
+| B2 reads past a final dollar | ast_203, a template containing `a$` | 203–206 |
+| A4 drops the semicolon from percent followers | ast_210, `50%;` | 210 |
+
+* A1 changes the right operand of coalescing at precedence 2.
+  Cases 193–197 include retired and current operators in different
+  orders. The native audit checks the let header and public function
+  error, including the `syntax-legacy-boolean-op` diagnostic.
+* A3 changes the error text. Cases 198–202 include an indented
+  colon, a flush-left colon, a missing colon, a same-line expression
+  and a parenthesized expression. The public view example checks
+  the dedicated next-line diagnostic with its source span.
+* B2 traps where Rust produces template text. Cases 203–209 include
+  a lone dollar, a dollar following ordinary text or an interpolation,
+  two dollars, a following non-brace byte and an interpolation opener.
+  The public function containing a trailing dollar must parse successfully.
+* A4 had already failed the native mixed comparison. Cases 210–215
+  now catch it directly in replay. The spaced percent exercises the
+  remainder path. The native audit checks the public newline error.
+
+The normal grammar replay uses Rust answers on native, sanitized
+native, Pilot and Wasm. The generated inputs now include these forms.
+The check seeds the new faults in a second batch because R1 in the
+original batch changes the operand precedence needed to expose A1.
+
+### Duplicate names
+
+The reviewer also flagged a nonliteral eq_at needle in cs_ex_equal.
+The current comparison checks length and then each byte. Surface
+cases 81–88 compare field, variant and parameter names, including
+a differing last byte, a longer name with the same prefix and exact
+duplicates. A mutation that accepts differing bytes as equal must
+fail surface_82. The native audit includes the corresponding Slate
+declarations. The change requires no shared ABI update.
+
 ## Second audit of 49a000de2
 
 I reopened expr.rs and vnext.rs at rung 2. The earlier adapter differed

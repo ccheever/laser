@@ -71,6 +71,11 @@ cat archive.lsrk "$AR_DIR/oracle/corpus.lsrk" "$AR_DIR/oracle/corpus_tests.lsrk"
 "$LASER" build corpus_run.lsrk --exe corpus_run --entry gc_archives_corpus_run --release > /dev/null
 ./corpus_run > corpus_run.log
 [[ $(tr -d '[:space:]' < corpus_run.log) == 0 ]] || { echo "corpus differs: $(cat corpus_run.log)"; exit 1; }
+# The K writes the host recorded in oracle/writes.rs, redone from their inputs.
+cat archive.lsrk "$AR_DIR/oracle/writes.lsrk" "$AR_DIR/oracle/writes_tests.lsrk" > writes_run.lsrk
+"$LASER" build writes_run.lsrk --exe writes_run --entry gc_archives_writes_run --release > /dev/null
+./writes_run > writes_run.log
+[[ $(tr -d '[:space:]' < writes_run.log) == 0 ]] || { echo "recorded write differs: $(cat writes_run.log)"; exit 1; }
 # Cargo uses its own target tree. It can compile while the K replays run.
 bash "$AR_DIR/oracle/adapter/test.sh" &
 integration=$!
@@ -80,6 +85,9 @@ cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
 source "$AR_DIR/oracle/paired.sh"
 python3 "$AR_DIR/oracle/providers.py" "$out" | tee providers.log
+python3 "$AR_DIR/oracle/writes.py" "$out" > writes.lsrk 2> writes.log
+cat writes.log
+cmp writes.lsrk "$AR_DIR/oracle/writes.lsrk"
 wait "$integration"
 trap - EXIT
 python3 "$AR_DIR/oracle/evidence.py"

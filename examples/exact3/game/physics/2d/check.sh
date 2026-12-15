@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 export CARGO_PROFILE_RELEASE_LTO=false
-export RUST_TREE="${RUST_TREE:-}"
+export RUST_TREE="${RUST_TREE-${LANE_ROOT:+$LANE_ROOT/rust}}"
 export S="${P2_SCRATCH:-${CARGO_TARGET_DIR:?}/planar}"
 mkdir -p "$S"
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1

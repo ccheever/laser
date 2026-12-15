@@ -1,5 +1,6 @@
 """Build K without Rust inputs, then obtain answers from the pinned Rust tree."""
 from collections import Counter
+from functools import cache
 import hashlib
 import json
 import os
@@ -54,6 +55,12 @@ def wasm_linker():
         os.environ["PATH"] = str(build) + os.pathsep + os.environ["PATH"]
 
 def rust(for_cases=False):
+    # All observers in this invocation read the same pinned workspace.
+    # Keep adapter --extern arguments local to each invocation of rustc.
+    return list(rust_command(for_cases))
+
+@cache
+def rust_command(for_cases):
     names = ["exact-game-physics-3d","exact-game-math","exact-game-physics-core"]
     args = [a for n in names for a in ("-p",n)]
     output = run("cargo","build","--offline","--locked","--release","--message-format=json",*args,cwd=game)
@@ -73,7 +80,7 @@ def rust(for_cases=False):
     for name in names:
         dep = name.replace("-","_")
         cmd += ["--extern",f"{dep}={libs[dep]}"]
-    return cmd
+    return tuple(cmd)
 
 def harvest(cmd):
     shutil.copyfile(crate/"tests/unit/spatial_math.rs",build/"spatial_math_cases.rs")

@@ -36,6 +36,13 @@ unsafe fn copy_text(ptr:*const c_char)->String {
 ''')
     a=s.index('    s.advance_live_clock();',s.index('fn exact_carrier_deliver('))
     replace(s[a:s.index('    let bytes = s.output(value);',a)],(port/'oracle/adapter/deliver.rs').read_text())
+    replace('format!("unknown location {original}: {err:?}; open exact3:///")','''{
+                let detail=format!("{err:?}");
+                let fill=|dst:&mut [u8]|at_open_error(original.as_bytes(),detail.as_bytes(),dst).unwrap() as usize;
+                let mut msg=vec![0;fill(&mut [])];
+                assert_eq!(fill(&mut msg),msg.len());
+                String::from_utf8(msg).unwrap()
+            }''')
     replace('        settle(e);','        if at_transfer(2,0,true).unwrap()==9 { settle(e); }')
     section('    let Some(bytes) = s.engine()', '    let mut boxed =', '''    let op=at_transfer(1,0,true).unwrap();
     let image=match op{6=>s.engine().ok().and_then(|e|e.take_kept()),_=>unreachable!()};

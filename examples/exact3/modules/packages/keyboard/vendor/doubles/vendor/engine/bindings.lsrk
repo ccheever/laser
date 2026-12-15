@@ -114,3 +114,26 @@ pub fn ea_fence(edit words: Slice[u64]) -> bool:
 	words[0]=epoch.stamp
 	words[1]=epoch.generation
 	return ok
+
+@export_abi
+pub fn ea_current_observation(bits: u64) -> u64:
+	facets no_gc
+	if not ea_reading(bits): return 0
+	return ~bits
+
+@export_abi
+pub fn ea_capture_fields(tag: u32, revision: u64, node, generation, count: u32, secure: bool, edit words: Slice[u64]) -> bool:
+	facets no_gc
+	if words.len<7 or (tag!=EA_NATIVE and tag!=EA_TEXT): return false
+	let target=EaTarget(revision:, node:, generation:)
+	let value=EaRange(start: 0, count:)
+	var item=ea_shown_key(target:, value:, secure:)
+	if tag==EA_TEXT: item=ea_shown_text(node:, text: value, secure:)
+	words[0]=as_u64(item.tag)
+	words[1]=item.target.revision
+	words[2]=as_u64(item.target.node)
+	words[3]=as_u64(item.target.generation)
+	words[4]=as_u64(item.kind)
+	words[5]=item.request
+	words[6]=as_u64(item.value.count)
+	return item.secure_at_capture

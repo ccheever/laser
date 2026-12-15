@@ -6,6 +6,7 @@ fn main() {
         r#"{"live":4,"refreshes":2}"#,
         "K document projection"
     );
+    assert_eq!(serde_json::to_string_pretty(&Bounds::DECLARED).unwrap(), "{\n  \"live\": 4,\n  \"refreshes\": 2\n}", "pretty projection");
     let bounds: Bounds = serde_json::from_str(r#"{"refreshes":2,"extra":false,"live":4}"#).unwrap();
     assert_eq!(bounds, Bounds::DECLARED);
     let request = session::Request {

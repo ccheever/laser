@@ -8,6 +8,28 @@ const SES_AR_BLOCKS: u32=16934
 const SES_AR_FREE: u32=16935
 const SES_AR_SPARE: u32=16936
 const SES_AR_RETIRED: u32=16937
+// A block index can never reach these two values. They identify a
+// caller-held typed projection in the slot selected by K.
+const SES_AR_FOREIGN: u32=0xfffffffe
+const SES_AR_WIDE: u32=0xffffffff
+
+// Measure in u64 before creating either ABI slice. Values that cannot
+// enter a slice stay typed. Even an unescaped string in such a value
+// exceeds the default segment budget.
+@export_abi
+pub fn ses_archive_route(s: Slice[u64], words, bytes: u64) -> u32:
+	if words>0xffffffff or bytes>0xffffffff: return SES_AR_WIDE
+	let blocks=(words+(bytes+7)/8+63)/63
+	if s[SES_AR_BLOCKS]-s[SES_AR_SPARE]+blocks>0x3ffffff: return SES_AR_FOREIGN
+	return 0
+
+fn ses_archive_next_capacity(current, desired: u64) -> u64:
+	var cap=current
+	cap=cap*2
+	if cap>desired: cap=desired
+	let limit=as_u64((0xffffffff-SES_AR_DATA)/SES_AR_STRIDE)
+	if current<limit and cap>limit: cap=limit
+	return cap
 
 // Keep the full logical bound even when the caller supplied usize::MAX.
 // A positive return requests the initial row loan. No allocation on refusal.
@@ -42,6 +64,7 @@ fn ses_archive_block(id: u32) -> u32:
 
 fn ses_archive_release(edit s: Slice[u64], edit pool: Slice[u64], first: u32) -> unit:
 	facets fuel
+	if first>=SES_AR_FOREIGN: return
 	var id=first
 	while id!=0:
 		let p=ses_archive_block(id)
@@ -95,6 +118,14 @@ fn ses_archive_pack(edit s: Slice[u64], edit pool: Slice[u64], words: Slice[u64]
 // requests larger loans, preserving all published rows for the retry.
 @export_abi
 pub fn ses_archive_retain(edit s: Slice[u64], edit pool: Slice[u64], words: Slice[u64], text: Slice[u8], edit need: Slice[u64]) -> u32:
+	return ses_archive_receive(edit s:, edit pool:, words:, text:, route: 0, edit need:)
+
+// Nonzero routes receive just the capability and presence marker.
+// A caller-held value is released at the same slot replacement as a
+// pooled chain. Pending IDs distinguish the two spill projections.
+@export_abi
+pub fn ses_archive_receive(edit s: Slice[u64], edit pool: Slice[u64], words: Slice[u64], text: Slice[u8], route: u32, edit need: Slice[u64]) -> u32:
+	if route!=0 and route<SES_AR_FOREIGN: return 0
 	if need.len<2: return 0
 	need[0]=0
 	need[1]=0
@@ -110,8 +141,7 @@ pub fn ses_archive_retain(edit s: Slice[u64], edit pool: Slice[u64], words: Slic
 	let prior=ses_archive_get_ram(s:, ticket: words[0], generation: words[2])
 	var cap=s[SES_AR_CAP]
 	if prior==0 and s[SES_AR_LEN]==cap and cap<s[SES_AR_DESIRED]:
-		cap=cap*2
-		if cap>s[SES_AR_DESIRED]: cap=s[SES_AR_DESIRED]
+		cap=ses_archive_next_capacity(current: cap, desired: s[SES_AR_DESIRED])
 		let size=ses_archive_size(as_u32(cap))
 		if size>as_u64(s.len): need[0]=size
 	// A former spill's immutable chain is reusable only after completion.
@@ -119,10 +149,12 @@ pub fn ses_archive_retain(edit s: Slice[u64], edit pool: Slice[u64], words: Slic
 	s[SES_AR_RETIRED]=0
 	let blocks=(as_u64(words.len)+(as_u64(text.len)+7)/8+63)/63
 	let total=s[SES_AR_BLOCKS]-s[SES_AR_SPARE]+blocks
-	if total>as_u64(pool.len/64): need[1]=total*64
+	if route==0:
+		if total>as_u64(pool.len/64): need[1]=total*64
 	if need[0]!=0 or need[1]!=0: return 0
 	if cap>s[SES_AR_CAP]: ses_archive_expand(edit s:, cap: as_u32(cap))
-	let first=ses_archive_pack(edit s:, edit pool:, words:, text:)
+	var first=route
+	if route==0: first=ses_archive_pack(edit s:, edit pool:, words:, text:)
 	if prior!=0:
 		let old=as_u32(s[ses_archive_row(prior)+8])
 		ses_archive_release(edit s:, edit pool:, first: old)
@@ -140,14 +172,14 @@ fn ses_archive_chain(s, pool: Slice[u64], slot: u32) -> u32:
 @export_abi
 pub fn ses_archive_extent(s, pool: Slice[u64], slot: u32) -> u64:
 	let id=ses_archive_chain(s:, pool:, slot:)
-	if id==0: return 0
+	if id==0 or id>=SES_AR_FOREIGN: return 0
 	return pool[ses_archive_block(id)+1]
 
 @export_abi
 pub fn ses_archive_project(s, pool: Slice[u64], slot: u32, edit words: Slice[u64], edit text: Slice[u8]) -> bool:
 	facets fuel
 	let id=ses_archive_chain(s:, pool:, slot:)
-	if id==0: return false
+	if id==0 or id>=SES_AR_FOREIGN: return false
 	var page=ses_archive_block(id)
 	let lengths=pool[page+1]
 	let n=as_u32(lengths>>32)

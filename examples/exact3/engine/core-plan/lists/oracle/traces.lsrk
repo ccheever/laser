@@ -12,10 +12,11 @@ fn cp_lists_trace(data:Slice[u8],edit d:Slice[u32],edit dst:Slice[u32]) -> u32:
 	while at<end:
 		let op=data.read_u32_le(at)
 		let id=data.read_u32_le(at+4)
-		let count=data.read_u32_le(at+8)
-		let actual=cp_lists_run(d:plan,s:text,op:,id:,arg:0,edit dst:)
+		let arg=data.read_u32_le(at+8)
+		let count=data.read_u32_le(at+12)
+		let actual=cp_lists_run(d:plan,s:text,op:,id:,arg:,edit dst:)
 		if actual!=count: return 1000+op
-		at+=12
+		at+=16
 		for i in 0..<count:
 			if dst[i]!=data.read_u32_le(at): return op
 			at+=4

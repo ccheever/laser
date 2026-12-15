@@ -17,6 +17,11 @@ fn agrees(kind: &str, a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
+    // Present, record with one numeric field. Converting a signaling
+    // font NaN to f64 may canonicalize its payload. Keep every tag exact.
+    if kind == "facts" && a.len() == 15 && a[..7] == [1, 7, 1, 0, 0, 0, 0] && a[..7] == b[..7] {
+        return number(a, 7).is_nan() && number(b, 7).is_nan();
+    }
     if kind == "measure" && a[..36] == b[..36] {
         return number(a, 36).is_nan() && number(b, 36).is_nan();
     }
@@ -133,6 +138,82 @@ fn answer(x: Result<Option<Value>, BakeRunError>) -> Vec<u8> {
         e => panic!("{e:?}"),
     }
 }
+// Keep all references in range while varying the shape's graph and
+// the ordered field slices. The shape validators accept a Plan directly.
+fn vary_shape(p: &mut Plan, original: &Plan, ids: &[StrId], x: u32, y: u32) {
+    use exact_plan::{TypeKind, TypesId};
+    p.types.clone_from(&original.types);
+    p.fields.clone_from(&original.fields);
+    let count = p.types.len() as u32;
+    let n = p.fields.len() as u32;
+    let field = &mut p.fields[(x % n) as usize];
+    field.name = ids[y as usize % ids.len()];
+    if x & 8 != 0 {
+        field.ty = TypesId(y.rotate_left(13) % count);
+    }
+    let ty = &mut p.types[(y.rotate_right(11) % count) as usize];
+    if x & 16 != 0 {
+        ty.kind = [
+            TypeKind::Record,
+            TypeKind::List,
+            TypeKind::String,
+            TypeKind::Bool,
+            TypeKind::Option,
+            TypeKind::Number,
+        ][x as usize % 6];
+        ty.elem = (y & 4 != 0).then_some(TypesId(x.rotate_left(7) % count));
+    }
+    if x & 32 != 0 {
+        ty.fields.start = y % (n + 1);
+        ty.fields.len = x.rotate_right(5) % (n + 1 - ty.fields.start);
+    }
+    p.resources[0].name = ids[x as usize % ids.len()];
+    p.resources[0].source = if y & 15 == 0 {
+        ids[x as usize % ids.len()]
+    } else {
+        original.resources[0].source
+    };
+}
+
+// Vary conditional targets on either side of the instruction boundary,
+// local loads, nested branches, arbitrary opcodes and truncated tails.
+fn action(plan: &mut Plan, base: usize, op: u8, x: u32, y: u32) {
+    let mut body = Vec::with_capacity(48);
+    let mut inst = |tag: u8, operand: u32| {
+        body.push(tag);
+        body.extend(operand.to_le_bytes());
+    };
+    inst(if y & 16 == 0 { 7 } else { 8 }, 0);
+    if x & 2 != 0 {
+        inst(29, y % 48);
+    }
+    inst(30 + (x & 1) as u8, x.rotate_left(8) % 40);
+    if y & 32 != 0 {
+        inst(31, y.rotate_left(5) % 32);
+    }
+    body.push(36);
+    if x & 4 != 0 {
+        body.extend([37, 38, 0, 0]);
+    }
+    if x & 8 != 0 {
+        body.push(op);
+        body.extend(y.to_le_bytes());
+    }
+    body.extend([34, 0, 0, 0, 0]);
+    if x & 64 != 0 {
+        body.truncate(y as usize % (body.len() + 1));
+    }
+    plan.code.to_mut().truncate(base);
+    plan.actions[0].body = append_code(plan, &body);
+    let flags = [false; 2];
+    let expected = facts::resources_reading_clock(plan, &flags);
+    vector(
+        "clock",
+        &deps::pack(plan, &flags),
+        &expected.into_iter().map(u8::from).collect::<Vec<_>>(),
+    );
+}
+
 pub fn run(count: usize) {
     GENERATE.store(true, Ordering::Relaxed);
     let mut seed = 0x5ae71dcb;
@@ -146,6 +227,11 @@ pub fn run(count: usize) {
     let mut host = compile(
         "type M = { state: string }\ncomponent A\n  resource r = exactMIDI() as shape M\n  view\n    text \"m\"\n",
     );
+    let mut actions = branch_plan();
+    let code_len = actions.code.len();
+    let fonts = ["bool","number"].map(|kind| compile(&format!(
+        "type M = {{ accessibilityTextSize: {kind} }}\ncomponent A\n  resource r = exactViewport() as shape M\n  view\n    text \"m\"\n"
+    )));
     let keys = [
         "state",
         "name",
@@ -168,10 +254,19 @@ pub fn run(count: usize) {
         "epochAtZero",
         "\n",
         "😀",
+        "exactActivitiez",
+        "activitiez",
+        "idx",
+        "tokem",
+        "été|data",
+        "exactPage",
+        "kind",
+        "activityState",
         "",
     ];
     let mid = names(&mut midi, &keys);
     let aid = names(&mut act, &keys);
+    let original = (midi.clone(), act.clone());
     let pid = names(&mut page, &keys);
     let hid = names(&mut host, &keys);
     let sources = names(
@@ -213,8 +308,8 @@ pub fn run(count: usize) {
             p.fields[y as usize % n].name = ids[j];
             p.resources[0].name = ids[y as usize % ids.len()];
         };
-        set(&mut midi, &mid);
-        set(&mut act, &aid);
+        vary_shape(&mut midi, &original.0, &mid, x, y);
+        vary_shape(&mut act, &original.1, &aid, y, x);
         shape("midi", &midi, midi::shape(&midi));
         shape("activities", &act, activities::shape(&act));
         set(&mut page, &pid);
@@ -229,17 +324,46 @@ pub fn run(count: usize) {
         host.resources[0].source = sources[(x % 8) as usize];
         host.fields[0].name = hid[(y as usize) % keys.len()];
         let source = host.str(host.resources[0].source);
-        let grants = [
+        let tokens = [
             "device.midi",
-            "\n  device.midi\r\n",
+            " device.midi ",
+            "device.midx",
+            "DEVICE.MIDI",
             "other",
             "device.midi purpose.midi",
-            "\u{200a}device.midi\u{3000}",
-            "\0",
-            "DEVICE.MIDI",
             "",
-        ][(y % 8) as usize];
+            "device.midi\0",
+        ];
+        let sep = [
+            "\n", "\r\n", "\r", "\0", " ", "\u{85}", "\u{200a}", "\u{3000}", "\u{2028}",
+            "\u{2029}", "\u{180e}", "\u{feff}", "\u{b}", "\u{c}", "\u{1c}", "\u{a0}",
+        ];
+        let grants = format!(
+            "{}{}{}{}{}",
+            tokens[(x >> 8) as usize % 8],
+            sep[(y >> 5) as usize % 16],
+            tokens[(y >> 9) as usize % 8],
+            sep[(x >> 11) as usize % 16],
+            tokens[(x >> 17) as usize % 8]
+        );
+        let grants = grants.as_str();
+        let font = f32::from_bits(x);
         let vp = Viewport::sized((y % 4096) as f64, (x % 8192) as f64);
+        let fp = &fonts[(y & 1) as usize];
+        let f = host_pack::pack(fp, 0, 0, vp, 0., 0., font, "fr", "");
+        let expected = answer(facts::host_fact_answer(
+            fp,
+            0,
+            "exactViewport",
+            &[],
+            vp,
+            0.,
+            0.,
+            font,
+            "fr",
+            "",
+        ));
+        vector("facts", &f, &expected);
         let a = &[Value::Unit][..usize::from(x & 16 != 0)];
         let ctx = host_pack::pack(
             &host,
@@ -248,12 +372,12 @@ pub fn run(count: usize) {
             vp,
             x as f64,
             -8.,
-            18.,
+            font,
             "fr",
             grants,
         );
         let d = answer(facts::host_fact_answer(
-            &host, 0, source, a, vp, x as f64, -8., 18., "fr", grants,
+            &host, 0, source, a, vp, x as f64, -8., font, "fr", grants,
         ));
         vector("facts", &ctx, &d);
         let mut values = vec![part(x, i as u32 % 8), part(y, 3)];
@@ -275,6 +399,7 @@ pub fn run(count: usize) {
         let bytes = flow.code.to_mut();
         let op = i as u8;
         variants.insert(op);
+        action(&mut actions, code_len, op, x, y);
         bytes[off] = op;
         bytes[off + 1..off + 5]
             .copy_from_slice(&(if x & 1 == 0 { x % 3 } else { x }).to_le_bytes());
@@ -297,6 +422,8 @@ pub fn run(count: usize) {
             .collect();
         vector("ready", &b, &ready);
         settle(&flow);
+        bake::layout::leaf_case(x as u8, y as u8);
+        bake::slot_case(y % 6, x, (y >> 7) % 12);
         let kind = [RegionKind::When, RegionKind::Match, RegionKind::Each][i % 3];
         let subject = match y % 6 {
             0 => Value::Bool(false),

@@ -11,7 +11,9 @@ InvalidFrameOrigin. The ratchet signature and error layout are in
 chunk_api.lsrk. No shared type change requested.
 
 Add chunk_documents after chunk_policy. web_inline_scripts returns a count
-of WebSpan pairs. web_policies input rows contain filename span, HTML span,
+of WebSpan pairs. On short output it returns -1 and writes the required
+pair count to spans[0] if supplied. web_policies input rows contain
+filename span, HTML span,
 map presence flag, relative start and end, and digest span. Output triples
 give the document index and policy span. On error read info[0] for the
 document and pass info[1..3] with the status and filename to web_chunks_message.
@@ -43,35 +45,14 @@ adapter reproduces the reference panic class. Earlier errors take priority.
 Shared types and ordering are unchanged. The closure module needs an
 ECMAScript parser and scope graph with Oxc-compatible diagnostics.
 
-At 74a884c05 the lead's pair build verifies all 13 public chunk functions
-and 10 embed functions in the native archive and Wasm exports. The build
-with embed, chunks, sanitize, facts, images, draw and edits also passes
-unchanged. See [the recorded builds](oracle/joined.json).
+The previous vendor collision reports are historical. The current attempt
+to assemble all 41 groups with top-level K files stops on NumWidth in
+edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk. The
+same conflict remains with records omitted. The web lead can resolve
+the duplicate number declarations in the shared assembly. Chunks makes
+no change to either owner.
 
-The 34-group assembly still stops at duplicate dg_boundary. The records
-group order now includes linked/private.lsrk and the lead's record_helpers
-also includes the definition in records/vendor/diag/record.lsrk. Omitting
-records stops at duplicate num_byte in modes/vendor/modes_join.lsrk and
-styles/support/printer.lsrk. Please coordinate the two shared definitions
-with these owners.
-
-## Earlier assembly at 49a000de2
-
-At the integration merge, the lead's build with embed and chunks passed
-for native and Wasm. The full assembly stopped at conflicting json.lsrk
-vendors including records/vendor/op and records/vendor/base. Omitting
-records stopped in sanitize/vendor/contract/url.lsrk with missing
-CtUrlRefusal from shared.lsrk. The newer join passes with sanitize.
-
-The follow-up at 49a000de2 also tried the eight groups left after
-excluding records and sanitize. The join reported "K line 5487: mixed
-indentation" at the first field of WebEditsShift in edits/paint_ranges.lsrk.
-A scratch-only conversion to two spaces exposed 12 Lean cutpoint failures
-in draw, including web_draw_difference and web_layout_from_contract.
-Both groups pass the new seven-group build.
-
-From web, oracle/join.py build with the ordered list
-`["embed","chunks","facts","images","styles","modes"]` passed unchanged
-on native64 and wasm32. Each target had 1,798 approved and 1,040 residual
-sites. The embed runner made 189 Wasm calls. This supplemental assembly
-used the lead's harness and does not change the default two-group check.
+[The current builds](oracle/joined.json) link every chunk export with
+embed on native64 and wasm32. The wider release assembly adds sanitize,
+facts, images, draw and edits. It also exposes the 13 chunk exports and
+passes 189 embed Wasm calls.

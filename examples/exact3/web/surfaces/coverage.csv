@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sdui.rs,956,src,partial,1,module.lsrk assets.lsrk,Emission and assets only. Brotli missing
-web/src/sdui/publish.rs,528,src,untouched,0,,Interface only
-web/src/sdui/stream.rs,426,src,partial,1,template.lsrk,Deferred templates and errors only
-web/src/sdui/webview.rs,128,src,partial,1,assets.lsrk,Bridge and ceiling only. Brotli missing
-web/tests/llp1184_web_p2.rs,1125,test,untouched,0,,Includes other web groups
+web/src/sdui.rs,956,src,partial,2,module.lsrk assets.lsrk,Emission and constants match. Rust owns Brotli
+web/src/sdui/publish.rs,528,src,complete,2,publish.lsrk hoist.lsrk files.lsrk regions.lsrk attach.lsrk,K owns draft and publication given resolved facts. Full suite blocked
+web/src/sdui/stream.rs,426,src,partial,2,template.lsrk stream.lsrk assets.lsrk,Head and template emission match. Rust owns Brotli
+web/src/sdui/webview.rs,128,src,partial,2,assets.lsrk,Bridge and ceiling match. Rust owns Brotli
+web/tests/llp1184_web_p2.rs,1125,test,partial,1,template.lsrk assets.lsrk,All nine run in adapted web. Other groups still Rust

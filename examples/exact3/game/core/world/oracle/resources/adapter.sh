@@ -33,4 +33,5 @@ cd "$out/access"
 python3 "$here/vectors.py"
 cmp resources.bin ../resources.bin
 cmp capabilities.txt ../capabilities/capabilities.txt
+cmp capability_reasons.txt ../capabilities/capability_reasons.txt
 cmp differences.txt ../difference/differences.txt

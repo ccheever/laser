@@ -151,16 +151,24 @@ include!("parameters.rs");
 include!("gates.rs");
 include!("intents.rs");
 include!("reads.rs");
+include!("settings.rs");
+include!("viewport.rs");
+include!("mount.rs");
+include!("boot_order.rs");
+include!("parent.rs");
+include!("marked.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
     direct_turns();
+    marked_turns();
     named_root_turns();
     timer_views();
     inherited_timers();
     live_completions();
+    context_turns();
     site_views();
     delivered_args();
     arithmetic_turns();
@@ -183,6 +191,7 @@ fn main() {
     geometry_turns();
     resource_views();
     resource_refresh_views();
+    structural_cases();
     resource_page_views();
     component_cases();
     component_failures();
@@ -202,6 +211,11 @@ fn main() {
     gate_cases();
     callback_cases();
     source_cases();
+    setting_candidates();
+    viewport_cases();
+    mount_cases();
+    boot_partitions();
+    parent_cases();
     scalar_intents();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

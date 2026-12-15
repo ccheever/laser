@@ -1,6 +1,7 @@
 impl LayoutJob {
     async fn txn_review(&mut self, roots: &[(NodeKey,ConstraintSpace,Solver)], slices: &LayoutCheckpoints)
         -> Result<RevalidationResult,LayoutRefusal> {
+        let keys:Vec<_>=roots.iter().map(|(k,..)| (u64::from(k.index)<<32)|u64::from(k.generation)).collect();
         let mut out=RevalidationResult::default();
         let mut phase=[0;2];
         let mut heap=KHeap::default();
@@ -45,14 +46,14 @@ impl LayoutJob {
                         self.state.caches.observation(&node).is_some(),
                         p.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
                         p.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                        roots.iter().any(|(k,..)|*k==node)).unwrap() {continue;}
+                        (txn_k::la_txn_find_root(&keys,node.index,node.generation).unwrap() as usize)<keys.len()).unwrap() {continue;}
                     if held.as_mut().unwrap().queued.insert(node) {
                         heap.push((self.depth_of(node,slices).await,node));
                     }
                 }
                 6 => self.state.txn.dirty_set.reclaim(&self.state.arena),
                 7 => {
-                    failed=self.txn_review_one(pop.unwrap().1,roots,slices,&mut out,&mut heap,held.as_mut().unwrap()).await.err();
+                    failed=self.txn_review_one(pop.unwrap().1,roots,&keys,slices,&mut out,&mut heap,held.as_mut().unwrap()).await.err();
                 }
                 8 => {
                     heap.clear();
@@ -71,9 +72,9 @@ impl LayoutJob {
     }
 
     async fn txn_review_one(&mut self,node:NodeKey,roots:&[(NodeKey,ConstraintSpace,Solver)],
-        slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
+        keys:&[u64],slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
         -> Result<(),LayoutRefusal> {
-        let root=roots.iter().find(|(k,..)|*k==node);
+        let root=roots.get(txn_k::la_txn_find_root(keys,node.index,node.generation).unwrap() as usize);
         let live=self.tree.contains(node);
         let obs=self.state.caches.observation(&node);
         let parent=obs.and_then(|o|o.parent);

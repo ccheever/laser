@@ -65,9 +65,9 @@ pub fn network_state_json(v: &NetworkSnapshot) -> Json {
     serde_json::from_slice(&dst[..n as usize]).unwrap()
 }
 pub fn device_info_json(v: &StaticDeviceInfo) -> Json {
-    let [os, arch] = [&v.os, &v.arch].map(|x| serde_json::to_vec(x).unwrap());
-    let mut dst = vec![0; 128 + os.len() + arch.len()];
-    let n = dev_device_info_json(&os, &arch, v.logical_cpus as u64, &mut dst).unwrap();
+    let [os, arch] = [v.os.as_bytes(), v.arch.as_bytes()];
+    let mut dst = vec![0; 128 + 6 * (os.len() + arch.len())];
+    let n = dev_device_info_json(os, arch, v.logical_cpus as u64, &mut dst).unwrap();
     serde_json::from_slice(&dst[..n as usize]).unwrap()
 }
 pub struct DeviceNativeHost<E: DeviceEdge = RealDeviceEdge> {
@@ -124,16 +124,6 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
             self.replies[n as usize - 1].take()
         }
     }
-    fn route(&mut self, id: u64, action: u64, event: u32) -> u64 {
-        loop {
-            let a = dev_route(&mut self.queued, &mut self.waiting, id, action, event).unwrap();
-            if a != 4 {
-                return a;
-            }
-            self.queued.resize(self.queued.len() * 2, 0);
-            self.waiting.resize(self.waiting.len() * 2, 0);
-        }
-    }
     pub fn get_info(
         &mut self,
         d: &mut ModuleDoor,
@@ -157,25 +147,10 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         owner: u64,
         action: u64,
     ) -> Result<HostReply, DoorError> {
-        let (ctx, a) = d.admit_call(
-            c,
-            PACKAGE_ID,
-            &command(action, ""),
-            &BTreeMap::new(),
-            owner,
-            CallOrigin::App,
-            false,
-            true,
-            false,
-            None,
-            None,
-        )?;
-        let id = ctx.request_id;
-        let op = self.route(id, action, (!matches!(a, Admission::Queued(_))) as u32);
-        let Some(v) = self.poll(id, op) else {
+        let (id, answer) = self.execute(d, c, owner, 0, action)?;
+        let Some((r, w)) = answer else {
             return Ok(HostReply::Pending { request_id: id });
         };
-        let (r, w) = deliver(d, c, id, v);
         let resumed = self.resume(d, c, w);
         for (request, result) in resumed {
             let next = self.replies.len() as u64 + 1;
@@ -194,18 +169,80 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         }
         r.map(HostReply::Done)
     }
-    fn poll(&mut self, id: u64, op: u64) -> Option<Json> {
-        match op {
-            0 => None,
-            1 => Some(device_info_json(&self.edge.read_info())),
-            2 => match self.edge.settled_network(self.clock[0]) {
-                Some(v) => Some(network_state_json(&v)),
-                None => {
-                    self.route(id, 2, 3);
-                    None
+    fn execute(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        mut id: u64,
+        action: u64,
+    ) -> Result<(u64, Option<(Reply, Wakes)>), DoorError> {
+        let mut frame = [0; 3];
+        let mut result = None;
+        let mut failure = None;
+        let mut completion = 0;
+        let mut value = None;
+        loop {
+            let cmd = dev_request(
+                &mut frame,
+                &mut self.queued,
+                &mut self.waiting,
+                id,
+                action,
+                completion,
+            )
+            .unwrap();
+            if cmd == 11 {
+                self.queued.resize(self.queued.len() * 2, 0);
+                self.waiting.resize(self.waiting.len() * 2, 0);
+                continue;
+            }
+            completion = 0;
+            match cmd {
+                1 => match d.admit_call(
+                    c,
+                    PACKAGE_ID,
+                    &command(action, ""),
+                    &BTreeMap::new(),
+                    owner,
+                    CallOrigin::App,
+                    false,
+                    true,
+                    false,
+                    None,
+                    None,
+                ) {
+                    Ok((ctx, a)) => {
+                        id = ctx.request_id;
+                        completion = matches!(a, Admission::Queued(_)) as u32;
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        completion = 2;
+                    }
+                },
+                2 => value = Some(device_info_json(&self.edge.read_info())),
+                3 => {
+                    value = self
+                        .edge
+                        .settled_network(self.clock[0])
+                        .as_ref()
+                        .map(network_state_json);
+                    completion = value.is_none() as u32;
                 }
-            },
-            _ => unreachable!(),
+                4 => result = Some(deliver(d, c, frame[1], value.take().unwrap())),
+                5 | 6 => return Ok((frame[1], result)),
+                7 => return Err(failure.unwrap()),
+                8 => {
+                    dev_queue(&mut self.slots, 4, 0, 0).unwrap();
+                    self.replies.clear();
+                }
+                9 => self.edge.destroy(),
+                10 => {
+                    let _ = d.destroy(c);
+                }
+                _ => unreachable!(),
+            }
         }
     }
     pub fn settle_pending(
@@ -214,8 +251,10 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         c: &mut HostCoordinatorRegistry,
     ) -> Vec<(u64, Reply)> {
         let mut answers = vec![];
-        if let Some(v) = self.edge.settled_network(self.clock[0]) {
-            let mut ids = std::mem::replace(&mut self.waiting, vec![0; 9]);
+        let snapshot = self.edge.settled_network(self.clock[0]);
+        let mut ids = vec![0; self.waiting.len()];
+        if dev_batch(&mut self.waiting, &mut ids, snapshot.is_some()).unwrap() == 1 {
+            let v = snapshot.unwrap();
             while ids[0] > 0 {
                 let id = dev_queue(&mut ids, 3, 0, 0).unwrap();
                 dev_queue(&mut ids, 2, id, 0).unwrap();
@@ -236,9 +275,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         let mut ready = Grants(vec![0; 10]);
         ready.extend(w);
         while let Some((id, _)) = ready.next() {
-            let action = self.route(id, 0, 2);
-            if let Some(v) = self.poll(id, action) {
-                let (r, w) = deliver(d, c, id, v);
+            if let Some((r, w)) = self.execute(d, c, 0, id, 3).unwrap().1 {
                 answers.push((id, r));
                 ready.extend(w)
             }
@@ -246,11 +283,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         answers
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
-        self.route(0, 0, 4);
-        dev_queue(&mut self.slots, 4, 0, 0).unwrap();
-        self.replies.clear();
-        self.edge.destroy();
-        d.destroy(c);
+        self.execute(d, c, 0, 0, 4).unwrap();
     }
     pub fn run_canonical_scenario(
         &mut self,

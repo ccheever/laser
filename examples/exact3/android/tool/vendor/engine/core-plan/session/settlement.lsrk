@@ -93,9 +93,9 @@ fn cp_session_derive_turn(edit roots: Arena[CpSessionNumber], code: Slice[u8], a
 	if msg[4]==0 or msg[4]>=as_u64(code.len) or msg[5]>0xffffffff: return 8
 	let split=as_u32(msg[4])
 	var unused: FixedArray[u64,1]=fixed_new()
-	let staged=cp_session_execute(edit roots:, code: code.take(split), args:, edit msg:, mode: CP_ACTION_STAGE, edit intents: unused.as_mut_slice())
+	let staged=cp_session_execute(edit roots:, code: code.take(split), tags: b"", args:, edit msg:, mode: CP_ACTION_STAGE, edit intents: unused.as_mut_slice())
 	if staged!=0: return staged
-	let derived=cp_session_execute(edit roots:, code: code.tail(split), args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
+	let derived=cp_session_execute(edit roots:, code: code.tail(split), tags: b"", args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
 	if derived!=0: return derived
 	return cp_session_publish(edit roots:, report: false, edit msg:)
 
@@ -199,3 +199,13 @@ fn cp_session_effect(edit s: CpSessionMeta, op: u32, name: Slice[u8], visits: Sl
 	if arity==0 or target==1: return 17
 	if target==0: msg[0]=1
 	return 0
+
+// A rejected delivery leaves the ticket live unless the core spent it
+// on a refused turn. Landing a retained list can replace a successful
+// wire answer with a staging placeholder. Its outcome is still success.
+pub fn cp_session_spend(failed, landed: bool, verdict: u32) -> u32:
+	if verdict>2: return 8
+	if verdict==2: return 0
+	if verdict==1: return 3
+	if failed and not landed: return 2
+	return 1

@@ -1,0 +1,66 @@
+fn cli_projection_words(raw: Slice[u8], edit dst: Slice[u32]) -> bool:
+	if raw.len!=dst.len*4: return false
+	for i in 0..<dst.len: dst[i]=raw.read_u32_le(4*i)
+	return true
+
+fn cli_projection_json_case(t, a: u32, bytes, edges, rows, cells, want, full: Slice[u8]) -> bool:
+	facets fuel
+	var e: FixedArray[u32,256]=fixed_new()
+	var r: FixedArray[u32,1024]=fixed_new()
+	var c: FixedArray[u64,512]=fixed_new()
+	var d: FixedArray[u8,8192]=fixed_new()
+	let ne=edges.len/4
+	let nr=rows.len/4
+	let nc=cells.len/8
+	if not cli_projection_words(raw: edges, edit dst: e.as_mut_slice().take_mut(ne)): return false
+	if not cli_projection_words(raw: rows, edit dst: r.as_mut_slice().take_mut(nr)): return false
+	for i in 0..<nc: c[i]=cells.read_u64_le(i*8)
+	let n=cli_tests_json(root: t, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not d.as_slice().eq_at(0,want): return false
+	let m=cli_authored_json(tests: t, properties: a, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(full.len))
+	if m!=as_i64(full.len) or not d.as_slice().eq_at(0,full): return false
+	return cli_authored_json(tests: t, properties: a, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(full.len-1))==-1
+
+fn cli_projection_plan_case(raw, bytes, want, results: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,2048]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var steps: FixedArray[u64,1024]=fixed_new()
+	var mem: FixedArray[u32,512]=fixed_new()
+	var h: FixedArray[u8,4096]=fixed_new()
+	let size=raw.len/4
+	if not cli_projection_words(raw:, edit dst: words.as_mut_slice().take_mut(size)): return false
+	let p=words.as_slice().take(size)
+	let len=want.len/4
+	let n=cli_use_views_nodes(p:, edit dst: rows.as_mut_slice().take_mut(len))
+	if n!=as_i64(len): return false
+	for i in 0..<len:
+		if rows[i]!=want.read_u32_le(i*4): return false
+	var at: u32=0
+	while at<results.len:
+		let start=results.read_u32_le(at)
+		let off=results.read_u32_le(at+4)
+		let count=results.read_u32_le(at+8)
+		let length=results.read_u32_le(at+12)
+		at+=16
+		let view=rows.as_slice().tail(start).take(3+2*rows[start+2])
+		var v: u64=0
+		if off==4294967295:
+			v=cli_resolved_node_test_id(p:, bytes:, view:, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+		else:
+			v=cli_resolved_node_literal_value(p:, bytes:, view:, offset: off, length: count, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+		if (v>>32)!=as_u64(length): return false
+		if length>0 and not h.as_slice().eq_at(as_u32(v),results.tail(at).take(length)): return false
+		at+=length
+	return true
+
+fn cli_projection_alias_case(raw, bytes: Slice[u8], call, off, n, arm: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	let size=raw.len/4
+	if not cli_projection_words(raw:, edit dst: words.as_mut_slice().take_mut(size)): return false
+	let got=cli_resolved_node_argument_alias_in(p: words.as_slice().take(size), bytes:, call:, offset: off, length: n, arm:, edit dst: dst.as_mut_slice())
+	if want.len==0: return got==0
+	if got!=4 or want.len<8 or dst[2]!=want.read_u32_le(0) or dst[3]!=want.read_u32_le(4): return false
+	return dst[1]==want.len-8 and bytes.eq_at(dst[0],want.tail(8))

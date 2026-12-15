@@ -1,0 +1,26 @@
+fn cli_check_selection(names,fields,expected: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,64]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	for i in 0..<fields.len/4: words[i]=fields.read_u32_le(i*4)
+	let input=words.as_slice().take(fields.len/4)
+	if count>0 and cl_compile_route_pages_plan(text: names,fields: input,edit selected: rows.as_mut_slice().take_mut(count-1))!=0xffffffff: return false
+	if cl_compile_route_pages_plan(text: names,fields: input,edit selected: rows.as_mut_slice().take_mut(count))!=count: return false
+	for i in 0..<count:
+		if rows[i]!=expected.read_u32_le(i*4): return false
+	return count*4==expected.len
+
+pub fn test_cli_selection_malformed() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	if cl_compile_route_pages_plan(text: b"",fields: words.as_slice().take(3),edit selected: rows.as_mut_slice())!=0xffffffff: return false
+	words[0]=1
+	if cl_compile_route_pages_plan(text: b"",fields: words.as_slice(),edit selected: rows.as_mut_slice())!=0xffffffff: return false
+	words[0]=0
+	words[2]=1
+	if cl_compile_route_pages_plan(text: b"\xff",fields: words.as_slice(),edit selected: rows.as_mut_slice())!=0xffffffff: return false
+	if cl_compile_route_pages_plan(text: b"",fields: words.as_slice(),edit selected: rows.as_mut_slice())!=0xffffffff: return false
+	words[2]=0
+	words[3]=2
+	return cl_compile_route_pages_plan(text: b"",fields: words.as_slice(),edit selected: rows.as_mut_slice())==0xffffffff

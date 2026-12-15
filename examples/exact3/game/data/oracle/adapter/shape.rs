@@ -19,8 +19,8 @@ impl<'a> Nodes<'a> {
             Shape::Str(c) => (11, 0, 0, c.0),
             Shape::Array(_, n) => (13, 0, *n, u32::MAX),
             Shape::Option(_) => (14, 0, 0, u32::MAX),
-            Shape::Record(r) => (15, r.id, r.fields.len() as u32, u32::MAX),
-            Shape::Enum(e) => (16, e.id, e.variants.len() as u32, u32::MAX),
+            Shape::Record(r) => (15, r.id, crate::codec::index(r.fields.len()), u32::MAX),
+            Shape::Enum(e) => (16, e.id, crate::codec::index(e.variants.len()), u32::MAX),
             _ => (
                 LEAVES.iter().position(|l| l == s).unwrap() as u64,
                 0,
@@ -40,13 +40,15 @@ impl<'a> Nodes<'a> {
             cap as u64,
         ]);
         match s {
-            Shape::Array(a, _) | Shape::Seq(a, _) | Shape::Option(a) => self.push(a, p as u32, 0),
+            Shape::Array(a, _) | Shape::Seq(a, _) | Shape::Option(a) => {
+                self.push(a, crate::codec::index(p), 0)
+            }
             Shape::Record(r) => {
                 for t in &r.retired.0 {
                     self.retired.extend([r.id, *t as u64]);
                 }
                 for f in &r.fields {
-                    self.push(&f.shape, p as u32, f.tag);
+                    self.push(&f.shape, crate::codec::index(p), f.tag);
                 }
             }
             Shape::Enum(e) => {
@@ -68,7 +70,7 @@ impl<'a> Nodes<'a> {
                             .extend([gd_ffi::gd_variant_id(e.id, v.tag).unwrap(), *t as u64]);
                     }
                     for f in &v.fields {
-                        self.push(&f.shape, a as u32, f.tag);
+                        self.push(&f.shape, crate::codec::index(a), f.tag);
                     }
                     self.words[a + 4] = self.words.len() as u64;
                 }
@@ -96,7 +98,10 @@ impl<'a> Nodes<'a> {
     fn get(words: &[u64], p: usize) -> Shape {
         match words[p] {
             12 => Shape::Seq(Box::new(Self::get(words, p + 8)), Cap::NONE),
-            13 => Shape::Array(Box::new(Self::get(words, p + 8)), words[p + 2] as u32),
+            13 => Shape::Array(
+                Box::new(Self::get(words, p + 8)),
+                u32::try_from(words[p + 2]).unwrap(),
+            ),
             14 => Shape::Option(Box::new(Self::get(words, p + 8))),
             15 => Shape::Record(Record {
                 id: words[p + 1],
@@ -122,11 +127,17 @@ impl<'a> Nodes<'a> {
     }
 }
 fn complete(r: &mut Reader, mut result: gd_ffi::GDReader) -> Done {
-    result.at += r.position() as u32;
+    result.at += crate::codec::index(r.position());
     r.take(result.pos as usize)?;
     #[cfg(debug_assertions)]
     {
         r.steps += result.steps;
     }
     crate::codec::status(result)
+}
+
+pub(crate) fn record_nodes(record: &Record) -> Vec<u64> {
+    let mut words = Nodes::new(&Shape::Record(record.clone())).words;
+    gd_ffi::gd_measure(&mut words).unwrap();
+    words
 }

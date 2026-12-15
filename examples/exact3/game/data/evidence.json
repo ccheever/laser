@@ -1,10 +1,11 @@
 {
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "077a3879763934afe7384fda301cc292117f086d4a5524d3e056e3c271de8a97",
+  "source_sha256": "409000c9784f637a9c0c09dfc7d87864a47f775e7e0559f554cce0dd55504213",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -18,16 +19,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 948,
-        "residual": 886,
+        "approved": 951,
+        "residual": 890,
         "ok": true
       },
       "wasm32": {
-        "approved": 948,
-        "residual": 886,
+        "approved": 951,
+        "residual": 890,
         "ok": true
       },
-      "wasm_tests": 94
+      "wasm_tests": 110
     },
     "2": {
       "commands": [
@@ -37,6 +38,7 @@
         "source oracle/check.sh",
         "python3 oracle/mutate.py"
       ],
+      "generated_per_entry": 1000000,
       "vectors": {
         "join": 6,
         "stream": 9,
@@ -79,9 +81,9 @@
       },
       "count": 5543,
       "vector_sha256": "19cb77dc4dcf6305db7d67e0e52c1299ca13328206ff660e19b79bb980ba3c3f",
-      "native_tests": 94,
-      "differential": 26,
-      "mutants": 80
+      "native_tests": 110,
+      "differential": 27,
+      "mutants": 110
     },
     "3": {
       "commands": [
@@ -91,6 +93,62 @@
       ],
       "data": 55,
       "dependent": 88,
+      "bypass_refusals": [
+        "gd_added",
+        "gd_alt",
+        "gd_append",
+        "gd_apply",
+        "gd_boundary",
+        "gd_byte_prefix",
+        "gd_canonical32",
+        "gd_canonical64",
+        "gd_capacity",
+        "gd_change",
+        "gd_chunk",
+        "gd_clamp32",
+        "gd_clamp64",
+        "gd_cursor_end",
+        "gd_cursor_read",
+        "gd_decimal",
+        "gd_describe",
+        "gd_evolved",
+        "gd_field_bytes",
+        "gd_field_change",
+        "gd_find",
+        "gd_finish",
+        "gd_fixed_str",
+        "gd_grown",
+        "gd_hash_bytes",
+        "gd_hash_raw",
+        "gd_hash_str",
+        "gd_header",
+        "gd_hex16",
+        "gd_identity",
+        "gd_inspect",
+        "gd_keyed",
+        "gd_limit",
+        "gd_measure",
+        "gd_migration",
+        "gd_put",
+        "gd_removed_fields",
+        "gd_repeat",
+        "gd_replacen",
+        "gd_section_size",
+        "gd_seq_op",
+        "gd_shape_decode",
+        "gd_shape_encode",
+        "gd_signed",
+        "gd_skip_value",
+        "gd_slot_next",
+        "gd_sort_step",
+        "gd_swap_next",
+        "gd_text",
+        "gd_variant_id",
+        "gd_wire_add",
+        "gd_wire_lookup",
+        "gd_wire_plan",
+        "gd_word"
+      ],
       "scope": "Migration and slots drivers. Runtime Sip, text, Reader/Writer, list boundaries, Wire, Str, Seq, shape codec/least/skip/evolution, refusal chunks, clamps and sorting. Rust retains static derivation, application callbacks, Rc, typed panic and generic collection ownership.",
       "integrated": [
         "src/migration",
