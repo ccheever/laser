@@ -78,3 +78,57 @@ pub fn baked(regions: usize, arms: impl IntoIterator<Item = (usize, usize)>) -> 
     }
     out
 }
+
+/// Code spans packed as active/walk.lsrk reads them: offset << 32 | length.
+pub fn pack(c: exact_plan::Code) -> u64 {
+    (u64::from(c.offset) << 32) | u64::from(c.len)
+}
+
+/// The tables active/walk.lsrk's web_active_resource_inputs and
+/// web_active_walk read, besides the code pool (`plan.code`) and the roots.
+#[derive(Default, Clone)]
+pub struct Code {
+    /// Each derive's body.
+    pub derives: Vec<u64>,
+    /// Each argument's expression.
+    pub args: Vec<u64>,
+    /// 3 words per resource page row: resource name string, query key
+    /// expression, next expression.
+    pub pages: Vec<u64>,
+    /// 7 words per resource: name string, then start and length of its
+    /// args, gate and each argument ranges.
+    pub resources: Vec<u32>,
+    /// Each slot's initializer.
+    pub init: Vec<u64>,
+    /// The router slot plus one, or 0.
+    pub router: u32,
+}
+
+pub fn code(plan: &exact_plan::Plan) -> Code {
+    let mut c = Code {
+        derives: plan.derives.iter().map(|d| pack(d.body)).collect(),
+        args: plan.args.iter().map(|a| pack(a.expr)).collect(),
+        init: plan.slots.iter().map(|s| pack(s.init)).collect(),
+        router: plan.router.map_or(0, |s| s.0 + 1),
+        ..Code::default()
+    };
+    for p in plan.resource_pages.iter() {
+        c.pages.extend([
+            u64::from(plan.resources[p.resource.0 as usize].name.0),
+            pack(p.query_key_expr),
+            pack(p.next_expr),
+        ]);
+    }
+    for r in plan.resources.iter() {
+        c.resources.extend([
+            r.name.0,
+            r.args.start,
+            r.args.len,
+            r.gate.start,
+            r.gate.len,
+            r.each.start,
+            r.each.len,
+        ]);
+    }
+    c
+}

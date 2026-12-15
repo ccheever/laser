@@ -352,6 +352,187 @@ out of the joined build until styles is lifted. Fix in styles: import
 the motion declarations from the vendored motion module instead of
 redeclaring them in printer.lsrk.
 
+## Seams 2 and 3, 2026-12-16 (compiler 335a4d45, merge 7c0eb90c38)
+
+SEAMS.tsv no longer lists rows that groups have since made complete
+(route_locations.rs, styles.rs, diagnostic.rs, tx_patch.rs). Lines
+waiting changed for json-value, census-maps, host-io, diagnostic and
+style-parts.
+
+### expr-eval (open): the body is web's expression printer
+
+This seam is not a type to declare. It is one function family that 14
+rows reach only through Rust. `expr::constant`, `expr::finite`,
+`expr::collect`/`collect_with_sites`, `expr::lower`, `expr::expr` and
+`expr::navigation_hints` all run `lower_checked` (expr.rs, about 950
+lines of the 1,478). The submodules are expr_print, expr_calls,
+expr_helpers, expr_alternatives, expr_finite and dataset.
+
+`constant` returns the Entry value that `lower_checked` tracks alongside
+the JavaScript it prints, and it returns `None` whenever lowering fails
+anywhere in the code. That includes a LoadItem without a frame, an
+unreached slot or a refused call. A K `constant` that matches Rust must
+therefore reproduce the printer's refusals, not only its literal folding.
+Only a full port of the printer can supply that: the expressions group
+owns expr.rs, expr_print.rs and expr_script.rs, and lower owns the rest.
+The lead does not publish a partial evaluator, because any case sent
+back to Rust leaves each caller partial (R10). The value type belongs to
+exact-plan (NEEDS.md, `Value`).
+
+When expressions and lower publish the evaluator, its shared form is:
+- `web_expr_constant(view..., code, frames, edit dst: Slice[u8]) -> i64`
+  returning the value in exact-plan's canonical encoding (-1 for no
+  constant);
+- `web_expr_finite(..., edit dst)` returning the alternatives as
+  consecutive encoded values. A K function parameter cannot cross a
+  module (Update 6), so the `&mut FnMut(Value)` visitor becomes rows
+  that the caller loops over;
+- `web_expr_collect(..., edit js: Slice[u8], edit errors: Slice[u32])`.
+
+The lead will move these into shared/ unchanged. The callers that wait
+are listed by seam rows in SEAMS.tsv. Their uses today are:
+
+| Caller | Rust call | Uses the answer as |
+| --- | --- | --- |
+| events destructive.rs | `constant(region.subject)`, `constant(binding.expr)` | When arm selection; `Bool(false)` test |
+| events focus.rs | `constant(region.subject)` | When arm selection |
+| windows grouped.rs | `constant` x5, `finite` x1 | arm selection (When Bool, Match Option), `"unset"`, display text |
+| facts list_hint.rs | `constant` x2 | When arm selection, list length |
+| windows height_drag.rs, bindings binding-styles.rs | `finite` | alternative CSS values |
+| regions, lower, shapes, viewport, pages, bindings (12 rows) | `collect`/`lower`/`expr` | printed JavaScript and refusals |
+
+Five of these callers share one arm-selection rule: a When subject
+constant `Bool(b)` selects arm `!b`, and a Match subject constant
+`Option(o)` selects arm `o.is_none()`. When the evaluator lands it
+becomes one shared function over the encoded value.
+
+### json-value (published by base): use base/006 json
+
+serde_json's `Value`, its compact writer, its pretty writer and its
+slice reader are already in K, in examples/exact3/base (json.lsrk, pull.lsrk,
+number.lsrk, text.lsrk, radix.lsrk, fields.lsrk). base/README.md
+reports 1,015,754 compact and pretty pairs against serde_json 1.0.157.
+Web builds serde_json without `preserve_order` (`cargo tree -e features
+-i serde_json` shows only default, std and raw_value), so a `Value`
+object writes its keys sorted, as base_json does. Vendor those six files
+unchanged; facts/vendor/base/006 equals base's current files. Then:
+
+| Rust | K (base 006) |
+| --- | --- |
+| `serde_json::to_string(&json!({..}))`, `to_vec(&Value)` | write the document in any key order, then `base_json(s, edit tape, edit dst)` (sorted keys, last duplicate wins, serde's compact form) |
+| `to_string_pretty(&Value)` | `base_json_pretty` |
+| a string inside a document | `base_quote(s, edit dst)` |
+| an f64 `Number` | `base_display(bits, single: false, json: true, edit dst)` |
+| an integer `Number` | `base_digits(bits, is_signed, edit dst)` |
+| `from_slice`/`from_str` into `Value` | `base_accept(s)`, then `base_pull(s, edit state)` events (JSON.md) |
+| `#[derive(Serialize)]` struct to a string | write the fields in declaration order with base_quote and base_display; do not pass it through base_json, which sorts |
+
+Rows and the serde they hold:
+- records provenance.rs: the Provenance serde output (derive order).
+- shapes shapes.rs: `groups: Vec<Vec<Value>>`, then `to_string`. Its
+  `literal` parses `expr::expr` output, so it also waits on expr-eval.
+- regions region_cold.rs: the settled stack value JSON.
+- head.rs, region_drafts.rs, routes.rs, drawing.rs, drawing_layout.rs,
+  binding-stops.rs, app_data_rust.rs: `from_slice` of host bytes and
+  `json!` documents.
+- shapes markup-row.rs: holds exact_plan `Value` projections, not serde.
+  It waits on the `Value` entry in NEEDS.md, not on this seam.
+
+No row becomes complete through this seam alone. Each still names other
+Rust in its notes.
+
+### active-walk (published by active): active/walk.lsrk and the code tables
+
+`active::walk`, `active::access` and `active::resource_inputs` are the
+active group's Rust. Its K, active/walk.lsrk, already replaces them in
+active's own adapter, and the names are stable:
+`web_active_walk(mode, wanted, router, data, roots, derives, resources,
+ends, init, seeds, edit stack, edit dst)`,
+`web_active_resource_inputs(row, args, pages, edit dst)` and
+`web_active_handler_codes(body, args, edit dst)`. Mode 0 yields
+instructions as 6 u64 words each (pc, op, three args, number bits).
+Mode 1 yields the sorted first operands of one opcode (`access`). Mode
+2 follows slot initializers.
+
+What other groups lacked was the input tables in one form. The host
+side is now shared/adapter/plan_view.rs `code(plan) -> Code`: `derives`,
+`args`, `pages`, `resources` (7 words a row), `init` and `router`, with
+spans packed by `pack(code)`. It converts rows only. To walk in K:
+1. Call `web_active_resource_inputs` once per resource row and
+   concatenate its spans into `resources`, with the running end in
+   `ends`. active/oracle/adapter/walk.rs `run_walk` does this today in
+   Rust, and it belongs in your K.
+2. Call `web_active_walk` with `data` set to the plan's code bytes.
+
+Importing `walk.lsrk` joins active as a peer. In a group check, list
+`../active/walk.lsrk` and active's `vendor/plan/{types,entry,reader}.lsrk`
+and `vendor/plan/code/{layout,decode}.lsrk` among your sources, as
+facts lists ../shared.
+
+| Group | Row | Rust replaced |
+| --- | --- | --- |
+| regions | regions/name_guards.rs | `active::walk(plan, vec![code])` |
+| regions | regions/eligibility.rs | 4 walks, `access(LoadSlot)` and `resource_inputs` |
+| expressions | dataset.rs | 2 walks |
+| events | commands.rs | 2 walks and `access(StoreSlot)` |
+| derives | leaf_updates.rs | the active reads it receives |
+
+No row is complete through this seam alone. eligibility still takes
+derive eligibility, URL, stack and control facts, and name_guards
+still needs VM evaluation (the engine entry in NEEDS.md).
+
+### publication-files (published): shared/file_map.lsrk
+
+The publication file map, `BTreeMap<String, Vec<u8>>` (`Files` in
+regions.rs and world_bundle.rs), now has a K form. The rows waiting are
+the 22 partial rows whose Rust holds that map; SEAMS.tsv lists them. The
+earlier keyword match also listed derive.rs, commands.rs, routes.rs and
+admission.rs, but their `inputs` are sets of names or route inputs, not
+files. EXPORTS.md has the functions. The storage is two borrowed arenas,
+`Arena[WebFile]` rows in path order plus an `Arena[u8]` byte pool. Only
+the root that owns them can lend them, and a Wasm export cannot take
+them. A group therefore exports one root per operation that does three
+things: it loads the host's flat list (`web_files_load`), edits the map
+through the functions below, and stores it back (`web_files_store`,
+sized by `web_files_stored_len`). The host converts with
+shared/adapter/file_map.rs `flat` and `unflat`. To import:
+`from "file_map.lsrk" import WebFile, web_files_...`. The join stages
+shared/file_map.lsrk as a side module (oracle/join.py), so no group
+copies it.
+
+| Rust on `files` | K |
+| --- | --- |
+| `files.insert(path, bytes)` | `web_files_insert(edit index, edit bytes, path, content)` |
+| `files.get(path)`, `contains_key` | `web_files_find` (then `web_files_content_is`, `_content_len`) |
+| `files.get_mut(path)` + a string edit | `web_files_find`, then `web_files_splice(r, at, remove, insert)` |
+| `files.remove(path)` | `web_files_remove` |
+| `files.append(&mut other)`, `extend` | store `other` with `web_files_store`, then `web_files_load` |
+| `name.ends_with(".html")`, `html.rfind("</body>")` | `web_files_path_ends_with`, `web_files_content_rfind` |
+| iteration in key order | rows 0..`web_files_count` |
+
+Per group:
+- output: delivery.rs `attach_prepared` becomes one K root, given
+  `web_delivery_attach_prepared`, which already edits one file. It
+  inserts delivery.json and delivery.js, then for each row whose path
+  ends with ".html" finds the last `</body>` and splices the tag. It
+  still waits on exact-delivery's `DeliveryBootstrap` for `prepare`.
+  output.rs and agent_manifest.rs also hold the map.
+- regions: region_drafts.rs (3 inserts, `get_mut`, `append`) and
+  regions.rs (`type Files`).
+- split: regions/data_split.rs (`get_mut` of the split document,
+  `append` of region files).
+- draw: drawing.rs (`inputs` and `assets` maps, 3 inserts).
+- modules: world_bundle.rs, modules.rs, modules/local.rs, world.rs and
+  preview.rs.
+- transaction: region_tx.rs and tx_lazy.rs. css: css_sheet.rs and
+  motion.rs. pages: head.rs. records: build_record.rs. data:
+  app_data_esm.rs. lower: witness.rs. facts: snapshot.rs. publication:
+  lib.rs.
+
+The map frees no row by itself. Each of these rows names other Rust as
+well: delivery.rs names the bootstrap, and region_drafts.rs names
+expression lowering.
+
 ## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
 
 Five groups are held (oracle/held.tsv): styles, windows, modules and
