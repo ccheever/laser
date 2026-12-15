@@ -6,3 +6,4 @@ contact.lsrk world.lsrk refusal.lsrk
 vendor/game/data/types.lsrk vendor/base/002/text.lsrk vendor/base/002/number.lsrk vendor/game/data/text.lsrk vendor/game/data/digest.lsrk
 terrain.lsrk lib.lsrk
 vendor/game/data/codec.lsrk vendor/game/data/refusal.lsrk
+vendor/base/002/order.lsrk

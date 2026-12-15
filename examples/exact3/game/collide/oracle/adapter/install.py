@@ -298,3 +298,31 @@ t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to
             }
 '''+t[b:]
 p.write_text(t)
+p=src/'world.rs'
+t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) dirty: Vec<u64>,
+    pub(crate) indices: Vec<u32>,
+    dirs: Vec<W>,''')
+p.write_text(t)
+p=src/'lib.rs'
+t=p.read_text()
+a=t.index('    let (every, kept, strays)')
+b=t.index('    match since.filter',a)
+t=t[:a]+'''    let columns=port_ffi::co_columns(plan,seeds,plan==1 && spatial::offsets(w)).unwrap();
+'''+t[b:]
+t=t.replace('if !has(seeds, Seed::DerivedOutsideSaved) {','if columns&1!=0 {',1).replace('if strays {','if columns&2!=0 {').replace('if !kept {','if columns&4!=0 {').replace('if spatial::offsets(w) && !has(seeds, Seed::OffsetUnread) {','if columns&8!=0 {')
+a=t.index('    shared_sort_by_with(&mut read')
+b=t.index('        work.bump',a)
+t=t[:a]+'''    let mut lease=scratch.borrow_mut();
+    let s=&mut *lease;
+    s.dirty.clear();
+    s.dirty.extend(read.iter().map(|e|((e.index as u64)<<32)|e.generation as u64));
+    s.indices.resize(read.len(),0);
+    let n=port_ffi::co_dirty(&s.dirty,&mut s.indices).unwrap() as usize;
+    for &i in &s.indices[..n] {
+        let e=read[i as usize];
+'''+t[b:]
+t=t.replace('    (me.read, me.owners) = (read, owners);','    drop(lease);\n    (me.read, me.owners) = (read, owners);')
+t=t.replace('_seeds & (1 << _seed as u32) != 0','port_ffi::co_seed(_seeds,_seed as u32,false).unwrap()!=0')
+t=t.replace('b | 1 << *s as u32','port_ffi::co_seed(b,*s as u32,true).unwrap()')
+t=t.replace('w.capability_mut::<Collide>().seeds |= 1 << seed as u32;','let c=w.capability_mut::<Collide>(); c.seeds=port_ffi::co_seed(c.seeds,seed as u32,true).unwrap();')
+p.write_text(t)
