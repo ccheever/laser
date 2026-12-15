@@ -175,3 +175,28 @@ designs, folds and cache to the service.
 
 [The examples](shared/design_test.lsrk) cover absent, failed and
 successful inputs and a probe that preserves the original design.
+
+## Style declarations
+
+Import [shared/classes.lsrk](shared/classes.lsrk) directly. Each
+`ClClassSource` holds `generation: u64`, then `declaration, span, raw,
+kept, omitted, end: u32`. Keep the job's source, attribute ID and
+handle arenas private. Use a single canonical span table per job.
+
+* `cl_classes_add` takes present declaration and span handles, then
+  the raw, kept and omitted lists of present attribute handles.
+  Preserve ordering and repeats. It returns a zero-based source ID or
+  the absent handle, with no partial row on refusal.
+* `cl_classes_bind` maps a one-based name handle from the existing
+  style index to a source ID. Insert handles consecutively. Rebinding
+  replaces both lists. Parameterized styles need only a raw source
+  row. Discard the unpublished index if binding a new handle fails.
+* `cl_classes_find` returns the current source for a handle.
+  `cl_classes_span` returns the first source with that span, including
+  replaced and parameterized declarations.
+* `cl_classes_attr` takes a source, part (0 raw, 1 kept, 2 omitted)
+  and relative ordinal. The absent handle ends the list. A stale
+  generation, bad source or invalid part also yields absence.
+
+[The tests](shared/classes_test.lsrk) show replacement with an empty
+omitted list and retention of the original source.

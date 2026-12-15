@@ -1173,3 +1173,51 @@ give projected expressions separate `cl_occ_add` visits from
 `shared/occurrences.lsrk`. For `dataset.rs` use `cl_bind_push` from
 the staged `shared/bindings.lsrk` after code admission. The builder
 still owns publication of the dataset.
+
+## Style source and attribute lists on 335a4d45
+
+Import `ClClassSource`, `cl_classes_add`, `cl_classes_bind`,
+`cl_classes_find`, `cl_classes_span` and `cl_classes_attr` from
+`shared/classes.lsrk`. Use the one-based handles from
+`styles/class_store.lsrk` for current names. Preserve raw rows for
+source queries even when the style has parameters.
+
+### styles
+
+For `class.rs:93–109` call `cl_classes_add` after the inherited-row
+partition. Bind the new source to the result of `cl_styles_class_store`
+before reporting duplicates. This replaces both Rust vectors and
+clears stale omissions. In `rows_mapped` resolve each name with
+`cl_styles_class_read` and `cl_classes_find`, then pass kept attributes
+to the existing direct or paired row logic in order. Part 2 supplies
+the omitted style rows.
+
+### collections
+
+For `collection.rs:463,492,725` resolve the class as above, walk part
+1 with `cl_classes_attr`, and apply the existing inline override
+filter. An unknown class contributes no rows on these checks.
+
+### params
+
+In `params/rewrite.rs:662,686,847` iterate the original source arena.
+Use `cl_classes_span` for the first matching style span and walk part
+0 for literal ownership even if a later declaration replaced it.
+
+### anatomy
+
+For `anatomy/slot.rs` use `cl_classes_find` for the style provider
+and feed the kept attribute handles from `cl_classes_attr` to the
+slot chain projection before asking the kernel for a decision.
+
+### components
+
+For `components_frames.rs` use `cl_classes_find` with the frame's
+current style handle. Preserve the ordinal order of part 1 in the
+class provider, including repeated attribute names.
+
+### design_rows
+
+For `theme/rows.rs` use `cl_classes_span` when retaining a source
+place and `cl_classes_find` when selecting the current class. Keep
+the part 1 handles live through the font-row and place queries.

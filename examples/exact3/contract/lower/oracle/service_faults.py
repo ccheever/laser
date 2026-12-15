@@ -11,11 +11,12 @@ oracle=Path(__file__).resolve().parent
 
 def check_faults(root, name):
     service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2),
-                      'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3)}[name]
+                      'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
+                      'classes': ('classes', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
-                     'design', 'params'):
+                     'design', 'params', 'classes'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -23,7 +24,11 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='design':
+        if service=='classes':
+            changes=[('or not attrs.push(input[i]):','or input[i]==42 or not attrs.push(input[i]):'),
+                     ('if not sources.push(row):','if declaration==42 or not sources.push(row):'),
+                     ('return slots.push(id)','return id!=1 and slots.push(id)')]
+        elif service=='design':
             changes=[('if not cache.push(row):','if names==42 or not cache.push(row):'),
                      ('if not designs.push(candidate):','if params==42 or not designs.push(candidate):')]
         elif service=='theme':

@@ -1398,3 +1398,16 @@ joined Wasm calls. The Wasm replay caught 39 of 40 mutations using
 the exact fold selector from params/tokens.lsrk. The full params
 module passed both target checks and its guard probe caught the last
 mutation. Three rows with 2,562 group lines still need owner calls.
+
+### Style sources on 335a4d45
+
+[The style store](shared/classes.lsrk) retains raw and partitioned
+attribute lists behind the existing style index. Rebinding a duplicate
+keeps the original source available by span. The pre-549c1a092f
+299-file snapshot passed both targets with 17,011 of 26,556 sites
+approved, 20 sibling and 143 schema cases per target, 27 guard
+refusals, seven capacity checks and three joined Wasm calls.
+An invalid part initially slipped through for an empty omitted list.
+A nonempty omitted list exposed it. The rerun caught 38 of 40
+mutations and the guard probes rejected both remaining changes.
+The revised inventory lists six waiting rows with 4,945 group lines.
