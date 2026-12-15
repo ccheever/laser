@@ -46,6 +46,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/mod.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Gen` with `DtGenState` via `shared/generator.lsrk`. Use `dt_gen_row_` with add, find, set. Hold separate normal and persistence RNG streams, declaration tables and branch state by handle.
+* For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Ty` with `DtGenTy` via `shared/generator.lsrk`. Use `dt_gen_ty_` with add, find, set, persistable, needs_list. Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index.
 
 ### driver
 

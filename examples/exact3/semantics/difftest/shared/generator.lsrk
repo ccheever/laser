@@ -74,3 +74,47 @@ pub fn dt_gen_row_set(edit rows: Arena[DtGenState], id: u32, value: DtGenState) 
 	if value.routes>1 or value.formats>1 or value.calls>1 or value.called>1: return false
 	rows[id]=value
 	return true
+
+// gen::Ty. Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index.
+pub record DtGenTy:
+	tag: u32
+	child: u32
+
+pub fn dt_gen_ty_find(rows: Arena[DtGenTy], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_gen_ty_add(edit rows: Arena[DtGenTy], value: DtGenTy, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=6: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_ty_set(edit rows: Arena[DtGenTy], id: u32, value: DtGenTy) -> bool:
+	requires id<rows.len
+	if value.tag>=6: return false
+	rows[id]=value
+	return true
+
+pub fn dt_gen_ty_persistable(rows: Arena[DtGenTy], id: u32) -> bool:
+	requires id<rows.len
+	let ty=rows.at(id)
+	if ty.tag<3: return true
+	if ty.tag>4 or ty.child>=id: return false
+	return rows.at(ty.child).tag<3
+
+pub fn dt_gen_ty_needs_list(rows: Arena[DtGenTy], id: u32) -> bool:
+	requires id<rows.len
+	var cursor=id
+	while cursor<rows.len:
+		let ty=rows.at(cursor)
+		if ty.tag==4: return true
+		if ty.tag!=3 or ty.child>=cursor: return false
+		cursor=ty.child
+	return false
