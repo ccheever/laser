@@ -19,11 +19,13 @@ commands=[]
 
 
 def run(*cmd,cwd=work,env=None):
-    line=' '.join(map(str,cmd))
+    line=' '.join('[Cargo path]' if str(arg).startswith('-Ldependency=') else str(arg) for arg in cmd)
     for value,name in [(laser,'laser'),(str(work),'$work'),(str(here),'oracle')]:
         line=line.replace(value,name)
-    line=re.sub(r'(-Ldependency=\S+ )+','[Cargo paths] ',line)
-    line=re.sub(r'--extern (\w+)=\S+',r'--extern \1=[Cargo artifact]',line)
+    line=re.sub(r'(\[Cargo path\] )+','[Cargo paths] ',line)
+    if '--extern' in cmd:
+        lib=cmd[cmd.index('--extern')+1]
+        line=line.replace(lib.split('=',1)[1].replace(str(work),'$work'),'[Cargo artifact]')
     commands.append(line)
     return sp.check_output(cmd,cwd=cwd,env=env,text=True)
 
@@ -123,7 +125,7 @@ def typed():
     src=here/'adapter/typed.rs'
     stock=compile_fixture(game,env,'exact-game-core',src,'stock',True)
     env.update(CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
-               RUSTFLAGS=f'-Lnative={bridge}')
+               CARGO_ENCODED_RUSTFLAGS=f'-Lnative={bridge}')
     adapted=compile_fixture(bridge/'integrated/game',env,'exact-game-core',src,'adapted',True)
     assert stock and adapted==stock,(stock,adapted)
     path=here/'typed.txt'
@@ -139,7 +141,8 @@ if __name__=='__main__':
     if 'only' in sys.argv: sys.exit()
     rows=typed()
     path=work/'evidence.json'
-    result=json.loads(path.read_text())
+    result=json.loads((work/'main.json').read_text())
+    assert result['compiler_pin']==os.environ['K_PIN']
     r=result['rungs']['2']
     assert hashlib.sha256(Path('tests.lsrk').read_bytes()).hexdigest()==r['replay_sha256']
     assert hashlib.sha256(Path('frames.lsrk').read_bytes()).hexdigest()==result['library_sha256']

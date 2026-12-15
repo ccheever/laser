@@ -23,7 +23,7 @@ commands = {str(n): [] for n in range(1,4)}
 
 
 def run(rung, *cmd, cwd=None):
-    line = ' '.join(map(str,cmd))
+    line = ' '.join('[Cargo path]' if str(arg).startswith('-Ldependency=') else str(arg) for arg in cmd)
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
@@ -31,7 +31,7 @@ def run(rung, *cmd, cwd=None):
         line='(cd extra && '+line+')'
     commands[str(rung)].append(line)
     if cmd[0]=='rustc' and '-O' in cmd:
-        line=re.sub(r'(-Ldependency=\S+ )+', '[Cargo dependency paths] ',line)
+        line=re.sub(r'(\[Cargo path\] )+', '[Cargo dependency paths] ',line)
         commands[str(rung)][-1]=line
     p = sp.run(cmd, text=True, cwd=cwd, stdout=sp.PIPE)
     if p.returncode:
@@ -184,8 +184,8 @@ def replay():
     tests.append((oracle/"limits.lsrk").read_text())
     tests.append((oracle/"publication.lsrk").read_text())
     rows=(oracle/'outside.txt').read_text().splitlines()
-    assert len(rows)==28
-    for i in range(7):
+    assert rows and len(rows)%4==0
+    for i in range(len(rows)//4):
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
@@ -226,8 +226,7 @@ if mode=='extra':
 if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
     core=Path(env.get('FRAMES_CORE',home.parent))
     parts=[(core/p).read_text() for p in ['vendor/game/data/text.lsrk',*extra.codec,'looks/decisions.lsrk']]
-    cases=extra.cases()
-    body=cases[:cases.index('// The private clock')]+cases[cases.index('pub fn test_gc_frames_key_0('):cases.index('pub fn test_gc_frames_break_queue_0(')]
+    body=extra.key_cases()
     check_cases('\n'.join(parts+[(home/'keys.lsrk').read_text(),body]))
     sys.exit()
 if mode in ('replay','mutation'):
@@ -265,4 +264,4 @@ finish(result,output,integrated)
 assert compiler==pin()
 if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
     assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
-(output/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+(output/'main.json').write_text(json.dumps(result,indent=2)+'\n')
