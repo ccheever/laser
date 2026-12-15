@@ -79,13 +79,15 @@ def rust(source,link=False):
     if link: cmd.extend(['-Clink-arg='+str(s/('joined_audio.o' if source=='generated' else 'port.o'))])
     run(*cmd,cwd=game)
 # Select whole, unchanged definitions from versioned snapshots. The
-# decimal formatter and the Unicode case table are unrelated to playback.
+# float formatter and the Unicode case table are unrelated to playback.
 def module(path):
     source=Path(path).read_text()
     if path=='vendor/base/text.lsrk':
         return source[source.index('@export_abi\npub fn base_scalar'):source.index('// Case data')]
+    if path=='vendor/audio/vendor/base/003/number.lsrk':
+        return source[source.index('@export_abi\npub fn base_digits'):source.index('// Compare numerator plus upper margin')]
     if path=='vendor/data/text.lsrk':
-        return source[source.index('@export_abi\npub fn gd_utf8'):source.index('fn gd_digits')]
+        return source[source.index('const GD_NONE'):source.index('@export_abi\npub fn gd_text')]
     return source
 body='\n'.join(module(p) for p in Path('modules').read_text().split())
 e['audit']=audit(body)

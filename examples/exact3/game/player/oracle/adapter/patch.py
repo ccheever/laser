@@ -165,8 +165,11 @@ output=edit(output,'if hz == 0 {','if laser_k::ply_node(hz,false).unwrap()==1 {'
 output=edit(output,'Audio::decode(&bank_bytes)\n            .map_err(|why| Refusal(format!("invalid audio sound bank: {why}")))?;', '''let result=Audio::decode(&bank_bytes);
         if laser_k::ply_node(hz,result.is_err()).unwrap()==2 {
             let why=result.err().unwrap();
-            return Err(Refusal(format!("invalid audio sound bank: {why}")));
+            return Err(Refusal(crate::message(2,0,&why.to_string())));
         }''')
+output=edit(output,'"audio render node requires positive tick rate".into()', 'crate::message(1,0,"")')
+lib=edit(lib,'.ok_or("invalid master volume; fix: choose 0 through 1000")','.ok_or_else(volume_error)')
+lib+='\n'+Path('oracle/adapter/messages.rs').read_text()
 output=replace(output,'fn configure(',Path('oracle/adapter/configure.rs').read_text())
 output=output[:output.index('    fn render_interleaved_realtime(')]+Path('oracle/adapter/destinations.rs').read_text()
 (target/'src/output.rs').write_text(output)

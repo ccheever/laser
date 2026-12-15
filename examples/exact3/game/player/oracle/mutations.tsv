@@ -26,3 +26,5 @@ if not gd_utf8(name) or not gd_utf8(variant): return 0	if not gd_utf8(name): ret
 q.head+1)%q.capacity	q.head+2)%q.capacity
 dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)	dst[2*i]=right.at(i)\n\t\tdst[2*i+1]=left.at(i)
 if stopped: return level|32768	if stopped: return level|16384
+Hz; expected 8000..=192000	Hz; expected 8001..=192000
+invalid master volume; fix: choose 0 through 1000	invalid master volume; fix: choose 0 through 999

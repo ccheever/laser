@@ -2,16 +2,14 @@
             self.bank_bytes.len() as u64,failed).unwrap();
         let open=step(0,0,false);
         if open.action==0 {
-            return Err(Refusal(format!(
-                "unsupported audio sample rate {sample_rate_hz} Hz; expected {MIN_AUDIO_SAMPLE_RATE}..={MAX_AUDIO_SAMPLE_RATE}"
-            )));
+            return Err(Refusal(crate::message(3,sample_rate_hz,"")));
         }
         let mut player=Player::new(open.rate,self.hz,self.delay_ticks,self.held);
         player.input.reserve(open.reserve as usize);
         player.input.extend_from_slice(&self.bank_bytes);
         let reserve=step(open.action,0,player.open()!=0);
         if reserve.action==2 {
-            return Err(Refusal(format!("failed to open audio player at {sample_rate_hz} Hz: {}",player.sentence())));
+            return Err(Refusal(crate::message(4,sample_rate_hz,&player.sentence())));
         }
         player.reserve(reserve.commands as usize,reserve.chunk as usize);
         player.input.clear();

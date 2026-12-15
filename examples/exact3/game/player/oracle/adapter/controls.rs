@@ -24,6 +24,11 @@ fn abi_helpers() {
     assert_eq!((b.tick,b.end,b.request),(11,7,1));
     let m=ply_music_gains(&PlyMusic::default(),0.25,0.5).unwrap();
     assert_eq!((m.bus,m.master),(0.25,0.5));
+    for rate in [0,7999,192001,u32::MAX] {
+        let mut bytes=[0;96];
+        let n=ply_message(3,rate,&[],&mut bytes).unwrap();
+        assert_eq!(&bytes[..n as usize],format!("unsupported audio sample rate {rate} Hz; expected 8000..=192000").as_bytes());
+    }
     let stream=(1u64<<32)|48000;
     assert_eq!(ply_stream(1,48000).unwrap(),stream);
     assert_eq!(ply_configure(u32::MAX,48000).unwrap(),stream);

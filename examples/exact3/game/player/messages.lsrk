@@ -1,0 +1,21 @@
+// The detail is the Audio dependency's own sentence. All Player text,
+// punctuation, decimal rates and advertised bounds are emitted here.
+@export_abi
+pub fn ply_message(kind, rate: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if kind==0: return gd_copy(edit dst:, at: 0, src: b"invalid master volume; fix: choose 0 through 1000")
+	if kind==1: return gd_copy(edit dst:, at: 0, src: b"audio render node requires positive tick rate")
+	if kind==2:
+		let start=gd_copy(edit dst:, at: 0, src: b"invalid audio sound bank: ")
+		return gd_copy(edit dst:, at: start, src: detail)
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(rate))
+	if kind==3:
+		let begin=gd_copy(edit dst:, at: 0, src: b"unsupported audio sample rate ")
+		let end=gd_copy(edit dst:, at: begin, src: digits.as_slice().take(n))
+		return gd_copy(edit dst:, at: end, src: b" Hz; expected 8000..=192000")
+	if kind==4:
+		let begin=gd_copy(edit dst:, at: 0, src: b"failed to open audio player at ")
+		let end=gd_copy(edit dst:, at: begin, src: digits.as_slice().take(n))
+		let pos=gd_copy(edit dst:, at: end, src: b" Hz: ")
+		return gd_copy(edit dst:, at: pos, src: detail)
+	return GD_NONE

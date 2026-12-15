@@ -235,3 +235,21 @@ fn audit_stopped_volume() -> bool:
 	if ply_volume(level: 1000, stopped: true)!=33768: return false
 	if ply_volume(level: 1000, stopped: false)!=1000: return false
 	return ply_volume(level: 1001, stopped: true)==65536 and ply_volume(level: 1001, stopped: false)==65536
+
+fn ply_compare_message(kind, rate: u32, detail, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=ply_message(kind:, rate:, detail:, edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if buf.at(i)!=expected.at(i): return false
+	return ply_message(kind:, rate:, detail:, edit dst: buf.as_mut_slice().take_mut(n-1))==4294967295
+
+fn audit_messages() -> bool:
+	if not ply_compare_message(kind: 0, rate: 1, detail: b"", expected: b"invalid master volume; fix: choose 0 through 1000"): return false
+	if not ply_compare_message(kind: 1, rate: 0, detail: b"", expected: b"audio render node requires positive tick rate"): return false
+	if not ply_compare_message(kind: 2, rate: 1, detail: b"bad", expected: b"invalid audio sound bank: bad"): return false
+	if not ply_compare_message(kind: 3, rate: 0, detail: b"", expected: b"unsupported audio sample rate 0 Hz; expected 8000..=192000"): return false
+	if not ply_compare_message(kind: 3, rate: 4294967295, detail: b"", expected: b"unsupported audio sample rate 4294967295 Hz; expected 8000..=192000"): return false
+	if not ply_compare_message(kind: 4, rate: 8000, detail: b"error", expected: b"failed to open audio player at 8000 Hz: error"): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return ply_message(kind: 5, rate: 0, detail: b"", edit dst: dst.as_mut_slice())==4294967295
