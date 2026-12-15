@@ -9,6 +9,27 @@ fn main() {
     writers();
     reducer(&fixtures);
     tracker();
+    for input in [
+        vec!["a/b", "a\0\x05b"],
+        vec!["a/b", "a\0\x01"],
+        vec!["b", "a\0", "a//b", "a", "a/b", "", ".", "a/./b", "../x", "/x", "a\0\x05b"],
+        vec!["aa", "a", "a/aa", "a\0", "a/b", "a\0\x01", "a\0\x05b", "a//b", "a\0\0"],
+    ] {
+        let mut t = ClipboardTempTracker::default();
+        let mut states = Vec::new();
+        for (i, key) in input.iter().enumerate() {
+            t.track((*key).into(), (i as u64 + 1) * 100);
+            states.push(t.paths());
+        }
+        println!("{}", json!(["path",input,states]));
+    }
+    for kind in [b"abc1",b"a1cd",b"IE\0D",b"abcZ",b"abcz"] {
+        let mut img = b"\x89PNG\r\n\x1a\n".to_vec();
+        img.extend(chunk(b"IHDR", &[0;13]));
+        img.extend(chunk(kind, &[]));
+        img.extend(chunk(b"IEND", &[]));
+        png(&img);
+    }
     host::run();
     for marker in ["one", "two", "three", "x", "p", "r", "A", "B"] {
         let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
@@ -150,6 +171,8 @@ fn markup(fixtures: &Value) {
         );
         println!("{}", json!(["html", text, clean, state.session["text"]]));
     };
+    html("&#x10FFFF0;|&#11141110;|&#x10fffe0;|&#X10FFFF;");
+    html("&#x10ffff;|&#1114111;|&#x110000;|&#1114112;|&#11141119;");
     for v in fixtures["html"].as_array().unwrap() {
         html(v["input"].as_str().unwrap());
     }
