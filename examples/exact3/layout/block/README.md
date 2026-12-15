@@ -1,0 +1,82 @@
+# exact-layout-block in Laser K
+
+This is an experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+[Coverage](coverage.csv) distinguishes implemented files from this **target
+interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
+specifies how to link the frozen [exchange records](shared.lsrk).
+Shipping Rust remains in place. A name in this index alone earns no coverage.
+
+## Public interface
+
+Each row maps names in order. Methods retain their arguments in Rust order
+after a receiver, with tables lent for one call. Layout types come from La,
+text types from Te. Factory closures become registry choices. A return of
+FrameStep is a LaStepResult. An expected error travels as a tagged value
+with its diagnostic or name. No host callback implements a layout decision.
+
+| Rust item from the crate root | K counterpart | Owner and result |
+|---|---|---|
+| register_block | lb_register_block | Session installs the registry slot |
+| block_factory | lb_block_factory | Job acquires a full block slot |
+| block_factory_without_places | lb_block_factory_without_places | Job acquires a slot without lookahead |
+| block_factory_without_inline | lb_block_factory_without_inline | Job acquires a flow-only slot |
+| block_factory_with_measured_leaves | lb_block_factory_with_measured_leaves | Job acquires a measured slot |
+| block_factory_with_measured_leaves_and_alignment | lb_block_factory_with_measured_leaves_and_alignment | Job enables alignment |
+| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory_with_measured_leaves_and_alignment_exporting_oof | Job enables alignment and forwards all out-of-flow children |
+| BandResolver | LbBandRequest, lb_resolve_bands | Plan selects the exclusion service, caller owns segment output |
+| BlockFrame | LbBlockFrame | Job checks generation and lends the flow slot |
+| BlockFrame::new | lb_block_frame_new | Frame owns measured flow and text cursor |
+| BlockFrame::without_places | lb_block_frame_without_places | Frame refuses an unlinked place |
+| BlockFrame::without_inline | lb_block_frame_without_inline | Frame refuses an unlinked paragraph |
+| BlockFrame::with_paragraph_clamping | lb_block_frame_with_paragraph_clamping | Frame selects clamped entry |
+| BlockFrame::with_font_services | lb_block_frame_with_font_services | Frame retains the service slot |
+| BlockFrame::omitting | lb_block_frame_omitting | Development frame stores one rule |
+| BlockFrame::with_block_alignment | lb_block_frame_with_block_alignment | Frame sets policy |
+| BlockFrame::with_inline_policies | lb_block_frame_with_inline_policies | Frame holds band and balance policies |
+| BlockFrame as SolverFrame | lb_block_frame_prepare_for_pool, lb_block_frame_recycle, lb_block_frame_allows_cold_inline_dispatch, lb_block_frame_finished_children, lb_block_frame_resume, lb_block_frame_try_answer_inline, lb_block_frame_try_answer_cold_inline, lb_block_frame_step | Job lends one frame and budget, receives an action or a retained answer |
+| BlockRule (Clone, Copy, Debug, PartialEq, Eq) | LbBlockRule(tag, place) | Copy active fields by value, compare and display by variant |
+| sides | lb_sides | Caller receives resolved TRBL sides or a unit diagnostic |
+| positioned, is_inline, solver, requests_alignment | lb_positioned, lb_is_inline, lb_solver, lb_requests_alignment | Read-only style queries |
+| BlockMetrics (geometry::Metrics), Default, new | LbMetrics, lb_metrics_default, lb_metrics_new | Geometry initializes a complete frame-owned value |
+| BlockMetrics.padding, start | padding_top/right/bottom/left, start_x/y | Physical sides and logical start |
+| BlockMetrics.edges, size, definite, min, grows | edges_*, size_* with has_size_*, definite_*, min_*, grows_* | Inline and block components, max_* private to geometry |
+| BlockMetrics::clamp, used, inner | lb_metrics_clamp, lb_metrics_used, lb_metrics_inner | Query the same bounds |
+| BlockMetrics::inline_contribution_for, inline_contribution | lb_metrics_inline_contribution_for, lb_metrics_inline_contribution | Caller owns min/max sizes |
+| BlockMetrics::can_collapse_end, empty | lb_metrics_can_collapse_end, lb_metrics_empty | Read-only predicates |
+| BlockMarginTrim (Clone, Copy, Debug, PartialEq, Eq), Start, End, Both | u32 trim tag 0, 1, 2 | Copy, compare and display by tag |
+| BlockMarginTrim::resolve | lb_block_margin_trim_resolve | Caller receives ordered LbTrimEdge rows or reason |
+| positioned module, PositionedBox | position group, LbPositionedBox | Containing frame owns the checked stage |
+| PositionedBox::new, new_with_clearance | lb_positioned_box_new, lb_positioned_box_new_with_clearance | Resolve a draft before installation |
+| PositionedBox::step, PositionedStep::Ask, Place | lb_positioned_box_step, LbPositionedStep tags 0, 1 | Question or transfer of fragment and offset |
+| lines module, line_boxes, line_inline_extents | lines group, lb_line_boxes, lb_line_inline_extents | Read published records into caller-owned pairs |
+| lines::cut_lines, cut_lines_with_baselines | lb_cut_lines, lb_cut_lines_with_baselines | Caller owns copied lines and optional baseline pair via LbLineCut |
+| configure_button_content, button_fits, check_button_contents | lb_configure_button_content, lb_button_fits, lb_check_button_contents | Tree commits style edit on success, other calls borrow |
+| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_frame_with_clamped_labels, lb_button_frame_step | Wrapper owns inner frame and widths |
+| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_sizes_new, lb_clamp_sizes_retain | Job owns the shared path table until last release |
+| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new, lb_clamp_frame_with_line_limit, lb_clamp_frame_step, lb_clamp_frame_drop | Wrapper owns natural hold, search and path edits |
+
+BlockRule uses these tag values in declaration order. Only Place carries the
+text engine's PlaceRule tag.
+
+| Tags | Rust variants in order |
+|---|---|
+| 0–4 | RightToLeftPlacement, RightToLeftOverflow, AlignedBlockMargins, InlineStaticPosition, PlaceholderPhantomLine |
+| 5–9 | BlockStaticPositionOnLine, BoxBeforeBlockPlace, SpaceBeforePlaceTrails, InlineFollowsContents, InlineBeforePlaceKeepsIt |
+| 10–14 | PlaceOpensItsRun, InlineInsideContents, ContentsMakesNoPlace, LastPlaceOpensItsRun, PlaceAlignedAboutItsPoint |
+| 15–19 | Place, SafeStartHeld, CentredSpaceInContainingBlock, StaticRectangleFromItsStart, StaticPositionInContainingBlock |
+
+## Internal ownership
+
+| State | Publication and release |
+|---|---|
+| LbBands for a frame or a paragraph | K owns the small buffer, promoted interval tree and ordered bottoms. Add commits a complete index change. Queries borrow, scope exit or owner destruction releases storage. |
+| Flow, positioning, alignment, reuse | The active frame lends its draft exclusively. Extras own temporary holds and work queues. Release or cancellation transfers remaining holds to layout retirement. |
+| Paragraph, shaping, cache, lines | A paragraph owns pending input, cursors, atomics and line drafts. Delivery consumes a validated ticket once. Cache evicts held cores. Line publication transfers one interned hold. Retirement consumes leftovers. |
+| Budget, graph and root | Layout jobs charge before work and accept finished roots. Refusal preserves earlier publication. A trap discards drafts and leaves charge unknown. |
+
+## Reproduction
+
+From the lane root source `lane-env.sh`, then enter
+`laser/examples/exact3/layout/block`. Run `./check.sh` for evidence and
+`./check.sh bench` for the paired baseline. The interface checkpoint precedes
+the harness. Oracle and adapter currently have zero lines.
