@@ -85,27 +85,32 @@ pub fn pc_profile_contact(edit data: Slice[u64], points, supporting: u32) -> boo
 	data[110+supporting]+=1
 	return true
 
-pub fn pc_check_pile(profile: PcProfile, data: Slice[u64], text: Slice[u8], manifolds, points, coordinates: u64) -> bool:
+// Status 1 and 2 report the solved totals. From 3 on, preserve Rust's
+// substep-major order and its velocity, refresh, relax diagnostic order.
+pub fn pc_check_pile(profile: PcProfile, data: Slice[u64], text: Slice[u8], manifolds, points, coordinates: u64) -> u32:
 	facets fuel, no_gc
 	var count: u64=0
 	var total: u64=0
 	for i in 0..<5:
 		count+=data[105+i]
-		total+=as_u64(i)*%data[105+i]
-	if count!=manifolds or total!=points: return false
+		total+=as_u64(i)*data[105+i]
+	if count!=manifolds: return 1
+	if total!=points: return 2
 	let n=profile.stages
-	var found: u32=0
-	for i in 0..<n:
-		let row=115+%i*%8
-		let sub=as_u32(data[row+%2])
-		if sub<4 and data[row+%3]==0:
-			let v=pc_phase_cmp(data:, at: row, text:, name: b"velocity", sub:, iter: 0)
-			let r=pc_phase_cmp(data:, at: row, text:, name: b"refresh", sub:, iter: 0)
-			let s=pc_phase_cmp(data:, at: row, text:, name: b"relax", sub:, iter: 0)
-			if v==1 or r==1 or s==1:
-				if data[row+%7]!=1 or data[row+%6]!=coordinates: return false
-				found+=1
-	return found==12
+	for sub in 0..<4:
+		var velocity=false
+		var refresh=false
+		var relax=false
+		for i in 0..<n:
+			let row=115+%i*%8
+			if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:
+				if pc_phase_cmp(data:, at: row, text:, name: b"velocity", sub:, iter: 0)==1: velocity=true
+				if pc_phase_cmp(data:, at: row, text:, name: b"refresh", sub:, iter: 0)==1: refresh=true
+				if pc_phase_cmp(data:, at: row, text:, name: b"relax", sub:, iter: 0)==1: relax=true
+		if not velocity: return 3+3*sub
+		if not refresh: return 4+3*sub
+		if not relax: return 5+3*sub
+	return 0
 
 pub fn pc_accounted(profile: PcProfile, data: Slice[u64]) -> PcTime:
 	var total=PcTime(lo: 0, hi: 0)

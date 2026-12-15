@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/columns.rs,300,src,untouched,0,,Interface only
+engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,Two contract fixtures
+engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,Source preset page and schedule predicates
+engine/core-plan/src/regions.rs,242,src,untouched,0,,Interface only

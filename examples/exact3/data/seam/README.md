@@ -13,19 +13,29 @@ groups related operations. Several Rust methods can share one K entry point.
 [Evidence](evidence.json) lists the exact Rust methods replaced in
 the integration overlay under `rung3.replacements`. A row's highest
 rung applies to those operations only. The original crate and its
-dependent remain necessary.
+dependents remain necessary.
 
 ### Reproduction
 
-Use the lane's sourced shell and run `./check.sh` from this directory.
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` set to absolute paths. With the
+lane environment sourced, `RUST_TREE` defaults to its Rust checkout.
+Use a dedicated target directory per checkout. The check writes its
+temporary files to `$CARGO_TARGET_DIR/seam-check`.
 The script uses the pinned Laser and Lean checker, Cargo and rustc,
-Python 3, Apple clang, LLVM ar and Node. It creates stock and integrated
-workspaces under the lane's scratch directory, including independent
+Python 3, Apple clang, system ar and Node. It creates stock and integrated
+workspaces under that directory, including independent
 copies of the lock file. It runs Cargo metadata offline to prune unrelated
 members before using offline locked builds. The integration workspace
 copies the seam sources and replaces method bodies. The tests and
-dependent are unchanged. A generated bindings crate links the native
+three dependents are unchanged. A generated bindings crate links the native
 static archive. The driver verifies test text against the source copy.
+After running the seam and logic ABI tests it relinks the vector collector
+against the overlay and checks every record against the stock output.
+A matching output still includes unreplaced Rust code. The final
+stage runs the Caltrain data and plan analysis tests on the same
+integrated workspace. Their counts appear in
+`rung3.additional_dependents` in the evidence.
 
 The portable source order is in `order`. The hosted build appends
 `order-native`. All seam record definitions are in `types.lsrk`.
@@ -36,8 +46,8 @@ are unchanged copies from a4758abd and base snapshot 003. See
 [research](research.md) for the original build, subsequent dependency
 refresh and remaining differences.
 
-The Rust harness and drivers in oracle comprise 2,774 source lines,
-plus 1,000 lines of adapter source and the 11-line check script.
+The Rust harness and drivers in oracle comprise 2,849 source lines,
+plus 1,014 lines of adapter source and the 15-line check script.
 Those totals exclude the vector file, mutation definitions, timing
 samples, generated bindings and generated test batches. None counts
 toward the K port. The mutation pass changes one unique expression
@@ -49,7 +59,7 @@ with all dependencies joined.
 
 | Area | K operations and ownership | What still crosses into Rust or the host |
 |---|---|---|
-| Requests | `seam_request_class` computes ordered, plain, effectful, held, native, auth and process bits. The body, ceiling, timeout and long-poll routines select failures. `seam_request_reply` consumes the delivery state. | Request and response allocation, headers, message aggregation, callbacks, trait implementors and some static error strings. |
+| Requests | `seam_request_class` computes ordered, plain, effectful, held, native, auth and process bits. HTTP setters publish the checked preload name and prefetch bit. Upload messages include the event, NUL id and body. The body, ceiling, timeout and long-poll routines select failures. Protocol diagnostics use the native Plan string writer. `seam_request_reply` consumes the delivery state. | Request and response allocation, headers, message aggregation, callbacks, trait implementors and some static error strings. |
 | Launch | `seam_launch_env_*` manages cache rows and text offsets. `seam_request_preload_step` orders URL validation, marker testing and secret lookups. | Process locking, environment access, template iteration, resolved secrets, opaque origin equality and the launch thread. |
 | Auth | `seam_auth_load`, `json`, `summary`, `accept`, `loopback`, `check`, `refusal` and `carrier` validate and encode lent fields. | Environment selection, collection wrappers and some public URL conveniences. |
 | Wire values | `seam_fetch_template_write` consumes tagged events. `seam_lib_untyped` imports Plan values and releases them after writing. `seam_fetches_body` processes shared shape rows. `jv_project_source` projects successful responses. | Borrowing the plan and arguments, constructing the row and event loans, assembling request objects, header iteration and handling some invalid plans. Plan and js/value arenas need the native build. |

@@ -22,6 +22,12 @@ fn main() {
         "content://a.documents/tree/\0",
         "content://a.documents/other/x",
         "content://a.documents",
+        "content://.documents/document/",
+        "content://x.documents/tree/end.",
+        "content://x.documents/tree/..",
+        "content://x/tree/a-long-name",
+        "content://a.documenzz/tree/x",
+        "wrongxxx://a.documents/tree/x",
         "",
     ]
     .into_iter()
@@ -329,6 +335,9 @@ fn malformed() {
         "{\"version\":{}}",
         "{\"entries\":[1]}",
         "[1,2]",
+        r#"{"version":4294967295}"#,
+        r#"{"entries":[{"read_write":true,"identity":{"LinuxXdgPortal":[]}}]}"#,
+        r#"{"entries":[{"read_write":false,"identity":{"Posix":[0]}}]}"#,
         "not json",
         "oops",
         "{",

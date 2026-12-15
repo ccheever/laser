@@ -1,6 +1,4 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
@@ -9,6 +7,10 @@
     },
     {
       "command": "node oracle/expand.mjs",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
       "exit": 0
     },
     {
@@ -196,25 +198,41 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "checked_names": 362,
-  "source_sha256": "afe7790e2b049d64d39b6333a9b1d7e84c27f1a0e914f30eb3279819ee9e5b5b",
+  "checked_names": 371,
+  "source_sha256": "077db2d0488596a2ca53037f87adf6afb7f2874e5b6593a40860ef70781cdd3e",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1136,
-    "lean_total_sites": 1465,
-    "residual": 329
+    "lean_approved_sites": 1175,
+    "lean_total_sites": 1506,
+    "residual": 331
   },
   "wasm32": {
-    "lean_approved_sites": 1136,
-    "lean_total_sites": 1465,
-    "residual": 329
+    "lean_approved_sites": 1175,
+    "lean_total_sites": 1506,
+    "residual": 331
   },
-  "vectors": 207,
-  "three_arm_passed": 211,
-  "wasm_passed": 207,
+  "vectors": 229,
+  "three_arm_passed": 244,
+  "wasm_passed": 229,
   "mutations": [
     [
       "hz==0",
@@ -234,12 +252,12 @@
     [
       "dist/f32_to_f64(slow)",
       "0.0",
-      3
+      4
     ],
     [
       "angle=st_limit(l)",
       "angle=ST_ZERO",
-      35
+      37
     ],
     [
       "st_roll(r0)*angle",
@@ -279,17 +297,17 @@
     [
       "if asks: buf[8]=1",
       "if asks: buf[8]=0",
-      6
+      7
     ],
     [
       "return 342",
       "return 0",
-      5
+      6
     ],
     [
       "return 341",
       "return 0",
-      4
+      5
     ],
     [
       "diff>tolerance",
@@ -390,6 +408,21 @@
       "stored==required",
       "stored!=required",
       1
+    ],
+    [
+      "return square>1.0e-12",
+      "return square>=1.0e-12",
+      1
+    ],
+    [
+      "token>=16 and token<26",
+      "token>16 and token<26",
+      17
+    ],
+    [
+      "start=ends[j-1]",
+      "start=0",
+      16
     ]
   ],
   "integration": {

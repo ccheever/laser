@@ -1,18 +1,31 @@
 import os, platform, subprocess, sys, json, struct, hashlib, shlex
 from pathlib import Path
-src=Path.cwd()
-oracle=src/'oracle'
-rust_tree=Path(os.environ['RUST_TREE']).resolve()
-work=Path(os.environ['TMPDIR'])/'analysis'
-work.mkdir(exist_ok=True)
-os.chdir(work)
-laser=os.environ['LASER']
+import shutil, tempfile
 
-evidence=dict(host=platform.platform(),compiler_pin=os.getenv('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-              exact3_pin=os.getenv('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={'1':[],'2':[],'3':[]},modules={},ok=False)
+src=Path(__file__).resolve().parents[1]
+oracle=src/'oracle'
+env=os.environ
+for key in ('CARGO_TARGET_DIR','LASER_CACHE_DIR','RUST_TREE','LASER_LEAN_CHECK'):
+    env[key]=str(Path(env[key]).resolve())
+rust_tree=Path(env['RUST_TREE'])
+laser=shutil.which(env['LASER'])
+if not laser: raise FileNotFoundError(env['LASER'])
+laser=str(Path(laser).resolve())
+env['PA_RUSTC']=str(Path(shutil.which(env['PA_RUSTC'])).absolute())
+output=Path(env.get('PA_OUTPUT_DIR',Path(env['CARGO_TARGET_DIR'])/'plan-analysis')).resolve()
+if output==src or src in output.parents: raise ValueError('use an output directory outside the source tree')
+output.mkdir(parents=True,exist_ok=True)
+scratch=tempfile.TemporaryDirectory(dir=output)
+work=Path(scratch.name)
+env['PA_WORK']=env['TMPDIR']=str(work)
+sys.path.insert(0,str(src))
+from join import modules, join
+os.chdir(work)
+
+evidence=dict(host=platform.platform(),rungs={'1':[],'2':[],'3':[]},modules={},ok=False)
 def portable(path):
     for folder,label in [(work,'WORK'),(src,'SRC'),(rust_tree,'RUST_TREE'),
-                         (os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR'),(laser,'LASER'),(os.environ['PA_RUSTC'],'PA_RUSTC')]:
+                         (os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR'),(laser,'LASER'),(compiler,'LASER_SOURCE'),(os.environ['PA_RUSTC'],'PA_RUSTC')]:
         path=path.replace(str(folder),'$'+label)
     return path
 
@@ -50,7 +63,7 @@ def artifacts(release):
         if line.startswith('{'):
             j=json.loads(line)
             for path in j.get('filenames',[]):
-                if path.endswith(('.rlib','.so')): libs[j['target']['name']]=path
+                if path.endswith(('.rlib','.so','.dylib')): libs[j['target']['name']]=path
     return libs
 
 def flags(libs,names):
@@ -61,29 +74,6 @@ def rust(name,libs,*extra):
     run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',oracle/(name+'.rs'),
         *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json exact_data_seam'),*extra,'-o',name)
     return run(2,'./'+name)
-
-modules={'page':'vendor/plan/types vendor/plan/scalar vendor/plan/page common page'}
-modules['reads']='vendor/plan/types vendor/base/text vendor/plan/reader layout vendor/plan/decode vendor/base/number types common format plan code viewport viewport_reads'
-modules['project']='vendor/plan/types vendor/base/text vendor/base/number vendor/num/records vendor/num/decimal vendor/num/writer vendor/num/digits vendor/num/text common format viewport media'
-modules['surface']='vendor/plan/types vendor/base/text vendor/plan/reader vendor/base/number vendor/num/records vendor/num/decimal types common format plan lib canvas_performance surface_record strings reader decode'
-modules['check']='vendor/plan/types vendor/base/text vendor/base/number vendor/base/json common format tools'
-modules['values']='vendor/plan/types vendor/base/text vendor/plan/reader vendor/base/number common format plan lib canvas_performance surface_record values'
-modules['scans']='vendor/plan/types vendor/base/text vendor/plan/reader layout vendor/plan/decode common plan code rows row_deps scans'
-modules['delivery']='vendor/base/text vendor/base/number vendor/base/json vendor/plan/types types common space strings oracle/linked delivery'
-modules['device']='vendor/plan/types types common space device_table device'
-modules['viewport']='vendor/plan/types vendor/base/number common format viewport'
-def join(parts):
-    if 'surface_record' in parts.split() and 'vendor/data/seam/request' not in parts.split(): parts='vendor/data/seam/request '+parts
-    return '\n'.join(l for l in join_raw(parts).splitlines() if not l.startswith('from '))+'\n'
-
-def join_raw(parts):
-    chunks=[]
-    for part in parts.split():
-        code=(src/(part+'.lsrk')).read_text()
-        if part=='vendor/data/seam/request':
-            code=next(l for l in code.splitlines() if l.startswith('const SEAM_MAX_HOST_WORK_BYTES:'))
-        chunks.append(code)
-    return '\n'.join(chunks)
 
 def build(name,body):
     path=Path(name+'.lsrk')
@@ -124,12 +114,18 @@ def check(name,parts):
     assert (oracle/(name+'.bin')).read_bytes()==blob,name
 
 def main():
+    evidence['compiler_pin']=run(1,'git','-C',compiler,'rev-parse','HEAD').strip()
+    evidence['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    evidence['rustc']=run(2,env['PA_RUSTC'],'--version',cwd=rust_tree).strip()
+    if not evidence['rustc'].startswith('rustc 1.100.1 '):
+        raise RuntimeError(evidence['rustc'])
+    evidence['exact3_pin']=env.get('EXACT3_PIN') or run(2,'git','rev-parse','HEAD',cwd=rust_tree).strip()
     libs=artifacts(True)
     if 'bench' in sys.argv:
         build('page',join(modules['page']))
         samples=rust('bench',libs,'-L.','-lstatic=page')
         print(samples)
-        (oracle/'bench.csv').write_text(samples)
+        (output/'bench.csv').write_text(samples)
         return
     import re
     tests=(rust_tree/'plan/analysis/src/device.rs').read_text().split('#[cfg(test)]')[1]
@@ -164,7 +160,13 @@ def main():
         evidence['files']={str(p.relative_to(rust_tree)):3 for p in sorted((rust_tree/'plan/analysis/src').glob('*.rs'))}
         assert len(evidence['files'])==11
     evidence['ok']=True
+compiler=Path(env.get('LASER_SOURCE',Path(laser).parent)).resolve()
 try: main()
 finally:
     if len(sys.argv)==1:
-        (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        receipt=work/'evidence.json'
+        receipt.write_text(json.dumps(evidence,indent=2)+'\n')
+        receipt.replace(output/'evidence.json')
+        print('Evidence',output/'evidence.json',flush=True)
+    os.chdir(src)
+    scratch.cleanup()

@@ -20,7 +20,10 @@ fn st_turns(base,q: GMQuat) -> bool:
 	let bz=f32_to_f64(q.z)
 	let bw=f32_to_f64(q.w)
 	let r=StWide(x: (aw*bx-ax*bw)+(az*by-ay*bz),y: (aw*by-ay*bw)+(ax*bz-az*bx),z: (aw*bz-az*bw)+(ay*bx-ax*by))
-	return st_dot(a: r,b: r)>1.0e-12
+	return st_turn_threshold(st_dot(a: r,b: r))
+
+fn st_turn_threshold(square: f64) -> bool:
+	return square>1.0e-12
 
 fn st_context(c: Slice[u32]) -> StLimits:
 	return StLimits(speed: f32_from_bits(c[4]),rate: f32_from_bits(c[5]),plane: c[7],dt: f32_from_bits(st_limits_dt(c[6])),fault: c[8])

@@ -1,0 +1,96 @@
+pub fn test_cd_due_limits() -> bool:
+	var tree: Arena[CdDue]=arena_new(0)
+	if cd_first(tree).tag!=0: return false
+	if cd_deadlines(edit tree:, rows: 2147483648): return false
+	if not cd_deadlines(edit tree:, rows: 0): return false
+	let key=CdDue(at: 18446744073709551615, tag: 5, id: 0)
+	if cd_set_due(edit tree:, index: 0, key: key): return false
+	if not cd_deadlines(edit tree:, rows: 1): return false
+	if tree.len!=2 or cd_deadlines(edit tree:, rows: 1): return false
+	if cd_set_due(edit tree:, index: 1, key: key): return false
+	if cd_set_due(edit tree:, index: 0, key: CdDue(at: 0, tag: 6, id: 0)): return false
+	if not cd_set_due(edit tree:, index: 0, key: key): return false
+	let first=cd_first(tree)
+	if first.tag!=5 or first.at!=key.at: return false
+	var tiny: Arena[CdDue]=arena_new(16)
+	if cd_deadlines(edit tree: tiny, rows: 1): return false
+	return tiny.len==0
+
+pub fn test_cd_due_ties() -> bool:
+	let a=CdDue(at: 9, tag: 1, id: 4)
+	let b=CdDue(at: 9, tag: 1, id: 5)
+	let c=CdDue(at: 9, tag: 2, id: 0)
+	if cd_earlier(a: a, b: b).id!=4 or cd_earlier(a: b, b: a).id!=4: return false
+	if cd_earlier(a: c, b: b).tag!=1: return false
+	var tree: Arena[CdDue]=arena_new(0)
+	if not cd_deadlines(edit tree:, rows: 2): return false
+	if not cd_set_due(edit tree:, index: 0, key: a): return false
+	if not cd_set_due(edit tree:, index: 0, key: b): return false
+	if cd_first(tree).id!=5 or tree.at(0).tag!=0: return false
+	if not cd_set_due(edit tree:, index: 0, key: CdDue(at: 10, tag: 1, id: 5)): return false
+	return cd_first(tree).at==10 and cd_rows_fit(2147483647) and not cd_rows_fit(2147483648)
+
+pub fn test_cd_producers() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	for i in 0..<3:
+		if not roots.push(CdRoot(kind: 1, index: i, cell: 19, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	if not roots.push(CdRoot(kind: 0, index: 3, cell: 22, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	bindings[0]=2
+	bindings[1]=0
+	bindings[2]=1
+	var pages: FixedArray[u32, 1]=fixed_new()
+	pages[0]=2
+	var failures: FixedArray[u32, 2]=fixed_new()
+	failures[0]=1
+	for i in 0..<25:
+		var expected=CD_NONE
+		if i>=1 and i<=4: expected=2
+		if i>=5 and i<=8: expected=0
+		if i>=9 and i<=17: expected=1
+		if i==18: expected=0
+		if i==19: expected=2
+		if i==22: expected=3
+		let found=cd_producer(roots:, bindings: bindings.as_slice(), pages: pages.as_slice(), failures: failures.as_slice(), slots: 1, mutations: 1, cell: i)
+		if found!=expected: return false
+	return true
+
+pub fn test_cd_sweep_frontier() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var sweeps: Arena[CdSweep]=arena_new(0)
+	var sources: Arena[u32]=arena_new(0)
+	if not roots.push(CdRoot(kind: 1, index: 3, cell: 0, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	if not sweeps.push(CdSweep(needed: true, join: 0, settled: 7)): return false
+	if not sources.push(CD_NONE) or not sources.push(0): return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 0, count: 1, kind: 0, index: 5)!=0: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 0, index: 5)!=8: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 1, index: 3)!=8: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 0, count: 2, kind: 1, index: 4)!=7: return false
+	return cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 2, index: 2)==7
+
+pub fn test_cd_need_roots() -> bool:
+	var edits: FixedArray[u32, 6]=fixed_new()
+	edits[0]=2
+	edits[1]=2
+	edits[2]=1
+	edits[3]=1
+	if cd_need_roots(edits.as_slice()): return false
+	edits[0]=3
+	if not cd_need_roots(edits.as_slice()): return false
+	edits[2]=0
+	return not cd_need_roots(edits.as_slice())
+
+pub fn test_cd_terminal_failures() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if cd_terminal_default(schema: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_default(schema: b"\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_default(schema: b"\x00\x00\x00\x00x", edit dst: dst.as_mut_slice())!=0: return false
+	let zero=b"\x00\x00\x00\x00"
+	if cd_terminal_default(schema: zero, edit dst: dst.as_mut_slice())!=5: return false
+	if cd_terminal_dispatch(projector: 0, schema: zero, mode: b"", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_dispatch(projector: 1, schema: zero, mode: b"", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=5: return false
+	if cd_terminal_project(schema: zero, mode: b"\xff", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_project(schema: zero, mode: b"", images: b"\xff", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_project(schema: zero, mode: b"", images: b"", printed: b"\xff", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	var tiny: FixedArray[u8, 4]=fixed_new()
+	return cd_terminal_default(schema: zero, edit dst: tiny.as_mut_slice())==0

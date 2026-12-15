@@ -13,8 +13,6 @@ d = scratch / root.name
 d.mkdir(exist_ok=True)
 tools = scratch / 'bin'
 tools.mkdir(exist_ok=True)
-if not (tools / 'ar').exists():
-    (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
 # Xcode SDK arm64e.x1 stubs require Apple's linker on this machine.
 if sys.platform=='darwin':
     clang=tools/'clang'
@@ -32,8 +30,15 @@ rel=Path(Path('coverage.csv').read_text().splitlines()[1].split(',')[0]).parents
 crate=work/rel
 name=('exact-pkg-' if rel.parent.name=='packages' else 'exact-module-')+root.name
 oracle=root/'oracle'
-report=dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-            compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',host=platform.platform())
+def pin(filename, key):
+    if 'KPORT' in os.environ:
+        file=Path(os.environ['KPORT'])/filename
+        if file.is_file():
+            return file.read_text().strip()
+    return os.environ[key]
+
+report=dict(rust_pin=pin('exact3-pin','EXACT3_PIN'),
+            compiler_pin=pin('compiler-pin','K_PIN'),host=platform.platform())
 commands = report['setup'] = []
 bench = sys.argv[1:] == ['bench']
 evidence = Path('evidence.json')
@@ -73,17 +78,12 @@ def build():
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d,'--static-lib',d/'libport.a')
 
 
+report['rustc']=run('rustc','--version').strip()
+assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
+report['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
 prepare(rust,work,run)
-sources = Path('oracle/order').read_text().splitlines()
-def module(p):
-    raw=Path(p).read_text()
-    if p=='vendor/schema/support.lsrk':
-        # These two functions share a file with the full schema generator.
-        # Link just the unchanged lookup and its private implementation.
-        raw=raw[raw.index('fn ms_support_lookup('):raw.index('fn ms_rejected_option(')]
-    return canonical(re.sub(r'(?m)^from .*$', '', raw))
-
-body = '\n'.join(module(p) for p in sources)
+from replay import joined
+body = joined()
 src = d/'port.lsrk'
 src.write_text(body)
 examples = crate/'examples'
@@ -97,10 +97,12 @@ if not bench:
         harvest(crate,examples)
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
     (oracle/'vectors.txt').write_text(vectors)
+    differential=vectors.count('pub fn test_')
+    vectors+=canonical((oracle/'private.lsrk').read_text())
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=count,sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=differential,private=count-differential,sha256=sha(vectors),commands=[],refused=[])
     commands = two['commands']
     test = d/'replay.lsrk'
     test.write_text(body+'\n'+vectors)
@@ -127,6 +129,7 @@ if not bench:
     assert int(wasm.split()[-1])==count
     one['wasm_tests']=count
     print('Lean',one['native64'],'Wasm',count,'mutations',len(two['refused']),flush=True)
+    assert report['compiler_pin']==pin('compiler-pin','K_PIN')
     evidence.write_text(json.dumps(report,indent=2)+'\n')
 
 
@@ -162,6 +165,7 @@ def integrate():
             else: (source/p.name).unlink(missing_ok=True)
         (source/'k.rs').unlink(missing_ok=True)
         link.unlink(missing_ok=True)
+    assert report['compiler_pin']==pin('compiler-pin','K_PIN')
     evidence.write_text(json.dumps(report,indent=2)+'\n')
 
 

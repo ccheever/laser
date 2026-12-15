@@ -24,8 +24,8 @@ def pin(name, default):
             return path.read_text().strip()
     return default
 
-evidence = dict(exact3=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-                compiler=pin('compiler-pin',os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')),
+evidence = dict(exact3=pin('exact3-pin',os.environ.get('EXACT3_PIN')),
+                compiler=pin('compiler-pin',os.environ.get('LASER_PIN')),
                 host=platform.platform(), commands=[], rungs={})
 def run(*cmd, cwd=work, fail=False, label=None):
     argv = list(map(str,cmd))
@@ -166,6 +166,9 @@ def check():
         from call_counts import profile
         return profile(run, work, rust, target, laser, prepare, compile_frame, oracle)
     if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build, profile or bench')
+    assert evidence['exact3'] and evidence['compiler'], 'set EXACT3_PIN and LASER_PIN outside the lane'
+    evidence['rustc']=run('rustc','--version',cwd=game).strip()
+    assert evidence['rustc'].startswith('rustc 1.100.1 ')
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
     if sys.argv[2]=='bench':

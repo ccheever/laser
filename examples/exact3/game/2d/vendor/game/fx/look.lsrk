@@ -1,0 +1,60 @@
+// Look fields use the generation payload order, except density is still
+// an f32 and word 18 marks an explicit seed (including seed zero).
+@export_abi
+pub fn fx_density(density: f32) -> u32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let half: f32=0.5
+	let full: f32=65536.0
+	if not gm_finite(density) or density<zero or density>one: return 0xffffffff
+	return gm_u32(density*full+half)
+
+@export_abi
+pub fn fx_seed(g: Slice[u32], a, b: u32, key: Slice[u8]) -> u32:
+	if g[18]!=0: return g[8]
+	let initial=fx_mix(g[0]^g[2])^fx_mix(g[3])
+	var seed=fx_mix(initial^a)^fx_mix(b)
+	for i in 0..<key.len:
+		seed=fx_mix(seed^as_u32(key[i]))
+	return seed
+
+@export_abi
+pub fn fx_look(g: Slice[u32], a, b: u32, key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if g.len<19 or dst.len<96: return 99
+	let extent=f32_from_bits(g[10])
+	let scale=f32_from_bits(g[11])
+	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
+	let density=fx_density(f32_from_bits(g[9]))
+	if density > 65536: return 17
+	let seed=fx_seed(g:, a:, b:, key:)
+	for i in 0..<24:
+		var w: u32=0
+		if i<18: w=g[i]
+		if i==8: w=seed
+		if i==9: w=density
+		for j in 0..<4:
+			dst[i*4+j]=as_u8(w>>(j*8))
+	return 0
+
+@export_abi
+pub fn fx_deadline(g: Slice[u32], longest: u32) -> u64:
+	var end=fx_time(lo: g[5], hi: g[6])
+	if g[1]!=0:
+		end=fx_time(lo: g[2], hi: g[3])
+	else:
+		if g[7]==0: return 0xffffffffffffffff
+	var duration=as_u64(longest)+1
+	if g[4]!=0: duration+=1
+	return fx_plus(a: end, b: duration)
+
+@export_abi
+pub fn fx_trail(effect, layer, key: u32, edit dst: Slice[u8]) -> bool:
+	if dst.len<48: return false
+	for i in 0..<12:
+		var w: u32=0
+		if i==0: w=effect
+		if i==1: w=layer
+		if i==2: w=key
+		for j in 0..<4:
+			dst[i*4+j]=as_u8(w>>(j*8))
+	return true

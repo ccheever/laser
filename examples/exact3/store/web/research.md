@@ -253,3 +253,67 @@ their header forms and count boundaries. It does not encode complete
 directory operations. The native tables suite also compares 33,608
 offset and length pairs against the selected checksum provider on
 this host. Independent processor instruction coverage is limited.
+
+## Native groups
+
+[observed] The first private packet build failed with
+`error[E0308]: mismatched types`, `expected original::Ids, found
+exact_store_web::native::Ids`. The two modules use the same Rust
+declaration. Passing the three fields explicitly resolves their
+distinct nominal types. The first replay helper then failed with
+`[LSR1003] aliasing conflict on s: cannot acquire Shared access while
+Exclusive lock (from 195877..195896) is active (Law 1)`. Reading the
+required data size before taking the exclusive loan made it legal.
+
+[observed] Original test functions supply identities, engine pages
+and record inputs. The packet oracle includes the private Rust reader
+from the pin. It compares accepted tags, origin, session, logical
+position, end, every payload byte, failure and CRC work. Other vectors
+compare the two physical host frames, continuation and fill, covered
+end, copy behavior around 65,536 bytes, reservation, debt before and
+after a successful barrier and forced close. The largest record cases
+also run through the unmodified Cargo tests. A direct vector for an
+uncopied barrier starts at the end measured by Rust to avoid carrying
+an extra 64 KiB of payload through every engine.
+
+[observed] On dc92ac9b the writer and packet build reached 849
+three-arm and Wasm cases and 206 rejected edits. The main integration
+passed 456 tests and the scheduled cases printed
+`4 passed; 0 failed; 0 ignored; 443 filtered out`. The compiler pin
+changed during the latter. The runner stopped at
+`oracle/extended.py, line 25, assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(), AssertionError`.
+The provisional file was set aside in scratch/ninth-evidence-unpublished.json.
+The runner now holds provisional evidence in scratch and publishes it
+only after the final pin check. On 378c10b8 the unknown-call reproducer
+gives `[LSR0102] Error line 3:2 (47..69): unknown K function sw_undefined`.
+
+## Chain recovery
+
+[observed] Keeping physical offsets in the copy probe avoids a heap
+copy per candidate. The bridge supplies a bounded payload loan, a
+cache pair per physical unit, up to 1,024 retained descriptors and one
+output descriptor per possible frame. Each nonempty frame occupies
+at least 65 physical bytes. This deliberately reserves for the worst
+case. It can cost more memory than Rust for sparsely populated files.
+The timing baseline is for checksums alone. Callers give K an immutable
+log up to the portable slice bound and discard all temporary storage
+on failure.
+
+[observed] The first change to the FromOrigin refusal survived with
+`{"ok":true,"passed":8,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"]}`.
+The reduced log had a good group copy. Corrupting the corresponding
+byte in both copies leaves the named segment untouched and causes
+the seeded origin walk to fail as in the original 40,000-byte case.
+The new vector checks the Rust refusal and catches the edit. The
+original large case also runs intact through the integrated library.
+The separate record projection case inserts an empty segment between
+two populated segments.
+
+[observed] On 378c10b8 the joined library passed all 873 cases on
+the three execution arms and Wasm and rejected 227 changes. Each
+target approved 1,723 of 3,114 sites with 1,391 residual. The original
+347 store unit tests, three allocation tests, 106 web-host tests
+and four separately scheduled tests passed. The original group file
+contributes 11 tests. Digest-only comparisons are unnecessary for
+the reduced chain cases. Each checks every logical record byte, the
+engine pages, group starts, error or end, flags and amount summed.

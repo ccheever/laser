@@ -82,16 +82,20 @@ def production_paths(folder):
 
 def combined(check_groups=False):
     groups = assigned()
-    sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk"]
-    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots")]
-    for part in ("lengths","text","lists","tree","graph"):
+    sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk"]
+    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
+                ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
+    for part in ("lengths","text","lists","tree","graph","scene","views","leaf"):
         folder = Path("vendor/layout/api")/part
-        sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines() if name]
-    sources += ["vendor/base/002/text.lsrk", "vendor/text/tables/trie.lsrk",
-                "vendor/text/tables/gen_grapheme.lsrk", "vendor/text/tables/grapheme.lsrk",
-                "vendor/text/tables/gen_lb.lsrk", "vendor/text/tables/lb.lsrk",
-                "vendor/text/engine/shared.lsrk", "vendor/text/engine/core/work.lsrk",
-                "vendor/text/engine/core/grapheme.lsrk", "vendor/text/engine/core/linebreak.lsrk", "shared.lsrk"]
+        sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
+                    if name and not name.startswith("vendor/")]
+    sources += ["vendor/text/tables/"+name+".lsrk" for name in
+                ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
+    sources += ["vendor/text/engine/shared.lsrk"]
+    sources += ["vendor/text/engine/core/"+name+".lsrk" for name in
+                ("work","pages","grapheme","linebreak","parts","retire","scan")]
+    sources.append("shared.lsrk")
     included, checked = {}, []
     for name in ["bands", *groups]:
         folder = Path(name)
@@ -106,11 +110,17 @@ def combined(check_groups=False):
         included[name] = list(map(str,paths))
         sources.extend(included[name])
     assert included["bands"]==production[len(units)+1:]
-    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk"])
+    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk","geometry/oracle/values.lsrk"])
     assert len(sources)==len(set(sources))
     (tmp/"combined").mkdir(exist_ok=True)
     combined = tmp/"combined.lsrk"
-    combined.write_text(join(sources))
+    text=join(sources)
+    # Diagnose missing dependencies before lowering the assembled source.
+    bare=re.sub(r"//.*", "", text)
+    called=set(re.findall(r"\b((?:lb_|la_|te_|tt_|lu_|base_|Lb[A-Z]|La[A-Z]|Te[A-Z]|Lu[A-Z])\w+)\s*\(",bare))
+    defined=set(re.findall(r"^(?:pub )?(?:fn|record|sum|owner|const) +(\w+)",bare,re.M))
+    assert not called-defined, sorted(called-defined)
+    combined.write_text(text)
     r = json.loads(run(laser,"build",combined,"--release","--lean",
                        "--owner","LbBands","--emit-abi",tmp/"combined","--static-lib",tmp/"libcombined.a","--json"))
     assert r["verification_mode"]=="lean4"

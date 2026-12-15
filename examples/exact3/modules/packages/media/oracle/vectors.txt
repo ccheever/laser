@@ -25,6 +25,16 @@ pub fn test_filename() -> bool:
 	var dst: FixedArray[u8,50]=fixed_new()
 	if med_filename(prefix: b"audio", ext: b"m4a", pid: 123, tag: 456, seq: 789, nanos: 123456, attempt: 3, a: 0, b: 0, edit dst: dst.as_mut_slice())!=50: return false
 	return base_compare(a: dst.as_slice(), b: b"exact-media-audio-123-456-789-fb97c2721e2d1000.m4a")==0
+pub fn test_overlay() -> bool:
+	var dst: FixedArray[u8, 168]=fixed_new()
+	if med_step(tag: 1, name: b"startAudioRecording", id: 0, now: 0, target: b"ios", session: b"{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true}", durable: b"{\"preserved\":1}", payload: b"null", edit dst: dst.as_mut_slice())!=148: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(148), b: b"[{\"a\":[],\"other\":{\"a\":\"b\"},\"recordedBoxes\":null,\"recording\":true,\"rr\":1,\"startedAtMs\":0,\"z\":true},[{\"Reply\":{\"request_id\":0,\"result\":{\"Ok\":null}}}]]")==0
+pub fn test_invalidCap() -> bool:
+	var dst: FixedArray[u8, 85]=fixed_new()
+	if med_step(tag: 2, name: b"configurePcmRing", id: 0, now: 0, target: b"ios", session: b"{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true}", durable: b"{\"preserved\":1}", payload: b"{\"capacity\":-1}", edit dst: dst.as_mut_slice())!=65: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(65), b: b"[{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true},[]]")==0
 pub fn test_idle() -> bool:
 	var dst: FixedArray[u8, 190]=fixed_new()
 	if med_step(tag: 1, name: b"stopAudioRecording", id: 5, now: 5, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=170: return false
@@ -385,6 +395,76 @@ pub fn test_skip() -> bool:
 	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":{\"channels\":256},\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
 	let buf=dst.as_slice()
 	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_array0() -> bool:
+	var dst: FixedArray[u8, 176]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,48000,1,20,400]", edit dst: dst.as_mut_slice())!=156: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(156), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,48000,1,20,400],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain0() -> bool:
+	var dst: FixedArray[u8, 314]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,48000,1,20,400],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=294: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(294), b: b"[{\"nextDeliverySeq\":2,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[{\"EmitStream\":{\"stream_name\":\"pcmTap\",\"item\":{\"Item\":{\"delivery_seq\":1,\"producer_seq\":1,\"value\":{\"channels\":1,\"duration_ms\":20,\"peak_permille\":400,\"sample_rate_hz\":48000,\"seq\":1}}}}}]]")==0
+pub fn test_array1() -> bool:
+	var dst: FixedArray[u8, 163]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,2]", edit dst: dst.as_mut_slice())!=143: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(143), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain1() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_array2() -> bool:
+	var dst: FixedArray[u8, 171]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,2,3,4,5,6]", edit dst: dst.as_mut_slice())!=151: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(151), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4,5,6],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain2() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4,5,6],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_array3() -> bool:
+	var dst: FixedArray[u8, 212]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[18446744073709551615,4294967295,255,4294967295,65535]", edit dst: dst.as_mut_slice())!=192: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(192), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[18446744073709551615,4294967295,255,4294967295,65535],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain3() -> bool:
+	var dst: FixedArray[u8, 350]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[18446744073709551615,4294967295,255,4294967295,65535],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=330: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(330), b: b"[{\"nextDeliverySeq\":2,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[{\"EmitStream\":{\"stream_name\":\"pcmTap\",\"item\":{\"Item\":{\"delivery_seq\":1,\"producer_seq\":1,\"value\":{\"channels\":255,\"duration_ms\":4294967295,\"peak_permille\":65535,\"sample_rate_hz\":4294967295,\"seq\":18446744073709551615}}}}}]]")==0
+pub fn test_array4() -> bool:
+	var dst: FixedArray[u8, 171]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,2,256,3,4]", edit dst: dst.as_mut_slice())!=151: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(151), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,256,3,4],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain4() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,256,3,4],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_array5() -> bool:
+	var dst: FixedArray[u8, 173]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,2,3,4,65536]", edit dst: dst.as_mut_slice())!=153: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(153), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4,65536],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain5() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4,65536],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_array6() -> bool:
+	var dst: FixedArray[u8, 171]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"[1,2,3,4.5,5]", edit dst: dst.as_mut_slice())!=151: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(151), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4.5,5],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false},[]]")==0
+pub fn test_drain6() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[{\"chunk\":[1,2,3,4.5,5],\"producerSeq\":1}],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":2,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
 pub fn test_capture0() -> bool:
 	var s: FixedArray[u64,37]=fixed_new()
 	var dst: FixedArray[u64,40]=fixed_new()
@@ -413,7 +493,9 @@ pub fn test_capture0() -> bool:
 	if dst[6]!=20: return false
 	if dst[7]!=407: return false
 	if med_drain(edit s: s.as_mut_slice(), limit: 16, edit dst: dst.as_mut_slice())!=0: return false
+	if s[1]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 1500, audio: 0, video: 0, codec: 0)!=0: return false
+	if s[4]!=1: return false
 	if s[5]!=500 or s[2]!=1 or s[3]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 0, audio: 0, video: 0, codec: 0)!=0: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 0, audio: 0, video: 0, codec: 0)!=1: return false
@@ -454,7 +536,9 @@ pub fn test_capture2() -> bool:
 	if dst[23]!=420: return false
 	if med_drain(edit s: s.as_mut_slice(), limit: 1, edit dst: dst.as_mut_slice())!=0: return false
 	if med_drain(edit s: s.as_mut_slice(), limit: 16, edit dst: dst.as_mut_slice())!=0: return false
+	if s[1]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 1500, audio: 0, video: 0, codec: 0)!=0: return false
+	if s[4]!=1: return false
 	if s[5]!=500 or s[2]!=1 or s[3]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 0, audio: 0, video: 0, codec: 0)!=0: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 0, audio: 0, video: 0, codec: 0)!=1: return false
@@ -511,7 +595,9 @@ pub fn test_capture4() -> bool:
 	if dst[21]!=1: return false
 	if dst[22]!=20: return false
 	if dst[23]!=551: return false
+	if s[1]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 1500, audio: 0, video: 0, codec: 0)!=0: return false
+	if s[4]!=1: return false
 	if s[5]!=500 or s[2]!=1 or s[3]!=1: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 0, audio: 0, video: 0, codec: 0)!=0: return false
 	if med_capture(edit s: s.as_mut_slice(), op: 2, now: 0, audio: 0, video: 0, codec: 0)!=1: return false
@@ -527,3 +613,62 @@ pub fn test_file() -> bool:
 	if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=7: return false
 	if med_file(edit attempt: attempt.as_mut_slice(), event: 3, size: 0)!=3: return false
 	return med_file(edit attempt: attempt.as_mut_slice(), event: 4, size: 0)==4
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if med_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if med_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return med_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_refusal() -> bool:
+	var s: FixedArray[u64,13]=fixed_new()
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)!=5: return false
+	if s[9]!=1 or s[8]!=0: return false
+	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	return med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)==1
+
+pub fn test_admit() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	if med_host(edit s: s.as_mut_slice(), event: 0, op: 0, error: 0, now: 9)!=0: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 2, error: 0, now: 30)!=11: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 1, error: 0, now: 30)!=10: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 2, op: 1, error: 0, now: 2)!=1: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 2, now: 0)!=12: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 5, now: 0)!=13: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 3, now: 0)!=14: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 4, now: 0)!=15: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 2, error: 1, now: 0)!=16: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 2, now: 0)!=17: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 1, now: 0)!=17: return false
+	return s[1]==0 and s[2]==0
+
+pub fn test_error_message() -> bool:
+	var dst: FixedArray[u8,6]=fixed_new()
+	if med_message(status: 15, detail: b"detail", debug_text: b"debug", edit dst: dst.as_mut_slice())!=6: return false
+	if dst[2]!=116: return false
+	if med_message(status: 16, detail: b"detail", debug_text: b"debug", edit dst: dst.as_mut_slice())!=5: return false
+	return dst[2]==98
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if med_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if med_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if med_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if med_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return med_end(s: b"{},1", at: 0)==2
+
+pub fn test_error_tags() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if med_text(code: 14, arg: b"", edit dst: dst.as_mut_slice())!=12: return false
+	if med_text(code: 20, arg: b"", edit dst: dst.as_mut_slice())!=33: return false
+	var s: FixedArray[u64,3]=fixed_new()
+	if med_host(edit s: s.as_mut_slice(), event: 3, op: 2, error: 0, now: 0)!=0: return false
+	if s[1]!=0 or s[2]!=1: return false
+	if med_moof(s: b"x\"moof\"", p: 0): return false
+	return med_item(s: b"{\"chunk\":[null,123,1,1,1]}", pos: 0, delivery: 1, edit dst: dst.as_mut_slice(), at: 0, comma: false)==0

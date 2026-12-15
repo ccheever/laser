@@ -1,0 +1,6 @@
+@export_abi
+pub fn cl_select_width(minimum, widest: i32) -> i32:
+	if widest>2147481087: return 2147483647
+	let required=widest+2560
+	if required>minimum: return required
+	return minimum

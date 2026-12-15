@@ -1,0 +1,156 @@
+fn la_lengths_name(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<text.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len
+
+fn la_size_keyword_name(keyword: u32, edit dst: Slice[u8]) -> u32:
+	if keyword==LA_SIZE_KEYWORD_MIN_CONTENT: return la_lengths_name(text: b"min-content", edit dst:)
+	if keyword==LA_SIZE_KEYWORD_MAX_CONTENT: return la_lengths_name(text: b"max-content", edit dst:)
+	if keyword==LA_SIZE_KEYWORD_FIT_CONTENT: return la_lengths_name(text: b"fit-content", edit dst:)
+	if keyword==LA_SIZE_KEYWORD_STRETCH: return la_lengths_name(text: b"stretch", edit dst:)
+	return la_lengths_name(text: b"content", edit dst:)
+
+fn la_size_keyword_evaluate(keyword: u32, sizes: LaMinMaxSizes, available: LaOptionalUnit) -> LaOptionalUnit:
+	if not la_size_keyword_is_intrinsic(keyword): return LaOptionalUnit(present: false, raw: 0)
+	var raw=sizes.max_content
+	if keyword==LA_SIZE_KEYWORD_MIN_CONTENT: raw=sizes.min_content
+	if keyword==LA_SIZE_KEYWORD_FIT_CONTENT and available.present:
+		if available.raw<raw: raw=available.raw
+		if raw<sizes.min_content: raw=sizes.min_content
+	return LaOptionalUnit(present: true, raw:)
+
+fn la_text_indent_default() -> LaTextIndent:
+	return LaTextIndent(amount: la_host_px(0), hanging: false, each_line: false)
+
+fn la_tab_size_default() -> LaTabSize:
+	return LaTabSize(tag: LA_TAB_SIZE_SPACES, spaces: 8.0, length: 0)
+
+fn la_text_properties_default() -> LaTextProperties:
+	let transform=LaTextTransform(text_case: LA_TEXT_CASE_NONE, full_width: false, full_size_kana: false)
+	return LaTextProperties(indent: la_text_indent_default(), has_tab_size: false, tab_size: la_tab_size_default(), transform:, has_line_height_number: false, line_height_number: 0.0)
+
+// Immutable slot payload. The tree owns IDs. Copying out a value is the
+// detach operation, so editing one snapshot cannot mutate another.
+record LaSharedTextProperties:
+	values: LaTextProperties
+
+fn la_shared_text_properties_from_text_properties(values: LaTextProperties) -> LaSharedTextProperties:
+	return LaSharedTextProperties(values:)
+
+fn la_shared_text_properties_deref(shared: LaSharedTextProperties) -> LaTextProperties:
+	return shared.values
+
+fn la_shared_text_properties_debug_fmt(shared: LaSharedTextProperties) -> LaTextProperties:
+	return shared.values
+
+fn la_lengths_equal(a,b: LaLengthValue) -> bool:
+	if a.tag!=b.tag: return false
+	if a.tag==LA_LENGTH_VALUE_AUTO: return true
+	if a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT: return f32_from_bits(a.word)==f32_from_bits(b.word)
+	if a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+		return a.percent.exponent==b.percent.exponent and la_percentage_coefficient(a.percent)==la_percentage_coefficient(b.percent)
+	return a.word==b.word
+
+fn la_shared_text_properties_partial_eq(a,b: LaSharedTextProperties) -> bool:
+	let x=a.values
+	let y=b.values
+	if x.indent.hanging!=y.indent.hanging or x.indent.each_line!=y.indent.each_line: return false
+	if not la_lengths_equal(a: x.indent.amount, b: y.indent.amount): return false
+	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
+	if x.has_line_height_number!=y.has_line_height_number or x.has_tab_size!=y.has_tab_size: return false
+	if x.has_line_height_number and x.line_height_number!=y.line_height_number: return false
+	if not x.has_tab_size: return true
+	if x.tab_size.tag!=y.tab_size.tag: return false
+	if x.tab_size.tag==LA_TAB_SIZE_SPACES: return x.tab_size.spaces==y.tab_size.spaces
+	return x.tab_size.length==y.tab_size.length
+
+const LA_LENGTHS_TRANSFORM: u32=1
+const LA_LENGTHS_INDENT: u32=2
+const LA_LENGTHS_TAB: u32=3
+const LA_LENGTHS_HEIGHT: u32=4
+
+fn la_lengths_bad_number(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or x<f32_from_bits(0)
+
+fn la_lengths_text_refusal(p: LaTextProperties, has_height,rtl,measured: bool) -> u32:
+	let t=p.transform
+	if t.text_case!=LA_TEXT_CASE_NONE or t.full_width or t.full_size_kana: return LA_LENGTHS_TRANSFORM
+	let v=p.indent.amount
+	if p.indent.hanging or p.indent.each_line or v.tag==LA_LENGTH_VALUE_AUTO or v.tag==LA_LENGTH_VALUE_KEYWORD: return LA_LENGTHS_INDENT
+	if (measured or rtl) and not la_lengths_equal(a: v, b: la_text_indent_default().amount): return LA_LENGTHS_INDENT
+	if p.has_tab_size:
+		if measured: return LA_LENGTHS_TAB
+		if p.tab_size.tag==LA_TAB_SIZE_SPACES:
+			if la_lengths_bad_number(p.tab_size.spaces): return LA_LENGTHS_TAB
+		else:
+			if p.tab_size.length<0: return LA_LENGTHS_TAB
+	if p.has_line_height_number and (measured or has_height or la_lengths_bad_number(p.line_height_number)): return LA_LENGTHS_HEIGHT
+	return 0
+
+fn la_shared_text_properties_unsupported(shared: LaSharedTextProperties, has_height,paragraph: bool, writing: LaWriting) -> u32:
+	return la_lengths_text_refusal(p: shared.values, has_height:, rtl: paragraph and writing.direction==LA_DIRECTION_RTL, measured: false)
+
+fn la_shared_text_properties_unsupported_measurement(shared: LaSharedTextProperties, has_height: bool, writing: LaWriting) -> u32:
+	return la_lengths_text_refusal(p: shared.values, has_height:, rtl: writing.direction==LA_DIRECTION_RTL, measured: true)
+
+record LaParagraphLength:
+	property: u32
+	diagnostic: u32
+	raw: i32
+
+fn la_paragraph_length(value: LaLengthValue, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32], property: u32) -> LaParagraphLength:
+	let refused=LaParagraphLength(property:, diagnostic: 0, raw: 0)
+	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return refused
+	let v=la_resolve_length(value:, basis:, table:, rows:)
+	if not v.ok: return LaParagraphLength(property: 0, diagnostic: v.diagnostic, raw: 0)
+	if not v.value.present: return refused
+	return LaParagraphLength(property: 0, diagnostic: 0, raw: v.value.raw)
+
+fn la_text_properties_resolve_indent(properties: LaTextProperties, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32]) -> LaParagraphLength:
+	return la_paragraph_length(value: properties.indent.amount, basis:, table:, rows:, property: LA_LENGTHS_INDENT)
+
+record LaTextHeight:
+	font_size: f32
+	line_height: LaOptionalUnit
+	has_properties: bool
+	properties: LaTextProperties
+
+fn la_text_style_properties_mut(edit style: LaTextHeight) -> LaTextProperties:
+	if not style.has_properties:
+		style.properties=la_text_properties_default()
+		style.has_properties=true
+	return style.properties
+
+fn la_text_style_set_line_height(edit style: LaTextHeight, value: LaLineHeightValue, table: LaCalcTable, rows: Slice[u32]) -> LaParagraphLength:
+	let refused=LaParagraphLength(property: LA_LENGTHS_HEIGHT, diagnostic: 0, raw: 0)
+	let number=value.tag==LA_LINE_HEIGHT_VALUE_NUMBER
+	var height=LaOptionalUnit(present: false, raw: 0)
+	if number and la_lengths_bad_number(value.number): return refused
+	if value.tag==LA_LINE_HEIGHT_VALUE_LENGTH:
+		let length=value.length
+		if length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD: return refused
+		let font=lu_saturating(px: f32_to_f64(style.font_size), mode: LU_TRUNC)
+		if font.diagnostic!=0: return LaParagraphLength(property: 0, diagnostic: font.diagnostic, raw: 0)
+		let used=la_paragraph_length(value: length, basis: LaOptionalUnit(present: true, raw: font.raw), table:, rows:, property: LA_LENGTHS_HEIGHT)
+		if used.property!=0 or used.diagnostic!=0: return used
+		if used.raw<0: return refused
+		height=LaOptionalUnit(present: true, raw: used.raw)
+	if number or style.has_properties:
+		var props=la_text_style_properties_mut(edit style:)
+		props.has_line_height_number=number
+		props.line_height_number=value.number
+		style.properties=props
+	style.line_height=height
+	return LaParagraphLength(property: 0, diagnostic: 0, raw: 0)
+
+fn la_text_style_used_line_height(style: LaTextHeight) -> LaOptionalUnit:
+	if style.has_properties and style.properties.has_line_height_number:
+		let px=f32_to_f64(style.properties.line_height_number)*f32_to_f64(style.font_size)
+		let v=lu_saturating(px:, mode: LU_TRUNC)
+		return LaOptionalUnit(present: v.diagnostic==0, raw: v.raw)
+	return style.line_height
+
+fn la_text_style_font_size_unit(font_size: f32) -> LuResult:
+	return lu_saturating(px: la_lengths_max(a: f32_to_f64(font_size), b: 0.0), mode: LU_NEAREST)
