@@ -51,6 +51,10 @@ the report retains both failures, marks rung 3 false and credits only
 rung 2. Compare the public Rust vectors and the runtime results before
 using [coverage.csv](coverage.csv).
 
+After the main check, run `bash oracle/configs.sh` to type-check the
+scratch bridge under the native host flags and the no_std flag.
+These extra checks do not run platform code.
+
 The wider fault campaign is reproducible with
 `bash oracle/mutate.sh sample resize owner scroll host measure`.
 Results go in CARGO_TARGET_DIR/ce-viewport. Compare them with
@@ -85,7 +89,8 @@ K engine still needs the other owners.
 
 Scaffolding at this checkpoint, counted by newline and excluded from
 port coverage, comprises 211 Rust lines in the oracle, 323 Python lines
-in its drivers, 14 lines in oracle/mutate.sh, 521 K test lines, and
+in its drivers, 14 lines in oracle/mutate.sh, 11 lines in oracle/configs.sh,
+521 K test lines, and
 478 Rust plus 130 Python lines in oracle/adapter. The shell entry point
 is separate. Generated bindings and temporary Rust copies are build
 output. [research.md](research.md) records limits and results.
