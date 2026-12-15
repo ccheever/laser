@@ -206,6 +206,8 @@ pub fn test_gc_tree_batch_bounds() -> bool:
 	if blocked.status!=1: return false
 	let ok=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 3, offset: 0, faults: 0)
 	if ok.status!=0 or ok.rows!=2 or epochs[1]!=4 or stack[1]!=1: return false
+	let root_only=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 4, offset: 1, faults: 32)
+	if root_only.status!=0 or root_only.rows!=1 or epochs[0]!=5 or epochs[1]!=4 or stack[1]!=0: return false
 	if true:
 		let small=derived.as_mut_slice()
 		let short=gc_tree_propagate_roots(store: st, links: rel, roots: set, above: above.as_slice(), edit derived: small.take_mut(47), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0)
@@ -214,3 +216,11 @@ pub fn test_gc_tree_batch_bounds() -> bool:
 	if walk.rows!=2 or walk.compositions!=2 or derived[24]!=0: return false
 	let skip=gc_tree_propagate_roots(store: st, links: rel, roots: set, above: above.as_slice(), edit derived: derived.as_mut_slice(), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0x8000000)
 	return skip.status==0 and skip.compositions==0
+
+pub fn test_gc_tree_text_capacity() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	dst[0]=42
+	let bad=gc_tree_message(code: 11, child: 2, parent: 8, edit dst: dst.as_mut_slice())
+	if bad!=GD_NONE or dst[0]!=42: return false
+	let short=gc_tree_message(code: 4, child: 2, parent: 8, edit dst: dst.as_mut_slice())
+	return short==GD_NONE and dst[0]==42

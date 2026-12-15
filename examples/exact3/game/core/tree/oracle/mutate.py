@@ -45,6 +45,9 @@ def check(laser, production, tests, edits):
 def survivors(here):
     """Repeat each formerly accepted kmutate line in the ordinary test run."""
     import csv
+    with (here.parent/"mutation-survivors.tsv").open() as stream:
+        same={(r["file"], r["line"], r["was"], r["became"])
+              for r in csv.DictReader(stream,delimiter="\t")}
     with (here/"sample.tsv").open() as stream:
         for i,row in enumerate(csv.DictReader(stream,delimiter="\t")):
             if row["result"]!="SURVIVED":
@@ -58,4 +61,9 @@ def survivors(here):
             old=row["was"]
             new=row["became"].replace("(removed)","")
             assert old in original
+            key=(row["file"],row["line"],old,new)
+            if key in same:
+                same.remove(key)
+                continue
             yield ("sample"+str(i),original,original.replace(old,new,1),target)
+    assert not same, same
