@@ -7,6 +7,7 @@ def publish(report, full):
         assert full[field]==report[field]
     report['cargo']={k:{f:v for f,v in info.items() if f!='failure'}
                      for k,info in full['suites'].items()}
+    report['sample_command']='kmutate FILE --root . --max 8 --seed 1 --run ./check.sh MODE (test for live_reader, mutation otherwise)'
     report['cargo_output']='integration.json'
     report['control_comparison']='controls.json'
     report['complete']=full['complete']
@@ -29,11 +30,13 @@ def publish(report, full):
                     report['failures'].append(str(row))
     return report['complete']
 
-def collect(directory):
+def collect(directory,run,extra):
     report=json.loads((directory/'integrate.json').read_text())
     assert report['complete']
+    report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',directory/'publication.wasm'))
+    report['commands'].extend(extra['commands'])
     report['mode']='separate focused and full runs'
-    report['full_run_scope']=('The full run predates the capture, guard, staging and stream job extraction '
+    report['full_run_scope']=('The full run predates the capture, guard, staging, cold replay and stream job extraction '
         'and reader predicate refactor, plus the draw, timer and fixed-slot provider calls. The focused run uses the current sources.')
     full=json.loads(Path('integration.json').read_text())
     ok=publish(report,full)

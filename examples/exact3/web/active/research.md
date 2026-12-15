@@ -167,3 +167,47 @@ batch. Rust allocates and drops its actual String results. The timings
 include Rust allocation and the generated K ABI. They exclude the Rust
 adapter's growing buffer retries. Report Rust final capacity separately
 from K reserved capacity. Neither measures peak temporary allocation.
+
+## Verification limits
+
+[observed] Each target verifies the publication unit with 883 Lean
+approvals and 295 residual checks. The reader has 1349 approvals and
+1897 residual checks. Residual checks stay enabled. The seven-group join
+uses the lead's assembler, including its handling of identical vendor
+definitions. Its static check covers 143 source files. The resulting
+unit does not supply an end-to-end page owner.
+
+[observed] The three-arm publication run has 35 account and stream
+answers, three action walks, four build payloads and 19 private tests.
+The reader has 20 resize cases, 91 parse cases and an edge test. Its
+optimized native comparison agreed on all one million generated inputs,
+including 550073 accepted and 449927 refused. The generator favors short
+fragments. It does not enumerate the maximum-size language. Node ran the
+91 parser vectors and 83 publication calls on 42 vectors. One-byte-short
+writes are checked separately in publication.mjs. No browser parity
+claim follows from running Wasm under Node.
+
+[observed] Fifteen manually selected faults failed a named test.
+The separate [sample](sweep.tsv) ran kmutate with seed 1 and at most
+eight faults on every owned production K file. Its final 72 changed
+programs failed. Templates had no eligible mutations. Their three byte
+strings are checked against the original JavaScript sources. During
+development the suite accepted changes to stream names, request edits,
+completion widths, page selection, event admission and router reads.
+The added tests cover those particular misses. The sampled run is not
+exhaustive. A changed template with correct anchors still needs browser
+coverage for behavioral guarantees.
+
+[observed] A failed focused adapter compile called len on plan::Timers.
+The [compiler output](oracle/timer-adapter-failure.json) records both
+failed targets. The forwarding code now counts selected timers through
+the iterator. This change leaves K unchanged.
+
+[inferred] Prefer short, independent fact queries in one generation and
+a typed, reusable workspace for publication. Holding a read slice across
+its next write raised the ownership check. Inlining the bounded loan made
+its end unambiguous. Splitting the code-walk loop into visited and extend
+helpers made its invariant tractable. The compiler also needed an explicit
+return type and separate edit annotations. No proposed language change.
+Astra 6.3, Fable and Neon did not review any section. The lane brief
+prohibits outside review.

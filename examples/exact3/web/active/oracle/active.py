@@ -20,7 +20,7 @@ fn fragment(op:u32,id:u32,prop:u32,flags:u32,value:&str)->String {
     k::text(|d|k::web_active_script(op,id,prop,flags,value.as_bytes(),d))
 }
 ''')
-    replace('    if !(form ||','    let mut probe','''    if !k::web_active_admits_text_plan(form as u32,narrow(plan.regions.len()),k::web_clock_enabled(narrow(plan.timers.len())).unwrap() as u32,
+    replace('    if !(form ||','    let mut probe','''    if !k::web_active_admits_text_plan(form as u32,narrow(plan.regions.len()),k::web_clock_enabled(narrow(plan.timers.iter().count())).unwrap() as u32,
         narrow(plan.resources.len()),router(plan),narrow(plan.fetches.len()),narrow(plan.mutations.len())).unwrap() {return false;}''')
     replace('            if crate::projection::props::has_prop','        probe.node','''            let events:Vec<_>=node.handlers.iter().map(|h|plan.handler(h).event as u8).collect();
             if !k::web_active_text_events(form as u32,crate::projection::props::has_prop(plan,site,PropId::Editable) as u32,&events).unwrap(){return false;}

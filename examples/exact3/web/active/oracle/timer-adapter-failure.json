@@ -1,0 +1,25 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "suites": {
+    "auth": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --lib auth::tests",
+      "failure": "   Compiling exact-static-web v0.1.0 ($TMPDIR/tree/web)\nerror[E0599]: no method named `len` found for struct `plan::Timers<'p>` in the current scope\n  --> web/src/active.rs:59:119\n   |\n59 | ...)),k::web_clock_enabled(narrow(plan.timers.len())).unwrap() as u32,\n   |                                               ^^^ method not found in `plan::Timers<'_>`\n   |\n  ::: web/src/plan.rs:25:1\n   |\n25 | pub(crate) struct Timers<'p> {\n   | ---------------------------- method `len` not found for this struct\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following traits define an item `len`, perhaps you need to implement one of them:\n           candidate #1: `ExactSizeIterator`\n           candidate #2: `Len`\n           candidate #3: `SliceWrapper`\n           candidate #4: `itertools::combinations::PoolIndex`\n           candidate #5: `oxc_data_structures::stack::common::StackCommon`\n           candidate #6: `ring::hkdf::KeyType`\n           candidate #7: `winnow::stream::AsChar`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `exact-static-web` (lib test) due to 1 previous error\n"
+    },
+    "assigned": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test reply_mount --test request_retirement_1247 -- --include-ignored",
+      "failure": "   Compiling exact-static-web v0.1.0 ($TMPDIR/tree/web)\nerror[E0599]: no method named `len` found for struct `plan::Timers<'p>` in the current scope\n  --> web/src/active.rs:59:119\n   |\n59 | ...)),k::web_clock_enabled(narrow(plan.timers.len())).unwrap() as u32,\n   |                                               ^^^ method not found in `plan::Timers<'_>`\n   |\n  ::: web/src/plan.rs:25:1\n   |\n25 | pub(crate) struct Timers<'p> {\n   | ---------------------------- method `len` not found for this struct\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following traits define an item `len`, perhaps you need to implement one of them:\n           candidate #1: `ExactSizeIterator`\n           candidate #2: `Len`\n           candidate #3: `itertools::combinations::PoolIndex`\n           candidate #4: `oxc_data_structures::stack::common::StackCommon`\n           candidate #5: `ring::hkdf::KeyType`\n           candidate #6: `winnow::stream::AsChar`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `exact-static-web` (lib) due to 1 previous error\n"
+    }
+  },
+  "complete": false
+}

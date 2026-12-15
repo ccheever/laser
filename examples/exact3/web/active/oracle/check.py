@@ -171,7 +171,9 @@ def main():
             report['rustc']=run('rustc','--version').strip()
             report['harvested']=integration.harvest(run,False)
         pub=source.source()
-        if mode!='mutation': build(pub,'publication')
+        if mode!='mutation':
+            build(pub,'publication')
+            report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',D/'publication.wasm'))
         test(pub,vectors.publication(lit),'publication',[
             ('b",raw:parsed"','b",raw:parse"','reply_'),
             ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
@@ -230,7 +232,7 @@ def main():
 
 if mode=='report':
     import receipt
-    sys.exit(0 if receipt.collect(D) else 1)
+    sys.exit(0 if receipt.collect(D,run,report) else 1)
 try:
     main()
 except Exception as e:

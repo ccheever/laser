@@ -18,10 +18,16 @@ def sweep(D):
         result.append(dict(command=shlex.join(command).replace(str(D),'$TMPDIR'),
                            tried=len(entries),refused=sum(x['result']=='refused' for x in entries)))
         rows.extend(entries)
+    save(rows)
+    Path('sweep.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result
+
+def save(rows):
+    files={p.name for p in Path('.').glob('*.lsrk') if p.name!='templates.lsrk'}
+    assert {r['file'] for r in rows}==files
+    assert all(sum(r['file']==f for r in rows)==8 for f in files)
     with open('sweep.tsv','w') as f:
         w=csv.DictWriter(f,delimiter='\t',fieldnames=rows[0].keys(),lineterminator='\n')
         w.writeheader()
         w.writerows(rows)
-    Path('sweep.json').write_text(json.dumps(result,indent=2)+'\n')
     assert all(r['result']=='refused' for r in rows)
-    return result
