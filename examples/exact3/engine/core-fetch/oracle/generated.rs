@@ -212,7 +212,19 @@ fn main() {
             6 => format!("/a/{y}/%2E%2e/x"),
             _ => format!("item?c={x}"),
         };
-        let headers = [(key.into(), format!("<{target}>; rel={rel}"))];
+        let header = match i % 47 {
+            0 => format!(r#"<{target}>; rel=next; anchor=" https:items ""#),
+            1 => format!(r#"<{target}>; rel=next; anchor="//example.com:/items""#),
+            2 => format!("<custom://host:{port}/{x}>; rel=next", port = y % 70000),
+            3 => format!("<ftp://example.com:21/{x}>; rel=next"),
+            4 => format!("<ws://[::1]:80/{x}>; rel=next"),
+            5 => format!("<custom://host:xx/{x}>; rel=next"),
+            6 => format!("<custom://[::1]/{x}>; rel=next"),
+            7 => format!("<custom://[:::]/{x}>; rel=next"),
+            8 => format!("<file://host:1/{x}>; rel=next"),
+            _ => format!("<{target}>; rel={rel}"),
+        };
+        let headers = [(key.into(), header)];
         let a = || reference::PageReply {
             body: bytes,
             headers: &headers,
@@ -251,7 +263,13 @@ fn main() {
             _ => "ExAmPle.com",
         };
         let port = if i == 0 { 443 } else { z % 70000 };
-        let url = format!("https://{host}:{port}/x/{x}/../{y}?q={text}");
+        let url = match i % 16384 {
+            5 => format!("https://a/{}\\{x}", "x".repeat(16384)),
+            6 => format!("https://%61{}.test/{x}", "z".repeat(8192)),
+            7 => format!("https://{}é.test/{x}", "z".repeat(999)),
+            8 => format!("https://{}é.test/{x}", "z".repeat(1000)),
+            _ => format!("https://{host}:{port}/x/{x}/../{y}?q={text}"),
+        };
         check!(
             "normalize",
             reference::normalized_request_url(&url) == candidate::normalized_request_url(&url),

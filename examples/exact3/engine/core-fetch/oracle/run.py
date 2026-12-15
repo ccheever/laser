@@ -1,4 +1,5 @@
 import os, json, platform, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -25,7 +26,7 @@ def urls():
     for i,line in enumerate(lines):
         s,t=line.split('\t')
         if t=="-": t=""
-        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
+        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,256]=fixed_new()\n\tvar normalized: FixedArray[u8,256]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 import re, hashlib
 import stage, harvest, replay, extra, mutations, compact
@@ -100,8 +101,15 @@ def full(src):
     portable_tests=''.join('\n'+f.read_text() for f in probes if f.stem!='failure')
     native_tests='\n'+Path('oracle/probes/failure.lsrk').read_text()
     counts=[audit(combined+cases+portable_tests),audit(diag+msg+native_tests)]
-    three=parity('three',combined+cases+portable_tests)
-    messages=parity('messages',diag+msg+native_tests,native)
+    # All three jobs read immutable snapshots. Each writes distinct outputs.
+    from generated import compare
+    libs=build(True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        comparison=pool.submit(compare,libs,work,tree)
+        diagnostics=pool.submit(parity,'messages',diag+msg+native_tests,native)
+        three=parity('three',combined+cases+portable_tests)
+        messages=diagnostics.result()
+        generated=comparison.result()
     assert three['passed']==k+nu+other.count('@export_abi')+1+portable_tests.count('@export_abi')
     assert messages['passed']==msg.count('@export_abi')+2+native_tests.count('@export_abi')
     compact.save()
@@ -118,15 +126,15 @@ def full(src):
     log=invoke('node',['node','oracle/wasm.js',work])
     assert f'index: {n}, errors: 0' in log
     print(n,'vectors matched native and Wasm')
-    refused=mutations.batch(combined,cases,mutations.seeds+mutations.more)
-    refused.update(mutations.batch(diag,msg,mutations.diagnostic_seeds,True))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        extra_faults=pool.submit(mutations.batch,diag,msg,mutations.diagnostic_seeds,True)
+        refused=mutations.batch(combined,cases,mutations.seeds+mutations.more)
+        refused.update(extra_faults.result())
     mirror=stage.adapter()
     tests_env={'CARGO_TARGET_DIR':str(work/'integrated')}
     integrated={p:cargo(p,p,mirror,**tests_env) for p in ('exact-core-fetch','exact-engine-origin')}
     assert integrated['exact-core-fetch']['passed']==control['passed']
     assert integrated['exact-engine-origin']==origin_control
-    from generated import compare
-    generated=compare(build(True),work,tree)
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==binary
     evidence=dict(rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
         audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
