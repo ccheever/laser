@@ -225,3 +225,23 @@ fn test_la_map_reserve_bound() -> bool:
 	meta[0]=1
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=LA_MAP_BAD: return false
 	return la_map_reserve(meta: meta.as_slice(), additional: 4)==0x300000008
+
+fn test_la_map_loan_errors() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var other: FixedArray[u64, 18]=fixed_new()
+	if la_map_reserve(meta: meta.as_slice().take(2), additional: 0)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice().take(4), additional: 1)!=LA_MAP_BAD: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(14), hash: 0)!=LA_MAP_BAD: return false
+	if la_map_publish(edit buckets: other.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 0)!=LA_MAP_BAD: return false
+	if la_map_probe(edit buckets: buckets.as_mut_slice().take_mut(15), meta: meta.as_slice(), hash: 1, id: 0, equal: 0)!=LA_MAP_BAD: return false
+	if la_map_len(meta.as_slice())!=0: return false
+	meta[1]=5
+	if la_map_rebuild(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice())!=1: return false
+	meta[1]=0
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 0)!=0x100000001: return false
+	if la_map_rebuild(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice())!=1: return false
+	if la_map_remove(edit buckets: other.as_mut_slice().take_mut(16), edit meta: meta.as_mut_slice(), id: 1)!=0: return false
+	if la_map_len(meta.as_slice())!=1: return false
+	return la_map_probe(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice(), hash: 0, id: 0, equal: 0)==0x200000001
