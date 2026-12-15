@@ -19,3 +19,31 @@ pub fn test_ash_view_loans() -> bool:
 	if ash_rounds_to(back: 0.25, n: 1.0): return false
 	if not ash_rounds_to(back: 0.5, n: 1.0): return false
 	return d[0]==47
+
+fn ash_check_stamps(q: Slice[u64], n, begin: u32, at: u64) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if q[8+ash_slot(start: q[7], i: i+begin)]!=at+as_u64(i): return false
+	return true
+
+pub fn test_ash_post_misuse() -> bool:
+	var q: FixedArray[u64, 136]=fixed_new()
+	if ash_post(edit q: q.as_mut_slice().take_mut(135), op: 0, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 5, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 0, stamp: 0, rearm: true)!=0 or q[5]!=0: return false
+	q[2]=128
+	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 128, stamp: 0, rearm: false)!=0: return false
+	return q[1]==128 and q[5]==0
+
+fn ash_check_fill(edit q: Slice[u64], n: u32, at: u64, code: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if ash_post(edit q: q, op: 0, arg: 5, stamp: at+as_u64(i), rearm: false)!=code: return false
+		if q[5]!=1: return false
+	return true
+
+pub fn test_ash_density() -> bool:
+	return ash_density(1) and not ash_density(0) and not ash_density(0x7f800000)

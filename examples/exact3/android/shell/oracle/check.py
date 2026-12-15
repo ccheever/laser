@@ -6,7 +6,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['clock','view']
+modules = ['clock','view','post']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -17,8 +17,11 @@ def run(*args, cwd=None, native=False):
         settings['CCC_OVERRIDE_OPTIONS'] = 'x-fuse-ld=lld'
     args = list(map(str,args))
     records.append(' '.join(args).replace(str(work),'$OUT').replace(laser,'$LASER').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'))
-    return subprocess.run(args, cwd=cwd, env=settings, check=True,
-                          stdout=subprocess.PIPE, text=True).stdout
+    result = subprocess.run(args, cwd=cwd, env=settings, stdout=subprocess.PIPE, text=True)
+    if result.returncode and not any('mutant.lsrk' in s for s in args):
+        print(result.stdout, file=sys.stderr)
+    result.check_returncode()
+    return result.stdout
 
 def join(replay=False):
     files = [Path(m+'.lsrk') for m in modules]

@@ -8,9 +8,13 @@ def replace(text, start, end, body):
 
 def prepare(work):
     root = Path(os.environ['RUST_TREE']).resolve()
-    dest = work/'tree'
+    dest = Path(os.environ['TMPDIR'])/'integration-tree'
+    if dest.exists():
+        if not (dest/'.ash-overlay').exists(): raise RuntimeError(dest)
+        shutil.rmtree(dest)
     # Preserve workspace paths used by include_str!, JNI fixtures and Cargo.
     shutil.copytree(root,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (dest/'.ash-overlay').touch()
     shell = dest/'android/shell'
     src = shell/'src'
     abi = shell/'ash'
@@ -34,6 +38,11 @@ def prepare(work):
     view = src/'view.rs'
     data = replace(view.read_text(),'impl Insets {','#[derive(Clone, Copy, Debug, PartialEq)]','')
     view.write_text(data[:data.index('pub(crate) fn valid_extent')]+(adapter/'view.rs').read_text())
+    post = src/'post.rs'
+    data = post.read_text()
+    before = data[:data.index('#[derive(Default)]')].replace('use std::collections::VecDeque;', '')
+    statuses = data[data.index('/// Typed enqueue'):data.index('#[derive(Default)]\nstruct State')]
+    post.write_text(before + statuses + (adapter/'post.rs').read_text() + data[data.index('#[cfg(test)]\nmod tests'):])
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':

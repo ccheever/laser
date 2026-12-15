@@ -27,8 +27,8 @@ android/shell/src/crossing/tests/release_order.rs,221,test,untouched,0,,Pending
 android/shell/src/crossing/windows.rs,346,src,untouched,0,,Pending
 android/shell/src/input.rs,884,src,untouched,0,,Pending
 android/shell/src/lib.rs,44,src,untouched,0,,Pending
-android/shell/src/post.rs,369,src,untouched,0,,Pending
-android/shell/src/view.rs,66,src,complete,1,view.lsrk,K owns all validation and projection. Mixed integration passed shell.
+android/shell/src/post.rs,369,src,partial,2,post.lsrk,K controls rings and credit. Host holds text and callbacks.
+android/shell/src/view.rs,66,src,complete,2,view.lsrk,K owns all validation and projection. Mixed integration passed shell.
 android/shell/tests/boundary.rs,200,test,untouched,0,,Pending
 android/shell/tests/crossing.rs,843,test,untouched,0,,Pending
 android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Pending

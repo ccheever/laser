@@ -638,3 +638,133 @@ pub fn test_ash_view() -> bool:
 	if d[7]!=1319314046: return false
 	if d[8]!=1316269745: return false
 	return true
+pub fn test_ash_post() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 136]=fixed_new()
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 3, stamp: 10, rearm: false)!=0 or q[5]!=0 or ash_occupied(q.as_slice())!=1: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=0 or q[5]!=1: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 5, stamp: 20, rearm: false)!=0 or q[5]!=1 or ash_occupied(q.as_slice())!=2: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=0 or q[6]!=2: return false
+	if not ash_check_stamps(q: q.as_slice(), n: 1, begin: 0, at: 10): return false
+	if not ash_check_stamps(q: q.as_slice(), n: 1, begin: 1, at: 20): return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 0, stamp: 0, rearm: false)!=0 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	if not ash_check_fill(edit q: q.as_mut_slice(), n: 128, at: 1000, code: 0): return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 8, stamp: 9999, rearm: false)!=1 or q[5]!=0 or ash_occupied(q.as_slice())!=128: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=0 or q[6]!=128: return false
+	if not ash_check_stamps(q: q.as_slice(), n: 128, begin: 0, at: 1000): return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 13, stamp: 9999, rearm: false)!=1 or q[5]!=0 or ash_occupied(q.as_slice())!=128: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 88, stamp: 0, rearm: true)!=0 or q[5]!=1 or ash_occupied(q.as_slice())!=88: return false
+	if not ash_check_fill(edit q: q.as_mut_slice(), n: 40, at: 2000, code: 0): return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 8, stamp: 9999, rearm: false)!=1 or q[5]!=0 or ash_occupied(q.as_slice())!=128: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=0 or q[6]!=128: return false
+	if not ash_check_stamps(q: q.as_slice(), n: 88, begin: 0, at: 1040): return false
+	if not ash_check_stamps(q: q.as_slice(), n: 40, begin: 88, at: 2000): return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 13, stamp: 9999, rearm: false)!=1 or q[5]!=0 or ash_occupied(q.as_slice())!=128: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 0, stamp: 0, rearm: false)!=0 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 1, rearm: false)!=2 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65536, stamp: 2, rearm: false)!=0 or q[5]!=1 or ash_occupied(q.as_slice())!=1: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 1, arg: 0, stamp: 0, rearm: false)!=0 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 3, rearm: false)!=3 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 0, stamp: 3, rearm: false)!=3 or q[5]!=0 or ash_occupied(q.as_slice())!=0: return false
+	return true
+pub fn test_ash_haptic() -> bool:
+	facets fuel
+	var h: FixedArray[u32, 98]=fixed_new()
+	var c: FixedArray[u32, 96]=fixed_new()
+	for i in 0..<32:
+		c[3*i]=i%7
+		c[3*i+1]=1061997773
+		c[3*i+2]=1056964608
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 42, edit cues: c.as_mut_slice())!=32: return false
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: 64, edit cues: c.as_mut_slice())!=32 or h[1]!=0: return false
+	if c[0]!=0 or c[1]!=1061997773 or c[2]!=1056964608: return false
+	if c[3]!=1 or c[4]!=1061997773 or c[5]!=1056964608: return false
+	if c[6]!=2 or c[7]!=1061997773 or c[8]!=1056964608: return false
+	if c[9]!=3 or c[10]!=1061997773 or c[11]!=1056964608: return false
+	if c[12]!=4 or c[13]!=1061997773 or c[14]!=1056964608: return false
+	if c[15]!=5 or c[16]!=1061997773 or c[17]!=1056964608: return false
+	if c[18]!=6 or c[19]!=1061997773 or c[20]!=1056964608: return false
+	if c[21]!=0 or c[22]!=1061997773 or c[23]!=1056964608: return false
+	if c[24]!=1 or c[25]!=1061997773 or c[26]!=1056964608: return false
+	if c[27]!=2 or c[28]!=1061997773 or c[29]!=1056964608: return false
+	if c[30]!=3 or c[31]!=1061997773 or c[32]!=1056964608: return false
+	if c[33]!=4 or c[34]!=1061997773 or c[35]!=1056964608: return false
+	if c[36]!=5 or c[37]!=1061997773 or c[38]!=1056964608: return false
+	if c[39]!=6 or c[40]!=1061997773 or c[41]!=1056964608: return false
+	if c[42]!=0 or c[43]!=1061997773 or c[44]!=1056964608: return false
+	if c[45]!=1 or c[46]!=1061997773 or c[47]!=1056964608: return false
+	if c[48]!=2 or c[49]!=1061997773 or c[50]!=1056964608: return false
+	if c[51]!=3 or c[52]!=1061997773 or c[53]!=1056964608: return false
+	if c[54]!=4 or c[55]!=1061997773 or c[56]!=1056964608: return false
+	if c[57]!=5 or c[58]!=1061997773 or c[59]!=1056964608: return false
+	if c[60]!=6 or c[61]!=1061997773 or c[62]!=1056964608: return false
+	if c[63]!=0 or c[64]!=1061997773 or c[65]!=1056964608: return false
+	if c[66]!=1 or c[67]!=1061997773 or c[68]!=1056964608: return false
+	if c[69]!=2 or c[70]!=1061997773 or c[71]!=1056964608: return false
+	if c[72]!=3 or c[73]!=1061997773 or c[74]!=1056964608: return false
+	if c[75]!=4 or c[76]!=1061997773 or c[77]!=1056964608: return false
+	if c[78]!=5 or c[79]!=1061997773 or c[80]!=1056964608: return false
+	if c[81]!=6 or c[82]!=1061997773 or c[83]!=1056964608: return false
+	if c[84]!=0 or c[85]!=1061997773 or c[86]!=1056964608: return false
+	if c[87]!=1 or c[88]!=1061997773 or c[89]!=1056964608: return false
+	if c[90]!=2 or c[91]!=1061997773 or c[92]!=1056964608: return false
+	if c[93]!=3 or c[94]!=1061997773 or c[95]!=1056964608: return false
+	for i in 0..<32:
+		c[3*i]=i%7
+		c[3*i+1]=1061997773
+		c[3*i+2]=1056964608
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 0, edit cues: c.as_mut_slice())!=0: return false
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: 0, edit cues: c.as_mut_slice())!=0 or h[1]!=0: return false
+	for i in 0..<32:
+		c[3*i]=i%7
+		c[3*i+1]=1061997773
+		c[3*i+2]=1056964608
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 31, edit cues: c.as_mut_slice())!=31: return false
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: 2, edit cues: c.as_mut_slice())!=2 or h[1]!=29: return false
+	if c[0]!=0 or c[1]!=1061997773 or c[2]!=1056964608: return false
+	if c[3]!=1 or c[4]!=1061997773 or c[5]!=1056964608: return false
+	for i in 0..<32:
+		c[3*i]=i%7
+		c[3*i+1]=1061997773
+		c[3*i+2]=1056964608
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 12, edit cues: c.as_mut_slice())!=3: return false
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: 0, edit cues: c.as_mut_slice())!=0 or h[1]!=32: return false
+	for i in 0..<32:
+		c[3*i]=i%7
+		c[3*i+1]=1061997773
+		c[3*i+2]=1056964608
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 8, edit cues: c.as_mut_slice())!=0: return false
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: 32, edit cues: c.as_mut_slice())!=32 or h[1]!=0: return false
+	if c[0]!=2 or c[1]!=1061997773 or c[2]!=1056964608: return false
+	if c[3]!=3 or c[4]!=1061997773 or c[5]!=1056964608: return false
+	if c[6]!=4 or c[7]!=1061997773 or c[8]!=1056964608: return false
+	if c[9]!=5 or c[10]!=1061997773 or c[11]!=1056964608: return false
+	if c[12]!=6 or c[13]!=1061997773 or c[14]!=1056964608: return false
+	if c[15]!=0 or c[16]!=1061997773 or c[17]!=1056964608: return false
+	if c[18]!=1 or c[19]!=1061997773 or c[20]!=1056964608: return false
+	if c[21]!=2 or c[22]!=1061997773 or c[23]!=1056964608: return false
+	if c[24]!=3 or c[25]!=1061997773 or c[26]!=1056964608: return false
+	if c[27]!=4 or c[28]!=1061997773 or c[29]!=1056964608: return false
+	if c[30]!=5 or c[31]!=1061997773 or c[32]!=1056964608: return false
+	if c[33]!=6 or c[34]!=1061997773 or c[35]!=1056964608: return false
+	if c[36]!=0 or c[37]!=1061997773 or c[38]!=1056964608: return false
+	if c[39]!=1 or c[40]!=1061997773 or c[41]!=1056964608: return false
+	if c[42]!=2 or c[43]!=1061997773 or c[44]!=1056964608: return false
+	if c[45]!=3 or c[46]!=1061997773 or c[47]!=1056964608: return false
+	if c[48]!=4 or c[49]!=1061997773 or c[50]!=1056964608: return false
+	if c[51]!=5 or c[52]!=1061997773 or c[53]!=1056964608: return false
+	if c[54]!=6 or c[55]!=1061997773 or c[56]!=1056964608: return false
+	if c[57]!=0 or c[58]!=1061997773 or c[59]!=1056964608: return false
+	if c[60]!=1 or c[61]!=1061997773 or c[62]!=1056964608: return false
+	if c[63]!=2 or c[64]!=1061997773 or c[65]!=1056964608: return false
+	if c[66]!=3 or c[67]!=1061997773 or c[68]!=1056964608: return false
+	if c[69]!=4 or c[70]!=1061997773 or c[71]!=1056964608: return false
+	if c[72]!=5 or c[73]!=1061997773 or c[74]!=1056964608: return false
+	if c[75]!=6 or c[76]!=1061997773 or c[77]!=1056964608: return false
+	if c[78]!=0 or c[79]!=1061997773 or c[80]!=1056964608: return false
+	if c[81]!=1 or c[82]!=1061997773 or c[83]!=1056964608: return false
+	if c[84]!=2 or c[85]!=1061997773 or c[86]!=1056964608: return false
+	if c[87]!=0 or c[88]!=1061997773 or c[89]!=1056964608: return false
+	if c[90]!=1 or c[91]!=1061997773 or c[92]!=1056964608: return false
+	if c[93]!=2 or c[94]!=1061997773 or c[95]!=1056964608: return false
+	return true

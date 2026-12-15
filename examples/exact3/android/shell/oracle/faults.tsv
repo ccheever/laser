@@ -9,3 +9,9 @@ view	bits==0	bits==1
 view	if b>a	if b<a
 view	/density	*density
 view	if not ash_finite(side)	if ash_finite(side)
+post	arg>65536	arg>=65536
+post	q[1]+q[2]>=128	q[1]+q[2]>128
+post	q[0]+128-arg	q[0]+128+arg
+post	q[3]=1	q[3]=0
+post	32-ring[1]	31-ring[1]
+post	(first+i)&31	(first+i)&30

@@ -32,3 +32,19 @@ A first 20-fault view sample missed malformed loans, overflow with
 zero insets and rounding bounds. Private tests for those cases and a
 separate interval predicate brought the rerun to 20 refused. The
 output temporary is 36 bytes. No dynamic allocation is needed.
+
+## Post and haptic queues
+
+The text ring owns 136 u64 words including the 128 timestamps. Host
+slots hold validated Box<str> objects, so strings never cross a raw
+UTF-8 boundary. K issues a transfer span and a notification flag.
+The haptic ring uses 98 u32 words. A burst of 42 and wraparound drains
+test all cue fields. Stock tests still check reentry outside the mutex.
+
+The first wasm replay failed the Lean cutpoint gate in test_ash_post.
+Factoring the timestamp verification and fill loops separately worked.
+The first 16 post mutations missed five malformed operation or rearm
+cases. All 16 were refused after adding private transition checks.
+Testing density as part of projection alone missed zero versus the
+smallest subnormal, since both can overflow projected coordinates.
+A separate density check now distinguishes them.

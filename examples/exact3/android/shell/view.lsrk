@@ -11,6 +11,11 @@ pub fn ash_extent(w,h: u32) -> bool:
 fn ash_finite(v: f32) -> bool:
 	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
 
+@export_abi
+pub fn ash_density(bits: u32) -> bool:
+	if bits==0 or bits>=0x7f800000: return false
+	return true
+
 fn ash_project(px: u32, density: f32) -> f32:
 	return f64_to_f32(u32_to_f64(px))/density
 
@@ -23,7 +28,7 @@ fn ash_rounds_to(back, n: f64) -> bool:
 pub fn ash_derive(w,h,bits: u32, rects: Slice[u32], edit dest: Slice[u32]) -> bool:
 	facets fuel
 	if rects.len!=16 or dest.len!=9: return false
-	if bits==0 or bits>=0x7f800000: return false
+	if not ash_density(bits): return false
 	if not ash_extent(w: w, h: h): return false
 	let density=f32_from_bits(bits)
 	var tmp: FixedArray[u32, 9]=fixed_new()
