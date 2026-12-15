@@ -1,0 +1,29 @@
+// One selected row may only come from one backing slice. Primary wins.
+@export_abi
+pub fn gs_page_origin(primary, fallback: u64, bit: u32) -> u32:
+	requires bit<64
+	if ((primary>>bit)&1)!=0: return 1
+	if ((fallback>>bit)&1)!=0: return 2
+	return 0
+
+// A maximal run cannot cross a change in backing, even if both rows exist.
+// Return first, past and source in three 16-bit fields. Zero means exhausted.
+@export_abi
+pub fn gs_backed_run(primary, fallback: Slice[u64], start, past: u32) -> u64:
+	requires primary.len==8
+	requires fallback.len==8
+	requires start<=past
+	requires past<=512
+	var first=start
+	var selected: u32=0
+	for row in start..<past:
+		let w=row/64
+		let origin=gs_page_origin(primary: primary[w], fallback: fallback[w], bit: row%64)
+		if selected==0:
+			if origin==0: continue
+			first=row
+			selected=origin
+		else if selected!=origin:
+			return as_u64(first)|(as_u64(row)<<16)|(as_u64(selected)<<32)
+	if selected==0: return 0
+	return as_u64(first)|(as_u64(past)<<16)|(as_u64(selected)<<32)

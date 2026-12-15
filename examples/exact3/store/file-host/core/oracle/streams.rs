@@ -41,7 +41,12 @@ fn main() {
     fs::create_dir(&dir).unwrap();
     let mut n = 0;
     let mut rejected = 0;
-    for name in [b"m1".as_slice(), b"m1\xff"] {
+    let names = [b"m1".as_slice(), b"m1\xff"];
+    let sizes = [
+        0, 1, 15, 16, 17, 4095, 4096, 4097, 8191, 8192, 8193, 16384, 65535, 1048583,
+    ];
+    let mut expected = names.len() * (4 + 2 * sizes.len());
+    for name in names {
         let file = dir.join(OsStr::from_bytes(name));
         let link = dir.join("link");
         symlink(&file, &link).unwrap();
@@ -49,9 +54,7 @@ fn main() {
             compare(path);
             n += 1;
         }
-        for size in [
-            0, 1, 15, 16, 17, 4095, 4096, 4097, 8191, 8192, 8193, 16384, 65535,
-        ] {
+        for size in sizes {
             let bytes: Vec<u8> = (0..size).map(|i| (i * 37 + i / 4096) as u8).collect();
             if let Err(e) = fs::write(&file, bytes) {
                 assert_eq!(name, b"m1\xff");
@@ -63,6 +66,7 @@ fn main() {
                 compare(&link);
                 n += 2;
                 fs::remove_file(&link).unwrap();
+                expected -= 1 + 2 * (sizes.len() - 1);
                 rejected = e.raw_os_error().unwrap();
                 break;
             }
@@ -80,6 +84,12 @@ fn main() {
     }
     fs::remove_dir(&dir).unwrap();
     reader::random_bits().unwrap();
-    assert_eq!(reader::work(), [reader::Op::Open, reader::Op::Read(16)]);
-    println!("reads {n} identity 1 raw_errno {rejected}");
+    let events = reader::work();
+    assert_eq!(events, [reader::Op::Open, reader::Op::Read(16)]);
+    let identities = events
+        .iter()
+        .filter(|e| matches!(e, reader::Op::Read(16)))
+        .count();
+    assert_eq!(n, expected);
+    println!("reads {n} identity {identities} raw_errno {rejected} expected {expected}");
 }

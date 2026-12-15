@@ -19,7 +19,6 @@ view_mutation() {
     shift
     cp "$VIEW_FILE" "$VIEW_WORK"
     local run='python3 -B oracle/trial.py'
-    if [[ -n ${LANE_ROOT:-} ]]; then run='. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/trial.py'; fi
     kmutate "$VIEW_FILE" --root . --run "$run" --max 1 --seed 1139 --out "$VIEW_WORK/$VIEW_FILE.tsv" "$@"
 }
 result=0

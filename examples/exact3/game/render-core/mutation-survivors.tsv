@@ -77,3 +77,20 @@ spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal abs
 spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.
 assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
 assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
+records/counted.lsrk	29	<	<=	SURVIVED	Only duplicate or end-equal keys differ. AVL insertion has one node per key and the subsequent strict end comparison excludes an end-equal candidate.
+records/counted.lsrk	64	<	<=	SURVIVED	The equality arm has already returned. Both conditions therefore choose exactly the same half.
+producer/registrar.lsrk	4	>	>=	SURVIVED	When both sides match assigning height leaves edge unchanged.
+producer/registrar.lsrk	33	>	>=	SURVIVED	Every RGBA byte count and the running total are multiples of four. Their sum cannot equal 0xffffffff. The separate host limit is tested at equality.
+producer/rows.lsrk	13	>	>=	SURVIVED	Both branches return the same extent when held equals need.
+producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
+producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
+arrival/waits.lsrk	22	6	5	SURVIVED	The preflight caps the number of insertions at one per six words. Raising the internal limit cannot admit another insertion.
+arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one nor two scratch cells are read.
+arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
+arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+sync/read.lsrk	11	>	>=	SURVIVED	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
+sync/world.lsrk	28	rest!=0	true	SURVIVED	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.
+passes/pixel.lsrk	12	<	<=	SURVIVED	When height divided by rows equals the current scale, assigning that same quotient leaves both dimensions and offsets unchanged.
+frame/report.lsrk	12	axis>1	false	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
+frame/report.lsrk	12	false	true	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.

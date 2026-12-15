@@ -119,11 +119,11 @@ if __name__=='__main__':
         else:
             print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
-    evidence['replay_sha256']=digest((oracle/'replay.lsrk').read_text())
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
     evidence['generated']=run_generated()
     template=(oracle/'replay.lsrk').read_text()
+    evidence['replay_sha256']=digest(template)
     tests,counts=replay(raw,template)
     result=parity('parity',source+tests)
     print(result,flush=True)

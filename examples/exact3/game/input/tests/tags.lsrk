@@ -1,0 +1,13 @@
+pub fn test_gi_tag_loans() -> bool:
+	var dst: FixedArray[u8,5]=fixed_new()
+	dst[4]=77
+	dst[3]=99
+	for n in 0..<4:
+		if gi_read_tag(group: 1,s: dst.as_slice().take(n))!=0x200000000+as_u64(n): return false
+		if gi_write_tag(group: 1,ordinal: 0,edit d: dst.as_mut_slice().take_mut(n))!=GI_NONE: return false
+	if gi_write_tag(group: 1,ordinal: 5,edit d: dst.as_mut_slice())!=GI_NONE: return false
+	if gi_write_tag(group: 1,ordinal: 4,edit d: dst.as_mut_slice().take_mut(4))!=4: return false
+	if gi_read_tag(group: 1,s: dst.as_slice().take(4))!=4 or dst[4]!=77: return false
+	if gi_read_tag(group: 1,s: b"\x06\x00\x00\x00")!=0x100000006: return false
+	if gi_read_tag(group: 1,s: b"\x05\x00\x00\x00")!=0x100000005: return false
+	return gi_read_tag(group: 1,s: b"\x01\x02\x03\x04") == 0x104030201

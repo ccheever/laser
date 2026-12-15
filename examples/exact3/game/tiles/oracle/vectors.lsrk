@@ -320,6 +320,30 @@ pub fn test_saved_chunks() -> bool:
 	if not buf.as_slice().eq_at(0,b"\x02\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x25\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
 	if gt_digest(rows: rows.as_slice(),cached: false,edit cache: cache.as_mut_slice())!=17981752032460188568: return false
 	return gt_digest(rows: rows.as_slice(),cached: true,edit cache: cache.as_mut_slice())==17981752032460188568
+pub fn test_insert_before_last_slot() -> bool:
+	var rows: FixedArray[i32,132]=fixed_new()
+	if gt_set(edit rows: rows.as_mut_slice(),used: 0,pos: 0,x: 15,y: 7,value: 1)!=2: return false
+	if gt_set(edit rows: rows.as_mut_slice(),used: 66,pos: 0,x: 0,y: 0,value: 2)!=2: return false
+	if gt_get(rows: rows.as_slice(),x: 7,y: 7)!=0: return false
+	if gt_get(rows: rows.as_slice(),x: 15,y: 7)!=1: return false
+	if gt_get(rows: rows.as_slice(),x: 0,y: 0)!=2: return false
+	return true
+pub fn test_wrapping_page_hash() -> bool:
+	var rows: FixedArray[i32,264]=fixed_new()
+	var cache: FixedArray[u64,2]=fixed_new()
+	rows[0]=0
+	rows[2]=1
+	if gt_digest(rows: rows.as_slice().take(66),cached: false,edit cache: cache.as_mut_slice())!=15528777354901557834: return false
+	rows[66]=1
+	rows[68]=1
+	if gt_digest(rows: rows.as_slice().take(132),cached: false,edit cache: cache.as_mut_slice())!=17800766779851275662: return false
+	rows[132]=2
+	rows[134]=1
+	if gt_digest(rows: rows.as_slice().take(198),cached: false,edit cache: cache.as_mut_slice())!=15759464815448664511: return false
+	rows[198]=3
+	rows[200]=1
+	if gt_digest(rows: rows.as_slice().take(264),cached: false,edit cache: cache.as_mut_slice())!=2513040525379346035: return false
+	return gt_digest(rows: rows.as_slice(),cached: true,edit cache: cache.as_mut_slice())==2513040525379346035
 pub fn test_query_0() -> bool:
 	var got: FixedArray[i32,67]=fixed_new()
 	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1082130432),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3212836864),limit: f32_from_bits(1090519040),edit state: got.as_mut_slice())!=1: return false
@@ -780,6 +804,124 @@ pub fn test_picture_0() -> bool:
 	if groups[6]!= 1116471296: return false
 	if groups[7]!= 1115684864: return false
 	return gt_replay_picture(x: 0,tile: 1,visible: 2)
+pub fn test_rect_union_0() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(0)
+	rect[1]=f32_from_bits(2147483648)
+	rect[2]=f32_from_bits(2147483648)
+	rect[3]=f32_from_bits(0)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(2147483648)
+	rect[1]=f32_from_bits(0)
+	rect[2]=f32_from_bits(0)
+	rect[3]=f32_from_bits(2147483648)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	if groups[4]!= -2147483648: return false
+	if groups[5]!= 0: return false
+	if groups[6]!= 0: return false
+	if groups[7]!= -2147483648: return false
+	return used==1 and groups[3]==2
+pub fn test_rect_union_1() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(2147483648)
+	rect[1]=f32_from_bits(0)
+	rect[2]=f32_from_bits(0)
+	rect[3]=f32_from_bits(2147483648)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(0)
+	rect[1]=f32_from_bits(2147483648)
+	rect[2]=f32_from_bits(2147483648)
+	rect[3]=f32_from_bits(0)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	if groups[4]!= 0: return false
+	if groups[5]!= -2147483648: return false
+	if groups[6]!= -2147483648: return false
+	if groups[7]!= 0: return false
+	return used==1 and groups[3]==2
+pub fn test_rect_union_2() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(2143289344)
+	rect[1]=f32_from_bits(2143289344)
+	rect[2]=f32_from_bits(2143289344)
+	rect[3]=f32_from_bits(2143289344)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(0)
+	rect[1]=f32_from_bits(2147483648)
+	rect[2]=f32_from_bits(2147483648)
+	rect[3]=f32_from_bits(0)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	if groups[4]!= 0: return false
+	if groups[5]!= -2147483648: return false
+	if groups[6]!= -2147483648: return false
+	if groups[7]!= 0: return false
+	return used==1 and groups[3]==2
+pub fn test_rect_union_3() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(0)
+	rect[1]=f32_from_bits(2147483648)
+	rect[2]=f32_from_bits(2147483648)
+	rect[3]=f32_from_bits(0)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(2143289344)
+	rect[1]=f32_from_bits(2143289344)
+	rect[2]=f32_from_bits(2143289344)
+	rect[3]=f32_from_bits(2143289344)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	if groups[4]!= 0: return false
+	if groups[5]!= -2147483648: return false
+	if groups[6]!= -2147483648: return false
+	if groups[7]!= 0: return false
+	return used==1 and groups[3]==2
+pub fn test_rect_union_4() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(2143289344)
+	rect[1]=f32_from_bits(2143289344)
+	rect[2]=f32_from_bits(2143289344)
+	rect[3]=f32_from_bits(2143289344)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(2143289344)
+	rect[1]=f32_from_bits(2143289344)
+	rect[2]=f32_from_bits(2143289344)
+	rect[3]=f32_from_bits(2143289344)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	let v4=f32_from_bits(as_u32(groups[4]))
+	if v4==v4: return false
+	let v5=f32_from_bits(as_u32(groups[5]))
+	if v5==v5: return false
+	let v6=f32_from_bits(as_u32(groups[6]))
+	if v6==v6: return false
+	let v7=f32_from_bits(as_u32(groups[7]))
+	if v7==v7: return false
+	return used==1 and groups[3]==2
+pub fn test_rect_union_5() -> bool:
+	var groups: FixedArray[i32,8]=fixed_new()
+	var rect: FixedArray[f32,4]=fixed_new()
+	var used: u32=0
+	rect[0]=f32_from_bits(1073741824)
+	rect[1]=f32_from_bits(3229614080)
+	rect[2]=f32_from_bits(1088421888)
+	rect[3]=f32_from_bits(1090519040)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	rect[0]=f32_from_bits(3212836864)
+	rect[1]=f32_from_bits(3225419776)
+	rect[2]=f32_from_bits(1091567616)
+	rect[3]=f32_from_bits(1088421888)
+	used=gt_report(producer: b"tiles",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)
+	if groups[4]!= -1082130432: return false
+	if groups[5]!= -1065353216: return false
+	if groups[6]!= 1091567616: return false
+	if groups[7]!= 1090519040: return false
+	return used==1 and groups[3]==2
 pub fn test_picture_1() -> bool:
 	var groups: FixedArray[i32,16]=fixed_new()
 	var rect: FixedArray[f32,4]=fixed_new()

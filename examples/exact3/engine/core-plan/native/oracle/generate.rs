@@ -101,6 +101,104 @@ fn dataset(key: &str, reverse: bool) {
         "dataset {x:?} {y:?}"
     );
 }
+fn refusal(code: u32, input: &str, expected: String) {
+    let n = k::cp_native_error(code, input.as_bytes(), &mut []).unwrap() as usize;
+    let mut dst = vec![0; n];
+    assert_eq!(
+        k::cp_native_error(code, input.as_bytes(), &mut dst).unwrap() as usize,
+        n
+    );
+    assert_eq!(
+        String::from_utf8(dst).unwrap(),
+        expected,
+        "error {code} {input:?}"
+    );
+}
+fn mounted(input: &str) {
+    let bytes = input.as_bytes();
+    let n = bytes.len() as u32;
+    let missing = u32::MAX;
+    let mut row = [0; 11];
+    let yes = 1u64 << 32;
+    let lower = input.to_ascii_lowercase();
+    for (pos, status, expected) in [
+        (1, 57, exact_scene::field_capitalization(&lower)),
+        (2, 39, exact_scene::field_keyboard(&lower)),
+        (3, 230, exact_scene::field_returnkey(&lower)),
+    ] {
+        let mut spans = [missing; 14];
+        spans[2 * pos] = 0;
+        spans[2 * pos + 1] = n;
+        row.fill(0);
+        let got = k::cp_native_mounted(1, 5, b"text", bytes, &spans, &[0; 4], &mut row).unwrap();
+        match expected {
+            Ok(value) => assert_eq!((got, row[pos]), (yes, value), "field {status} {input:?}"),
+            Err(e) => {
+                assert_eq!(got, status as u64, "field {status} {input:?}");
+                refusal(status, input, e);
+            }
+        }
+    }
+    for (token, status, expected) in [
+        (16, 61, closedby_value(input)),
+        (32, 279, part_value(input)),
+        (2, 40, viewport_cover(input)),
+        (
+            16,
+            266,
+            grabber(input)
+                .ok_or_else(|| "navigationGrabber needs visible, hidden or auto".to_owned()),
+        ),
+    ] {
+        let spans = match status {
+            61 => &[0, n, missing, missing, missing, missing][..],
+            266 => &[missing, missing, missing, missing, 0, n][..],
+            _ => &[0, n][..],
+        };
+        let flags = if token == 32 { &[2][..] } else { &[][..] };
+        let got = k::cp_native_mounted(token, 5, b"", bytes, spans, flags, &mut row).unwrap();
+        match expected {
+            Ok(value) => {
+                assert_eq!(got, yes, "mounted {status} {input:?}");
+                let index = match status {
+                    40 => 1,
+                    266 => 3,
+                    _ => 0,
+                };
+                assert_eq!(row[index], value, "mounted {status} {input:?}");
+            }
+            Err(error) => {
+                assert_eq!(got, status as u64, "mounted {status} {input:?}");
+                refusal(status, input, error);
+            }
+        }
+    }
+    assert_eq!(
+        k::cp_native_mounted(4, 5, b"", bytes, &[0, n], &[], &mut row).unwrap(),
+        yes
+    );
+    assert_eq!(&row[..3], &[5, 0, n]);
+    assert_eq!(
+        k::cp_native_tables_admit(
+            32,
+            70,
+            0,
+            true,
+            b"",
+            true,
+            bytes,
+            &[n],
+            b"",
+            &[],
+            false,
+            false,
+            0
+        )
+        .unwrap(),
+        exact_scene::native_command(input).is_err() as u32,
+        "command {input:?}"
+    );
+}
 fn main() {
     let mut g = Seed(0x607a8d44);
     let limit = 1_000_000;
@@ -141,7 +239,45 @@ fn main() {
             }
         }
     }
+    let mut builder = PlanBuilder::new(0, 0);
+    let mut asm = Asm::new();
+    asm.op(Opcode::None, &[]);
+    let expr = builder.code(asm);
+    let offset = expr.offset as usize;
+    let node = builder.node(
+        0,
+        None,
+        None,
+        0,
+        &[BindingsRow {
+            kind: BindingKind::Prop,
+            id: 121,
+            expr,
+            written: true,
+        }],
+        &[],
+        None,
+    );
+    let mut plan = builder.plan().clone();
+    let binding = exact_plan::BindingsId(0);
     for i in 0..limit {
+        // Refreshing compares raw bytes, even for an unrecognized tag.
+        let code = if i % 17 == 0 {
+            [3, 40]
+        } else {
+            [i as u8, (i >> 8) as u8]
+        };
+        plan.code.to_mut()[offset..offset + 2].copy_from_slice(&code);
+        assert_eq!(
+            k::cp_native_tables_binding_is_refreshing(0, 121, &code).unwrap(),
+            t::binding_is_refreshing(&plan, binding),
+            "binding {code:?}"
+        );
+        assert_eq!(
+            k::cp_native_tables_node_binds_refreshing(&[121], &[2], &code).unwrap(),
+            t::node_binds_refreshing(&plan, &plan.node(node)),
+            "node {code:?}"
+        );
         let gap = g.pick(&["", " ", "\n", "\t", "\u{85}", "\u{b}", "\0", "\u{2002}"]);
         let mut word = match g.next() % 6 {
             0 => format!(
@@ -196,6 +332,34 @@ fn main() {
             ],
             "{word:?}"
         );
+        let choices = [
+            "none",
+            "closerequest",
+            "any",
+            "auto",
+            "visible",
+            "hidden",
+            "title",
+            "message",
+            "actions",
+            "contain",
+            "cover",
+            "toggle-popover",
+            "close",
+            "show-modal",
+            "request-close",
+            "OFF",
+            "words",
+            "email",
+            "next",
+            "enter",
+            "text",
+        ];
+        mounted(if i % 2 == 0 {
+            choices[(i / 2) % choices.len()]
+        } else {
+            &word
+        });
         let mut map = CommandTargets::default();
         let mut pool = vec![0; s.len()];
         let mut rows = [0; 4];
@@ -241,6 +405,7 @@ fn main() {
         let got = k::cp_native_autocomplete(input.as_bytes()).unwrap();
         assert_eq!(got, expected, "autocomplete {input:?}");
         if got > 256 {
+            refusal(got, &input, autocomplete(&input).unwrap_err());
             rejects += 1;
         }
         let mut spans = [u32::MAX; 14];
@@ -354,6 +519,11 @@ fn main() {
                 ", scale 0s"
             ])
         );
+        let list = match i % 1024 {
+            0 | 1 => vec!["all 0.1s linear"; 8 + i % 2].join(", "),
+            2 => word.clone(),
+            _ => list,
+        };
         style(&list, if i % 2 == 0 { 76 } else { 143 });
         dataset(if i % 4 == 0 { "exact-gesture" } else { &word }, i % 3 == 0);
         count += 1;

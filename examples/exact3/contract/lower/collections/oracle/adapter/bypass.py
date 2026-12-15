@@ -35,9 +35,12 @@ def verify(work):
     folder=work/'skip'
     folder.mkdir(exist_ok=True)
     observed=traces(work/'contract-lower.abi')
+    # Prefer a case with an observable non-default outcome. For the other
+    # entries use the shortest available ordinary case in the current run.
+    chosen=dict(line.split('\t') for line in (here/'witness.tsv').read_text().splitlines())
     def key(row):
-        binary,test,*_=row
-        return ('::abi_edges::' in test,'origin::work' in test,len(test),test)
+        binary,test,name,_=row
+        return (test!=chosen.get(name),'::abi_edges::' in test,'origin::work' in test,len(test),test)
     groups={}
     for binary,test,name,skip in sorted(observed,key=key):
         assert skip=='0'
@@ -57,9 +60,7 @@ def verify(work):
         (folder/(name+'.log')).write_text(run.stdout)
         statuses=[s for _,case,op,s in traces(trace) if op==name and case==test]
         if statuses!=['1']: raise RuntimeError(f'no verified bypass of {name} via {test}: {statuses}')
-        # A skipped instruction can legitimately have the same default value
-        # on this input. The positive call-trace requirement must still fail.
-        if run.returncode!=0 and 'FAILED' not in run.stdout:
-            raise RuntimeError(f'non-test failure for {name}: {run.stdout[-500:]}')
-        results[name]=[test,'assertion' if run.returncode else 'missing call']
+        if run.returncode==0 or 'FAILED' not in run.stdout:
+            raise RuntimeError(f'{test} did not reject skipping {name}: {run.stdout[-500:]}')
+        results[name]=[test,'test failure']
     return results

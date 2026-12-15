@@ -53,8 +53,8 @@ impl<'a> Wire<'a> {
             }
             Shape::Record(fields) => {
                 let f = self.reserve(6 * fields.len());
-                self.w[p + 2] = fields.len() as u32;
-                self.w[p + 3] = f as u32;
+                self.w[p + 2] = u32::try_from(fields.len()).unwrap();
+                self.w[p + 3] = u32::try_from(f).unwrap();
                 for (i, (name, sh)) in fields.iter().enumerate() {
                     let j = f + 6 * i;
                     self.range(j, name);
@@ -74,7 +74,7 @@ impl<'a> Wire<'a> {
                 if let Some((pl, id)) = plan {
                     let fields = pl.type_(id).fields;
                     self.w[p + 2] = fields.len;
-                    self.w[p + 3] = self.reserve(fields.len as usize * 6) as u32;
+                    self.w[p + 3] = u32::try_from(self.reserve(fields.len as usize * 6)).unwrap();
                     for (i, f) in fields.iter().enumerate() {
                         self.range(self.w[p + 3] as usize + i * 6, pl.str(pl.field(f).name))
                     }
@@ -82,20 +82,20 @@ impl<'a> Wire<'a> {
             }
             _ => {}
         }
-        p as u32
+        u32::try_from(p).unwrap()
     }
     pub fn loan(&mut self, v: &'a Value) -> u32 {
         let p = self.reserve(5);
         self.loans.push(v);
-        self.w[p + 4] = self.loans.len() as u32;
+        self.w[p + 4] = u32::try_from(self.loans.len()).unwrap();
         self.w[p] = match v {
             Value::Number(x) => {
-                self.w[p + 1] = x.to_bits() as u32;
-                self.w[p + 2] = (x.to_bits() >> 32) as u32;
+                self.w[p + 1] = u32::from_le_bytes(x.to_le_bytes()[..4].try_into().unwrap());
+                self.w[p + 2] = u32::from_le_bytes(x.to_le_bytes()[4..].try_into().unwrap());
                 1
             }
             Value::Bool(x) => {
-                self.w[p + 1] = *x as u32;
+                self.w[p + 1] = u32::from(*x);
                 2
             }
             Value::Unit => 4,
@@ -108,8 +108,8 @@ impl<'a> Wire<'a> {
             }
             Value::List(items) | Value::Record(items) => {
                 let at = self.reserve(items.len() * 2);
-                self.w[p + 1] = at as u32;
-                self.w[p + 2] = items.len() as u32;
+                self.w[p + 1] = u32::try_from(at).unwrap();
+                self.w[p + 2] = u32::try_from(items.len()).unwrap();
                 for (i, item) in items.iter().enumerate() {
                     self.w[at + 2 * i] = self.loan(item)
                 }
@@ -124,7 +124,7 @@ impl<'a> Wire<'a> {
                 3
             }
         };
-        p as u32
+        u32::try_from(p).unwrap()
     }
     pub fn request_input(
         p: &Plan,
@@ -150,12 +150,12 @@ impl<'a> Wire<'a> {
         {
             a.range(i * 2, s)
         }
-        a.w[14] = seal.is_some() as u32;
+        a.w[14] = u32::from(seal.is_some());
         let params: Vec<_> = p.fetch_parts(row.params).map(|(n, _)| n).collect();
         let headers: Vec<_> = p.fetch_parts(row.headers).collect();
         let base = a.reserve(3 * params.len());
-        a.w[15] = params.len() as u32;
-        a.w[16] = base as u32;
+        a.w[15] = u32::try_from(params.len()).unwrap();
+        a.w[16] = u32::try_from(base).unwrap();
         for (i, n) in params.iter().enumerate() {
             a.range(base + 3 * i, n);
             if let Some(v) = args.get(i) {
@@ -163,8 +163,8 @@ impl<'a> Wire<'a> {
             }
         }
         let head = a.reserve(4 * headers.len());
-        a.w[17] = headers.len() as u32;
-        a.w[18] = head as u32;
+        a.w[17] = u32::try_from(headers.len()).unwrap();
+        a.w[18] = u32::try_from(head).unwrap();
         for (i, (k, v)) in headers.iter().enumerate() {
             a.range(head + 4 * i, k);
             a.range(head + 4 * i + 2, v)
@@ -174,10 +174,22 @@ impl<'a> Wire<'a> {
         let values = a.reserve(5);
         let fields = a.reserve(6 * n);
         let slots = a.reserve(2 * n);
-        a.w[19] = shape as u32;
-        a.w[20] = values as u32;
-        a.w[shape..shape + 5].copy_from_slice(&[7, 0, n as u32, fields as u32, 0]);
-        a.w[values..values + 5].copy_from_slice(&[7, slots as u32, n as u32, 0, 0]);
+        a.w[19] = u32::try_from(shape).unwrap();
+        a.w[20] = u32::try_from(values).unwrap();
+        a.w[shape..shape + 5].copy_from_slice(&[
+            7,
+            0,
+            u32::try_from(n).unwrap(),
+            u32::try_from(fields).unwrap(),
+            0,
+        ]);
+        a.w[values..values + 5].copy_from_slice(&[
+            7,
+            u32::try_from(slots).unwrap(),
+            u32::try_from(n).unwrap(),
+            0,
+            0,
+        ]);
         let mut errors = Vec::new();
         for (i, id) in source.params.iter().take(n).enumerate() {
             let ty = p.source_param(id).ty;

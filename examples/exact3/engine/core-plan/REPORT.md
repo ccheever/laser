@@ -10,27 +10,27 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,383 and 991 production K lines respectively. All twenty
+and session, 1,600 and 1,161 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 9a723f226. The
+Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
-347 vendored K files match upstream.
+361 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 80 | 42,275 | 77 untouched including 42 tests, three partial |
-| 1 | 13 | 3,820 | Three complete, ten partial |
-| 2 | 22 | 11,303 | Eight complete, 13 partial, one replayed test file |
+| 0 | 77 | 39,994 | All untouched including 42 tests |
+| 1 | 5 | 1,688 | Two complete, three partial |
+| 2 | 33 | 15,716 | Fifteen complete, 17 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | Eleven complete files |
+| Total | 115 | 57,398 | Seventeen complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
-The group and aggregate ledgers now count physical lines at the pin.
+Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
-read-only tree. Host preview handles, test-only accounting across owners, slice
-charges on refused calls and allocation refusal parity remain open.
+read-only tree. Native handles now support those same loans. Test-only accounting across owners, some other
+refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
@@ -40,39 +40,61 @@ layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,433 operations over 20
-traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
-Node. All 22 stateful and private tests passed. The latest 40 sampled
-changes failed after adding collision, splice and partial-spread cases.
-Session passed 44/44 with 1,108 operations in 32 traces and 12
-private tests. Lean certified 812/1,352 sites. This slice includes
-timer views, root name lookup, frame storage, journal selection, command partitioning
-and pending direct writes across refusal. Node ran 66 launch and
-modal cases on the preceding slice. The earlier mounted overlay
-initially failed E0425 at state/list/feedback.rs:762. Routing that
-journal through K let it match 1,059/1,059 stock operations, including
-17 numeric actions, 30 stores, six nonempty journal batches, 50 geometry
-calls and nine callback drains. Expressions passed 4/4. Cost phases
-passed four and ignored one, holding 153,984 bytes for one row.
-A new Cargo harvest matched all 1,081 operations after linking the
-pinned artifacts directly for the first probe. The separate session
-evidence file is older than these focused runs.
+| Check | Result | Scope |
+|---|---|---|
+| Index scalars | 1/1 and Node | 54 Rust vectors |
+| Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
+| Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
+| Session owner | 52/52 | 1,281 operations in 36 traces plus 16 private tests |
+| Session portable subset | Node passed | 74 launch and modal cases |
+| Native session adapter | 1,281/1,281 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 9/9 | All ten landed groups, through the native preview pool |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-All nine stages of the ten-group joined build passed at 9a723f226.
-With indexed maps and root name lookups, Lean certified 4,218 sites
-in the joined helpers and retained 4,229 checks. The new index tests
-rejected all nine targeted mutations. The repository gate passed
-22/22 budget tests, issue checking and 1,637 reference checks across
-271 LLP documents. The combined run on 57ddbe47c reached the bytecode group
-when the compiler changed. I stopped its drivers and restarted on
-the new compiler and updated graph. The completed index result
-matched the previous stock and adapted outcomes below, with 153,446
-bytes held in the one-row overlay. The old combined evidence remains
-historical until the fresh full run finishes. The restarted run
-on 2f0700f0 again passed 457 plan tests and failed only the census
-in each tree. The candidate files matched byte for byte. Stock cost
-passed 25 and ignored six. This run uses the sparse host facts slice,
-before indexed replacement and root name lookup.
+Lean certified 565/1,161 sites on the index trace, 972/1,557 on the
+session trace and 4,647/9,191 on the joined helpers. The join predates
+the measurement work changes. Focused replay evidence is separate from the
+older full evidence. Seven targeted mutations for replacement and
+splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
+targeted end, rollback and visit mutations were detected. The earlier 1,059-call command slice
+caught all 87 seeded mutations. The new mounted harness observed 17
+numeric actions and 30 stores, six nonempty journal batches, 50 geometry
+calls, 316 name lookups, 98 write-position reads, 14 timer snapshots,
+six dialog queries, six router checks, ten predicate drains and seven
+named or full drains. See research.md for interim results.
+
+The mounted overlay with the recentred index matched all 1,281
+operations. Expressions passed 4/4. The cost phases suite passed four,
+ignored one and held 153,952 bytes for a single row.
+
+## Combined check in progress
+
+The 57ddbe47c run stopped when the compiler changed. The new combined
+run on 2f0700f0 uses the ten groups at 9a723f226 and the 1,081-operation
+lead session. The default check is red. Both unmodified and adapted
+exact-core-plan passed 457 and failed the census. The candidate files
+are identical. Both exact-core-cost runs passed 25 and ignored six.
+Stock held 149,600 bytes at one row and the overlay held 153,422.
+All 1,081 mounted operations matched. Catalogue passed 41/41.
+The bytecode group passed 482 and ignored six across both packages on
+each side. Its single failure on each side was the same census. The
+files and test results matched. Clocks passed 1/1 schema and 40/40
+on both native and wasm32. It detected 12 mutations. The stock
+census and the adapted plan run failed the same census with identical
+output. The latter also passed 457 tests. The adapted cost tests
+passed 25 and ignored six. Paint passed native and wasm32 replay.
+Its stock tests repeated 457 passes and the census failure, and 25
+cost passes with six ignored. Both adapted builds failed before tests
+with a missing paint_ffi.rs at engine/core-plan/src/lib.rs:470:52.
+The shared Cargo target still contained clocks.rs. See LEAD-NOTES.md.
+The combined run has moved on to links.
+
+## Earlier failures and corrections
+
+The mounted overlay initially reported E0425 at state/list/feedback.rs:762.
+Routing that journal through K let it match 1,059 stock operations.
+The unmodified expressions suite passed 4/4. The phase suite passed
+four and ignored one, holding 153,984 bytes for one row.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with
@@ -93,8 +115,7 @@ failure on each side. The dependent passed 25, ignored six, and failed
 none on both. An additional overlay using the new numeric action
 bridge matched all 775 operations with 17 actions and 30 stores
 observed in K. The unmodified expressions suite passed 4/4 on it.
-The default
-command returns failure.
+The default command returns failure.
 
 Catalogue, bytecode, links and sites passed 1/1, 8/8, 8/8 and 1/1
 respectively. The native default check reports a collision between the
@@ -128,7 +149,7 @@ The clocks standalone check at 95645d51d omits base_floor and
 base_validate. Both are defined in the combined graph, which passed
 all seven stages. Requested the standalone fix in LEAD-NOTES.md.
 The clocks and native groups have since supplied corrections in
-9a723f226. The new standalone checks are pending. The lead is
+9a723f226. The clock replay now passes. Full standalone checks are pending. The lead is
 integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
 wasm32 arenas and a shared test-thread observer remain unavailable.

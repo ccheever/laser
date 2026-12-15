@@ -1,0 +1,25 @@
+from "memory.lsrk" import gm_memory, gm_memory_begin
+
+fn gm_memory_trace(input: Slice[u8]) -> bool:
+	facets fuel
+	var totals: FixedArray[u64, 8]=fixed_new()
+	var request=gm_memory_begin()
+	var p: u32=64
+	while p<input.len:
+		let source=as_u32(input.read_u64_le(p))
+		if request!=source: return false
+		let present=input.read_u64_le(p+8)!=0
+		let kind=as_u32(input.read_u64_le(p+16))
+		let bytes=input.read_u64_le(p+24)
+		request=gm_memory(edit totals: totals.as_mut_slice(), source:, present:, kind:, bytes:)
+		p+=32
+	for i in 0..<8:
+		if totals[i]!=input.read_u64_le(i*8): return false
+	return request==8
+
+pub fn test_gm_bad_memory_source() -> bool:
+	var totals: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<10:
+		if i==1 or i==4 or i==5 or i==6: continue
+		if gm_memory(edit totals: totals.as_mut_slice(), source: i, present: false, kind: 1, bytes: 2)!=9: return false
+	return gm_memory(edit totals: totals.as_mut_slice(), source: 8, present: true, kind: 1, bytes: 2)==9

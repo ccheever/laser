@@ -1,64 +1,88 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh bench",
   "rung1": {
-    "sha256": "2ff96442691e42b991902db722a01a82cadfc28bf2c4baee4bd560f23fec47d4",
+    "base_snapshot": "005",
+    "root_aliases": 48,
+    "joined_files": 76,
+    "sha256": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "schema_imports": [
+      "MotionSpan",
+      "MotionProgress",
+      "MotionSerialRequest",
+      "MotionHoldToken",
+      "MotionPathTrack",
+      "MotionContactKey",
+      "MotionGestureId",
+      "MotionGestureCommit",
+      "MotionHapticCue",
+      "MotionProgramId"
+    ],
+    "module_sha256": {
+      "motion.lsrk": "e3e29341f7bf8f1f5d75c042f3fa8c53a9988cd2b35772b9eac1cc248e31d44c",
+      "schema.lsrk": "ff59e07172947cf7a2d19de74f0d3c448576b79780960b617e7711a46a6c0fcd"
+    },
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
-      "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
+      "$LASER verify $LANE_ROOT/scratch/motion-bench/motion.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/motion-bench/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion-bench/abi --static-lib $LANE_ROOT/scratch/motion-bench/abi/libmotion.a --json",
+      "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion-bench/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion-bench/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion-bench/abi"
     ],
     "native64": {
-      "approved": 2734,
-      "residual": 1202,
-      "functions": 527,
-      "fully_verified": 366
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
     }
   },
   "rung2": {},
   "rung3": {
     "commands": [
-      "rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib -Lnative=$LANE_ROOT/scratch/motion/abi -o $LANE_ROOT/scratch/motion/link_table",
-      "$LANE_ROOT/scratch/motion/link_table"
+      "rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$LANE_ROOT/scratch/motion-bench/abi/liblaser_motion.rlib -Lnative=$LANE_ROOT/scratch/motion-bench/abi -o $LANE_ROOT/scratch/motion-bench/link_table",
+      "$LANE_ROOT/scratch/motion-bench/link_table"
     ]
   },
   "wasm32": {},
-  "setup": {},
+  "setup": {
+    "commands": [
+      "rustc --version"
+    ]
+  },
   "crate_rung3": false,
   "failures": [],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "bench": {
     "commands": [
-      "cargo build --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock --release -p exact-motion --example bench",
-      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo build --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated --release -p exact-motion --example bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/stock/release/examples/bench",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion/integrated/release/examples/bench"
+      "cargo build --locked --offline --manifest-path $LANE_ROOT/scratch/motion-bench/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion-bench/stock --release -p exact-motion --example bench",
+      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion-bench/abi --extern=laser_motion=$LANE_ROOT/scratch/motion-bench/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion-bench/abi --extern=laser_motion=$LANE_ROOT/scratch/motion-bench/abi/liblaser_motion.rlib cargo build --locked --offline --manifest-path $LANE_ROOT/scratch/motion-bench/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion-bench/integrated --release -p exact-motion --example bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/stock/release/examples/bench",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/motion-bench/integrated/release/examples/bench"
     ],
     "workload": "drag_60hz",
     "operations": 100000,
@@ -69,154 +93,154 @@
     "samples": [
       {
         "stock": {
-          "ns": 13371666,
+          "ns": 11752209,
           "rss_bytes": 2113536,
           "tracker_bytes": 24
         },
         "integrated": {
-          "ns": 23024375,
-          "rss_bytes": 1982464,
+          "ns": 31437458,
+          "rss_bytes": 1998848,
           "tracker_bytes": 392
         },
         "control": {
-          "ns": 13275625,
+          "ns": 12933625,
           "rss_bytes": 2113536,
           "tracker_bytes": 24
         }
       },
       {
         "stock": {
-          "ns": 12467791,
+          "ns": 11901750,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        },
+        "control": {
+          "ns": 21749750,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        },
+        "integrated": {
+          "ns": 19164791,
+          "rss_bytes": 1998848,
+          "tracker_bytes": 392
+        }
+      },
+      {
+        "control": {
+          "ns": 11754833,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        },
+        "stock": {
+          "ns": 12652084,
           "rss_bytes": 2097152,
           "tracker_bytes": 24
         },
+        "integrated": {
+          "ns": 20165959,
+          "rss_bytes": 1998848,
+          "tracker_bytes": 392
+        }
+      },
+      {
         "control": {
-          "ns": 12618875,
+          "ns": 13186875,
           "rss_bytes": 2113536,
           "tracker_bytes": 24
         },
         "integrated": {
-          "ns": 21653500,
-          "rss_bytes": 1982464,
-          "tracker_bytes": 392
-        }
-      },
-      {
-        "control": {
-          "ns": 14610125,
-          "rss_bytes": 2146304,
-          "tracker_bytes": 24
-        },
-        "stock": {
-          "ns": 13574000,
-          "rss_bytes": 2113536,
-          "tracker_bytes": 24
-        },
-        "integrated": {
-          "ns": 22560500,
-          "rss_bytes": 1982464,
-          "tracker_bytes": 392
-        }
-      },
-      {
-        "control": {
-          "ns": 13186125,
-          "rss_bytes": 2129920,
-          "tracker_bytes": 24
-        },
-        "integrated": {
-          "ns": 25218416,
-          "rss_bytes": 1982464,
-          "tracker_bytes": 392
-        },
-        "stock": {
-          "ns": 14946459,
-          "rss_bytes": 2129920,
-          "tracker_bytes": 24
-        }
-      },
-      {
-        "integrated": {
-          "ns": 20695708,
-          "rss_bytes": 1982464,
-          "tracker_bytes": 392
-        },
-        "control": {
-          "ns": 12886708,
-          "rss_bytes": 2146304,
-          "tracker_bytes": 24
-        },
-        "stock": {
-          "ns": 14957458,
-          "rss_bytes": 2146304,
-          "tracker_bytes": 24
-        }
-      },
-      {
-        "integrated": {
-          "ns": 24923333,
+          "ns": 20078500,
           "rss_bytes": 1998848,
           "tracker_bytes": 392
         },
         "stock": {
-          "ns": 15079375,
-          "rss_bytes": 2129920,
+          "ns": 16710833,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        }
+      },
+      {
+        "integrated": {
+          "ns": 24943416,
+          "rss_bytes": 1998848,
+          "tracker_bytes": 392
+        },
+        "control": {
+          "ns": 11661500,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        },
+        "stock": {
+          "ns": 19476500,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        }
+      },
+      {
+        "integrated": {
+          "ns": 32571458,
+          "rss_bytes": 1998848,
+          "tracker_bytes": 392
+        },
+        "stock": {
+          "ns": 15589959,
+          "rss_bytes": 2113536,
           "tracker_bytes": 24
         },
         "control": {
-          "ns": 15803667,
-          "rss_bytes": 2146304,
+          "ns": 23575792,
+          "rss_bytes": 2113536,
           "tracker_bytes": 24
         }
       },
       {
         "stock": {
-          "ns": 15488667,
+          "ns": 16386000,
           "rss_bytes": 2113536,
           "tracker_bytes": 24
         },
         "integrated": {
-          "ns": 25035750,
-          "rss_bytes": 1982464,
+          "ns": 45352000,
+          "rss_bytes": 1998848,
           "tracker_bytes": 392
         },
         "control": {
-          "ns": 16538500,
+          "ns": 16374584,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        }
+      },
+      {
+        "stock": {
+          "ns": 16204167,
+          "rss_bytes": 2113536,
+          "tracker_bytes": 24
+        },
+        "control": {
+          "ns": 22397458,
           "rss_bytes": 2097152,
           "tracker_bytes": 24
-        }
-      },
-      {
-        "stock": {
-          "ns": 15518416,
-          "rss_bytes": 2113536,
-          "tracker_bytes": 24
-        },
-        "control": {
-          "ns": 16583167,
-          "rss_bytes": 2129920,
-          "tracker_bytes": 24
         },
         "integrated": {
-          "ns": 24712042,
-          "rss_bytes": 1982464,
+          "ns": 30170333,
+          "rss_bytes": 1998848,
           "tracker_bytes": 392
         }
       },
       {
         "control": {
-          "ns": 16903959,
-          "rss_bytes": 2113536,
+          "ns": 12620125,
+          "rss_bytes": 2097152,
           "tracker_bytes": 24
         },
         "stock": {
-          "ns": 16006458,
-          "rss_bytes": 2146304,
+          "ns": 11654417,
+          "rss_bytes": 2113536,
           "tracker_bytes": 24
         },
         "integrated": {
-          "ns": 25485792,
-          "rss_bytes": 1982464,
+          "ns": 24877333,
+          "rss_bytes": 1998848,
           "tracker_bytes": 392
         }
       }

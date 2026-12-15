@@ -5,6 +5,14 @@ mod schema {
 }
 mod original {
     include!(env!("SOURCE"));
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
 }
 mod original_view {
     include!(env!("VIEW"));
@@ -14,8 +22,17 @@ mod k {
 }
 #[path = "adapter/queue.rs"]
 mod queue;
-#[path = "adapter/source.rs"]
-mod source;
+mod source {
+    include!("adapter/source.rs");
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
+}
 #[path = "adapter/view.rs"]
 mod view;
 use exact_collection_api::*;
@@ -247,7 +264,114 @@ fn lifecycle() {
     assert_eq!((p.record, p.packet), (q.record, q.packet));
 }
 
+fn direct_reads(compare: bool) {
+    let mut rust = original::Source::open(store()).unwrap();
+    let mut port = source::Source::open(store()).unwrap();
+    let mut a = original_view::ViewPort::default();
+    let mut b = view::ViewPort::default();
+    let mut coverage = 1u32.to_be_bytes().to_vec();
+    Vec::<Value>::new().write(&mut coverage).unwrap();
+    Cut::Low.write(&mut coverage).unwrap();
+    true.write(&mut coverage).unwrap();
+    let span = Span {
+        prefix: vec![],
+        lo: Cut::Low,
+        hi: Cut::High,
+    };
+    let mut begin = 1u32.to_be_bytes().to_vec();
+    span.write(&mut begin).unwrap();
+    let ticket = rust.begin_page(17, &begin).unwrap();
+    let batch = encode(
+        &schema::SCHEMA,
+        &Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![],
+        },
+    )
+    .unwrap();
+    let mut failed = 0;
+    for (op, data) in [
+        (4, vec![]),
+        (4, coverage),
+        (5, vec![]),
+        (5, begin),
+        (6, ticket),
+        (2, batch),
+        (15, vec![]),
+        (15, vec![0; 8]),
+    ] {
+        let view = op == 15;
+        let err = if view {
+            a.read(rust.engine(), 1, op, &data).unwrap_err()
+        } else {
+            rust.read(op, &data).unwrap_err()
+        };
+        println!("[{view},{op},{data:?},{err:?}]");
+        if compare {
+            let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if view {
+                    b.read(port.engine(), 1, op, &data).err()
+                } else {
+                    port.read(op, &data).err()
+                }
+            }));
+            if got.as_ref().ok() != Some(&Some(err)) {
+                eprintln!("direct {op} {data:?}: expected {err:?}, got {got:?}");
+                failed += 1;
+            }
+        }
+    }
+    assert_eq!(failed, 0, "direct read mismatches");
+}
+
+fn descriptor_case() {
+    let c = &schema::SCHEMA.collections[0];
+    let collections = [Collection {
+        id: c.id,
+        holding: Holding::Windowed,
+        shape: c.shape,
+        version: c.version,
+        fields: &c.fields[..1],
+        primary: c.primary,
+        order: c.order,
+        prefix_len: 0,
+    }];
+    let schema = Descriptor {
+        collections: &collections,
+        sources: schema::SCHEMA.sources,
+    };
+    schema.validate().unwrap();
+    let mut bytes = Vec::new();
+    frame(
+        Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![Delta {
+                collection: 1,
+                edit: DeltaEdit::Remove(vec![Value::Unsigned(1)]),
+            }],
+        },
+        &mut bytes,
+    );
+    assert_eq!(
+        applied(original::custom(&schema, &bytes)),
+        applied(source::custom(&schema, &bytes)),
+        "one unsigned field"
+    );
+}
+
 fn main() {
+    descriptor_case();
+    match std::env::args().nth(1).as_deref() {
+        Some("--read-vectors") => return direct_reads(false),
+        Some("--direct") => return direct_reads(true),
+        _ => (),
+    }
     lifecycle();
     let rounds: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut rng = 0x5ca1ab1e_519d1ff0;

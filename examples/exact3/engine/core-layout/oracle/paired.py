@@ -42,7 +42,7 @@ for label,source in [("rust",stock),("adapter",adapted)]:
 def measure(side,case):
     cmd=[work/side,case]
     if sys.platform=="darwin":
-        cmd=["/usr/bin/time","-l"]+cmd
+        cmd=[shutil.which("time"),"-l"]+cmd
     p=subprocess.run(cmd, capture_output=True,text=True)
     if p.returncode:
         raise RuntimeError(p.stderr)
@@ -52,7 +52,7 @@ def measure(side,case):
 
 out=csv.writer(sys.stdout,lineterminator="\n")
 out.writerow(["workload","pair","calls","rust_ns","mixed_ns","control_rust_ns","rust_rss_bytes","mixed_rss_bytes","checksum"])
-for case in ["undo","grid","reserve","select","rollback"]:
+for case in ["undo","grid","reserve","select","rollback","insert128","insert2048","insert8192"]:
     for i in range(17):
         results={s: measure(s,case) for s in (["rust","mixed"] if i%2==0 else ["mixed","rust"])}
         a,b,c=results["rust"],results["mixed"],measure("rust",case)

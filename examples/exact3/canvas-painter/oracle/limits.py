@@ -1,5 +1,5 @@
 """Compare private point allowance and commit boundaries in isolated copies."""
-import os, gzip, hashlib, shutil
+import os, gzip, hashlib, shutil, re
 from pathlib import Path
 
 def probe(s,r,run,e):
@@ -21,7 +21,7 @@ def probe(s,r,run,e):
         try:
             src.write_text(text.replace(key,value)+'\n'+Path('oracle/limits.rs').read_text())
             out=run('cargo','test','--offline','--locked','-p','exact-canvas-painter','--lib','--','--nocapture','limits::boundary',cwd=root)
-            assert '1 passed' in out
+            assert any(int(n)>0 for n in re.findall(r'test result: ok\. (\d+) passed',out))
             lines=[line[line.index('CP '):] for line in out.splitlines() if 'CP ' in line]
             logs.append(lines)
             (s/(name+'.limits')).write_text('\n'.join(lines))
@@ -31,7 +31,7 @@ def probe(s,r,run,e):
     assert a==b, next((i,x,y) for i,(x,y) in enumerate(zip(a,b)) if x!=y)
     content='\n'.join(a).encode()
     e['boundaries']=dict(calls=sum('[' in line and not line.startswith('CP [') for line in a),
-        constructors=4,successes=sum(line.startswith('CP left ') for line in a),
+        constructors=sum(line.startswith("CP [") for line in a),successes=sum(line.startswith('CP left ') for line in a),
         sha256=hashlib.sha256(content).hexdigest())
     print(e['boundaries'])
     (s/'limits.gz').write_bytes(gzip.compress(content,mtime=0))

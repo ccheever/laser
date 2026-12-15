@@ -1,6 +1,6 @@
 # Camera port observations
 
-The safe rectangle slice uses the first three view pairs from check_frame,
+The initial safe rectangle slice used the first three view pairs from check_frame,
 32 seeded pairs and 42 boundary and refusal cases. All 77 agreed on three
 builds. Changing right inset subtraction to addition failed on all three.
 The first check reported unknown gd_utf8 in game math's shader helpers.
@@ -106,6 +106,44 @@ failed with LSR1003 because the same slice was borrowed twice. I separated
 the two loans. A writable tail for the printer gave LSR0105. Formatting
 into 16 fixed bytes before inserting them into the final buffer worked.
 
+## Audit rerun
+
+The updated check writes all new results under the directory it prints.
+A fresh archive ran the full comparison with the lane variables removed.
+I compared SHA-256 and modification times of every camera file before
+and after execution. The standalone build also ran with RUST_TREE unset.
+I tested Linux x86-64. The Darwin branch uses a dylib with an rpath and
+a library search path for mutation substitution. I could not run macOS.
+
+The fixed vectors now include ordered failures for invalid size, safe
+origin and dimensions, invalid offset and up, tilted and perspective
+bounds, pitch poles, min and max limits, frequency, FOV and near plane.
+They include a valid low word paired with a nonzero high word for
+director lookup and selection. A near plane of f32::MAX with a wide FOV
+forces a non-finite frame fit. Replaying the same fixtures through the
+adapter compares all 108 panic messages byte for byte. The two seeded
+numeric comparisons found no difference in 1,262,144 inputs each,
+including 147,424 rectangle and 19,921 rotation refusals. Camera reads
+typed parameters and ECS values. It has no public byte or text decoder
+and uses no serialization derive.
+
+A Cartesian product of signed zeros and extreme inputs exposed a result
+the random stream missed. With a width of -0.0 and zero insets, the
+reference returned width bits 0 while the adapter returned 2147483648.
+The game math maximum keeps its first argument on a tie. I moved the
+positive zero to that position for both rectangle dimensions. The origin
+still preserves signed zeros supplied by the caller. The committed replay
+covers all 64 choices of zero sign across six inputs. Reversing the
+width arguments again is a separate seeded fault.
+
+The entry probe first compares an unaltered reference and replacement.
+It then skips each binding and each rig step independently in scratch.
+A skipped rectangle can turn a panic into success, so the probe records
+both outcomes. A crashed probe never counts as detecting a skip. All
+12 injections changed the transcript. A separate clang profile of the
+example and test programs reached all 94 first-party functions, including
+the private pose helper. The profile checks function entry only.
+
 ## Interpretation
 
 The 139 nonempty recordings cover 23,680,612 bytes of calls and replies
@@ -121,10 +159,10 @@ native, while the wasm module runs independently in Node.
 
 ## Mutation results
 
-The default check rejects 14 specific changes with failing K assertions.
+The default check rejects 15 specific changes with failing K assertions.
 These cover publication and refusal, the state codec, configuration limits,
 query batching, consuming projections, the standalone script, inset
-subtraction, look-ahead, sweep clearance, fit padding, trauma, source
+subtraction, signed zero, look-ahead, sweep clearance, fit padding, trauma, source
 stepping and director interruption.
 
 I also ran kmutate on every first-party implementation file with seed 1
@@ -141,9 +179,11 @@ pass found short-buffer and edge cases, the step sweep after shortening
 an arm, and the maximum trauma reader. I added checks and repeated the
 affected files. Extreme aspect ratio on an unbounded rig, a seeded cut in
 the dead zone and changing an offset after despawn then caught three more
-Follow changes. The final per-file results are in oracle/audit.tsv. They
-combine these runs, matching each sampled file byte for byte to the final
-source. The types file had no eligible sites.
+Follow changes. The final per-file results are in oracle/audit.tsv.
+After the signed-zero repair I repeated the math sample and compared
+the new mutator report with the initial one. Only the elapsed seconds
+differed. Each sampled file matched the final source byte for byte.
+The audit checks sampled lines and source before writing its report. The types file had no eligible sites.
 
 Of 104 changes, 103 were refused and one survived. The survivor is
 documented in mutation-survivors.tsv. In the exact game math implementation,
@@ -166,11 +206,12 @@ the raw alternating pairs and toolchain.
 
 | Seven measured pairs | Median elapsed | Median peak RSS |
 |---|---:|---:|
-| Rust | 11.642 ms | 2,490,368 bytes |
-| K with Rust adapter | 30.401 ms | 2,621,440 bytes |
+| Rust | 11.186 ms | 2,490,368 bytes |
+| K with Rust adapter | 43.510 ms | 2,621,440 bytes |
 
-The median elapsed time through the adapter was 2.61 times the Rust
-median. Peak RSS increased by 128 KiB. These are whole-process readings
+The median elapsed time through the adapter was 3.89 times the Rust
+median. Individual pairs varied considerably, from 8.60 to 38.13 ms
+for Rust and 30.82 to 150.50 ms through the adapter. Peak RSS increased by 128 KiB. These are whole-process readings
 on a shared host with other checks running. Startup, the game simulation,
 every transition through the ABI and the allocator are included.
 The 200-word load and save per request and allocating a fresh collection
@@ -180,8 +221,8 @@ samples do not measure performance of a fully K-hosted game.
 ## Final checks
 
 Lean approved 1,023 of 1,610 sites on each target. The remaining 587
-keep their checks. The compact replay has 77 rectangle rows, 614 rig
-calls and completions, 22 tests across three builds and 691 wasm32 rows.
+keep their checks. The compact replay has 142 rectangle rows, 683 rig
+calls and completions, 23 tests across three builds and 825 wasm32 rows.
 Thirteen prefixes and the complete printed and exported digest agree.
 All 147 camera tests, including both doctests, and 261 dependent session
 tests passed. The two additional typed-delivery checks are reruns.

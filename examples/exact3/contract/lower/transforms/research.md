@@ -38,7 +38,8 @@ list frame. This preserves arm order and empty branches without K
 recursion. K allocates expression steps and edits, then the adapter
 materializes the syntax objects for Rust callers. Its calls to the
 external syntax producer resolve derives and substitute bindings.
-Chrome reads Overflow and routes projections supplied by those modules.
+The first chrome pass read Overflow and routes projections from Rust.
+The later pass computes both in K.
 K generates the names and display text. Rust constructs syntax objects
 from those bytes and the template recipe. The standalone joined build verified the two
 tree walkers with 1,663 approvals and 1,333 retained checks before the
@@ -110,14 +111,16 @@ give no assurance about unsampled faults.
 
 ## Integration limits
 
-The adapter deliberately projects the current syntax generation.
-Its allocation and clone cost is absent from the admission benchmark.
-The expression and Plan builders publish through the surrounding Rust
-crate. The syntax producer supplies resolved derives, substitutions and
-span-free expression equality. Grouped styling, class expansion, cell
-admission, overflow and route classification are borrowed from their
-respective producers. These calls remain visible in oracle/adapter.
-There is no standalone whole-crate K implementation in this group.
+The five assigned modules now use K decision procedures over a borrowed
+syntax generation. Their linked Rust test adapter has substantial
+allocation, clone and publication costs absent from the admission
+benchmark. The syntax producer supplies resolved derives and substituted
+expressions. Grouped styling, class expansion and cell admission are
+operations of sibling groups. Type inference, expression compilation
+and the Plan builder belong to the surrounding job. These calls remain
+visible in oracle/adapter. The standalone library can consume caller
+projections. Running full lowering without Rust still requires producer
+and consumer integration by their owners.
 
 The optional exact-explore-engine run failed six census checks while
 reading its mapping inventory. The errors include unexpected content
@@ -166,3 +169,160 @@ I checked the stock tests before installing the supplementary probes.
 The two inline test sections with three tests each match the source
 suffixes byte for byte. The 20 files under contract/lower/tests and
 the 62 files under engine/origin also match the reference.
+
+## Second mutation sample
+
+I ran kmutate again on tree, chrome, accessibility and swipe after
+the template fix. The samples in oracle/faults/resample show six
+refusals out of eight, including both earlier swipe survivors and
+the malformed route bound. Sampling need not choose the same edits.
+Two edits got through this run. Removing the head token slipped past
+a replay which counted insertion instructions without checking that
+token. The second allowed an arbitrary root element to be wired as a
+tablist. An earlier sample listed that edit as refused. I counted
+the repeat as a miss and added a direct test of the private cursor
+after trying to wire a plain element. The render test now checks the
+four head bytes as well as their length. Both exact edits are in
+oracle/faults.py so a run requires a failed comparison on all arms
+for each one.
+
+## Earlier integration
+
+Before revisiting the four partial files the test runner compared 493
+vectors, 87 syntax results and one million iterations over five entries.
+Those tests and the two stock suites together called all 47 then-existing
+exports. That was weak evidence for exports used only indirectly. A call
+can be recorded even if the answer never affects the result. The revised
+check below fails on an unobservable bypass.
+
+## Compiler audit on 2f0700f0
+
+The six unchecked invariants in the shared scan of contract/lower
+are under vendored route files outside the transforms prefix. The
+group has no f32, signed wide slice or exported arena. The stack
+arrays in the production schema walk are three 17-word frames.
+The joined name scan found no duplicate definitions. The compiler
+now rejects undeclared functions. Counted strings and word tables
+compare explicit ranges with cl_same. Equal-length unequal values
+and a truncated entry exercise the previous silent comparison defect.
+The standalone check imports the three live lower records from the
+lead's types.lsrk. The parent still consumes the body manifest.
+
+## Changes to the four partial implementations
+
+* Accessibility uses a sorted ordinal table for derive and argument
+  keys. On a duplicate, the most recent binding replaces the earlier
+  ordinal. The template index selects a syntax expression for the
+  producer. A literal projection of the substituted result is needed
+  before choosing the static or dynamic join.
+* Chrome traverses prefix expression triples. It keeps four possible
+  pairs of scroll states so a choice cannot combine unrelated X and Y
+  branches. The text scanner tracks balanced parentheses and CSS
+  whitespace. The emitted postfix route expression carries the first
+  hiding span. No Overflow or routes call is needed in the adapter.
+* Native bindings use a request cursor for module metadata, handlers,
+  typed defaults, schema keys and ordered writes. A callback failure
+  terminates the current operation with its original error. The cursor
+  keeps an earlier event prefix observable even on a later refusal.
+* Swipe expansion lends mutable syntax slots to a K stack. K selects
+  the post-edit list context, first matching style and first warning
+  span. Its expression comparison skips type wrappers and spans. Node
+  tags, arity, payload bytes and child order remain significant. Numeric
+  equality preserves the Rust treatment of signed zeros and NaNs.
+  The harness tests these cases by comparison result.
+
+## Mutation follow-up
+
+The new sample in oracle/faults/steer has four edits per source file
+and four more each on native_typed and swipe_rows. Each run first
+built an unchanged copy and replayed the committed Rust vectors under
+Wasm. The 32 edits yielded 15 initial refusals and 17 survivors, with
+no timeout. Three preserve the program at this pin. The argument for
+each is in mutation-survivors.tsv. The other fourteen prompted the
+following checks.
+
+| Source | Boundaries added to the replay |
+|---|---|
+| a11y_merge | Exact frame and one word short on an error path, plus short output. |
+| chrome | Unmatched right parenthesis before a second overflow token and a route whose name differs from the declared one. |
+| native | Each JSON work slice independently short. |
+| native_typed | Invalid text, a torn item with another key at its wrapped offset and equal-length local versus remote prefixes. |
+| tree | Unaligned and out-of-range attribute offsets. |
+| swipe_rows | Context propagation, destructive advice, exact output space, ordinary versus grouped rows, malformed stray attributes and a truncated or inconsistent expression directory. |
+
+The fixed regression suite copies a single changed call chain for each
+fault. The replay checks all three arms. Two specific mutations expose
+a checked arithmetic overflow. The others must return a different answer.
+The first runner treated the two overflows as surviving mutations.
+The updated checker requires the exact overflowing value on Pilot and
+the corresponding trap code on both compiled arms for those two edits.
+It rejects missing results and unexpected traps. The unchanged programs
+must always pass. The first attempt to generate
+these checks failed with `AssertionError: cl_swipe_rows_stray` because
+a new test name shared an unrelated fixture prefix. A separate prefix
+keeps the checks independent. The sample is bounded and cannot establish
+that all possible edits or all branches are covered.
+
+## Reference and replay discipline
+
+The Cargo commands run offline and locked. Normal integration asks Cargo
+for its test executable through JSON artifact messages. The optional
+benchmark locates release output under build/*/*/out. The test scripts
+derive pins, hashes, host, toolchain, test results and traces at run
+time. Each run recreates both reference and linked trees. The reference
+and extra checks delete prior outputs before running. A dash in a command
+vector represents success with no diagnostic text.
+
+K handles substitute JSON and schema encoding using shared base 005.
+No adapter serde derive, platform math call or generated Unicode table
+implements this work. The Rust reference uses serde_json::Value. One
+test puts a nested array at the last accepted depth, another one level
+deeper. The command corpus also checks 1e308, 1e309 and a lone surrogate.
+The production adapter sizes JSON scratch to the supplied bytes. The
+fixed replay storage is sized for the recorded cases.
+
+The generated comparison covers module admission, both type directions,
+case names, commands, stack loops, route arms and vertical overflow.
+It also records the first differing input on an assertion failure.
+The extra test-only namespace contains original Rust entry points.
+The stock suites run before these probes are installed. Bypass tests
+replace a single generated binding with an early default return in a
+fresh process, confirm the early branch ran, then require a failing
+fixture or a changed vector or syntax result. An initial trial detected
+only a missing trace for cl_native_prop_step. A direct property admission
+comparison now exercises both a refusal and a matching declaration.
+
+## Results after steering
+
+The library on 2f0700f0 had 2,021 of 3,517 sites approved with 1,496
+checks retained. A separate `laser verify transforms.lsrk --lean` run
+reported no loop cutpoint failure. Sharing one guarded schema stack
+push between the two descents resolved the message reported by the
+lead. Runtime checks remain, including frame index bounds where the
+verifier could not establish the scaled offset.
+
+All 601 Rust vectors and private checks passed in 77 groups on native
+-O3, ASan/UBSan, Pilot and Wasm. The generated Wasm suite had 2,984
+approvals and 1,591 residual checks. The regression run detected
+59 independent faults, 57 by wrong answers and two by the exact
+overflows above. These results include tests of private K contracts
+with no corresponding Rust slice API.
+
+The linked stock suites passed 205 contract-lower tests with three
+ignored and 177 exact-engine-origin tests with two ignored. The latter
+count includes a documentation test. They reached 25 and 11 exports
+respectively. The four supplementary tests reached all 54 exports.
+The 601 vector lines and 88 syntax snapshots matched byte for byte.
+One million generated iterations compared eight entries per iteration.
+The 54 early returns caused 25 fixture failures, 27 vector mismatches
+and two syntax mismatches. Function reach and these particular faults
+do not establish exhaustive input coverage. The per-export outcomes
+and observed counts are in [evidence.json](evidence.json).
+
+The second admission run in [bench-steer.txt](oracle/bench-steer.txt)
+had nine paired measurements on the same 1,110,000-call workload.
+Median Rust time was 29,556,157 ns, K time was 14,442,013 ns and the
+Rust control was 30,630,278 ns. Peak RSS for the combined process was
+2,304 KiB. Both arms changed substantially from the earlier baseline
+on this shared host. There is no per-arm memory measurement or timing
+claim for the entire lowering pipeline.

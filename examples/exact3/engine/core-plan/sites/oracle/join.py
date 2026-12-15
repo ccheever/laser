@@ -16,7 +16,7 @@ def join(folder=Path('..'),native=False):
          nodes[:nodes.index('@export_abi\nfn sc_object_size')],enums[:enums.index('@export_abi\nfn sc_hash_word')],
          wire.splitlines()[0]]
     selected,*fragments=read('join.txt').splitlines()
-    assert read(selected)==('\n'.join(src[4:6])).rstrip()+'\n'
+    assert read(selected)==('\n'.join(src[2:6])).rstrip()+'\n'
     for name in fragments:
         src.append(read(name))
     return '\n'.join(src)

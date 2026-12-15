@@ -1,7 +1,13 @@
 """Link the joined K build once and exercise installed groups together."""
-import os,re,shutil,subprocess,sys
+import os,re,shutil,subprocess,runpy
 from pathlib import Path
 from integrate import overlay,baseline,outcomes
+
+GROUPS=("algebra","events")
+
+def extern(library):
+    return [item for owner in ("ct",*GROUPS)
+            for item in ("--extern",f"{owner}_ffi={library}")]
 
 def make(ctx,faults=False):
     work=ctx.work
@@ -32,10 +38,10 @@ def make(ctx,faults=False):
 def stage(ctx):
     lib,_=make(ctx)
     tree=overlay(ctx.run,ctx.rust,ctx.root,ctx.work,"combined-integration")
-    group=ctx.root/"algebra"
-    sys.path.insert(0,str(group/"oracle"))
-    from install import install
-    install(tree/"contract/types/src",group,ctx.src)
+    for name in GROUPS:
+        group=ctx.root/name
+        installer=runpy.run_path(str(group/"oracle/install.py"))
+        installer["install"](tree/"contract/types/src",group,ctx.src)
     return tree,lib
 
 def compare(ctx,tree,info):
@@ -52,7 +58,7 @@ def compare(ctx,tree,info):
         ready="self.index.get().is_some()" if name=="stock" else "self.words.lock().unwrap()[4]!=0"
         with (target/"frame.rs").open("a") as f:
             f.write("\nimpl Frame {pub(crate) fn index_ready(&self)->bool {"+ready+"}}\n")
-        extra=[] if name=="stock" else ["--extern",f"ct_ffi={lib}","--extern",f"algebra_ffi={lib}"]
+        extra=[] if name=="stock" else extern(lib)
         ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",target/"lib.rs",*ctx.dependencies(),
                 *flags,*extra,"-o",work/(name+".bin"),cwd=ctx.rust)
     stock=ctx.run("./stock.bin")
@@ -87,7 +93,7 @@ def generated(ctx,tree,lib):
         f.write("\nmod stock_url; mod stock_literals; mod generated; fn main(){generated::run()}\n")
     flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),
-            *flags,"--extern",f"ct_ffi={lib}","--extern",f"algebra_ffi={lib}","-o",work/"generate",cwd=ctx.rust)
+            *flags,*extern(lib),"-o",work/"generate",cwd=ctx.rust)
     count,invalid=map(int,ctx.run("./generate").split())
     assert count>=1_000_000 and invalid>0
     info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
@@ -101,7 +107,7 @@ def check(ctx):
     ctx.stage=info
     packages=["contract-types","contract-analyze","contract-lower"]
     expected=baseline(ctx.run,ctx.rust,ctx.work,packages)
-    flags=f"-Ldependency={ctx.work} --extern ct_ffi={lib} --extern algebra_ffi={lib}"
+    flags=" ".join([f"-Ldependency={ctx.work}",*extern(lib)])
     os.environ["RUSTFLAGS"]=os.environ["RUSTDOCFLAGS"]=flags
     actual=[]
     for pkg in packages:

@@ -1,0 +1,25 @@
+// Watches are sorted with duplicates. Pack only distinct indices inside
+// the current dense run. The previous loan's last result may repeat.
+@export_abi
+pub fn gs_watch_batch(edit keys: Slice[u32], used, first, past: u32, previous: u64) -> u32:
+	requires used<=keys.len
+	var last=previous
+	var kept: u32=0
+	for i in 0..<used:
+		let key=keys[i]
+		if key<first: continue
+		if key>=past: break
+		if as_u64(key)==last: continue
+		keys[kept]=key
+		last=as_u64(key)
+		kept+=1
+	return kept
+
+// A close on a poisoned store must stop before reading a component.
+// An unopened observation has no after image to publish.
+@export_abi
+pub fn gs_watch_close(closing, poisoned, ignore_poison, pending: bool) -> u32:
+	if not closing: return 1
+	if poisoned and not ignore_poison: return 0
+	if not pending: return 0
+	return 2

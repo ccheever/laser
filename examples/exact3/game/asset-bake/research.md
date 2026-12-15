@@ -1,0 +1,90 @@
+# Asset bake experiment
+
+## Measurement rule
+
+The first workload is the exported Adler-32 function over the same 64 KiB
+byte stream in both implementations. Measure 128 calls per sample including
+result comparison and native K ABI guards. Discard one warmup pair, alternate
+order and retain nine pairs plus a Rust repeat for noise. Compare paired
+times descriptively. This small standalone run cannot demonstrate parity
+for a bake. There is one shared 65,536 byte input, a scalar result, no heap
+allocation inside either kernel and no history buffer in this computation.
+
+## First slice
+
+The test encoder's dynamic 1 by 64 image and hostile-stream scanlines,
+plus seeded and maximum bytes around the reduction interval, gave 23
+matches in Pilot, optimized native, forced checks and wasm32. Mutating the
+second accumulator failed replay. Lean kept five runtime checks including
+the loop cursor and checked accumulators. The first run linked the rlib
+from the ongoing stock cargo test build. The regular check requests that
+library explicitly with cargo build.
+
+## WAV and ASTC
+
+The WAV collector calls both upstream test bodies against a recording
+forwarder and adds format, truncation, lossy UTF-8, padding, duplicate
+chunk and non-finite sample cases. K selects the last matching chunks,
+renders the refusal, and requests storage for exactly the interleaved
+sample count. i32 loans need twice the final i16 sample bytes and the
+adapter narrows them. Round-to-nearest away from zero uses base 005
+libm integral. The shared UTF-8 decoder supplies lossy recovery lengths.
+The crate-level asset and clips modules and core type declarations are
+copied verbatim in vendor/game for subsequent joins. No substitute
+dependency functions are in use.
+
+The ASTC path uses byte arrays for the 128-bit block. Quantization levels
+are integer ratios rounded to nearest. Block and image comparisons include
+clamped mips, alpha, negative covariance, mode refusals, and the exact
+canonical fixture generator. The original long mip transcode runs through
+the adapter. Its Rust record writer remains outside this claim.
+
+The first WAV mutation matched an earlier 256 in a vendored table and
+survived. The replacement now requires exactly one match, including the
+sample bias. The first stock test stopped with “Bun 1.3.12 is older than
+the pinned Bun 1.4.5”. The adapter runner selects the version specified
+by the source tree. No test has been edited in the workspace.
+
+[Paired timings](oracle/bench.txt) show medians of 73.24 ms for Rust and
+100.90 ms for K on arm64. The Rust repeats vary from 18.02 to 96.71 ms.
+The machine was under load, so this supports no speed claim. Input bytes
+are shared. Neither function requests additional heap storage. These are
+source-level storage counts, not process memory measurements.
+
+## Inflate
+
+K counts output, checks lengths and verifies back-references during a
+sizing pass. Only a complete stream with the requested length and a
+trailer can request storage. On the second pass K fills it in order,
+including overlapping copies, and checks Adler-32. An empty stream needs
+no second pass. Two parses replace incremental allocation, a possible
+time regression. The adapter maps the returned code to a static str.
+The standalone oracle checks complete errors via ab_zlib_text.
+
+The combined replay reached 202 vectors with four targeted faults
+refused. The separate WAV generator matched 337,863 sounds and 662,137
+refusals. This does not test slices larger than the portable ABI or
+allocation failure. The 128 MiB and larger hostile image claims test
+refusal before allocation. The stock suite passed 113 with 3 ignored
+after selecting the pinned Bun runtime.
+
+## Images and placement
+
+The PNG reader validates chunk order, dimensions, depth, CRCs, palette,
+transparency and filters. It loans concatenated IDAT, inflated and RGBA
+storage separately. The passes repeat work. The initial corpus includes
+90 generated colour, depth and DEFLATE combinations. All 521 vectors
+matched on three K builds and wasm. Nine targeted changes failed replay.
+A separate deterministic native comparison checked a million inputs
+each for WAV, zlib, PNG dimensions and PNG decoding. These checks compare
+complete values and diagnostics for bounded generated inputs.
+
+The nearest search compares Unicode scalars with byte ordering for ties.
+The placement sort uses index arrays so a name and its handle never
+move. K also resolves encoding order and derives WAV statistics. The
+remaining layout, settings, facts and orchestration code is Rust.
+The first integration with all these replacements passed 113 active
+crate tests, with 3 ignored. Two redundant unoptimized dependent runs
+were stopped during fuzz while a third proceeded. The initial adapter
+run failed limits, linear and look_build in scene-text. Subsequent runs
+use the workspace optimization setting.

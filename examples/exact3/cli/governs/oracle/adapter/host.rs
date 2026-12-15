@@ -90,7 +90,7 @@ impl Session {
             self.output = vec![0; 1 << 24];
         }
         let mut op = command;
-        let mut base=root.to_owned();
+        let mut base = root.to_owned();
         let mut rc = 0;
         let mut bytes = serde_json::to_vec(&input).unwrap();
         loop {
@@ -110,19 +110,43 @@ impl Session {
             });
             assert!(
                 code < u64::MAX - 1,
-                "K command {command}: loan or input refused ({code}) at {:?} for {input}", &self.words[7..16]
+                "K command {command}: loan or input refused ({code}) at {:?} for {input}",
+                &self.words[7..16]
             );
             let data = &self.output[..code as u32 as usize];
             let request = (code >> 32) as u32;
             if request == 0 {
                 return serde_json::from_slice(data).unwrap();
             }
-            let name=std::str::from_utf8(data).unwrap();
-            if request==7 {base=name.into();rc=0;bytes.clear();} else {(rc,bytes)=io(&base,request,name);}
+            let name = std::str::from_utf8(data).unwrap();
+            if request == 7 {
+                base = name.into();
+                rc = 0;
+                bytes.clear();
+            } else {
+                (rc, bytes) = io(&base, request, name);
+            }
             op = 0;
         }
     }
 }
 pub fn call(root: &Path, op: u32, input: Value) -> Value {
     Session::default().call(root, op, input)
+}
+
+pub fn word(tag: u32) -> &'static str {
+    let word = call(Path::new(""), 22, json!(tag));
+    [
+        "holds",
+        "fails",
+        "unmeasured",
+        "file",
+        "directory",
+        "absent",
+        "git",
+        "walk",
+    ]
+    .into_iter()
+    .find(|s| word == *s)
+    .unwrap()
 }

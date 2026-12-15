@@ -1,6 +1,6 @@
 use super::*;
 use exact_game_replay::{Error as ReplayError, History};
-use exact_game_session::{core::data::refusal::Fragment, Tape};
+use exact_game_session::{Tape, core::data::refusal::Fragment};
 use std::{collections::VecDeque, rc::Rc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +79,7 @@ impl Tape for Recorder {
 #[derive(Default)]
 pub(super) struct Dev {
     names: Vec<u64>,
+    pub(super) too_many: bool,
     stats: [u64; 2],
     callback: Option<Box<dyn FnMut(TickSample)>>,
     timing: FrameTimingLog,
@@ -95,6 +96,10 @@ impl HostedWorld {
         report: impl FnMut(TickSample) + 'static,
     ) {
         let src: Vec<u64> = ticks.into_iter().collect();
+        self.dev.too_many = room(0, src.len()).is_err();
+        if self.dev.too_many {
+            return;
+        }
         let mut names = vec![0; src.len()];
         let n = hw_names(&src, &mut vec![0; src.len()], &mut names).unwrap();
         names.truncate(n as usize);
@@ -170,13 +175,20 @@ impl HostedWorld {
         bytes
     }
 }
+fn counted(previous: u64, add: u64) -> u64 {
+    let mut total = [previous];
+    if !hw_count(&mut total, add).unwrap() {
+        panic!("attempt to add with overflow");
+    }
+    total[0]
+}
 impl Dev {
     pub(super) fn count(&self, visits: u64, frames: u64) {
         if let Some(cell) = &self.work {
             let old = cell.get();
             cell.set(WorkCounters {
-                observer_visits: hw_count(old.observer_visits, visits).unwrap(),
-                frame_encodes: hw_count(old.frame_encodes, frames).unwrap(),
+                observer_visits: counted(old.observer_visits, visits),
+                frame_encodes: counted(old.frame_encodes, frames),
             })
         }
     }
@@ -186,7 +198,10 @@ impl Dev {
         session: &mut Session,
         duration_ns: u64,
     ) -> Result<(), Refusal> {
-        let tick_index = session.next_tick().unwrap().0;
+        let tick_index = session
+            .next_tick()
+            .expect("a completed tick has a live world")
+            .0;
         let named = hw_observe(&self.names, tick_index, self.linear, &mut self.stats).unwrap();
         self.count(self.stats[1], 0);
         let hash = named.then(|| session.hash().map_err(sr)).transpose()?;
@@ -205,7 +220,8 @@ impl Dev {
         self.timing.push(FrameTimingSample {
             frame_ns,
             frame_index: self.timing.total_recorded(),
-            ticks_run: w[EXECUTED] as u32,
+            ticks_run: u32::try_from(w[EXECUTED])
+                .expect("tick count is bounded by the session clock"),
             present_skipped: hw_sample(w).unwrap(),
             render_scale: scale(w[SCALE]),
             memory_pressure: levels[w[MEMORY] as usize],

@@ -6,22 +6,83 @@ mod k;
 const _: () = assert!(usize::BITS == 64);
 #[link(name = "trust_k", kind = "static")]
 extern "C" {}
+const PART: usize = 1 << 30;
 impl Ed25519Verifier for RingEd25519Verifier {
     fn verify(&self, key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
-        k::trust_ed25519(key, msg, sig).unwrap()
+        if msg.len() <= PART {
+            return k::trust_ed25519(key, msg, sig).unwrap();
+        }
+        let mut state = [0u64; 8];
+        let first = PART - 64;
+        assert!(k::trust_ed25519_part(key, sig, &msg[..first], &mut state, 0).unwrap());
+        let mut before = first;
+        while msg.len() - before > PART {
+            assert!(k::trust_ed25519_part(
+                key,
+                sig,
+                &msg[before..before + PART],
+                &mut state,
+                before as u64,
+            )
+            .unwrap());
+            before += PART;
+        }
+        k::trust_ed25519_last(key, sig, &msg[before..], &mut state, before as u64).unwrap()
     }
 }
 pub fn valid_origin_url(s: &str, allow: bool) -> bool {
-    k::trust_valid_origin_url(s.as_bytes(), allow).unwrap()
+    let bytes = s.as_bytes();
+    if bytes.len() <= PART {
+        return k::trust_valid_origin_url(bytes, allow).unwrap();
+    }
+    let head_len = bytes.len().min(512);
+    let head = &bytes[..head_len];
+    let Some(scheme_end) = head.windows(3).position(|w| w == b"://").map(|i| i + 3) else {
+        return false;
+    };
+    let Some(rel_slash) = head[scheme_end..].iter().position(|&b| b == b'/') else {
+        // Authority exceeds 500 bytes, well past the 259-byte max DNS+port.
+        return k::trust_valid_origin_url(head, allow).unwrap();
+    };
+    let slash = scheme_end + rel_slash;
+    if !k::trust_valid_origin_url(&bytes[..slash], allow).unwrap() {
+        return false;
+    }
+    let mut need = 0u32;
+    for chunk in bytes[slash..].chunks(PART) {
+        need = k::trust_path_part(chunk, need).unwrap();
+        if need == 255 {
+            return false;
+        }
+    }
+    need == 0
 }
 pub fn sha256_bytes(s: &[u8]) -> [u8; 32] {
     let mut h = [0; 32];
-    assert_eq!(k::trust_sha256_bytes(s, &mut h).unwrap(), 32);
+    if s.len() <= PART {
+        assert_eq!(k::trust_sha256_bytes(s, &mut h).unwrap(), 32);
+        return h;
+    }
+    let mut state = [0u32; 8];
+    let mut before = 0usize;
+    while s.len() - before > PART {
+        assert!(k::trust_sha256_part(&mut state, &s[before..before + PART], before as u64).unwrap());
+        before += PART;
+    }
+    assert_eq!(
+        k::trust_sha256_last(&mut state, &s[before..], before as u64, &mut h).unwrap(),
+        32
+    );
     h
 }
 pub fn sha256_hex(s: &[u8]) -> String {
     let mut h = [0; 64];
-    assert_eq!(k::trust_sha256_hex(s, &mut h).unwrap(), 64);
+    if s.len() <= PART {
+        assert_eq!(k::trust_sha256_hex(s, &mut h).unwrap(), 64);
+    } else {
+        let bytes = sha256_bytes(s);
+        assert_eq!(k::trust_encode(&bytes, &mut h).unwrap(), 64);
+    }
     String::from_utf8(h.into()).unwrap()
 }
 pub fn key_id(key: &[u8; 32]) -> String {
@@ -129,7 +190,13 @@ fn parse<'a>(
 ) -> Result<(Envelope<'a>, Meta, Bank), TrustError> {
     let mut m = [0; 32];
     let mut b = [0; 3168];
-    let code = k::trust_parse(s, tag, limit.min(u32::MAX as usize) as u32, &mut m, &mut b).unwrap();
+    let lim = limit.min(u32::MAX as usize) as u32;
+    let slice = if s.len() > u32::MAX as usize && limit < u32::MAX as usize {
+        &s[..limit + 1]
+    } else {
+        s
+    };
+    let code = k::trust_parse(slice, tag, lim, &mut m, &mut b).unwrap();
     if code != 0 {
         return Err(error(
             &[code as u64, 0, limit as u64, 0, 0],

@@ -8,7 +8,7 @@ def install(crate,work,body):
     def number(name):
         return re.search(r'const CLIP_'+name+r': u\d+=(\d+)',body)[1]
     # Only constant-valued public Rust items are projected at build time.
-    (src/'identity.rs').write_text(f'pub const PACKAGE_ID:&str="{values("PACKAGE")}";\npub const WRITE_TEXT:&str="{values("WRITE")}";\n')
+    (src/'identity.rs').write_text(f'pub const PACKAGE_ID:&str="{values("PACKAGE")}";\n#[allow(dead_code)] pub const WRITE_TEXT:&str="{values("WRITE")}";\n')
     chunks=re.findall('....',values("CHUNKS"))
     (src/'constants.rs').write_text(f"""
 pub const MAX_CLIPBOARD_BYTES:usize={number("LIMIT")};

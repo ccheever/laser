@@ -55,3 +55,11 @@ def install():
     replace(f,'if R::TILES && PLANAR {','let surface=k::ps_surface(R::TILES,R::HEIGHTS,PLANAR,g.sided()==Sided::Front).unwrap();\n            if surface==1 {')
     replace(f,'} else if R::HEIGHTS && (!R::TILES || g.sided() == Sided::Front) {','} else if surface==2 {')
     replace(f,'} else if R::TILES {','} else if surface==3 {')
+    replace(f,'if refused.is_some() || !window.intersects(&g.bounds()) {','if !k::ps_visit(refused.is_some(),&windows::bounds(window),&windows::bounds(g.bounds())).unwrap() {')
+    replace(f,'if g.pieces() != 2 {','if k::ps_facet(g.pieces().into(),0).unwrap()==0 {')
+    span(f,'let v = (i % 3) as u8;', '*f = g.feature(piece, feature)', '''let tag=k::ps_facet(g.pieces().into(),i as u32).unwrap();
+        let feature=match tag{1..=3=>Feature::Vertex((tag-1) as u8),8..=10=>Feature::Edge((tag-8) as u8),_=>unreachable!()};
+        ''')
+    replace(f,'face.platform |= g.sided() == Sided::OneWay;', 'face.platform=k::ps_face_platform(face.platform,side(g.sided())).unwrap();')
+    replace(f,'let borrowed = listed.len() as u64 * 512;', 'let borrowed=listed.len() as u64;')
+    replace(f,'scratch.used -= borrowed;', 'scratch.used=k::ps_release(scratch.used,borrowed).unwrap();')

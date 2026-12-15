@@ -1,5 +1,10 @@
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct PartGeometry([u64; 44]);
+impl PartialEq for PartGeometry {
+    fn eq(&self, other: &Self) -> bool {
+        !k::rg_changed(&self.0, &other.0, 0, self.0[0] == 2).unwrap()
+    }
+}
 impl PartFeature {
     pub const FACE: u32 = 0x80000000;
     fn unpack(a: &[u64]) -> Self {

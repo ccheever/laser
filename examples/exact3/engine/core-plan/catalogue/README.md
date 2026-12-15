@@ -6,7 +6,7 @@ below includes private calls shared with other groups. It uses the frozen
 
 | Rust item | K interface | Owner |
 |---|---|---|
-| build.rs main, admission!, names, rows, unread, semantic_presence | cp_catalogue_* schema tables, target selection and field rules | Catalogue owns immutable format 7 vocabulary and dispositions. The caller supplies build flags. |
+| build.rs main, admission!, names, rows, unread, semantic_presence | cp_catalogue_build_step, cp_catalogue_generate, schema tables, target selection and field rules | Catalogue owns immutable format 7 vocabulary and dispositions. The caller supplies build flags. |
 | catalog::KERNEL_DIGEST, NODES, PROPS, STYLES, HEADING_LEVEL, KEYBOARDS, ROLES, STATES, FLAGS, VALUED, RANGE, PAGE_TABLES | CP_* schema data and cp_catalogue_* projections | Catalogue, for program lifetime |
 | IMAGE_NODES, CATALOGUE | cp_catalogue_images, cp_catalogue_suffix | Catalogue, by target |
 | catalog::name, qualified | cp_name, cp_catalogue_qualified | Borrowed sorted ids and inspection's temporary UTF-8 bytes |
@@ -51,6 +51,43 @@ The full gate requires zero Cargo failures, equal test outcomes and
 byte-identical candidate ledgers. The reference census currently fails.
 The checks preserve that failure. No tests, flags, ledgers or source files
 in the reference checkout are changed.
+
+## Schema compiler
+
+The build tool uses generator.lsrk and the JSON reader from base 005.
+The standalone join includes it. The lead's runtime join uses only the
+published tables and the functions in join.txt. A K build and replay need
+no Rust sources. With RUST_TREE set, the adapter passes the two original
+files to this compiler and uses its generated output for the Rust build.
+
+Start cp_catalogue_build_step at stage 0 with reply 0. Request 1 reads
+plan/tables/format.json, request 2 reads scene/tables/scene.json and
+request 3 publishes the two successful results. Resume with the request
+id and completion status. Zero after publication means done. Any failed
+request returns 0xffffffff. Discard both unpublished tables on failure.
+Cargo owns file handles, environment access and output paths.
+
+For requests 1 and 2, cp_catalogue_generate consumes the raw bytes and
+flags. Lend scratch for the token tree, decoded UTF-8 pool, metadata
+and output text. Four words per input byte plus eight and one pool
+byte per input byte suffice for parsing. Output storage is retryable.
+The metadata starts with two counts (rows, bytes). Each row uses
+five u32s (group, offset, length, value, auxiliary). The group ids in
+schema.lsrk also apply here. Groups 16 and 17 carry heading bounds
+and the valued-state bit. Section rows carry an ordinal and pagination
+flag. Feature rows carry a selector and source table id. Selectors
+1 through 9 mean present, enum name, decimal wait, non-GET, graphql,
+gate alias, key alias, boolean and option. See generator.lsrk for the
+failure codes and oracle/adapter/constants.rs for the host protocol.
+
+The stock Rust adapter consumes Rust declarations, so its shim prints
+the resulting constants in Rust syntax. K computes the entries and
+their ordering. The adapter passes the original plan and scene JSON
+bytes without a serde derive. This build targets format version 7,
+the pinned kernel ids and admission vocabulary. A different schema
+can produce different descriptors. Adding a new Rust Plan field or
+changing its type still requires the corresponding consumer binding.
+The runtime's optimized field masks target the pinned Plan layout.
 
 ## Representation and calls
 
@@ -104,15 +141,18 @@ in the reference checkout are changed.
 
 ## Scope and scaffolding
 
-The production group has 571 lines of K plus unmodified vendor inputs.
-Handwritten scaffolding has 1,636 lines in check.sh and the top level
-of oracle (including the benchmark and replay) and 674 in oracle/adapter
-(601 Rust and 73 Python). Counts exclude vectors, generated bindings
+The production group has 892 lines of K plus unmodified vendor inputs.
+Handwritten scaffolding has 2,110 lines in check.sh and the top level
+of oracle (including the benchmark and replay) and 788 in oracle/adapter
+(715 Rust and 73 Python). Counts exclude vectors, generated bindings
 and scratch code. None of the scaffolding earns coverage.
 
-Only the pinned schema is implemented. The original build script's
-source generator, validation of novel input schemas and Cargo file I/O
-are outside this snapshot. The adapter only runs in the native std
+NaN outputs compare by class. Other float results compare by bits,
+including signed zeros. The full check also runs a seeded comparison
+on a million documents per schema and a million text cases spanning
+name lookup, support, dispatch, feature visits and source classification.
+
+The adapter only runs in the native std
 configuration here. It passes Cargo cfg values to K and renders constant
 declarations for existing Rust consumers. It borrows or copies Rust
 values into the ABI, retains temporary storage, dispatches requests and

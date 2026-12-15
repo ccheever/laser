@@ -1,0 +1,6 @@
+record GcLooksValue:
+	token: u64
+	same: fn(u64, u64) -> bool
+
+fn gc_looks_same(a, b: GcLooksValue) -> bool:
+	return a.same(a.token, b.token)

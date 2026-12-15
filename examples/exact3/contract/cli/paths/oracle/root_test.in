@@ -1,0 +1,62 @@
+from "root.lsrk" import cli_find_for_executable, cli_sdk_root
+
+fn cli_trace_root(has_named: bool, named: Slice[u8], has_manifest: bool, manifest: Slice[u8], has_exe: bool, exe: Slice[u8], bad: bool, hit: u32, published: bool, expected, trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 5]=fixed_new()
+	var path: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var ok=false
+	var at: u32=0
+	var probes: u32=0
+	while at<=trace.len:
+		let request=cli_find_for_executable(ok:, named:, cwd: b"", manifest:, exe:, edit state: state.as_mut_slice(), edit path: path.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if request==9 or request==10:
+			if (request==9)!=published or state[2]!=expected.len: return false
+			if state[0]!=as_u32(request) or at!=trace.len: return false
+			return dst.as_slice().eq_at(0,expected)
+		if at==trace.len or trace.len-at<2: return false
+		var code=request
+		if code==7 or code==8: code=3
+		if code!=as_i32(trace[at]): return false
+		let n=as_u32(trace[at+1])
+		at+=2
+		if n>trace.len-at or state[2]!=n: return false
+		if not dst.as_slice().eq_at(0,trace.tail(at).take(n)): return false
+		at+=n
+		if code==1: ok=has_named
+		if code==4: ok=has_manifest
+		if code==5: ok=has_exe
+		if code==6: ok=not bad
+		if code==3:
+			probes+=1
+			ok=probes==hit
+	return false
+
+pub fn test_cli_root_protocol() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 5]=fixed_new()
+	var path: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	if cli_sdk_root(false)!=0 or cli_sdk_root(true)!=1: return false
+	if cli_find_for_executable(ok: false, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice().take_mut(4),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	state[0]=1
+	if cli_find_for_executable(ok: true, named: b"./a/../", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if cli_find_for_executable(ok: true, named: b"./a/../", cwd: b"/cwd", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=-1: return false
+	if state[0]!=2: return false
+	if cli_find_for_executable(ok: true, named: b"./a/../", cwd: b"/cwd", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"/cwd/a/../contract/cli/Cargo.toml"): return false
+	state[0]=2
+	if cli_find_for_executable(ok: false, named: b"./x", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"./x/contract/cli/Cargo.toml"): return false
+	state[0]=1
+	if cli_find_for_executable(ok: true, named: b"/x", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice().take_mut(140))!=3: return false
+	state[0]=7
+	state[1]=0
+	state[4]=1
+	if cli_find_for_executable(ok: false, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	state[0]=3
+	state[1]=3
+	if cli_find_for_executable(ok: true, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	state[1]=0
+	state[0]=9
+	return cli_find_for_executable(ok: true, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())==-2

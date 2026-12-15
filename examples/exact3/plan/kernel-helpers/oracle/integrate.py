@@ -53,13 +53,18 @@ def integrate(rust,work,run):
             shutil.copyfile(f,program/("main.rs" if f.stem=="vectors" else f.name))
     counts={}
     for pkg in ['exact-plan-kernel-helpers','exact-apple-stamp']:
-        log=run('cargo','test','--offline','--locked','-p',pkg,cwd=tmp)
+        command=('cargo','test','--offline','--locked','-p',pkg)
+        pristine=run(*command,cwd=rust)
+        log=run(*command,cwd=tmp)
         (work/(pkg+'.log')).write_text(log)
         counts[pkg]=sum(int(n) for n in re.findall(r'test result: ok\. (\d+) passed',log))
-        assert counts[pkg]==(9 if pkg.endswith('helpers') else 21),counts
+        reference=sum(int(n) for n in re.findall(r'test result: ok\. (\d+) passed',pristine))
+        assert reference and counts[pkg]==reference,(pkg,reference,counts[pkg])
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=tmp)
     (work/"integrated.tsv").write_text(data)
     if data!=Path("oracle/vectors.tsv").read_text():
         raise ValueError("adapter results changed, inspect $WORK/integrated.tsv")
     counts["adapter_vectors"]=len(data.splitlines())
+    from skip import guard
+    counts['early_returns']=guard(tmp,work,run,data)
     return counts

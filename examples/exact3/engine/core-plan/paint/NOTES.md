@@ -10,11 +10,20 @@ the index supplies UTF-8 validation and the shared text tail supplies
 base_whitespace. The isolated test uses an unchanged base 004 file.
 The linked smoke test exercises cp_literal and cp_links_in_forest.
 
-At 9a723f226 the combined join stops before checking with
-`ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk`.
-A diagnostic join omitting native then lacks base_read_decimal,
-base_padded and PLAN_CODE_LAYOUT. Neither workaround is a production
-join. Paint requests no changes to shared types.
+At aa1a78cb3 the ten-group join fails at oracle/combined.py:117.
+The projections now share identical vendor/schema/common.lsrk files.
+SC_NONE and sc_flag are absent from selected.lsrk and join0.lsrk.
+The links and display manifests already supply the decimals and
+PLAN_CODE_LAYOUT. A scratch diagnostic obtained 91 fragments by
+taking SC_NONE and sc_flag once from sites/vendor/schema/common.lsrk,
+dropping the old peer extraction, and leaving the display and links
+providers to their manifests. That scratch source had 14,668 lines.
+`laser check combi.lsrk` passed with zero diagnostics. The diagnostic
+did not build the owners or full link.
+
+The lead CSV at aa1a78cb3 still has baked.rs and paint.rs at partial
+rung 0. Please regenerate it from this group's coverage.csv. Preserve
+the original ledger and the five physical line counts.
 
 ## Remaining inputs
 

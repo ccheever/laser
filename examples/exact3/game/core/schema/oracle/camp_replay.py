@@ -36,7 +36,7 @@ def program():
 
 
 def generate(trace):
-    from replay import literal
+    from replay import literal, pairs
     ops = ['start','step','retain','load','restore','open','forkstep']
     code = ['pub fn test_gc_schema_camp_history() -> bool:', '\tvar bank: FixedArray[u32, 48]=fixed_new()']
     for i, line in enumerate(trace.splitlines()):
@@ -47,7 +47,7 @@ def generate(trace):
             f'\tif s{i}>=4: return false',
             f'\tif bank[s{i}*12+3]!={tick} or bank[s{i}*12+1]!={confirmed}: return false',
             f'\tif (bank[s{i}*12]==1)!={original}: return false']
-        for row,data in zip([700,0,1,698,699],samples,strict=True):
+        for row,data in pairs([700,0,1,698,699],samples):
             code.append(f'\tif not gc_schema_camp_same(bank: bank.as_slice(), slot: s{i}, row: {row}, want: {literal(data)}): return false')
     return '\n'.join(code+['\treturn true',''])
 

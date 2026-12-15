@@ -2,7 +2,7 @@
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The [plan](PLAN.md) assigns all 53 source and 23 test files. See [core](core/coverage.csv)
-and [values](values/coverage.csv) for implemented operations and their
+[values](values/coverage.csv) and [color](color/coverage.csv) for implemented operations and their
 evidence. Each Rust file occurs in one group ledger. The [manifest](GROUPS.tsv)
 orders the groups. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
@@ -64,9 +64,9 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `Folding::tuple` | `forma_folding_tuple` | Folding | `src/lib.rs:571` |
 | `Folding::value` | `forma_folding_value` | Folding | `src/lib.rs:563` |
 | `Half { Legacy, Wide }` | `FormaHalf` | Check | `src/fold.rs:12` |
-| `Half::clip` | `forma_half_clip` | Check | `src/fold.rs:125` |
-| `Half::css` | `forma_half_css` | Check | `src/fold.rs:117` |
-| `Half::wide` | `forma_half_wide` | Check | `src/fold.rs:108` |
+| `Half::clip` | `forma_color_view(op: 13)` | Check | `src/fold.rs:125` |
+| `Half::css` | `forma_color_view(op: 12)` | Check | `src/fold.rs:117` |
+| `Half::wide` | `forma_color_view(op: 11)` | Check | `src/fold.rs:108` |
 | `Host { Role, Platform }` | `FormaHost` | Check | `src/fold.rs:23` |
 | `Icon { name, sf, material, svg, line, written, col }` | `FormaIcon` | Source | `src/icon.rs:16` |
 | `Kind { Color, Length, Number, BoxShadow, TextShadow, Duration, Easing, Type, Family }` | `FormaKind` | Check | `src/measure.rs:19` |
@@ -183,18 +183,18 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `own_digest` | `forma_own_digest` | Exchange | `src/export_batch.rs:407` |
 | `params` | `forma_params_*` | Folding | `src/lib.rs:34` |
 | `params::Index` | `FormaParamsIndex` | Source | `src/params.rs:110` |
-| `params::Index::named` | `forma_params_index_named` | Source | `src/params.rs:142` |
-| `params::Index::new` | `forma_params_index_new` | Source | `src/params.rs:118` |
-| `params::LINE` | `FORMA_PARAMS_LINE` | Source | `src/params.rs:40` |
-| `params::NONE` | `FORMA_PARAMS_NONE` | Source | `src/params.rs:68` |
+| `params::Index::named` | `forma_param_lookup` | Source | `src/params.rs:142` |
+| `params::Index::new` | `forma_params_index` | Source | `src/params.rs:118` |
+| `params::LINE` | `FORMA_PARAM_LINE` | Source | `src/params.rs:40` |
+| `params::NONE` | `empty eight-count parameter packet` | Source | `src/params.rs:68` |
 | `params::Param { token, full, kind, default, from_design }` | `FormaParamsParam` | Source | `src/params.rs:15` |
-| `params::Param::short` | `forma_params_param_short` | Source | `src/params.rs:31` |
+| `params::Param::short` | `forma_param_short` | Source | `src/params.rs:31` |
 | `params::Params { list, components, joined, joined_icons }` | `FormaParams` | Source | `src/params.rs:45` |
-| `params::Params::is_empty` | `forma_params_params_is_empty` | Source | `src/params.rs:62` |
+| `params::Params::is_empty` | `forma_params_empty` | Source | `src/params.rs:62` |
 | `params::Unnamed { Unknown, Ambiguous }` | `FormaParamsUnnamed` | Source | `src/params.rs:77` |
 | `params::called` | `forma_params_called` | Source | `src/params.rs:91` |
 | `params::laid` | `forma_params_laid` | Source | `src/params.rs:219` |
-| `params::named` | `forma_params_named` | Source | `src/params.rs:160` |
+| `params::named` | `forma_param_lookup` | Source | `src/params.rs:160` |
 | `parse` | `forma_parse` | Source | `src/syntax.rs:119` |
 | `plan` | `forma_plan` | Transaction | `src/session.rs:206` |
 | `ratio` | `forma_ratio` | Folding | `src/lib.rs:483` |
@@ -318,7 +318,8 @@ typed Vec and String results at the Rust API remain caller allocations.
 K owns the scan, order, status, positions, continuation, accounting and
 publication decisions for these operations. The [values check](values/README.md) builds a second adapter over that
 core, including CSS, motion, typeface, residuals, quantities and shadows.
-The semantic checker, colour operations, editor, import, export and file
+The [color check](color/NOTES.md) adds color and icon operations and parameter layout.
+The semantic checker, editor, import, export and file
 operations remain Rust at this checkpoint. Suite credit stays tied to
 the bypass list in each evidence file.
 

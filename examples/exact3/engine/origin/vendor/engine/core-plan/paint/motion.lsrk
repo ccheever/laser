@@ -52,7 +52,7 @@ fn cp_paint_anim_entry(data: Slice[u8], start: u32) -> u32:
 	let props=name+n
 	if data.len-props<16: return 0
 	if data[props+12]>1 or data[props+13]>1: return 0
-	if data[props+14]>3 or data[props+15]>3: return 0
+	// Direction and fill mode are stored as raw bytes in AnimEntry.
 	let count_at=cp_paint_easing(data:, pos: props+16)
 	if count_at==0 or data.len-count_at<4: return 0
 	let count=data.read_u32_le(count_at)

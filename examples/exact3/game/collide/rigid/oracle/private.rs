@@ -152,6 +152,24 @@ fn private() {
 
 fn full_width() {
     use exact::Dyadic as D;
+    // Exercise the Rust order routine outside the binary32 exponent range.
+    for (a, b) in [
+        (1_500_000_000, -1_500_000_000),
+        (i32::MAX, 0),
+        (i32::MIN, i32::MAX),
+        (i32::MAX, i32::MAX - 1),
+        (i32::MIN, i32::MIN + 1),
+    ] {
+        for sign in [1, -1] {
+            let x = exact::make(sign, a);
+            for y in [exact::make(sign, b), exact::make(sign * 3, b)] {
+                let mut data = vec![4];
+                data.extend(exact::words(x));
+                data.extend(exact::words(y));
+                vector(17, &data, &[(x.order(y) as i32 + 1) as u64]);
+            }
+        }
+    }
     let one = D::of(1.);
     let wide = D::of(2f32.powi(90)).minus(one).unwrap();
     let vals = [
