@@ -67,3 +67,10 @@ changed the action to inspect the sibling and then immediately consumed
 the same failure again. The new synthetic test injects NotFound at the
 metadata call and again during the sibling scan. The second loss must
 finish the search. The mutation named entry disappears restores the bug.
+
+Fixing that transition also revealed a gap in the original sibling
+mutation. Changing the first directory error from NotFound to
+NotADirectory was rescued by the new outer NotFound handling. All 229
+cases passed on the mutant. A fourth synthetic check supplies
+NotADirectory on the original path and requires the error to propagate.
+The original mutation stays in the table.
