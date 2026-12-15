@@ -7,7 +7,9 @@ a window no larger than the input. The returned length publishes the prefix.
 Every allowed character is ASCII. The decimal index ceiling is the 64-bit
 Rust host's usize maximum even when the kernel runs in Wasm. A 32-bit
 native tool would need a different bound. The emitter preserves a single
-zero after discarding leading zeros. K now selects spans in each file and constructs the edited text. Rust iterates files and checks the candidate.
+zero after discarding leading zeros. K selects spans, constructs the edited
+text and requests successive files and the final scene check. Rust runs
+that check.
 
 The oracle extracts paths from edit_tests.rs and adds byte, length and
 overflow boundaries. Three-arm replay checks length and every successful
@@ -35,9 +37,11 @@ token order, positions, spans, string contents, fault positions and text.
 ## Comparison budgets and numbers
 
 The near-name interface is incremental. K charges the candidate even if the
-remaining budget is insufficient. The adapter stops pulling when K refuses
-and holds the last winning string by reference. This matters for path
-iterators that can contain a million entries. Rust still supplies the
+remaining budget is insufficient. The search stops requesting candidates when
+credit runs out. K copies the
+current winner into a caller-provided window and saves its byte length.
+A short window asks for a retry without spending the budget twice. This matters
+for path iterators that can contain a million entries. Rust still supplies the
 iterator and the Cell containing the six state words between calls. The
 distance row lives in a K arena. The Rust oracle exposes the remaining
 credit for comparison after each query.
@@ -58,10 +62,13 @@ flags to rustdoc fixed that failure. The overlay modifies only implementation
 files in a scratch copy, retaining the original tests and Cargo manifests.
 
 The K publication step issues lock, stage, assets, scene, Rust constants and
-look output requests in order. The adapter still handles I/O errors, staging
-details and the early publication development seed. The resident interface
+look output requests in order. The K lease and file jobs request each lock, write, callback, cleanup
+and rename, including retry on a temporary file collision. Rust still
+owns the guard, maps platform errors, supplies paths and handles the early
+publication development seed. The resident interface
 returns cumulative frame ends after validating the entire header. Payload UTF-8
-is checked independently for each field. The description envelope and look
+is checked independently for each field. K selects the verb and writes the
+common JSON replies. Rust supplies diagnostic arrays and edit output. The description envelope and look
 digest use the game data port and the core content digest. The emission walk
 uses K arenas for its explicit stack and child cursors. Rust resolves the
 include names to indices before that walk. K receives encoded look rows and
@@ -148,6 +155,47 @@ integrated value checker still uses Rust for turns, quaternion conversion,
 field filling, ranges and fault construction. Neither numeric kernel
 proves equivalence of the entire value checker.
 
+## Second pass on the checked compiler
+
+I checked the joined definitions and call sites, byte comparisons, floating
+point expressions, integer slice types and large local storage. There was
+no outstanding silent-result finding against this crate in the shared
+audit. Dynamic comparisons are exercised with offsets, unequal bytes,
+empty windows and exact ends. The focused grammar suite now includes
+the lexer helpers it calls. K uses four u32 limbs for magnitudes and
+u64 slices for packed scalar data. The three-arm test harness uses larger
+local arrays than the library. Wasm builds the latter.
+
+An edit job asks for trim and value parsing, canonicalization, individual
+file searches, splice and validation. Conflict records carry a role and
+two byte ranges. The adapter obtains qualified names from the existing
+description index. K decides whether the names conflict and renders the
+refusal. The refusal formatter and Verdict share st_report for the separators
+between diagnostic records. The catalog uses two indexed scans over names with cumulative
+ends. Tool role, record form, lookup versus enumeration and the index
+of the next candidate are explicit inputs. A separate admission job
+requests parsing, field checking and command-value validation. These
+requests still reach mixed implementations in other modules.
+
+The tuning visitor exposes a continuation for array items and record
+members. For comparison the adapter projects every Checked field,
+including hole tags and target presence, offset sequences, and both ranges
+of each field. Lengths separate byte windows. K compares the complete
+projections and validity flags. Rust still short-circuits failed inputs
+in this reader. An empty winner, an empty list, a missing value and a
+failed read require distinct tags at these boundaries.
+
+The expansion walk consumes the prior postorder one part at a time.
+K folds child sizes with saturation, carries refusal status, charges visits
+and selects the last equally large child. Path charges depend on whether
+the child is a scene or prefab and whether a previous refusal prevents
+retaining paths. The reference extracts the pinned fold and substitutes
+indices for diagnostic construction. The full tests exercise the original
+diagnostics. A separate K charge for schemas and rows refuses overflow
+even with the schema ceiling disabled. The srgb8 reference extracts
+the Rust length condition and radix conversion, including plus signs
+within a pair that the lexer would normally exclude.
+
 ## Evidence limits
 
 The [receipt](evidence.json) identifies the toolchain, source hash,
@@ -170,8 +218,8 @@ and hash laws. Worker-thread names alone do not identify their parent
 test, so selected cases are rerun individually and attributed by process.
 See coverage.csv for omissions.
 
-All 16 implementation files had a sampled kmutate pass during development.
-The initial sweeps covered 40 faults apiece for parse, edit, lex, near and
+The initial development run sampled 16 implementation files. The sweeps
+covered 40 faults apiece for parse, edit, lex, near and
 value, and four apiece elsewhere. Of 244 samples, 219 were refused, three
 timed out and 22 survived. Timeouts were changed loops in near, lex and
 the bake walk. They are inconclusive. Six equivalent changes are explained
@@ -182,50 +230,10 @@ and overlapping chain groups. These were evolving source snapshots. The
 sampled sweep was not exhaustive or repeated in full after later edits.
 The separate named mutations in the receipt run on the checked-in code.
 
-## Timing and outstanding costs
-
-The [second path run](oracle/bench-final.csv) uses the final joined
-library. The [release tests](oracle/measurements.json) measure the
-integrated mixed checker. They include scratch binding instrumentation.
-A new resident process paid 228 ms for its first check and 57 ms for its
-first bake. Warm medians were about 201 and 852 microseconds. The generated
-10,000-entity check took 18.65 ms against its 150 ms bar. No comparison
-of whole-checker speed with a matched unmodified Rust binary was made.
-The full tool still allocates Rust descriptions, token and tree projections,
-a second packed graph for sizing, and candidate publication buffers.
-
-For the second seven pairs the medians over 400,000 path operations were
-25.907 ms in K and 69.613 ms in Rust. Median process peaks were 2,392,064
-and 2,408,448 bytes, respectively. All 14 checksums equaled 6,500,000.
-Both timings rose from the initial run. Other jobs were running on the
-machine and the linked program grew, so the cause is unresolved.
-
-## Verification at the final source hash
-
-The ten vector files contain 8,686 records in total. Native optimized,
-sanitized and Pilot runs passed 22 tests. All 36 directed mutations failed
-their checks. The native oracle additionally exercised one million inputs
-in each of seven families covering paths, lexer, grammar, description
-graphs, numbers, durations and floats together, and transport. Generated
-checks and vector replay exercise different populations.
-
-The Rust control and mixed run each passed 211 active tests. Lantern Isle
-passed 11. Its 15 K entries came from building game data. It has a build
-dependency and no ordinary runtime edge on the crate. The mixed scene-text
-suite reached 46 distinct bindings including three from core content.
-The bypass experiment rejected all 46 individual interruptions. Internal
-identifier validation runs in the grammar, though no case required a
-separate call to the exported st_is_ident wrapper. The default-rendering
-entry has differential evidence only.
-
-Lean approved 1,205 of 2,125 sites in the joined native library. The other
-920 sites retain runtime checks. Node replayed all 903 path records with
-the 239,779-byte Wasm module. These counts include joined provider code.
-
 ## Follow-up on the sampled survivors
 
 Six of the 22 survivors have the equivalences in the table. I reapplied
-the other 16 to the final implementation using the short probes and,
+the other 16 to the earlier implementation using the short probes and,
 for the path limit and four-name cycle chain, their vector families.
 Trying each possible position of repeated operators gave 18 distinct
 changes. The first pass rejected 17. The remaining change combined the
@@ -233,6 +241,78 @@ identifier and message validity checks with AND in st_diagnostic. An
 invalid file name still failed before either check. I added independent
 bad UTF-8 for all seven fields. Both positions on that line now fail
 test_st_bad_diagnostic. A fresh three-arm replay passed all 22 tests
-after strengthening this probe. The implementation, vectors and adapter
-were unchanged from the full run. The three original timed-out mutations
+after strengthening this probe. The three original timed-out mutations
 are still inconclusive.
+
+## Mutation checks on the expanded implementation
+
+The second sweep used 40 faults per file in lex, grammar, parse, near,
+edit, development and inspect. The test driver joins the implementation
+from the mutated copy and uses committed Rust vectors plus boundary
+tests. For instance, from this directory run
+
+```sh
+kmutate edit.lsrk --root . --run 'python3 -B oracle/sample.py edits' --jobs 2 --timeout 40
+```
+
+Use lex, grammar, paths, near, edits, panel and projection respectively
+as the argument to sample.py. Of 280 attempts, 257 failed their tests,
+20 survived and three timed out. Five survivors have explanations in
+the table, two already recorded for lex, one in edit and two in
+development. Reapplying the other 15 to the strengthened test families
+rejected all 15. The numeric key following a dollar sign was essential
+to distinguish the grammar mutation on line 165. The three timeouts
+changed whitespace or comment progress in lex and the terminal index
+of a UTF-8 walk in near. They remain inconclusive.
+
+A further sample after adding the development topic function rejected
+39 of 40. The other change at line 48 allows a zero-length successful
+quote. A successful quote includes both delimiters. The repeat grammar sweep
+rejected 40 of 40. The edit sweep rejected 39 of 40 with only the
+documented redundant guard on line 99 surviving. The repeated inspect
+sweep refused all 40.
+
+## Timing and outstanding costs
+
+The [latest path run](oracle/bench-final.csv) uses the joined library.
+The [release tests](oracle/measurements.json) measure the mixed checker
+including scratch binding instrumentation. Checking 10,000 entities
+took 21.231 ms against a 150 ms bar. A new resident process paid 137.135 ms
+for the first check and 11.163 ms for the first bake. Warm medians were
+383.458 microseconds and 1.917 ms respectively. The corresponding 95th
+percentiles were 2.188 ms and 10.049 ms. The earlier run before the shared
+refusal formatter gave 19.507 ms for 10,000 entities and warm medians
+of 226.542 and 948 microseconds. The variability on this shared host
+precludes attributing the difference to that adapter change. There is no matched whole-checker comparison
+with an unmodified Rust binary. The mixed tool still allocates descriptions,
+token and tree projections, a packed graph and publication buffers.
+
+For seven alternating pairs of 400,000 path operations the median time
+was 18.762 ms in K and 61.835 ms in Rust. Median process peaks were
+2,408,448 and 2,506,752 bytes. Every checksum equaled 6,500,000.
+Both engines ran slower than at the first baseline on a shared machine.
+These figures do not isolate library size, host load or wrapper costs.
+
+## Runtime evidence
+
+The joined library on compiler 9d7587d8 had 1,617 Lean-approved sites
+and 1,056 residual checks, including providers. Node ran 903 path
+records on the 267,684-byte Wasm module. Optimized native, sanitized
+native and Pilot each passed 44 tests with 9,946 records in 18 vector
+files. All 56 directed mutations failed their applicable replay suites.
+The generated native comparison covered one million inputs per
+family across paths, lexer, grammar, structure, numbers, durations and
+floats together, transport, colours, expansion budgets, controls, tuning
+projections, command catalogs and nearest-name queries.
+
+The Rust control and integrated tests each passed 211 active cases.
+Lantern Isle passed 11 and reached 19 K entries in its build dependency.
+There is no ordinary game runtime dependency. The scene-text trace
+contained 75 K bindings, including five from core content. Interrupting
+each of the 75 separately made an otherwise passing case fail. Of 213
+cases including the two separate measurements, 180 reached K directly
+on named test threads, 14 via isolated worker or child runs and two
+in release measurements. The remaining 17 exercise independent metadata,
+export, hash and Cargo behavior. st_default has vector evidence only.
+The grammar uses internal identifier validation without exercising the
+standalone st_is_ident export in the Rust suite.
