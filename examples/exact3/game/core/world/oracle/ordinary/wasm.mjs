@@ -3,9 +3,8 @@ import { strict as assert } from 'node:assert'
 
 const { instance } = await WebAssembly.instantiate(readFileSync(process.argv[2] ?? 'driver.wasm'))
 const k = instance.exports
-const ret = k.__heap_base.value
-k.memory.grow(3)
-const view = new DataView(k.memory.buffer)
+const ret = k.memory.grow(3) * 65536
+let view = new DataView(k.memory.buffer)
 const failures = []
 function transfer(path) {
   const data = readFileSync(path)
@@ -30,6 +29,7 @@ for (let i = 0; i < 6; i++) {
     arrays.forEach((v, j) => view.setUint32(ret + 16 + 4 * j, v, true))
     new Uint32Array(k.memory.buffer, ret + 120000, 4800).fill(1)
     assert.equal(k.laser_gc_ordinary_publications(ret + 8, dense, ret + 16, ret + 24, ret), 0)
+    view = new DataView(k.memory.buffer)
     const code = view.getUint32(ret, true)
     if (code) failures.push(['shown', i, dense, code])
   }

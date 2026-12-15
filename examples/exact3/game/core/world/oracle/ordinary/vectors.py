@@ -1,12 +1,15 @@
 from pathlib import Path
 import struct
+import sys
 
 here = Path(__file__).parent
 world = here.parents[1]
+sys.path.insert(0, str(world.parent/'oracle'))
+from shared import internal
 parts = ('../vendor/game/data/text', '../vendor/game/data/digest', 'vendor/game/store/types',
          'vendor/game/store/query/dense', 'vendor/game/store/store/allocator',
-         'dense/geometry', 'dense/twins', 'dense/digest', 'dense/ordinary', 'oracle/ordinary/replay')
-src = '\n'.join((world/(name+'.lsrk')).read_text() for name in parts)
+         '../shared/look_buffer', 'dense/geometry', 'dense/twins', 'dense/digest', 'dense/ordinary', 'oracle/ordinary/replay')
+src = '\n'.join(internal((world/(name+'.lsrk')).resolve()) for name in parts)
 interrupt = (here.parent/'interrupt/replay.lsrk').read_text()
 assert interrupt.count('gc_twin_advance(') == 4
 src += interrupt.replace('gc_twin_advance(', 'gc_ordinary_advance(')

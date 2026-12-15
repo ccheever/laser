@@ -28,6 +28,8 @@ fn gc_ordinary_shown(edit rows, edit prior, edit published: Slice[u32], input: S
 	var watch=gc_twin_watch(GS_NONE)
 	var now: u32=0
 	var pos: u32=12
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(n+1)
 	for i in 0..<6:
 		if input.len-pos<8: return 3
 		let tick=input.read_u32_le(pos)
@@ -40,7 +42,7 @@ fn gc_ordinary_shown(edit rows, edit prior, edit published: Slice[u32], input: S
 			else:
 				if gc_twin_ordinary(edit rows:, edit a:, layout:, tick: now, edit watch:)==GS_NONE: return 6
 			now+=1
-		let count=gc_twin_publish_shown(rows:, high: a.len, edit prior:, edit published:)
+		let count=gc_twin_publish_shown(rows:, high: a.len, edit pool:, edit values:, edit prior:, edit published:)
 		if count==GS_NONE or count!=expected or count>(input.len-pos)/20: return 7+i
 		for j in 0..<(5*count):
 			if input.read_u32_le(pos)!=published[j]: return pos+1

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import sys
 import re
 
 root = Path(__file__).resolve().parents[1]
@@ -600,7 +601,13 @@ dense_edits = [line.split()[1] for line in Path('dense/dense-edits.log').read_te
 assert len(set(dense_edits)) == len(dense_edits) == 27
 ordinary_edits = [line.split()[1] for line in Path('ordinary/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
-assert len(set(ordinary_edits)) == len(ordinary_edits) == 16
+assert len(set(ordinary_edits)) == len(ordinary_edits) == 19
+assert {'skip','answer','release'} <= set(ordinary_edits)
+sys.path.insert(0, str(root.parent/'oracle'))
+from shared import internal
+assert internal(root.parent/'shared/look_buffer.lsrk') in Path('ordinary/driver.lsrk').read_text()
+for fault in ('skip', 'replace'):
+    assert 'Shown publication' in Path(f'ordinary/{fault}-control.log').read_text()
 assert '25/25 passed' in Path('ordinary/tests.log').read_text()
 for log in ('native-replay', 'wasm'):
     assert 'matched 1912 ordinary steps, 9092 Shown rows per form and 4 watch cases with 6 digests' in Path('ordinary', log+'.log').read_text()
@@ -866,7 +873,9 @@ evidence = {
               'dense_mutations_wasm': len(dense_edits),
               'ordinary': {'three_arm': ordinary_small, 'ticks': 1912, 'digests': 6,
                            'shown_per_form': 9092, 'shown_sha256': shown_sha, 'watch_cases': 4,
-                           'mutations_wasm': len(ordinary_edits)},
+                           'mutations_wasm': len(ordinary_edits),
+                           'buffer_sha256': digest(root.parent/'shared/look_buffer.lsrk'),
+                           'native_refused': ['skip', 'replace']},
               'dense_reloads': {'resumed_hashes': reload_hashes, 'files': len(saves),
                                 'mutations_wasm': len(load_edits), 'generated': generated_loads},
               'dense_saves': {'files': len(saves), 'bytes': save_bytes, 'mutations_wasm': len(wire_edits)},

@@ -263,6 +263,10 @@ if 'resource_refusals' in proof['2']:
     if 'gc_resource_unlisted' in proof['3']['adapter_bypasses_refused']:
         notes += ' K reports the absent registration list.'
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')
+if proof['2'].get('ordinary', {}).get('native_refused') == ['skip', 'replace']:
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' ../shared/look_buffer.lsrk',
+        notes + ' K owns retained Shown values, generation checks, replacement and release.')
 for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'

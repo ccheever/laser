@@ -134,12 +134,35 @@ if 'delivery' in groups:
         'skipped_bindings_refused': skipped,
         'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
     }
+def shared_checks():
+    reports = {}
+    for driver in sorted((g/'shared').glob('*_test.lsrk')):
+        name = driver.stem.removesuffix('_test')
+        count = tests(f'shared/{name}.tests')
+        assert text(f'shared/{name}.run') == f'{name} Wasm passed {count} imported tests'
+        targets = {}
+        for target, suffix in [('native64', 'native'), ('wasm32', 'build')]:
+            match = re.search(r'LEAN (\d+)/(\d+)', text(f'shared/{name}.{suffix}'))
+            approved, total = map(int, match.groups())
+            assert total >= approved
+            targets[target] = dict(approved=approved, total=total, residual=total-approved)
+        reports[name] = dict(three_arm=count, wasm=count, lean=targets,
+                             sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
+    assert reports['look']['three_arm'] >= 5
+    manifest = text(g/'shared/join').splitlines()
+    for name in manifest:
+        assert digest(g/'shared'/name) == digest(Path('shared')/name)
+    return dict(command='bash shared/check.sh "$out"', tests=reports,
+                sources={name: digest(g/'shared'/name) for name in manifest})
+
+
 laser_hash, checker_hash = Path('compiler-pair').read_text().splitlines()
 assert all(re.fullmatch('[0-9a-f]{64}', value) for value in (laser_hash, checker_hash))
 receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'shared_providers': shared_checks(),
     'resource_cells': {
         'owner_sha256': digest('cell-owner/cell_owner.lsrk'),
         'binding_sha256': digest('cell-owner/abi/cell_owner.rs'),

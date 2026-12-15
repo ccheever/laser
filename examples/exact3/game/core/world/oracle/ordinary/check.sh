@@ -16,5 +16,13 @@ d=$PWD
     rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 "$d/native.rs" -Lnative="$d" -lstatic=driver -o "$d/run"
 )
 ./run | tee native-replay.log
+for fault in skip replace; do
+    if GC_SHOWN_CONTROL="$fault" ./run > "$fault-control.log" 2>&1; then
+        echo "accepted Shown $fault control" >&2
+        exit 1
+    fi
+    grep -q 'Shown publication' "$fault-control.log"
+    echo "refused Shown $fault"
+done
 node "$here/wasm.mjs" | tee wasm.log
 python3 "$here/mutate.py" | tee mutations.log

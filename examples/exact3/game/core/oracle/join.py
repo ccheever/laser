@@ -7,6 +7,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from paths import inventory
+from shared import internal
 
 g = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1])
@@ -38,6 +39,7 @@ append(g, (g / 'base/join').read_text().splitlines())
 # Delivery also lists the same paths for its standalone build.
 shared = (g / 'base/data.join').read_text().splitlines()
 append(g, shared)
+append(g / 'shared', (g / 'shared/join').read_text().splitlines())
 for entry in plan:
     group = entry['group']
     assert re.fullmatch('[a-z0-9_]+', group) and group not in groups
@@ -74,7 +76,7 @@ with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as
     declared = {}
     references = {}
     for path in sources:
-        s = path.read_text().rstrip('\n') + '\n'
+        s = internal(path).rstrip('\n') + '\n'
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', s, re.M):
             if name in declared:
                 raise ValueError(f'duplicate {name} in {path.relative_to(g)} and {declared[name]}')

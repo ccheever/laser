@@ -1858,3 +1858,40 @@ refused 98 omissions including seven cell session bindings and the
 three packed operations. The 38 active controls and six public
 resource tests passed with one control ignored. All 1,014 observed
 operations matched the Rust reference.
+
+## 2026-12-15 · Shared look storage on 335a4d45
+
+[observed] The first dependency census covered 51 partial paths and
+24,855 lines. Fourteen files (7,606 lines) still relied on the erased
+look buffer or its producer. These sets overlap. The new pool holds
+one-word immutable values, checks the look ID and token generation,
+counts claims and recycles slots. Data with a custom equality, clone
+or destructor still needs game-specific operations.
+
+[observed] The first lifetime test returned 1 because arena_new(2)
+budgets two bytes. A 64-byte arena holds two 32-byte rows. An explicit
+32-byte exhaustion case now distinguishes the arena budget from the
+pool limit. Five cross-module tests passed optimized native, sanitizers,
+Pilot and Wasm. Both module builds approved 11/19 sites. An initial
+105/113 automatic mutations failed. The new second-slot and missing-row
+test raised that to 112/113 with zero timeouts. The surviving private
+generation precondition has no zero input.
+
+[observed] Joining a public borrowed-arena function verbatim failed on
+Wasm with `Wasm Arena, Pool and Handle values must stay inside a call`.
+oracle/shared.py limits the exported surface of the joined copy. Consumers
+import the untouched file directly. World's twins producer now retains a
+token per live entity and releases the prior claim on replacement. All
+25 ordinary tests passed on three arms. Native and Wasm matched 1,912
+steps, 9,092 Shown rows per traversal, four watch cases and six digests.
+Nineteen targeted changes failed, including skipped stage, old answer
+and omitted release. The native driver independently refuses a missing
+call that reports success and a substituted output word. These checks
+do not establish the full generic Looks row.
+
+[observed] The 209-source build approved 6,875/12,510 sites on each
+target with 5,635 residual checks. Wasm shrank from 814,533 to 543,602
+bytes. Export counts fell from 1,818 to 819 when arena storage entered
+the join. All 817 public K functions including the 800 with explicit
+ABI tags remained present. The build now instantiates Wasm and checks
+every public name. Do not rely on private linker exports.

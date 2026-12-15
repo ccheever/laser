@@ -6,6 +6,16 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
+## Shared providers
+
+[SEAMS.tsv](SEAMS.tsv) lists outstanding dependencies by affected
+lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
+[NEEDS.md](NEEDS.md) for outside providers. The combined build runs
+each imported test module on native and Wasm and links the same
+bodies into the production join. [World](world/dense/ordinary.lsrk)
+uses the shared look arena for Shown in the twins fixture.
+The shared tests contain 93 K lines and 30 lines of test drivers.
+
 ## What runs today
 
 The [aggregate report](oracle/ledger.py) takes one maintained row per
@@ -1019,11 +1029,11 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,573 lines of oracle/base code and 2,066 lines of oracle/adapter
+The 1,596 lines of oracle/base code and 2,066 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,219
 lines bridge Rust calls, 108 exercise the adapter and 739 prepare
 and run the overlay and bypass checks.
-Another 394 lines in oracle/ build and diagnose the join, probe imports,
+Another 458 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The

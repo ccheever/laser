@@ -53,32 +53,45 @@ fn gc_twin_ordinary(edit rows: Slice[u32], edit a: GsAllocator, layout: GcTwinLa
 		return a.len
 	return GS_NONE
 
-// Three retained words per entity hold presence, generation and Shown.
-// Return the number of five-word publications. A replacement has no
-// previous look, even if its predecessor occupied the same slot.
-fn gc_twin_publish_shown(rows: Slice[u32], high: u32, edit prior, edit published: Slice[u32]) -> u32:
+// Each physical entity retains a generation and one K pool token.
+// Publish a before-value only on a change within the same lifetime.
+// The output is a copy. No host storage is needed to retain a Shown.
+fn gc_twin_publish_shown(rows: Slice[u32], high: u32, edit pool: GcLookPool, edit values: Arena[GcLookBuffer], edit prior, edit published: Slice[u32]) -> u32:
 	if high>rows.len/9 or high>prior.len/3 or high>published.len/5: return GS_NONE
 	var count: u32=0
 	for i in 0..<high:
 		let old=3*i
 		let at=9*i
+		let token=(as_u64(prior[old+1])<<32)|as_u64(prior[old+2])
 		if (rows[at+1]&2)==0:
-			prior[old]=0
+			if token!=0 and not gc_buffer_release(edit pool:, edit rows: values, token:): return GS_NONE
+			prior[old+1]=0
+			prior[old+2]=0
 			continue
 		let gen=rows[at]
 		let value=rows[at+3]
+		var current: u64=0
+		if prior[old]==gen: current=token
+		let fresh=gc_buffer_stage(edit pool:, edit rows: values, current:, look: 1, value: as_u64(value))
+		if fresh==0: return GS_NONE
 		let p=5*count
+		let shown=gc_buffer_find(edit rows: values, token: fresh)
+		if shown.claims==0: return GS_NONE
 		published[p]=i
 		published[p+1]=gen
-		published[p+2]=value
+		published[p+2]=as_u32(shown.value)
 		published[p+3]=0
 		published[p+4]=0
-		if prior[old]!=0 and prior[old+1]==gen and prior[old+2]!=value:
+		if current!=0 and current!=fresh:
+			let before=gc_buffer_find(edit rows: values, token: current)
+			if before.claims==0: return GS_NONE
 			published[p+3]=1
-			published[p+4]=prior[old+2]
-		prior[old]=1
-		prior[old+1]=gen
-		prior[old+2]=value
+			published[p+4]=as_u32(before.value)
+		if token!=0 and token!=fresh:
+			if not gc_buffer_release(edit pool:, edit rows: values, token:): return GS_NONE
+		prior[old]=gen
+		prior[old+1]=as_u32(fresh>>32)
+		prior[old+2]=as_u32(fresh&4294967295)
 		count+=1
 	return count
 

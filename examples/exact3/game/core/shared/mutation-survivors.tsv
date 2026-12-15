@@ -1,0 +1,2 @@
+file	line	was	became	reason
+look_buffer.lsrk	19	>	>=	The private key builder receives 1 for an appended slot or old.generation+1 for a reused slot. The maximum generation is retired. Neither caller can supply zero.

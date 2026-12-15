@@ -1665,3 +1665,75 @@ from the failing invocation. Qualifying only the line 87 type
 as crate::PointerPhase made the default and exact_game_two_contacts
 configurations compile. Please land the fix at the overlay source
 and rerun the adapter suites. This probe checked compilation only.
+
+## 21:38 UTC · shared immutable look payloads
+
+The first provider in [SEAMS.tsv](SEAMS.tsv) covers 14 waiting paths
+and 7,606 lines, counted once each. Import GcLookPool, GcLookBuffer
+and the gc_buffer functions from [shared/look_buffer.lsrk](shared/look_buffer.lsrk).
+Copy the file beside the calling module. [EXPORTS.md](EXPORTS.md)
+specifies the exact claim and failure protocol. This specialization
+owns fixed, immutable scalar payloads with bit equality. Keep open
+game operations and fallible values partial.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, replace Box<Buffer<L>>
+for lossless one-word looks with one K arena and gc_buffer_new per
+retained store. At stage_at, call gc_buffer_stage with the retained
+row's token, look ID and bits. A matching token borrows the old claim.
+Use the result in word 2 of each gc_frames_refresh hint. On failure
+release only newly allocated tokens. On success release gc_looks_retire
+results through gc_buffer_release. This pool is separate from the
+three-word gc_frames_intern pool. Never release one through the other.
+
+The first row to finish is `tests/present_cost.rs`. Replace the fabricated
+8 and 9 tokens in the entity route of oracle/warm.rs with a K Field
+that spawns Value(0), increments every Value and stages Seen for each
+physical slot. Use 1,000 and 64,000 rows, eight warm steps and the
+ninth measured presentation. Capture actual allocations and lookup
+steps around that presentation. Keep the unmodified Rust debug oracle
+and require changed and lookups equal to n with zero allocations.
+Run SecondLookup, FreshRun and SearchRetainedSlot through their real
+extra lookup, allocation and search paths and require the original
+refusals. Keep the release case of 120 presentations, discarding the
+first 20 timings, and check added plus changed each time. Refuse a
+skipped gc_buffer_stage and a substituted old token. Record ordinary
+and seeded answers on both targets before updating that row.
+
+For `src/tests/instance_edits.rs`, `src/tests/scope_turns.rs` and
+`tests/present_fixes.rs` pass the matching owner and birth before
+reusing a claim. For `src/tests/present_machine.rs` and
+`src/tests/present_prepare.rs` use this for the scalar controls only.
+The Compared, Allocated, Brittle and Fragile operations still need
+their own comparison, clone and cleanup implementations.
+
+### Looks
+
+For `src/looks.rs`, replace the scalar Buffer and Erased backing of
+current and previous values with gc_buffer_put, gc_buffer_find and
+gc_buffer_release. For `src/publish.rs`, borrow the checked value
+through gc_buffer_find while producing a projection. Hold a claim
+through projection and log retirement. Tokens from separate allocations
+do not establish inequality. Use gc_buffer_stage on the same row.
+
+### Views
+
+For `src/view.rs` keep an arena per overlay and stage a scalar replacement
+against its old token. For `src/sim/presentation.rs` use gc_buffer_retain
+on each shared proof value and gc_buffer_release on proof retirement.
+Preserve the completed shot if comparison fails. Keep custom Eq separate.
+
+### History
+
+For the presentation and view retries in `tests/poison.rs`, retain
+the prior claims until commit and drop abandoned scalar claims with
+gc_buffer_release. Keep the original panic and destructor checks.
+
+### World
+
+`tests/dense/twins.rs` uses gc_buffer_stage for Shown. Release a removed
+row before reuse, and give a replacement entity a zero current token.
+The same-generation previous value comes from gc_buffer_find. The
+ordinary and dense drivers compare both values with Sim.looks() and
+reject omission, substitution and missed release.
