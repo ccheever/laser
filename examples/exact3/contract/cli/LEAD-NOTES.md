@@ -42,6 +42,13 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+For src/vnext.rs import `shared/providers.lsrk` with
+`shared/injectors.lsrk`. Use a separate bucket table populated with
+`cli_link_key`. Replace providers_of.entry and push with
+`cli_provide` for each component. For providedBy initialize a cursor
+with `cli_provided_by`, then consume `cli_provider_next` until left
+is zero. A missing row before that point invalidates the response.
+
 For src/vnext.rs import `shared/injectors.lsrk`. Replace the
 injectors_of BTreeMap with `cli_link_key` and `cli_link_bind` over
 the syntax owner's interned names in declaration order. Start a
@@ -644,3 +651,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `injectors.lsrk` join on 335a4d45 passed 65 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `providers.lsrk` join on 335a4d45 passed 66 cases on each target.
+The audit rejected 33 of 33 changes with no timeouts.

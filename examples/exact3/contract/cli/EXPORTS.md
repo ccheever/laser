@@ -438,3 +438,15 @@ buckets and links separate.
 | `cli_link_bind` | Append a component to the named bucket, preserving declaration order and duplicates. |
 | `cli_link_first` | Return the first link or the absent sentinel. |
 | `cli_injected_by` | Validate the chain and write the component prefix. Return the number of matches, -1 for a short loan or -2 for inconsistent links. |
+
+## Provider queries
+
+[providers.lsrk](shared/providers.lsrk) uses the separate provider
+buckets and links described above. `CliProviderCursor` is three u32s,
+key, link and left.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_provide` | Index a component's list of provided names. Discard the unpublished index after an allocation failure. |
+| `cli_provided_by` | Begin a query with an independent cursor. Missing keys have zero results. |
+| `cli_provider_next` | Return the next component, or the absent sentinel on exhaustion or an inconsistent link. |
