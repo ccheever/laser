@@ -331,3 +331,34 @@ Wasm run. This samples only four changes per file. The supplemental
 tool counts a rejected program even if a generated change is invalid
 K. The separate hand-selected checks require an actual failing test
 by name.
+
+## Traces after the dependency refresh
+
+The separate scratch integration of this build exercised 69 generated
+K ABI functions in 19 playtest cases. The unmodified suites passed
+19 playtest and 16 Drift cases. Four Drift cases reached the K ABI.
+Tracing the playtest inputs and responses in two additional builds
+gave 3,046,644 equal bytes across all 19 cases. The 1,048 paired
+calls covered every instrumented boundary.
+
+| Boundary | Calls |
+|---|---:|
+| admit_events | 762 |
+| step | 152 |
+| handle_json_line | 42 |
+| observe | 14 |
+| restore_checkpoint | 12 |
+| base64_decode | 11 |
+| run_until | 9 |
+| export_capsule_bytes | 9 |
+| base64_encode | 8 |
+| compare_capsule_bytes | 8 |
+| replay_capsule_bytes | 6 |
+| save_bytes | 6 |
+| export_drive_bytes | 4 |
+| verify_held_save | 3 |
+| pick_pixel | 2 |
+
+These are outer argument and result traces. They cannot establish
+that opaque game internals are equivalent to a future K replacement.
+The host invokes every concrete simulation effect in both builds.
