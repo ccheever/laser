@@ -49,10 +49,13 @@ fn at_symbols_lossy(s: Slice[u8], edit buf: Arena[u8]) -> bool:
 	return true
 
 fn at_symbols_eq(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	facets fuel
+	return base_compare(a:,b:)==0
 
 fn at_symbols_ends(s, word: Slice[u8]) -> bool:
-	return word.len<=s.len and s.eq_at(s.len-word.len,word)
+	facets fuel
+	if word.len>s.len: return false
+	return at_symbols_eq(a: s.tail(s.len-word.len),b: word)
 
 fn at_symbols_find(s: Slice[u8], start: u32, c: u8) -> u32:
 	facets fuel
@@ -98,3 +101,23 @@ fn at_symbols_take(s: Slice[u8], edit cur: AtSymbolsCursor) -> AtSpan:
 		return AtSpan(start: 0,length: 0)
 	cur.pos+=n
 	return AtSpan(start:,length: n)
+
+const at_symbols_refused: i64=-4294967296
+const at_symbols_none: u32=0xffffffff
+
+fn at_symbols_finish(edit buf: Arena[u8], start: u32) -> bool:
+	facets fuel
+	let n=buf.len-start-4
+	for i in 0..<4: buf[start+i]=as_u8(n>>(8*i))
+	return true
+
+fn at_symbols_error(message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<=message.len: return -as_i64(message.len)-1
+	dst[0]=1
+	for i in 0..<message.len: dst[i+1]=message[i]
+	return as_i64(message.len)+1
+
+fn at_symbols_contains(s, word: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s:, needle: word,start: 0)>=0

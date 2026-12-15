@@ -1,0 +1,71 @@
+@export_abi
+fn p3_query_frame(frame: P3ConvexFrame, pose: GMPose) -> P3MeshFrame:
+	let origin=pc_point_add(a: pc_point_from(pose.t), b: pc_turn(q: pose.q, v: pc_point_from(frame.centre)))
+	let x=pc_turn(q: pose.q, v: pc_point_from(frame.x))
+	let y=pc_turn(q: pose.q, v: pc_point_from(frame.y))
+	let z=pc_turn(q: pose.q, v: pc_point_from(frame.z))
+	return P3MeshFrame(origin:, x:, y:, z:)
+
+@export_abi
+fn p3_query_place(frame: P3MeshFrame, v: PcPoint) -> PcPoint:
+	return p3_mesh_place(frame:, v:)
+
+@export_abi
+fn p3_query_reach(frame: P3MeshFrame, h: PcPoint) -> PcPoint:
+	return p3_mesh_reach(frame:, h:)
+
+record P3QueryCore:
+	vertices: u32
+	faces: u32
+	corners: u32
+	edges: u32
+	radius: f64
+	rounded: bool
+
+@export_abi
+fn p3_query_core(frame: P3ConvexFrame, s: Slice[u32]) -> P3QueryCore:
+	if frame.tag==1:
+		var vertices: u32=1
+		if frame.half.y!=0.0: vertices=2
+		return P3QueryCore(vertices:, faces: 0, corners: 0, edges: 0, radius: f32_to_f64(frame.radius), rounded: true)
+	if frame.tag==2: return P3QueryCore(vertices: 8, faces: 6, corners: 24, edges: 12, radius: 0.0, rounded: false)
+	return P3QueryCore(vertices: s[0], faces: s[1], corners: s[2], edges: s[3], radius: 0.0, rounded: false)
+
+fn p3_query_local(g: P3Geometry, s: Slice[u32], rounded: bool, i: u32) -> PcPoint:
+	if not rounded: return pc_point_from(p3_convex_local_point(g:, s:, id: i))
+	let axis=PcPoint(x: 0.0, y: f32_to_f64(g.half.y), z: 0.0)
+	if i==0: return pc_point_neg(axis)
+	return axis
+
+// Faces use an offset table followed by their corners, then paired edge ids.
+// A rounded query has just the vertex loan and radius.
+@export_abi
+fn p3_query_fill(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, edit xyz: Slice[f64], edit ids: Slice[u32]) -> bool:
+	facets fuel
+	let m=p3_query_core(frame:, s:)
+	if m.vertices>xyz.len/3: return false
+	if not m.rounded:
+		if 1+as_u64(m.faces)+as_u64(m.corners)+2*as_u64(m.edges)>as_u64(ids.len): return false
+	let basis=p3_query_frame(frame:, pose:)
+	let g=p3_geometry(frame)
+	for i in 0..<m.vertices:
+		let local=p3_query_local(g:, s:, rounded: m.rounded, i:)
+		let point=p3_query_place(frame: basis, v: local)
+		xyz[3*i]=point.x
+		xyz[3*i+1]=point.y
+		xyz[3*i+2]=point.z
+	if m.rounded: return true
+	let start=m.faces+1
+	var at: u32=0
+	for i in 0..<m.faces:
+		ids[i]=at
+		let n=p3_convex_face_len(g:, s:, face: i)
+		for j in 0..<n:
+			ids[start+at]=p3_convex_face(g:, s:, face: i, j:)
+			at=at+1
+	ids[m.faces]=at
+	for i in 0..<m.edges:
+		let e=p3_convex_edge(g:, s:, i:)
+		ids[start+at+2*i]=e.a
+		ids[start+at+2*i+1]=e.b
+	return true

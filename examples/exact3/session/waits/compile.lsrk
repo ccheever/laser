@@ -1,0 +1,161 @@
+// Contract parses the probe before the caller supplies the app's second
+// component line. The one admitted expression cannot add declarations.
+@export_abi
+pub fn ses_wait_probe(expression: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not ses_wait_valid(expression): return SES_WAIT_BAD
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"component Probe\n  derive observation = ")
+	n=ses_wait_write(edit dst:, pos: n, text: expression)
+	n=ses_wait_write(edit dst:, pos: n, text: b"\n  view\n    text \"\"\n")
+	return ses_wait_finish(cap: dst.len, n:, met: true)
+
+fn ses_wait_trim(s: Slice[u8], lo, hi: u32) -> SesSpan:
+	facets no_gc, fuel
+	var first=hi
+	var last=hi
+	var i=lo
+	while i<hi:
+		let ch=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(ch)):
+			if first==hi: first=i
+			last=as_u32(ch>>32)
+		i=as_u32(ch>>32)
+	return SesSpan(first:, count: last-first)
+
+fn ses_wait_operator(op: Slice[u8]) -> bool:
+	let c=op[0]
+	if op.len==1: return c==60 or c==62
+	return op.len==2 and op[1]==61 and (c==61 or c==33 or c==60 or c==62)
+
+// Split only punctuation tokens. Keep the last comparison at minimum
+// nesting depth. Quotes, comments and templates can contain operators.
+fn ses_wait_operands(expression: Slice[u8], edit stack: Slice[u32], edit spans: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var outer=ses_wait_trim(s: expression, lo: 0, hi: expression.len)
+	while outer.count>0:
+		let rest=expression.tail(outer.first)
+		let s=rest.take(outer.count)
+		if base_find(s:, needle: b"\n", start: 0)>=0:
+			return ses_wait_error(edit dst:, before: b"give a single-line state expression", name: b"", after: b"")
+		var pos: u32=0
+		var depth: u32=0
+		var best=SES_WAIT_MISSING
+		var close=SES_WAIT_MISSING
+		var start: u32=0
+		var end: u32=0
+		var dot=false
+		while pos<s.len:
+			let tok=cs_raw_next(src: s, start: pos, line: 1, col: pos+1, index: dot, edit stack:)
+			if tok.kind==CS_NONE: return SES_WAIT_SPACE
+			let at=pos
+			pos=tok.end
+			if tok.kind==CS_SPACE or tok.kind==CS_BOM: continue
+			dot=false
+			if tok.kind!=CS_PUNCT: continue
+			let c=s[at]
+			dot=c==46 and pos-at==1
+			if c==40 or c==91 or c==123:
+				depth+=1
+			else if c==41 or c==93 or c==125:
+				if depth==0: return SES_WAIT_BAD
+				depth-=1
+				if depth==0 and close==SES_WAIT_MISSING: close=at
+			else if depth<=best and ses_wait_operator(s.tail(at).take(pos-at)):
+				best=depth
+				start=at
+				end=pos
+		if s[0]==40 and close==s.len-1:
+			outer=ses_wait_trim(s: expression, lo: outer.first+1, hi: outer.first+s.len-1)
+			continue
+		if best==SES_WAIT_MISSING: break
+		let left=ses_wait_trim(s:, lo: 0, hi: start)
+		let right=ses_wait_trim(s:, lo: end, hi: s.len)
+		spans[0]=outer.first+left.first
+		spans[1]=left.count
+		spans[2]=outer.first+right.first
+		spans[3]=right.count
+		return 3
+	return ses_wait_error(edit dst:, before: b"compiler comparison has no operator range", name: b"", after: b"")
+
+// Success returns the number of declarations. BinOp uses declaration
+// order. Non-binary syntax supplies the absent sentinel.
+@export_abi
+pub fn ses_wait_shape(expression: Slice[u8], derives, states, views, binary: u32, edit stack: Slice[u32], edit spans: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if derives!=1 or states!=0 or views!=1:
+		return ses_wait_error(edit dst:, before: b"give one Contract expression", name: b"", after: b"")
+	if not ses_wait_valid(expression): return SES_WAIT_BAD
+	if binary>12 and binary!=SES_WAIT_MISSING: return SES_WAIT_BAD
+	if binary<5 or binary>10: return 1
+	if spans.len<4: return SES_WAIT_SPACE
+	return ses_wait_operands(expression:, edit stack:, edit spans:, edit dst:)
+
+fn ses_wait_name(i: u32, edit buf: Slice[u8]) -> u32:
+	let n=ses_wait_write(edit dst: buf, pos: 0, text: b"sessionWaitObservation")
+	buf[as_u32(n)]=as_u8(48+i)
+	return as_u32(n)+1
+
+// Names point into the returned source. A missing second component
+// inserts after the last byte, including an unterminated last line.
+@export_abi
+pub fn ses_compile_wait(app, expression: Slice[u8], line, count: u32, spans: Slice[u32], edit names: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not ses_wait_valid(app) or not ses_wait_valid(expression): return SES_WAIT_BAD
+	if count!=1 and count!=3: return SES_WAIT_BAD
+	if count==3 and spans.len<4: return SES_WAIT_BAD
+	if names.len<count*2: return SES_WAIT_SPACE
+	var offset: u32=0
+	var current: u32=1
+	while offset<app.len and current!=line:
+		if app[offset]==10: current+=1
+		offset+=1
+	var n=ses_wait_write(edit dst:, pos: 0, text: app.take(offset))
+	n=ses_wait_write(edit dst:, pos: n, text: b"\n")
+	for i in 0..<count:
+		var buf: FixedArray[u8,23]=fixed_new()
+		let size=ses_wait_name(i:, edit buf: buf.as_mut_slice())
+		let name=buf.as_slice().take(size)
+		if base_find(s: app, needle: name, start: 0)>=0:
+			return ses_wait_error(edit dst:, before: b"reserved observation name `", name:, after: b"`; rename it")
+		n=ses_wait_write(edit dst:, pos: n, text: b"  derive ")
+		names[i*2]=as_u32(n)
+		names[i*2+1]=size
+		n=ses_wait_write(edit dst:, pos: n, text: name)
+		n=ses_wait_write(edit dst:, pos: n, text: b" = ")
+		var first: u32=0
+		var len=expression.len
+		if i!=0:
+			first=spans[i*2-2]
+			len=spans[i*2-1]
+			if not plan_utf8(data: expression, offset: first, len:): return SES_WAIT_BAD
+		n=ses_wait_write(edit dst:, pos: n, text: expression.tail(first).take(len))
+		n=ses_wait_write(edit dst:, pos: n, text: b"\n")
+	n=ses_wait_write(edit dst:, pos: n, text: app.tail(offset))
+	return ses_wait_finish(cap: dst.len, n:, met: true)
+
+fn ses_wait_kind(kind: u32, lower: bool, edit dst: Slice[u8], pos: u64) -> u64:
+	if lower:
+		if kind==0: return ses_wait_write(edit dst:, pos:, text: b"number")
+		if kind==1: return ses_wait_write(edit dst:, pos:, text: b"bool")
+		if kind==2: return ses_wait_write(edit dst:, pos:, text: b"string")
+		if kind==3: return ses_wait_write(edit dst:, pos:, text: b"unit")
+		if kind==4: return ses_wait_write(edit dst:, pos:, text: b"option")
+		if kind==5: return ses_wait_write(edit dst:, pos:, text: b"list")
+		return ses_wait_write(edit dst:, pos:, text: b"record")
+	if kind==0: return ses_wait_write(edit dst:, pos:, text: b"Number")
+	if kind==1: return ses_wait_write(edit dst:, pos:, text: b"Bool")
+	if kind==2: return ses_wait_write(edit dst:, pos:, text: b"String")
+	if kind==3: return ses_wait_write(edit dst:, pos:, text: b"Unit")
+	if kind==4: return ses_wait_write(edit dst:, pos:, text: b"Option")
+	if kind==5: return ses_wait_write(edit dst:, pos:, text: b"List")
+	return ses_wait_write(edit dst:, pos:, text: b"Record")
+
+@export_abi
+pub fn ses_wait_admit(expression: Slice[u8], kind: u32, boolean: bool, edit dst: Slice[u8]) -> u64:
+	if kind==SES_WAIT_MISSING:
+		return ses_wait_error(edit dst:, before: b"compiler omitted the state expression", name: b"", after: b"")
+	if kind>6 or not ses_wait_valid(expression): return SES_WAIT_BAD
+	if not boolean or kind==1: return 0
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"state expression `")
+	n=ses_wait_write(edit dst:, pos: n, text: expression)
+	n=ses_wait_write(edit dst:, pos: n, text: b"` must be boolean; has ")
+	n=ses_wait_kind(kind:, lower: true, edit dst:, pos: n)
+	return ses_wait_finish(cap: dst.len, n:, met: false)

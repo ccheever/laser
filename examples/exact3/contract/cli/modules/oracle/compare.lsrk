@@ -1,0 +1,35 @@
+fn cli_m_compare_tree(edit d: Slice[u64], b, expected: Slice[u8], first, errors: u32) -> bool:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	if errors!=CLI_M_NONE:
+		cli_m_push(edit d:, id: stack, value: errors)
+		cli_m_push(edit d:, id: stack, value: 0)
+	cli_m_push(edit d:, id: stack, value: first)
+	cli_m_push(edit d:, id: stack, value: 0)
+	var pos: u32=0
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let high=cli_m_pop(edit d:, id: stack)
+		let id=cli_m_pop(edit d:, id: stack)
+		if pos>=expected.len: return false
+		if expected[pos]==0:
+			if expected.len-pos<9: return false
+			if expected.read_u32_le(pos+1)!=id or expected.read_u32_le(pos+5)!=high: return false
+			pos+=9
+			continue
+		if high!=0 or id==CLI_M_NONE or expected.len-pos<13: return false
+		if expected.read_u32_le(pos+1)!=cli_m_kind(d:, id:): return false
+		if expected.read_u32_le(pos+5)!=cli_m_tag(d:, id:): return false
+		let n=cli_m_len(d:, id:)
+		if expected.read_u32_le(pos+9)!=n: return false
+		pos+=13
+		if cli_m_kind(d:, id:)==0 and cli_m_tag(d:, id:)==0:
+			let tail=expected.tail(pos)
+			if n>tail.len or not cli_m_is(d:, b:, id:, word: tail.take(n)): return false
+			pos+=n
+		else:
+			let start=cli_m_at(d:, id:)
+			for i in 0..<n:
+				let x=d[start+n-1-i]
+				cli_m_push(edit d:, id: stack, value: as_u32(x))
+				cli_m_push(edit d:, id: stack, value: as_u32(x>>32))
+	return d[3]==0 and pos==expected.len

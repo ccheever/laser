@@ -80,10 +80,13 @@ def bypass(run,info,crate,mac):
         'aa_record_step':('21','keychain','values_round_trip'),
         'aa_same':('false','keychain','a_failed_write'),
         'aa_hold':('101','keychain','a_failed_write'),
+        'aa_deadline':('1000000000','keychain','the_lease_excludes_another_handle'),
+        'sec_name':('1','keychain','a_flight_excludes_another_handle'),
         'aa_probe':('1','keychain','a_lease_refused_before_first_unlock'),
         'aa_protection':('0','keychain','the_lease_asks_to_be_readable'),
     }
     if mac:
+        checks['aa_sec_step']=('99','exact_apple_auth','an_update_keeps')
         checks['aa_security']=('0','exact_apple_auth','an_update_keeps')
         checks['aa_sec_success']=('false','exact_apple_auth','an_update_keeps')
     binding=Path(os.environ['AA_BINDING'])

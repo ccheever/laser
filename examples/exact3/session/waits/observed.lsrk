@@ -1,0 +1,197 @@
+// A string table starts with N+1 little-endian byte offsets. The first
+// offset is the header length, the last is the full extent. No delimiter
+// is reserved in a name.
+fn ses_wait_table(data: Slice[u8]) -> u32:
+	if data.len<4: return SES_WAIT_MISSING
+	let head=data.read_u32_le(0)
+	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
+	var prev=head
+	let count=head/4-1
+	for i in 0..<count:
+		let end=data.read_u32_le(4+i*4)
+		if end<prev or not plan_utf8(data:, offset: prev, len: end-prev): return SES_WAIT_MISSING
+		prev=end
+	if prev!=data.len: return SES_WAIT_MISSING
+	return count
+
+fn ses_wait_at(data: Slice[u8], i: u32) -> SesSpan:
+	let first=data.read_u32_le(i*4)
+	return SesSpan(first:, count: data.read_u32_le(i*4+4)-first)
+
+fn ses_wait_find(data: Slice[u8], count: u32, name: Slice[u8]) -> u32:
+	for i in 0..<count:
+		let span=ses_wait_at(data:, i:)
+		if span.count==name.len and data.eq_at(span.first,name): return i
+	return SES_WAIT_MISSING
+
+@export_abi
+pub fn ses_wait_derive(derives, name: Slice[u8]) -> u32:
+	let count=ses_wait_table(derives)
+	if count==SES_WAIT_MISSING or not ses_wait_valid(name): return PLAN_CODE_BAD_ROW
+	return ses_wait_find(data: derives, count:, name:)
+
+fn ses_wait_missing(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	return ses_wait_error(edit dst:, before: b"missing compiled observation `", name:, after: b"`")
+
+fn ses_wait_insert(slots: Slice[u8], ix: u32, edit paths: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let key=ses_wait_at(data: slots, i: ix)
+	let name=slots.tail(key.first).take(key.count)
+	var lo: u32=0
+	var hi=paths.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let other=ses_wait_at(data: slots, i: paths[mid])
+		let order=base_compare(a: name, b: slots.tail(other.first).take(other.count))
+		if order==0: return true
+		if order<0:
+			hi=mid
+		else:
+			lo=mid+1
+	var pos=paths.len
+	if not paths.push(ix): return false
+	while pos>lo:
+		let prev=paths[pos-1]
+		paths[pos]=prev
+		pos-=1
+	paths[lo]=ix
+	return true
+
+fn ses_wait_refuse(data: Slice[u8], ix: u32, resource: bool, edit dst: Slice[u8]) -> u64:
+	let span=ses_wait_at(data:, i: ix)
+	let name=data.tail(span.first).take(span.count)
+	let prefix=b"a state wait reads state and derives of state; `"
+	if resource:
+		return ses_wait_error(edit dst:, before: prefix, name:, after: b"` is a resource: wait on the text it shows")
+	return ses_wait_error(edit dst:, before: prefix, name:, after: b"` is a mutation: wait on the text it shows")
+
+fn ses_wait_walk(id: u32, slots, resources, mutations: Slice[u8], ns, nr, nm: u32, rows: Slice[u32], pool: Slice[u8], edit todo: Arena[u32], edit seen: Arena[u8], edit paths: Arena[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=seen.len
+	var body=plan_code_derive(rows:, index: id)
+	if not plan_code_fit(span: body, limit: pool.len): return SES_WAIT_BAD
+	let alias=plan_read_code(rows:, pool:, body: pool.tail(body.offset).take(body.len))
+	if alias==PLAN_CODE_BAD_ROW: return SES_WAIT_BAD
+	if alias!=PLAN_NONE: body=plan_code_derive(rows:, index: alias)
+	let data=pool.tail(body.offset).take(body.len)
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r): return SES_WAIT_BAD
+		let op=ins.op
+		let ix=as_u32(ins.arg0)
+		if op==6:
+			if ix>=ns: return SES_WAIT_BAD
+			if not ses_wait_insert(slots:, ix:, edit paths:): return SES_WAIT_SPACE
+		else if op==7:
+			if ix>=n: return SES_WAIT_BAD
+			if seen[ix]==0:
+				seen[ix]=1
+				if not todo.push(ix): return SES_WAIT_SPACE
+		else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+			if ix>=nr: return SES_WAIT_BAD
+			return ses_wait_refuse(data: resources, ix:, resource: true, edit dst:)
+		else if op==44 or op==51 or op==52:
+			if ix>=nm: return SES_WAIT_BAD
+			return ses_wait_refuse(data: mutations, ix:, resource: false, edit dst:)
+	return 0
+
+fn ses_wait_roots(roots, n: u32, names, derives: Slice[u8], edit seen: Arena[u8], edit todo: Arena[u32], edit dst: Slice[u8]) -> u64:
+	for i in 0..<n:
+		if not seen.push(0): return SES_WAIT_SPACE
+	for i in 0..<roots:
+		let span=ses_wait_at(data: names, i:)
+		let name=names.tail(span.first).take(span.count)
+		let id=ses_wait_find(data: derives, count: n, name:)
+		if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
+		if not todo.push(id): return SES_WAIT_SPACE
+	return 0
+
+fn ses_wait_publish(paths: Arena[u32], edit indices: Slice[u32]) -> u64:
+	let size=paths.len
+	if indices.len<size: return SES_WAIT_SPACE+as_u64(size)
+	for i in 0..<size: indices[i]=paths[i]
+	return as_u64(paths.len)
+
+// Resolve all roots before following any edge. Only transitive loads
+// enter seen. A direct load in this body precedes the queued derives.
+@export_abi
+pub fn ses_wait_paths(names, derives, slots, resources, mutations: Slice[u8], rows: Slice[u32], pool: Slice[u8], edit indices: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let roots=ses_wait_table(names)
+	let n=ses_wait_table(derives)
+	let ns=ses_wait_table(slots)
+	let nr=ses_wait_table(resources)
+	let nm=ses_wait_table(mutations)
+	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
+	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
+	var todo: Arena[u32]=arena_new(0)
+	var seen: Arena[u8]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	let prepared=ses_wait_roots(roots:, n:, names:, derives:, edit seen:, edit todo:, edit dst:)
+	if prepared!=0: return prepared
+	while todo.len!=0:
+		let id=todo[todo.len-1]
+		todo.pop()
+		let status=ses_wait_walk(id:, slots:, resources:, mutations:, ns:, nr:, nm:, rows:, pool:, edit todo:, edit seen:, edit paths:, edit dst:)
+		if status!=0: return status
+	return ses_wait_publish(paths:, edit indices:)
+
+// Build a fresh scope for each probe. The binding is the first matching
+// answer index or the Unit sentinel. Never use an engine derive cache.
+@export_abi
+pub fn ses_observed(paths, slots, owned: Slice[u8], values: u32, edit bindings: Slice[u32], edit unsettled: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let count=ses_wait_table(paths)
+	if count==SES_WAIT_MISSING: return SES_WAIT_BAD
+	if count!=values:
+		var n=ses_wait_write(edit dst:, pos: 0, text: b"the host answered ")
+		n=ses_wait_number(edit dst:, pos: n, x: as_u64(values))
+		n=ses_wait_write(edit dst:, pos: n, text: b" values for ")
+		n=ses_wait_number(edit dst:, pos: n, x: as_u64(count))
+		n=ses_wait_write(edit dst:, pos: n, text: b" state paths")
+		return ses_wait_finish(cap: dst.len, n:, met: false)
+	let total=ses_wait_table(slots)
+	if total==SES_WAIT_MISSING or owned.len!=total: return SES_WAIT_BAD
+	if bindings.len<total: return SES_WAIT_SPACE
+	for i in 0..<total:
+		if owned[i]>1: return SES_WAIT_BAD
+		var ix=SES_WAIT_MISSING
+		if owned[i]==0:
+			let key=ses_wait_at(data: slots, i:)
+			ix=ses_wait_find(data: paths, count:, name: slots.tail(key.first).take(key.count))
+		bindings[i]=ix
+	for i in 0..<unsettled.len: unsettled[i]=1
+	return 0
+
+// Scope requests from the evaluator. An absent cut is distinct from
+// the root's empty frame prefix. All slot references are checked.
+@export_abi
+pub fn ses_wait_scope(index, count: u32, cut, region: bool) -> u32:
+	if cut:
+		if region: return SES_WAIT_MISSING
+		return 0
+	if index>=count: return SES_WAIT_MISSING
+	return index
+
+@export_abi
+pub fn ses_wait_decode_error(path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not ses_wait_valid(path): return SES_WAIT_BAD
+	return ses_wait_error(edit dst:, before: b"the host's value for `", name: path, after: b"` does not decode")
+
+@export_abi
+pub fn ses_wait_execute(derives, name, lowered: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let id=ses_wait_derive(derives:, name:)
+	if id==PLAN_CODE_BAD_ROW: return SES_WAIT_BAD
+	if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
+	if id>=lowered.len or lowered[id]>1: return SES_WAIT_BAD
+	if lowered[id]==0:
+		return ses_wait_error(edit dst:, before: b"cannot lower observation `", name:, after: b"`")
+	return as_u64(id)
+
+@export_abi
+pub fn ses_wait_result(index, kind: u32, is_bool: bool, edit dst: Slice[u8]) -> u64:
+	if kind>6: return SES_WAIT_BAD
+	if index!=0 or is_bool: return 0
+	let pos=ses_wait_write(edit dst:, pos: 0, text: b"state expression must be boolean; has ")
+	let n=ses_wait_kind(kind:, lower: false, edit dst:, pos:)
+	return ses_wait_finish(cap: dst.len, n:, met: false)

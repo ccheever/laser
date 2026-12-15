@@ -1,0 +1,7 @@
+---- paint_preparation_visits_only_changed_style_records stdout ----
+
+thread 'paint_preparation_visits_only_changed_style_records' panicked at web/tests/paint_edits.rs:68:9:
+assertion `left == right` failed: 8 retained rows
+  left: 11
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

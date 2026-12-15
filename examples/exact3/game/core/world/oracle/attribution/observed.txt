@@ -1,0 +1,5 @@
+suite::scratch::Buffer
+suite::scratch::Leaking
+1
+suite::scratch::Buffer,suite::scratch::Leaking
+scratch ["suite::scratch::Buffer", "suite::scratch::Leaking"] changes the hash at tick 1; clear every value a tick reads, or overwrite it before reading

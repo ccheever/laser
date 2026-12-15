@@ -86,7 +86,7 @@
     ) -> Result<(), String> {
         loop {
             let count = self.pending.len();
-            let posted = if count == 0 {
+            let posted = if k::aim_query_posted(count as u64).unwrap() {
                 self.base.engine()?.engine.posted_len()
             } else {
                 0

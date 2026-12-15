@@ -145,3 +145,107 @@ Compaction is linear, including stamp relocation. The original stores
 live IDs in a BTreeMap. These choices favor a simple testable ABI and
 may regress allocation cost. Time and memory were measured only for
 the deadline workload. No measurements cover an interactive window.
+
+## Scheduling, diagnostics and seeded faults
+
+The input worker's run, open and resize operations now drive a K cursor.
+It requests a new-input reset where applicable, fixtures, a clock sample,
+the engine operation, settlement, forgetting and a final metadata refresh.
+A failed open skips settlement. A resize skips forgetting. A reused wake
+counter wraps on publication. Close detaches the wake before the optional
+join. Tests check the effect order for each configuration including
+module and window hooks. These order tests are private K tests. The
+Rust tests check externally visible effects of the linked paths.
+
+The fixture mutation changing the event comparison in
+`if event==2 and depth==0` survived. Only the root closing bracket has
+depth zero at that point. I removed the redundant comparison. Debug
+mutations at lines 27 and 45 let malformed packets through. The new
+cases check descending and out-of-range offsets, shape and tag failures.
+The first try used a reserved binding name and failed with
+`[LSR0002] expected binding name; found out`. It now uses packet.
+The comparison of the cursor against zero at line 74 also survived.
+See mutation-survivors.tsv for the prefix-length argument and the exact
+mutation. The check rejects all other survivors and all timeouts.
+
+A compiler update during the port changed the proof counts. The
+remaining run-time checks include slice reads through caller-supplied
+lengths, JSON offsets and additional imported worker operations. A
+site count is not an assertion of semantic equivalence. The command
+records use the actual compiler environment and Rust toolchain.
+
+## Current compiler workload
+
+The same workload was repeated after the compiler update. Each row
+contains calls, Rust ns, K ns and the common hash. The RSS is the
+combined process including both arms. The scheduler dominates the spread.
+
+```
+500000 55262458 20673292 17700575094605021184
+500000 73740667 83381833 17700575094605021184
+500000 18118000 35383375 17700575094605021184
+500000 15062667 78434833 17700575094605021184
+500000 81204709 39504208 17700575094605021184
+500000 20109208 4959500 17700575094605021184
+500000 192359334 101309833 17700575094605021184
+500000 92307417 48969417 17700575094605021184
+500000 53582208 47117834 17700575094605021184
+             1933312  maximum resident set size
+             1180008  peak memory footprint
+```
+
+## Results and interpretation
+
+The main native suite passed 325 cases and the joined JSON and dependency
+suite passed 45. Each count includes native -O3, forced sanitizer checks
+and Pilot agreement. Wasm ran those same 370 exports. The main library
+had 176 of 291 sites approved and 115 residual. The second had 677 of
+1,274 approved and 597 residual. The 50 linked deadline observations
+matched the saved vectors. There are 291 more observations from private
+bodies compiled with deterministic completions. The actual loader
+comparison reproduced the initial million-case results and 24 debug rows.
+Of 44 sampled faults, 43 were refused and one was equivalent.
+Sampling leaves boundary mutations outside the selected set unaudited.
+
+The default Cargo baseline and the mixed binaries both passed 34 input
+tests and 14 exact-apple-vectors tests. Each suite had two ignored cases.
+The second input unit build using K engine/worker also passed 34 with
+one ignored. It excludes the separate cost executable. It observed 19
+worker operation codes. Forcing a false response in the deadline wrapper
+failed the original leeway assertion. The scope is mixed execution only.
+
+The runtime log contains 32 named input test threads plus exact.engine.
+Two should-panic names include a suffix in libtest output. Removing
+that display suffix fixes an initial count of 30. The other two tests
+exercise suspended delivery directly through Loaded without entering
+the input library. Nine dependent threads entered the K library.
+The worker cases all made calls. For the kept URL case only registration
+and construction were observed. No claim is made on URL stripping.
+The trace check rejected removal of each of the 41 required function
+names in turn. This tests observation completeness and does not prove
+semantic dependence on each result.
+
+The scratch adapter initially failed to compile when transport could
+not find ../link_table.rs. The ignored cost target also uses
+include_str! on engine/cost/fixtures/rows.contract. Both files are
+now copied unchanged. A speculative metadata build before Cargo
+finished reported `KeyError: 'contract'`. The regular path waits for
+Cargo. The first Cargo artifact reader raised
+`TypeError: '>=' not supported between instances of 'int' and 'str'`.
+It now distinguishes a zero host debug profile from line-tables-only
+target dependencies. A superseded comparison waiting on the old
+Cargo lock was canceled before its linked run.
+
+The alternate stock archive failed before any test ran, with E0603
+(private Source) and E0107 (non-generic Registry) at
+suspension_carrier_tests.rs:35. The default suite ignores the legacy
+suspended interval and the macOS release instruction-cost measurement.
+The dependent ignores two image identity replacement cases. Neither
+a dedicated release run nor a native product configuration is covered.
+
+The Node 24 aggregate repository gate reported `Gate exceeded its
+60-second budget` and five failures including timeouts. The earlier
+Node 22 run reported four failures in 60.70 seconds. The same four
+components run separately on Node 24 passed all seven budget categories,
+22 cap tests, issue format and the reference scan (299 LLP documents,
+1,842 references in 36,174 files, zero errors or unchecked references).

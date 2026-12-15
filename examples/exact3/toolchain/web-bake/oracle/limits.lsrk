@@ -1,0 +1,28 @@
+// Large private cases for the extended mutation sweep.
+pub fn test_wb_sleb_sign() -> bool:
+	var p: u32=0
+	let n=wb_leb(s: b"\x7f", edit p:, wide: true, signed: true)
+	if n!=0xffffffffffffffff or p!=1: return false
+	p=0
+	let x=wb_leb(s: b"\xbf\x7f", edit p:, wide: false, signed: true)
+	return x==0xffffffffffffffbf and p==2
+
+pub fn test_wb_artifact_limit() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	var msg: FixedArray[u8,16]=fixed_new()
+	if not data.fill(16777217,0): return false
+	if wb_admit(s: data.as_slice().take(16777216), edit msg: msg.as_mut_slice())!=1: return false
+	return wb_admit(s: data.as_slice(), edit msg: msg.as_mut_slice())==6
+
+pub fn test_wb_request_limit() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	var msg: FixedArray[u8,128]=fixed_new()
+	var ctx: FixedArray[u64,2]=fixed_new()
+	if not data.fill(16777217,0): return false
+	let status=wb_request(data: data.as_slice(), request: true, edit ctx: ctx.as_mut_slice())
+	if status!=10: return false
+	let n=wb_error(code: status, x: 0, y: 0, edit dst: msg.as_mut_slice())
+	let detail=b"Expected exactly one plan value: input exceeds the value budget"
+	return n==detail.len and msg.as_slice().eq_at(0,detail)

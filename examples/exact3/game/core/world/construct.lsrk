@@ -1,0 +1,52 @@
+// Construction exclusively owns the unpublished capability prefix.
+// The host binds the fallback, creates the resource cells, then calls
+// each opaque factory as requested. None and Some(ListId(0)) differ.
+// Action 0 invalid, 1 make one capability, 2 publish, 3 discard prefix.
+record GcWorldConstruction:
+	action: u32
+	slot: u32
+	listed: bool
+	list: u64
+	tick: u64
+	seed: u64
+	posed: u64
+
+fn gc_world_request(edit plan: GcWorldConstruction, ids: Slice[u64], present: Slice[u8], pose: u64) -> bool:
+	facets no_gc
+	if present.len!=ids.len or plan.slot>ids.len: return false
+	if plan.slot==ids.len:
+		plan.action=2
+		plan.listed=true
+		plan.list=pose
+		return true
+	let i=plan.slot
+	if present[i]>1: return false
+	plan.action=1
+	plan.listed=present[i]==1
+	plan.list=0
+	if plan.listed: plan.list=ids[i]
+	return true
+
+@export_abi
+pub fn gc_world_construct(ids: Slice[u64], present: Slice[u8], pose, seed: u64) -> GcWorldConstruction:
+	facets no_gc
+	var plan=GcWorldConstruction(action: 0, slot: 0, listed: false, list: 0, tick: 0, seed:, posed: 0)
+	let _=gc_world_request(edit plan:, ids:, present:, pose:)
+	return plan
+
+// Keep the declaration loans immutable until publication. A stale
+// acknowledgement or a malformed next entry cannot advance the prefix.
+@export_abi
+pub fn gc_world_constructed(edit plan: GcWorldConstruction, ids: Slice[u64], present: Slice[u8], pose: u64, slot: u32, success: bool) -> bool:
+	facets no_gc
+	if plan.action!=1 or plan.slot!=slot or slot>=ids.len or present.len!=ids.len: return false
+	if not success:
+		plan.action=3
+		plan.listed=false
+		plan.list=0
+		return true
+	var next=plan
+	next.slot=slot+1
+	if not gc_world_request(edit plan: next, ids:, present:, pose:): return false
+	plan=next
+	return true

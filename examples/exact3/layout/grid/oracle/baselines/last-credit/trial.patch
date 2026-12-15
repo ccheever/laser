@@ -1,0 +1,25 @@
+--- a/frame/step.lsrk
++++ b/frame/step.lsrk
+@@ -168,0 +169 @@
++	if budget.remaining==0: return action|256
+--- a/frame/oracle/adapter/lib.rs
++++ b/frame/oracle/adapter/lib.rs
+@@ -1136 +1136,2 @@
+-            let action = k::gd_frame_charge(&facts, &mut credit).unwrap();
++            let reply = k::gd_frame_charge(&facts, &mut credit).unwrap();
++            let action = reply & 255;
+@@ -1395,0 +1397,3 @@
++            if reply & 256 != 0 && budget.remaining == 0 {
++                return FrameStep::Continue;
++            }
+--- a/frame/oracle/replay.lsrk
++++ b/frame/oracle/replay.lsrk
+@@ -23 +23,3 @@
+-		result[0]=as_i64(gd_frame_charge(a: a.take(12),edit credit: credit.as_mut_slice()))
++		let reply=gd_frame_charge(a: a.take(12),edit credit: credit.as_mut_slice())
++		if (reply>>8)!=as_u32(a[2]==1): return 0
++		result[0]=as_i64(reply&255)
+--- a/frame/oracle/mutations.tsv
++++ b/frame/oracle/mutations.tsv
+@@ -67,0 +68 @@
++4	if budget.remaining==0: return action|256	if budget.remaining!=0: return action|256

@@ -5,7 +5,7 @@
 The shared contract is a design for the whole crate. The implementation
 and test claims cover values, sun, clusters and parts of effects. The
 other owners can start from the checked layout and GROUPS.tsv. The
-mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
+mixed overlay does not establish coverage for the 94 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
@@ -326,3 +326,66 @@ The 40-word payload is compared byte for byte even when a field would
 cause validation to reject an upload. Placement uses two camera families.
 Only the original projection code chooses the visible corners in the
 reference. In K the unchanged render core projection handles each point.
+
+## Vertex and primitive geometry
+
+The observer reads the five constructors from the original primitive
+test and adds the cone, ring and torus inputs from the effects suite.
+The rest of the 56 meshes exercise small, odd and even counts. The
+oracle compares each ordered stream using a 64-bit rolling digest of
+all seven words of each vertex followed by every index. Counts, all
+six extrema and a separate 28-byte coloured vertex are compared directly.
+The digest is weaker than a byte comparison. The renderer overlay also
+runs the original seam and winding checks. Exact quarter turns retain
+the axis-aligned zeros. The general path uses the unchanged game-math
+sin_cos implementation. The original negative cap normals distinguish
+a negated axis with negative zero components from a literal down vector.
+
+### Architectural geometry
+
+The K builders use the unchanged math provider for normalization,
+cross products, square roots and sine and cosine. Architectural rings
+run through the raw turn routine even at quadrant boundaries. The
+ordinary sphere and cylinder deliberately snap to axis values there.
+These two paths gave matching ordered words for the 18 architectural
+and 56 primitive meshes. Polygon scratch holds indices in the effective
+winding order, so reversing a polygon never changes the caller's input.
+The triangulator keeps the reference scan position and squared iteration
+budget. A stalled scan returns the faces built so far and the side walls.
+The adapter unpacks the published prefix and formats the selected
+failure. It never triangulates a polygon or samples a profile.
+
+### Organic meshes and ribbons
+
+The initial icosahedron has twelve directions and twenty faces.
+For each subdivision the K builder saves the current index list and
+maps undirected edges to midpoint indices in first-encounter order.
+A 1,024-slot table holds at most 480 distinct edges in the last pass.
+After each pass the welded count must equal half the new face count
+plus two. Signed lattice cells use wrapping u32 hash arithmetic.
+Canopy shading uses the unchanged game math colour interpolation
+function. The ribbon owner carries the transported frames and rings
+in the scratch loan. At sharp lateral joins the reference can actually
+emit two triangles and three quads. The plan allows 18 vertices and
+24 indices per such bevel, including the two interior walls.
+
+For 96 boulders, eleven alternating samples gave medians of 2.562 ms
+for Rust packing words, 1.896 ms for K, 2.640 ms for typed Rust and
+2.667 ms for the repeated Rust word path. The paired repeat noise
+was 1.8%. Separate processes peaked at 2,621,440 bytes for Rust,
+2,211,840 for K and 2,555,904 for typed Rust. This shared-machine
+measurement includes allocation and destruction on each path. Its
+scope is CPU mesh creation. No renderer timing is inferred from it.
+
+## Spatial order and blended passes
+
+The observation harness compiles the pinned shape_order, culling,
+panes and text modules unchanged. Bound and pipeline handles name
+ordered callbacks. The harness supplies an observable spatial key
+and captures the selected bound, sort key and write order. The real
+integration calls the renderer for spatial keys with real poses and
+bounds. The K owner controls when a key is requested and whether
+records and bound associations change. Opaque payloads are interned
+only for one comparison, preserving all private generation and owner
+fields without assuming their layout. The host binds the entry names
+returned by K to the renderer's static string lifetime.

@@ -169,3 +169,64 @@ pub fn at_wgsl(s: Slice[u8]) -> u32:
 	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
 	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
 	return 0
+
+// Reconstruct the public exports diagnostic only on rejection. Sort spans
+// in place with a max heap, preserving duplicates and original spellings.
+fn at_less_symbol(s: Slice[u8], x,y: u64) -> bool:
+	facets fuel
+	let a=as_u32(x>>32)
+	let b=as_u32(y>>32)
+	let n=as_u32(x)-a
+	let m=as_u32(y)-b
+	for i in 0..<n:
+		if i>=m: return false
+		if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+	return n<m
+
+fn at_sink(s: Slice[u8], root,n: u32, edit spans: Slice[u64]) -> bool:
+	facets fuel
+	var i=root
+	while i<n/2:
+		var child=2*i+1
+		if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+		if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
+		let x=spans[i]
+		spans[i]=spans[child]
+		spans[child]=x
+		i=child
+	return true
+
+@export_abi
+pub fn at_export_list(s: Slice[u8], edit spans: Slice[u64]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var n: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let x=at_token(s: s.tail(pos).take(stop-pos),start: 0)
+		let a=as_u32(x>>32)
+		let b=as_u32(x)
+		if a<b:
+			if n>=spans.len: return -1
+			spans[n]=at_span(start: pos+a,end: pos+b)
+			n+=1
+		if stop==s.len: break
+		pos=stop+1
+	var i=n/2
+	while i>0:
+		i-=1
+		if not at_sink(s:,root: i,n:,edit spans:): return -2
+	i=n
+	while i>1:
+		i-=1
+		let top=spans[0]
+		spans[0]=spans[i]
+		spans[i]=top
+		if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+	return as_i64(n)
+
+@export_abi
+pub fn at_export_names(delivery: bool, edit dst: Slice[u8]) -> i64:
+	if delivery: return at_write(s: b"Java_dev_exact_core_ExactDelivery_nativeAbandon\x00Java_dev_exact_core_ExactDelivery_nativeActivate\x00Java_dev_exact_core_ExactDelivery_nativeApplyUpdate\x00Java_dev_exact_core_ExactDelivery_nativeDestroy\x00Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker\x00Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel\x00Java_dev_exact_core_ExactDelivery_nativeMarkHealthy\x00Java_dev_exact_core_ExactDelivery_nativeOpen\x00Java_dev_exact_core_ExactDelivery_nativeOpenApp\x00Java_dev_exact_core_ExactDelivery_nativeOpenAsset\x00Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap\x00Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy\x00Java_dev_exact_core_ExactDelivery_nativeResume\x00Java_dev_exact_core_ExactDelivery_nativeStageBlobFile\x00Java_dev_exact_core_ExactDelivery_nativeStageMetadata\x00Java_dev_exact_core_ExactDelivery_nativeStatus\x00Java_dev_exact_core_ExactDelivery_nativeSuspend\x00Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)
+	return at_write(s: b"Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)

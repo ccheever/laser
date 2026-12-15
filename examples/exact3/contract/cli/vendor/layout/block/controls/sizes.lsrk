@@ -1,0 +1,41 @@
+// Header holds live entries and new insertions since the last rebuild.
+// Return the number of words a caller must lend before publishing a key.
+fn lb_clamp_need(words,live,writes: u32) -> u32:
+	if words==0: return 16
+	if live>=words/4:
+		if words>0x7fffffff: return 0xffffffff
+		return words*2
+	if writes>=words/4: return words
+	return 0
+
+@export_abi
+pub fn lb_clamp_change(edit slots: Slice[u64],edit counts: Slice[u32],op,index,generation,value: u32) -> u64:
+	facets no_gc, fuel
+	if counts.len<2 or (slots.len&1)!=0 or op>2: return 0x400000000
+	if op==1:
+		let need=lb_clamp_need(words: slots.len,live: counts[0],writes: counts[1])
+		if need==0xffffffff: return 0x400000000
+		if need!=0: return 0x300000000|as_u64(need)
+	let key=lb_ct_wide(lo: index,hi: generation)
+	let reply=base_map64(edit slots:,key:,op:,value:)
+	if op==1 and reply==0x200000000:
+		counts[0]+=1
+		counts[1]+=1
+	if op==2 and (reply>>32)==1: counts[0]-=1
+	return reply
+
+@export_abi
+pub fn lb_clamp_move(old: Slice[u64],edit fresh: Slice[u64],edit counts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if counts.len<2 or (old.len&1)!=0 or (fresh.len&1)!=0 or fresh.len<old.len: return false
+	for i in 0..<fresh.len: fresh[i]=0
+	var live: u32=0
+	for i in 0..<(old.len/2):
+		let meta=old[i*2+1]
+		if (meta>>32)==1:
+			let status=base_map64(edit slots: fresh,key: old[i*2],op: 1,value: as_u32(meta))
+			if status!=0x200000000: return false
+			live+=1
+	if live!=counts[0]: return false
+	counts[1]=live
+	return true

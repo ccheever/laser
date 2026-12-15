@@ -1,0 +1,30 @@
+from "types.lsrk" import G3Request
+
+
+@export_abi
+pub fn g3_panes_text(src: Slice[u8], shadowed: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let suffix: Slice[u8]=b"@fragment\nfn lit_blended_sun(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {\nreturn lit_pane(in, lit_shade(in, front, lit_shadow(in, front)));\n}\n"
+	let kept=g3_keep(src:, edit dst:)
+	if not shadowed: return kept
+	for i in 0..<suffix.len:
+		let at=kept+as_u64(i)
+		if at<as_u64(dst.len): dst[as_u32(at)]=suffix[i]
+	return kept+as_u64(suffix.len)
+
+@export_abi
+pub fn g3_panes_name(sun: u32, edit dst: Slice[u8]) -> u32:
+	if sun==0: return g3_values_name(name: b"lit_blended", edit dst:)
+	if sun==1: return g3_values_name(name: b"lit_blended_sun", edit dst:)
+	return 0
+
+// First request the blended phase. Pipeline bits select alpha blending,
+// disabled depth writes, back-to-front order and a shadow texture read.
+// A nonzero count publishes at[sun][2] before the first pipeline.
+@export_abi
+pub fn g3_panes_declare(shadowed: bool, first: u32, step: u32) -> G3Request:
+	if step==0: return g3_visibility_request(op: 1, target: 0, first:, count: 0, bits: 0)
+	if step>4 or (step>2 and not shadowed) or first>0xffffffff-(step-1): return g3_visibility_stop()
+	let sun=(step-1)/2
+	let side=(step-1)%2
+	return G3Request(serial: 0, generation: sun, op: 2, target: 4+side, offset: 7+8*as_u64(sun), first: first+(step-1), count: 1-side)

@@ -1,0 +1,41 @@
+fn cli_preview_check(rows, text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var keys: FixedArray[u32,16]=fixed_new()
+	let n=cli_previews_json(rows:,text:,edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	return cli_previews_json(rows:,text:,edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len-1))==-1
+
+pub fn test_cli_preview_encoding() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var keys: FixedArray[u32,1]=fixed_new()
+	if cli_previews_json(rows: b"x",text: b"",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=1
+	if cli_previews_json(rows: rows.as_slice(),text: b"",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=0
+	rows[8]=1
+	if cli_previews_json(rows: rows.as_slice(),text: b"\xff",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[24]=7
+	if cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[24]=5
+	rows[36]=2
+	if cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[36]=1
+	if cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=-1: return false
+	rows[24]=4
+	rows[36]=0
+	rows[42]=240
+	rows[43]=127
+	if not cli_preview_check(rows: rows.as_slice(),text: b"x",expected: b"{\"previews\":[{\"components\":[],\"line\":0,\"name\":\"x\",\"options\":{\"\":null}}]}"): return false
+	rows[24]=6
+	rows[40]=1
+	if cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_preview_quote(text: b"x",pos: 128,edit dst: dst.as_mut_slice())!=129: return false
+	rows[24]=2
+	rows[28]=2
+	if cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[24]=3
+	rows[28]=2
+	return cli_previews_json(rows: rows.as_slice(),text: b"x",edit keys: keys.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
