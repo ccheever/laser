@@ -173,6 +173,47 @@ fn la_leaf_precedence_contract() -> u32:
 	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=1: return 82
 	return 0
 
+// Changing only block size may change the next reply's inline size.
+// A redundant third read would repeat host work. Then begin a new frame
+// with an already warm natural memo and both dimensions fixed.
+fn la_leaf_request_contract() -> u32:
+	facets fuel
+	var w: FixedArray[u64, 128]=fixed_new()
+	var d: FixedArray[u64, 32]=fixed_new()
+	w[0]=8
+	w[59]=0x10000000a
+	w[77]=1
+	w[94]=1
+	w[96]=83
+	w[97]=40
+	w[98]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=4 or d[0]!=2 or d[2]!=0 or d[3]!=0x10000000a: return 88
+	w[94]=2
+	w[107]=50
+	w[108]=10
+	w[109]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=32 or d[2]!=50 or d[3]!=10 or d[11]!=2: return 89
+	w[59]=0
+	w[44]=0x100000003
+	w[60]=0x100000004
+	w[78]=1
+	w[79]=1
+	w[82]=1
+	w[85]=2
+	w[86]=7
+	w[87]=9
+	w[88]=6
+	w[89]=0x80000000
+	w[90]=0x80000000
+	w[94]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=32 or d[4]!=0x100000004 or d[11]!=0: return 90
+	w[5]=as_u64(LA_LEAF_SIZING_REPLACED)
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=4 or d[0]!=2: return 91
+	w[5]=as_u64(LA_LEAF_SIZING_INTRINSIC)
+	w[19]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=4 or d[0]!=2: return 92
+	return 0
+
 @export_abi
 pub fn la_leaf_contract() -> u32:
 	facets fuel
@@ -220,6 +261,8 @@ pub fn la_leaf_contract() -> u32:
 	if not fresh.dirty: return 64
 	let priority=la_leaf_precedence_contract()
 	if priority!=0: return priority
+	let calls=la_leaf_request_contract()
+	if calls!=0: return calls
 	let limits=la_leaf_limit_contract()
 	if limits!=0: return limits
 	return la_leaf_storage_contract()

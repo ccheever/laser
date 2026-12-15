@@ -1,7 +1,7 @@
 # Measured leaves
 
 This group owns layout/api/src/leaf.rs. Join production sources in SOURCES
-after the shared declarations, vendored layout unit, core, lengths, tree and
+after the shared declarations, vendored layout unit, core, lengths, lists, tree and
 graph. Run `./check.sh` with the environment from PORTING.md and RUST_TREE
 pointing to the Exact3 pin. Use `./check.sh bench` for paired samples.
 
@@ -15,14 +15,14 @@ pointing to the Exact3 pin. Use `./check.sh bench` for paired samples.
 | MeasureLeaf, natural_block_is_final, measure | LaMeasureLeaf, la_measure_leaf_natural_block_is_final, la_measure_leaf_measure | External sources supply immutable replies on demand. K owns request ordering and validation |
 | LeafMetrics::fixed, valid | la_leaf_metrics_fixed, la_leaf_metrics_valid | Core value helpers, reused here |
 | LeafMetrics as MeasureLeaf | la_leaf_metrics_measure_leaf_measure | K owns constrained sizes, contributions and ratio transfer |
-| LeafSuperseded | LaLeafSuperseded | Ordinary refusal before installation |
+| LeafSuperseded | LaLeafSuperseded, la_leaf_post_guard | A dead node refuses before identity or epoch checks |
 | SimpleTree::set_measured_leaf | la_simple_tree_set_measured_leaf | K compares identity before epoch and emits tree updates |
 | SimpleTree::replace_measured_leaf_local | la_simple_tree_replace_measured_leaf_local | K selects hint and generation changes and local touch |
 | SimpleTree::measured_leaf, has_source | la_simple_tree_measured_leaf, la_simple_tree_has_source | Borrow a posted source by node and generation |
 | LeafTable, MeasuredLeaves | la_leaf_table_* | Session supplies backing storage. K owns membership, saved entries and source hold transfers |
 | measure_leaf_cached | la_measure_leaf_cached | Session lends one LaLeafMemo keyed by node. K checks epoch, environment and baseline caps |
 | apply_block_offer | la_leaf_apply_block_offer | K projects the parent offer before cache lookup |
-| frame, LeafFrame::step, answer_inline | LaLeafFrame, la_leaf_frame_step, la_leaf_answer_inline | Jobs hold the source and question. K computes the answer and returns an install request. Graph owns fragment insertion and release |
+| frame, LeafFrame::step, answer_inline | LaLeafFrame, la_leaf_frame_intrinsic, la_leaf_frame_step, la_leaf_answer_inline, la_leaf_install_status | Jobs hold the source and question. K computes the answer and returns an install request. Graph owns fragment insertion and release |
 
 The test harness and runtime adapter are scaffolding. They do not count
 toward the port. The reference stays Rust.
@@ -38,6 +38,35 @@ It regenerates observations in scratch, compares them with
 the three test modes and the Wasm replay, builds the mutations, then runs
 the unmodified API and flex tests. See [the evidence](evidence.json).
 The lead can join these five production files with `../check.sh build`.
+The standalone join includes the tree vendor validator exactly once.
+
+Use `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
+as in PORTING.md. Select the Rust toolchain with `RUSTUP_TOOLCHAIN=1.100.1`.
+The gate reads the Git revision from the compiler binary's checkout. For
+a detached executable, supply its build revision in `LASER_COMMIT`.
+The adapter uses the host triple reported by rustc. Clang and llvm-ar
+come from PATH, with overrides `CLANG` and `LLVM_AR`. On macOS, provide
+llvm-nm on PATH or via `LLVM_NM` for the stock paid-by-use test.
+Fresh reports are `$CARGO_TARGET_DIR/leaf/evidence.json` and
+`$CARGO_TARGET_DIR/leaf/bench.json`. A regular run leaves the versions
+tracked here untouched. The lead also receives a report in its isolated
+group copy when it has removed the previous one.
+
+Run the fault check from this directory. The supplied group is copied
+for each fault. Only shared dependencies come from LEAF_API_DIR.
+The mutation build keeps their transitive declarations in link order
+and joins all five local implementation files, the ABI and private
+checks. The ordinary gate also replays the full join and a compact
+control before checking the hand-selected faults.
+
+```sh
+export LEAF_API_DIR="$(cd .. && pwd)"
+mkdir -p "$CARGO_TARGET_DIR/leaf"
+while read -r file; do
+    kmutate "$file" --root . --run 'python3 -B oracle/fault.py' --jobs 2 \
+        --out "$CARGO_TARGET_DIR/leaf/$file.tsv"
+done < SOURCES
+```
 
 The stock generator links exact-layout. A separate observer in a scratch
 copy wraps the original leaf bodies. It captures the actual host replies,
@@ -67,15 +96,15 @@ the two assigned paths.
 
 ## Size
 
-The five production files contain 783 K lines. The following scaffolding
+The five production files contain 803 K lines. The following scaffolding
 is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust runtime adapter under oracle/adapter | 466 |
-| Shared Rust transport in codec.rs | 191 |
-| Rust generator, observer and extra inputs | 669 |
+| Rust runtime adapter under oracle/adapter | 483 |
+| Shared Rust transport in codec.rs | 192 |
+| Rust generator, observer, extra inputs and boundary checks | 873 |
 | Rust benchmark | 63 |
-| K transport, private checks and replay | 331 |
-| Python build, integration and mutation drivers | 365 |
-| Node Wasm replay and shell entry point | 48 |
+| K transport, private checks and replay | 521 |
+| Python build, integration and mutation drivers | 469 |
+| Node Wasm replay and shell entry point | 47 |
