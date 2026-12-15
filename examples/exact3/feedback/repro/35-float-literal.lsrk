@@ -1,0 +1,4 @@
+// laser check 35-float-literal.lsrk -> [LSR0105] type mismatch: expected `f64`, found `u32` and [LSR0102] unknown identifier `e`. Written 1.0e-9 the literal is accepted.
+pub fn test_sc_small() -> bool:
+	let tiny: f64=1e-9
+	return tiny<1.0
