@@ -342,6 +342,12 @@ if sys.argv[1:] == ['emission']:
 if sys.argv[1:] == ['diagnostics']:
     suite = 'message_tests'
     edits = {
+        'busy_room': ('if dst.len<57', 'if dst.len<=57'),
+        'busy_name': ('name.len>dst.len-57', 'name.len>=dst.len-57'),
+        'busy_copy': ('at: start, src: name)', 'at: start, src: name.take(0))'),
+        'busy_label': ('src: b"scratch `"', 'src: b"Scratch `"'),
+        'busy_reason': ('src: b"` is already in use', 'src: b"` is already in use!'),
+        'busy_hint': ('src: b"` is already in use; use a distinct', 'src: b"` is already in use; use a second'),
         'empty': ('if count!=0:', 'if count==0:'),
         'label': ('changes the hash at tick', 'changes the hash by tick'),
         'recovery': ('overwrite it before reading', 'overwrite it before writing'),

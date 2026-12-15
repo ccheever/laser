@@ -222,6 +222,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -232,26 +248,26 @@
     "vendor/base/006/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
     "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
-  "checked_names": 387,
-  "source_sha256": "9d31844e273ad0a77458963d83c3bdb0914de8b5d3c4a6a7beec5bc8ec503349",
+  "checked_names": 389,
+  "source_sha256": "82db28a95a3932faf309ddf1108015ea4020278df4542f199ae6a068d64d79c7",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1194,
-    "lean_total_sites": 1539,
-    "residual": 345
+    "lean_approved_sites": 1208,
+    "lean_total_sites": 1566,
+    "residual": 358
   },
   "wasm32": {
-    "lean_approved_sites": 1194,
-    "lean_total_sites": 1539,
-    "residual": 345
+    "lean_approved_sites": 1208,
+    "lean_total_sites": 1566,
+    "residual": 358
   },
-  "vectors": 229,
-  "three_arm_passed": 251,
-  "wasm_passed": 229,
-  "wasm_total_passed": 251,
+  "vectors": 265,
+  "three_arm_passed": 290,
+  "wasm_passed": 265,
+  "wasm_total_passed": 290,
   "mutations": [
     [
       "hz==0",
@@ -261,7 +277,7 @@
     [
       "st_one/f64_to_f32",
       "f64_to_f32(0.5)/f64_to_f32",
-      77
+      113
     ],
     [
       "if hz==0: return 3",
@@ -271,12 +287,12 @@
     [
       "dist/f32_to_f64(slow)",
       "0.0",
-      4
+      16
     ],
     [
       "angle=st_limit(l)",
       "angle=ST_ZERO",
-      37
+      73
     ],
     [
       "st_roll(r0)*angle",
@@ -457,6 +473,26 @@
       "if st_resolved(length:,scale:):",
       "if true:",
       1
+    ],
+    [
+      "if left<=angle: return StTurn",
+      "if left<angle: return StTurn",
+      12
+    ],
+    [
+      "f64_from_bits(distances[j])<=r*r",
+      "f64_from_bits(distances[j])<r*r",
+      1
+    ],
+    [
+      "returned>0xffffffffffffffff-totals[0]",
+      "returned>=0xffffffffffffffff-totals[0]",
+      1
+    ],
+    [
+      "if keys.len!=order.len: return 0xffffffff",
+      "if false: return 0xffffffff",
+      1
     ]
   ],
   "integration": {
@@ -501,6 +537,39 @@
       "command": "RUSTFLAGS=\"-Ldependency=$S --extern port_ffi=$S/libport_ffi.rlib --cfg exact_steer_delivery_refusals\" cargo test --offline --locked -p exact-game-steer --test delivery_refusals",
       "passed": 4,
       "ignored": 0
+    },
+    "bindings": {
+      "checked_calls": 30,
+      "entered": [
+        "st_arguments",
+        "st_blend",
+        "st_candidate",
+        "st_debug_mask",
+        "st_demo",
+        "st_diagnostic",
+        "st_digest_tick",
+        "st_direct",
+        "st_distance",
+        "st_forward",
+        "st_limits",
+        "st_limits_dt",
+        "st_message",
+        "st_neighbour",
+        "st_pose",
+        "st_print_digest",
+        "st_random_request",
+        "st_rotation",
+        "st_scalar",
+        "st_scan",
+        "st_school_direction",
+        "st_school_plan",
+        "st_selection",
+        "st_slot",
+        "st_vector",
+        "st_waypoint",
+        "st_work"
+      ],
+      "unobserved": []
     }
   }
 }

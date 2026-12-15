@@ -1,0 +1,114 @@
+const FORMA_FORMAT: u32=1
+
+// First occurrence of each distinct CSS spelling, including equal texts
+// from different typed values. The second half holds tuple indices.
+fn forma_ir_values(s: Slice[u8],field: u32,edit work: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	if n>work.len/2: return FORMA_SHORT
+	var count: u32=0
+	var p=forma_add(edit dst:,pos:,s: b"[")
+	for i in 0..<n:
+		let v=forma_entry(s:,field:,i:)
+		let css=s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v))
+		var j: u32=0
+		while j<count:
+			let other=work[j]
+			if forma_equal(a: css,b: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other))): break
+			j+=1
+		work[n+i]=j
+		if j==count:
+			if j!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_quote(s: css,edit dst:,pos: p)
+			work[j]=v
+			count+=1
+	p=forma_add(edit dst:,pos: p,s: b"], \"entries\": ")
+	if count<=1: return forma_add(edit dst:,pos: p,s: b"null")
+	p=forma_add(edit dst:,pos: p,s: b"[")
+	for i in 0..<n:
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_check_count(edit dst:,pos: p,n: as_u64(work[n+i]))
+	return forma_add(edit dst:,pos: p,s: b"]")
+
+fn forma_ir_tokens(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var buf: FixedArray[u8,16]=fixed_new()
+	let n=forma_count(s:,field: 52)
+	for i in 0..<n:
+		let t=forma_entry(s:,field: 52,i:)
+		p=forma_ir_row(i:,edit dst:,pos: p)
+		p=forma_quote(s: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"kind\": ")
+		let size=forma_kind_name(kind: s.read_u32_le(t+4),edit dst: buf.as_mut_slice())
+		p=forma_quote(s: buf.as_slice().take(size),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"role\": ")
+		p=forma_optional(s:,field: t+8,edit dst:,pos: p)
+		if s.read_u32_le(t+12)!=0:
+			p=forma_add(edit dst:,pos: p,s: b", \"scheme\": \"fixed\"")
+		p=forma_add(edit dst:,pos: p,s: b", \"values\": ")
+		p=forma_ir_values(s:,field: t+16,edit work:,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"dials\": ")
+		p=forma_ir_list(s:,field: t+20,located: false,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"fallback\": ")
+		let field=s.read_u32_le(60)+4+i*4
+		p=forma_ir_list(s:,field:,located: false,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"}")
+	return forma_ir_close(n:,edit dst:,pos: p)
+
+fn forma_ir_icons(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 64)
+	if n==0: return pos
+	var p=pos
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"icons\": [")
+	for i in 0..<n:
+		let icon=forma_entry(s:,field: 64,i:)
+		p=forma_ir_row(i:,edit dst:,pos: p)
+		p=forma_quote(s: s.tail(s.read_u32_le(icon)+4).take(forma_count(s:,field: icon)),edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"sf\": ")
+		p=forma_optional(s:,field: icon+4,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"material\": ")
+		p=forma_optional(s:,field: icon+8,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b", \"svg\": ")
+		p=forma_optional(s:,field: icon+12,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"}")
+	return forma_ir_close(n:,edit dst:,pos: p)
+
+fn forma_digest(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<s.len:
+		h=(h^as_u64(s[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn forma_folding_ir(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	p=forma_add(edit dst:,pos: p,s: b"{\n  \"format\": ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(FORMA_FORMAT))
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"digest\": \"")
+	let slot=p
+	p=forma_add(edit dst:,pos: p,s: b"0000000000000000\",\n")
+	let body=p
+	p=forma_add(edit dst:,pos: p,s: b"  \"name\": ")
+	let name: u32=0
+	p=forma_quote(s: s.tail(s.read_u32_le(name)+4).take(forma_count(s:,field: name)),edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"tuples\": ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(s.read_u32_le(48)))
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"axes\": [")
+	p=forma_ir_axes(s:,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"dials\": [")
+	p=forma_ir_dials(s:,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"tokens\": [")
+	p=forma_ir_tokens(s:,edit work:,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b",\n  \"exports\": ")
+	p=forma_ir_list(s:,field: 28,located: true,edit dst:,pos: p)
+	p=forma_ir_icons(s:,edit dst:,pos: p)
+	if p==FORMA_SHORT: return p
+	let hash=forma_digest(dst.tail(body).take(p-body))
+	let digits=b"0123456789abcdef"
+	for i in 0..<16:
+		dst[slot+i]=digits[as_u32(hash>>as_u64(60-4*i))&15]
+	return forma_add(edit dst:,pos: p,s: b"\n}\n")

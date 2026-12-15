@@ -181,8 +181,8 @@ and unique anchor fixtures. It replays the original inputs and mutated
 CSS through the HTML and CSS writers. The verdict itself remains Rust.
 
 The seven paired samples in baseline.json have median elapsed times
-of 39.14 ms for Rust and 19.64 ms for K. Both median peak RSS values
-were 17,664 KiB. These are process measurements on a busy machine.
+of 65.06 ms for Rust and 33.38 ms for K. Both median peak RSS values
+were 19,968 KiB. These are process measurements on a busy machine.
 They apply only to the 80,000-call escape workload.
 
 The dial tests themselves only call Contract. Their seven input plans
@@ -207,3 +207,55 @@ join has 454 distinct declarations and five dynamic needle calls.
 The largest fixed array has 800 elements. All seven hand-seeded
 faults failed the replay. The Wasm runner made 4,170 direct escape
 calls in addition to the 170 exported tests.
+
+
+## Current mutation results
+
+The copied-directory runner rebuilds a joined Wasm module with the
+edited implementation and its committed comparisons. Each invocation
+also requires the unchanged copy to pass. At seed 1055, kmutate tried
+439 edits in eleven files, rejecting 431 with no timeouts. Seven
+initial length-reader survivors prompted additional probes for terminal
+hex and exponent cursors, malformed var fallbacks, newlines in strings,
+hashes and brackets. The reader now rejects all 40 sampled edits.
+An empty first generic stack member distinguished a zero-length write
+from a failure. The eight equivalent changes are listed separately in
+mutation-survivors.tsv, including the unused italic flag on the
+missing-font error path. This sample leaves untested edits possible.
+
+## Integration controls
+
+The publisher comparison matched the original 540,499-byte browser
+fixture including all 1,166 cases. The eight style tests passed with
+ignored tests enabled. The native integration targets for dimensions,
+inherited dials and value projections passed 23 and failed two. Both
+observed publication digest maps exactly match the untouched stock
+failures. The six failures in exact-web-routes-check match the six
+stock names, with 85 passes and 21 ignored.
+
+The lane's scratch path contains a symlink. The first linked library
+run failed the bundle test that requires real directories. Running the
+same binary with a resolved temporary directory passed that test.
+The complete library rerun then passed 451 tests, failed the four
+stock cases and ignored 117. The harness now exports the resolved
+directory when launching each Cargo suite. The first log and the
+resolved-library control are retained separately.
+
+The full check executed 88 Cargo targets, including the library, 86
+integration executables and doc tests. It first reported 1,032 passes,
+52 failures and 250 ignored. Besides the temporary-directory issue, a
+shared-volume ENOSPC error prevented one turn-correctness case from
+writing 404.html. With space available, the entire turn-correctness
+target passed 18, failed one and ignored one. Its sole remaining
+failure occurs in stock. Replacing those two targets with their complete
+reruns gives 1,034 passes, 50 failures and 250 ignored. The resulting
+set of failure names matches the stock set.
+
+The command still exits unsuccessfully. The first totals are in
+evidence.json under rung3. The two reruns, commands and combined totals
+are under rung3.resolved_control. The stock comparisons use the set of
+failed test names, including nested reports. Per-target totals use the
+last summary for each Cargo target, excluding nested reports. The
+six test files have matching SHA-256 values after installation. These
+controls distinguish the two environment failures from existing stock
+failures. Rung 3 requires the unmodified suites to pass.

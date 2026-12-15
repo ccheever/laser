@@ -9,10 +9,20 @@ group = root/'control'
 trace = work/'calls.jsonl'
 suites = ['control_slice','native_controls','native_control_repairs']
 
+def checkout(dest):
+    if (dest/'.control-copy').is_file() and (dest/'.control-copy').read_text()==os.environ['EXACT3_PIN']:
+        return
+    # Work on a fresh copy. copytree cannot overwrite an existing symlink.
+    import tempfile
+    staging=Path(tempfile.mkdtemp(dir=work,prefix='copy-'))
+    shutil.copytree(rust,staging,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
+    (staging/'.control-copy').write_text(os.environ['EXACT3_PIN'])
+    if dest.exists():
+        dest.rename(staging.with_name(staging.name+'-previous'))
+    staging.rename(dest)
+
 def prepare():
-    if not (tree/'.control-copy').is_file() or (tree/'.control-copy').read_text()!=os.environ['EXACT3_PIN']:
-        shutil.copytree(rust,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
-        (tree/'.control-copy').write_text(os.environ['EXACT3_PIN'])
+    checkout(tree)
     for suite in suites:
         path=Path('web/tests',suite+'.rs')
         assert (rust/path).read_bytes()==(tree/path).read_bytes()
@@ -81,9 +91,11 @@ def install():
         file.write_all(format!("{}\\t{}\\n",std::thread::current().name().unwrap_or("-"),"'''+m[1]+'''").as_bytes()).unwrap();
     }'''
     bindings = re.sub(r'let st = unsafe \{ laser_(web_control_\w+).*?;',instrument,bindings)
-    (work/'observed.rs').write_text(bindings)
+    engine=(work/'ce.rs').read_text()
+    engine=re.sub(r'let st = unsafe \{ laser_(ce_(?:drive|lower|rebase))\(.*?;',instrument,engine)
+    (work/'observed.rs').write_text(bindings+'\npub mod evaluator {\n'+engine+'\n}\n')
     subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_controls_adapter',
-        '-L','native='+str(work),'-l','static=controls',work/'observed.rs','-o',work/'libweb_controls_adapter.rlib'],check=True)
+        '-L','native='+str(work),'-l','static=controls','-l','static=ce',work/'observed.rs','-o',work/'libweb_controls_adapter.rlib'],check=True)
     append(root/'lib.rs','extern crate web_controls_adapter as control_ffi;')
     build=tree/'web/build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
@@ -143,13 +155,14 @@ def cargo(label,package,flags,adapter=True,single=False):
     if adapter:
         calls=work/(label+'.calls')
         calls.write_text('')
+        if label in ['assigned','private']:calls.with_suffix('.plans').write_text('')
         settings['CONTROL_CALLS']=str(calls)
     cwd=tree
     if not adapter:
         cwd=rust
         if package=='exact-web-routes-check':
             cwd=work/'stock-routes'
-            shutil.copytree(rust,cwd,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
+            checkout(cwd)
     if package=='exact-web-routes-check':
         # The history and URL tests write reports relative to the checkout.
         (cwd/'target').mkdir(exist_ok=True)

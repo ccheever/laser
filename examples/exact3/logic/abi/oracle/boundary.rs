@@ -48,6 +48,20 @@ fn main() {
     ];
     assert_eq!(labi_encode(9, &overlay, &bytes, &mut []).unwrap() >> 32, 57);
 
+    // write.lsrk:263 — a canvas capture whose media span lies outside the
+    // loan, answered after more than 16 MiB of reply, keeps error 57.
+    let mut canvas = b"GET".to_vec();
+    canvas.extend(vec![b'a'; MAX]);
+    let (get, a3, big3, empty) = (span(0, 3), span(3, 1), span(3, MAX as u32), span(0, 0));
+    let outside = span(canvas.len() as u32 + 1, 1);
+    let later = [
+        ABSENT, 0, ABSENT, 3, a3, a3, outside, 0, 0, ABSENT, get, empty, empty, 0, 0, 0, 0,
+        ABSENT, ABSENT, 0, 0, 0, 0, 0, 0, ABSENT, ABSENT, 0, 0, 0, 0,
+    ];
+    let mut reply = vec![0, 0, 0, 1, a3, big3, 0, 0, ABSENT, ABSENT, 1];
+    reply.extend(later);
+    assert_eq!(labi_encode(4, &reply, &canvas, &mut []).unwrap() >> 32, 57);
+
     // decode.lsrk:5 — labi_decode rejects inputs exceeding 16 MiB with code 20.
     let mut fields = [0u64; 8];
     let over_dec = labi_decode(9, &vec![0u8; MAX + 1], &[], &[], &mut fields).unwrap();

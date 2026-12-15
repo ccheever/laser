@@ -3,18 +3,25 @@ import os,shutil,json
 from pathlib import Path
 from join import assemble
 
-def combined(work,run):
+def library_unit(work,run):
     dest=work/'together'
     if dest.exists(): shutil.rmtree(dest)
     dest.mkdir()
     here=Path.cwd()
     try:
         os.chdir('..')
-        src=assemble(['chunks','bindings','shapes'],dest,{})
+        src=assemble(['chunks','bindings','sanitize','shapes'],dest,{})
     finally:
         os.chdir(here)
+    from markdown import source
+    with src.open('a') as output:output.write('\n'+source())
+    assert src.read_text().count('fn base_scalar(')==1
     run(os.environ['LASER'],'build',src,'--release','--lean','--static-lib',dest/'libtogether.a','--emit-abi',dest)
-    run(os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',dest/'together.wasm')
+    return dest,src
+
+def combined(work,run):
+    dest,src=library_unit(work,run)
+    run(os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32' ,'-o',dest/'together.wasm')
     wasm=int(run('node','oracle/wasm.mjs',dest/'together.wasm'))
     rust=(Path(os.environ['RUST_TREE'])/'web/src/chunk_api.rs').read_text()
     i=rust.index('pub const CONTEXT')
@@ -32,5 +39,30 @@ def combined(work,run):
     shutil.copy('oracle/adapter/style.rs',dest)
     run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'styles',
         env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    count=int(run(dest/'styles'))
+    # Use the stock scheme decisions recorded in the generated reference.
+    url=Path('oracle/adapter/url.rs').read_text()
+    for skip in [False,True]:
+        program=(dest/'url_test.rs')
+        source=url.replace('    let mut refusal', '    return false; let mut refusal',1) if skip else url
+        program.write_text(Path('oracle/adapter/bridge.rs').read_text()+source+"""
+fn main(){
+    assert!(allowed("/site"));
+    assert!(!allowed("//site"));
+    assert!(!allowed("javascript:x"));
+    assert!(allowed("TEL:123"));
+}
+""")
+        run('rustc','--edition=2021','-O',program,'-L',dest,'-lstatic=together','-o',dest/'url_test',
+            env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+        result=run(dest/'url_test',reject=skip)
+        if skip:assert "assertion" in result
+
+    style=dest/'style.rs'
+    style.write_text(style.read_text().replace('    k::web_bindings_style','    return false; k::web_bindings_style'))
+    run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'skipped',
+        env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    assert 'assertion' in run(dest/'skipped',reject=True)
+    shutil.copy('oracle/adapter/style.rs',dest)
     return dict(wasm=wasm,ratchets=int(run(dest/'combined')),style_ids=len(styles),
-                style_printers=int(run(dest/'styles')))
+                style_printers=count,style_bypass_refused=True,url_bypass_refused=True)
