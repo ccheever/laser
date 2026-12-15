@@ -40,7 +40,7 @@ the scratch overlay. Other modules outside the two files are still Rust.
 
 The oracle and benchmark use 216 Rust lines. The separate adapter uses
 69 Rust lines including its link and header helpers. The driver, replay
-generators, audit and tracing code are scaffolding too. Generated ABI
+generators, audit and tracing code add 640 non-Rust lines of scaffolding. Generated ABI
 bindings and compiled products stay in scratch. See [research.md](research.md)
 for the coverage boundary and failed checks.
 
