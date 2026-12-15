@@ -13,3 +13,4 @@ fixture.lsrk	10	>	>=	When count equals the remaining range the ordinary sum is a
 fixture.lsrk	16	false	true	The value widened from u32 never has the sign bit set.
 fixture.lsrk	45	>=	>	Subtracting equal counts gives exactly zero haptics.
 lib.lsrk	75	<	<=	At state three advancing one state and returning four are identical.
+ffi.lsrk	81	<=	<	At a three-byte cut the subtraction 3 - 3 yields the same zero start as the early return. Both implementations borrow from the first byte.
