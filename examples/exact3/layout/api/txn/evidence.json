@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "b40540336bbd458127e2049b3a68b402699e89e61dbeb9e5a7db1c26ff0fd315",
+  "source_sha256": "72b2d26485d9c90ba555af9c37d82f1a7263b2a1d964607344c5055739631e8c",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -8,14 +8,14 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 2451,
-      "total": 4046,
-      "residual": 1595
+      "approved": 2689,
+      "total": 4543,
+      "residual": 1854
     },
     "wasm32": {
-      "approved": 2451,
-      "total": 4046,
-      "residual": 1595
+      "approved": 2689,
+      "total": 4543,
+      "residual": 1854
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -25,22 +25,66 @@
     "commands": [
       "cargo build --offline --locked --release -p exact-layout (LTO off)",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
-      "turns compared with oracle/turns.txt",
+      "turns and roots compared with oracle/{turns,roots}.txt",
+      "laser test styles.lsrk --json",
       "laser test replay.lsrk --json",
       "laser test seed.lsrk --json"
     ],
-    "vectors": 138,
+    "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 45,
+      "passed": 65,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 5556.395
+      "elapsed_ms": 6383.331
     },
     "mutations_rejected": 1
+  },
+  "style_forms": {
+    "captured": 208,
+    "unique": 130,
+    "admissions": 34,
+    "test": {
+      "ok": true,
+      "passed": 130,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 5430.506
+    },
+    "stock": {
+      "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
+      "passed": 7
+    },
+    "adapter": {
+      "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
+      "passed": 7
+    }
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+        "exit": 0,
+        "passed": 115,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
+        "exit": 0,
+        "passed": 65,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "scope": "K owns queue, admission gates, style targets and end scheduling. Rust services job and tree effects."
   }
 }

@@ -1,10 +1,12 @@
-import hashlib, json, os, platform, subprocess, sys
+import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
 from run import API, LASER, RUST, SOURCES, build, run, rust, verify
-from groups import names, production
+from groups import names
+sys.path.insert(0,str(here/"oracle"/"adapter"))
+from integrate import integrate, binding
 os.chdir(here)
 work = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
 os.environ["TMPDIR"] = str(work)
@@ -35,7 +37,9 @@ def turns():
     return "\n".join(lines)+"\n"
 
 def check_text(name):
-    run("rustc",*flags,here/f"oracle/{name}.rs","-o",work/name,cwd=RUST)
+    shutil.copyfile(RUST/"layout/api/examples/common/mod.rs",work/"common.rs")
+    shutil.copyfile(here/f"oracle/{name}.rs",work/f"{name}.rs")
+    run("rustc",*flags,work/f"{name}.rs","-o",work/name,cwd=RUST)
     got=run(work/name,capture=True)
     (work/f"{name}.txt").write_text(got)
     assert got==Path(f"oracle/{name}.txt").read_text(),name
@@ -55,7 +59,8 @@ def test(code,stem):
 
 paths=[API/f for f in SOURCES]+[API/g/f for g in ("lengths","tree") for f in (API/g/"SOURCES").read_text().split()]+list(map(Path,Path("SOURCES").read_text().split()))
 src=work/"txn.lsrk"
-code=joined(paths)
+import style
+code=joined(paths)+"\n"+style.probes()
 src.write_text(code)
 names([src])
 e={"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
@@ -70,17 +75,28 @@ if mode=="build": sys.exit()
 pins=Path(os.environ.get("KPORT",API/"oracle"))
 e.update(exact3=(pins/"exact3-pin").read_text().strip(),laser=(pins/"compiler-pin").read_text().strip(),
          rustc=run("rustc","--version",cwd=RUST,capture=True).strip())
-flags=rust()
-vectors=check_text("turns")
-replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()
+flags=rust(env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"off"})
+if mode=="bench":
+    link=binding().split()
+    run("rustc",*flags,*link,here/"oracle/bench.rs","-o",work/"bench",cwd=RUST)
+    data=run(work/"bench",capture=True)
+    print(data,end="")
+    (work/"bench.csv").write_text(data)
+    sys.exit()
+from root_cases import root_cases
+vectors=check_text("turns")+check_text("roots")
+replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()+root_cases()
 result=test(replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
-    "turns compared with oracle/turns.txt","laser test replay.lsrk --json","laser test seed.lsrk --json"],
+    "turns and roots compared with oracle/{turns,roots}.txt","laser test styles.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
     "vectors":vectors,"tests":result}
 mut=work/"seed.lsrk"
 mut.write_text(replay.replace("cursor.records=32","cursor.records=31",1))
 p=subprocess.run([LASER,"test",mut,"--json"],text=True,capture_output=True)
 assert p.returncode and json.loads(p.stdout)["failed"]>0,p
 e["rung2"]["mutations_rejected"]=1
+e["style_forms"]=style.check(code,test,binding())
+e["rung3"]={"suites":integrate(),"scope":"K owns queue, admission gates, style targets and end scheduling. Rust services job and tree effects."}
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+assert all(x["exit"]==0 and x["passed"]>0 and x["ignored"]==0 for x in e["rung3"]["suites"])
