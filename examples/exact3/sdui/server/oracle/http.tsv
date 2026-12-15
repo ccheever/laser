@@ -78,3 +78,8 @@ messages	status>=60 and status<=69	status>60 and status<=69	patchmsg_0
 messages	status>=60 and status<=69	status>=60 and status<69	patchmsg_9
 messages	b"unknown calc '"	b"unknown cell '"	patchmsg_4
 messages	b"preserve the original	b"Preserve the original	patchmsg_6
+request	path and x==92	path and x==91	siteindex_0
+request	if cmp<0:	if cmp>0:	siteindex_1
+request	body.len>b.len-used-key.len	body.len>=b.len-used-key.len	siteindex_0
+request	if (dir.len-2)/2==count:	if (dir.len-2)/2!=count:	siteindex_2
+request	row.body	row.key	siteindex_3

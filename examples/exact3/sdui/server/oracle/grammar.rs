@@ -305,6 +305,31 @@ fn batch(index: u32, x: u32) {
     assert_eq!(preview, actual, "dry run {s:?}");
 }
 
+fn site_directory(i: u32, x: u32) {
+    use ss_bindings::routes::ffi as http;
+    let mut map = BTreeMap::new();
+    let mut buf = [0; 512];
+    let mut dir = [0; 12];
+    let key = format!("p/{i}");
+    let other = format!("p\\{i}");
+    for (name, bytes) in [
+        ("zz", &b"body"[..]),
+        (&other, &x.to_le_bytes()),
+        ("", b""),
+        ("p", b"head"),
+        (&key, &i.to_le_bytes()),
+    ] {
+        map.insert(name.replace('\\', "/"), bytes.to_vec());
+        assert!(http::ss_site_store(name.as_bytes(), bytes, true, &mut buf, &mut dir).unwrap());
+    }
+    for name in ["zz", "", &key, "p", &other, "no"] {
+        let span = http::ss_site_lookup(&buf, name.as_bytes(), &dir).unwrap();
+        let at = span as u32 as usize;
+        let got = (span != u64::MAX).then(|| &buf[at..at + (span >> 32) as usize]);
+        assert_eq!(map.get(name).map(Vec::as_slice), got);
+    }
+}
+
 fn policy(index: u32, x: u32) {
     let src = match x % 6 {
         0 => format!(r#"{{"policies":{{"p{index}":null,"q":{x}}}}}"#),
@@ -570,6 +595,7 @@ fn main() {
         line(&patch);
         batch(i, x);
         policy(i, x);
+        site_directory(i, x);
         float_session(&screen, i, x);
         count += 1;
     }
@@ -578,7 +604,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","patch_diagnostic","float_session","compile_document","dry_run_widget","site_policies"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
         ]})
     );
 }
