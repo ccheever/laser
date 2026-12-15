@@ -28,6 +28,18 @@
       "exit": 0
     },
     {
+      "command": "$LASER build rc.lsrk --release --lean --target=wasm32 -o rc.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $LANE_ROOT/laser/examples/exact3/game/render-core/oracle/schedule/wasm.js",
+      "exit": 0
+    },
+    {
       "command": "$LASER test mutant.lsrk",
       "exit": 1
     },
@@ -58,5 +70,6 @@
     "3": {
       "files": 0
     }
-  }
+  },
+  "wasm_tests": 1
 }

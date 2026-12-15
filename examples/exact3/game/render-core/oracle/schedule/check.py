@@ -31,6 +31,7 @@ def run(*cmd, cwd=work, fail=False, label=None):
     return p.stdout
 
 def harvest():
+    global libs
     report = run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-render-core',cwd=game)
     libs = {str(Path(f).parent) for row in report.splitlines() if row.startswith('{')
             for f in json.loads(row).get('filenames',[])}
@@ -44,6 +45,24 @@ def harvest():
         work/'reference.rs','-o',work/'reference',cwd=game)
     return run('./reference')
 
+def bench():
+    import random
+    import statistics as stats
+    run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
+    shutil.copy(oracle/'bench.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
+        *['-Ldependency='+p for p in sorted(libs)],'--extern',
+        'exact_game_render_core='+str(target/'release/libexact_game_render_core.rlib'),
+        work/'bench.rs','-Lnative='+str(work),'-lstatic=rc','-o',work/'bench',cwd=game)
+    results = run('./bench',label='paired.csv')
+    print(results)
+    rows = [list(map(int,r.split(','))) for r in results.splitlines()[2:]]
+    rng = random.Random(401)
+    for a,b in [(4,2),(4,3),(5,2)]:
+        change = [100*(r[a]/r[b]-1) for r in rows]
+        boot = sorted(stats.median(rng.choices(change,k=len(rows))) for _ in range(10000))
+        print(a,b,'paired median %',stats.median(change),'95% CI',boot[250],boot[9750])
+
 def check():
     schema = (root/'types.lsrk').read_text()
     shutil.copy(root/'types.lsrk',work)
@@ -55,6 +74,7 @@ def check():
     (work/'rc.lsrk').write_text(src)
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
+    if sys.argv[2]=='bench': return bench()
     fields = schema.split('pub record RcScheduledPass:\n')[1].split('\n\n')[0].splitlines()
     checks = ['fn rc_matches(p: RcScheduledPass, expected: Slice[u8]) -> bool:', '\tfacets no_gc']
     for i,line in enumerate(fields):
@@ -71,6 +91,9 @@ def check():
     assert lean['ok'] and lean['lean_certify_ok']
     evidence['rungs'][1] = {k:lean[k] for k in ('verified_fns','lean_total_sites','lean_approved_sites')}
     print(run(laser,'test','tests.lsrk'))
+    run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
+    run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
+    evidence['wasm_tests'] = int(run('node',oracle/'wasm.js'))
     edits = [('color','alpha: 1065353216','alpha: 0'),('depth','p.name=2','p.name=1'),
              ('clear','p.clear_depth=depth','p.clear_depth=present'),('reads','p.reads=first','p.reads=count')]
     for name,old,new in edits:

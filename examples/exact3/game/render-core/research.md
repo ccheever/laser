@@ -40,3 +40,19 @@ The replay test and record-valued calls between modules still need a join.
 [observed] Astra 6.3, Fable and Neon seats remain open. The lane brief
 forbids reviewers, agents and remote execution. Assessments here are
 author-only. No compiler modifications or shipping changes.
+
+[observed] [Initial samples](oracle/schedule/defaults.csv) on Apple arm64,
+250,000 passes per arm, 21 rounds after three warmups. K made three ABI
+calls per pass. The shipping inline API and equivalent compact Rust builder
+produced equal checksums. K was 691.2% slower than shipping Rust (95%
+percentile bootstrap range +649.4% to +717.2%) and 215.4% slower than
+compact Rust (+208.9% to +218.0%). The duplicate shipping control moved
+−1.55% (−9.20% to +0.09%). The inline Rust row was 224 bytes. K and
+the equivalent Rust row were 116 bytes each, excluding the lookup tables
+for referenced names and matrices. No heap operations in timed loops.
+The rows have different representation costs and optimization visibility.
+A section baseline cannot predict integrated time.
+
+[inferred] Keep the value operations for composition in K. Profile one
+crossing per batch in a later integrated optimization pass. No syntax
+change for the builder itself follows from a slow exported call.
