@@ -33,3 +33,4 @@ successful prefixes and releases the generation after the final reader.
 
 Run `bash check.sh` with the port environment and RUST_TREE pointing at
 the Rust pin. The standalone benchmark is `bash check.sh bench`.
+The first public oracle uses 24 Rust lines. No adapter is counted as K.
