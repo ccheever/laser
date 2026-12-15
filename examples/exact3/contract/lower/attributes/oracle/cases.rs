@@ -42,7 +42,7 @@ fn attrs(s: &str) -> Vec<Attr> {
         .enumerate()
         .map(|(i, part)| {
             let (key, v) = part.split_once('=').unwrap();
-            let span = Span::at(1 + i as u32, 2, 7, 3);
+            let span = Span::at(1 + u32::try_from(i).unwrap(), 2, 7, 3);
             let value = match v {
                 "?" => Expr::Ident("dynamic".into(), span),
                 "true" => Expr::Bool(true, span),
@@ -238,7 +238,7 @@ fn content() {
                 if k == "?" {
                     Node::Empty(span)
                 } else {
-                    el(k, 55 + i as u32)
+                    el(k, 55 + u32::try_from(i).unwrap())
                 }
             })
             .collect();
@@ -371,7 +371,7 @@ fn bodies() {
                     {
                         if tag == "tbody" {
                             assert_eq!((*s, *instance), (span, 71));
-                            runs[indexes[j]] = children.len() as u8;
+                            runs[indexes[j]] = u8::try_from(children.len()).unwrap();
                             j += children.len();
                             continue;
                         }
@@ -634,7 +634,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     let mut outer=attrs("color=red|color-scheme=dark|direction=ltr|accent-color=red|font-size=#10|font-family=a|font-style=italic|font-weight=#700|line-height=#1|letter-spacing=#2|text-align=center|width=#3");
     let mut inner = attrs("color=blue|direction=rtl|direction=ltr");
     for (i, a) in outer.iter_mut().chain(&mut inner).enumerate() {
-        a.span = Span::at(1 + i as u32, 2, 3, 7);
+        a.span = Span::at(1 + u32::try_from(i).unwrap(), 2, 3, 7);
     }
     l.inherited_styles = vec![outer, inner];
     let all: Vec<_> = l.inherited_styles.iter().flatten().cloned().collect();
@@ -651,7 +651,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             let selected = l.with_style_defaults(tag, Some(parent), &existing);
             assert!(selected.iter().all(|a| !a.written));
-            let ordinals: Vec<_> = selected.iter().map(|a| (a.span.line - 1) as u8).collect();
+            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from((a.span.line - 1)).unwrap()).collect();
             answer(
                 "defaults",
                 format!(
@@ -784,6 +784,8 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         answer("guard",format!("cl_attributes_guard_case(tag:{},name:{},only:{only},hint:{},kind:{kind},bits:{bits},msg:{})",lit(tag),lit(&a.name),lit(hint),diag(err)));
     }
     handler_bound(l,scope);
+    control_guards(l,scope);
+    transfer_prefix(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};
@@ -966,9 +968,9 @@ fn transfer(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let mut fields = Vec::new();
         let mut stream = Stream::new();
         for (i, key) in spec.split('|').filter(|s| !s.is_empty()).enumerate() {
-            let at = Span::at(i as u32 + 1, 1, 1, 1);
+            let at = Span::at(u32::try_from(i).unwrap() + 1, 1, 1, 1);
             let value = Expr::Str("x".into(), at);
-            stream.push(key, &value);
+            if key=="?" {stream.push("",&Expr::Ident(String::new(),at))}else{stream.push(key,&value)}
             fields.push(if key == "?" {
                 value
             } else {
@@ -1001,10 +1003,10 @@ fn transfer(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let published: Vec<u8> = bound
             .iter()
             .map(|b| {
-                crate::vocab::TRANSFER_FIELDS
+                u8::try_from(crate::vocab::TRANSFER_FIELDS
                     .iter()
                     .position(|(_, p)| *p as u16 == b.id)
-                    .unwrap() as u8
+                    .unwrap()).unwrap()
             })
             .collect();
         answer(
@@ -1056,7 +1058,7 @@ fn metadata() {
             let mut data = Vec::new();
             for row in &rows {
                 let stream = Stream::attrs(&row.fields);
-                dir.extend((stream.data.len() as u32).to_le_bytes());
+                dir.extend((u32::try_from(stream.data.len()).unwrap()).to_le_bytes());
                 dir.push(2 * row.presentation.is_some() as u8);
                 data.extend(stream.data);
             }
@@ -1209,7 +1211,7 @@ fn handler_lookup(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let id = (seed >> 30) as usize;
         keys.push(key, &Expr::Ident(String::new(), a.span));
-        ids.push(id as u8);
+        ids.push(u8::try_from(id).unwrap());
         l.action_names.insert(key, id);
         for name in [key, "moved", "unknown"] {
             a.value = Expr::Ident(name.to_owned(), a.span);

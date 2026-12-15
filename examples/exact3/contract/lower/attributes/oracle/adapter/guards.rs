@@ -20,6 +20,7 @@
         for (i,row) in routes.rows.iter().enumerate() {
             let fields=crate::attribute_projection::policy_stream(&row.fields);
             let n=cl_ffi::cl_routes_guard_chain(&names.data,&parents,&excluded,index(i),&mut schedule).unwrap();
+            assert_ne!(n,u32::MAX);
             let mut ledger=vec![0;1+3*(n as usize/2)];
             for pair in schedule[..n as usize].chunks_exact(2) {
                 let guard=routes.rows[pair[0] as usize].guard.as_ref().unwrap();

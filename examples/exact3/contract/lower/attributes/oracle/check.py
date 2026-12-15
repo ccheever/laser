@@ -128,6 +128,8 @@ faults=[
     ('part:b"="','part:b"!"','redirect'),
     ('fallback:320','fallback:321','settings'),
     ('word:b"tablist"','word:b"tabs"','tabs'),
+    ('if n==0: n=cl_fields_placeholder_refusal','if n!=0: n=cl_fields_placeholder_refusal','control'),
+    ('id:schema[field]','id:0','batch'),
     ('b"DataTransfer"','b"DataTransferX"','transfer'),
     ('if flags!=0: active=true','if flags!=0: active=false','meta'),
     ('b"stack"','b"stacks"','stack'),

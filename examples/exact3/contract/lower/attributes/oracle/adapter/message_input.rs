@@ -105,7 +105,7 @@ mod input {
     impl Tape {
         fn row(&mut self, t: u32, n: u32, text: &str) {
             self.words
-                .extend([t, n, self.pool.len() as u32, text.len() as u32]);
+                .extend([t, n, u32::try_from(self.pool.len()).expect("handler projection exceeds u32"), u32::try_from(text.len()).expect("handler projection exceeds u32")]);
             self.pool.push_str(text);
         }
         pub fn put(&mut self, t: &Ty) {
@@ -117,7 +117,7 @@ mod input {
                 };
                 match t {
                     Ty::Enum(v) => {
-                        self.row(0, v.len() as u32, "");
+                        self.row(0, u32::try_from(v.len()).expect("handler projection exceeds u32"), "");
                         for s in v {
                             self.row(13, 0, s)
                         }
@@ -141,7 +141,7 @@ mod input {
                     }
                     Ty::Action(None) => self.row(11, u32::MAX, ""),
                     Ty::Action(Some(ps)) => {
-                        self.row(11, ps.len() as u32, "");
+                        self.row(11, u32::try_from(ps.len()).expect("handler projection exceeds u32"), "");
                         stack.push(None);
                         stack.extend(ps.iter().rev().map(Some));
                     }

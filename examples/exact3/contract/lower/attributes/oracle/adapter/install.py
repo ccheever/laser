@@ -15,7 +15,7 @@ def install(lower):
     code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
     proj.write_text(code)
     attrs=lower/'attrs.rs'
-    code=attrs.read_text()
+    code=attrs.read_text().replace("err, expr, fields, lint", "err, expr, lint")
     attrs.write_text(code[:code.index('pub(super) fn check_owner_clearance')]+(here/'attrs.rs').read_text())
     handlers=lower/'handlers.rs'
     code=handlers.read_text()

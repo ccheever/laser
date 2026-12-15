@@ -65,7 +65,6 @@ pub fn cl_attributes_transfer_valid(seen: u32) -> bool:
 
 // Stage zero precedes the shorthand and control producers. A successful
 // reply requests those checks. Stage one runs after both have accepted.
-@export_abi
 pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
   if not cl_text(tag) or not cl_text(name) or not cl_text(hint): return CL_TAGS_BAD
   if not second:
@@ -116,7 +115,6 @@ pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Sli
 // Validate a transfer in expression order. A successful field publishes
 // [mask, schema ordinal, list flag] before the caller starts compilation.
 // Abort on any error, retaining the already completed binding prefix.
-@export_abi
 pub fn cl_attributes_transfer(stage: u32,name: Slice[u8],edit state: Slice[u32],edit dst: Slice[u8]) -> u64:
   if state.len<3 or not cl_text(name) or stage>3: return CL_TAGS_BAD
   let guide=b"use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)"
@@ -261,3 +259,72 @@ pub fn cl_attrs_type_text(rows: Slice[u32],pool: Slice[u8],complete: bool,edit s
     for i in 0..<rows.len/4:
       if rows[4*i]==12: return 0
   return ct_ag_display(p:rows,names:pool,edit stack:,edit dst:)
+
+// Attribute guards form one ordered operation. The field and shorthand
+// providers write only the reason, so prepend the lower diagnostic id.
+@export_abi
+pub fn cl_attrs_validate(tag,name,control: Slice[u8],present,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_text(control): return CL_TAGS_BAD
+  let native=module and not cl_same(a:name,b:b"sandbox")
+  let vector=svg or cl_same(a:tag,b:b"svg") or cl_same(a:tag,b:b"text") or cl_same(a:tag,b:b"tspan")
+  let first=cl_attrs_guard(tag:,name:,second:false,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
+  if first!=0: return first
+  let prefix=b"lower-attr-tag\x00"
+  var start=prefix.len
+  if start>dst.len: start=dst.len
+  var n=cl_styles_text_box_trim_refusal(name:,tag:,module:native,edit dst:dst.tail_mut(start))
+  if n==0: n=cl_fields_placeholder_refusal(name:,tag:,control:,present:,edit dst:dst.tail_mut(start))
+  if n!=0:
+    if n==CL_NONE or start!=prefix.len: return CL_TAGS_BAD
+    if cl_put(edit dst:dst.take_mut(start),pos:0,part:prefix)!=start: return CL_TAGS_BAD
+    return as_u64(start)+as_u64(n)
+  return cl_attrs_guard(tag:,name:,second:true,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
+
+// Queue [accepted, failing ordinal, schema index, list flag, ...]. At
+// most seven distinct fields can precede an error. The caller compiles
+// this prefix in order. A compile error precedes a later field error.
+@export_abi
+pub fn cl_attrs_transfer_plan(call,fields: Slice[u8],edit queue: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if queue.len<2 or not cl_tags_valid(fields): return CL_TAGS_BAD
+  var state: FixedArray[u32,3]=fixed_new()
+  queue[0]=0
+  queue[1]=CL_NONE
+  let initial=cl_attributes_transfer(stage:0,name:call,edit state:state.as_mut_slice(),edit dst:)
+  if initial!=0: return initial
+  var p: u32=0
+  while p<fields.len:
+    let name=fields.take(cl_tags_start(a:fields,p:)).tail(p+9)
+    var stage: u32=1
+    if fields[p]!=1: stage=2
+    let r=cl_attributes_transfer(stage:,name:,edit state:state.as_mut_slice(),edit dst:)
+    if r!=0:
+      queue[1]=queue[0]
+      return r
+    if queue[0]>=(queue.len-2)/2: return CL_TAGS_BAD
+    let i=2+queue[0]*2
+    queue[i]=state[1]
+    queue[i+1]=state[2]
+    queue[0]+=1
+    p=cl_tags_after(a:fields,p:)
+  return cl_attributes_transfer(stage:3,name:b"",edit state:state.as_mut_slice(),edit dst:)
+
+// A batch and its admitted code ranges live only for this invocation.
+// A failed expression supplies just the compiled prefix. Preserve the
+// caller's written bit for every binding, including an implied attribute.
+@export_abi
+pub fn cl_attrs_bind_transfer(queue,schema,codes: Slice[u32],written: bool,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
+  let count=codes.len/2
+  if count>queue[0] or count>rows.len/5: return CL_NONE
+  var batch=cl_bind_begin(generation:1)
+  var cells: Arena[u64]=arena_new(0)
+  for i in 0..<count:
+    let field=queue[2+i*2]
+    if field>=schema.len or schema[field]>65535: return CL_NONE
+    if not cl_bind_push(edit batch:,edit cells:,generation:1,kind:0,id:schema[field],offset:codes[i*2],length:codes[i*2+1],written:,limit:CL_NONE): return CL_NONE
+  for i in 0..<count:
+    if not cl_bind_read(batch:,cells:,generation:1,index:i,edit row:rows.tail_mut(5*i)): return CL_NONE
+  return count
