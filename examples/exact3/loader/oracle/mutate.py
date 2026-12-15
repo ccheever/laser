@@ -26,6 +26,7 @@ name = Path(sys.argv[1]).stem
 if name == 'types': name='url'
 paths = Path('modules').read_text().split()
 if name == 'loaded': paths.append("oracle/history.lsrk")
+if name == "core": paths += ["oracle/leases.lsrk","oracle/boundaries/driver.lsrk"]
 paths += [f'oracle/boundaries/{name}.lsrk']
 with tempfile.TemporaryDirectory() as work:
     src = Path(work)/"trial.lsrk"
