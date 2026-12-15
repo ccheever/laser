@@ -57,20 +57,22 @@ e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations
 checks=e['rungs']['2']
 assert parity('persistent.log')==2
 assert 'FAIL test_space_persist' in read('erase_mutant.log') and 'FAIL test_space_graph_loans' in read('credit_mutant.log')
-checks['commands'].append('bash oracle/graph_store.sh')
+assert parity('table.log')==1 and 'FAIL test_space_table' in read('table_mutant.log')
+checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
+checks['cell_table']=dict(three_arm_tests=1,mutations_rejected=1)
 checks['persistent_graph']=dict(three_arm_tests=2,mutations_rejected=2)
 checks['total_three_arm_tests_excluding_controls']=sum([
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
-    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests']])
+    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests']])
 checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
-    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==503
-assert checks['total_mutations_rejected']==26
+    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected']])
+assert checks['total_three_arm_tests_excluding_controls']==504
+assert checks['total_mutations_rejected']==27
 assert counts('integration.log')==189 and counts('graph-integration.log')==1
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
-                 'scope':'Shape, grid arithmetic and persistent overlap graph and membership runs. Rust maintains the ECS, index and traversal in this adapter.',
+                 'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables and membership runs. Rust maintains the ECS, index and traversal in this adapter.',
                  'graph_trace':1,'passed':189,'spatial':123,'steer':65,'ignored_in_steer':2,
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs']}
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs']}
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

@@ -106,3 +106,8 @@ required by the unit tests. K returns search positions, reserve requests,
 movement spans and a sorted permutation. Rust provides storage for the
 live borrowed slices and calls each requested visitor. The three original
 private tests run unmodified in the integration build.
+
+The 121-line cell adapter maps K slots back to borrowed Members.
+`table.lsrk` owns the open-addressed and dense lookups, growth, removal,
+relaying, order and comparison logic used by the live interface.
+The batch API keeps its independent chained representation.

@@ -2,3 +2,4 @@ types.lsrk shape.lsrk order.lsrk points.lsrk world.lsrk components.lsrk cells.ls
 overlap.lsrk batch.lsrk
 graph_store.lsrk
 runs.lsrk member_ops.lsrk
+table.lsrk

@@ -229,3 +229,23 @@ record SpaceRemoval:
 	retire: bool
 	total: u32
 	cost: SpaceCost
+
+record SpaceSlotAction:
+	place: u32
+	made: bool
+	reuse: bool
+	stale: bool
+	dense: u64
+
+record SpaceLayout:
+	action: u32
+	window: SpaceCellSpan
+	clear_slots: bool
+	omit: u32
+	count: u64
+
+record SpaceVisit:
+	key: SpaceGridKey
+	slot: u64
+	next: u32
+	found: bool

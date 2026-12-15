@@ -175,3 +175,17 @@ positions beside one existing mask. It rejects the reversal with
 `FAIL test_space_member_callbacks: pilot=Ok(10)`. Suppressing the shift
 source increment fails at step 1. The protocol now passes five tests and
 rejects five membership mutations.
+
+## Live cell directory
+
+The persistent path uses two u64 words per sparse slot and one per
+dense slot. It reuses addresses of retired cells. The caller supplies
+the key and a possible free place. K chooses placement, closes probe
+gaps, computes the dense bounds with hysteresis, masks slots and
+advances a row cursor. A separate oracle built with the source cells
+and members modules recorded 80 additions and removals across growth
+thresholds, reuse, tile order, dense layout and a final sorted walk.
+Changing the growth test by one slot failed at step 108 in the trace.
+The unmodified debug spatial and steering suites passed. The registry
+of Rust Members remains borrowed through the adapter. The maximum
+size of one flattened buffer is u32 words.
