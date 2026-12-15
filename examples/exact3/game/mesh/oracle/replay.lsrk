@@ -398,7 +398,13 @@ fn gmsh_transfer_edges() -> bool:
 	p[14]=0
 	s[1]=0
 	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
-	return p[14]==7 and p[39]==7
+	if p[14]!=7 or p[39]!=7: return false
+	// A single removal releases just the first matching part. The
+	// assignment pass must leave the second link intact.
+	rows[5]=0
+	let removal=rows.as_slice()
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: removal.take(6), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+	return p[14]==0 and p[39]==7
 
 fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
