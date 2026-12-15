@@ -493,3 +493,34 @@ the same. render and first_difference stay in Rust: the K walker
 keeps 66 frames in a fixed array, and moving them needs a
 caller-lent stack. The check then passed again: 168 K tests per
 target, Lean 944 of 1,878, 56 bypass and 56 spoil refusals.
+
+[observed] Re-sweep of the edited files. kmutate seed 11 on slots,
+convert and view and seed 13 on convert, 30 each, and hand-written
+mutants of `gd_plan_order`, `gd_unmark` and the rollback. Survivors
+led to the following:
+- K tests for every workspace refusal on the direct ABI (placement,
+  reorder, evolution mapping and plan order), at the exact size and
+  one word short.
+- View vectors at the hollow budget. Only Arrays reach it, because a
+  Seq count is checked against the bytes first.
+- Clamp messages with fractional and exponent bounds. The message
+  replay now reads its inputs from the vector, where it had hard-coded
+  them.
+- A dropped enum variant in conversion.
+- A `dupconvert` family for declarations that repeat a tag.
+
+The last showed that K disagreed with Rust in every mode on such
+declarations. It also showed that my earlier rollback erased output
+that Rust keeps after a missing default during write-out. Both are
+fixed. The control subset of the replay had silently shifted when I
+inserted view cases, because the float diagnostics shared the family
+and were selected by index. They are now the `debugview` family.
+Friction worth noting: selecting controls by index inside a growing
+family is fragile, and a per-family name or a tag in the vector
+avoids it.
+
+[observed] Full check after the re-sweep on 335a4d45: passed. Vectors
+6,195 in 43 families. K suite 175 on three native arms and on
+wasm32. Lean 948 of 1,893 on each target. Mutants refused 281, of
+which 199 are regressions. Rung 3 unchanged: 55 data, 88 dependent,
+56 bypass, 56 spoil, 15 wide cases equal.

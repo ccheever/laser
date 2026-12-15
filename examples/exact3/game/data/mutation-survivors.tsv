@@ -34,3 +34,7 @@ view.lsrk	67	false	true	gd_quoted is reached only through gd_show_leaf, which re
 view.lsrk	149	false	true	As for line 67: the only caller of gd_show_leaf discards its bool, and the walker reads r.code.
 convert.lsrk	210	r.code!=0	false	The status check at line 218 follows the record and variant block and returns the same reader. The frame words written in between are read only by the rollback, which restores the written count and placement count saved when the frame was pushed, unchanged since.
 digest.lsrk	102	>=	>	As for line 102: at never exceeds data.len, and at==data.len fails the eight-byte test that follows.
+convert.lsrk	148	r.code==0	false	On success no frame is left in phase 3: a reordered record sets phase 6 before it writes its parts, and modes 1 and 2 never classify a record. The loop then finds nothing to roll back and returns the same reader.
+slots.lsrk	257	true	false	As for line 258: stage 2 wrote offsets[saved/8] for every saved field of this record, so gd_seek never sees GD_NONE and the required flag is never consulted.
+view.lsrk	62	false	true	As for line 93: only a full destination (code 8) reaches this return.
+convert.lsrk	32	>	>=	With n equal to holes the mutant sets bare to n-holes, which is zero, the value it already has.

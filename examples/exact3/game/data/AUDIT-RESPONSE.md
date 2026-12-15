@@ -132,8 +132,15 @@ that can reach the change, on all three native arms.
 - 1 (convert.lsrk:220, `frames.at(f+2)==0` to `false`) makes the
   conversion walker loop forever where Rust refuses a standalone
   variant descriptor. It is detected by timeout, not survived.
+- The files edited after that sample (slots.lsrk, convert.lsrk,
+  view.lsrk) were swept again: seed 11 for all three and seed 13 for
+  convert.lsrk, 30 mutants each, plus hand-written mutants of every
+  new function (`gd_plan_order`, `gd_unmark`, the rollback). Every
+  survivor is now refused or listed as equivalent. Counts are in
+  `oracle/mutation-resweep.tsv`. These runs found the defects
+  numbered 5 to 7 below.
 - Every refused survivor whose line is unique was added to
-  `oracle/regressions.json` (134 pairs; 167 with the audit's and the
+  `oracle/regressions.json` (199 pairs, including the audit's and the
   earlier lane's). The check's mutation stage applies each pair and
   requires a `test_gd_` failure. A compiler rejection does not count.
   Two pairs that first failed that rule were repaired. One used a
@@ -170,6 +177,25 @@ failed as a vector first and was then fixed in K.
 tags, planned flags and per-record plans) and the conversion cases
 pin all four.
 
+Mutation work on the changed files then found three more:
+
+5. `gd_path_names` stopped unwrapping Options after 65 levels. Rust
+   has no bound.
+6. `gd_convert` disagreed with Rust in every mode on a declaration
+   held in memory that repeats a field tag. Wire decoding refuses
+   such a declaration, but a caller can build one. In Locate and
+   Filled modes K classified and reordered fields, which Rust's
+   `locate` never does. In Write mode K let the last duplicate supply
+   the field, where Rust uses the first. It also copied an
+   unconverted span for the second current field, where Rust refuses
+   with `MissingField`. A new `dupconvert` family (12 vectors) carries
+   these declarations as decoded nodes with tag patches.
+7. Fix 4 above was too broad. It also rolled back the output when a
+   current field's default was missing while a reordered record was
+   being written out. Rust keeps the parts it already wrote in that
+   case. Only a failure while converting the parts rolls back now. A
+   vector with an added field that has no default pins it.
+
 ## The check itself
 
 - `check.sh` takes every tool and tree from the environment. It names
@@ -197,15 +223,15 @@ run's output. The counts are:
 | Quantity | Audit (91ed8193) | Now (335a4d45) |
 |---|---:|---:|
 | stock `cargo test -p exact-game-data` | 55 | 55 |
-| Rust vectors / families | 5,543 / 38 | 6,169 / 41 |
-| K tests, native three arms and wasm32 | 110 | 168 |
-| Lean approved / sites, each target | 951 / 1,841 | 944 / 1,878 |
+| Rust vectors / families | 5,543 / 38 | 6,195 / 43 |
+| K tests, native three arms and wasm32 | 110 | 175 |
+| Lean approved / sites, each target | 951 / 1,841 | 948 / 1,893 |
 | differential tests / generated cases | 27 / 1,000,000 | 27 / 1,000,000 |
-| mutants refused by the check | 110 | 249 |
+| mutants refused by the check | 110 | 281 |
 | rung 3: data / dependent / bypass / spoil | 55 / 88 / 54 / none | 55 / 88 / 56 / 56 |
 | wide (2^32) cases equal | none | 15 |
 
-The vector sha256 is `3afdc3d0975b1d35a8cf56c3166b5eef0331ac0c3f7a0e4d8db205765f201d0f`.
+The vector sha256 is `fe47c82d7bc0d3a59ecd87ef8eb558ada5ada1f3f1eb0dc337dd0da59afe85aa`.
 I did not run the check on Linux. The audit's Linux rerun was of the
 earlier revision.
 

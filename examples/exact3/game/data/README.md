@@ -91,7 +91,11 @@ Publish only the returned prefix on success.
   cursor_end chooses the final offset. Application code supplies the
   codec and default functions. A migration request similarly tells
   the caller when to decode, transform or encode a typed row.
-- Conversion receives sorted non-overlapping holes. Each triple gives
+- Conversion receives sorted non-overlapping holes. A declaration
+  built in memory may repeat a field tag. Write mode then uses the
+  first saved field with that tag and refuses a current field that no
+  saved field reached, as Rust does. Locate and Filled modes walk the
+  declaration's own fields in order. Each triple gives
   an id, path length and step offset. The placement slice holds a count
   then five words per hole. The workspace needs four words per current
   node plus the largest reordered record's byte count and five words
@@ -137,12 +141,12 @@ at rung 3. The other 4,256 belong to eight partial files at rung 2.
 Those counts describe file scope. They do not credit every line in a
 partial file.
 
-Local production K totals 2,959 lines including the escape table.
-The private K tests add 1,408. Snapshot 006 supplies three unchanged
+Local production K totals 2,979 lines including the escape table.
+The private K tests add 1,485. Snapshot 006 supplies three unchanged
 files under vendor/base, with 28 lines of fields, 539 of number and
 229 of text. The build selects the definitions it uses. The oracle
-excluding the adapter has 4,742 lines including 3,088 Rust and 956 K,
-plus 1,617 committed Rust answers. The adapter has 1,488 lines including
+excluding the adapter has 4,894 lines including 3,184 Rust and 975 K,
+plus 1,643 committed Rust answers. The adapter has 1,488 lines including
 1,025 Rust. The runner has 51 lines. Generated bindings, scratch
 fixtures and generated replay pages are excluded.
 
@@ -226,8 +230,13 @@ per file, 560 mutants). That sample left 123 survivors. New vectors
 or K tests now refuse 88 of them. 32 are listed as equivalent in
 mutation-survivors.tsv. Two sat on lines that were later rewritten,
 and fresh mutants of the new lines are refused. One makes the
-conversion walker loop where Rust refuses. The refused mutants are
-in oracle/regressions.json (134 pairs added; 167 in all), so the
-check itself requires each refusal from a K test or a replayed
-vector. Line numbers in mutation-survivors.tsv refer to the current
+conversion walker loop where Rust refuses. The files edited after
+that sample were swept again: slots, convert and view at seed 11 and
+convert at seed 13, 30 mutants each. Hand-written mutants also cover
+each new function. oracle/mutation-resweep.tsv counts these runs.
+Each survivor is now refused or listed as equivalent. The refused
+mutants are in oracle/regressions.json (199 pairs), so the check
+itself requires each refusal from a K test or a replayed vector in
+the control subset. Float diagnostics replay as their own family,
+debugview, so adding view cases does not shift that subset. Line numbers in mutation-survivors.tsv refer to the current
 source.
