@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 3,853 Rust lines of capture and
+Scaffolding outside the K port totals 3,865 Rust lines of capture and
 measurement, 1,300 lines of adapters and their local contracts, 39 lines
-of query contract, 3,773 Python lines, 1,817 JavaScript lines and 208 Bash
+of query contract, 3,826 Python lines, 1,839 JavaScript lines and 208 Bash
 lines. The capacity test adds five K lines. Shared projection code is
 included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
@@ -574,3 +574,18 @@ Run the automatic sweep on each of copy_keys.lsrk and copies.lsrk.
 ```bash
 kmutate "$FILE" --root . --run 'bash check.sh copies' --max 500 --jobs 1 --timeout 40
 ```
+
+## Repeated catalog lookups
+
+A lookup record starting with 0 supplies the directory table, query,
+visit count and one-based result. A 2 carries a path, visit count and
+result using the most recent table in this file. A 1 is a separate
+unit-file query. The writer compares both packed ranges and directory
+bytes before reusing a table. The first owner lookup in each trace must
+supply the table.
+
+The K generator groups identical tables and packs at most 16 distinct
+queries per test. Every path exercises the short and full index loans.
+Each Wasm lookup also checks an oversized index and canaries. The timer
+allows five seconds per 256 records, and the harness checks the number
+of observations against both input files.

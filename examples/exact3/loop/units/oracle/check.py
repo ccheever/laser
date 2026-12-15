@@ -262,6 +262,7 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     lookups = dict(distinct=query_count,
                    wasm=int(run(['node','oracle/lookup.js',path/'units.wasm',*queries])),
                    command='node oracle/lookup.js units.wasm oracle/lookup.jsonl lookup.jsonl')
+    assert lookups['wasm']==sum(len(f.read_text().splitlines()) for f in queries)
     commands = dict(distinct=wide_count,
                     wasm=int(run(['node','oracle/wide.js',path/'units.wasm',*costs])),
                     command='node oracle/wide.js units.wasm oracle/wide.jsonl wide.jsonl')

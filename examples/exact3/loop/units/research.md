@@ -904,3 +904,28 @@ pooled-input, timing declaration and census tests. The original
 workspace failure test also failed with the manifest loop disabled.
 This probe preceded the last extra timing inputs and copy overflow
 guards. The previous evidence file describes the earlier group.
+
+## Scaling the live directory replay
+
+The reader and census harvest produced 32,853 live lookup observations.
+The original file repeated its directory tables and occupied 435,618,795
+bytes. After the K runs the Wasm comparison terminated at lookup.js
+line 61 with the following output.
+
+```
+Error: Script execution timed out after 5000ms
+code: 'ERR_SCRIPT_EXECUTION_TIMEOUT'
+```
+
+With a tag for consecutive uses of a table, the same observations took
+1,786,924 bytes. Decoding the two formats and comparing every distinct
+table, path, result and visit count produced identical sets. Keeping
+486 fixed observations as well gave 15,430 distinct inputs. The Wasm
+harness matched all 33,339 calls with five seconds per 256 records.
+
+The first compact generator let a K test visit up to 2,048 paths.
+The native runs agreed. Pilot returned `Trap(FuelExhausted)` in seven
+of 28 tests. Sharing the table literal through a helper instead puts
+the original bound of 16 paths on each test. The Pilot fuel limit
+remains 5,000,000. Each path still builds the short and full indexes.
+The compact lookup replay passed all 967 tests in all three modes.

@@ -50,12 +50,34 @@ function replay() {
   check([0,"a/b",[1,4294967297,8589934593],[97,98,97],2,3])
   let count = 0
   for (const file of process.argv.slice(3)) {
-    for (const line of fs.readFileSync(file,'utf8').trim().split('\n')) {
-      try { check(JSON.parse(line)) } catch(e) { console.error(line.slice(0,200)); throw e }
-      count++
+    const lines = fs.readFileSync(file,'utf8').trim().split('\n')
+    let keys, text
+    // Apply the original time limit to bounded batches. Real catalogs
+    // can supply tens of thousands of lookups in a single test.
+    for (let at=0; at<lines.length; at+=256) {
+      function batch() {
+        for (const line of lines.slice(at,at+256)) {
+          try {
+            const row = JSON.parse(line)
+            if (row[0]===0) {
+              keys=row[2]
+              text=row[3]
+            }
+            if (row[0]===2) {
+              assert(keys && text && row.length===4)
+              check([0,row[1],keys,text,row[2],row[3]])
+            } else {
+              assert(row[0]===0 || row[0]===1)
+              check(row)
+            }
+          } catch(e) { console.error(line.slice(0,200)); throw e }
+          count++
+        }
+      }
+      require('node:vm').runInNewContext('batch()', {batch}, {timeout: 5000})
     }
   }
   assert(count > 0)
   console.log(count)
 }
-require('node:vm').runInNewContext('replay()', {replay}, {timeout: 5000})
+replay()
