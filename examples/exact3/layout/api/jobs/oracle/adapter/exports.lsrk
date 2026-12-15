@@ -1,23 +1,24 @@
 pub fn la_jobs_open(edit links: Slice[u32], owned: bool) -> u32:
-	let live=la_layout_releases_job(owner_id: 0, edit links:, owned:)
-	return live.slot
+	if owned: return la_layout_releases_into_job(owner_id: 0, edit links:).slot
+	return la_layout_releases_job(owner_id: 0, edit links:, owned: false).slot
 
-pub fn la_jobs_close(edit links: Slice[u32], slot: u32) -> bool:
-	return la_live_job_handoff(edit links:, slot:)
+pub fn la_jobs_access(links: Slice[u32], slot: u32) -> bool:
+	return la_live_job_access(links:, owner: 0, live: LaLiveJob(owner_id: 0, slot:, owned: false))
 
-pub fn la_jobs_poll_release(edit links: Slice[u32], edit credit: Slice[u32]) -> u32:
+pub fn la_jobs_capacity(words: u32) -> u32:
+	return la_release_capacity(words)
+
+pub fn la_jobs_close(edit links: Slice[u32], slot: u32, owned, retire: bool) -> u32:
+	var live=LaLiveJob(owner_id: 0, slot:, owned:)
+	return la_live_job_close(edit links:, owner: 0, edit live:, retire:)
+
+pub fn la_jobs_poll_release(edit links: Slice[u32], edit credit: Slice[u32], shutdown: bool, cursor: u32, reply: bool) -> u32:
 	var b=LaBudget(remaining: credit[0], spent: credit[1])
-	let slot=la_layout_releases_step(edit links:, edit budget: b)
+	let next=la_layout_releases_poll(edit links:, edit budget: b, shutdown:, cursor:, reply:)
 	credit[0]=b.remaining
 	credit[1]=b.spent
-	return slot
-
-pub fn la_jobs_finish(edit links: Slice[u32], slot: u32) -> bool:
-	return la_layout_releases_finish(edit links:, slot:)
-
-pub fn la_jobs_release(cursor: u32, reply: bool) -> u32:
-	if cursor==0: return la_job_release_begin(reply)
-	return la_job_release_next(cursor:, reply:)
+	credit[2]=links[2]
+	return next
 
 pub fn la_jobs_release_limit() -> u32:
 	return LA_JOB_RELEASE_RECORDS
