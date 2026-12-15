@@ -42,7 +42,8 @@ write(work)
 shutil.copyfile(work/'field_names.rs',src/'field_names.rs')
 lib=src/'lib.rs'
 assert not lib.is_symlink() and (src/'lib.rs').read_text().count('mod components;')==1
-lib.write_text(lib.read_text().replace('mod components;','mod components;\nmod codec_k;'))
+# Append the private module after the source to preserve rustdoc test locations.
+lib.write_text(lib.read_text()+'\nmod codec_k;\n')
 path=plan/'build/codec.rs'
 assert not path.is_symlink()
 path.write_text((here/'catalog.rs').read_text()+'\n'+'''pub(super) fn write_encode_and_structure(w: &mut String, _: &Schema) {
