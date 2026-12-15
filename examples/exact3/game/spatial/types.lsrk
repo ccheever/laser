@@ -196,3 +196,14 @@ record SpaceCost:
 record SpaceRunBudget:
 	active: u32
 	spares: u32
+
+// A nonzero request asks the caller to grow a backing slice and retry.
+// The graph has not changed until both stores have enough capacity.
+record SpaceGraphStep:
+	status: u32
+	required: u32
+	used: u32
+
+record SpaceGraphSpan:
+	at: u32
+	count: u32

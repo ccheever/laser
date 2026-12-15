@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 # Check the shorter traces before testing each seeded change.
 sed '/^pub fn test_space_set_growth_is_counted_and_amortized/,$d' "$dir/runs.lsrk" >"$dir/run-sample.lsrk"
 # The generated order begins with the large trace. Keep all definitions

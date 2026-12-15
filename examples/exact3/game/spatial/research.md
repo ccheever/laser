@@ -133,3 +133,27 @@ Renaming that local to sink passed all 17 checks. The aggregate checks
 are 150 world and graph tests, 226 portable tests, 60 script ticks, one
 digest, 40 additional tests, 17 narrowing calls, two example tests and
 four membership traces. The mutation controls repeat a subset.
+
+## Persistent overlap grid
+
+Each node carries an offset, length and capacity. A capacity check
+precedes deletion of any old edge. Reusing segments and asking the
+caller to resize on demand makes the graph persist across calls without
+exporting an Arena. Queries scan the live rows in index order. This
+costs more on sparse grids and can retain abandoned segments until
+drop. The caller supplies zeroed backing and invokes the visitor.
+
+The separate-call trace matched the batch oracle and the public Rust
+adapter reproduced the complete captured file. The two graph tests
+also exercised short loans, invalid bounds, overflow, generation changes,
+cloning and removal. The removal and exact-credit mutations both failed.
+The full spatial and steer suites passed. A supplementary physics-2d
+run failed in earlier_rows.rs:48. Stock Rust failed the same case with
+the same first difference. The rest of this optional suite is reported
+in the lane report. Set CHECK_PHYSICS=1 to include it.
+
+```
+raw_worlds_continue_as_the_earlier_tree_stepped_them
+left:  resting reserved [0, 1] Invalid("reserved_body_flags") ...
+right: resting reserved [0, 1] 857c737db5c9ef56 ...
+```
