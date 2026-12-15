@@ -436,3 +436,40 @@ Nine optimized triples on 200,000 square validations gave median
 times of 5.760 ms for Rust, 6.594 ms for K and 5.756 ms for the
 second Rust run. The combined peak was 12,136 KiB on Linux. The
 [raw timings](oracle/bench.txt) include both orders in each triple.
+
+## Post-merge verification
+
+I ran the full driver in stages. The compiler and reference identities
+were read from the environment and rustc at run time. The post-merge
+dependency refresh from 74a884c05 changed two files and added four,
+bringing the vendored game count to 321. The joined K used by every
+integrated build was unchanged. A second full differential after the
+refresh agreed with the relocated run on every result. Only commands
+and the game snapshot changed. All four base files match 006.
+
+Lean approved 888 sites on each target and left 263 checked at run
+time. The final 2,269 Rust cases passed on three test builds, wasm and
+the native ABI. Four malformed buffer descriptors were checked
+separately. The skipped-entry control rejected all 74 bypasses.
+All 117 named changes produced a different result. The final kmutate
+samples covered 19 files, 107 refusals, one equivalent change and no
+timeouts. The scalar file used 40 mutations. The other files used up
+to four each. No fault was available in ccd.lsrk.
+
+All 16 stock and adapted comparisons matched on cases, statuses and
+assertion details. The default planar result was 305 passes, one failure
+and 119 ignored on both sides. Wharf passed 20 cases on each. The
+configured sweeps passed all 66 invocations and agreed on all 40
+captured files. The drawn reports matched after elapsed times were
+removed. Among 200,000 in-domain scenes the reference itself reported
+793 law violations, including seven slow scenes. For 20,000 outside
+the domain the report recorded zero. Both builds matched the reference
+record. The 220,000 inputs check adjudication and do not establish a
+violation-free simulation.
+
+The [full evidence](evidence.json) retains the saved-world, expected
+panic, missing sweep environment and two drawn failures. The report
+exited 1. All four repository checks passed individually after the
+combined command timed out in ref-check. The three small dependency
+probes also passed on all three builds. The shape and visitor probes
+still diagnose LSR1001 and LSR0005.

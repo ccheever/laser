@@ -104,3 +104,14 @@ refresh helper. K owns the scalar transitions. The coverage row remains
 partial. The engine lacks K owners for the full live world, retained
 buffers and contact-world queries. A trace hit establishes execution
 only. No file receives rung 3 credit.
+
+## Reproduction result
+
+The final differential on 9d7587d8 passed 2,269 Rust cases, 51,350
+additional native cases, four buffer checks, 74 skipped-entry controls
+and 117 seeded faults. The published evidence includes the failures.
+The report exits 1. Both stock and adapted tests fail the saved-world
+reserved flag assertion. Both also fail the ignored expected panic and
+the chain-end and warm-start controls. Six unconfigured sweep tests
+require SWEEP_CASES. All 66 configured runs pass. The 20 Wharf tests
+pass. All 16 paired groups agree on case results and assertion details.
