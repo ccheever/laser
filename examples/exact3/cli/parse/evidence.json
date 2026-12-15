@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_start_probe --wasm-export laser_xcli_line --wasm-export laser_xcli_target_at --wasm-export laser_xcli_edit_line --wasm-export laser_xcli_span --wasm-export laser_xcli_nearest --wasm-export laser_xcli_parse --wasm-export laser_xcli_unknown_verb --wasm-export laser_xcli_session_unavailable --wasm-export laser_xcli_refusal --wasm-export laser_xcli_help_fix --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_live_span --wasm-export laser_xcli_live_line --wasm-export laser_xcli_start_probe --wasm-export laser_xcli_line --wasm-export laser_xcli_target_at --wasm-export laser_xcli_edit_line --wasm-export laser_xcli_span --wasm-export laser_xcli_nearest --wasm-export laser_xcli_parse --wasm-export laser_xcli_unknown_verb --wasm-export laser_xcli_session_unavailable --wasm-export laser_xcli_refusal --wasm-export laser_xcli_help_fix --json",
       "exit": 0
     },
     {
@@ -166,12 +166,20 @@
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tests": {
     "ok": true,
-    "passed": 258,
+    "passed": 262,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -181,17 +189,17 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 16272.81
+    "elapsed_ms": 23417.086
   },
   "lean": {
-    "approved": 1300,
-    "residual": 865,
+    "approved": 1312,
+    "residual": 875,
     "modules": 8
   },
   "wasm32": {
-    "approved": 1301,
-    "residual": 865,
-    "calls": 1093
+    "approved": 1313,
+    "residual": 875,
+    "calls": 1137
   },
   "adapter_skips_refused": 10,
   "generated": {
@@ -296,6 +304,14 @@
     {
       "fault": "redirect",
       "case": "parse_5"
+    },
+    {
+      "fault": "edited text",
+      "case": "edited_0"
+    },
+    {
+      "fault": "edited words",
+      "case": "edited_0"
     },
     {
       "fault": "position",
