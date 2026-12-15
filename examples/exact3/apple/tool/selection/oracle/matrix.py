@@ -5,6 +5,7 @@ from pathlib import Path
 import link_tests
 import registry_tests
 import parent_tests
+import viewport_tests
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,9 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "viewport_rows" in r:
+            lines.extend(viewport_tests.comparison(r))
+            continue
         if "parents" in r:
             lines.extend(parent_tests.comparison(r))
             continue

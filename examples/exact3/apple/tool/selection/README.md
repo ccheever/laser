@@ -188,3 +188,25 @@ hits. It includes the field itself in the ancestor walk. header_search
 also takes derives and router presence. It starts above the field.
 A dynamic field type might be search. The enclosing tag must resolve
 to the exact header literal.
+
+## Viewport, styles and SDUI
+
+Each resource row contains four u32 words in order. They hold the
+source string ID, type kind, first field and field count. The caller
+flattens field name IDs in resource order, preserving duplicates.
+viewport_preferences also takes the two string columns. fold_env
+adds events, bindings, code and route split count. K inspects viewport
+preferences on every type and fold geometry only on records.
+
+Zero a three-word u32 cursor to start style_reads. True yields the
+binding index, next instruction offset in this binding and string ID.
+Pass the original binding ID, code range and string to the caller's
+predicate. Stop at the first acceptance or when K returns false.
+A loan shorter than three words returns false without writes. The fold
+query uses this same iterator internally. Each binding restarts at
+offset zero even if the preceding binding contained an invalid opcode.
+
+sdui takes pairs of header name and value string IDs from the fetch
+header ranges, bindings, code and both string columns. K compares the
+name case insensitively, the media type exactly and the two surface
+names as ASCII tokens in the authored semantic tag.

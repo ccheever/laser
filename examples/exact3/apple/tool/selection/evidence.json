@@ -300,10 +300,10 @@
       "PYTHONPATH=oracle python3 -B oracle/linked.py"
     ],
     "scope": "Targeted replay, unmutated comparison and joined probe. Earlier generated and mutation counts retain their recorded scopes.",
-    "sha256": "ae4914397f9431ff11f73c571f7e808dc1d95ae7d7044996736bda73d8022305",
-    "vectors": 1178,
-    "native": 1183,
-    "wasm": 1183,
+    "sha256": "0983aeaae080e364dbbbef3b01ffe94075264b7746972c66fb5eadf8fe22ad42",
+    "vectors": 1359,
+    "native": 1364,
+    "wasm": 1364,
     "private_checks": 5,
     "parent_cases": 110,
     "positive": {
@@ -314,17 +314,17 @@
       "alerts": 18
     },
     "library": {
-      "approved": 518,
-      "residual": 357
+      "approved": 576,
+      "residual": 399
     },
     "wasm_tests": {
-      "approved": 32294,
-      "residual": 2367
+      "approved": 34886,
+      "residual": 2771
     },
     "joined_lean": {
-      "sources": 47,
-      "approved": 1685,
-      "residual": 490
+      "sources": 48,
+      "approved": 1743,
+      "residual": 532
     },
     "joined": [
       {
@@ -409,10 +409,21 @@
         "selection_alerts": 110,
         "selection_header_search": 110,
         "selection_prompt_fields": 110,
+        "selection_viewport_preferences": 181,
+        "selection_fold_env": 181,
+        "selection_style_reads": 543,
+        "selection_sdui": 181,
         "selection_app_drawers_requested": 66,
         "selection_check_canvas_colour": 60
       },
-      "bypasses_refused": 60
+      "bypasses_refused": 64
+    },
+    "viewport_cases": 181,
+    "style_callbacks": 181,
+    "viewport_positive": {
+      "sdui": 13,
+      "fold": 45,
+      "prefs": 17
     }
   }
 }

@@ -255,3 +255,24 @@ new short-workspace and bad-parent case brought the total to five.
 The corrected exact count passed all native arms and Wasm. The join
 rejected 60 individual bypasses. Original tests passed 125 with six
 ignored in the filtered tool library and 13 with one ignored in macOS.
+
+## Fold geometry and surface selection
+
+The Format 7 opcode layout has one Str each for tags 2, 35 and 41.
+None has a second Str. The cursor can therefore resume after a whole
+instruction. The original reader visits a complete string before a
+truncated trailing operand. A malformed instruction ends this binding
+only. The replay compares every yielded style ID, original code span
+and UTF-8 value. It also checks immediate termination when the caller
+accepts the first value.
+
+The 181 cases include every plan from the Swift fold hook test, the
+assistant, both SDUI fixtures, non-record types, mixed-case headers,
+non-ASCII separators, each geometry field and the three instruction
+layouts above. Preferences matched 17 times, fold geometry 45 and
+SDUI 13. The Rust predicates received 181 string visits when they
+always declined. The joined probe observed 543 successful iterator
+returns including the early-acceptance runs and terminal calls.
+All 64 bypasses failed. The 48-source archive passed the same 125
+tool and 13 macOS tests. All 1,364 replay cases passed on native,
+sanitizers, Pilot and Wasm.

@@ -374,3 +374,38 @@ pub(crate) fn prompt_fields(plan: &exact_plan::Plan) -> bool {
         }
     }
 }
+
+pub fn viewport_preferences(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let (resources, fields) = at_views::resources(plan);
+    crate::at_bridge::at_selection_viewport_preferences(&resources, &fields, &v.spans, &v.text)
+        .expect("K viewport preferences")
+}
+
+pub fn fold_env(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let (resources, fields) = at_views::resources(plan);
+    crate::at_bridge::at_selection_fold_env(&resources, &fields, &v.spans, &v.text, &v.events, &v.bindings,
+        &plan.code, plan.route_splits.len().try_into().unwrap()).expect("K fold environment")
+}
+
+pub(crate) fn style_reads(
+    plan: &exact_plan::Plan,
+    reads: impl Fn(u16, exact_plan::Code, &str) -> bool,
+) -> bool {
+    let v = at_views::project(plan);
+    let mut cursor = [0; 3];
+    while crate::at_bridge::at_selection_style_reads(&v.bindings, &plan.code, &mut cursor).expect("K style read") {
+        let b = plan.bindings.get(cursor[0] as usize).unwrap();
+        if reads(b.id, b.expr, plan.str(exact_plan::StrId(cursor[2]))) {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn sdui(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_sdui(&at_views::headers(plan), &v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K SDUI")
+}

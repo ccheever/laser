@@ -10,14 +10,22 @@ fn at_selection_role_matches(role, query: u32) -> bool:
 	if role>=57 and role<=60: return true
 	return role==69 or role==72 or role==78 or role==80 or role==81
 
+fn at_selection_token(word: Slice[u8], start, stop, query: u32) -> bool:
+	facets no_gc, fuel
+	if query==4:
+		let rest=word.tail(start)
+		let token=rest.take(stop-start)
+		return base_ascii_eq(a: token, b: b"remote-surface") or base_ascii_eq(a: token, b: b"widget-surface")
+	return at_selection_role_matches(role: scene_named_role(value: word, start:, stop:, images: true), query:)
+
 fn at_selection_role_tokens(word: Slice[u8], query: u32) -> bool:
 	facets no_gc, fuel
 	var start: u32=0
 	for i in 0..<word.len:
 		if not scene_ascii_space(c: word[i]): continue
-		if start<i and at_selection_role_matches(role: scene_named_role(value: word, start:, stop: i, images: true), query:): return true
+		if start<i and at_selection_token(word:, start:, stop: i, query:): return true
 		start=i+1
-	return start<word.len and at_selection_role_matches(role: scene_named_role(value: word, start:, stop: word.len, images: true), query:)
+	return start<word.len and at_selection_token(word:, start:, stop: word.len, query:)
 
 // The Rust selection rule reads raw authored code, without resolving
 // derive aliases. Any nonconstant operation could compute the role.

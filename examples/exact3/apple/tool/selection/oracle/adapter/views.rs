@@ -122,3 +122,27 @@ pub fn links(p: &Plan, each_unit: impl FnOnce(&mut dyn FnMut(exact_plan::Code)))
     each_unit(&mut |c| units.extend([c.offset, c.len]));
     LinkView { meta, sources, resources, slots, units }
 }
+
+// The projection keeps field names in plan order, including non-viewport
+// types. Selection of resources, type kinds and individual names is in K.
+pub fn resources(p: &Plan) -> (Vec<u32>, Vec<u32>) {
+    let mut rows = Vec::new();
+    let mut fields = Vec::new();
+    for resource in p.resources.iter() {
+        let ty = p.type_(resource.ty);
+        rows.extend([resource.source.0, ty.kind as u32, fields.len().try_into().unwrap(), ty.fields.len]);
+        fields.extend(ty.fields.iter().map(|id| p.field(id).name.0));
+    }
+    (rows, fields)
+}
+
+pub fn headers(p: &Plan) -> Vec<u32> {
+    let mut out = Vec::new();
+    for fetch in p.fetches.iter() {
+        for index in fetch.headers.iter() {
+            let pair = &p.fetch_parts[index.0 as usize];
+            out.extend([pair.name.0, pair.value.0]);
+        }
+    }
+    out
+}

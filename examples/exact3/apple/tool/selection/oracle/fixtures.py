@@ -105,3 +105,21 @@ def scene_inputs(app, examples):
     d=hooks.index("        let mut sources",c)
     router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
     (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+"}\n")
+    # Take the viewport inputs directly from the Swift-hook test, without
+    # rebuilding the hook state in the pure selection comparison.
+    start=hooks.index("fn fold_env_selection_omits_hello")
+    end=hooks.index("\n}",start)
+    section=hooks[start:end]
+    rows=[]
+    for name in ["hello","notes","keyboard","segments","regions_only","segment_style_only","split_plan","plain_viewport_pointer"]:
+        a=section.index("    let "+name+" =")
+        b=section.index(".unwrap();",a)+len(".unwrap();")
+        rows.append(section[a:b].replace("crate::root()","exact_apple_tool::root()").replace(
+            "../../../../contract/corpus/segments.contract","at_segments.contract"))
+        rows.append(f"    viewport_record(&{name});")
+    (examples/"at_segments.contract").write_bytes((app.parents[1]/"contract/corpus/segments.contract").read_bytes())
+    a=section.index("    for (name, ty)")
+    b=section.index("        assert!",a)
+    rows.append(section[a:b]+"        viewport_record(&plan);\n    }")
+    rows.append("    plain_viewport_pointer")
+    (examples/"at_viewport_inputs.in").write_text("{\n"+"\n".join(rows)+"\n}\n")

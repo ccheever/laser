@@ -38,6 +38,9 @@ first unknown-name diagnostic. Its layout is in selection/README.md.
 Role and state checks, text styling, paint, appearance and grid flags
 are now in the same archive. Style refusals remain separate. The
 parent and field queries borrow the same site tables as image hits.
+Use at_selection_style_reads for ordered style callbacks and
+at_selection_fold_env for the combined fold query. The three-word
+cursor and viewport loans are documented in selection/README.md.
 
 ## canvas
 

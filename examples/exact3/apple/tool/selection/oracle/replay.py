@@ -5,6 +5,7 @@ from pathlib import Path
 import link_tests
 import registry_tests
 import parent_tests
+import viewport_tests
 import re
 import subprocess
 import tempfile
@@ -119,6 +120,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "viewport_rows" in row:
+            parts.append(viewport_tests.test_lines(i, row, byte_literal))
+            continue
         if "parents" in row:
             parts.append(parent_tests.test_lines(i, row, byte_literal))
             continue
