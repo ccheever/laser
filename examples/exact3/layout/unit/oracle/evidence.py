@@ -31,8 +31,7 @@ def lean(module):
     return dict(approved=approved,total=total,residual=total-approved)
 def command(*args):
     return subprocess.check_output(args,text=True).splitlines()[0]
-if "LU_COMPILER_PIN" in os.environ:
-    assert (root/"compiler-pin").read_text().strip()==os.environ["LU_COMPILER_PIN"], "compiler changed during check.sh"
+assert (root/"compiler-pin").read_text().strip()==os.environ["LU_COMPILER_PIN"], "compiler changed during check.sh"
 pin=(root/"exact3-pin").read_text().strip()
 assert pin=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 checks={key:suite(key) for key in ["tests","replayed","audit_tests"]}
@@ -56,9 +55,10 @@ report={
             "laser verify $module.lsrk --lean --target=native64 (lib, check, audit)",
             "laser verify wasm.lsrk --lean --target=wasm32"],
             "sites":{name:lean(name) for name in ("lib","check","audit","wasm")}},
-        "2":{"commands":["bash oracle/harvest.sh","bash oracle/check.sh","python3 oracle/audit_vectors.py",
+        "2":{"commands":["cargo test --offline --locked --release -p exact-layout-unit (default and --cfg exact_core_no_std)",
+              "bash oracle/harvest.sh","bash oracle/check.sh","python3 oracle/audit_vectors.py",
               "laser test audit_tests.lsrk --target=native64 --json","python3 oracle/audit.py","python3 oracle/mutations.py"],
-             "stock":cargo("reference.log"),"rust_vectors":load("vectors.json"),
+             "stock":cargo("reference.log"),"stock_exact_core_no_std":cargo("no_std.log"),"rust_vectors":load("vectors.json"),
              "sha256":{f:hashlib.sha256((d/f).read_bytes()).hexdigest() for f in ["arithmetic.bin","seed.txt","audit.bin"]},
              "laser_test":checks,"native_differential":read("compare.log").splitlines(),
              "mutants_refused":len(mutants),"mutations":list(mutants),
