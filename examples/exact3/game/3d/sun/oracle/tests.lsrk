@@ -9,3 +9,46 @@ pub fn test_g3_sun_room() -> bool:
 		let s=G3Shadows(cascades: 1, size: 128, distance: 0x41000000, quality: data.read_u32_le(p), filter_radius: data.read_u32_le(p+4))
 		if g3_cascade_room(s)!=data.read_u32_le(p+8): return false
 	return g3_sun_constant(4)==0
+
+fn g3_test_sun_fit(row: Slice[u8]) -> bool:
+	facets fuel
+	var cam: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<16:
+		cam[i]=row.read_u32_le(i*4)
+	let s=G3Shadows(cascades: row.read_u32_le(64), size: row.read_u32_le(68), distance: row.read_u32_le(72), quality: row.read_u32_le(76), filter_radius: row.read_u32_le(80))
+	let flags=row.read_u32_le(84)
+	let room=row.read_u32_le(88)
+	var ends: FixedArray[u32, 4]=fixed_new()
+	if not g3_splits(cam: cam.as_slice(), shadows: s, edit dst: ends.as_mut_slice()): return false
+	for i in 0..<4:
+		if ends[i]!=row.read_u32_le(92+i*4): return false
+	var m: FixedArray[u32, 49]=fixed_new()
+	for i in 0..<49:
+		m[i]=123
+	let valid=g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags:, room:, edit dst: m.as_mut_slice().take_mut(48))
+	if valid!=(row.read_u32_le(108)==1) or m[48]!=123: return false
+	for i in 0..<48:
+		if valid:
+			if m[i]!=row.read_u32_le(112+i*4): return false
+		else:
+			if m[i]!=123: return false
+	let slack=g3_cascade_slack(cam: cam.as_slice(), shadows: s, room:)
+	return as_u32(slack>>32)==row.read_u32_le(304) and as_u32(slack)==row.read_u32_le(308)
+
+@export_abi
+pub fn test_g3_sun_limits() -> bool:
+	var cam: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 48]=fixed_new()
+	dst[0]=102
+	var s=g3_shadows_new()
+	let room=g3_cascade_room(s)
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	cam[0]=2
+	if g3_cascade_fit(cam: cam.as_slice().take(15), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice().take_mut(47)): return false
+	if g3_splits(cam: cam.as_slice().take(15), shadows: s, edit dst: dst.as_mut_slice()): return false
+	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	s.cascades=4
+	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice()): return false
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==102
