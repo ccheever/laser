@@ -1,13 +1,8 @@
 """Preserve an interrupted cargo build and its full linked-stage retry."""
-import hashlib
 import json
 from pathlib import Path
 from integrate import binding_digest
 import sys
-
-
-def digest(b):
-    return hashlib.sha256(b).hexdigest()
 
 
 def record(first, second):
@@ -37,7 +32,7 @@ def record(first, second):
     evidence['retry'] = dict(build=rebuilt, command='python3 -B oracle/check.py linked',
         reason='No space left on device during caltrain-home link',
         initial_comment=first.splitlines()[0].decode(), retry_comment=second.splitlines()[0].decode(),
-        binding_after_first_line_sha256=digest(second.partition(b'\n')[2]))
+        binding_sha256=binding_digest(second))
     evidence['rung3'] = linked
     evidence['failures'] = evidence['failures'] + retry['failures']
     path.write_text(json.dumps(evidence, indent=2)+'\n')

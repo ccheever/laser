@@ -104,7 +104,7 @@ trial for every observed K entry. It rejects any failure name absent
 from the stock control and requires all suites to pass for rung 3.
 
 The handwritten adapter has 453 Rust lines including the wire encoder.
-The remaining oracle and benchmark programs have 1,875 lines of Rust,
+The remaining oracle and benchmark programs have 1,870 lines of Rust,
 Python and JavaScript. These totals exclude generated bindings, vectors,
 K tests, shell entry point and logs. None counts as ported Rust.
 
