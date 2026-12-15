@@ -1,3 +1,4 @@
+//! Selection and scrollbar color services backed by the K component scanner.
 use crate::{cl_ffi, LowerError, Lowerer};
 use contract_syntax::{Attr, Expr};
 use contract_types::{Scope, Ty};

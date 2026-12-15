@@ -6,4 +6,7 @@ if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
 fi
 cd "$(dirname "$0")"
 export CARGO_PROFILE_RELEASE_LTO=false
+if [[ ${1:-} == sweep ]]; then
+    exec python3 -B oracle/sweep.py
+fi
 exec python3 -B oracle/check.py "$@"

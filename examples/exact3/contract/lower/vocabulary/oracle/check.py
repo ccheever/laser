@@ -43,8 +43,12 @@ def rust():
                            '-p','contract-lower','--message-format=json'], cwd=tree)
     libs = {}
     search=set()
+    global constants, records
+    records=raw
     for line in raw.splitlines():
         item = json.loads(line)
+        if item['reason']=='build-script-executed' and '#contract-lower@' in item['package_id']:
+            constants=Path(item['out_dir'])/'vocab.rs'
         if item['reason']=='compiler-artifact':
             for filename in item['filenames']:
                 search.add(Path(filename).parent)
@@ -90,13 +94,20 @@ if mode=='k':
     build()
     sys.exit(0)
 raw=vectors.read_text()
-cases=tests(raw)
+cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 assert len(names)>1
 test=work/'parity.lsrk'
 test.write_text(source+'\n'+cases)
 if mode!='replay':
     approved,total=build()
+if mode not in ('replay','integrate'):
+    sys.path.insert(0,str(Path('oracle/adapter').resolve()))
+    from run import generate
+    generate(work,Path(env['RUST_TREE']).resolve(),abi)
+    def declarations(p):
+        return [l for l in p.read_text().splitlines() if l.startswith('pub')]
+    assert len(declarations(constants))==7 and declarations(constants)==declarations(work/'vocab.rs')
 if mode!='integrate':
     replay=run(laser,'test',test,'--pilot-fuel','200000000',log='parity')
     print(replay[-260:],flush=True)
@@ -111,7 +122,9 @@ if mode!='integrate':
         '--wasm-ld-arg','-zstack-size=1048576',cwd=work,log='wasm')
     print(run('node',Path('oracle/wasm.js').resolve(),str(len(names)),cwd=work,log='wasm_tests'))
     seeds=[('dataset.lsrk','c>=97','c>97'),('part_colors.lsrk','n!=2','n!=1'),
-           ('editor_grammar.lsrk','code+3','code+2'),('vocab.lsrk','row==213','row==212')]
+           ('editor_grammar.lsrk','code+3','code+2'),('vocab.lsrk','row==213','row==212'),
+           ('style_hosts.lsrk','b"tvos"','b"xvos"'),('bindings.lsrk','if cmp==0','if cmp!=0'),
+           ('build.lsrk','if tok.kind!=256','if tok.kind==256')]
     mutant=work/'mutated.lsrk'
     # A single suite exposes independent faults in disjoint test groups.
     changed=source
@@ -122,7 +135,7 @@ if mode!='integrate':
     mutant.write_text(changed+'\n'+cases)
     bad=sp.run([laser,'test',mutant,'--pilot-fuel','200000000'],stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
     (work/'mutants.log').write_text(bad.stdout)
-    for tag in ['word','colors','treesitter','default']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan']:
         assert bad.returncode and 'FAIL test_cl_vocabulary_'+tag in bad.stdout,bad.stdout[-600:]
     report=dict(**initial,compiler=initial['pins']['laser'],rust=initial['pins']['exact3'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
@@ -134,7 +147,7 @@ if mode!='integrate':
                                      'rustc -O oracle/reference.rs','laser test parity.lsrk --pilot-fuel 200000000',
                                      'laser build suite.lsrk --release --lean --target=wasm32',
                                      'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000'],
-                           passed=passed,vectors=len(raw.splitlines()),wasm=len(names),mutations=seeds),
+                           declarations=7,passed=passed,vectors=len(raw.splitlines()),wasm=len(names),mutations=seeds),
                 rung3=None)
     require_unchanged(initial,mode)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -142,6 +155,14 @@ else:
     report=json.loads(Path('evidence.json').read_text())
     assert report['source_sha256']==hashlib.sha256(lib.read_bytes()).hexdigest()
 if mode not in ['record','differential']:
+    if mode=='integrate':
+        rust()
+    from corpus import compare
+    if mode=='integrate':
+        sys.path.insert(0,str(Path('oracle/adapter').resolve()))
+        from run import generate
+        generate(work,Path(env['RUST_TREE']).resolve(),abi)
+    report['applications']=compare(work,Path(env['RUST_TREE']).resolve(),abi,records)
     sys.path.insert(0,str(Path('oracle/adapter').resolve()))
     from run import integrated
     report['rung3']=integrated(work,Path(env['RUST_TREE']).resolve(),abi)

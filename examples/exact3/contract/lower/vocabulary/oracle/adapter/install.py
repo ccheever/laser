@@ -25,6 +25,10 @@ def install(lower):
     (lower/'part_colors.rs').write_text(code)
     d=lower/'dataset.rs'
     text=d.read_text()
+    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\\0')[:-1]
+    rows=['('+', '.join(map(json.dumps,paints[i:i+3]))+')' for i in range(0,len(paints),3)]
+    start=text.index('= &[',text.index('pub const PAINT_PARTS:'))
+    text=text[:start]+'= &[ '+',\\n'.join(rows)+text[text.index('];',start):]
     for name in ('word','is_word','reserved'):
         arg='name' if name=='word' else 'word'
         body=f'crate::cl_ffi::cl_dataset_{name}({arg}.as_bytes()).unwrap()'
@@ -69,7 +73,7 @@ def install(lower):
         text=replace(text,'fn '+name+'(',collection)
     import runpy
     extras=runpy.run_path(str(here/'vocabulary.py'))
-    v.write_text(extras['bypass'](text,replace))
+    v.write_text(extras['bypass'](extras['constants'](text,constant),replace))
     projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
     projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
     (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)

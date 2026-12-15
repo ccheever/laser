@@ -69,3 +69,44 @@ The initial adapter build reported an unexpected closing delimiter at
 editor_grammar.rs line 61. A line beginning with a brace inside the JS
 template was mistaken for the function end. Requiring a line containing
 only a brace fixed the edit. No test source was changed.
+
+## Full replay
+
+The development Wasm comparison initially passed 100 of 101 groups.
+Tree-sitter had 68 extra leading spaces from the continued Rust string.
+Removing only that indentation in the K template reconciled all bytes.
+The first corrected suite then passed 107/107 across the native optimizer,
+sanitizers and Pilot, and 102/102 release Wasm exports. The extra five
+native tests come from vendored sources. The seven simultaneous seeded
+faults failed 13 groups including all required witnesses (94/107 passed).
+The linked answers and both source-order and live candidate lists remain
+in oracle/answers.tsv.
+
+The separate kmutate run sampled one comparison per implementation file
+at seed 1 on 335a4d45. The literal-only tables file offered no faults.
+The initial sample missed a duplicate target and invalid binding keys.
+The repeated-span and invalid-key probes in oracle/boundaries.lsrk killed
+both on retry. A third change removes an unreachable capacity guard. See
+mutation-survivors.tsv for the fixed buffer and payload sizes. This sample
+makes no claim about the untried faults.
+
+## Baseline
+
+Each sample of the 114 word inputs ran 5,000 times, alternating which
+implementation went first. Both accepted 200,000 of 570,000 in every pair.
+The Rust median was 121,602,833 ns and the K median 58,335,083 ns with the
+safe generated Rust binding in the loop. Combined peak RSS was 1,949,696
+bytes on macOS arm64. See oracle/benchmark.csv. This measures one small
+predicate. The machine was heavily shared and the full K range was
+5,860,750 to 159,167,584 ns. No speedup or memory parity is inferred.
+
+## Integration issues
+
+The first build script used a dependency-only search path for cl_ffi
+and failed with E0463. The new link search includes direct crates.
+The editor stage loop first failed E0506 on assigning an already borrowed
+file. A single-assignment cell makes its lifetime explicit. A subsequent
+constant edit ended at a semicolon in a comment and failed with an
+unexpected closing delimiter in vocab.rs. Matching the end of the array
+fixed it. The crate also denied missing documentation for part_colors.
+The scratch module now carries its own documentation.

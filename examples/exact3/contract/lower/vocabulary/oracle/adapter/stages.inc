@@ -1,4 +1,4 @@
-let mut file=None;
+let file=std::cell::OnceCell::new();
     let mut types=None;
     let mut analysis=None;
     let mut failures=vec![];
@@ -6,10 +6,10 @@ let mut file=None;
     loop {
         match stage {
             0=>match contract_syntax::parse(src) {
-                Ok(v)=>file=Some(v),
+                Ok(v)=>assert!(file.set(v).is_ok()),
                 Err(e)=>failures.push(e.to_string()),
             },
-            1=>match contract_types::check(file.as_ref().unwrap(),crate::tags::style) {
+            1=>match contract_types::check(file.get().unwrap(),crate::tags::style) {
                 Ok(v)=>types=Some(v),
                 Err(e)=>failures.push(e.to_string()),
             },

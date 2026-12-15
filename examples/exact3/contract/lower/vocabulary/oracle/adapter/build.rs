@@ -19,7 +19,7 @@ fn main() {
             .unwrap()
             .success()
     );
-    println!("cargo:rustc-link-search=dependency={dir}");
+    println!("cargo:rustc-link-search=all={dir}");
     println!("cargo:rustc-link-search=native={lib}");
     println!("cargo:rustc-link-lib=static=vocabulary");
     std::fs::copy(format!("{lib}/vocab.rs"), format!("{dir}/vocab.rs")).unwrap();

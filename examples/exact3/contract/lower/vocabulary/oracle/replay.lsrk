@@ -131,3 +131,38 @@ pub fn test_cl_vocabulary_hosts() -> bool:
   if n!=1 or warnings[0]!=7 or warnings[1]!=0: return false
   let expected=b"\x60mix-blend-mode\x60 is not drawn on tvos: UIKit has no public blend on a layer, so the element draws unblended (LLP 1055.000). The node draws there as if it were unset (set at line 12; LLP 1159.000). \x60contract vocab mix-blend-mode\x60 says what each host does"
   return warnings[2]==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_vocabulary_requests() -> bool:
+  facets no_gc, fuel
+  for i in 0..<4:
+    if cl_editor_grammar_check_source(stage: i, errors: 0)!=i+1: return false
+    if cl_editor_grammar_check_source(stage: i, errors: 1)!=5: return false
+  if cl_editor_grammar_check_source(stage: 4, errors: 0)!=CL_NONE: return false
+  if not cl_dataset_motion(count: 1, box_shadow: true, easing: true): return false
+  if cl_dataset_motion(count: 2, box_shadow: true, easing: true): return false
+  if cl_dataset_motion(count: 1, box_shadow: false, easing: true): return false
+  if cl_dataset_motion(count: 1, box_shadow: true, easing: false): return false
+  let text=b"gesturebad"
+  var attrs: FixedArray[u32,7]=fixed_new()
+  attrs[1]=7
+  attrs[2]=7
+  attrs[3]=10
+  attrs[4]=1
+  attrs[6]=2
+  var selected: FixedArray[u32,1]=fixed_new()
+  var errors: FixedArray[u32,4]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  for i in 0..<4:
+    if i==1: attrs[6]=0
+    if i==2: attrs[6]=1
+    if i==3: attrs[3]=11
+    let result=cl_dataset_data_row(tag: b"view", text:, module_tag: false, attrs: attrs.as_slice(), edit words: selected.as_mut_slice(), edit errors: errors.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if i==0 and (result!=3 or meta[2]!=0): return false
+    if i==1 and (result!=0 or meta[0]!=0 or meta[1]!=1 or errors[0]!=5): return false
+    if i==2 and (result!=0 or meta[0]!=1 or meta[1]!=0 or meta[2]!=1): return false
+    if i==3 and result!=5: return false
+  var dst: FixedArray[u8,128]=fixed_new()
+  let message=b"lower-gesture-spec\x00\x60gesture\x60 declaration refused: bad"
+  let n=cl_dataset_message(code: 5, tag: b"view", name: b"gesture", literal: b"bad", reason: b"bad", edit dst: dst.as_mut_slice())
+  if n!=message.len or not dst.as_slice().eq_at(0,message): return false
+  return cl_dataset_message(code: 5, tag: b"view", name: b"gesture", literal: b"bad", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n-1))==CL_NONE
