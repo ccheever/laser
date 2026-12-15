@@ -11,7 +11,7 @@ game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,"K owns single-run and sync
 game/clips/src/interpolation.rs,23,src,complete,3,interpolation.lsrk,"Both readers call K for linear, cubic, quaternion and ignored-tangent paths. The Rust macro is absent from the adapter."
 game/clips/src/lib.rs,179,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
 game/clips/src/library.rs,378,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
-game/clips/src/motion.rs,256,src,partial,2,motion.lsrk wide.lsrk,"K owns evaluation, refusal codes, seeds, construction and retargeting. Rust exposes Data and diagnostic fragments."
+game/clips/src/motion.rs,256,src,partial,3,motion.lsrk wide.lsrk,"K constructs, checks, evaluates and retargets springs. Canonical byte replay is independent. The adapter retains generic Data reflection and typed diagnostics."
 game/clips/src/play.rs,443,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
 game/clips/src/refusal.rs,171,src,partial,2,refusal.lsrk,45 typed delivery signatures and ordered arguments including nested bodies and float bits. Rust still formats and raises errors.
 game/clips/src/sample.rs,152,src,partial,2,sample.lsrk wide.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.

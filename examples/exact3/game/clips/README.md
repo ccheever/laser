@@ -16,11 +16,18 @@ table. For the separate indexed example, K reads an embedded model,
 samples the poses, adds the rotation words and drives the timing requests.
 The CLI still needs a host for clock reads and formatted output.
 
+The adapter bypasses curves.rs and the interpolation macro. It replaces
+the handwritten Spring methods but keeps generic Data metadata and
+typed diagnostic conversion. Only these paths qualify for the integrated
+rung. The full command also tests asset-bake and Belfry and keeps their
+failures in its return status.
+
 ## Checks
 
 Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` set. The Rust tree is the root above
-`game/`. A sourced lane also supplies a default tree. Cargo runs locked
+`game/`. A sourced lane supplies a default tree and pin files. Outside the lane,
+set K_PIN and EXACT3_PIN to the full tool and reference revisions. Cargo runs locked
 and offline. The harness joins production K in the order listed in
 `modules`, verifies both targets with Lean, compares regenerated vectors
 with [the recorded answers](oracle/vectors.txt), runs three K execution
@@ -31,8 +38,8 @@ exit and is retained in [evidence](evidence.json).
 Run `./check.sh bench` for six alternating pairs with checksums and peak
 process RSS. The [samples](oracle/bench.csv) time only the named workload
 in [research](research.md). All build products stay under the target
-directory. The harness and replay contain 1019 lines and the adapter
-contains 274 lines. These are physical lines of Rust, K, Python and
+directory. The harness and replay contain 1498 lines and the adapter
+contains 279 lines. These are physical lines of Rust, K, Python and
 JavaScript under the two oracle directories, excluding vectors, mutation
 data and generated bindings. The shell launcher adds 21 lines.
 
@@ -66,6 +73,7 @@ the joined source and the same file can build for Wasm.
 | blend | Fading(from,elapsed,ticks,ease), done, weights, sample, fade | GcxFade, gcx_faded, gcx_fade_weights, gcx_fade_sample, gcx_fade | Fade owns previous run until completion. |
 | blend | Weights(clips,weights), winner, Blending(space,param), new, fraction, rate, mode, seek, set_rate, set_mode, step, sample | GcxWeights, gcx_winner, GcxBlend, gcx_blend_new, gcx_blend_seek, gcx_blend_rate, gcx_blend_mode, gcx_blend_step, gcx_blend_sample | Saved blend owns fractional clock, residue and direction. |
 | frame | Playback(Playing,Fading,Blending), FrameClip(id,length,position,weight), FrameClips.read, at, moving | GcxPlayback, GcxFrame, gcx_read, gcx_frame_at, gcx_moving | Snapshot owns at most three clocks without retaining the library. |
+| motion | Spring canonical bytes | gcx_spring_read, gcx_spring_write | The caller retains the 36-byte input or output loan. |
 | motion | Spring(value,velocity,target,start,phase,stiffness,damping,mass), new, check, at, at_seeded, retarget | GcxSpring, gcx_spring_new, gcx_check, gcx_at, gcx_at_seeded, gcx_retarget | Inline state. Retarget evaluates before replacing the anchor. |
 
 ## Additional implemented entries
@@ -74,7 +82,7 @@ the joined source and the same file can build for Wasm.
 |---|---|---|---|
 | lib | list and seeded! | gcx_component, gcx_resource, gcx_seeded | IDs, roles and development guard only. |
 | clip | key and curve validation | gcx_frame, gcx_check_key, gcx_cubic_bound | Returns a typed refusal number and bound. |
-| curves | indexed sample | gcx_first, gcx_next, gcx_interpolate | K asks the supplier only for needed keys. |
+| curves | indexed sample | gcx_first, gcx_next, gcx_hold, gcx_interpolate | K asks the supplier only for needed keys. |
 | interpolation | interpolated! | gcx_interpolate, gcx_power, gcx_eval | No retained allocation. |
 | play | Run.after | gcx_after, gcx_distance | Two unsigned words carry the wide distance. |
 | blend | Mix and Blending clock | gcx_mix, gcx_span, gcx_place, gcx_fade_weight | The caller commits the returned fraction and remainder. |
