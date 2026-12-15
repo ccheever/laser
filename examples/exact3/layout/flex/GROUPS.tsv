@@ -1,5 +1,5 @@
 group	paths	needs	ready	state
-core	layout/flex/src/alignment.rs,layout/flex/src/distribution.rs,layout/flex/src/geometry.rs	-	yes	lead
+core	layout/flex/src/alignment.rs,layout/flex/src/distribution.rs,layout/flex/src/geometry.rs	-	yes	done
 item	layout/flex/src/item.rs,layout/flex/src/item_tests.rs	core	yes	open
 fast	layout/flex/src/fast_path.rs,layout/flex/tests/fast_path_equal.rs	core,item	yes	open
 measure	layout/flex/src/intrinsic.rs,layout/flex/tests/support/questions.rs	core,item,fast	yes	open
