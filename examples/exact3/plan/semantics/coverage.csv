@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+plan/src/components.rs,244,src,untouched,0,,interface only
+plan/src/lib.rs,1499,src,partial,2,paths.lsrk,portable asset paths only
