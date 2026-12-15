@@ -147,18 +147,18 @@ impl<C: Send + 'static> DrawCarrier<C> {
                 }
                 19 => return Err(TrySendError::Full(work)),
                 _ => {
-                    if self
+                    let reserved = self
                         .room
                         .compare_exchange_weak(n, op as _, AcqRel, Acquire)
-                        .is_ok()
-                    {
+                        .is_ok();
+                    if ffi::ec_post(false, reserved).unwrap() == 2 {
                         break;
                     }
                 }
             }
         }
         let sent = self.send.try_send(work);
-        if sent.is_err() {
+        if ffi::ec_post(true, sent.is_ok()).unwrap() == 3 {
             self.room.fetch_add(1, Release);
         }
         sent
@@ -210,28 +210,24 @@ fn record<D: DataSource, C>(
         r.names.len() as u64,
     ];
     fields.extend(r.names.iter().map(|s| span(s.as_bytes())));
-    let width = f64::from(r.content.width);
-    let height = f64::from(r.content.height);
-    fields.extend([
+    let mut frame = [0; 15];
+    let count = ffi::ec_frame(
         r.time_ms.to_bits(),
         r.mounted_ms.to_bits(),
-        cause.into(),
-        width.to_bits(),
-        height.to_bits(),
-        ffi::ec_pixel(width, r.scale).unwrap().into(),
-        ffi::ec_pixel(height, r.scale).unwrap().into(),
-        r.scale.to_bits(),
-        r.environment.current_color.is_some().into(),
-    ]);
-    if let Some([red, green, blue, alpha]) = r.environment.current_color {
-        fields.extend([
-            red.into(),
-            green.into(),
-            blue.into(),
-            ffi::ec_alpha(alpha).unwrap().to_bits(),
-        ]);
-    }
-    fields.extend([u64::from(r.environment.rtl), u64::from(r.environment.p3)]);
+        cause,
+        r.content.width.into(),
+        r.content.height.into(),
+        r.scale,
+        r.environment
+            .current_color
+            .as_ref()
+            .map_or(&[][..], |v| &v[..]),
+        r.environment.rtl,
+        r.environment.p3,
+        &mut frame,
+    )
+    .unwrap();
+    fields.extend_from_slice(&frame[..count as usize]);
     let length = ffi::labi_encode(1, &fields, &spans, &mut []).unwrap();
     if length >> 32 != 0 {
         return Err(abi_error(length));

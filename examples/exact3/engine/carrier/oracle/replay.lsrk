@@ -187,3 +187,23 @@ pub fn test_ec_build_requests() -> bool:
 	if ec_command(i: 10, drawing: true, edit dst: dst.as_mut_slice())!=2: return false
 	if ec_file(i: 2, edit dst: dst.as_mut_slice())!=19: return false
 	return base_compare(a: dst.as_slice().take(19), b: b"rust-toolchain.toml")==0
+
+pub fn test_ec_post_completions() -> bool:
+	if ec_post(reserved: false, success: false)!=1: return false
+	if ec_post(reserved: false, success: true)!=2: return false
+	if ec_post(reserved: true, success: false)!=3: return false
+	return ec_post(reserved: true, success: true)==0
+
+pub fn test_ec_frame_words() -> bool:
+	var dst: FixedArray[u64, 15]=fixed_new()
+	if ec_frame(time: 3, mounted: 5, cause: 64, width: 3.0, height: 1.25, scale: 2.0, rgba: b"abc\xff", rtl: true, p3: false, edit dst: dst.as_mut_slice())!=15: return false
+	if dst[0]!=3 or dst[1]!=5 or dst[2]!=64 or dst[3]!=f64_to_bits(3.0) or dst[4]!=f64_to_bits(1.25): return false
+	if dst[5]!=6 or dst[6]!=3 or dst[7]!=f64_to_bits(2.0) or dst[8]!=1: return false
+	if dst[9]!=97 or dst[10]!=98 or dst[11]!=99 or dst[12]!=f64_to_bits(1.0) or dst[13]!=1 or dst[14]!=0: return false
+	if ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"", rtl: false, p3: true, edit dst: dst.as_mut_slice())!=11: return false
+	if dst[8]!=0 or dst[9]!=0 or dst[10]!=1: return false
+	if ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"xx", rtl: false, p3: true, edit dst: dst.as_mut_slice())!=0: return false
+	return ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"", rtl: false, p3: true, edit dst: dst.as_mut_slice().tail_mut(1))==0
+
+pub fn test_ec_query_permit() -> bool:
+	return ec_answer(list: true, completion: 0)==4 and ec_answer(list: false, completion: 0)==2

@@ -31,3 +31,6 @@ if not drawing: n+=2 => if not drawing: n+=1
 if error==1 or error==2 => if error==1 and error==2
 BadCount( => BadLength(
 i: width)!=0 => i: width)==0
+if completion==0: return 4 => if completion==0: return 5
+if reserved: => if not reserved:
+dst[5]=as_u64(ec_pixel(side: width => dst[5]=as_u64(ec_pixel(side: height
