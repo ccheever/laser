@@ -1,0 +1,103 @@
+// One zero-initialized 32-word loan per chain. Only [0,count) is live.
+// Words 0 and 1 hold last and count, followed by (present,submission,expires).
+fn gv_core_deadline(at: u64) -> u64:
+	if at>18446744071709551615: return 18446744073709551615
+	return at+2000000000
+
+fn gv_core_remove(edit q: Slice[u64], index, n: u32) -> u64:
+	facets fuel
+	let removed=q[index*3]
+	for i in index..<n:
+		let p=2+i*3
+		q[p-3]=q[p]
+		q[p-2]=q[p+1]
+		q[p-1]=q[p+2]
+	q[1]=as_u64(n-1)
+	return removed
+
+fn gv_core_one(edit reply: Slice[u64], value: u64) -> u32:
+	reply[0]=1
+	reply[1]=value
+	return 1
+
+// Output word 0 counts the following payload words. 0 absent, 1 value
+// (also NotReported), 2 Presented, 3 short storage, 4 invalid operation.
+@export_abi
+pub fn gv_timing_step(edit q: Slice[u64], op, present: u32, submission, at: u64, edit reply: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<32 or reply.len<11: return 3
+	if q[0]>4294967295 or q[1]>10: return 4
+	let state=GvTiming(last: as_u32(q[0]), count: as_u32(q[1]))
+	let n=state.count
+	reply[0]=0
+	if op==1:
+		if state.last==4294967295: return 4
+		q[0]+=1
+		return gv_core_one(edit reply:, value: q[0])
+	if op==2:
+		if state.last==0: return 4
+		return gv_core_one(edit reply:, value: q[0])
+	if op==3:
+		if state.last==4294967295: return gv_core_one(edit reply:, value: 1)
+		return gv_core_one(edit reply:, value: 0)
+	if op==4:
+		if present==0: return 4
+		var answer: u32=0
+		if n==10:
+			let evicted=gv_core_remove(edit q:, index: 1, n:)
+			answer=gv_core_one(edit reply:, value: evicted)
+		let p=2+as_u32(q[1])*3
+		q[p]=as_u64(present)
+		q[p+1]=submission
+		q[p+2]=gv_core_deadline(at)
+		q[1]+=1
+		return answer
+	if op==5:
+		for i in 0..<n:
+			let p=2+i*3
+			if q[p+1]==submission:
+				let deadline=gv_core_deadline(at)
+				q[p+2]=deadline
+				return gv_core_one(edit reply:, value: deadline)
+		return 0
+	if op==6:
+		if n==0: return 0
+		var earliest=q[4]
+		for i in 1..<n:
+			let deadline=q[4+i*3]
+			if deadline<earliest: earliest=deadline
+		return gv_core_one(edit reply:, value: earliest)
+	if op==7 or op==9:
+		// Compact survivors in insertion order, even for nonmonotone deadlines.
+		var kept: u32=0
+		var sent: u32=0
+		for i in 0..<n:
+			let p=2+i*3
+			if op==9 or at>=q[p+2]:
+				sent+=1
+				reply[sent]=q[p+1]
+			else:
+				let dst=2+kept*3
+				q[dst]=q[p]
+				q[dst+1]=q[p+1]
+				q[dst+2]=q[p+2]
+				kept+=1
+		q[1]=as_u64(kept)
+		reply[0]=as_u64(sent)
+		return 1
+	if op==8:
+		for i in 0..<n:
+			let p=2+i*3
+			if q[p]==as_u64(present):
+				let id=gv_core_remove(edit q:, index: i+1, n:)
+				if at==0: return gv_core_one(edit reply:, value: id)
+				reply[0]=2
+				reply[1]=id
+				reply[2]=at
+				return 2
+		return 0
+	if op==10: return gv_core_one(edit reply:, value: q[1])
+	if op==11:
+		if n==0: return gv_core_one(edit reply:, value: 1)
+		return gv_core_one(edit reply:, value: 0)
+	return 4

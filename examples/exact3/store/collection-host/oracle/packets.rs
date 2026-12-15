@@ -182,10 +182,11 @@ fn main() {
         queue::Applied::Answer { reply: Ok(_), .. }
     ));
     let found = src.read(1, &lookup).unwrap();
+    let resume = src.read(0, &id).unwrap();
     let (more, committed) = src.reclaim();
     more.unwrap();
     src.end_grant(17);
-    println!("[{fields:?},{absent:?},{found:?},{hole:?},{loaded:?},{committed}]");
+    println!("[{fields:?},{absent:?},{found:?},{hole:?},{loaded:?},{committed},{resume:?}]");
 }
 
 struct Fault(Memory, u32, std::cell::Cell<Commit>);

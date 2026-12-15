@@ -181,3 +181,19 @@ pub fn la_graph_next(fifo: Slice[u64], remaining: u64) -> u64:
 pub fn la_graph_chunk_next(index, count: u32) -> u32:
 	if index>=count or index+1==count: return 0
 	return index+1
+
+// An open-ended Rust iterator is an external service. The K driver issues
+// exactly one request per credit, even when a step appends new work. The
+// counter is private to this drain, so nested calls receive distinct loans.
+@export_abi
+pub fn la_graph_request(fifo: Slice[u64], edit spent: Slice[u64], limit: u64) -> u64:
+	if spent[0]>=limit: return 0
+	let request=la_graph_next(fifo:, remaining: limit-spent[0])
+	if request!=0: spent[0]=spent[0]+1
+	return request
+
+@export_abi
+pub fn la_graph_handle(edit next: Slice[u32]) -> u32:
+	let id=next[0]
+	if id!=LA_GRAPH_NONE: next[0]=id+1
+	return id

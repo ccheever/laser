@@ -46,3 +46,33 @@ pub fn test_cp_bytecode_resource_edges() -> bool:
 	if cp_orders(p: p.as_slice(), pool: code, mode: 2, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	var pair: FixedArray[u64, 2]=fixed_new()
 	return cp_orders(p: p.as_slice(), pool: b"\x08\x00\x00\x00\x00\x28", mode: 0, flags: 3, edit w: w.as_mut_slice(), edit dst: pair.as_mut_slice())==3
+
+// Gate and argument dependencies have the same destination. The final
+// topological order hides a reversal. Observe the first edge on refusal.
+@export_abi
+pub fn test_cp_bytecode_gate_before_arguments() -> bool:
+	var p: FixedArray[u32, 39]=fixed_new()
+	var short: FixedArray[u32, 15]=fixed_new()
+	var full: FixedArray[u32, 17]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	p[1]=16
+	p[2]=26
+	p[16]=5
+	p[17]=1
+	p[21]=5
+	p[22]=1
+	p[8]=26
+	p[9]=35
+	p[10]=39
+	p[11]=39
+	p[31]=1
+	p[32]=1
+	p[34]=1
+	p[36]=6
+	p[37]=6
+	p[38]=6
+	let code=b"\x07\x00\x00\x00\x00\x28\x07\x01\x00\x00\x00\x28"
+	if cp_orders(p: p.as_slice(), pool: code, mode: 2, flags: 0, edit w: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if short[0]!=12 or short[4]!=CP_BC_NONE or dst[0]!=0: return false
+	if cp_orders(p: p.as_slice(), pool: code, mode: 2, flags: 0, edit w: full.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return full[0]==12 and full[4]==14 and dst[0]==1 and dst[1]==0

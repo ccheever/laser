@@ -18,6 +18,33 @@ struct Arrival {
 }
 pub fn cases() {
     use exact_store_api::Operation;
+    for (group,words) in [
+        Layout::ALL.map(Layout::name).to_vec(),
+        [Shape::Small,Shape::Large,Shape::Mixed].map(Shape::name).to_vec(),
+        Edit::ALL.map(Edit::name).to_vec(),
+        Backend::ALL.map(Backend::name).to_vec()
+    ].into_iter().enumerate() {
+        for (tag,word) in words.into_iter().enumerate(){
+            vector("probe_tag",&[&[group as u8,tag as u8],word.as_bytes()])
+        }
+        for word in ["","other","Inline","body "]{
+            vector("probe_tag",&[&[group as u8,255],word.as_bytes()])
+        }
+    }
+    for layout in Layout::ALL {
+        let d=layout.schema();
+        let mut v=vec![layout as u8];
+        for w in crate::positions::catalog(d.collections,d.sources){v.extend(w.to_be_bytes())}
+        vector("probe_schema",&[&v])
+    }
+    for first in [0, 11, 24_000, u32::MAX as usize] {
+        for width in [1,10,100,u32::MAX as usize+1]{
+            let d=demand(first,width);
+            let Anchor::At(at)=d.anchor else{panic!()};
+            let Value::Text(ref key)=at.identity.key[0] else{panic!()};
+            vector("probe_demand",&[&(first as u64).to_be_bytes(),&(width as u64).to_be_bytes(),&d.collection.to_be_bytes(),&d.before.to_be_bytes(),&d.after.to_be_bytes(),key.as_bytes()])
+        }
+    }
     for id in [0usize, 1, 15, 251, 987654321] {
         for (tag, shape) in [Shape::Small, Shape::Large, Shape::Mixed]
             .into_iter()

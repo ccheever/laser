@@ -1,0 +1,2 @@
+file	line	was	became	reason
+text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.

@@ -28,7 +28,7 @@ fn cs_view_decoration(atom: bool, word: Slice[u8], edit p: CsParser, tokens: Sli
       if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
       f[3]=n
       return CsResult(status: CS_VIEW_NEST_STATE, value: n)
-    return CsResult(status: CS_VIEW_LITERAL, value: 0)
+    return cs_view_literal_row(p:, tokens:, text:, action: 0, edit f:, edit dst:)
   return cs_view_unique(keys:, names:, context:, edit f:, edit dst:)
 
 fn cs_p_decoration(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:

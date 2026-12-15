@@ -1,0 +1,71 @@
+{
+  "focus": {
+    "command": "cargo test --offline --locked -p contract --test it -- forma_base_expression:: forma_base_scale:: forma_base_shadow:: forma_motion:: forma_native_params:: forma_package_params:: forma_params:: forma_params_scope:: forma_params_tools:: forma_set_param:: forma_var:: motion_feel::",
+    "exit": 101,
+    "counts": {
+      "ok": 126,
+      "FAILED": 3
+    },
+    "failed": [
+      "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+      "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+      "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit"
+    ],
+    "traced_processes": {
+      "params/rewrite::written": 61,
+      "params/rewrite::found": 61,
+      "params::tokens": 63,
+      "params::identities": 63,
+      "params::collisions": 61,
+      "motion::tokens_and_var_tokens policy": 60,
+      "scale::sizes": 63,
+      "motion::tokens selection": 59,
+      "var_tokens::Tokens::from_parsed selection": 58,
+      "var_tokens::text": 57,
+      "params::declared": 53,
+      "params::Resolver::new": 59,
+      "params::entry_errors": 59,
+      "params::entries": 59,
+      "params::Resolver::names_a_param": 48,
+      "scale::expanded": 31,
+      "params::token_name": 60,
+      "params/rewrite::unused marks": 44,
+      "scale::values": 44,
+      "params::range": 54,
+      "scale::px": 1,
+      "params::shown": 9,
+      "scale::place": 1,
+      "motion::row": 30,
+      "motion::text": 12,
+      "var_tokens::completed": 1,
+      "var_tokens::whole_var": 1,
+      "var_tokens::fallback_warning": 2,
+      "params::full_name": 33,
+      "params::number": 1,
+      "params::Resolver::resolve": 32,
+      "params::unknown": 2
+    }
+  },
+  "explore": {
+    "command": "cargo test --offline --locked -p exact-explore-engine --no-fail-fast",
+    "exit": 101,
+    "counts": {
+      "ok": 94,
+      "FAILED": 6,
+      "ignored": 1
+    },
+    "failed": [
+      "a_durable_input_recorded_as_a_gap_is_refused",
+      "a_new_durable_input_requires_revisiting_the_gap",
+      "a_synchronous_press_receiver_requires_revisiting_the_gap",
+      "census_refuses_an_added_method_and_a_removed_mapping",
+      "durable_gaps_match_the_engine_and_explorer_input_lists",
+      "host_methods_have_exact_step_coverage"
+    ],
+    "traced_processes": {
+      "params::tokens": 8,
+      "params::identities": 8,
+      "scale::values": 1
+    }
+  }
+}

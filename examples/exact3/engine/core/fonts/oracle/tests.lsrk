@@ -136,3 +136,60 @@ fn core_fonts_rows(data: Slice[u8]) -> bool:
 		else:
 			if core_white_space(byte)!=0: return false
 	return true
+
+fn core_fonts_words(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if core_clears(b"\xff"): return false
+	var at: u32=0
+	while at<data.len:
+		let n=as_u32(data[at])
+		let s=data.tail(at+18).take(n)
+		if core_clears(s)!=(data[at+1]!=0): return false
+		if core_basis_points(s)!=as_i32(data.read_u32_le(at+2)): return false
+		if core_scrollbar_width(s)!=as_i32(data.read_u32_le(at+6)): return false
+		if core_scroll_snap_type(s)!=as_i32(data.read_u32_le(at+10)): return false
+		if core_scroll_snap_align(s)!=as_i32(data.read_u32_le(at+14)): return false
+		at+=18+n
+	return true
+
+fn core_fonts_snap(data: Slice[u8]) -> bool:
+	for i in 0..<256:
+		let code=as_u8(i)
+		if core_scroll_snap_type_axes(code)!=data[i*3]: return false
+		if core_scroll_snap_align_along(code:, vertical: true)!=data[i*3+1]: return false
+		if core_scroll_snap_align_along(code:, vertical: false)!=data[i*3+2]: return false
+	return true
+
+fn core_fonts_values(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 2]=fixed_new()
+	if core_literal_export(property: 1, kind: 2, bits: 0, s: b"auto", link: 5, edit dst: dst.as_mut_slice().take_mut(1))!=0: return false
+	if core_literal_export(property: 56, kind: 2, bits: 0, s: b"\xff", link: 5, edit dst: dst.as_mut_slice())!=0: return false
+	var at: u32=0
+	while at<data.len:
+		let property=as_u32(data[at])
+		let kind=as_u32(data[at+1])
+		let link=as_u32(data[at+2])
+		let tag=as_u32(data[at+3])
+		let bits=core_font_read(data:, i: at+12)
+		let n=as_u32(data[at+20])
+		let s=data.tail(at+21).take(n)
+		dst[0]=29
+		dst[1]=31
+		let got=core_literal_export(property:, kind:, bits:, s:, link:, edit dst: dst.as_mut_slice())
+		if got!=tag: return false
+		if got!=0:
+			if dst[0]!=data.read_u32_le(at+4) or dst[1]!=data.read_u32_le(at+8): return false
+		else:
+			if dst[0]!=29 or dst[1]!=31: return false
+		at+=21+n
+	return true
+
+fn core_fonts_fraction(data: Slice[u8]) -> bool:
+	let count=data.len/10
+	for i in 0..<count:
+		let at=i*10
+		let got=core_fractional_points(p: as_u32(data[at]), bits: data.read_u32_le(at+2))
+		if core_accepts_fraction(property: as_u32(data[at]), bits: data.read_u32_le(at+2))!=(data[at+1]!=0): return false
+		if got.tag!=as_u32(data[at+1]) or got.a!=data.read_u32_le(at+6): return false
+	return true

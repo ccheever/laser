@@ -1,0 +1,96 @@
+fn cam_extents(s: CamState, t: CamTick) -> GMV2:
+	let half: f32=0.5
+	let h=s.lens.size
+	var hh=h*half
+	if s.fault==2: hh=0.0
+	let hw=hh*(t.size.width/t.size.height)
+	let axes=cam_axes(s.rot)
+	var ex=gm_abs(axes.r.x)*hw+gm_abs(axes.u.x)*hh
+	var ey=gm_abs(axes.r.y)*hw+gm_abs(axes.u.y)*hh
+	if s.fault==3:
+		ex=hw
+		ey=hh
+	return GMV2(x: ex, y: ey)
+
+fn cam_bad_axis(lo, hi, e: f32) -> bool:
+	let two: f32=2.0
+	if hi-lo<=two*e: return false
+	return not (lo+e<=hi-e)
+
+fn cam_axis(v, lo, hi, e: f32) -> f32:
+	let two: f32=2.0
+	if hi-lo<=two*e: return cam_mid(a: lo, b: hi)
+	return cam_clamp(x: v, lo: lo+e, hi: hi-e)
+
+fn cam_constrain(s: CamState, pos: GMV3, t: CamTick) -> GMV3:
+	if not s.bounded: return pos
+	let l=cam_lens(l: s.lens, t:)
+	let half: f32=0.5
+	let h=l.size
+	let x=l.shift.x*h*half*t.size.width/t.size.height
+	let c=gm_q_rotate(q: s.rot, v: GMV3(x:, y: l.shift.y*h*half, z: 0.0))
+	let p=gm_v3_sub(a: pos, b: c)
+	let e=cam_extents(s:, t:)
+	let px=cam_axis(v: p.x, lo: s.bounds.lo.x, hi: s.bounds.hi.x, e: e.x)
+	let py=cam_axis(v: p.y, lo: s.bounds.lo.y, hi: s.bounds.hi.y, e: e.y)
+	return gm_v3_add(a: GMV3(x: px, y: py, z: p.z), b: c)
+
+fn cam_follow_camera(s: CamState, pos: GMV3, t: CamTick) -> CamShot:
+	return cam_shot(p: cam_constrain(s:, pos:, t:), q: s.rot, l: cam_lens(l: s.lens, t:))
+
+fn cam_dead(s: CamState, c: CamShot, p: GMV3, t: CamTick) -> bool:
+	if s.fault==1 or gm_v2_eq(a: s.zone, b: gm_v2_zero()): return false
+	let ndc=cam_project(c:, t:, p:)
+	if not ndc.ok: return false
+	let b=cam_box(t:, m: 0.0)
+	let mid=cam_centre(b)
+	let half: f32=0.5
+	return gm_abs(ndc.xy.x-mid.x)<=half*(b.x1-b.x0)*s.zone.x and gm_abs(ndc.xy.y-mid.y)<=half*(b.y1-b.y0)*s.zone.y
+
+fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
+	if s.phase==0 and (op==1 or not s.ready):
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
+	let b=s.bounds
+	if s.bounded:
+		let e=cam_extents(s:, t:)
+		if cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y): return 119
+	let p=cam_vec(a:, i: 16)
+	let extra=s.offset
+	if op!=1 or a[15]==0:
+		var pos=extra
+		if s.has: pos=s.last.pose.t
+		if op!=1:
+			if s.ready: pos=gm_v3_add(a: s.focus, b: extra)
+			else if a[15]!=0: pos=gm_v3_add(a: p, b: extra)
+		let held=cam_follow_camera(s:, pos:, t:)
+		return cam_publish(edit s:, op:, a:, shot: held, moving: false, hook: false)
+	var moving=false
+	let base=cam_constrain(s:, pos: gm_v3_add(a: p, b: extra), t:)
+	var next=gm_v3_sub(a: base, b: extra)
+	if s.ready:
+		let raw=gm_v3_add(a: s.focus, b: extra)
+		let clamped=cam_constrain(s:, pos: raw, t:)
+		var cur=s.focus
+		if not gm_v3_eq(a: raw, b: clamped): cur=gm_v3_sub(a: clamped, b: extra)
+		let delta=gm_v3_sub(a: p, b: s.prev)
+		s.vel=cam_smooth(a: s.vel, b: delta, hl: s.lead_hl, snap: 0.00001, broken: false)
+		s.prev=p
+		if not s.tracking:
+			let c=cam_follow_camera(s:, pos: gm_v3_add(a: cur, b: extra), t:)
+			if cam_dead(s:, c:, p:, t:):
+				s.focus=cur
+				return cam_publish(edit s:, op:, a:, shot: c, moving: false, hook: false)
+			s.tracking=true
+		let ahead=gm_v3_add(a: p, b: gm_v3_scale(a: s.vel, k: s.lead))
+		let lead=cam_constrain(s:, pos: gm_v3_add(a: ahead, b: extra), t:)
+		let goal=gm_v3_sub(a: lead, b: extra)
+		next=cam_smooth(a: cur, b: goal, hl: s.half_life, snap: 0.0001, broken: s.fault==26)
+		let active=s.lead>0.0 and not gm_v3_eq(a: s.vel, b: gm_v3_zero())
+		let settled=gm_v3_eq(a: next, b: goal)
+		if settled and not active: s.tracking=false
+		moving=not settled or (active and not gm_v3_eq(a: lead, b: base))
+	s.prev=p
+	s.focus=next
+	s.ready=true
+	let shot=cam_follow_camera(s:, pos: gm_v3_add(a: next, b: extra), t:)
+	return cam_publish(edit s:, op:, a:, shot:, moving:, hook: true)

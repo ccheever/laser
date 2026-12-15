@@ -1,0 +1,121 @@
+file	line	was	became	result	reason
+assets/geometry.lsrk	4	tag<4	false	refused	-
+assets/geometry.lsrk	4	<	<=	refused	-
+assets/geometry.lsrk	5	tag<=5	true	refused	-
+assets/geometry.lsrk	10	stride==0 or bytes==0 or bytes%stride!=0	true	refused	-
+assets/geometry.lsrk	10	!=	==	refused	-
+assets/geometry.lsrk	10	or	and	refused	-
+assets/geometry.lsrk	10	or	and	refused	-
+assets/geometry.lsrk	19	width==0	false	refused	-
+assets/geometry.lsrk	20	or	and	refused	-
+assets/geometry.lsrk	23	<	<=	refused	-
+assets/geometry.lsrk	26	>=	>	refused	-
+assets/geometry.lsrk	26	high>=count	false	refused	-
+assets/geometry.lsrk	27	==	!=	refused	-
+assets/geometry.lsrk	34	width==4	true	refused	-
+assets/geometry.lsrk	34	width==4	false	refused	-
+assets/geometry.lsrk	34	==	!=	refused	-
+assets/geometry.lsrk	49	width==0	true	refused	-
+assets/geometry.lsrk	49	==	!=	refused	-
+assets/geometry.lsrk	51	end==0	true	refused	-
+assets/geometry.lsrk	51	end==0	false	refused	-
+assets/geometry.lsrk	53	(width!=2 and width!=4) or n>data.len/width	true	refused	-
+assets/geometry.lsrk	53	>	>=	refused	-
+assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
+assets/geometry.lsrk	58	x<lo	true	refused	-
+assets/geometry.lsrk	59	x>hi	true	refused	-
+assets/geometry.lsrk	59	x>hi	false	refused	-
+assets/geometry.lsrk	67	and	or	refused	-
+assets/geometry.lsrk	68	or	and	refused	-
+assets/geometry.lsrk	68	offset>dst.len/width or values.len>dst.len/width-offset	true	refused	-
+assets/geometry.lsrk	68	false	true	refused	-
+assets/geometry.lsrk	69	old.len!=0	false	refused	-
+assets/geometry.lsrk	70	width!=4 or old.len%2!=0 or old.len>dst.len/2	false	refused	-
+assets/geometry.lsrk	70	!=	==	refused	-
+assets/geometry.lsrk	70	or	and	refused	-
+assets/geometry.lsrk	70	width!=4 or old.len%2!=0 or old.len>dst.len/2	true	refused	-
+assets/geometry.lsrk	72	<	<=	refused	-
+assets/geometry.lsrk	77	<	<=	refused	-
+assets/geometry.lsrk	82	==	!=	refused	-
+assets/geometry.lsrk	82	width==4	false	refused	-
+assets/geometry.lsrk	85	true	false	refused	-
+assets/layers.lsrk	5	blocks==0	true	refused	-
+assets/layers.lsrk	11	<=	<	refused	-
+assets/layers.lsrk	15	>=	>	refused	-
+assets/layers.lsrk	15	>=	>	refused	-
+assets/layers.lsrk	16	not	(removed)	refused	-
+assets/layers.lsrk	18	false	true	refused	-
+assets/layers.lsrk	18	!=	==	refused	-
+assets/layers.lsrk	18	!=	==	refused	-
+assets/layers.lsrk	18	w.x%b!=0 or w.y%b!=0	false	refused	-
+assets/layers.lsrk	19	w.width%b!=0 and w.x+w.width!=cols	true	refused	-
+assets/layers.lsrk	19	!=	==	refused	-
+assets/layers.lsrk	20	w.height%b!=0 and w.y+w.height!=rows	true	refused	-
+assets/layers.lsrk	20	false	true	refused	-
+assets/layers.lsrk	20	and	or	refused	-
+assets/layers.lsrk	22	and	or	refused	-
+assets/layers.lsrk	32	plan.len<8 or w.width==0	true	refused	-
+assets/layers.lsrk	32	<	<=	refused	-
+assets/layers.lsrk	32	plan.len<8 or w.width==0	false	refused	-
+assets/layers.lsrk	43	w.row<total	true	refused	-
+assets/layers.lsrk	43	<	<=	refused	-
+assets/layers.lsrk	45	<	<=	refused	-
+assets/layers.lsrk	52	length<room	false	refused	-
+assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
+assets/layers.lsrk	56	true	false	refused	-
+assets/layers.lsrk	67	or	and	refused	-
+assets/layers.lsrk	67	w.row>total or n>total-w.row	true	refused	-
+assets/layers.lsrk	67	w.row>total or n>total-w.row	false	refused	-
+assets/layers.lsrk	67	>	>=	refused	-
+assets/layers.lsrk	68	==	!=	refused	-
+assets/layers.lsrk	69	mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride	false	refused	-
+assets/layers.lsrk	69	>	>=	refused	-
+assets/layers.lsrk	71	x+pitch>stride	true	refused	-
+assets/layers.lsrk	74	first	false	refused	-
+assets/layers.lsrk	78	false	true	refused	-
+assets/layers.lsrk	82	>	>=	refused	-
+assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	false	refused	-
+assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	true	refused	-
+assets/layers.lsrk	84	bytes>as_u64(src.len) or end>as_u64(dst.len)	false	refused	-
+assets/layers.lsrk	84	>	>=	refused	-
+assets/layers.lsrk	89	upload	true	refused	-
+assets/sampler.lsrk	10	==	!=	refused	-
+assets/sampler.lsrk	10	kind==0 or kind==3	true	refused	-
+assets/sampler.lsrk	10	or	and	refused	-
+assets/sampler.lsrk	10	kind==0 or kind==3	false	refused	-
+assets/sampler.lsrk	10	==	!=	refused	-
+assets/sampler.lsrk	10	0	1	refused	-
+assets/sampler.lsrk	10	3	4	refused	-
+assets/sampler.lsrk	10	3	2	refused	-
+assets/sampler.lsrk	11	0	1	refused	-
+assets/sampler.lsrk	12	0	1	refused	-
+assets/sampler.lsrk	13	!=	==	refused	-
+assets/sampler.lsrk	13	kind!=2	true	refused	-
+assets/sampler.lsrk	13	kind!=2	false	refused	-
+assets/sampler.lsrk	13	1	0	refused	-
+assets/sampler.lsrk	13	1	2	refused	-
+assets/sampler.lsrk	14	kind==3	true	refused	-
+assets/sampler.lsrk	14	kind==3	false	refused	-
+assets/sampler.lsrk	14	==	!=	refused	-
+assets/sampler.lsrk	14	3	2	refused	-
+assets/sampler.lsrk	16	status!=0	false	refused	-
+assets/sampler.lsrk	16	status!=0	true	refused	-
+assets/sampler.lsrk	16	!=	==	refused	-
+assets/sampler.lsrk	16	0	1	refused	-
+assets/sampler.lsrk	17	|	&	refused	-
+assets/sampler.lsrk	17	|	&	refused	-
+assets/sampler.lsrk	17	<<	>>	refused	-
+assets/sampler.lsrk	17	<<	>>	refused	-
+assets/sampler.lsrk	17	<<	>>	refused	-
+assets/sampler.lsrk	17	<<	>>	refused	-
+assets/sampler.lsrk	17	|	&	refused	-
+assets/sampler.lsrk	17	|	&	refused	-
+assets/sampler.lsrk	17	<<	>>	refused	-
+assets/sampler.lsrk	17	8	7	refused	-
+assets/sampler.lsrk	17	10	9	refused	-
+assets/sampler.lsrk	17	12	13	refused	-
+assets/sampler.lsrk	17	8	9	refused	-
+assets/sampler.lsrk	17	11	12	refused	-
+assets/sampler.lsrk	18	<<	>>	refused	-
+assets/sampler.lsrk	18	|	&	refused	-
+assets/sampler.lsrk	18	32	31	refused	-

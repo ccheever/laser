@@ -68,7 +68,7 @@ fn store_trace(
         expected.extend([
             status,
             occ,
-            writes.len() as u8,
+            u8::try_from(writes.len()).unwrap(),
             s.revision() as u8,
             s.copied_bytes().try_into().unwrap(),
             val as u8,
@@ -161,7 +161,7 @@ fn replies(many: bool, messages: &[&str], send: bool) {
             ..Default::default()
         });
         events.push(0);
-        actions.push((seen.lock().unwrap().len() - before) as u8);
+        actions.push(u8::try_from(seen.lock().unwrap().len() - before).unwrap());
     }
     let before = seen.lock().unwrap().len();
     if send {
@@ -173,7 +173,7 @@ fn replies(many: bool, messages: &[&str], send: bool) {
         drop(reply)
     }
     events.push(if send { 1 } else { 2 });
-    actions.push((seen.lock().unwrap().len() - before) as u8 * if send { 1 } else { 2 });
+    actions.push(u8::try_from(seen.lock().unwrap().len() - before).unwrap() * if send { 1 } else { 2 });
     println!(
         "seam_test_reply(mode: {},events: {},actions: {})",
         if many { 2 } else { 1 },

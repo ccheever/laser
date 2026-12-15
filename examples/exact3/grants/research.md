@@ -2,12 +2,12 @@
 
 ## What the results establish
 
-The K library has 4,216 local source lines in 23 modules plus 162
+The K library has 4,321 local source lines in 23 modules plus 162
 lines of vendored base text helpers. It handles all the
 recorded inputs from 56 original unit tests, 155 fixture specifications
 and 158 fixture requests. The sweep also includes boundary values,
 missing graph references, simultaneous policy changes,
-JSON scalar boundaries and deterministic inputs from seed 3650401. The 4,183
+JSON scalar boundaries and deterministic inputs from seed 3650401. The 4,383
 observations include nested calls within individual tests.
 The collector builds a scratch copy with hooks at function entry and at
 the filesystem callback. It links the original crate separately for
@@ -16,10 +16,10 @@ byte. There are 24 root tests, 10 policy tests, seven quoted tests, five
 subsumption tests, three each for local, presence and process, and one
 for SHA-256.
 
-The generated 154 batches return the first mismatching one-based vector
-index. The 31 private K tests cover loan bounds, internal cursors, retry,
+The generated 161 batches return the first mismatching one-based vector
+index. The 36 private K tests cover loan bounds, internal cursors, retry,
 stream splits, graph operations, browser sequencing and refusal. The native production module
-verified with Lean. Of 3,606 sites, 2,077 were approved and 1,529 retain
+verified with Lean. Of 3,704 sites, 2,118 were approved and 1,586 retain
 checks. No functional
 postconditions are claimed. [Evidence](evidence.json) records each
 rung, both pins, source and vector hashes, tag counts, Wasm results and
@@ -31,13 +31,17 @@ The extra release-mode comparison uses seed 0x36451 and tests 4,096
 service types, 4,096 addresses in both loopback modes plus metadata,
 1,025 SHA lengths and encodings, 2,048 path spellings, 512 ten-line
 process specifications, 2,048 presence sequences and twelve origins.
-This sweep is native-only and separate from three-arm replay.
+The native gate also tests every scalar at the start and in the middle
+of a label, rejects surrogate byte spellings, and compares 1,136,367
+additional labels and 7,524 generated JSON documents. See the
+[audit response](AUDIT-RESPONSE.md) for the input construction. These
+sweeps are separate from the three-arm replay.
 
 The integration workspace runs all 56 original unit tests, a private
-adapter test, two public boundary tests, 80 unit tests
+adapter test, two public boundary tests and, on this Mac, 80 unit tests
 and three seeded tests of exact-secrets. It bypasses the Rust policy
-engine, parser and URL implementation. It also compares every field of 418
-policy parse results, 120 public API outputs and the results of passing
+engine, parser and URL implementation. It also compares every field of 445
+policy parse results, 127 public API outputs and the results of passing
 869 inputs from url 2.5.9's URL test data to both versions of origin_of.
 We ignore the URL suite's base field because the grants API takes one
 string. These comparisons use the executable Rust crate for expected
@@ -204,7 +208,7 @@ module lacks incremental SHA-256. Both needs remain local.
 The pinned ICU4X 2.4.0 and idna_adapter 1.2.2 data are committed as
 `ucd.lsrk`. The offline extractor in `oracle/unicode.inc` enumerates
 Unicode scalars, combining classes, canonical pairs and contextual flags.
-It never calls a grants API and runs only when revising the data. K
+It never calls a grants API. The full check compares its output byte for byte with the committed K data. K
 performs lookup, canonical ordering, composition, joiner and bidi checks,
 and Punycode decoding and encoding. The previously divergent decomposed
 accent and its invalid pre-encoded spelling now match. The new host
@@ -333,7 +337,7 @@ reported `2747/4476 sites Lean-certified` and failed on function 424.
 Separating the OTA capacity loop from the policy test retained all 40
 loan sizes and passed. A draft raw-word test also produced `LSR1003`
 when it retained a shared view across an exclusive call. Shortening
-that borrow resolved the error. The passing replay covers all 243
+that borrow resolved the error. The replay at that revision covered all 243
 library functions according to the separate emitted-C entry trace
 in `oracle/trace.py`. Entry coverage says nothing about untaken branches.
 
@@ -369,3 +373,114 @@ distinct equivalent changes. [Run totals](oracle/mutation-runs.tsv),
 [equivalence arguments](mutation-survivors.tsv) distinguish these
 rounds. A row's line and column refer to its seed revision. The second
 pass overlaps the first and is not 200 independent new faults.
+
+## Independent audit corrections
+
+The [response](AUDIT-RESPONSE.md) relates F1–F9 to individual checks.
+The earlier claim that the host and parser results agreed was limited
+to the earlier inputs. The newly reported cases reproduced on the Mac.
+The reference collector also exposed a custom-scheme diagnostic that
+included stripped characters in K. The scheme shown in a no-default-port
+error now undergoes the same trimming and tab removal as the parsed URL.
+
+The first repaired URL build reported `function 118 failed Lean cutpoint
+check` and the same error for callers 120 and 163. Binding an immutable
+authority end and isolating the scheme and port loops restored the Lean
+build. An earlier Pilot check also caught two storage regressions when
+ordinary ASCII hosts started requiring scratch space. Keeping the direct
+ASCII path restored the zero-scratch checks without relaxing them.
+
+Full-table comparison uses the same Cargo.lock as the unmodified
+reference. The extractor enumerates range keys, expansion payloads,
+canonical pairs, combining class, mark, virama, joining, direction and
+post-decode validity flags. Hangul composition is algorithmic in K.
+For the runtime check each non-ASCII scalar also becomes a Punycode
+payload without first applying IDNA. This exposed the U+FFFD exception
+because mapping the replacement character to itself is still a refusal.
+The long-label checks cover both sides of the 1,000-scalar encoding
+limit and the 2,000-byte decoding limit. The encoding limit applies
+after mapping and only when the result requires Punycode.
+
+The audit mutation at the second comparison in the Punycode bounds
+check warrants a longer equivalence argument. Let W be the current
+weight and I the old index. A digit equal to floor((2^32−1−I)/W)
+gives a new index strictly above 2^32−1−W. For W at most 35^6 the
+index exceeds 2.45 billion. Even dividing by the maximum 2,000
+decoded points exceeds U+10FFFF. A continuation can only increase
+the index within the checked range. A larger W would require at least
+seven factors. The threshold advances by 36 each round and is clamped
+to [1,26], so the factors are a run of 35s, at most one intermediate
+factor and then 10s. A seventh factor after six 35s would overflow.
+Otherwise the last factor must be 10 and its preceding continuation
+digit must be at least 26. That digit alone contributes 26W/10 or
+more, above u32::MAX for W greater than 35^6. This proves the inclusive
+guard has the same refusal outcome.
+
+### Mutation reruns after the independent audit
+
+At `e86a7aec9`, `kmutate` ran on all 24 implementation files with seed
+1 and the default limit of 40 faults per file. The two declaration and
+data files had zero eligible edits. Each unchanged copy passed. Of 880
+edits, 840 failed and 40 survived. The later changes to Unicode, origin
+and grant parsing were tested again at `3d820ce97`. Of 120 trials, 110
+failed, nine survived and one timed out. The second sweep can sample the
+same edit again. The URL change at `a9265c711` prompted a third run
+on `origin.lsrk`. It refused 35 of 40 edits. Together the runs refused
+985 of 1,040 trials on the first attempt, counting overlaps.
+These counts are separate from the 105 curated mutations
+in the full gate.
+
+We carried the exact operators at the recorded line and column forward
+to their matching sites. The replay at `91781642c` adds checks for
+Hangul endpoints, blocked NFC composition, empty and transparent joining
+contexts, invalid host bytes, IPv4 numeric limits, invalid request fields,
+short loans, duplicate grant storage, cycles in the dependency closure
+and one-sided presence maps. Of the first 50 edits that survived or timed out,
+24 now return a failing test number and five cause checked overflow or
+bounds traps. The timeout removed the only step past a dot. A focused
+Pilot rerun of `gr_normalize_host` on `a.` with a budget of 60,000 passed
+on the original and reported `Trap(FuelExhausted)` on that edit. The
+remaining 20 have equivalence arguments in [mutation-survivors.tsv](mutation-survivors.tsv),
+which also retains the older arguments. [The run table](oracle/mutation-runs.tsv)
+and [outcomes](oracle/mutation-replay.tsv) identify the revisions.
+
+The first repository budget check reported `oracle/harvest.rs is 1510
+lines, over the cap of 1500`. Moving the new inputs into
+`oracle/audit_cases.rs` at `0f1cb0ef4` preserved all 4,369 events
+and the complete typed JSONL file byte for byte.
+
+The first clean run after the audit matched all 127 public policy
+outputs, then stopped at `origins.rust ... origins.k differ: char 15579,
+line 374`. Rust reports `empty host` for `sc://@/`, while the port
+returned `origin has no host` as it did for `sc://@`. Seven new URL
+inputs, each tested as a URL and a grant, brought replay to 4,383 events.
+Before the fix, 196 of 197 tests passed. Event 1396 caught the difference.
+The corrected code distinguishes EOF, a delimiter after `@` and a
+delimiter after `:@`. Mutation 105 removes the distinction.
+
+At `e067b82f7`, the five edits from the third mutation run all failed
+in `test_gr_audit_bounds`. It checks `0x`, `0xAf`, an empty opaque host
+after whitespace removal, and 2,000 and 2,001 bytes of Punycode.
+Across all three runs, 29 edits now fail assertions and six trap,
+including the focused fuel test. The other 20 have the arguments above.
+
+The separate `kmutate` probe was built before compiler Update 3.
+Rebuilding it from `2f0700f0c` and replaying all 55 edits on the final
+tests confirmed the outcomes, with the same focused limit for the dot
+loop. Comparing raw test numbers initially failed on three entries.
+The 14 new URL observations moved resolve events 1483 and 1492 to
+1497 and 1506, and binding event 1490 to 1504. Each pair of vectors
+matched byte for byte. The outcome table keeps the original numbers
+for the test revisions named in the table.
+
+The full gate used a clean archive of `a9265c711`. The additional private
+assertions ran from a separate archive of `e067b82f7`. All 197 tests
+passed on all four arms. A separate emitted-C trace reached all 251
+library functions. The final Wasm test build certified 2,971 of 4,746
+sites, up from 2,960 of 4,731 before the additional assertions.
+The library, event IDs and all 105 reduced mutation programs matched
+byte for byte between the archives. Regenerating evidence with the
+final replay and Wasm logs changed only the Wasm site counts. The
+standalone build also compiled from a fresh cache with the Rust tree
+unset and produced the identical joined source. No live browser
+executor or Linux host was used.

@@ -1,3 +1,7 @@
+from "shared.lsrk" import LcComparison, LcSpan
+from "number.lsrk" import base_digits
+from "cursor.lsrk" import base_append
+
 // Node count, then 17 words per frame, then the ordered rectangle lists.
 fn lc_geometry_valid(rows: Slice[i32]) -> bool:
 	facets fuel
@@ -39,3 +43,174 @@ pub fn lc_geometry_unpublished_in(want, got: Slice[i32], edit nodes: Slice[u32])
 			nodes[used]=i
 			used+=1
 	return as_i64(used)
+
+@export_abi
+pub fn lc_geometry_new(rect, scroll, port: Slice[i32], edit row: Slice[i32]) -> bool:
+	if row.len<17 or rect.len!=4 or scroll.len!=2: return false
+	if port.len!=0 and port.len!=4: return false
+	row[0]=1
+	for i in 0..<4: row[i+1]=rect[i]
+	for i in 0..<2: row[i+5]=scroll[i]
+	for i in 7..<17: row[i]=0
+	if port.len==4:
+		row[0]=3
+		for i in 0..<4: row[i+7]=port[i]
+	return true
+
+// Record exactly one observation, including equal absent boxes and extents.
+fn lc_geometry_change(edit q: LcComparison, node, edge, mask: u32, a, b: i32) -> bool:
+	q.comparisons+=1
+	if (mask==0 or mask==3) and a==b: return false
+	q.node=node
+	q.edge=edge
+	q.mask=mask
+	q.expected=a
+	q.actual=b
+	return true
+
+fn lc_geometry_edges(edit q: LcComparison, node, edge: u32, want, got: Slice[i32], a, b: u32) -> bool:
+	for i in 0..<4:
+		if lc_geometry_change(edit q:, node:, edge: edge+i, mask: 3, a: want[a+i], b: got[b+i]): return true
+	return false
+
+fn lc_geometry_list(rows: Slice[i32], p, at, bit: u32) -> LcSpan:
+	if (as_u32(rows[p])&bit)!=0:
+		return LcSpan(first: as_u32(rows[p+at]), count: as_u32(rows[p+at+1]))
+	// A block without fragmentation contributes its border box.
+	if bit==16: return LcSpan(first: p+1, count: 1)
+	return LcSpan(first: 0, count: 0)
+
+fn lc_geometry_rects(edit q: LcComparison, node, count_edge, edge: u32, want, got: Slice[i32], a, b: LcSpan) -> bool:
+	facets fuel
+	if lc_geometry_change(edit q:, node:, edge: count_edge, mask: 3, a: as_i32(a.count), b: as_i32(b.count)): return true
+	for i in 0..<a.count:
+		if lc_geometry_edges(edit q:, node:, edge:, want:, got:, a: a.first+4*i, b: b.first+4*i): return true
+	return false
+
+fn lc_geometry_presence(edit q: LcComparison, node, edge: u32, a, b: u32) -> bool:
+	return lc_geometry_change(edit q:, node:, edge:, mask: a+2*b, a: as_i32(a), b: as_i32(b))
+
+// Each pass covers all boxes before starting the next. Only a missing
+// inline publication increments the prefix counter without comparing.
+fn lc_geometry_first(edit q: LcComparison, want, got: Slice[i32], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		let p=1+17*i
+		let wf=as_u32(want[p])
+		let gf=as_u32(got[p])
+		if wf==0 or gf==0:
+			if lc_geometry_presence(edit q:, node: i, edge: 1, a: wf&1, b: gf&1): return true
+		else:
+			if lc_geometry_inline(wf):
+				if lc_geometry_unpublished(want:, got:, p:):
+					q.unpublished+=1
+				else:
+					let a=lc_geometry_list(rows: want, p:, at: 13, bit: 8)
+					let b=lc_geometry_list(rows: got, p:, at: 13, bit: 8)
+					if lc_geometry_rects(edit q:, node: i, count_edge: 2, edge: 10, want:, got:, a:, b:): return true
+			else:
+				if ((wf|gf)&16)!=0:
+					let a=lc_geometry_list(rows: want, p:, at: 15, bit: 16)
+					let b=lc_geometry_list(rows: got, p:, at: 15, bit: 16)
+					if lc_geometry_rects(edit q:, node: i, count_edge: 3, edge: 10, want:, got:, a:, b:): return true
+				if lc_geometry_edges(edit q:, node: i, edge: 6, want:, got:, a: p+1, b: p+1): return true
+	for i in 0..<n:
+		let p=1+17*i
+		if (as_u32(want[p])&4)!=0:
+			let a=lc_geometry_list(rows: want, p:, at: 11, bit: 4)
+			let b=lc_geometry_list(rows: got, p:, at: 11, bit: 4)
+			if lc_geometry_rects(edit q:, node: i, count_edge: 4, edge: 14, want:, got:, a:, b:): return true
+	for i in 0..<n:
+		let p=1+17*i
+		let w=(as_u32(want[p])>>1)&1
+		let g=(as_u32(got[p])>>1)&1
+		if w!=g: return lc_geometry_presence(edit q:, node: i, edge: 5, a: w, b: g)
+		if w!=0:
+			if lc_geometry_edges(edit q:, node: i, edge: 18, want:, got:, a: p+7, b: p+7): return true
+	for i in 0..<n:
+		let p=1+17*i
+		if lc_geometry_inline(as_u32(want[p])): continue
+		for j in 0..<2:
+			if want[p]==0:
+				if lc_geometry_change(edit q:, node: i, edge: 22+j, mask: 0, a: 0, b: 0): return true
+			else:
+				if lc_geometry_change(edit q:, node: i, edge: 22+j, mask: 3, a: want[p+5+j], b: got[p+5+j]): return true
+	return false
+
+@export_abi
+pub fn lc_geometry_compare_all(want, got: Slice[i32], edit result: Slice[i32]) -> u32:
+	facets fuel
+	if result.len<8 or not lc_geometry_valid(want) or not lc_geometry_valid(got): return 2
+	if want[0]!=got[0]: return 1
+	var q=LcComparison(node: 0, edge: 0, mask: 0, expected: 0, actual: 0, unpublished: 0, comparisons: 0)
+	let _=lc_geometry_first(edit q:, want:, got:, n: as_u32(want[0]))
+	result[0]=as_i32(q.node)
+	result[1]=as_i32(q.edge)
+	result[2]=as_i32(q.mask)
+	result[3]=q.expected
+	result[4]=q.actual
+	result[5]=as_i32(q.unpublished)
+	result[6]=as_i32(q.comparisons)
+	result[7]=as_i32(q.comparisons>>32)
+	return 0
+
+@export_abi
+pub fn lc_geometry_compare(want, got: Slice[i32], edit difference: Slice[i32]) -> u32:
+	facets fuel
+	if difference.len<5: return 2
+	var result: FixedArray[i32, 8]=fixed_new()
+	let code=lc_geometry_compare_all(want:, got:, edit result: result.as_mut_slice())
+	if code!=0: return code
+	for i in 0..<5: difference[i]=result[i]
+	return 0
+
+fn lc_geometry_number(value: i64, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: as_u64(value), is_signed: true, edit dst: digits.as_mut_slice())
+	return base_append(s: digits.as_slice().take(as_u32(n)), edit dst:, edit state: pos)
+
+fn lc_geometry_label(edge: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if edge==1: return base_append(s: b" box", edit dst:, edit state: pos)
+	if edge==2: return base_append(s: b" pieces", edit dst:, edit state: pos)
+	if edge==3: return base_append(s: b" fragments", edit dst:, edit state: pos)
+	if edge==4: return base_append(s: b" lines", edit dst:, edit state: pos)
+	if edge==5: return base_append(s: b" scrollport", edit dst:, edit state: pos)
+	if edge==6: return base_append(s: b" x", edit dst:, edit state: pos)
+	if edge==7: return base_append(s: b" y", edit dst:, edit state: pos)
+	if edge==8: return base_append(s: b" width", edit dst:, edit state: pos)
+	if edge==9: return base_append(s: b" height", edit dst:, edit state: pos)
+	if edge==10: return base_append(s: b" piece-x", edit dst:, edit state: pos)
+	if edge==11: return base_append(s: b" piece-y", edit dst:, edit state: pos)
+	if edge==12: return base_append(s: b" piece-width", edit dst:, edit state: pos)
+	if edge==13: return base_append(s: b" piece-height", edit dst:, edit state: pos)
+	if edge==14: return base_append(s: b" line-x", edit dst:, edit state: pos)
+	if edge==15: return base_append(s: b" line-y", edit dst:, edit state: pos)
+	if edge==16: return base_append(s: b" line-width", edit dst:, edit state: pos)
+	if edge==17: return base_append(s: b" line-height", edit dst:, edit state: pos)
+	if edge==18: return base_append(s: b" port-x", edit dst:, edit state: pos)
+	if edge==19: return base_append(s: b" port-y", edit dst:, edit state: pos)
+	if edge==20: return base_append(s: b" port-width", edit dst:, edit state: pos)
+	if edge==21: return base_append(s: b" port-height", edit dst:, edit state: pos)
+	if edge==22: return base_append(s: b" scroll-width", edit dst:, edit state: pos)
+	if edge==23: return base_append(s: b" scroll-height", edit dst:, edit state: pos)
+	return false
+
+@export_abi
+pub fn lc_geometry_format(difference: Slice[i32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if difference.len<5: return -2
+	let edge=as_u32(difference[1])
+	let mask=as_u32(difference[2])
+	if edge==0 or edge>23 or mask>3: return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not lc_geometry_number(value: as_i64(as_u32(difference[0])), edit dst:, edit pos: pos.as_mut_slice()): return -1
+	if not lc_geometry_label(edge:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	for i in 0..<2:
+		if (mask&(1<<i))==0:
+			if not base_append(s: b" -", edit dst:, edit state: pos.as_mut_slice()): return -1
+		else:
+			if not base_append(s: b" ", edit dst:, edit state: pos.as_mut_slice()): return -1
+			if not lc_geometry_number(value: as_i64(difference[3+i]), edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

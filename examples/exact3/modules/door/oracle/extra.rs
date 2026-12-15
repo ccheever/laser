@@ -7,6 +7,44 @@ fn extra() {
     use exact_engine_api::{DurableCompletion, Recovery};
     use exact_grants::{Origin, PathPrefix};
     use exact_module_door::views::{PublishedSnapshots, ViewCommandGate, ViewIncarnation};
+    let mut invalid = door_test_schema();
+    invalid.package_id = "no namespace".into();
+    invalid.operations.push(invalid.operations[0].clone());
+    observe(
+        ModuleDoor::new(
+            1,
+            1,
+            Target::Ios,
+            vec![invalid],
+            SessionGrants::default(),
+            false,
+        )
+        .err(),
+    );
+    let (mut swapped, mut registry) = fixture();
+    swapped.leases = Default::default();
+    swapped.generation = 17;
+    swapped.session_id = 29;
+    observe(swapped.binding_of("@exact/demo"));
+    observe(swapped.admit_call(
+        &mut registry,
+        "@exact/demo",
+        "innerAllowed",
+        &BTreeMap::new(),
+        0,
+        CallOrigin::App,
+        false,
+        false,
+        false,
+        None,
+        None,
+    ));
+    let active = std::mem::take(&mut swapped.leases);
+    observe(swapped.pending_call_count());
+    observe(swapped.issue_callback_authority(1));
+    swapped.leases = active;
+    observe(swapped.cancel_call(&mut registry, 1));
+    observe(swapped.trace());
     let (mut d, mut reg) = fixture();
     for (name, origin) in [("bad", CallOrigin::Tool), ("innerAllowed", CallOrigin::App)] {
         observe(d.admit_call(
@@ -38,6 +76,10 @@ fn extra() {
     granted.allow_capability("demo.use");
     granted.allow_url_origin("net", Origin::new("http", "a.example", 80));
     granted.allow_path_prefix("file", PathPrefix::new("doc:/safe").unwrap());
+    granted.allow_capability("demo.use");
+    granted.allow_path_prefix("file", PathPrefix::new("doc:/safe").unwrap());
+    granted.allow_url_origin("net", Origin::new("http", "a.example", 80));
+    observe(&granted);
     for name in [
         "http://a.example",
         "ws://a.example",

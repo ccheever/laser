@@ -78,12 +78,12 @@ fn decode_bound(m: &[u64], q: usize) -> Bound {
 }
 fn site(m: &[u64], at: usize) -> Site {
     use Site::*;
-    let i = m[at + 2] as u32;
+    let i = u32::try_from(m[at + 2]).unwrap();
     match m[at + 1] {
         0 => Action(ActionsId(i)),
         1 => Derive(DerivesId(i)),
         2 => State(SlotsId(i)),
-        3 => Handler(NodesId(i), HandlersId(m[at + 3] as u32)),
+        3 => Handler(NodesId(i), HandlersId(u32::try_from(m[at + 3]).unwrap())),
         4 => Timer(TimersId(i)),
         5 => Sequence(SequencesId(i)),
         6 => Resource(ResourcesId(i)),
@@ -102,6 +102,19 @@ impl SiteBound {
         };
         k::cl_termination_site_bound_holds_for_all_admitted_values(tag, n).unwrap()
     }
+}
+fn traced_pass() {
+    static TRACE: std::sync::Once = std::sync::Once::new();
+    TRACE.call_once(|| {
+        if let Some(path) = std::env::var_os("TERM_TRACE") {
+            std::fs::write(path, "termination").unwrap();
+        }
+    });
+}
+fn doubled(n: usize) -> usize {
+    let next = n.checked_mul(2).expect("termination capacity overflow");
+    projection::width(next);
+    next
 }
 struct Visits {
     total: usize,
@@ -126,12 +139,6 @@ impl<'a> Pass<'a> {
         self.analyze(0)
     }
     fn analyze(self, mode: u32) -> (Vec<SiteBound>, Visits) {
-        static TRACE: std::sync::Once = std::sync::Once::new();
-        TRACE.call_once(|| {
-            if let Some(path) = std::env::var_os("TERM_TRACE") {
-                std::fs::write(path, "termination").unwrap();
-            }
-        });
         let (p, text) = projection::project(self.plan);
         let mut m = vec![0; 2048];
         #[cfg(test)]
@@ -139,12 +146,22 @@ impl<'a> Pass<'a> {
         #[cfg(not(test))]
         let seed = 0;
         loop {
-            match k::cl_termination_check(&mut m, &p, &text, &self.plan.code, mode, seed).unwrap() {
+            let code = &self.plan.code;
+            let result = match (mode, seed) {
+                (0, 0) => k::cl_termination_bounds(&mut m, &p, &text, code),
+                (1, 0) => k::cl_termination_check_new(&mut m, &p, &text, code),
+                (2, 0) => {
+                    k::cl_termination_check_with_render_bindings(&mut m, &p, &text, code, false)
+                }
+                _ => k::cl_termination_check(&mut m, &p, &text, code, mode, seed),
+            };
+            match result.unwrap() {
                 0 => break,
-                2 => m.resize(m.len().checked_mul(2).unwrap(), 0),
+                2 => m.resize(doubled(m.len()), 0),
                 s => panic!("rejected plan projection {s}"),
             }
         }
+        traced_pass();
         let mut bounds = Vec::with_capacity(m[33] as usize);
         let mut at = k::cl_termination_check_bounds(&m).unwrap() as usize;
         while at != 0 {
@@ -155,8 +172,8 @@ impl<'a> Pass<'a> {
                 steps: decode_bound(&m, q),
                 instances: decode_bound(&m, r),
                 assumptions: Assumptions::AdmittedValues,
-                remedies: m[q + 7] as u8,
-                row_remedies: m[r + 7] as u8,
+                remedies: u8::try_from(m[q + 7]).unwrap(),
+                row_remedies: u8::try_from(m[r + 7]).unwrap(),
             });
             at = m[at] as usize;
         }
@@ -179,7 +196,7 @@ pub fn termination_bounds(plan: &Plan) -> Vec<SiteBound> {
 static LABELS: LazyLock<[String; 14]> = LazyLock::new(|| {
     std::array::from_fn(|i| {
         let mut b = [0; 128];
-        let n = k::cl_termination_coverage_rows(i as u32, &mut b).unwrap();
+        let n = k::cl_termination_coverage_rows(projection::width(i), &mut b).unwrap();
         String::from_utf8(b[..n as usize].to_vec()).unwrap()
     })
 });
@@ -301,7 +318,7 @@ fn spans(checked: Option<&Checked>, mapped: Option<&Sites>) -> (Vec<u32>, Vec<Sp
 static IDS: LazyLock<[String; 2]> = LazyLock::new(|| {
     std::array::from_fn(|i| {
         let mut b = [0; 64];
-        let n = k::cl_termination_warning_id(i as u32, &mut b).unwrap();
+        let n = k::cl_termination_warning_id(projection::width(i), &mut b).unwrap();
         String::from_utf8(b[..n as usize].to_vec()).unwrap()
     })
 });
@@ -312,7 +329,7 @@ mod warnings {
         inputs: (Option<&Checked>, Option<&Sites>),
         _bounds: Vec<SiteBound>,
         rows: bool,
-        mut emit: impl FnMut(Site, LowerError),
+        emit: impl FnMut(Site, LowerError),
         visits: &mut Visits,
         #[cfg(test)] seed: Seed,
     ) {
@@ -323,14 +340,17 @@ mod warnings {
         let mut m = Vec::new();
         loop {
             m.clone_from(&visits.m);
-            m.resize(visits.m.len() + b.len(), 0);
+            let required = visits.m.len().checked_add(b.len()).unwrap();
+            projection::width(required);
+            m.resize(required, 0);
             #[cfg(test)]
             {
                 let mut s = m[31] as usize;
                 for row in &_bounds {
                     if let Bound::FromInput(i) = row.steps {
                         assert_eq!(
-                            k::cl_termination_replace_input(&mut m, s as u32, input(i)).unwrap(),
+                            k::cl_termination_replace_input(&mut m, projection::width(s), input(i))
+                                .unwrap(),
                             0
                         );
                     }
@@ -349,11 +369,19 @@ mod warnings {
             .unwrap()
             {
                 0 => break,
-                2 => b.resize(b.len() * 2, 0),
+                2 => b.resize(doubled(b.len()), 0),
                 s => panic!("refused warning projection {s}"),
             }
         }
         visits.total = m[22] as usize;
+        deliver(&m, &b, &original, emit);
+    }
+    pub(super) fn deliver(
+        m: &[u64],
+        b: &[u8],
+        original: &[Span],
+        mut emit: impl FnMut(Site, LowerError),
+    ) {
         let mut at = m[53] as usize;
         while at != 0 {
             let range = m[at + 4];
@@ -361,7 +389,7 @@ mod warnings {
             let message =
                 String::from_utf8(b[start..start + range as u32 as usize].to_vec()).unwrap();
             emit(
-                site(&m, m[at + 1] as usize),
+                site(m, m[at + 1] as usize),
                 LowerError {
                     id: &IDS[m[at + 2] as usize],
                     message,
@@ -378,17 +406,31 @@ fn collect(
     mapped: Option<&Sites>,
     dst: &mut Vec<LowerError>,
 ) {
-    let (bounds, mut visits) = Pass::new(plan).run();
-    warnings::format_for(
-        plan,
-        (checked, mapped),
-        bounds,
-        false,
-        |_, e| dst.push(e),
-        &mut visits,
-        #[cfg(test)]
-        Seed::None,
-    );
+    let (p, text) = projection::project(plan);
+    let (spans, original) = spans(checked, mapped);
+    let mut m = vec![0; 2048];
+    let mut b = vec![0; 2048];
+    loop {
+        let result = match (checked, mapped) {
+            (Some(_), _) => k::cl_termination_append_warnings(
+                &mut m, &mut b, &p, &text, &plan.code, &spans, true,
+            ),
+            (None, Some(_)) => k::cl_termination_plan_warnings_mapped(
+                &mut m, &mut b, &p, &text, &plan.code, &spans,
+            ),
+            (None, None) => k::cl_termination_plan_warnings(&mut m, &mut b, &p, &text, &plan.code),
+        };
+        match result.unwrap() {
+            0 => break,
+            2 => {
+                m.resize(doubled(m.len()), 0);
+                b.resize(doubled(b.len()), 0);
+            }
+            s => panic!("refused plan warning projection {s}"),
+        }
+    }
+    traced_pass();
+    warnings::deliver(&m, &b, &original, |_, e| dst.push(e));
 }
 pub fn plan_warnings(plan: &Plan) -> Vec<LowerError> {
     let mut v = vec![];
@@ -407,5 +449,10 @@ pub(crate) fn append_warnings(
 ) {
     if let Ok((plan, mapped)) = result {
         collect(plan, Some(checked), mapped.as_ref(), warnings)
+    } else {
+        assert_eq!(
+            k::cl_termination_append_warnings(&mut [], &mut [], &[], &[], &[], &[], false).unwrap(),
+            0
+        );
     }
 }

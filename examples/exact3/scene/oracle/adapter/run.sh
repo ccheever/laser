@@ -3,7 +3,7 @@ set -eu
 src="$SCENE_DIR/oracle/adapter"
 cd "$TMPDIR"
 mkdir -p integration
-cp -a --reflink=auto "$RUST_TREE/." integration/
+cp -a "$RUST_TREE/." integration/
 python3 "$src/overlay.py"
 cd integration
 rustc --edition 2021 --crate-type rlib --crate-name scene_k -C opt-level=3 "$TMPDIR/abi/scene.rs" \

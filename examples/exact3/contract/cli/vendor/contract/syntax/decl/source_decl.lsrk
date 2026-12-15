@@ -1,0 +1,107 @@
+fn cs_decl_source_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let key_result=cs_p_ident(edit p:, tokens:, text:)
+  if key_result.status!=CS_OK: return key_result
+  let key=key_result.value
+  let line=cs_decl_row(edit a:, ty: 26, tag: 0, n: 3)
+  if line==CS_NONE: return cs_decl_full()
+  a[line+3]=key
+  a[line+5]=key
+  while true:
+    let k=cs_p_peek_kind(p:, tokens:)
+    var tag: u32=0
+    if k==CS_T_STR:
+      tag=1
+    else if k==CS_T_NUMBER:
+      tag=2
+    else if k==CS_T_NEWLINE or k==CS_T_DEDENT or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_at_punct(p:, tokens:, text:, word: b";"):
+      break
+    else if k!=CS_T_IDENT and not (cs_p_at_punct(p:, tokens:, text:, word: b"-") and cs_decl_is(tokens:, text:, idx: key, word: b"max-pages")):
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-source-line|a `source`'s line is a key and its words in quotes (`url \x22https://\xe2\x80\xa6\x22`, `header \x22Accept\x22 \x22text/csv\x22`), found %d", x: CS_NONE, y: CS_NONE)
+    let word=cs_decl_row(edit a:, ty: 63, tag: tag, n: 1)
+    if word==CS_NONE: return cs_decl_full()
+    a[word+3]=p.pos
+    let link18=cs_decl_append(edit a:, head: line+4, item: word)
+    let consume=cs_p_next(edit p:, tokens:)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT:
+    let res21=cs_p_item_end(edit p:, tokens:, text:)
+    if res21.status!=CS_OK: return res21
+  return CsResult(status: CS_OK, value: line)
+
+fn cs_p_source_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check27=cs_p_expect_word(edit p:, tokens:, text:, word: b"source")
+  if check27.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `source`, found %d", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let root=cs_decl_row(edit a:, ty: 25, tag: 0, n: 6)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+5]=0
+  a[root+8]=start
+  let check31=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+  if check31.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+  while not cs_p_at_punct(p:, tokens:, text:, word: b")"):
+    let param_name_result=cs_p_ident(edit p:, tokens:, text:)
+    if param_name_result.status!=CS_OK: return param_name_result
+    let param_name=param_name_result.value
+    let prev=cs_decl_find(a:, tokens:, text:, last: a[root+4], name: param_name)
+    if prev!=CS_NONE:
+      return cs_decl_bad(edit a:, at: param_name, msg: b"syntax-duplicate-declaration|source parameter `%x` is declared twice; first declared at %f", x: param_name, y: a[prev+3])
+    let check37=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+    if check37.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+    let ty_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+    if ty_result.status!=CS_OK: return ty_result
+    let ty=ty_result.value
+    let param=cs_decl_row(edit a:, ty: 48, tag: 0, n: 3)
+    if param==CS_NONE: return cs_decl_full()
+    a[param+3]=param_name
+    a[param+4]=ty
+    a[param+5]=param_name
+    let link41=cs_decl_append(edit a:, head: root+4, item: param)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  let check43=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+  if check43.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"->"):
+    let shape_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+    if shape_result.status!=CS_OK: return shape_result
+    let shape=shape_result.value
+    a[root+6]=shape
+  else:
+    let check48=cs_p_expect_word(edit p:, tokens:, text:, word: b"as")
+    if check48.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `as`, found %d", x: CS_NONE, y: CS_NONE)
+    if cs_p_at_ident(p:, tokens:, text:, word: b"remote"): a[root+5]=1
+    let remote_shape_result=cs_decl_shape(edit p:, tokens:, text:, edit a:, replies:, source: true)
+    if remote_shape_result.status!=CS_OK: return remote_shape_result
+    let remote_shape=remote_shape_result.value
+    a[root+6]=remote_shape
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-legacy-brace-block|braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block", x: CS_NONE, y: CS_NONE)
+  let res53=cs_decl_header(edit p:, tokens:, text:)
+  if res53.status!=CS_OK: return res53
+  let mark=p.pos
+  if cs_decl_indent(edit p:, tokens:):
+    while cs_p_block_more(edit p:, tokens:):
+      let sm=p.pos
+      let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+      let saved=a[0]
+      let line_result=cs_decl_source_line(edit p:, tokens:, text:, edit a:, replies:)
+      if line_result.status!=CS_OK: return line_result
+      let line=line_result.value
+      if discard:
+        a[0]=saved
+        let disabled=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
+        if disabled==CS_NONE: return cs_decl_full()
+        a[disabled+3]=sm
+        a[disabled+4]=p.pos
+        let link65=cs_decl_append(edit a:, head: 0+7, item: disabled)
+      else:
+        let link67=cs_decl_append(edit a:, head: root+7, item: line)
+  let event=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
+  if event==CS_NONE: return cs_decl_full()
+  a[event+3]=mark
+  a[event+4]=p.pos
+  let link70=cs_decl_append(edit a:, head: 0+7, item: event)
+  if a[root+7]==CS_NONE: return cs_decl_bad(edit a:, at: start, msg: b"syntax-empty-block|`source` needs a non-empty body", x: CS_NONE, y: CS_NONE)
+  return CsResult(status: CS_OK, value: root)

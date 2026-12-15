@@ -1,0 +1,117 @@
+// Compare the two running plans after origin has installed its window.
+// Check the full length before lending a window to eq_at.
+@export_abi
+pub fn eod_compare(running, again: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_alloc
+	if running.len!=again.len: return false
+	return running.eq_at(0, again)
+
+// A tag describes the only outstanding call. The two open paths remain
+// separate until mapping succeeds, when account classification is available.
+const EOD_DONE: u32=0
+const EOD_REFUSED: u32=1
+const EOD_ADMIT_OPEN: u32=2
+const EOD_LINKS: u32=3
+const EOD_SELECT: u32=4
+const EOD_DIRECTORY: u32=5
+const EOD_TEST_DIRECTORY: u32=6
+const EOD_OPEN: u32=7
+const EOD_TEST_OPEN: u32=8
+const EOD_MAP: u32=9
+const EOD_TEST_MAP: u32=10
+const EOD_ORDINARY: u32=11
+const EOD_ACCOUNTS: u32=12
+const EOD_TEST: u32=13
+const EOD_TEST_ACCOUNTS: u32=14
+
+@export_abi
+pub fn eod_compiled() -> u32:
+	return EOD_ADMIT_OPEN
+
+@export_abi
+pub fn eod_compiled_with_application(authored: bool) -> u32:
+	if authored: return EOD_TEST_DIRECTORY
+	return EOD_DIRECTORY
+
+@export_abi
+pub fn eod_compiled_selected() -> u32:
+	return eod_compiled_with_application(false)
+
+@export_abi
+pub fn eod_viewport(edit words: Slice[u32]) -> bool:
+	if words.len!=3: return false
+	let view=ea_default_viewport()
+	words[0]=f32_to_bits(view.width)
+	words[1]=f32_to_bits(view.height)
+	words[2]=f32_to_bits(view.font)
+	return true
+
+@export_abi
+pub fn eod_inner(request: u32) -> u32:
+	if request==EOD_OPEN: return EOD_MAP
+	if request==EOD_TEST_OPEN: return EOD_TEST_MAP
+	return EOD_REFUSED
+
+@export_abi
+pub fn eod_open_next(request: u32, ok, accounts: bool) -> u32:
+	if not ok: return EOD_REFUSED
+	if request==EOD_ADMIT_OPEN: return EOD_LINKS
+	if request==EOD_LINKS: return EOD_SELECT
+	if request==EOD_SELECT: return eod_compiled_selected()
+	if request==EOD_DIRECTORY: return EOD_OPEN
+	if request==EOD_TEST_DIRECTORY: return EOD_TEST_OPEN
+	if request==EOD_MAP:
+		if accounts: return EOD_ACCOUNTS
+		return EOD_ORDINARY
+	if request==EOD_TEST_MAP:
+		if accounts: return EOD_TEST_ACCOUNTS
+		return EOD_TEST
+	if request==EOD_OPEN or request==EOD_TEST_OPEN: return EOD_DONE
+	if request>=EOD_ORDINARY and request<=EOD_TEST_ACCOUNTS: return EOD_DONE
+	return EOD_REFUSED
+
+const EOD_READ: u32=15
+const EOD_COMPILE: u32=16
+const EOD_RUNNING: u32=17
+const EOD_COMPARE: u32=18
+const EOD_TABLE: u32=19
+const EOD_TRACE: u32=20
+const EOD_CHANGED: u32=21
+
+@export_abi
+pub fn eod_application_style_trace() -> u32:
+	return EOD_READ
+
+@export_abi
+pub fn eod_style_trace() -> u32:
+	return eod_application_style_trace()
+
+// Only the read callback may request the compiler. It must finish before
+// the mutable style read so the engine can publish any work it leaves owed.
+@export_abi
+pub fn eod_trace_next(request: u32, ok: bool) -> u32:
+	if request==EOD_COMPARE:
+		if not ok: return EOD_CHANGED
+		return EOD_TABLE
+	if not ok: return EOD_REFUSED
+	if request==EOD_READ: return EOD_COMPILE
+	if request==EOD_COMPILE: return EOD_RUNNING
+	if request==EOD_RUNNING: return EOD_COMPARE
+	if request==EOD_TABLE: return EOD_TRACE
+	if request==EOD_TRACE: return EOD_DONE
+	return EOD_REFUSED
+
+fn eod_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len<text.len: return 0
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn eod_text(request: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if request==EOD_COMPILE: return eod_copy(text: b"app.contract", edit dst:)
+	if request==EOD_CHANGED: return eod_copy(text: b"the app's source changed since launch; restart the session", edit dst:)
+	return 0
