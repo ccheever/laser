@@ -120,6 +120,19 @@ fn main() {
             .collect();
         println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
     }
+    // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    for attrs in [
+        vec![],
+        vec!["path = \"a.rs\""],
+        vec!["test", "path = \"b.rs\"", "path=\"c.rs\""],
+        vec!["path", "path = x", "pathx = \"a\"", " path=\"q\" "],
+        vec!["path = \"unterminated", "path=\"\""],
+        vec!["cfg(test)"],
+    ] {
+        let attrs: Vec<String> = attrs.into_iter().map(String::from).collect();
+        let answer = stock_discover::oracle_path_attribute(&attrs);
+        println!("{}", json!(["trace", {"files": {}, "ops": [[14, attrs]]}, answer]));
+    }
     #[cfg(not(bench))]
     for text in inputs() {
         println!("{}", json!(["scan", text, spans(&text)]));
@@ -153,6 +166,11 @@ fn records() {
     ]);
     for files in cases {
         let rec = Record::parse(&files);
+        // kmutate on lib.lsrk: Record::get, as the index of the document.
+        for number in ["1000", "2000", "1177", "0000", "9999", "", "1000 "] {
+            let at = rec.get(number).map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
+            println!("{}", json!(["trace", {"files": {}, "ops": [[1, files], [100, number]]}, at]));
+        }
         let docs:Vec<_>=rec.documents.iter().map(|d| {
             let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
             let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
