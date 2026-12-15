@@ -27,6 +27,17 @@ The lane forbids installs. Keep that test intact and rerun the development
 profile with the pinned runtime when available. Release and development
 are distinct results. No ignored tests were enabled.
 
+The matching adapter development command was
+`cargo test --offline --locked --no-fail-fast -p exact-game-3d -p exact-game-sky -- --test-threads=2`.
+Its only failing case has the same Bun diagnostic, with 349 3D and five
+sky passes, 44 ignores and no filters. The full scratch/dev4.log includes
+
+```text
+test every_test_file_is_registered ... FAILED
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 83.05s
+error: test failed, to rerun pass `-p exact-game-3d --test suite`
+```
+
 ## Friction
 
 ### A record and writable output cannot cross the same module edge

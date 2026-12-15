@@ -48,7 +48,9 @@ shipping code or compiler was edited.
 
 * The stock development test `every_test_file_is_registered` failed.
   The exact Bun diagnostic and the 317-pass, one-failure suite line are
-  in BLOCKERS.md. No package installation or test filtering was done.
+  in BLOCKERS.md. The adapter development run finished all eight programs
+  with 354 passes, one failure and 44 ignores. Its sole failure reproduced
+  the stock Bun diagnostic exactly. No installation or filtering was done.
 * The default SDK produced `ld64.lld: error: could not load TAPI file`
   and `unknown target arm64e.x1-macos`. SDK 26 resolved the link.
   `xcrun` alone reported `SDK "macosx26" cannot be located`. The
@@ -69,6 +71,7 @@ shipping code or compiler was edited.
   passed separately. Caps inspected seven categories, 22/22 regression
   tests passed, issue format passed, and ref-check found zero errors or
   unchecked references in 1,640 references and 271 LLP documents.
+  The subsequent complete `npm run check` retry passed in 54.01 seconds.
 
 * The branch-wide whitespace check reports
   `vendor/game/math/types.lsrk:74: new blank line at EOF.` The file
