@@ -1,0 +1,52 @@
+// A validated indexed draw with no instances does not touch its wire
+// range. A zero count must leave the index-buffer offset unchanged.
+// Return the selector variant and lend [vertex or byte start, count,
+// instances]. The host forwards the original signed base unchanged.
+@export_abi
+pub fn gm_native_draw(edit args: Slice[u64], indexed, wide, shifted: bool, first, end, start, stop: u32, origin: u64) -> bool:
+	let instances=stop-start
+	var count: u32=0
+	if not indexed or instances!=0: count=end-first
+	var offset=as_u64(first)
+	if indexed:
+		offset=origin
+		if count!=0:
+			var stride: u64=2
+			if wide: stride=4
+			offset=offset+as_u64(first)*stride
+	args[0]=offset
+	args[1]=as_u64(count)
+	args[2]=as_u64(instances)
+	return shifted or start!=0
+
+// Indirect draws use the validated argument buffer except where indexed
+// execution supplied a private clamped range.
+@export_abi
+pub fn gm_native_clamped(indexed, available: bool) -> bool:
+	return indexed and available
+
+// Shape 0 plain, 1 array, 2 multisample. Usage bits are read, write,
+// render target and transient. Only the host knows SDK bit values.
+@export_abi
+pub fn gm_native_texture(edit shape: Slice[u32], layers: u32, multi, read, write, attach, transient: bool) -> u32:
+	if layers>0:
+		shape[0]=1
+		shape[1]=layers
+	else:
+		shape[0]=0
+		if multi: shape[0]=2
+		shape[1]=1
+	var usage: u32=0
+	if read: usage=usage|1
+	if write: usage=usage|2
+	if attach or multi: usage=usage|4
+	if transient: usage=usage|8
+	return usage
+
+// Begin at library load (0). Stages 1, 2 and 3 resolve the name,
+// lookup the function and compile it. Stage 4 publishes. Failures
+// 5 through 8 identify the operation whose diagnostic must be returned.
+@export_abi
+pub fn gm_native_clamp(stage: u32, success: bool) -> u32:
+	if success: return stage+1
+	return stage+5

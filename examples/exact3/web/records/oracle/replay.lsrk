@@ -1,0 +1,55 @@
+fn web_records_check_lines(text, cases: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32,256]=fixed_new()
+	var pos: FixedArray[u64,4]=fixed_new()
+	let n=web_records_lines(text:, edit starts: starts.as_mut_slice())
+	if n<=0: return false
+	var i: u32=0
+	while i<cases.len:
+		let line=as_u32(cases[i])
+		let col=as_u32(cases[i+1])
+		let last=as_u32(cases[i+2])
+		let stop=as_u32(cases[i+3])
+		if not web_records_indexed(text:, starts: starts.as_slice().take(as_u32(n)), line:, col:, last:, stop:, edit dst: pos.as_mut_slice()): return false
+		for j in 0..<4:
+			if pos[j]!=as_u64(cases[i+4+j]): return false
+		if not web_records_location(text:, line:, col:, last:, stop:, edit dst: pos.as_mut_slice()): return false
+		for j in 0..<4:
+			if pos[j]!=as_u64(cases[i+4+j]): return false
+		i+=8
+	return true
+
+@export_abi
+pub fn test_web_records_bounds() -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32,2]=fixed_new()
+	var pos: FixedArray[u64,4]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	if web_records_lines(text: b"\xff", edit starts: starts.as_mut_slice())!=-2: return false
+	if web_records_lines(text: b"", edit starts: starts.as_mut_slice().take_mut(0))!=-1: return false
+	if web_records_lines(text: b"\n\n", edit starts: starts.as_mut_slice())!=-1: return false
+	if web_records_lines(text: b"\n", edit starts: starts.as_mut_slice())!=2: return false
+	if web_records_indexed(text: b"",starts: starts.as_slice(),line: 2,col: 0,last: 0,stop: 0,edit dst: pos.as_mut_slice()): return false
+	if web_records_location(text: b"x",line: 1,col: 0,last: 0,stop: 0,edit dst: pos.as_mut_slice().take_mut(3)): return false
+	if web_records_location(text: b"\xff",line: 1,col: 0,last: 0,stop: 0,edit dst: pos.as_mut_slice()): return false
+	if web_records_catalog(tag: 8,title: true,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_refusal(id: b"x",cls: 4,warning: false,msg: b"",fix: b"",edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_diagnostic(tag: 8,msg: b"",fix: b"",edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_diagnostic(tag: 0,msg: b"\xff",fix: b"",edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_diagnostic(tag: 0,msg: b"",fix: b"",edit dst: buf.as_mut_slice())!=-1: return false
+	if web_usage(msg: b"",version: b"\xff",edit dst: buf.as_mut_slice())!=-2: return false
+	if web_usage(msg: b"\xff",version: b"",edit dst: buf.as_mut_slice())!=-2: return false
+	if web_usage(msg: b"",version: b"",edit dst: buf.as_mut_slice())!=-1: return false
+	if web_records_build_refusal(msg: b"\x80",edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_build_refusal(msg: b"",edit dst: buf.as_mut_slice())!=-1: return false
+	return web_records_write_key(action: 4294967295,pc: 4294967295)==18446744073709551615
+
+@export_abi
+pub fn test_web_records_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	if web_records_key(path: b"a", windows: false, edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	if web_records_key(path: b"\xff", windows: false, edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	if web_records_key(path: b"\xff", windows: false, edit dst: buf.as_mut_slice().take_mut(3))!=3: return false
+	if web_records_key(path: b"a\xff", windows: false, edit dst: buf.as_mut_slice().take_mut(3))!=-1: return false
+	return web_records_key(path: b"\x5c", windows: true, edit dst: buf.as_mut_slice())==1 and buf[0]==47

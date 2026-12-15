@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 
@@ -23,6 +24,131 @@ for (const arg of process.argv.slice(2)) {
         assert.equal(instance.exports.laser_fx_sides(2, 0, 0, start), 4, 'sides precondition')
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
+    }
+    if (kind === 'patch' && instance.exports.laser_fx_p_rule) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,512)
+        for (const [fn,n,k] of [['p_rule',36,8],['p_min',14,5],['p_head',138,21]]) {
+            for (const [a,b] of [[n-1,k],[n,k-1],[n,k]]) {
+                d.fill(0)
+                d.set([start+32,a,start+1024,b])
+                const args = fn==='p_rule' ? [255,start] : fn==='p_head' ? [start,0] : [start]
+                assert.equal(e['laser_fx_'+fn](...args,start+8),a===n && b===k ? 0 : 4,fn+' capacity')
+                if (fn==='p_rule' && a===n && b===k) assert.ok(d.subarray(256,264).every(x=>x===0))
+            }
+        }
+        const line = new Uint32Array(memory.buffer,start,900)
+        for (const [a,b,c] of [[31,16,576],[172,15,576],[172,16,575],[172,16,576],[32,16,576]]) {
+            line.fill(0)
+            line.set([start+32,a,start+768,b,start+1024,c])
+            line[8]=1
+            line[38]=1
+            if (a===32) {
+                // An invalid gap must decline before reading any child.
+                line[8]=0
+                line[9]=1
+                line[30]=1
+                line[31]=0x7fc00000
+            }
+            line[832]=0xabcdef01
+            assert.equal(e.laser_fx_p_step(start,start+8,start+16),a>=32 && b===16 && c===576 ? 0 : 4,'patch capacity')
+            assert.equal(line[256],0,'decline invalid child or gap')
+            assert.equal(line[832],0xabcdef01,'patch storage boundary')
+        }
+        for (const [a,b,c] of [[102,21,6],[103,20,6],[103,21,5],[103,21,6]]) {
+            d.fill(0)
+            d.set([start+32,a,start+768,b,start+1024,c])
+            assert.equal(e.laser_fx_p_width(start,start+8,start+16),a===103 && b===21 && c===6 ? 0 : 4,'min width capacity')
+        }
+        for (const n of [8,9]) {
+            d.fill(0)
+            d.set([start+32,n])
+            assert.equal(e.laser_fx_p_clean(start,start+1024),n===9 ? 0 : 4,'dirty row')
+        }
+    }
+    if (kind === 'support' && instance.exports.laser_fx_compact) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,512)
+        const result = start+1800
+        for (const [n,k,expected] of [[2,0,4],[3,0,0],[4,5,4],[10,5,4],[11,4,4],[11,5,0],[19,9,4],[19,10,0]]) {
+            d.fill(0)
+            d.set([start+32,n,start+1024,k])
+            assert.equal(e.laser_fx_s_distribute(start,start+8,result),expected,'simple line capacity')
+        }
+        // The final share rounds to i64 MAX. Adding the positive base
+        // would overflow. A rejected credit leaves the cursor unchanged,
+        // so ignoring that rejection must also fail this progress check.
+        d.fill(0)
+        d.set([start+32,11,start+1024,5])
+        d.set([0xffffffff,0x7fffffff,1,1,1,0,0x80000000,0,0x3f800000,0,0],8)
+        d[450]=1
+        const overflow = () => e.laser_fx_s_distribute(start,start+8,result)
+        assert.equal(runInNewContext('overflow()', {overflow}, {timeout:3000}),0)
+        assert.equal(d[450],0,'simple line checked addition')
+        for (const [fn,n,k] of [['s_scan',14,9],['s_leaf',27,13],['s_loan',18,18]]) {
+            for (const [a,b] of [[n-1,k],[n,k-1],[n,k]]) {
+                d.fill(0)
+                d.set([start+32,a,start+1024,b])
+                const args = fn==='s_leaf' ? [] : [0]
+                assert.equal(e['laser_fx_'+fn](...args,start,start+8),a===n && b===k ? 0 : 4,fn+' loan')
+            }
+        }
+        d.fill(0)
+        d.set([start+32,18,start+1024,18])
+        d.set([0,1],8)
+        d.fill(0xffffffff,256,274)
+        assert.equal(e.laser_fx_s_loan(255,start,start+8),0)
+        assert.ok(d.subarray(256,274).every(v=>v===0),'unknown support loan')
+        for (const [fn,n,args] of [['s_empty_item',60,[]],['s_empty_line',19,[42]]]) {
+            for (const a of [n-1,n]) {
+                d.fill(0xffffffff)
+                d.set([start+32,a])
+                assert.equal(e['laser_fx_'+fn](...args,start),a===n ? 0 : 4,fn+' capacity')
+                assert.equal(d[8+n],0xffffffff,'end of storage')
+            }
+        }
+        // Grid lanes still select Grid at the final inline tag. The
+        // next three tags select Block for this restricted solver.
+        for (const [tag,solver] of [[4,0],[5,1],[6,1],[7,2],[10,2],[11,0],[12,0],[13,0],[14,0]]) {
+            assert.equal(e.laser_fx_s_display(tag,result),0)
+            assert.equal(d[450],solver,'inline solver tag')
+        }
+        assert.equal(e.laser_fx_s_last(0,result),4)
+        for (const [found,old,now,descend] of [[0,0n,0n,1],[1,0n,0n,0],[1,2n,2n+(1n<<32n),1]]) {
+            d[450]=0
+            assert.equal(e.laser_fx_s_recurse(found,old,now,result),0)
+            assert.equal(d[450],descend,'previous child epoch')
+        }
+        for (const [fn,n,k,m] of [['s_abs',161,29,48],['s_width',103,21,12]]) {
+            for (const [a,b,c] of [[n-1,k,m],[n,k-1,m],[n,k,m-1],[n,k,m]]) {
+                d.fill(0)
+                d.set([start+32,a,start+900,b,start+1100,c])
+                const valid = a===n && b===k && c===m
+                assert.equal(e['laser_fx_'+fn](start,start+8,start+16),valid ? 0 : 4,fn+' capacity')
+            }
+        }
+        for (const [a,b] of [[111,33],[112,32],[112,33]]) {
+            d.fill(0)
+            d.set([start+32,a,start+1024,b])
+            assert.equal(e.laser_fx_s_abs_root(start,start+8),a===112 && b===33 ? 0 : 4,'absolute root capacity')
+        }
+        for (const [bits,answer] of [[0x80000000,0],[0x7f7fffff,0],[0x7f800000,1],[0x7fc00000,1]]) {
+            d.fill(0)
+            d.set([start+32,10])
+            d.set([1,2,0,0,0,1,bits,0,0,0,0],8)
+            assert.equal(e.laser_fx_s_percent(start,result),4,'percent capacity')
+            d[1]=11
+            assert.equal(e.laser_fx_s_percent(start,result),0)
+            assert.equal(d[450],answer,'finite nonnegative pixel shield')
+        }
+        for (const [fn,n,tag] of [['compact',2,0],['s_admit',128,256]]) {
+            for (const a of [n-1,n]) {
+                d.fill(0)
+                d.set([start+32,a])
+                assert.equal(e['laser_fx_'+fn](255,start,result),a===n ? 0 : 4,fn+' loan')
+                if (a===n) assert.equal(d[450],tag,fn+' unknown tag')
+            }
+        }
     }
     if (kind === 'layout' && instance.exports.laser_fx_resume_step) {
         const e = instance.exports

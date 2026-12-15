@@ -1,0 +1,29 @@
+owner AoQueue:
+	rows: Arena[AoArrival]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+	head: u32=0
+
+	fn push(meta: Slice[u64], payload: Slice[u8]) -> bool:
+		facets fuel
+		return ao_push(edit rows:, edit data:, meta:, payload:)
+
+	fn held(node, generation: u32) -> bool:
+		facets fuel
+		return ao_held(rows:, head:, node:, generation:)
+
+	fn count() -> u32:
+		return rows.len-head
+
+	fn size() -> u32:
+		if rows.len==head: return 0
+		let item=rows.at(head)
+		return item.size
+
+	fn pop(edit meta: Slice[u64], edit dst: Slice[u8]) -> bool:
+		facets fuel
+		return ao_pop(edit rows:, edit data:, edit head:, edit meta:, edit dst:)
+
+	fn cancel() -> bool:
+		facets fuel
+		ao_clear(edit rows:, edit data:, edit head:)
+		return true

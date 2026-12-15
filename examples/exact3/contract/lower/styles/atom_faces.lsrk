@@ -1,0 +1,13 @@
+// The type service projects only the container tag and the name of
+// the record at the next level. Bounded and ordinary lists are accepted.
+@export_abi
+pub fn cl_styles_atom_faces(container: u32, record_name: Slice[u8], written: bool, reply, offset, length: u32, edit row: Slice[u32], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if reply==0: return as_u64(1)<<32
+  if reply==2: return as_u64(4)<<32
+  if reply!=1 or container>2 or not cl_text(record_name): return CL_TAGS_BAD
+  if container==0 or not cl_same(a: record_name, b: b"AtomFace"):
+    let n=cl_put(edit dst: message, pos: 0, part: b"lower-attr-type\x00`atomFaces` takes a list of `AtomFace` records: `AtomFace(source, label, icon, title, color, backgroundColor, direction, ariaLabel)`")
+    return cl_tags_failure(p: 5, size: n)
+  if not cl_type_publish(index: 0, binding: 0, id: 288, offset:, length:, written:, edit dst: row): return CL_TAGS_BAD
+  return cl_tags_failure(p: 3, size: 1)

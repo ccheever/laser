@@ -1,0 +1,170 @@
+// Private JSON nodes use the base_pull event number. Text values are
+// already UTF-8 rows. Store object entries in decoded key order.
+fn cli_m_json(edit d: Slice[u64], event: u32) -> u32:
+	return cli_m_row(edit d:, kind: 201, tag: event, n: 0)
+
+fn cli_m_cmp(d: Slice[u64], b: Slice[u8], x,y: u32) -> i32:
+	let a=b.tail(cli_m_at(d:, id: x))
+	let c=b.tail(cli_m_at(d:, id: y))
+	return base_compare(a: a.take(cli_m_len(d:, id: x)), b: c.take(cli_m_len(d:, id: y)))
+
+fn cli_m_insert(edit d: Slice[u64], b: Slice[u8], obj,key,value: u32) -> unit:
+	facets fuel
+	var i=cli_m_len(d:, id: obj)
+	while i>0:
+		let pair=cli_m_get(d:, id: obj, i: i-1)
+		let order=cli_m_cmp(d:, b:, x: cli_m_get(d:, id: pair, i: 0), y: key)
+		if order==0:
+			cli_m_set(edit d:, id: pair, i: 1, value:)
+			return
+		if order<0: break
+		i-=1
+	let entry=cli_m_two(edit d:, kind: 0, tag: 3, a: key, c: value)
+	var j=cli_m_len(d:, id: obj)
+	cli_m_push(edit d:, id: obj, value: entry)
+	while j>i:
+		cli_m_set(edit d:, id: obj, i: j, value: cli_m_get(d:, id: obj, i: j-1))
+		j-=1
+	cli_m_set(edit d:, id: obj, i:, value: entry)
+
+fn cli_m_prop(edit d: Slice[u64], edit b: Slice[u8], obj: u32, key: Slice[u8], value: u32) -> unit:
+	let k=cli_m_text(edit d:, edit b:, word: key)
+	cli_m_insert(edit d:, b:, obj:, key: k, value:)
+
+fn cli_m_lookup(d: Slice[u64], b: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if cli_m_tag(d:, id: obj)!=3: return CLI_M_NONE
+	for i in 0..<cli_m_len(d:, id: obj):
+		let pair=cli_m_get(d:, id: obj, i:)
+		if cli_m_is(d:, b:, id: cli_m_get(d:, id: pair, i: 0), word: key): return cli_m_get(d:, id: pair, i: 1)
+	return CLI_M_NONE
+
+fn cli_m_keyed(d: Slice[u64], b: Slice[u8], obj, key: u32) -> u32:
+	if cli_m_tag(d:, id: obj)!=3: return CLI_M_NONE
+	return cli_m_get(d:, id: cli_m_find(d:, b:, items: obj, name: key, reverse: false), i: 1)
+
+fn cli_m_has(d: Slice[u64], b: Slice[u8], items, name: u32) -> bool:
+	facets fuel
+	for i in 0..<cli_m_len(d:, id: items):
+		let id=cli_m_get(d:, id: items, i:)
+		if cli_m_tag(d:, id:)==0 and cli_m_equal(d:, b:, x: id, y: name): return true
+	return false
+
+fn cli_m_contains(d: Slice[u64], b: Slice[u8], obj: u32, option: Slice[u8], name: u32) -> bool:
+	let a=cli_m_lookup(d:, b:, obj:, key: option)
+	return cli_m_tag(d:, id: a)==1 and cli_m_has(d:, b:, items: a, name:)
+
+fn cli_m_jnum(edit d: Slice[u64], event: u32, bits: u64) -> u32:
+	let v=cli_m_row(edit d:, kind: 201, tag: event, n: 1)
+	if v!=CLI_M_NONE: d[cli_m_at(d:, id: v)]=bits
+	return v
+
+fn cli_m_bits(d: Slice[u64], v: u32) -> u64:
+	return d[cli_m_at(d:, id: v)]
+
+// Decode from a stable snapshot so the new strings never alias the input.
+fn cli_m_parse(edit d: Slice[u64], edit b: Slice[u8], src: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	let stack=cli_m_list(edit d:)
+	var key: u32=CLI_M_NONE
+	var root: u32=CLI_M_NONE
+	while d[3]==0:
+		let event=base_pull(s: src, edit state: state.as_mut_slice())
+		if event==0: return root
+		if event>=16: return CLI_M_NONE
+		if event==2 or event==4:
+			let closed=cli_m_pop(edit d:, id: stack)
+			continue
+		var v: u32=CLI_M_NONE
+		if event==5 or event==6:
+			let start=cli_m_mark(d:)
+			let n=base_unquote(s: src, start: state[3], edit next: end.as_mut_slice(), edit dst: b.tail_mut(start))
+			if n<0:
+				if n == -1: d[3]=2
+				return CLI_M_NONE
+			d[2]+=as_u64(n)
+			v=cli_m_finish(edit d:, start:)
+			if event==5:
+				key=v
+				continue
+		else if event>=9 and event<=11:
+			let raw=as_u64(state[5])|(as_u64(state[6])<<32)
+			v=cli_m_jnum(edit d:, event:, bits: raw)
+		else: v=cli_m_json(edit d:, event:)
+		let parent=cli_m_last(d:, id: stack)
+		if parent==CLI_M_NONE: root=v
+		else if cli_m_tag(d:, id: parent)==1: cli_m_push(edit d:, id: parent, value: v)
+		else: cli_m_insert(edit d:, b:, obj: parent, key:, value: v)
+		if event==1 or event==3: cli_m_push(edit d:, id: stack, value: v)
+	return CLI_M_NONE
+
+fn cli_m_sub(edit d: Slice[u64], edit b: Slice[u8], module: u32) -> u32:
+	facets no_gc, fuel
+	let id=cli_m_get(d:, id: module, i: 19)
+	let n=cli_m_len(d:, id:)
+	var src: Arena[u8]=arena_new(n)
+	let p=cli_m_at(d:, id:)
+	for i in 0..<n:
+		if not src.push(b[p+i]):
+			d[3]=2
+			return CLI_M_NONE
+	return cli_m_parse(edit d:, edit b:, src: src.as_slice())
+
+fn cli_m_quote(edit d: Slice[u64], edit b: Slice[u8], id: u32) -> unit:
+	facets no_gc, fuel
+	let n=cli_m_len(d:, id:)
+	var src: Arena[u8]=arena_new(n)
+	let p=cli_m_at(d:, id:)
+	for i in 0..<n:
+		if not src.push(b[p+i]):
+			d[3]=2
+			return
+	let size=base_quote(s: src.as_slice(), edit dst: b.tail_mut(cli_m_mark(d:)))
+	if size<0: d[3]=2
+	else: d[2]+=as_u64(size)
+
+fn cli_m_decimal(edit d: Slice[u64], edit b: Slice[u8], raw: u64, event: u32, as_json: bool) -> unit:
+	var n: i64=0
+	if event==11:
+		n=base_display(bits: raw, single: false, json: as_json, edit dst: b.tail_mut(cli_m_mark(d:)))
+	else:
+		n=base_digits(bits: raw, is_signed: event==10, edit dst: b.tail_mut(cli_m_mark(d:)))
+	if n<0: d[3]=2
+	else: d[2]+=as_u64(n)
+
+fn cli_m_encode(edit d: Slice[u64], edit b: Slice[u8], root: u32) -> u32:
+	facets fuel
+	let start=cli_m_mark(d:)
+	let stack=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: stack, value: root)
+	cli_m_push(edit d:, id: stack, value: 0)
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let i=cli_m_pop(edit d:, id: stack)
+		let v=cli_m_pop(edit d:, id: stack)
+		let k=cli_m_tag(d:, id: v)
+		if k==1 or k==3:
+			if i==0:
+				if k==1: cli_m_put(edit d:, edit b:, word: b"[")
+				else: cli_m_put(edit d:, edit b:, word: b"{")
+			if i==cli_m_len(d:, id: v):
+				if k==1: cli_m_put(edit d:, edit b:, word: b"]")
+				else: cli_m_put(edit d:, edit b:, word: b"}")
+				continue
+			if i>0: cli_m_put(edit d:, edit b:, word: b",")
+			var item=cli_m_get(d:, id: v, i:)
+			if k==3:
+				cli_m_quote(edit d:, edit b:, id: cli_m_get(d:, id: item, i: 0))
+				cli_m_put(edit d:, edit b:, word: b":")
+				item=cli_m_get(d:, id: item, i: 1)
+			cli_m_push(edit d:, id: stack, value: v)
+			cli_m_push(edit d:, id: stack, value: i+1)
+			cli_m_push(edit d:, id: stack, value: item)
+			cli_m_push(edit d:, id: stack, value: 0)
+		else if k==0: cli_m_quote(edit d:, edit b:, id: v)
+		else if k==8: cli_m_put(edit d:, edit b:, word: b"true")
+		else if k==12: cli_m_put(edit d:, edit b:, word: b"false")
+		else if k>=9 and k<=11: cli_m_decimal(edit d:, edit b:, raw: cli_m_bits(d:, v:), event: k, as_json: true)
+		else: cli_m_put(edit d:, edit b:, word: b"null")
+	return cli_m_finish(edit d:, start:)

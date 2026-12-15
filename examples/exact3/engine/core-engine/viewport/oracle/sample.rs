@@ -1,0 +1,73 @@
+use exact_core::{CoreFault,layout_seam::{LayoutRefusalKey,Constraints},style_ir::BodyFont};
+use exact_engine_api::Viewport;
+use std::hint::black_box;
+
+mod original {
+    use super::*;
+    include!("sample_body.rs");
+}
+include!("abi/viewport.rs");
+
+fn reference([w,h,f]:[u32;3]) -> [u32;4] {
+    let v=Viewport{width:f32::from_bits(w),height:f32::from_bits(h),font:f32::from_bits(f)};
+    let mut row=[99;4];
+    row[0]=match original::sample(v) {
+        Ok(Some((space,body)))=>{
+            row[1]=space.width as u32;
+            row[2]=space.height as u32;
+            row[3]=body.points().to_bits();
+            0
+        }
+        Ok(None)=>1,
+        Err(LayoutRefusalKey::FontRange)=>2,
+        _=>panic!()
+    };
+    row
+}
+fn replay([w,h,f]:[u32;3])->[u32;4] {
+    let mut row=[99;4];
+    row[0]=ce_sample(w,h,f,&mut row[1..]).unwrap();
+    row
+}
+fn main(){
+    let mut inputs=Vec::new();
+    for x in [-1.0f32,-0.,0.,f32::from_bits(1),0.0078125f32.next_down(),0.0078125,
+        1.,17.,23.,25.5,27.99,28.,53.,3355443.,3355443.25,33554430.,33554432.,
+        f32::NAN,f32::INFINITY,f32::NEG_INFINITY] {
+        for i in 0..3 {
+            let mut v=[390.0,844.,16.];
+            v[i]=x;
+            inputs.push(v.map(f32::to_bits));
+        }
+    }
+    inputs.push([0,0,u32::MAX]);
+    let mut seed=0x5ca1e0fdu32;
+    for _ in 0..64 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        inputs.push([seed,844f32.to_bits(),17f32.to_bits()]);
+        inputs.push([390f32.to_bits(),844f32.to_bits(),seed]);
+    }
+    for &v in &inputs {
+        let r=reference(v);
+        assert_eq!(r,replay(v),"{v:?}");
+        if std::env::args().len()==1 {println!("{v:?}\t{r:?}");}
+    }
+    if std::env::args().len()>1 {
+        for i in 0..9 {
+            let mut times=[0;2];
+            let mut sums=[0u64;2];
+            for index in [i%2,1-i%2] {
+                let f=black_box([reference,replay][index]);
+                let start=std::time::Instant::now();
+                for _ in 0..1000 {
+                    for &v in &inputs {
+                        sums[index]+=black_box(f(black_box(v))).into_iter().map(u64::from).sum::<u64>();
+                    }
+                }
+                times[index]=start.elapsed().as_nanos();
+            }
+            assert_eq!(sums[0],sums[1]);
+            println!("{} {} {} {}",inputs.len()*1000,times[0],times[1],sums[0]);
+        }
+    }
+}

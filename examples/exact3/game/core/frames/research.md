@@ -136,7 +136,7 @@ folds, 28 outside-read frames, twelve canonical keys, twelve break
 snapshots and 200 repeated-turn frames. See [evidence.json](evidence.json)
 for both source hashes and individual mutation witnesses.
 
-An earlier run of [the timing workload](bench-earlier.csv) on the current pin
+An earlier run of [the timing workload](bench-earlier.csv) under Update 3
 had medians of 470.09 ms for Rust and 214.33 ms for K per 2,000
 iterations. Maximum RSS of the paired process was 2,304 KiB again.
 The workloads share scratch where applicable. These are measurements
@@ -362,7 +362,7 @@ The samples give no exhaustive guarantee.
 
 ### Paired target ordering
 
-The [eight fresh pairs](bench.csv) from the archive gave medians of
+The [eight Update 3 pairs](bench-update3.csv) from the archive gave medians of
 129.20 ms in Rust and 49.73 ms in K for 2,000 overlapping orders.
 The host reported a 19,200 KiB peak resident set for the child process
 via wait4. That figure can include the launcher footprint. It cannot
@@ -398,3 +398,74 @@ and all 17 injected early returns failed their result probes. The five
 typed fold observations matched Rust. Only shared.rs has a whole-file
 runtime replacement. The remaining driver, storage and typed Look
 obligations are unchanged.
+
+## Independent review and Update 4
+
+See [the finding-by-finding response](AUDIT-RESPONSE.md). The seven
+source samples in [seed13](oracle/mutations/seed13/) used the commands
+above with `--seed 13`. The current compiler reran the retained edits
+from both samples. No production answer was contradicted by the review.
+The old tracked root duplicates have been removed. The compiler change
+occurred after the review and during sampling. A first aggregate run
+stopped with `AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')`.
+The group path and count validation is independent of that check.
+
+## Retained rows and dependency edits
+
+The independent review found a second delta implementation in
+`judge_publish_retained`. It was correctly disclosed as Rust. Both
+paths now use the same K requests. In the release-only branch the
+adapter supplies trim=true, performs the requested typed comparisons,
+and applies the requested map edits. The release fixture changes a
+timer threshold from 2 to 4 at tick 1. K's completion request is
+observed inside the retained branch. The six [stock outcomes](oracle/retained.txt)
+include sleep at tick 2, one change at tick 4 and sleep at tick 5.
+The first overlay attempt failed with ValueError, substring not found,
+because the earlier writer rule had already replaced the following
+line. The section boundary now matches the forwarded writer call.
+
+### Immutable slot path
+
+The first oracle filter `instance_edits` selected zero tests. The
+module is named `present::instance_edit_tests`. The current harvest
+requires a nonempty, successful run for that module and present_cost.
+It extracts unseeded counts from both original Rust binaries, checks
+the second independent lookup measurement, and compares the eight
+[retained vectors](oracle/warm.txt). Columns give the workload, number
+of staged rows, changed rows, expected publication writes and probes.
+The instance vectors model Changed and Kept under one owner. The
+writes cases derive the changed prefix from the measured report.
+For entity vectors each staged row changes.
+
+The K planner checks strictly increasing slots, validates each birth
+and compares one immutable token per slot. Equal rows consume no edit
+space. For a change it copies the four key words, slot, saved birth,
+scope and new token into a Looks edit. It records a release only if
+the former previous version exists. A private copy of the Looks header
+tracks preparation. The shared publisher preflights log, edit and
+retirement space before writing. Success installs the header. A stale
+hint, active transaction or short retirement list leaves the old
+serial, epoch and rows unchanged. Four retained edits test duplicate
+slot acceptance, reversed equality, missing staging and a lost header
+write. Kmutate refused 40/40 sampled edits using the same seed 13
+and `FRAMES_SUBJECT=warm` in the mutation command.
+
+The new compiler supports byte arena loans. Calling as_slice on an
+Arena[u64] produced LSR0107. The four-arm replay lends 32 rows at a
+time, including a partial tile, and checks prior values, releases,
+event keys and the visible serial. The native ABI comparison separately
+lends all rows in one call and checks every descriptor for each case.
+The largest input is 64,000 rows. This addresses retained slot work
+only. Warm-up, changed-key fallback, general owner indexing, seeded
+extra searches, typed allocation accounting and release timing still
+depend on the Rust game. The test does not infer a full game's
+allocation count from the planner's use of borrowed slices.
+
+## Update 4 measurements
+
+The [eight paired rounds](bench.csv) from archive 4487bc594 gave
+105.35 ms Rust and 45.04 ms K medians for the same 2,000 overlapping
+orders. The combined process peaked at 19,200 KiB according to wait4.
+This is the ordering kernel on a shared Linux host. The extra retained
+path was outside the timed loop. The merged core build joined 187
+sources. Both targets approved 6,383 sites with 5,165 residual checks.

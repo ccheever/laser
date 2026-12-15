@@ -5,6 +5,10 @@ import re,tempfile
 import arm,edge
 
 def replay(name,root,laser,run):
+    if name in ['fixture.lsrk','debug.lsrk']:
+        import fixture
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            return fixture.replay(Path(tmp),laser,run,mutating=True)
     tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
     # Constants as well as functions can be mutated. Propagate users to a fixed point.
     symbols=re.compile(r'\b(?:ai_|AI_)[A-Za-z_0-9]+')
@@ -31,7 +35,7 @@ def replay(name,root,laser,run):
 
 def seeds(root,run):
     results={}
-    for name in Path('order').read_text().splitlines():
+    for name in Path('order').read_text().splitlines()+['fixture.lsrk','debug.lsrk']:
         if name.startswith('vendor/'): continue
         path=root/(name+'.tsv')
         print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,

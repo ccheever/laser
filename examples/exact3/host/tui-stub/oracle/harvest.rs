@@ -49,6 +49,10 @@ fn rings() {
 }
 fn main() {
     signatures();
+    conversions();
+    argument_vectors();
+    session_trace();
+    surface_keys();
     frames();
     rings();
     text();

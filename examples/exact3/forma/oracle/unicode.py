@@ -8,7 +8,7 @@ def verify():
     core.run("rustc", "--edition=2021", "oracle/unicode.rs", "-o", dest / "rust-white")
     points = [int(x) for x in core.run(dest / "rust-white").splitlines()]
     assert points == sorted(set(points)) and points
-    base = Path("vendor/base/004/text.lsrk").read_text()
+    base = Path("oracle/previous/004/text.lsrk").read_text()
     part = base[base.index("pub fn base_whitespace"):].split("\n\n")[0]
     part = part.replace("base_whitespace(", "forma_previous_white(")
     check = """
@@ -28,4 +28,4 @@ pub fn main() -> u32:
     data = core.blob("WHITE_POINTS", b"".join(x.to_bytes(4,"little") for x in points))
     core.write(path, core.library()+"\n"+part+"\n"+data+check)
     assert core.run(core.laser,"run",path,"--entry","main","--release").strip()=="0"
-    core.stage["whitespace"] = {"scalars":0x110000-2048,"matched":len(points),"snapshots":["004","005"]}
+    core.stage["whitespace"] = {"scalars":0x110000-2048,"matched":len(points),"snapshots":["004","006"]}

@@ -267,3 +267,52 @@ local selection projection of scene/tables/scene.json. The static K
 strings include the exact description and guidance. Replace them once
 the K scene catalogue publishes those columns. The Rust adapter only
 decodes the returned frame.
+
+## Compiler update 4
+
+On 9d7587d8 the private plan graph passed all 127 cases on Wasm as
+well as on the three native arms. The minimal Arena example also
+builds. The Wasm plan tests had 1,082 approved and 59 residual sites.
+Controls and the uninstrumented plan retained their previous counts.
+The plan graph imports the same frozen types and gesture predicate.
+The additional Wasm test module exports test functions only.
+
+The 59-source run crossed the compiler switch during mutation testing.
+It was stopped without credit. The combined checker now compares the
+compiler executable digest before and after running the groups.
+The first scratch benchmark launcher missed the base snapshot path.
+After setting AT_BASE_SNAPSHOTS to the checkout's published snapshots,
+the 21 paired observations in [pairs-update4.csv](oracle/pairs-update4.csv)
+gave medians of 1,209,333 ns in Rust and 1,457,625 ns in K per 920,000
+calls. The median paired difference was +19.10%, with middle half
++13.48% to +20.20%. The host allocator counted no allocations in either
+arm. This does not measure allocations inside C.
+
+### Refresh of broader host tests
+
+The first Apple tool library run on 9d7587d8 passed 422 and failed
+two. The second diagnostic was "package collision in the lockfile"
+for exact-canvas. The carrier archive embedded the previous scratch
+root. I ran cargo clean with --offline --locked and -p exact-engine-carrier
+on the disposable target. The single preflight test then passed.
+The original library command passed 423 with one Swift ratchet
+failure, 43 ignored and the PID 1 test filtered.
+
+The first iOS library run passed 43, failed two and ignored 38.
+The exchange test failed at lib.rs:693 with "path must be shorter
+than SUN_LEN". The same short temporary directory used by the macOS
+test fixed it. The rerun before and after rebuilding carrier passed
+44 with one diagnostic failure and 38 ignored. The 128 macOS passes,
+77 ignores and both date-picker passes were also reproduced.
+Integration evidence retains the unsuccessful attempts separately.
+
+## Canvas roster and selection
+
+The selection study records 106 raw worker payloads and 94 selection
+requests. The roster decoder uses base 006. The selector uses the
+carrier's K roster search and the kernel style Debug string writer.
+The GPU fallback wording is a pinned scene table literal pending an
+upstream K query. The probe substitutes recorded results only at the
+worker boundary. Parser error text and live worker operation remain
+outside these counts. See selection/research.md for the comparison
+method, the empty-name ID correction and the two build failures.

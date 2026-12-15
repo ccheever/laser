@@ -1,0 +1,9 @@
+record vector_Cursor:
+	pos: u32
+	err: u32
+	used: u32
+
+record vector_Writer:
+	pos: u32
+	size: u64
+	err: u32

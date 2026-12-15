@@ -30,7 +30,7 @@ sha256sum -c "$here/scratch.sha256"
     cat "${parts[@]}" delivery/reader.lsrk delivery/vendor/game/data/{codec,shape}.lsrk \
         saves/{head,parse,write}.lsrk world/vendor/game/store/{types,query/dense,store/allocator}.lsrk \
         world/dense/{geometry,twins,digest}.lsrk world/{scratch,proof}.lsrk \
-        "$here/../proof/games.lsrk" "$here/../checkpoints/wire.lsrk" "$here/replay.lsrk"
+        "$here/../proof/games.lsrk" "$here/../checkpoints/wire.lsrk" "$here/schema.lsrk" "$here/replay.lsrk"
 ) > driver.lsrk
 python3 "$here/vectors.py"
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm

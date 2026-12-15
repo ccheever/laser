@@ -1,0 +1,90 @@
+pub fn test_sw_admission() -> bool:
+	facets no_gc, fuel
+	var pin: FixedArray[u8,63]=fixed_new()
+	if sw_manifest(s: b"null", edit pin: pin.as_mut_slice())!=3: return false
+	if sw_id(b"") or sw_id(b"../a") or sw_id(b".") or sw_id(b"/") or sw_id(b":"): return false
+	if sw_id(b"@") or sw_id(b"[") or sw_id(b"\x60") or sw_id(b"{"): return false
+	if not sw_id(b"aAzZ09-_#"): return false
+	if sw_port(0) or sw_port(65536) or sw_port(18446744073709551615): return false
+	if not sw_port(1) or not sw_port(65535): return false
+	if sw_lookup(last: 0, status: 0, parent: false)!=5: return false
+	if sw_lookup(last: 0, status: 0, parent: true)!=1: return false
+	if sw_lookup(last: 1, status: 4, parent: true)!=6: return false
+	if sw_lookup(last: 1, status: 0, parent: false)!=9: return false
+	if sw_lookup(last: 2, status: 1, parent: false)!=10: return false
+	if sw_lookup(last: 4, status: 0, parent: true)!=11: return false
+	if sw_launch_at(parent: false, name: true)!=1 or sw_launch_at(parent: true, name: false)!=2: return false
+	return sw_launch_at(parent: true, name: true)==0
+
+pub fn test_sw_controls() -> bool:
+	facets no_gc, fuel
+	if sw_next(9007199254740990)!=9007199254740991 or sw_next(9007199254740991)!=0 or sw_next(18446744073709551615)!=0: return false
+	if sw_journal(typing: false,failed: true,disposition: 0)!=0: return false
+	if sw_reply(stale: false,refused: false,missing: true,error: true,typing: true,capture: false)!=4: return false
+	if sw_reply(stale: false,refused: false,missing: false,error: false,typing: true,capture: false)!=5: return false
+	if sw_reply(stale: false,refused: false,missing: false,error: false,typing: true,capture: true)!=0: return false
+	if sw_reply(stale: false,refused: false,missing: false,error: false,typing: false,capture: false)!=0: return false
+	if sw_offer(expected: 0,received: 0,url: true,receipt: true,reopen: false)!=1: return false
+	if sw_offer(expected: 1,received: 2,url: true,receipt: true,reopen: false)!=1: return false
+	if sw_offer(expected: 1,received: 1,url: false,receipt: true,reopen: false)!=2: return false
+	if sw_offer(expected: 1,received: 1,url: true,receipt: false,reopen: true)!=3: return false
+	if sw_offer(expected: 1,received: 1,url: true,receipt: true,reopen: true)!=4: return false
+	if sw_offer(expected: 1,received: 1,url: true,receipt: true,reopen: false)!=0: return false
+	if not sw_ack(accept: false,acknowledged: false,deferred: true,absent: false): return false
+	if not sw_ack(accept: false,acknowledged: false,deferred: false,absent: true): return false
+	if not sw_ack(accept: true,acknowledged: true,deferred: false,absent: false): return false
+	if sw_ack(accept: true,acknowledged: false,deferred: true,absent: true): return false
+	if sw_ack(accept: false,acknowledged: false,deferred: false,absent: false): return false
+	if sw_settle(ack: true,replay: false,baseline: true)!=1: return false
+	if sw_settle(ack: true,replay: true,baseline: false)!=0: return false
+	if sw_settle(ack: false,replay: true,baseline: false)!=2: return false
+	if sw_settle(ack: false,replay: false,baseline: true)!=3: return false
+	if sw_read(recover: true,pending: true,held: false)!=1: return false
+	if sw_read(recover: false,pending: true,held: false)!=2: return false
+	if sw_read(recover: false,pending: true,held: true)!=0: return false
+	if sw_read(recover: false,pending: false,held: false)!=0: return false
+	if sw_send(kind: 8, closed: true, ready: true)!=1: return false
+	if sw_send(kind: 8, closed: false, ready: false)!=0: return false
+	if sw_send(kind: 3, closed: false, ready: false)!=2: return false
+	if sw_send(kind: 3, closed: false, ready: true)!=3: return false
+	if sw_send(kind: 4, closed: false, ready: true)!=4: return false
+	if sw_send(kind: 5, closed: false, ready: true)!=5: return false
+	if sw_send(kind: 6, closed: false, ready: true)!=0: return false
+	if sw_error(9)!=1 or sw_error(5)!=2 or sw_error(6)!=2 or sw_error(10)!=2 or sw_error(1)!=3: return false
+	if sw_reload(pending: false,broken: true,last: 0,ok: true)!=0: return false
+	if sw_reload(pending: true,broken: true,last: 0,ok: true)!=1: return false
+	if sw_reload(pending: true,broken: false,last: 0,ok: true)!=2: return false
+	if sw_reload(pending: true,broken: false,last: 2,ok: false)!=1: return false
+	if sw_reload(pending: true,broken: false,last: 1,ok: false)!=4: return false
+	if sw_reload(pending: true,broken: false,last: 1,ok: true)!=3: return false
+	if sw_position(offering: false,same_frame: false,same_design: false)!=0: return false
+	if sw_position(offering: true,same_frame: false,same_design: false)!=1: return false
+	if sw_position(offering: true,same_frame: true,same_design: false)!=2: return false
+	return sw_position(offering: true,same_frame: true,same_design: true)==3
+
+pub fn test_sw_publication() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if sw_slot(accepted: true,first_active: false,edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"accepted-a"): return false
+	if sw_slot(accepted: true,first_active: true,edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"accepted-b"): return false
+	if sw_slot(accepted: false,first_active: false,edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"reopen-a"): return false
+	if sw_slot(accepted: false,first_active: true,edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"reopen-b"): return false
+	if sw_source(found: b"L",live: b"L",launch: b"L")!=1: return false
+	if sw_source(found: b"A",live: b"L",launch: b"A")!=2: return false
+	if sw_source(found: b"X",live: b"L",launch: b"A")!=0: return false
+	if sw_reopen(name: b"reopen-a", revision: b"123",edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"{\"reopen\":\"reopen-a\",\"revision\":\"123\"}"): return false
+	if sw_reopen(name: b"a",revision: b"x",edit dst: dst.as_mut_slice().take_mut(0)) != -1: return false
+	if sw_undo_reason(code: 14,file: b"x",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"The page has no selected design; reopen the app on its selected design"): return false
+	if sw_undo_reason(code: 15,file: b"x",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"The selected design changed; reopen the page before undoing"): return false
+	if sw_undo_reason(code: 16,file: b"x",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"The token inverse no longer fits its recorded publication"): return false
+	if sw_undo_reason(code: 10,file: b"x",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"x is outside this publication; reopen the page"): return false
+	var span: FixedArray[u32,1]=fixed_new()
+	return sw_splice(before: b"",was: b"",written: b"",sha: b"",start: 0,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice()) == -1
+
+pub fn test_sw_exhaustion() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,12]=fixed_new()
+	words[0]=9007199254740991
+	if sw_session(edit state: words.as_mut_slice(),event: 1,id: 0,applied: 0,presented: 0)!=0: return false
+	return words[0]==9007199254740991

@@ -1,0 +1,37 @@
+// Snapshot and dispatch each start a separate polling interval.
+// The VM performs the requested charge before touching an entry.
+@export_abi
+pub fn ibx_poll(step: u64) -> u64:
+	if (step&63)==0: return 64
+	return 0
+
+@export_abi
+pub fn ibx_stored(length, backing: u32) -> u32:
+	if length<backing: return length
+	return backing
+
+@export_abi
+pub fn ibx_listener(live, once: bool) -> u32:
+	if not live: return 0
+	if once: return 2
+	return 1
+
+@export_abi
+pub fn ibx_propagate(budget, memory: bool) -> bool:
+	return budget or memory
+
+// First inspect the signal. Prepare and root the reason and event,
+// recheck after possible JS reentry, then commit reason before flag.
+@export_abi
+pub fn ibx_abort(done: u32, aborted, supplied: bool) -> u32:
+	if done==0: return 1
+	if done==1 or done==5:
+		if aborted: return 0
+		if done==5: return 6
+		if supplied: return 2
+		return 3
+	if done==2 or done==3: return 4
+	if done==4: return 5
+	if done==6: return 7
+	if done==7: return 8
+	return 0

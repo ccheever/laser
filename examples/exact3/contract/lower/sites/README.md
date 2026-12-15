@@ -19,7 +19,7 @@ interned references until return. No native pointer is retained.
 | ButtonSite, native, bare_reason, migrate | ClButtonSite | Controls supplies the decision, the node retains it |
 | Written, span, name | ClWritten | Origin retains the authored attribute |
 | Origin, Own, Class, Tag, State, Folded, label, written | ClOrigin tags 0 through 4, cl_origin_label, cl_origin_written | Site rows own origin trees and strings |
-| Sites instances, component_uses, regions, region_spans, extents | cl_sites_shared_body, cl_sites_region, cl_sites_check_regions | Sites rebases instances and owns both region lists. Entry checks both before publication |
+| Sites instances, component_uses, regions, region_spans, extents | cl_sites_parent_fits, cl_sites_shared_body, cl_sites_region, cl_sites_check_regions | Sites rebases instances and owns both region lists. Entry checks both before publication |
 | Sites surface_signatures, nodes, binding_spans, translations, commands, writes | ClSites, cl_sites_capture | Sites owns enabled tables. Their producers append during lowering |
 | Input, Choice, unwritten, row, choose, Pending | ClSelectionInput, ClChoice, cl_selection_unwritten, cl_selection_row, cl_selection_choose, ClPending | Choice owns candidates, expression and ordered conditions. Elements queues the lexical context |
 | Selection, key, candidates, winner, guards, inputs, Sites selections and selection_program | ClSelection, cl_selection_program | Drain pending once. Compile under each declaration, then publish only after builder finish |
@@ -47,7 +47,9 @@ falling back to exact3-pin and compiler-pin under KPORT. It needs Cargo's offlin
 cache, kmutate on PATH, Python 3 and Node. All generated libraries,
 test modules, copies of the Rust tree and logs go under
 `$CARGO_TARGET_DIR/sites`. Use a separate target directory for an
-unrelated Cargo run.
+unrelated Cargo run. The check compares all K files under the lead's
+vendor/base with the latest numbered base snapshot, including nested
+files. It prints each match and refuses a different file before building.
 
 * `./check.sh` harvests the private fixtures in a scratch copy, compares
   each vector with [the pinned answers](oracle/vectors.txt), runs K
@@ -60,6 +62,8 @@ unrelated Cargo run.
 * For separate runs, `./check.sh core` performs the same steps apart
   from kmutate. `./check.sh mutations` performs the kmutate pass.
   The targeted faults in [faults.py](oracle/faults.py) run in core too.
+  After `./check.sh join`, use `python3 -B oracle/mutate.py --extra`
+  for a second sample of twelve edits per file with seed 2026.
 * `./check.sh join` stages the production and test modules.
   `./check.sh replay` uses the committed vectors without a Rust tree.
   `./check.sh harvest` saves a fresh vector file in scratch for review.
@@ -77,6 +81,20 @@ hashing, probing, duplicate replacement, counting and lookup. Nothing
 points into scratch across a return. The active job retains its backing
 storage until ownership passes to the result or the job is dropped.
 
+For binding spans K uses a private, call-local index. Each high byte of
+a u16 key selects a page allocated on first use in an Arena of u32
+output offsets. The low byte selects the slot. Props precede events,
+so an event can replace a prop's index entry without overwriting its
+output. Repeated writes within a kind update the original row. No
+scratch address is stored in the published map. The largest possible
+index has 256 pages of 256 words, plus the 256-word directory.
+
+A supplied instance parent is an offset. K checks addition to the base
+independently of how many rows arrive. The adapter retains the original
+presence bit so a sum of u32::MAX is distinct from absence. A present
+input with the sentinel value goes through cl_sites_parent_fits before
+projection. The adapter checks for a refused prefix before slicing.
+
 The hosted adapter replaces the method bodies in a second disposable
 copy. It retains Rust's public field types because other groups read and
 mutate those fields directly. It lends buffers, translates syntax and
@@ -92,9 +110,9 @@ classification, lexical scope, expression assembler and Plan builder.
 The joined group consumes these producers' projected rows or responses.
 No generated binding or Rust fixture is needed to build the K library.
 
-The four production sources contain 613 lines. Scaffolding counts from
-`wc -l` are 2,041 lines of oracle code outside adapter, including
-431 K replay lines, and 1,185 lines in adapter, including its Python
+The four production sources contain 630 lines. Scaffolding counts from
+`wc -l` are 2,289 lines of oracle code outside adapter, including
+498 K replay lines, and 1,198 lines in adapter, including its Python
 installer and wrapper. These exclude vectors, reports, the shell entry
 point and compiler-generated bindings. None count toward the port.
 
@@ -139,3 +157,11 @@ have admitted the row. The adapter translates an invalid range refusal
 back into a panic with the Plan accessor. The reference harness catches
 panics for the same malformed inputs. Refusal and ordinary omission are
 distinct expected outcomes in the K vectors.
+
+The full and core checks run [the binding size test](oracle/scale.rs)
+against the optimized library. The test verifies every distinct row at
+2,048 and 32,768 keys and compares median CPU time per row using the
+POSIX process clock. The larger case may cost up to 2.5 times as much
+per row to allow for memory hierarchy and timing noise. Results appear
+under rung2.binding_scale in the evidence. See [the audit response](AUDIT-RESPONSE.md)
+for the observed regression and its fix.

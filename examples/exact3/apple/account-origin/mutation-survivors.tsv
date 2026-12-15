@@ -1,0 +1,2 @@
+file	line	was	became	reason
+wait.lsrk	8	<	<=	At equality both paths return zero since at minus now is zero. All other inputs follow the same path.

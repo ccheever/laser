@@ -1,0 +1,48 @@
+// Per-node changes precede witness filtering. Each triple is an operation,
+// a child/property/UTF-8 byte offset and a simpler-property ordinal.
+fn lcl_emit(edit edits: Slice[u32], start, op, index, choice: u32) -> u32:
+	if start>edits.len or edits.len-start<3: return 0xffffffff
+	edits[start]=op
+	edits[start+1]=index
+	edits[start+2]=choice
+	return start+3
+
+@export_abi
+pub fn lc_reduce_edits(children, simpler: Slice[u32], target: u32, text: Slice[u8], edit edits: Slice[u32]) -> i64:
+	facets fuel
+	if children.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
+	var at: u32=0
+	if children.len>2: at=lcl_emit(edit edits:, start: at, op: 0, index: 0, choice: 0)
+	for i in 0..<children.len/2:
+		at=lcl_emit(edit edits:, start: at, op: 1, index: i, choice: 0)
+		if children[2*i]!=target and children[2*i+1]!=0:
+			at=lcl_emit(edit edits:, start: at, op: 2, index: i, choice: 0)
+		if at==0xffffffff: return -1
+	if simpler.len>1: at=lcl_emit(edit edits:, start: at, op: 3, index: 0, choice: 0)
+	for i in 0..<simpler.len:
+		at=lcl_emit(edit edits:, start: at, op: 4, index: i, choice: 0)
+		for j in 0..<simpler[i]:
+			at=lcl_emit(edit edits:, start: at, op: 5, index: i, choice: j)
+			if at==0xffffffff: return -1
+	if text.len>0:
+		at=lcl_emit(edit edits:, start: at, op: 6, index: 0, choice: 0)
+		var i: u32=0
+		while i<text.len:
+			at=lcl_emit(edit edits:, start: at, op: 7, index: i, choice: 0)
+			if at==0xffffffff: return -1
+			i=as_u32(base_scalar(s: text, at: i)>>32)
+		if text.len!=1 or text[0]!=88: at=lcl_emit(edit edits:, start: at, op: 8, index: 0, choice: 0)
+	if at==0xffffffff: return -1
+	return as_i64(at)
+
+@export_abi
+pub fn lc_reduce_alignment_in_scope(display, parent: i32, props: Slice[i32]) -> bool:
+	facets fuel
+	let grid=display==7 or display==8
+	let item=parent==7 or parent==8
+	let flex=display==5 or display==6
+	for i in 0..<props.len:
+		if props[i]==42 and not grid: return false
+		if props[i]==43 and not item: return false
+		if props[i]==41 and not grid and not flex: return false
+	return true

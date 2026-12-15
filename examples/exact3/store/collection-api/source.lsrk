@@ -173,6 +173,12 @@ fn ca_input_field(edit h: Slice[u64], f, index: u32, s: Slice[u8], edit cursor: 
 	let rest=s.tail(cursor)
 	let raw=rest.take(n)
 	cursor+=n
+	return ca_input_text(edit h:, f:, index:, raw:, edit room:, loan: 0)
+
+fn ca_input_text(edit h: Slice[u64], f, index: u32, raw: Slice[u8], edit room: u64, loan: u32) -> u32:
+	let scalar=h[f+1]
+	let number=as_u32(h[f])
+	let n=raw.len
 	if scalar!=5:
 		let value=ca_convert_number(s: raw, scalar: as_u32(scalar), maximum: h[f+4])
 		if value.status!=0: return ca_error(edit h:, code: 212, a: index, b: number, c: 0)
@@ -187,6 +193,7 @@ fn ca_input_field(edit h: Slice[u64], f, index: u32, s: Slice[u8], edit cursor: 
 		if cost>room: return ca_error(edit h:, code: 214, a: index, b: number, c: 0)
 		room=room-cost
 	if not ca_utf8(raw): return ca_fail(edit h:, code: CA_TEXT)
+	if uses==0 and loan!=0: return ca_pair(edit h:, a: 5, b: as_u64(loan)+4294967296)
 	let p=ca_bytes(edit h:, s: raw)
 	return ca_pair(edit h:, a: 5, b: as_u64(p))
 
