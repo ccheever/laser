@@ -196,3 +196,15 @@ partially growing item beside an overlarge basis, every conversion row,
 span boundaries, source scope, typed operands, inventory ordering and
 refusals during output. [Survivors](mutation-survivors.tsv) gives the
 equivalence argument for each remaining edit.
+
+### Final verification
+
+On Darwin arm64 with Rust 1.100.1 and compiler pin 378c10b8, both
+`bash check.sh` and `bash check.sh k` passed. The latter ran with Rust
+tree and pin variables unset. [Evidence](evidence.json) records 24 local,
+73 replay and 94 audit groups on each of three builds, 68 refused named
+mutations, 9 trait comparisons, 136 integrated passes and 4 ignored tests.
+The separate ignored Rust workspace run exited 101. All 1,789 report
+lines matched, including the five findings. The repository's 60-second
+`npm run check` timed out twice in reference validation. Its four commands
+passed separately, including 22 regression tests and 1,497 references.
