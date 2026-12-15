@@ -20,6 +20,7 @@ fn main() {
     schema_json();
     projections();
     relations();
+    validation();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -250,4 +251,49 @@ fn relations() {
         let mask=protocol.response_predicates.iter().map(|p|if selected.iter().any(|x|std::ptr::eq(p,*x)) {'1'} else {'0'}).collect();
         vector("protocol_schema_predicates_for",(&protocol.response_predicates,name).ms_bytes(),Ok(mask));
     }
+}
+
+fn validation() {
+    let check=|m:&ModuleSchema|vector("module_schema_validate",m.ms_bytes(),
+        Ok(fields(m.validate().err().unwrap_or_default().into_iter().flat_map(|e|[e.code.to_string(),e.path,e.message,e.fix]))));
+    let mut m=sample_media_schema();
+    check(&m);
+    check(&two_slice_schema());
+    m.operations[2].sync_from_owner=true;
+    check(&m);
+    m=sample_media_schema();
+    m.operations[0].callbacks[0].allowed_reentrant_ops.push("takePhoto".into());
+    check(&m);
+    m=sample_media_schema();
+    m.providers[0].targets[0].binding=None;
+    check(&m);
+    m.package_id="bad!!".into();
+    m.operations[0].args[0].ty=TypeRef::Option{inner:Box::new(TypeRef::Named{name:"NotThere".into()})};
+    m.operations[0].result=TypeRef::Int{min:Some(2),max:Some(-1)};
+    m.operations[0].callbacks[0].budget_ms=0;
+    m.operations[0].callbacks[0].allowed_reentrant_ops.push("missing".into());
+    m.operations[0].coordinators.push("missing".into());
+    m.operations[2].result=TypeRef::Float{min:Some(f64::NAN),max:None};
+    m.operations[1].result=TypeRef::Float{min:Some(1.0),max:Some(-2.0)};
+    m.operations.push(m.operations[1].clone());
+    m.enums.push(EnumDecl{name:"bad.".into(),members:vec![],doc:String::new()});
+    m.enums.push(EnumDecl{name:"Bad".into(),members:vec!["1".into(),"1".into()],doc:String::new()});
+    m.shapes.push(m.shapes[0].clone());
+    m.slices.push(m.slices[0].clone());
+    m.providers[0].targets.pop();
+    let repeated=m.providers[0].targets[0].clone(); m.providers[0].targets.push(repeated);
+    m.providers.push(m.providers[0].clone());
+    for v in &mut m.streams {v.contract=StreamContract::Lossless{capacity:0};}
+    check(&m);
+    m.slices.clear();
+    m.providers.clear();
+    check(&m);
+    let mut m=sample_media_schema();
+    for op in &m.operations {
+        vector("effective_resources",(&m.package_id,op).ms_bytes(),Ok(fields(effective_resources(&m,op).into_iter().flat_map(|r|[r.package_id,r.resource_name]))));
+    }
+    m.operations[0].coordinators=vec!["b".into(),"b".into(),"a".into()];
+    m.operations[0].resources=vec![ResourceKey::new("zz","1"),ResourceKey::new(format!("coordinator:{}",m.package_id),"b"),ResourceKey::new("coordinator","1")];
+    let op=&m.operations[0];
+    vector("effective_resources",(&m.package_id,op).ms_bytes(),Ok(fields(effective_resources(&m,op).into_iter().flat_map(|r|[r.package_id,r.resource_name]))));
 }

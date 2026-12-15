@@ -106,3 +106,17 @@ returns length-delimited errors in predicate and side order. A field mask
 preserves repeated predicates. The 51 added vectors exercise public calls
 with constructed values. There are no inline predicate tests at this pin.
 The TOML reader is still Rust.
+
+## Validation and resources
+
+K validates declaration names and namespaces, walks nested type loans, compares
+raw number payloads, checks target coverage and slice constraints, then visits
+operations and callback edges before published values, streams, views and
+activation roots. Diagnostics are four length-framed strings in Rust order.
+A scalar iterator merges original resource keys with synthetic coordinator
+packages, including exact aliases, and tests reentrancy by sorted subset.
+The adapter borrows the original static diagnostic code strings by value.
+The expanded run matched 240 answers, including simultaneous errors, three
+individual validation seeds and disjoint/overlapping resource sets. All 37
+mutations were detected. The scratch overlay removes the Rust validation
+helpers and still passes 34 schema tests and six receipts tests.

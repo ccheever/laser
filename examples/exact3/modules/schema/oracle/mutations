@@ -27,3 +27,11 @@ protocol_schema_validate	if ty!=2 and ty!=3:	if ty==2 or ty==3:
 evaluate_response_predicate	return a<=b	return a>=b
 evaluate_response_predicate	if left==MS_NONE or right==MS_NONE: return false	if left==MS_NONE or right==MS_NONE: return true
 evaluate_response_predicate	==(op==0)	==(op==1)
+module_schema_validate	module.schema.id	module.schema.ID
+module_schema_validate	integer min (	integer MIN (
+module_schema_validate	issue=24	issue=23
+module_schema_validate	module.schema.no-slices	module.schema.missing-slices
+module_schema_validate	unknown named type %0	unknown named type $0
+module_schema_validate	float bounds must be finite	float bounds must be positive
+effective_resources	coordinator:$0	coordinator-$0
+effective_resources	left: p, right: prev)>0	left: p, right: prev)<0

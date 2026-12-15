@@ -110,3 +110,25 @@ pub fn evaluate_response_predicate(pred:&ResponsePredicate,request:&BTreeMap<Str
     k::call(k::ms_evaluate_response_predicate,&(pred,request,reply).ms_bytes()).unwrap()=="1"
 }
 ''')
+    body=lib.read_text()
+    codes=sorted(set(re.findall(r'code: "(module\.schema\.[^"]+)"',body)))
+    a=body.index('    pub fn validate(')
+    b=body.index('    pub fn provider(',a)
+    body=body[:a]+'''    pub fn validate(&self)->Result<(),Vec<SchemaError>> {
+        let v=k::call(k::ms_module_schema_validate,&self.ms_bytes()).unwrap();
+        if v.is_empty() {Ok(())} else {Err(schema_errors(&v))}
+    }
+''' +body[b:]
+    body=replace(body,'validate_type_ref','')
+    lib.write_text(replace(body,'effective_resources','''pub fn effective_resources(schema:&ModuleSchema,op:&OperationDecl)->BTreeSet<ResourceKey> {
+    let v=k::call(k::ms_effective_resources,&(&schema.package_id,op).ms_bytes()).unwrap();
+    k::fields(&v).chunks_exact(2).map(|r|ResourceKey{package_id:r[0].clone(),resource_name:r[1].clone()}).collect()
+}
+fn schema_errors(v:&str)->Vec<SchemaError> {
+    let fields=k::fields(v);
+    assert_eq!(fields.len()%4,0);
+    fields.chunks_exact(4).map(|r|SchemaError{code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+        _=>panic!("unexpected K diagnostic"),
+    },path:r[1].clone(),message:r[2].clone(),fix:r[3].clone()}).collect()
+}'''))
