@@ -1,7 +1,7 @@
 # Grid integration
 
 The initial published assignments apply. Geometry and place belong to
-the lead. Tracks and sizing have active writers. Position remains its
+the lead. Tracks and sizing have handed off their work. Position remains its
 own group. See PLAN.md for the shared layout and call conventions.
 
 Each group should put a file named `SOURCES` beside its check.sh. List
