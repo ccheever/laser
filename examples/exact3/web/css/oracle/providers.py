@@ -9,7 +9,13 @@ def stage(work):
         ("mode","modes",["web_modes_pin","web_modes_retained"]),
         ("escape","styles",["web_styles_put","web_styles_byte","web_styles_escaped","web_styles_escape","web_styles_html_css"]),
         ("sanitize","sanitize",["web_sanitize_append","web_escape_inline_script"])]:
-        text = P(f"../{group}/{name}.lsrk").read_text()
+        path = P(f"../{group}/{name}.lsrk")
+        if group=="styles":
+            copied=P("vendor/styles/escape.lsrk")
+            assert P("vendor/styles/layout.lsrk").read_bytes()==P("../styles/layout.lsrk").read_bytes()
+            assert copied.read_bytes()==path.read_bytes(), "refresh the shared styles escaper"
+            path=copied
+        text = path.read_text()
         defs = [] if name=="mode" else ['from "text.lsrk" import base_validate']
         for symbol in symbols:
             defs.append(re.search(r"(?m)^(?:pub )?fn "+symbol+r"\b.*(?:\n\t.*)*",text)[0])

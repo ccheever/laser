@@ -1,13 +1,15 @@
 #![allow(unsafe_code)]
 use crate::{kernel::*, writer::*};
+fn apple_target(macos: bool) -> Target {
+    [Target::Ios, Target::Macos][clip_apple_target(macos).unwrap() as usize]
+}
 #[no_mangle]
 pub extern "C" fn exact_clipboard_writer_open(
     session: u64,
     generation: u64,
     granted: bool,
 ) -> *mut ClipboardWriter {
-    let target = [Target::Ios, Target::Macos]
-        [clip_apple_target(cfg!(target_os = "macos")).unwrap() as usize];
+    let target = apple_target(cfg!(target_os = "macos"));
     ClipboardWriter::open(session, generation, target, granted)
         .map_or(std::ptr::null_mut(), |w| Box::into_raw(Box::new(w)))
 }

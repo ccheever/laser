@@ -5,7 +5,7 @@
             .chain(plan.args.iter().map(|a|(5,a.expr)));
         let capacity = plan.derives.len() + plan.slots.len() + 2 * plan.regions.len()
             + plan.bindings.len() + plan.args.len();
-        let mut directory = vec![0u32; capacity * 4];
+        let mut directory = vec![0u32; capacity * 6];
         let mut cursor = [0;2];
         let mut heap = vec![0u64; plan.code.len()*2+2];
         let mut steps_by_code = Directory::new();

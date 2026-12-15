@@ -70,7 +70,7 @@ def cases():
         r.append(f'if {call})!={n}: return false')
         r.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
         result+=f'pub fn test_ai_debug_{i}() -> bool:\n\t'+'\n\t'.join(r)+'\n'
-    return result+'''pub fn test_ai_key_span() -> bool:
+    return result+Path('oracle/limits.lsrk').read_text()+'''pub fn test_ai_key_span() -> bool:
 	if ai_fixture_key(data: b"prefix", start: 0, size: 6)!=0: return false
 	if ai_fixture_key(data: b"prefix", start: 1, size: 6)!=6: return false
 	if ai_fixture_key(data: b"body", start: 4, size: 0)!=6: return false

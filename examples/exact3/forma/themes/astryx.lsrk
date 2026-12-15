@@ -1,0 +1,39 @@
+fn forma_tac(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if forma_xprefix(s: s,w: b"background-"): return forma_tname(prefix:,kind: b"colour",group: b"surface",rest: s.tail(11),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"text-"): return forma_tname(prefix:,kind: b"colour",group: b"text",rest: s.tail(5),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"icon-"): return forma_tname(prefix:,kind: b"colour",group: b"icon",rest: s.tail(5),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"syntax-"): return forma_tname(prefix:,kind: b"colour",group: b"syntax",rest: s.tail(7),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"border-"): return forma_tname(prefix:,kind: b"colour",group: b"border",rest: s.tail(7),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"overlay-"): return forma_tname(prefix:,kind: b"colour",group: b"overlay",rest: s.tail(8),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"data-"): return forma_tname(prefix:,kind: b"colour",group: b"data",rest: s.tail(5),split: true,edit dst:)
+	return forma_tname(prefix:,kind: b"colour",group: b"",rest: s,split: false,edit dst:)
+
+fn forma_tastryx(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if forma_xprefix(s:,w: b"--color-"): return forma_tac(s: s.tail(8),prefix:,edit dst:)
+	if forma_equal(a: s,b: b"--focus-outline-color"): return forma_tname(prefix:,kind: b"colour",group: b"focus",rest: b"outline",split: false,edit dst:)
+	if forma_xprefix(s:,w: b"--duration-"):
+		let rest=s.tail(11)
+		if rest.len>=4 and (rest.eq_at(rest.len-4,b"-min") or rest.eq_at(rest.len-4,b"-max")):
+			return forma_twhy(s: b"a duration's min or max tier: Forma has one value per duration token",edit dst:)
+		return forma_tname(prefix:,kind: b"duration",group: b"duration",rest:,split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--spacing-"): return forma_tname(prefix:,kind: b"length",group: b"space",rest: s.tail(10),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--radius-"): return forma_tname(prefix:,kind: b"length",group: b"radius",rest: s.tail(9),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--size-"): return forma_tname(prefix:,kind: b"length",group: b"size",rest: s.tail(7),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--shadow-inset-"): return forma_tname(prefix:,kind: b"box-shadow (inset)",group: b"ring",rest: s.tail(15),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--shadow-"): return forma_tname(prefix:,kind: b"box-shadow",group: b"shadow",rest: s.tail(9),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--ease-"): return forma_tname(prefix:,kind: b"easing",group: b"ease",rest: s.tail(7),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--font-family-"): return forma_tname(prefix:,kind: b"family",group: b"family",rest: s.tail(14),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--font-size-"): return forma_tname(prefix:,kind: b"length",group: b"font-size",rest: s.tail(12),split: false,edit dst:)
+	if forma_xprefix(s: s,w: b"--font-weight-"): return forma_tname(prefix:,kind: b"number",group: b"weight",rest: s.tail(14),split: false,edit dst:)
+	if forma_xprefix(s:,w: b"--text-"):
+		let rest=s.tail(7)
+		let dash=forma_tdash(s: rest)
+		let part=rest.tail(dash)
+		var n=rest.len
+		if forma_equal(a: part,b: b"-size") or forma_equal(a: part,b: b"-weight") or forma_equal(a: part,b: b"-leading"): n=dash
+		return forma_tname(prefix:,kind: b"type",group: b"type",rest: rest.take(n),split: false,edit dst:)
+	if forma_equal(a: s,b: b"--border-width"): return forma_tname(prefix:,kind: b"length",group: b"border",rest: b"width",split: false,edit dst:)
+	if forma_equal(a: s,b: b"--focus-outline-width"): return forma_tname(prefix:,kind: b"length",group: b"focus",rest: b"outline-width",split: false,edit dst:)
+	if forma_equal(a: s,b: b"--focus-outline-offset"): return forma_tname(prefix:,kind: b"length",group: b"focus",rest: b"outline-offset",split: false,edit dst:)
+	if forma_equal(a: s,b: b"--focus-outline-style"): return forma_twhy(s: b"no Forma kind: a line style",edit dst:)
+	return forma_twhy(s: b"a token Forma's Astryx mapping does not name",edit dst:)

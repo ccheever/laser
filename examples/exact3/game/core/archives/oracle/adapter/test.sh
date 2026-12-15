@@ -13,7 +13,7 @@ export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-Lnative=$out"
 cd integrated/game
 for package in exact-game-core exact-game-foresight; do
-    cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {
+    python3 "$AR_DIR/oracle/limit.py" --both 3600 "$out/$package.log" cargo test --offline --locked -p "$package" || {
         tail -50 "$out/$package.log" | cut -c1-300
         exit 1
     }

@@ -262,7 +262,9 @@ after the integration branch reached 513a16a27.
 
 The measured paint, engine and native source changed during this run.
 The assembly grew from 70 files at 0b618a2e6 to 72 at 513a16a27 with
-image and plan providers. The two assemblies passed 44 tests each.
-The newer one had 5,204 approved and 2,393 residual checks. The fields
-comparison passed all 13 tests on each merge. This sensitivity is why
-the join evidence now includes the assembled source digest.
+image and plan providers. That 72-file assembly had 5,204 approved and
+2,393 residual checks. At 7ed7c602af the engine image and dependency
+sources changed again. The new 72-file assembly had 5,334 approved and
+2,427 residual checks. All three assemblies passed 44 tests each and
+the fields comparison passed all 13 tests each time. The join evidence
+includes the assembled source digest to distinguish these revisions.

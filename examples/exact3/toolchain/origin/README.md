@@ -55,8 +55,8 @@ and the root, targets and timestamp stages. A zero operation ends the
 job. Tag zero succeeds, 99 cancels and a failed operation number
 preserves its host error. The bridge keeps an uncommitted descriptor
 until the lock succeeds. On failure it drops that descriptor and
-leaves earlier stages with the prepared handle. Rust still manages
-the later exposure, recovery and destructor.
+leaves earlier stages with the prepared handle. The finish job
+handles each rename, the final sync and destructor cleanup.
 
 The oracle uses the pinned private merge and marker functions and
 the two timestamp calculations from origin_floor_state_with_signer.
@@ -74,8 +74,8 @@ controls for the Unix run. Both origin unit tests and all eight
 trust_recovery_edges cases passed individually. They each reached
 the K staging, marker and floor merge operations. This is separate
 from the 96-test Cargo run. Rust still carries out immutable exposure,
-rollback decisions, checkpoint installation and the
-recovery that follows a failed stage.
+checkpoint replacement, timestamp unlink and the outer publication
+transaction.
 
 ## Trust directory scan
 
@@ -119,3 +119,65 @@ iterator and injected errors. The sixteen native capacity checks
 include an iterator error coincident with the entry limit. The fixed
 K replay checks all selected indices, operations, versions and terminal
 tags. The original integrated tests exercise actual directory effects.
+
+## Signed floors and timestamp bounds
+
+`xtc_origin_signer` accepts an empty checkpoint or four u64 words
+for root version, targets sequence, timestamp sequence and time.
+Borrow the three hashes separately. The hash at the signer version
+of the active root chain is empty if absent. The mutable state holds
+two tag and sequence pairs followed by time. Tag 0 means absent, 1
+means sequence only and 2 includes the corresponding 32-byte hash.
+Only timestamps accept tag 1.
+
+Mode 0 checks just the domain, channel, root version and chain hash.
+Mode 1 also enforces the stored floors and migration. Mode 2 permits
+repair. Equal-sequence digest conflicts still fail in repair mode.
+A successful targets merge survives a later timestamp conflict.
+Only success advances time. Supply 160 reason bytes.
+
+`xtc_origin_bound` accepts three pairs of counters. Each contains
+the observed value followed by the checkpoint bound, in issued time,
+timestamp sequence and targets sequence order. Pass both timestamp
+and targets hash pairs, and room for the label plus 128 reason bytes.
+At a matching timestamp sequence a missing pinned digest is a conflict.
+
+For both entries a zero result means success, and 255 denotes a
+malformed loan. Otherwise the upper word selects trust-refused (1)
+or immutable-conflict (2), and the lower word gives the UTF-8 length.
+Only the named prefix is published on refusal. Rust still authenticates
+the metadata and supplies the correct chain and snapshot inputs.
+
+## Rename, final sync and recovery
+
+Give `xtc_origin_finish` six fresh u64 words and the same four
+resource bits as staging. Set bit 4 for observer callbacks. Kinds
+0 and 1 publish targets and timestamp respectively. Kind 2 syncs
+the origin directory then cleans up stale files. Kind 3 drops any
+remaining stages. Start with reply false and ticket zero. Complete
+each request once with reply true, the ticket in word 1 and its
+success bit. On refusal keep the original OS or observer error.
+
+| Request | Host action |
+|---:|---|
+| 1, 2 | Take and rename the targets or timestamp stage |
+| 3, 5 | Observe the rename or destination sync |
+| 4 | Sync the destination directory |
+| 6, 7 | Sync the origin directory or observe that sync |
+| 8, 9 | Clean up stale files or observe that cleanup |
+| 10–12 | Take and unlink root, targets or timestamp stage |
+
+Zero ends the job. Word 2 names the failed action, word 3 holds the
+remaining resource bits and word 5 identifies a failed rename whose
+source still needs preserving. Missing stages produce no rename.
+Destructor cleanup ignores individual unlink errors and continues in
+the original order. It requires an owned trust directory.
+
+For `xtc_origin_forward` concatenate the failed targets, retained
+targets, failed timestamp and retained timestamp names in that order.
+Pass four exclusive end offsets and corresponding presence bits.
+Call with an empty destination to reserve space. The full call writes
+the recovery reason including the original cause, exposed root or
+committed checkpoint, and all preserved names. Only then clear the
+retained slots named by the release mask. The root stage remains
+eligible for cleanup. A zero length rejects a malformed or short loan.

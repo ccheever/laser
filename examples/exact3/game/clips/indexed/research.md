@@ -10,7 +10,7 @@ The 48 pair cases cover stale IDs and lengths, nonfinite and negative weights, s
 
 ## Authoring
 
-Math, game data, core, asset and clips providers are unchanged copies. definitions.lsrk is the output for mix and pose of math/shaders/expand.lsrk on the K port's two shader definition files. Snapshot 002 supplies the text provider. Nested float records and record arguments require a fixed join, including the transitive provider of gcx_abs from motion. The first verification with the new curves failed certify no_alloc until that provider was present. A nested test cursor failed Wasm Lean cutpoint verification. Using offsets from one row and a separate group loop passed.
+Math, game data, core, asset and clips providers are unchanged copies. The join includes the full upstream game/math/shaders/definitions.lsrk and its shader functions. Snapshot 006 supplies the text provider. The fixed join supplies private helpers and generated definitions, including the transitive provider of gcx_abs from motion. The first verification with the new curves failed certify no_alloc until that provider was present. A nested test cursor failed Wasm Lean cutpoint verification. Using offsets from one row and a separate group loop passed.
 
 The shared clips implementation costs more than the earlier inline sampler on this host. It copies endpoint lanes into generic interpolation and blend inputs even when one curve wins. Launching with comparable workloads and isolating those copies would be the next performance experiment. Correctness and use of shared providers took priority.
 
@@ -24,12 +24,12 @@ The workload is 4,000 linear samples of 64 nodes, summing the last rotation w bi
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 90.55 | 43.75–153.41 | 9984–10752 |
-| K | 128.02 | 117.03–177.98 | 10752–11520 |
+| Rust | 58.82 | 50.12–142.64 | 9984–10752 |
+| K | 174.77 | 113.44–223.67 | 10752–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 2 WebAssembly groups. The suite rejected 17 source mutations. Lean approved 736 sites with 494 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
+[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The suite rejected 17 source mutations. Lean approved 778 sites with 517 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
 
 ## Generated comparisons
 

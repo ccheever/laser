@@ -140,11 +140,8 @@ impl Node {
             .into_iter()
     }
     pub fn walk(nodes: &[Node]) -> Walk<'_> {
-        let mut p = Shared {
-            deep: true,
-            ..Default::default()
-        };
-        let id = p.nodes(nodes);
+        let mut p = Shared::default();
+        let id = p.deep_nodes(nodes);
         Walk(
             p.d.collect(5, id)
                 .iter()
@@ -180,11 +177,8 @@ impl Expr {
         self.scoped_operands_mut().map(|x| x.0)
     }
     pub fn walk(&self) -> impl Iterator<Item = &Expr> {
-        let mut p = Shared {
-            deep: true,
-            ..Default::default()
-        };
-        let id = p.rootexpr(self);
+        let mut p = Shared::default();
+        let id = p.deep_expr(self);
         p.d.collect(6, id)
             .iter()
             .map(|i| p.exprs[i])

@@ -89,3 +89,49 @@ pub fn web_regions_press_targets(route: u32, targets: Slice[u32]) -> bool:
 	for i in 0..<targets.len:
 		if targets[i]!=WEB_REGIONS_SPARSE and targets[i]!=route: return true
 	return false
+
+// Open addressing for the settled draft name. The owner lends bytes,
+// offsets and result storage. Zero means vacant, other cells are row+1.
+fn web_regions_bucket(name: Slice[u8], size: u32) -> u32:
+	facets no_gc, fuel
+	var hash: u64=5381
+	for i in 0..<name.len: hash=(hash*33+as_u64(name[i]))&4294967295
+	return as_u32(hash)%size
+
+fn web_regions_key(store: Slice[u8], offsets: Slice[u32], id: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if id==0 or id>=offsets.len: return false
+	let a=offsets[id-1]
+	let b=offsets[id]
+	return a<=b and b<=store.len and b-a==name.len and web_regions_at(s: store, off: a, word: name)
+
+@export_abi
+pub fn web_regions_route_table(store: Slice[u8], offsets: Slice[u32], edit table: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=store.len: return -3
+	if table.len<offsets.len: return -1
+	for i in 0..<table.len: table[i]=0
+	for i in 1..<offsets.len:
+		let a=offsets[i-1]
+		let b=offsets[i]
+		if a>b or b>store.len: return -3
+		let name=store.tail(a).take(b-a)
+		var p=web_regions_bucket(name:, size: table.len)
+		for step in 0..<table.len:
+			if table[p]==0 or web_regions_key(store:, offsets:, id: table[p], name:):
+				table[p]=i
+				break
+			p=(p+1)%table.len
+	return as_i64(table.len)
+
+@export_abi
+pub fn web_regions_route_lookup(store: Slice[u8], offsets, table: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if table.len==0: return 0
+	var p=web_regions_bucket(name:, size: table.len)
+	for step in 0..<table.len:
+		let id=table[p]
+		if id==0: return 0
+		if web_regions_key(store:, offsets:, id:, name:): return id
+		p=(p+1)%table.len
+	return 0

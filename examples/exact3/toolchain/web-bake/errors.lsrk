@@ -31,12 +31,17 @@ fn wb_exec_error(x, y: u64, edit dst: Slice[u8]) -> u32:
 		return wb_decimal(edit dst:, at: n, x: y)
 	if kind==WT_ELEM_FIT:
 		n=wb_put(edit dst:, at: n, s: b"out of bounds table access: Table(Stored { store: StoreId(")
-		n=wb_put(edit dst:, at: n, s: b"?), value: ")
+		// wasmi prints a process-global store counter here; K cannot
+		// know it and writes "?" (BLOCKERS.md, StoreId).
+		n=wb_put(edit dst:, at: n, s: b"?), value: RawHandle { key: ")
 		n=wb_decimal(edit dst:, at: n, x: x>>8)
-		n=wb_put(edit dst:, at: n, s: b" }) does not fit ")
+		n=wb_put(edit dst:, at: n, s: b", marker: \"wasmi::table::Table\" } }) does not fit ")
 		n=wb_decimal(edit dst:, at: n, x: y>>32)
 		n=wb_put(edit dst:, at: n, s: b" elements starting from offset ")
 		return wb_decimal(edit dst:, at: n, x: y&0xffffffff)
+	if kind==WT_TOO_MANY_LOCALS: return wb_put(edit dst:, at: n, s: b"encountered function with too many function parameters")
+	if kind==WT_TOO_MANY_SLOTS: return wb_put(edit dst:, at: n, s: b"translation requires more registers for a function than available")
+	if kind==WT_LAZY_FAILED: return wb_put(edit dst:, at: n, s: b"lazy function compilation encountered a Wasm validation or translation error")
 	if kind==WX_NO_MEMORY: return wb_put(edit dst:, at: n, s: b"missing memory export")
 	if kind==WX_NO_FUNC: return wb_put(edit dst:, at: n, s: b"could not find exported function")
 	if kind==WX_PARAM_LEN: return wb_put(edit dst:, at: n, s: b"encountered an incorrect number of parameters")

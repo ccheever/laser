@@ -12,7 +12,7 @@ The archive passed 22 three-arm tests both without Rust and after a fresh Rust h
 
 The release WebGame Wasm comparison in Node checks SHA-256 of the returned world hash and encoded frame at ticks 0, 1 and 60, and the standalone Wasm smoke test checks `st_tick_release` wrapping for both audit cases. The native comparison checks both pins on the written, loaded and restarted drive, the encoded drive, the schema output, the 60-tick held hash and the unmodified game/dev Bun live reload test. No interactive window or browser ran.
 
-Across seven alternating release pairs, Rust took a median 4,227,584 ns and K through the adapter took 4,475,125 ns. Median peak RSS was 9,322,496 bytes for Rust and 9,306,112 bytes for K. Every paired digest matched. See bench.json for individual measurements.
+Across seven alternating release pairs on compiler 335a4d45 (update 6), Rust took a median 4,824,750 ns and K through the adapter took 4,830,750 ns. The per-pair K/Rust ratio ranged from 0.78 to 1.12. That range crosses parity, so the comparison is inconclusive. Median peak RSS was 9,289,728 bytes for Rust and 9,273,344 bytes for K. Every paired digest matched. The host load average was about 34. The update 4 run gave 4,227,584 and 4,475,125 ns. See bench.json for individual measurements.
 
 ## Mutation audit and compiler update 4
 

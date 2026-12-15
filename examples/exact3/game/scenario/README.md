@@ -1,8 +1,8 @@
 # Hostless game scenarios in Laser K
 
 Experimental port of exact-game-scenario at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-Eleven implementation files are complete, including the example.
-Four source files are partial. The Rust facade in lib.rs remains untouched.
+Ten implementation files are complete, including the example.
+Five source files are partial. The Rust facade in lib.rs remains untouched.
 The table below is the interface plan. [Coverage](coverage.csv) distinguishes delivered
 operations from planned ones. K uses u32 for individual slice lengths and wire counts. Absolute wire
 offsets, sweep indices, tick counts, hashes and drive plan cursors use u64. Text crosses as validated UTF-8 bytes.
@@ -34,7 +34,7 @@ share this interface. No independent copy of game types is permitted.
 | drive, drive_history, drive_history_with, drive_from_save | sc_open_drive, sc_drive_rows, sc_drive | One continuation owns next input and pin indices, requests start, load, simulation and hash, discards first restarted run. |
 | drive_command, drive_program | sc_cli, sc_command, sc_print_pin, sc_cli_message, sc_exit | Command chooses operation and formats pins. Host owns OS strings, file operations and streams. K supplies the exit code. |
 | DriveBuffer new, history, input, run and drive_exports! | sc_session, sc_buffer, sc_pack | Buffer retains input, pins and last refusal until release. Host exports exact_scenario_drive_{buffer,release,history,input,run,pins,refusal,refusal_len} and owns pointer loans. |
-| FeedbackChannel, EventCoverage, UnansweredEvent, FeedbackCoverage default, new, record_event, record_event_for, record_response, record_response_for, report, check | sc_cause, sc_record, sc_feedback, sc_channels, sc_policy, sc_missing | Log retains causes, event strings and responses. Ordered report deduplicates channels. Policy gaps preserve required order. |
+| FeedbackChannel, EventCoverage, UnansweredEvent, FeedbackCoverage default, new, record_event, record_event_for, record_response, record_response_for, report, check | sc_cause, sc_insert, sc_record, sc_feedback, sc_feedback_debug, sc_channels, sc_policy, sc_missing | Log retains causes, event strings and responses. Ordered report deduplicates channels. Policy gaps preserve required order. |
 | ScheduledInput, ShrinkReport, shrink_schedule | sc_minimize, sc_shrink, sc_shrink_error | Shrinker owns stable permutation, proposals and evaluation budget. Each probe borrows a fresh fork, only failures replace the best schedule. |
 | FeelTrace capture, FeelTarget error, satisfied, SweepOutcome, sweep_forks, sweep_forks_parallel | sc_worker, sc_sample, sc_capture, sc_fold, sc_trace, sc_error, sc_satisfied, sc_merge_rank, sc_rank | Worker owns child and samples. Parent merges by total error then candidate order. Host supplies threads and game callbacks. |
 | ClipEdges, VisibilityVerdict, why_invisible | ScVisibility, sc_why | Borrow renderer rows, return selected and covering indices, clipping flags, area or depth delta. |
@@ -61,7 +61,7 @@ allocation is retained across calls.
   ranges and a host table of predicates. K schedules the four origin paths, view
   creation, preflight checks, waits, save/load transfer, rollback, replay
   and post-tick work. A host failure returns to the relevant continuation.
-* K owns drive envelope decoding and encoding, pin prefixes, command
+* K owns the two scenario decode sites and Drive::encode, pin prefixes, command
   sequencing, exit status, Wasm session state, feedback policy matching,
   minimization, worker schedules and ranking. Core Data reads the individual
   events and game arguments. Real Sim, delivery, renderer and game callbacks
@@ -71,19 +71,34 @@ allocation is retained across calls.
   registered runner, standalone Rust constructors and the public Start graph.
   During execution the adapter projects typed lines from K on demand.
   No Rust Line vector is retained by the scenario.
-  The Rust facade exports the public module graph. These are the five
+  Rust retains the public Data trait implementations of Drive, DriveInput,
+  DrivePin and DriveHash. Generic calls through those traits use Rust.
+  The Rust facade exports the public module graph. These are the six
   unresolved rows in [coverage.csv](coverage.csv).
 * The physical loan belongs to the host. K determines order, row indices,
   sizes, admission and publication for completed operations. The host
   supplies bytes, threads, opaque resources, filesystem operations and
   Wasm addresses. No K function retains a slice across calls.
 
+Feedback uses an AVL tree in K. The adapter supplies comparisons of opaque
+cause values as K requests them. K stores stable response bucket numbers,
+rotates nodes and selects the in-order traversal for Debug. Rust stores
+typed event and key values and uses the caller's Formatter for nested
+Debug values and indentation. Reports inspect responses for the matching
+cause only. As in Rust, many events sharing one large response bucket
+can still be expensive. Each K slice uses a u32 element count. The tree
+uses four words for its header and four per distinct response key. A
+single response bucket uses three words per response. The generated
+binding rejects lengths beyond u32::MAX and the adapter unwraps that
+error. These limits were inspected in the ABI, without allocating
+multi-gigabyte buffers.
+
 ## Reproduce
 
 Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR supplied by the environment. The default and bench
-commands also need RUST_TREE pointing at the Exact3 checkout root,
-EXACT3_PIN, and K_PIN or LASER_PIN. If both compiler variables are set
+commands also need RUST_TREE pointing at the Exact3 checkout root and
+EXACT3_PIN. Supply K_PIN or LASER_PIN for all builds. If both compiler variables are set
 they must agree. The check records the environment commit, compiler
 binary SHA-256 and the output of `rustc --version`. Use Rust 1.100.1
 with the wasm32-unknown-unknown target, an offline Cargo cache, Python
@@ -97,6 +112,13 @@ env -u RUST_TREE ./check.sh build
 ./check.sh sweep
 ./check.sh all
 ```
+
+The check compares every vendored base source with the published snapshots
+under ../../base/snapshot. Set BASE_SNAPSHOTS to that directory when
+copying this crate away from the repository. An edited or outdated copy
+fails. The newest snapshot in the reviewed checkout is 006. The build
+also checks [the reviewed Lean counts](lean-baseline.json). A different
+compiler requires a new explicit review of both targets.
 
 The build command verifies and builds native64 and wasm32 from the
 committed K modules alone. The default command builds stock Rust,
@@ -129,9 +151,9 @@ checks in order.
 
 The source counts below exclude checked-in vectors, raw timings, mutation
 data, the binding list and generated artifacts. Count each file once, including comments and
-blank lines. The 2,198 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 3,241 lines, the adapter in oracle/adapter/
-is 2,155 lines. The reference frame encoder lives with the harness.
+blank lines. The 2,288 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 3,468 lines, the adapter in oracle/adapter/
+is 2,242 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence
@@ -157,5 +179,5 @@ by file. This covers the differential join. The adapter records actual
 returns separately for Rust tests and CLI processes. Wasm runs the
 original counter example and the K counter version with the same JS
 assertions. A second comparison requires different pins when the K increment
-is omitted. The four mixed source rows still have Rust owners listed
+is omitted. The five mixed source rows still have Rust owners listed
 above.

@@ -1,5 +1,5 @@
 """Run a deterministic sample of kmutate edits on every implementation."""
-import json, os, re, subprocess, sys, shlex
+import os, subprocess, sys
 from pathlib import Path
 
 work=Path(os.environ['TMPDIR'])/'audit'
@@ -29,13 +29,16 @@ groups=dict(
     tab_keys='tab_emit tab_install tab_select tab_guards',
 )
 
+def sample_size(name):
+    return 12 if name in ('web_settings','route_split','route_instances') else 6
+
 def equivalent(row):
     return any(line.split('\t')[:4]==row and len(line.split('\t')[4])>25
                for line in Path('mutation-survivors.tsv').read_text().splitlines()[1:])
 
 def results(name):
     rows=(work/(name+'.tsv')).read_text().splitlines()[1:]
-    assert len(rows)==3
+    assert len(rows)==sample_size(name)
     for row in rows:
         file,line,kind,old,new,result,seconds,source=row.split('\t',7)
         identity=[file,line,old,new]
@@ -47,12 +50,13 @@ def audit(names):
     assert {f.stem for f in Path('.').glob('*.lsrk')}==set(groups)
     failed=[]
     for name in names or groups:
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B '+shlex.quote(str(Path('oracle/faults.py').resolve()))+' '+groups[name]
-        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max','3','--out',str(work/(name+'.tsv')),'--run',command]
-        p=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" '+groups[name]
+        count=sample_size(name)
+        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
+        p=subprocess.run(args,env=dict(os.environ,HISTORY_GROUP=str(Path.cwd())),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(name,p.returncode,p.stdout[-800:],flush=True)
         try:
-            assert '3 seeded,' in p.stdout and '0 timed out' in p.stdout
+            assert f'{count} seeded,' in p.stdout and '0 timed out' in p.stdout
             rows=list(results(name))
             assert p.returncode==int(any(r[-1]=='equivalent' for r in rows))
         except (AssertionError,OSError,ValueError):
@@ -68,8 +72,9 @@ def report():
         for row in results(name):
             refused+=row[-1]=='refused'
             table.append('\t'.join(row))
-    Path('mutation-results.tsv').write_text('\n'.join(table)+'\n')
-    return dict(command='./check.sh audit',seed=7,files=len(groups),refused=refused,equivalent=len(table)-1-refused,details='mutation-results.tsv')
+    target='mutation-wasm.tsv' if os.environ.get('HISTORY_TEST_WASM')=='1' else 'mutation-results.tsv'
+    Path(target).write_text('\n'.join(table)+'\n')
+    return dict(command='./check.sh wasm-audit' if target=='mutation-wasm.tsv' else './check.sh audit',seed=7,files=len(groups),refused=refused,equivalent=len(table)-1-refused,details=target)
 
 if __name__=='__main__':
     audit(sys.argv[1:])

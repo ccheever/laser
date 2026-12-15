@@ -1,0 +1,195 @@
+// Quote first, then escape the inline script. The quoted value is
+// private and no partially escaped bytes are admitted.
+fn web_nodes_quote(raw: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	if as_i64(dst.len)<pos: return -1
+	let limit=dst.len-as_u32(pos)
+	var scratch: Arena[u8]=arena_new(limit)
+	for i in 0..<limit:
+		if not scratch.push(0): return -1
+	let n=base_quote(s: raw, edit dst: scratch.as_mut_slice())
+	if n<0: return n
+	let m=web_escape_inline_script(raw: scratch.as_slice().take(as_u32(n)), edit dst: dst.tail_mut(as_u32(pos)))
+	if m<0: return m
+	return pos+m
+
+fn web_nodes_live_rel(value: Slice[u8], literal: bool, edit dst: Slice[u8]) -> i64:
+	if not literal:
+		var pos=web_nodes_put(edit dst:, pos: 0, data: b"rel:((v)=>/\\bnoopener\\b/i.test(v)?v:(v?v+' ':'')+'noopener')(String(")
+		pos=web_nodes_put(edit dst:, pos:, data: value)
+		return web_nodes_put(edit dst:, pos:, data: b"??''))")
+	if value.len>4294967286: return -1
+	var merged: Arena[u8]=arena_new(value.len+9)
+	for i in 0..<value.len+9:
+		if not merged.push(0): return -1
+	let n=web_nodes_noopener(s: value, edit dst: merged.as_mut_slice())
+	if n<0: return n
+	let p=web_nodes_put(edit dst:, pos: 0, data: b"rel:")
+	return web_nodes_quote(raw: merged.as_slice().take(as_u32(n)), pos: p, edit dst:)
+
+// For finite symbol branches the expression owner wraps each successful
+// row in braces, then passes the joined alternatives back as a spread.
+@export_abi
+pub fn web_nodes_symbol_attrs(source, marker: Slice[u8], role: bool, edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(marker): return -2
+	var scratch: Arena[u8]=arena_new(dst.len)
+	let capacity=dst.len
+	for i in 0..<capacity:
+		if not scratch.push(0): return -1
+	let n=web_nodes_art(source:, op: 0, edit dst: scratch.as_mut_slice())
+	if n<0: return n
+	var p=web_nodes_put(edit dst:, pos: 0, data: b"viewBox:")
+	p=web_nodes_quote(raw: scratch.as_slice().take(as_u32(n)), pos: p, edit dst:)
+	p=web_nodes_put(edit dst:, pos: p, data: b",width:'1em',height:'1em'")
+	if not role: p=web_nodes_put(edit dst:, pos: p, data: b",role:'img'")
+	p=web_nodes_put(edit dst:, pos: p, data: b",'data-symbol':")
+	let m=web_nodes_art(source:, op: 1, edit dst: scratch.as_mut_slice())
+	if m<0: return m
+	p=web_nodes_quote(raw: scratch.as_slice().take(as_u32(m)), pos: p, edit dst:)
+	return web_nodes_put(edit dst:, pos: p, data: marker)
+
+// Validate each alternative, including the empty-domain failure.
+// The scope owner supplies only string choices from successful lowerings.
+@export_abi
+pub fn web_nodes_input_types(store: Slice[u8], ends: Slice[u32]) -> u32:
+	var at: u32=0
+	if ends.len==0: return 5
+	for i in 0..<ends.len:
+		if ends[i]<at or ends[i]>store.len: return 2
+		if not web_nodes_in(tags: b"text password", tag: store.tail(at).take(ends[i]-at)): return 5
+		at=ends[i]
+	if at!=store.len: return 2
+	return 0
+
+// Input flags: 1 ink, 2 authored role, 4 hidden, 8 image node, 16 message,
+// 32 explicit loading, 64 high priority, 128 decoding, 256 anchor target,
+// 512 authored rel, 1024 routing, 2048 fragment link, 4096 route path.
+// value is the retained JS expression. A decoded string and its presence
+// bit come from the lowering owner. Companion is the selected path,
+// grouped row, proved ID expression or symbol marker, as appropriate.
+// Returns deltas in detail[0] for routeHref (1) and fragmentHref (2).
+@export_abi
+pub fn web_nodes_scoped(id, ns, flags: u32, literal: bool, tag, value, raw, target, companion, published, dims, title, message: Slice[u8], edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_known(id) or ns>1 or flags>8191: return -3
+	if not web_nodes_valid(tag) or not web_nodes_valid(value) or not web_nodes_valid(raw) or not web_nodes_valid(target): return -2
+	if not web_nodes_valid(companion) or not web_nodes_valid(published) or not web_nodes_valid(dims) or not web_nodes_valid(title) or not web_nodes_valid(message): return -2
+	if detail.len==0: return -1
+	detail[0]=0
+	var p: i64=0
+	if id==WEB_NODES_P_SCROLLTOP or id==WEB_NODES_P_SCROLLLEFT:
+		p=web_nodes_put(edit dst:, pos: p, data: b"'")
+		p=web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 2), edit dst:, pos: p)
+		p=web_nodes_put(edit dst:, pos: p, data: b"':")
+		return web_nodes_put(edit dst:, pos: p, data: value)
+	if id==WEB_NODES_P_GROUPED_SEPARATOR:
+		if not web_nodes_eq(a: value, b: b"true"): return -3
+		p=web_nodes_put(edit dst:, pos: p, data: b"'data-exact-grouped-row':")
+		return web_nodes_quote(raw: companion, pos: p, edit dst:)
+	if id==WEB_NODES_P_DESTRUCTIVE and (flags&1)==0 and web_nodes_eq(a: tag, b: b"button"): return web_nodes_put(edit dst:, pos: p, data: b"...{}")
+	if ns==0 and web_nodes_eq(a: tag, b: b"a"):
+		if id==229: return web_nodes_link_target(target:, retained: value, constant: (flags&256)!=0, rel: (flags&512)!=0, edit dst:)
+		if id==304 and (flags&256)!=0:
+			var mode: FixedArray[u8,5]=fixed_new()
+			if web_nodes_ieq(s: target, lower: b"_blank") or web_nodes_window(s: target, edit dst: mode.as_mut_slice())>0:
+				if literal: return web_nodes_live_rel(value: raw, literal:, edit dst:)
+				return web_nodes_live_rel(value:, literal:, edit dst:)
+	if id==WEB_NODES_P_IMAGESOURCE and web_nodes_eq(a: tag, b: b"svg"):
+		if literal: return web_nodes_symbol_attrs(source: raw, marker: companion, role: (flags&2)!=0, edit dst:)
+		p=web_nodes_put(edit dst:, pos: p, data: b"...(")
+		p=web_nodes_put(edit dst:, pos: p, data: value)
+		return web_nodes_put(edit dst:, pos: p, data: b")")
+	if id==WEB_NODES_P_ALERTPART:
+		if not literal: return -3
+		if web_nodes_eq(a: raw, b: b"actions"): return web_nodes_put(edit dst:, pos: p, data: b"...{}")
+		if companion.len==0: return -3
+	if id==WEB_NODES_P_ALERTPART or (id==WEB_NODES_P_ID and companion.len!=0):
+		p=web_nodes_put(edit dst:, pos: p, data: b"id:")
+		return web_nodes_put(edit dst:, pos: p, data: companion)
+	if id==WEB_NODES_P_ACCESSIBILITYLABEL and (flags&16)!=0: return web_nodes_put(edit dst:, pos: p, data: b"...{}")
+	let d=WEB_NODES_PROP[id*15]
+	if d==7 or d==8: return web_nodes_put(edit dst:, pos: p, data: b"...{}")
+	if id==WEB_NODES_P_HREF and ns==0 and (flags&1024)!=0:
+		if literal:
+			if web_nodes_url(raw:, sink: 0)!=0: return -3
+			if base_find(s: raw, needle: b"#", start: 0)>=0: detail[0]=2
+			p=web_nodes_put(edit dst:, pos: p, data: b"href:")
+			if (flags&4096)!=0: return web_nodes_quote(raw: companion, pos: p, edit dst:)
+			return web_nodes_quote(raw:, pos: p, edit dst:)
+		detail[0]=1
+		if (flags&2048)!=0: detail[0]=3
+		p=web_nodes_put(edit dst:, pos: p, data: b"href:routeHref(")
+		p=web_nodes_put(edit dst:, pos: p, data: value)
+		return web_nodes_put(edit dst:, pos: p, data: b")")
+	return web_nodes_scoped_attr(id:, ns:, flags:, literal:, tag:, value:, raw:, companion:, published:, dims:, title:, message:, edit dst:)
+
+fn web_nodes_scoped_attr(id, ns, flags: u32, literal: bool, tag, value, raw, companion, published, dims, title, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var p: i64=0
+	let d=WEB_NODES_PROP[id*15]
+	let frame=ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX)
+	let key=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 0)
+	let name=WEB_NODES_STRINGS.tail(key.start).take(key.count)
+	if frame:
+		if id==WEB_NODES_P_SANDBOX: return web_nodes_expression(name: b"sandbox", value:, printer: 0, literal:, edit dst:)
+		return web_nodes_expression(name: b"src", value:, printer: 0, literal:, edit dst:)
+	if d==1:
+		if ns!=0 or not web_nodes_in(tags: b"div ul ol", tag:): return -3
+	else if d==0:
+		let list=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 1)
+		if not web_nodes_accepts(target: WEB_NODES_PROP[id*15+2], tags: WEB_NODES_STRINGS.tail(list.start).take(list.count), tag:, ns:): return -3
+	else: return -3
+	let printer=as_u32(WEB_NODES_PROP[id*15+1])
+	if printer==6 or printer==7:
+		if companion.len==0: return -3
+		return web_nodes_expression(name:, value: companion, printer:, literal: true, edit dst:)
+	if id==WEB_NODES_P_IMAGESOURCE:
+		if (flags&32)==0:
+			if (flags&64)!=0:
+				p=web_nodes_put(edit dst:, pos: p, data: b"loading:'eager',")
+			else:
+				p=web_nodes_put(edit dst:, pos: p, data: b"loading:'lazy',")
+		if (flags&128)==0: p=web_nodes_put(edit dst:, pos: p, data: b"decoding:'async',")
+		p=web_nodes_put(edit dst:, pos: p, data: dims)
+	if p<0: return p
+	if id==WEB_NODES_P_ACCESSIBILITYLABEL and web_nodes_eq(a: tag, b: b"img"): return web_nodes_expression(name: b"alt", value:, printer:, literal:, edit dst:)
+	if literal and (printer==5 or printer>=8):
+		return web_nodes_literal_attr(printer:, ns:, name:, raw:, published:, pos: p, edit dst:)
+	let n=web_nodes_expression(name:, value:, printer:, literal:, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	if id==WEB_NODES_P_ACCESSIBILITYROLE and web_nodes_eq(a: value, b: b"\x22alertdialog\x22"):
+		if title.len!=0:
+			p=web_nodes_put(edit dst:, pos: p, data: b",'aria-labelledby':")
+			p=web_nodes_put(edit dst:, pos: p, data: title)
+		if message.len!=0:
+			p=web_nodes_put(edit dst:, pos: p, data: b",'aria-describedby':")
+			p=web_nodes_put(edit dst:, pos: p, data: message)
+	if id==WEB_NODES_P_ACCESSIBILITYLABEL and web_nodes_eq(a: tag, b: b"svg") and (flags&14)==8:
+		if literal:
+			if raw.len==0: p=web_nodes_put(edit dst:, pos: p, data: b",'aria-hidden':true")
+		else:
+			p=web_nodes_put(edit dst:, pos: p, data: b",'aria-hidden':(")
+			p=web_nodes_put(edit dst:, pos: p, data: value)
+			p=web_nodes_put(edit dst:, pos: p, data: b"==='')")
+	return p
+
+fn web_nodes_literal_attr(printer, ns: u32, name, raw, published: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	if pos<0 or pos>as_i64(dst.len): return -1
+	var p=pos
+	var scratch: Arena[u8]=arena_new(dst.len)
+	let capacity=dst.len
+	for i in 0..<capacity:
+		if not scratch.push(0): return -1
+	let member=web_nodes_member(name:, edit dst: dst.tail_mut(as_u32(p)))
+	if member<0: return member
+	p+=member
+	if printer==10:
+		if web_nodes_url(raw:, sink: ns*3)!=0: return -3
+		return web_nodes_quote(raw:, pos: p, edit dst:)
+	var size: i64=0
+	if printer==5:
+		size=web_nodes_tokens(s: raw, append: false, edit dst: scratch.as_mut_slice())
+	else:
+		if web_nodes_url(raw:, sink: printer-7)!=0: return -3
+		size=web_assets_url_for(source: raw, published:, edit dst: scratch.as_mut_slice())
+	if size<0: return size
+	return web_nodes_quote(raw: scratch.as_slice().take(as_u32(size)), pos: p, edit dst:)

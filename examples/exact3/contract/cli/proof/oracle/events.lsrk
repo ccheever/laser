@@ -1,0 +1,29 @@
+
+pub fn test_cli_proof_event() -> bool:
+	var buf: FixedArray[u8,256]=fixed_new()
+	var nodes: FixedArray[u32,3]=fixed_new()
+	nodes[0]=2
+	if cli_proof_event(name: b"press", text: b"", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0,b"press") or buf[5]!=0: return false
+	if cli_proof_event(name: b"resize", text: b"", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"resize"): return false
+	nodes[0]=3
+	if cli_proof_event(name: b"resize", text: b"", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=6: return false
+	nodes[0]=1
+	nodes[2]=4
+	if cli_proof_event(name: b"resize", text: b"none", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cli_proof_event(name: b"testId", text: b"none", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cli_proof_event(name: b"absent", text: b"none", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	return cli_proof_event(name: b"press", text: b"", nodes: nodes.as_slice().take(0), edit dst: buf.as_mut_slice())==0
+
+pub fn test_cli_proof_selector_edges() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if cli_proof_handler(entry: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if cli_proof_handler(entry: b"\x03ab", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+	if cli_proof_handler(entry: b"\x03a", edit dst: buf.as_mut_slice())!=1 or buf[0]!=97: return false
+	if cli_proof_terminal(form: 13, name: b"number", shape: true, tagged: false)!=3: return false
+	if cli_proof_terminal(form: 13, name: b"action", shape: true, tagged: true)!=10: return false
+	if cli_proof_terminal(form: 13, name: b"Tag", shape: false, tagged: true)!=2: return false
+	if cli_proof_terminal(form: 11, name: b"action", shape: true, tagged: false)!=10: return false
+	if cli_proof_terminal(form: 11, name: b"action", shape: false, tagged: false)!=11: return false
+	return cli_proof_terminal(form: 13, name: b"absent", shape: false, tagged: false)==12

@@ -67,6 +67,16 @@ expected result. The harness regenerates the large frames in packed.bin.
   The differential uses a million iterations with seed 0x9e3779b9.
   The driver prints the entry, row, state and failing input on a mismatch.
   After harvest, at most two comparison jobs run concurrently.
+* The same stage runs `oracle/regressions.rs`, which replays every input
+  the audits reported (AUDIT-RESPONSE.md). It also runs `oracle/grammar.rs`,
+  a seeded grammar of URLs, Link headers, request plans with cyclic and
+  duplicated shapes, and typed GraphQL replies. It runs 1,000,000 inputs
+  per entry against unmodified Rust, compares answers and refusals by
+  value, and prints the first differing input. The check asserts that
+  the outcome classes of each entry sum to the count.
+* Before building, the check requires each vendored base file to equal
+  the newest snapshot under `examples/exact3/base/snapshot`, and every
+  other vendored file to equal its source in `examples/exact3`.
 * `./check.sh bench` prints eight alternating pairs as CSV. Arm 0 is
   optimized Rust and arm 1 is optimized K. Each round visits urls.tsv
   500 times. The dash in the second column represents refusal.
@@ -97,9 +107,14 @@ diagnostic unit owns and drops its own arenas.
 
 URL and Link callers lend separate byte slices for preprocessing, host
 normalization and the result. K checks the original authority before
-removing whitespace. The URL parser works on the cleaned spelling.
-K resolves anchor parameters against the current request and applies
-the origin restriction against the first request. The address codecs
+removing whitespace, as Rust's `authority_ok` does. `url.lsrk` follows the
+url 2.5.9 parser state by state for special, file and opaque URLs. That
+covers backslashes, a scheme without `//`, userinfo, ports, the
+drive-letter rule for `..` and the percent-encode sets. K resolves anchor
+parameters against the current request with the same parser, compares
+origins without userinfo against the first request, and returns
+FETCH_NONE (`fetch_link` status 7) when a lent slice is too short. The
+adapter doubles the slices and retries. The address codecs
 come from the grants snapshot. They are imported without its grant
 policy functions.
 
@@ -144,14 +159,15 @@ results on all three arms. The full mutation script validates the reports
 against the source lines and equivalent-change ledger with oracle/record.py.
 Reports go to CARGO_TARGET_DIR/fetch/mutation. Run `python3 oracle/record.py`
 without arguments to verify the committed reports without writing to them.
+`./check.sh` runs that verification too, and records the totals in evidence.json.
 An individual module invocation returns the raw kmutate exit status.
 
 ## Size accounting
 
-The eleven local implementation files have 1,972 K lines. The adapter
-has 1,188 Rust lines. The oracle includes 1,271 other Rust lines, 921
+The eleven local implementation files have 2,184 K lines. The adapter
+has 1,210 Rust lines. The oracle includes 2,170 other Rust lines, 985
 Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
-points have 43 lines. The handwritten K harness has 766 lines of private
+points have 45 lines. The handwritten K harness has 903 lines of private
 probes and 123 lines of replay and refusal code. The two compiler
 reproducers add 10 lines. Counts exclude vendored files, generated
 bindings and generated vector data.

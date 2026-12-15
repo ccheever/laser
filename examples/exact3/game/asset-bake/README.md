@@ -27,7 +27,7 @@ unpublished output. Text is UTF-8, indices are u32 and byte totals are u64.
 | compress::ENCODER_VERSION, KTX2_MAGIC, encode_chain, ingest_ktx2 | AB_ENCODER_VERSION, AB_KTX2_MAGIC, ab_encode_chain, ab_ingest_ktx2 | Compressor owns level admission, order and payload |
 | compress::astc_void_extent, encode_astc_4x4, encode_astc_8x8, encode_bc7_mode6 | ab_astc_void_extent, ab_encode_astc_4x4, ab_encode_astc_8x8, ab_encode_bc7_mode6 | Compressor owns endpoint search, weights and packing |
 | facts::ModelFacts (animated, bytes, vertices, triangles, parts, materials, nodes, pictures, clips, bounds_min, bounds_max, extents, foot_pivot_offset), baked_model_facts, model_facts, normalize_static_record | AbModelFacts, ab_baked_model_facts, ab_model_facts, ab_normalize_static_record | Geometry scan owns bounds and transformed copy |
-| facts::FitContract (min_height_m, max_height_m, max_extent_m, max_triangles, max_foot_pivot_offset_m), check | AbFitContract, ab_fit_check | Caller lends limits, checker accumulates faults |
+| facts::FitContract (min_height_m, max_height_m, max_extent_m, max_triangles, max_foot_pivot_offset_m), check | AbFitContract, ab_fit and ab_fit_fault | Caller lends limits, checker accumulates faults |
 | facts::WavFacts (rate, channels, frames, duration_seconds, peak, full_scale_samples, loop_seam_delta), wav_facts | AbWavFacts, ab_wav_facts | Sample scan owns extrema, seam and counters |
 | gltf::BakedModel (record, pictures, clips), PictureSource (path, srgb), name, bake, bake_at | AbBakedModel, AbPictureSource, ab_picture_name, ab_gltf_bake, ab_gltf_bake_at | Model importer owns JSON, accessors, motion budget, output and references |
 | inflate::adler32, zlib | ab_adler32, ab_zlib | Inflater owns bit position, Huffman tables, history and checksum |
@@ -62,7 +62,7 @@ and document loading, nearest, place and wav_facts. The latest changes
 also replace settings parsing, accessor operations, animation preflight,
 compression, KTX2 admission, mip resampling, transcoding, layout,
 model fit and normalization, directory traversal and publication. Rust supplies
-storage, converts samples to i16 and projects the parsed tree. See the
+storage, converts samples to i16 and exposes K tape offsets. See the
 coverage table for the last fully measured subset. Run
 `./check.sh portable` to harvest and produce portable evidence in
 scratch. All adapter and oracle lines are excluded from ported code.
@@ -73,4 +73,44 @@ The scratch model adapter calls K for mesh and primitive validation,
 flattening, weight mapping, palette and pose data, keys and record writing.
 The oracle provides the example input streams. See research.md for two
 local substitutions needed to pass the compiler's proof checks.
-Scaffolding includes 1497 lines under oracle/adapter and 2877 lines directly under oracle.
+
+The catalogue path uses ab_inventory, ab_place, ab_pools,
+ab_assign_layers, ab_order_rows, ab_order_catalogue and the asset
+catalogue writer. ab_ledger and ab_ledger_text charge and rank the
+groups, ab_over_budget determines refusal, and ab_paths and ab_facts
+write the side files. ab_dual_prepare computes the bundle storage
+request and constructs both families. ga_encode_bundle and ga_bundle
+write and read the wire image. All offsets refer to caller loans.
+
+Admission uses ab_name_for, ab_rect_name, ab_fact_for, ab_setting_for
+and ab_collisions. ab_schedule owns the ordered path queue, ab_shape
+the layout key bytes, ab_work and ab_produced the per-bake work log.
+ab_collect_clips decides clip sharing and conflict. ab_join_layers
+decides which layer channels to take. ab_mesh_skins and ab_mesh_bindings
+map geometry to the joint palette. ab_check_channel delegates the
+per-key and cubic bounds to the vendored clips code.
+ab_picture_bake sizes the decode buffers and builds the record in place
+for RGBA. ab_restore requests memo and record reads. ab_timelines
+selects sheet tag order. ab_member, ab_children and ab_scalar read
+JSON offsets directly. ab_fit_fault writes fit diagnostics.
+
+ab_make_pcm sizes and fills the sound record. ab_make_sheet sequences
+PNG, sheet planning, bleed, placement and encoding. The scratch Rust
+adapter supplies the buffers requested at each step.
+
+ab_index_files and ab_file_slot index both raw files and assets.
+ab_image_queue orders picture references. ab_mark_files and ab_notes
+find unused files and render the notes. The geometry adapter uses
+ab_model_open and ab_model_emit for storage, conversion and writing.
+
+After preflight, ab_read_animation traverses each sampler and channel,
+checks keys, extracts root motion and orders markers. The adapter
+projects the resulting slots into private Clip and CurveKey objects.
+
+ab_texture_fault supplies KTX2, chain and transcode refusal messages.
+The measured differential in evidence.json covers the 1601-vector
+snapshot, identified by commit and SHA-256. File indexing, animation
+traversal, the combined model writer and texture text have additional
+focused tests. Integrated runs remain mixed. No rung 3 claim.
+
+Scaffolding includes 2174 lines under oracle/adapter and 4147 lines directly under oracle.

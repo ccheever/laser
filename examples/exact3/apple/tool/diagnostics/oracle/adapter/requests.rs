@@ -99,7 +99,12 @@ pub fn qualify() -> Result<Outcome> {
     if let Some(e) = error {
         return Err(match job[2] {
             21 => Failure::Environment(diag_text(64, e.to_string(), "")),
-            8 => Failure::Internal(diag_text(65, e.to_string(), lossy(&output.unwrap().stderr))),
+            8 => {
+                let mut w = Loan::tuple(1);
+                w.string(&e.to_string());
+                let err = lossy(&output.unwrap().stderr);
+                Failure::Internal(assemble(&w.call(65), "", &err, PIECE))
+            }
             _ => e.to_string().into(),
         });
     }
@@ -126,9 +131,21 @@ pub fn qualify() -> Result<Outcome> {
 }
 
 #[doc(hidden)]
+fn decode_credit(size: usize) -> Result<()> {
+    let mut message = [0; 80];
+    match diag_k::at_decode_credit(size as u64, &mut message) {
+        Ok(1) => Ok(()),
+        Ok(n) if (2..=80).contains(&n) => Err(Failure::Internal(
+            String::from_utf8(message[..n as usize].to_vec()).unwrap(),
+        )),
+        _ => Err(Failure::Internal("invalid decode credit".into())),
+    }
+}
+
 pub fn diag_qualification(raw: &[u8], status: Option<&str>) -> Result<serde_json::Value> {
     let mut cap = raw.len().max(128);
     loop {
+        decode_credit(cap)?;
         let mut doc = vec![0; cap];
         let mut error = vec![0; cap];
         let n = diag_k::at_qualification_decode(
@@ -155,6 +172,7 @@ pub fn diag_qualification(raw: &[u8], status: Option<&str>) -> Result<serde_json
         w.option(status.as_ref(), |w, s| w.string(s));
         args.extend(w.encode());
         args.push(b']');
+        decode_credit(args.len())?;
         return Ok(project(&diag_bytes(52, &args)));
     }
 }

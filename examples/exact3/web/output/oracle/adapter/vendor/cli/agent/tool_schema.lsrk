@@ -1,0 +1,137 @@
+from "values.lsrk" import cli_value, cli_finish_value
+from "schema.lsrk" import cli_get, cli_bool, cli_schema, cli_null_schema
+from "faces.lsrk" import cli_name_value
+from "manifest_value.lsrk" import cli_field
+
+const CLI_NO_RESULT: u32=4294967295
+
+// Worklist followed by visited bits in a loan of two words per type.
+pub fn cli_untrusted(plan: Slice[u32], ty: u32, edit work: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if ty==CLI_NO_RESULT: return 0
+	let n=(plan[2]-plan[1])/5
+	if work.len/2<n: return -1
+	if ty>=n: return -2
+	for i in 0..<n:
+		work[i]=0
+	work[ty]=1
+	work[n]=ty
+	var top=n+1
+	while top>n:
+		top-=1
+		let at=plan[1]+work[top]*5
+		let kind=plan[at]
+		if kind==2 and plan[at+3]==0: return 1
+		if kind==4 or kind==5:
+			let elem=plan[at+1]
+			if elem!=CLI_NO_RESULT and work[elem]==0:
+				work[elem]=1
+				work[top]=elem
+				top+=1
+		if kind==6:
+			for j in 0..<plan[at+3]:
+				let elem=plan[plan[2]+2*(plan[at+2]+j)+1]
+				if work[elem]==0:
+					work[elem]=1
+					work[top]=elem
+					top+=1
+	return 0
+
+pub fn cli_inputs(plan: Slice[u32], text: Slice[u8], maxima: Slice[u32], action: u32, face: Slice[u32], data: Slice[u8], edit frames: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let at=plan[4]+2*action
+	let start=plan[at]
+	let count=plan[at+1]
+	let params=cli_get(src: face, data:, obj: 0, key: b"parameters")
+	let outer=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let obj=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let fields=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	for j in 0..<count:
+		let p=plan[3]+2*(start+j)
+		let k=plan[0]+2*plan[p]
+		let key=text.tail(plan[k]).take(plan[k+1]-plan[k])
+		let meta=cli_get(src: face, data:, obj: params, key:)
+		let n=cli_schema(plan:, text:, maxima:, ty: plan[p+1], key:, face:, data:, meta:, edit frames:, edit used:, edit rows:, edit buf:)
+		if n<0: return n
+	if not cli_finish_value(at: fields, used:, edit rows:): return -1
+	let required=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	for j in 0..<count:
+		let name=cli_name_value(plan:, text:, id: plan[plan[3]+2*(start+j)], key: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: required, used:, edit rows:): return -1
+	let closed=cli_bool(key: b"additionalProperties", yes: false, edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: outer, used:, edit rows:): return -1
+	let entities=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	for j in 0..<count:
+		let p=plan[3]+2*(start+j)
+		let k=plan[0]+2*plan[p]
+		let key=text.tail(plan[k]).take(plan[k+1]-plan[k])
+		let meta=cli_get(src: face, data:, obj: params, key:)
+		let entity=cli_get(src: face, data:, obj: meta, key: b"entity")
+		if entity<face.len and face[entity]==6:
+			if not cli_field(src: face, data:, at: entity, key:, edit used:, edit rows:, edit buf:): return -1
+	if not cli_finish_value(at: entities, used:, edit rows:): return -1
+	return as_i64(used[0])
+
+pub fn cli_outputs(plan: Slice[u32], text: Slice[u8], maxima: Slice[u32], ty: u32, edit frames: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let outer=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let obj=cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+	let fields=cli_value(tag: 8, key: b"properties", s: b"", edit used:, edit rows:, edit buf:)
+	let part0=cli_value(tag: 8, key: b"outcome", s: b"", edit used:, edit rows:, edit buf:)
+	let part1=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	let part2=cli_value(tag: 7, key: b"enum", s: b"", edit used:, edit rows:, edit buf:)
+	let part3=cli_value(tag: 6, key: b"", s: b"ok", edit used:, edit rows:, edit buf:)
+	let part4=cli_value(tag: 6, key: b"", s: b"failed", edit used:, edit rows:, edit buf:)
+	let part5=cli_value(tag: 6, key: b"", s: b"superseded", edit used:, edit rows:, edit buf:)
+	let part6=cli_value(tag: 6, key: b"", s: b"timeout", edit used:, edit rows:, edit buf:)
+	let part7=cli_value(tag: 6, key: b"", s: b"interrupted", edit used:, edit rows:, edit buf:)
+	let part8=cli_value(tag: 6, key: b"", s: b"refused", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part2, used:, edit rows:): return -1
+	if not cli_finish_value(at: part0, used:, edit rows:): return -1
+	let part11=cli_value(tag: 8, key: b"certainty", s: b"", edit used:, edit rows:, edit buf:)
+	let part12=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	let part13=cli_value(tag: 7, key: b"enum", s: b"", edit used:, edit rows:, edit buf:)
+	let part14=cli_value(tag: 6, key: b"", s: b"none", edit used:, edit rows:, edit buf:)
+	let part15=cli_value(tag: 6, key: b"", s: b"applied", edit used:, edit rows:, edit buf:)
+	let part16=cli_value(tag: 6, key: b"", s: b"uncertain", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part13, used:, edit rows:): return -1
+	if not cli_finish_value(at: part11, used:, edit rows:): return -1
+	let part19=cli_value(tag: 8, key: b"reason", s: b"", edit used:, edit rows:, edit buf:)
+	let part20=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part19, used:, edit rows:): return -1
+	let part22=cli_value(tag: 8, key: b"stale", s: b"", edit used:, edit rows:, edit buf:)
+	let part23=cli_value(tag: 6, key: b"type", s: b"boolean", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part22, used:, edit rows:): return -1
+	let part25=cli_value(tag: 8, key: b"skipped", s: b"", edit used:, edit rows:, edit buf:)
+	let part26=cli_value(tag: 6, key: b"type", s: b"array", edit used:, edit rows:, edit buf:)
+	let part27=cli_value(tag: 8, key: b"items", s: b"", edit used:, edit rows:, edit buf:)
+	let part28=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part27, used:, edit rows:): return -1
+	if not cli_finish_value(at: part25, used:, edit rows:): return -1
+	if ty==CLI_NO_RESULT:
+		if not cli_null_schema(key: b"value", edit used:, edit rows:, edit buf:): return -1
+	else:
+		let value=cli_value(tag: 8, key: b"value", s: b"", edit used:, edit rows:, edit buf:)
+		let list=cli_value(tag: 7, key: b"anyOf", s: b"", edit used:, edit rows:, edit buf:)
+		let n=cli_schema(plan:, text:, maxima:, ty:, key: b"", face: plan.take(0), data: b"", meta: 0, edit frames:, edit used:, edit rows:, edit buf:)
+		if n<0: return n
+		if not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:): return -1
+		if not cli_finish_value(at: list, used:, edit rows:): return -1
+		let desc=cli_value(tag: 6, key: b"description", s: b"What the tool returns; null when refused.", edit used:, edit rows:, edit buf:)
+		if not cli_finish_value(at: value, used:, edit rows:): return -1
+	let part32=cli_value(tag: 8, key: b"message", s: b"", edit used:, edit rows:, edit buf:)
+	let part33=cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part32, used:, edit rows:): return -1
+	if not cli_finish_value(at: fields, used:, edit rows:): return -1
+	let part36=cli_value(tag: 7, key: b"required", s: b"", edit used:, edit rows:, edit buf:)
+	let part37=cli_value(tag: 6, key: b"", s: b"outcome", edit used:, edit rows:, edit buf:)
+	let part38=cli_value(tag: 6, key: b"", s: b"certainty", edit used:, edit rows:, edit buf:)
+	let part39=cli_value(tag: 6, key: b"", s: b"reason", edit used:, edit rows:, edit buf:)
+	let part40=cli_value(tag: 6, key: b"", s: b"stale", edit used:, edit rows:, edit buf:)
+	let part41=cli_value(tag: 6, key: b"", s: b"skipped", edit used:, edit rows:, edit buf:)
+	let part42=cli_value(tag: 6, key: b"", s: b"value", edit used:, edit rows:, edit buf:)
+	let part43=cli_value(tag: 6, key: b"", s: b"message", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: part36, used:, edit rows:): return -1
+	let closed=cli_bool(key: b"additionalProperties", yes: false, edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: outer, used:, edit rows:): return -1
+	return as_i64(used[0])
