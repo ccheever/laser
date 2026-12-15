@@ -88,7 +88,7 @@ def replay():
                'streams':['door_latest','door_stream'], 'lease':['door_coordinator','door_lease','door_resume']}[module]
         lines=dispatch.splitlines()
         dispatch='\n'.join(l for l in lines[:next(i for i,l in enumerate(lines) if 'op==75' in l)]
-                           if 'door_intern_key' not in l and ('edit r:,op:,x:' not in l or any(f in l for f in calls)))
+                           if 'door_intern_key' not in l and ('door_stream_compare' not in l or module=='streams') and ('edit r:,op:,x:' not in l or any(f in l for f in calls)))
         dispatch+='\n\treturn 18446744073709551615\n'
         source=read('types')+'\n'+read(module)
     else:

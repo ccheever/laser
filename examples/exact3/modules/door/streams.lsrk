@@ -126,3 +126,27 @@ fn door_stream(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	r[1]=s
 	r[2]=q
 	return n
+
+// Compare public stream state, ignoring physical ring positions. Lossless
+// streams retain the exact terminal result. Lossy streams expose ended.
+fn door_exact_status(code: u64) -> u64:
+	return code
+
+fn door_ended(code: u64) -> u64:
+	return door_bit(code!=0)
+
+fn door_same_status(left,right: u64, status: fn(u64) -> u64) -> bool:
+	return status(left)==status(right)
+
+fn door_stream_compare(r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let s=r.at(1)
+	for col in 0..<6:
+		if door_field(v: s,col: as_u64(col))!=x[col]: return 0
+	if s.t==20: return 1
+	let q=r.at(2)
+	if q.b!=x[7]: return 0
+	if s.a!=0: return door_bit(door_same_status(left: s.g,right: x[6],status: door_ended))
+	if not door_same_status(left: s.g,right: x[6],status: door_exact_status): return 0
+	if s.g==3: return 2
+	return 1

@@ -32,4 +32,30 @@ pub fn test_stream_loans() -> bool:
 	if door_step(edit r: rows,op: 38,x: x.as_slice())!=1: return false
 	let end=door_step(edit r: rows,op: 35,x: x.as_slice())
 	let status=rows.at(1)
-	return status.g==3
+	return status.g==3 and status.d==1 and door_check_compare()
+
+fn door_check_compare() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let init=door_step(edit r: rows,op: 30,x: x.as_slice())
+	let s=rows.at(1)
+	for col in 0..<6:
+		x[col]=door_field(v: s,col: as_u64(col))
+	if door_step(edit r: rows,op: 39,x: x.as_slice())!=1: return false
+	for i in 0..<8:
+		x[i]+=1
+		if door_step(edit r: rows,op: 39,x: x.as_slice())!=0: return false
+		x[i]-=1
+	x[6]=3
+	rows[1].g=3
+	if door_step(edit r: rows,op: 39,x: x.as_slice())!=2: return false
+	x[6]=1
+	if door_step(edit r: rows,op: 39,x: x.as_slice())!=0: return false
+	x[0]=1
+	rows[1].a=1
+	if door_step(edit r: rows,op: 39,x: x.as_slice())!=1: return false
+	x[6]=0
+	if door_step(edit r: rows,op: 39,x: x.as_slice())!=0: return false
+	rows[1].t=20
+	return door_step(edit r: rows,op: 39,x: x.as_slice())==1

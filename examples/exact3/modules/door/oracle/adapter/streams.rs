@@ -1,5 +1,4 @@
 use crate::store::Store;
-use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
 pub struct LatestValueStream<T> {
@@ -42,10 +41,10 @@ impl<T: Clone> LatestValueStream<T> {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 struct Payloads<T> {
     k: Store,
-    items: BTreeMap<u64, T>,
+    items: Vec<Option<T>>,
     error: Option<DoorError>,
 }
 impl<T: Clone> Payloads<T> {
@@ -54,16 +53,20 @@ impl<T: Clone> Payloads<T> {
         k.call(30, &[lossy as u64, capacity.into()]);
         Self {
             k,
-            items: BTreeMap::new(),
+            items: vec![None],
             error: None,
         }
     }
     fn push(&mut self, value: T) -> u64 {
         let result = self.k.call(31, &[]);
-        self.items.remove(&self.k.answer(0));
+        self.items[self.k.answer(0) as usize].take();
         match self.k.get(1, 6) {
             0 => {
-                self.items.insert(self.k.answer(2), value);
+                let slot = self.k.answer(2) as usize;
+                if slot == self.items.len() {
+                    self.items.push(None);
+                }
+                self.items[slot] = Some(value);
             }
             2 => {
                 self.error = Some(DoorError::OverflowError {
@@ -79,7 +82,7 @@ impl<T: Clone> Payloads<T> {
         (0..k.call(32, &[max as u64]))
             .map(|i| match k.call(33, &[max as u64, i]) {
                 1 => LossTolerantRecord::Item {
-                    value: self.items[&k.answer(0)].clone(),
+                    value: self.items[k.answer(0) as usize].as_ref().unwrap().clone(),
                     producer_seq: k.answer(1),
                     delivery_seq: k.answer(2),
                 },
@@ -107,7 +110,7 @@ impl<T: Clone> Payloads<T> {
         let drops = self.k.answer(0);
         let refused = self.k.answer(1) != 0;
         for i in 0..drops {
-            self.items.remove(&self.k.call(38, &[i]));
+            self.items[self.k.call(38, &[i]) as usize].take();
         }
         if refused {
             let error = DoorError::CommitRefused {
@@ -137,13 +140,11 @@ impl<T: Clone> LosslessStream<T> {
         max: usize,
         mut deliver: F,
     ) -> Result<usize, DoorError> {
-        let batch: Vec<_> = self
-            .0
-            .offered(max)
-            .into_iter()
-            .map(|r| match r {
-                LossTolerantRecord::Item { value, .. } => value,
-                _ => unreachable!(),
+        let k = &self.0.k;
+        let batch: Vec<T> = (0..k.call(32, &[max as u64]))
+            .map(|i| {
+                assert_eq!(k.call(33, &[max as u64, i]), 1);
+                self.0.items[k.answer(0) as usize].as_ref().unwrap().clone()
             })
             .collect();
         if batch.is_empty() {
@@ -189,9 +190,50 @@ impl<T: Clone> LossTolerantStream<T> {
     }
 }
 
+// The host can only borrow, clone or drop an opaque T. Use K's
+// logical order for these calls, even when the ring has wrapped.
+impl<T: Clone> Clone for Payloads<T> {
+    fn clone(&self) -> Self {
+        let mut items = vec![None; self.items.len()];
+        for i in 0..self.k.get(2, 1) {
+            let slot = self.k.call(37, &[i]) as usize;
+            items[slot] = self.items[slot].clone();
+        }
+        Self {
+            k: self.k.clone(),
+            items,
+            error: self.error.clone(),
+        }
+    }
+}
+impl<T> Drop for Payloads<T> {
+    fn drop(&mut self) {
+        if self.items.len() > 1 && std::mem::needs_drop::<T>() {
+            for i in 0..self.k.get(2, 1) {
+                self.items[self.k.call(37, &[i]) as usize].take();
+            }
+        }
+    }
+}
+
+fn compare(a: &Store, b: &Store, len: u64) -> u64 {
+    a.call(
+        39,
+        &[
+            b.get(1, 0),
+            b.get(1, 1),
+            b.get(1, 2),
+            b.get(1, 3),
+            b.get(1, 4),
+            b.get(1, 5),
+            b.get(1, 6),
+            len,
+        ],
+    )
+}
 impl<T: PartialEq> PartialEq for LatestValueStream<T> {
     fn eq(&self, other: &Self) -> bool {
-        self.payload == other.payload && (0..6).all(|c| self.k.get(1, c) == other.k.get(1, c))
+        compare(&self.k, &other.k, 0) == 1 && self.payload == other.payload
     }
 }
 impl<T: Eq> Eq for LatestValueStream<T> {}
@@ -200,20 +242,15 @@ impl<T: PartialEq> PartialEq for Payloads<T> {
     fn eq(&self, other: &Self) -> bool {
         let a = &self.k;
         let b = &other.k;
-        if !(0..6).all(|c| a.get(1, c) == b.get(1, c)) || a.get(2, 1) != b.get(2, 1) {
-            return false;
-        }
-        if a.get(1, 0) == 0 {
-            if a.get(1, 6) != b.get(1, 6) || self.error != other.error {
-                return false;
-            }
-        } else if (a.get(1, 6) != 0) != (b.get(1, 6) != 0) {
-            return false;
+        match compare(a, b, b.get(2, 1)) {
+            0 => return false,
+            2 if self.error != other.error => return false,
+            _ => (),
         }
         (0..a.get(2, 1)).all(|i| {
-            let x = a.call(37, &[i]);
-            let y = b.call(37, &[i]);
-            a.answer(1) == b.answer(1) && self.items[&x] == other.items[&y]
+            let x = a.call(37, &[i]) as usize;
+            let y = b.call(37, &[i]) as usize;
+            a.answer(1) == b.answer(1) && self.items[x] == other.items[y]
         })
     }
 }

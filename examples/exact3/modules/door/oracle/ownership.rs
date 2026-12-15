@@ -24,6 +24,7 @@ fn open(schema: ModuleSchema) -> Result<ModuleDoor, String> {
     Ok(door)
 }
 fn main() {
+    stream_observations();
     let mut door = open(door_test_schema()).unwrap();
     let mut reg = HostCoordinatorRegistry::default();
     println!(
@@ -153,6 +154,72 @@ fn main() {
                     d.complete_call(&mut reg, ctx.request_id, false).unwrap();
                 }
             }
+        }
+    }
+}
+
+fn stream_observations() {
+    use exact_module_door::streams::*;
+    #[derive(Debug, PartialEq, Eq)]
+    struct Item(u32);
+    impl Clone for Item {
+        fn clone(&self) -> Self {
+            println!("clone {}", self.0);
+            Item(self.0)
+        }
+    }
+    impl Drop for Item {
+        fn drop(&mut self) {
+            println!("drop {}", self.0)
+        }
+    }
+    for cap in [0, 1, 2, 3, 7, u32::MAX] {
+        let mut q = LossTolerantStream::new(cap);
+        let mut l = LosslessStream::new(cap);
+        let mut a = LatestValueStream::new(HostClockMode::HeadlessSessionClock, cap);
+        let mut b = LatestValueStream::new(HostClockMode::GraphicalFrame, cap);
+        for i in 0..10 {
+            let old = q.clone();
+            q.push(Item(i));
+            a.push(u64::MAX - i as u64, i);
+            b.push(5, i);
+            println!(
+                "eq {} {} {} {} {}",
+                q == old,
+                q == q.clone(),
+                a == b,
+                a == a.clone(),
+                a == LatestValueStream::new(HostClockMode::HeadlessSessionClock, cap)
+            );
+            let old = l.clone();
+            println!(
+                "lossless {:?} {} {}",
+                l.push(Item(i)),
+                l == old,
+                l == l.clone()
+            );
+            if i % 3 == 2 {
+                let mut count = 0;
+                let result = l.drain_batch(1, |batch| {
+                    count += batch.len();
+                    Ok(())
+                });
+                println!("callback {count} {result:?}");
+            }
+        }
+        for cause in ["a", "b"] {
+            let mut r = q.clone();
+            let mut t = q.clone();
+            let _ = r.drain_batch(2, |_| Err(StreamRefusal::CommitRefused(cause.into())));
+            let _ = t.drain_batch(2, |_| Ok(()));
+            t.end();
+            println!("terminal {} {}", r == q, r == t);
+            let mut x = LosslessStream::new(cap);
+            x.push(1).unwrap();
+            let mut y = x.clone();
+            let _ = x.drain_batch(2, |_| Err(StreamRefusal::CommitRefused(cause.into())));
+            let _ = y.drain_batch(2, |_| Err(StreamRefusal::CommitRefused("b".into())));
+            println!("refused {} {:?}", x == y, x.push(4));
         }
     }
 }

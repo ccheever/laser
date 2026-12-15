@@ -498,3 +498,15 @@ and edge. Initially the holder dispatch mutation fell through to a raw
 row insert. That produced identical rows for the fixture but returned a
 slot instead of zero. Checking the result now refuses all 40 mutations.
 The ordinary comparison still matched 1,983 lines and 742 observations.
+
+### Update 6 — streams.rs
+
+Opaque T values now occupy slots chosen by K, with no BTreeMap. K supplies
+logical clone and drop order after wraparound. Named operations compare
+exact lossless status or the lossy ended bit. Adjacent scalar arguments
+required explicit labels (LSR0108). An exported operation parameter still
+fails with LSR0105 in repro/callback.lsrk. Applications supply arbitrary
+capturing FnMut implementations and Rust owns T. The reference and
+adapter matched 2,470 observations including clone/drop logs and large
+capacities. A mutation that advanced the lossless delivery counter was
+caught by adding a direct state check. All 40 faults now fail.
