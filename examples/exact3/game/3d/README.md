@@ -10,7 +10,9 @@ with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
 with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
 adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
 [sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
-[sixteen rows](animation/coverage.csv). Every path has one writer.
+[sixteen rows](animation/coverage.csv). [Sockets](sockets/README.md) covers
+[twelve paths](sockets/coverage.csv). [Maps](maps/README.md) covers
+[twelve more](maps/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -31,8 +33,12 @@ rigid part and stand-in updates, bounds, sockets and browser framing.
 The animation port checks bake layouts, pairs clocks, samples clips,
 composes poses, prepares weights and packs dirty ranges. The animation
 adapter lends owner and view storage and calls the typed
-renderer. Five open groups cover 53 files. Their Rust bodies and the
-external renderer, device and scene owners still run in integration.
+renderer. Socket ownership includes host lookup, retained endpoints,
+dirty rows, light transforms, shader assembly and three-frame export.
+Maps selects model geometry, pipeline registration, texture arrays,
+winding and owner ranges, then projects a box or delegates to motion.
+Sky, atlas and producer cover the other 29 files. Their Rust bodies and
+the external renderer, device and scene owners still run in integration.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards
@@ -137,7 +143,9 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
-| `./animation/check.sh` | Replay clock intervals and palette byte ranges |
+| `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
+| `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
+| `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -152,7 +160,9 @@ command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
-sun modules, the cluster cases, glow, surfaces, particles and geometry. It feeds observed light rows,
+sun modules, the cluster cases, glow, surfaces, particles, geometry,
+visibility, model assets, animation, sockets and material maps. It
+feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second

@@ -1,12 +1,13 @@
-# Game 3D values, lights and effects
+# Game 3D port observations
 
 ## Scope
 
-The shared contract is a design for the whole crate. The implementation
-and test claims cover values, sun, clusters and parts of effects. The
-other owners can start from the checked layout and GROUPS.tsv. The
-mixed overlay does not establish coverage for the 94 other paths. The Rust implementation remains
-the shipping reference.
+The contract covers all 142 paths. The strongest evidence for each
+path is recorded in its group ledger, with the root ledger owning
+values. The combined check refreshes every landed group in isolation
+and records their receipt hashes before running one native overlay.
+[REPORT.md](REPORT.md) separates these runs from later isolated work.
+The Rust crate remains the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
 and readback tests catch provider drift. The one schema is frozen by digest.
@@ -17,7 +18,7 @@ third for validation. It runs in all three native test arms and Wasm.
 The record-plus-output limitation in BLOCKERS.md still requires the joined
 unit for publication of byte buffers, generated ABI and private tests.
 
-## Ownership and dependencies
+## Value ownership and dependencies
 
 Each operation here is value-oriented. K owns defaults, field selection,
 arithmetic, validation, packed layout, UTF-8 refusal, write capacity and
@@ -454,3 +455,28 @@ node is index 2. The search retains the first exact byte match and
 distinguishes a pending model, a rigid arrival and an absent name.
 Reversing every winding class preserves the comparison of two classes.
 A direct parity test was needed to detect that change independently.
+
+## Pipeline and placement agreement
+
+A model registers opaque and cutout variants before the blended range.
+Changing the order preserves the pipeline count while assigning a wrong
+slot to subsequent draws. The differential records the pipeline entry,
+class, flags, geometry role and the six lookup offsets separately.
+The socket stand adds six depth slots per sunlight mode. The last two
+use the fourth depth kind even though the colour slots are blended.
+
+A draw carries a 32-bit upper sort word. Its interval has zero low bits
+at the start and spans exactly 2^32 keys. The model index in stand
+keys occupies bits 40 through 55. In resident keys the 24 bits above
+the low word identify a global part. The same class bit can have a
+different meaning on a solid stand and on a resident model. The draw
+observer therefore records the two original loops independently,
+including the local atlas rule in the moving path.
+
+Bounding boxes require the depth of the projected centre. The socket
+geometry fallback instead averages projected vertex depths. Keeping
+these two reductions separate lets both paths use the same render-core
+view projection and the provider's matrix multiplication. The pose
+case preserves the math provider's quaternion order. The 48 box
+comparisons cover reflected scale, shear, orthographic projection,
+perspective, placeholder extent and geometry behind the camera.
