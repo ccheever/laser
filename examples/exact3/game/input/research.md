@@ -22,3 +22,9 @@ public probes harvest those inputs and fragment faults separately. The
 million-byte case is run by the original test and its vector records the
 byte count and exact bounded sentence. Identical owner histories share
 a replay function. The manifest maps every recorded owner to it.
+
+[observed] Vendored the base text and number snapshot by Git revision
+(the merged copy has no numeric label). Removed the local decimal reader,
+shortest writer and UTF-8 walker. The first 110 checks on the bindings
+subset passed all three arms including the vendor tests. All string and
+numeric work stays in K. The shared Unicode tables increase source size.

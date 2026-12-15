@@ -1,0 +1,78 @@
+// Wire order is shared with Trace::save in record.rs. Each call carries
+// two strings, optional pointer words and the exact expected reply.
+fn gi_same_bytes(d: Slice[u8],n: u32,txt: Slice[u8]) -> bool:
+	if n!=txt.len: return false
+	return d.eq_at(0,txt)
+
+fn gi_same_words(h: Slice[u32],x,n: u32,v: Slice[u8]) -> bool:
+	if n*4!=v.len: return false
+	for i in 0..<n:
+		if h[x+i]!=v.read_u32_le(i*4): return false
+	return true
+
+fn gi_replay_bind(edit h: Slice[u32],p,tag,dz,scale: u32,s,t: Slice[u8]) -> u32:
+	let k=gi_token(s: t,pos: 0)
+	let l=gi_token(s: t,pos: k.at+k.n)
+	let m=gi_token(s: t,pos: l.at+l.n)
+	let n=gi_token(s: t,pos: m.at+m.n)
+	return gi_bind(edit h:,p:,tag:,s:,a: t.tail(k.at).take(k.n),b: t.tail(l.at).take(l.n),c: t.tail(m.at).take(m.n),d: t.tail(n.at).take(n.n),dz:,scale:)
+
+fn gi_replay(data: Slice[u8]) -> u32:
+	var owner: FixedArray[u32,8192]=fixed_new()
+	let h=owner.as_mut_slice()
+	let _=gi_init(edit h:)
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var at: u32=0
+	for step in 0..<data.len:
+		if at==data.len: return 0
+		let f=data.tail(at)
+		let op=f.read_u32_le(0)
+		let a=f.read_u32_le(4)
+		let b=f.read_u32_le(8)
+		let c=f.read_u32_le(12)
+		let fault=f.read_u32_le(16)
+		let id=as_u64(f.read_u32_le(20))|(as_u64(f.read_u32_le(24))<<32)
+		let tick=as_u64(f.read_u32_le(28))|(as_u64(f.read_u32_le(32))<<32)
+		let ns=f.read_u32_le(36)
+		let nt=f.read_u32_le(40)
+		let np=f.read_u32_le(44)*4
+		let code=f.read_u32_le(48)
+		let nv=f.read_u32_le(52)*4
+		let size=f.read_u32_le(56)
+		let s=f.tail(60).take(ns)
+		let t=f.tail(60+ns).take(nt)
+		let payload=f.tail(60+ns+nt).take(np)
+		let v=f.tail(60+ns+nt+np).take(nv)
+		let txt=f.tail(60+ns+nt+np+nv).take(size)
+		at+=60+ns+nt+np+nv+size
+		let _=gi_reset(edit h:)
+		var status: u32=0
+		var len: u32=0
+		var scalar=GI_NONE
+		if op==1: status=gi_parse(edit h:,s:,fault: a)
+		if op==2: status=gi_replay_bind(edit h:,p: a,tag: b,dz: c,scale: as_u32(id),s:,t:)
+		if op==4: scalar=gi_wants(h:,p: a)
+		if op==5:
+			let _=gi_unbind(edit h:,p: a)
+		if op==6: scalar=gi_quantize(a)
+		if op==7: status=gi_config_error(edit h:,cfg: gi_config(dz: a,scale: b),limit: 0x44800000)
+		if op==8 or op==9: status=gi_clock_error(edit h:,code: 402+op,v: id,last: 0)
+		if op==24: status=gi_clock_error(edit h:,code: 412,v: tick,last: id)
+		if op==25:
+			// Bounded diagnostic reads only the byte length of oversized names.
+			let x=h[10]
+			h[x+1]=a
+			status=gi_fail(edit h:,code: 402)
+		if op==26:
+			scalar=0
+			if gi_parse_control(s)!=GI_NONE: scalar=1
+		if status==0 and (op==1 or op==3 or op==5):
+			len=gi_text(h:,edit d: buf.as_mut_slice())
+		// HUB_CALLS
+		if status!=code: return step*10+1
+		if status!=0:
+			len=gi_display(h:,edit d: buf.as_mut_slice(),delivery: false,fault:)
+			if not gi_same_words(h:,x: h[10],n: gi_fragment(h:,fault:),v:): return step*10+2
+		if scalar!=GI_NONE and (nv!=4 or scalar!=v.read_u32_le(0)): return step*10+3
+		if not gi_same_bytes(d: buf.as_slice(),n: len,txt:): return step*10+4
+	return GI_NONE

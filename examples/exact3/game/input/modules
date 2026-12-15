@@ -1,6 +1,6 @@
 quantize.lsrk control.lsrk
-decimal.lsrk storage.lsrk
-format.lsrk
+vendor/base/number.lsrk vendor/base/text.lsrk storage.lsrk
+types.lsrk
 refusal.lsrk errors.lsrk
 bindings.lsrk
 parser.lsrk

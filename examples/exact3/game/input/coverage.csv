@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/input/src/bindings.rs,504,src,partial,0,bindings.lsrk parser.lsrk,Pending oracle
+game/input/src/bindings.rs,504,src,partial,0,bindings.lsrk parser.lsrk,Initial bindings replay passed. Full evidence pending
 game/input/src/control.rs,280,src,partial,0,control.lsrk,Device and raw payloads pending
-game/input/src/errors.rs,98,src,partial,0,errors.lsrk,Pending oracle
+game/input/src/errors.rs,98,src,partial,0,errors.lsrk,Initial bindings replay passed. Full evidence pending
 game/input/src/hub.rs,807,src,partial,0,quantize.lsrk,Remaining hub state and events in Rust
 game/input/src/index.rs,119,src,untouched,0,,
 game/input/src/lib.rs,26,src,untouched,0,,

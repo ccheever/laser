@@ -19,14 +19,6 @@ const GI_HIGH: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\
 fn gi_name(c: u32) -> u32:
 	return as_u32(GI_LOW[c])+(as_u32(GI_HIGH[c])<<8)
 
-fn gi_compare(s,t: Slice[u8]) -> i32:
-	for i in 0..<s.len:
-		if i>=t.len: return 1
-		if s[i]<t[i]: return -1
-		if s[i]>t[i]: return 1
-	if s.len<t.len: return -1
-	return 0
-
 @export_abi
 pub fn gi_parse_control(s: Slice[u8]) -> u32:
 	var lo: u32=0
@@ -36,7 +28,7 @@ pub fn gi_parse_control(s: Slice[u8]) -> u32:
 		let mid=(lo+hi)/2
 		let c=as_u32(GI_LEX[mid])
 		let start=gi_name(c)
-		let cmp=gi_compare(s:, t: GI_NAMES.tail(start).take(gi_name(c+1)-start))
+		let cmp=base_compare(a: s, b: GI_NAMES.tail(start).take(gi_name(c+1)-start))
 		if cmp==0: return c
 		if cmp<0:
 			hi=mid
@@ -80,27 +72,7 @@ fn gi_wasd(i: u32) -> u32:
 	return 3
 
 fn gi_utf8(s: Slice[u8]) -> bool:
-	var left: u32=0
-	var lo: u32=128
-	var hi: u32=191
-	for i in 0..<s.len:
-		let c=as_u32(s[i])
-		if left!=0:
-			if c<lo or c>hi: return false
-			left-=1
-			lo=128
-			hi=191
-		else:
-			if c<128: continue
-			if c<194 or c>244: return false
-			left=1
-			if c>=224: left=2
-			if c>=240: left=3
-			if c==224: lo=160
-			if c==237: hi=159
-			if c==240: lo=144
-			if c==244: hi=143
-	return left==0
+	return base_validate(s)==as_u64(s.len)
 
 fn gi_lower(b: u8) -> u8:
 	if b>=65 and b<=90: return b+32

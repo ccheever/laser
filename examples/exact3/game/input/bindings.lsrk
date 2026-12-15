@@ -1,7 +1,3 @@
-record gi_Config:
-	dz: u32
-	scale: u32
-
 fn gi_config(dz,scale: u32) -> gi_Config:
 	var zero=dz
 	if zero==0x80000000: zero=0
