@@ -1,7 +1,22 @@
 use super::*;
+use crate::page_cells::encode;
 use crate::pages_abi::{
     gc_paged_map_insert_hinted, gc_paged_map_sorted_reader, gc_pages_hint_live, GcPagesStream,
 };
+
+fn reply<K: Copy + Ord + 'static>(command: u32, stored: &K, query: &K) -> bool {
+    match gc_pages_key_reply(command, encode(*stored), encode(*query)).unwrap() {
+        0 => match command {
+            1 => stored >= query,
+            2 => stored < query,
+            3 => stored == query,
+            _ => unreachable!(),
+        },
+        1 => false,
+        2 => true,
+        _ => unreachable!(),
+    }
+}
 
 impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     pub fn sorted_reader(&self) -> impl FnMut(&K) -> Option<(V, u32)> + '_ {
@@ -14,14 +29,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                     0 => (true, false),
                     1..=3 => match entries.peek() {
                         None => (false, false),
-                        Some(&(k, _)) => (
-                            true,
-                            match s.command {
-                                1 => k >= key,
-                                2 => k < key,
-                                _ => k == key,
-                            },
-                        ),
+                        Some(&(k, _)) => (true, reply(s.command, k, key)),
                     },
                     4 => {
                         entries.next();
@@ -54,7 +62,10 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
             s = gc_paged_map_insert_hinted(s, true, self.rows.is_some(), false, start, start)
                 .unwrap();
             if s.command == 1 {
-                let valid = self.rows().get(s.offset).is_some_and(|r| r.key == key);
+                let valid = self
+                    .rows()
+                    .get(s.offset)
+                    .is_some_and(|r| reply(3, &r.key, &key));
                 s = gc_paged_map_insert_hinted(s, true, true, valid, start, start).unwrap();
             }
             match s.command {
@@ -82,7 +93,8 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                         let offset = s.offset;
                         let live =
                             gc_pages_hint_live(s.offset, page.len().try_into().unwrap()).unwrap();
-                        let valid = live && page.key(offset).is_some_and(|stored| *stored == k);
+                        let valid =
+                            live && page.key(offset).is_some_and(|stored| reply(3, stored, &k));
                         s = gc_paged_map_insert_hinted(s, true, true, valid, start, hint.unwrap())
                             .unwrap();
                         if s.command == 6 {

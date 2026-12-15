@@ -7,6 +7,8 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('stream_cmp','if order>=2: return 2','if order>2: return 2','key_reply'),
+    ('ticket_store','prior=key','prior=prior','key_stack'),
     ('ticket_column','row: ticket%64','row: ticket%63','key_position'),
     ('ticket_cmp','stored.integer<query.integer','stored.integer>query.integer','key_compare'),
     ('ticket_link','link: prior.word','link: 0','key_stack'),

@@ -39,6 +39,7 @@ gc_pages_hint_live
 gc_pages_hook
 gc_pages_key_compare
 gc_pages_key_position
+gc_pages_key_reply
 gc_pages_merge
 gc_pages_observe
 gc_pages_pruned

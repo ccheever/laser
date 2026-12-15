@@ -126,18 +126,17 @@ impl<K: Copy + Ord + 'static> Index<K> {
                 .get_or_insert_with(|| Rc::new(Column::new(pos.width as usize)));
             let column = Rc::make_mut(page);
             let i = pos.row as usize;
-            let cell = gc_pages_rebind(
+            let tag = gc_pages_rebind(
                 &mut pool,
                 self.root,
                 binding,
-                column.rows[i],
+                &mut column.rows[i],
                 key.map(encode).unwrap_or_default(),
             )
             .unwrap();
-            assert_ne!(cell.tag, 5);
-            column.rows[i] = cell;
+            assert_ne!(tag, 5);
             if !column.opaque.is_empty() {
-                column.opaque[i] = key.filter(|_| cell.tag == 4);
+                column.opaque[i] = key.filter(|_| tag == 4);
             }
         }
         old

@@ -389,25 +389,50 @@ pub fn test_gc_pages_key_stack() -> bool:
 	let live=GcPagesCell(tag: 1, word: 19, integer: 0, number: 0.0)
 	let none=GcPagesCell(tag: 0, word: 0, integer: 0, number: 0.0)
 	var binding=GcPagesBinding(action: 2, id: 4294967294)
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h: 0, binding:, prior: live, key: none).tag!=5: return false
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: none, key: none).tag!=5: return false
-	let end=gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: live, key: none)
-	if end.tag!=0 or end.word!=0: return false
+	var row=live
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h: 0, binding:, edit prior: row, key: none)!=5: return false
+	if row.tag!=1 or row.word!=19: return false
+	row=none
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=5: return false
+	row=live
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=0: return false
+	if row.tag!=0 or row.word!=0: return false
 	if gc_pages_ticket(p: p.as_slice(), h:)!=4294967294: return false
 	binding.id=4294967295
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: live, key: none).tag!=5: return false
+	row=live
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=5: return false
 	binding.id=0
 	binding.action=0
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: live, key: none).tag!=5: return false
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=5: return false
+	if row.tag!=1 or row.word!=19: return false
 	binding.action=2
-	let free=gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: live, key: none)
-	if free.tag!=0 or free.word!=4294967295: return false
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=0: return false
+	if row.tag!=0 or row.word!=4294967295: return false
 	if gc_pages_ticket(p: p.as_slice(), h:)!=0: return false
 	binding.action=1
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: live, key: live).tag!=5: return false
-	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: free, key: none).tag!=5: return false
+	var occupied=live
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: occupied, key: live)!=5: return false
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: none)!=5: return false
 	if gc_pages_ticket(p: p.as_slice(), h:)!=0: return false
-	let restored=gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, prior: free, key: live)
-	if restored.tag!=1 or restored.word!=19: return false
+	if gc_pages_rebind(edit p: p.as_mut_slice(), h:, binding:, edit prior: row, key: live)!=1: return false
+	if row.tag!=1 or row.word!=19: return false
 	if gc_pages_ticket(p: p.as_slice(), h:)!=4294967294: return false
 	return gc_pages_release(edit p: p.as_mut_slice(), h:) and p[0]==p[2]
+
+pub fn test_gc_pages_key_reply() -> bool:
+	let a=GcPagesCell(tag: 2, word: 0, integer: -1, number: 0.0)
+	let b=GcPagesCell(tag: 2, word: 0, integer: 0, number: 0.0)
+	let c=GcPagesCell(tag: 4, word: 0, integer: 0, number: 0.0)
+	for i in 1..<4:
+		if gc_pages_key_reply(command: i, stored: c, query: c)!=0: return false
+		var less: u32=1
+		var equal: u32=2
+		var greater: u32=1
+		if i==2:
+			less=2
+			equal=1
+		if i==1: greater=2
+		if gc_pages_key_reply(command: i, stored: a, query: b)!=less: return false
+		if gc_pages_key_reply(command: i, stored: a, query: a)!=equal: return false
+		if gc_pages_key_reply(command: i, stored: b, query: a)!=greater: return false
+	return true
