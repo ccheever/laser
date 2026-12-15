@@ -76,7 +76,7 @@ mod fixture {
                 2 => format!("{}{}", self.pick(&["", "-", "0"]), self.0),
                 3 => format!(
                     "\"{}{}\"",
-                    self.pick(&["", "x", "é", "\\\\", "\\u", "\\\""]),
+                    self.pick(&["", "x", "é", "\\", "\\\\", "\\u", "\\\""]),
                     self.n(128) as u8 as char
                 ),
                 4 => format!("{}", self.n(5)),
@@ -431,7 +431,7 @@ mod fixture {
                     }
                     (x, y) => assert_eq!(format!("{x:?}"), format!("{y:?}")),
                 }
-                if s.len() <= MAX_JSON_LINE_BYTES {
+                {
                     let v = original::Parser::parse(&s);
                     count!("parse", v.is_err());
                     match (v, mixed::Parser::parse(&s)) {
