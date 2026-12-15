@@ -493,3 +493,48 @@ million cases for each warning family. The seven original cases, unit
 contract and separate registry case passed. All 28 contract bypasses
 failed. Both command bypasses also failed the unmodified blocking policy
 case. The earlier registry and trigger bypasses still failed as expected.
+
+## Game and GPU command forms
+
+The game step uses the existing literal, number and game path checks.
+It allows a numeric CARGO_PROFILE_DEV_DEBUG assignment in addition to
+the two names the other blocking commands accept. Cargo arguments
+after a double dash still need to be literal. The short flag rule
+applies only to the prefix. The oracle stops at that exact point
+and records whether manifest resolution ran and how many arguments
+it received. The production overlay uses the real Rust resolver.
+
+The first sweep exited 1 with 208 refusals, three survivors and zero
+timeouts. Replacing either Bun keyword test with true passed because
+the negative cases also had unsuitable file paths. Two single-word
+changes to a valid invocation made both faults observable. The second
+sweep exited 1 with 210 refusals out of 211 and zero timeouts. Its
+only survivor changes a strict bound to an inclusive one. The loop
+index cannot equal the initial length or a past separator index.
+
+## Ordered blocking refusals
+
+Live capture records the original command result and each reason from
+the unmodified decision branches of violations. The extra Rust rows
+substitute that same result at the first call. The adapter sends the
+message from K command validation straight to K row validation.
+
+One targeted mutation changing the shift from 8 to 7 passed on all 216
+initial examples. The runner reported an unexpected successful status.
+Adding lengths on either side of 128 and 256 raised the set to 222 and
+caught all eight targeted changes. Each K mode passed 14 batches and
+Wasm checked each byte, including unchanged memory on a short loan.
+
+The automatic sweep exited 1 with 65 refusals, three survivors and
+zero timeouts. One writes a fifth byte inside the following nonempty
+payload. The copy overwrites it. The others change unused decimal
+capacity and a digit count that is overwritten before use.
+
+## Game steps and row refusals in the group
+
+All three K modes passed 1,332 batches. The Wasm runner compared
+486 game step calls and 489 row calls across frozen and live
+observations. The release comparison tested a million of each. The
+seven original cases, unit contract and separate registry case passed.
+All 30 contract bypasses failed. The two command bypasses and the
+row bypass also failed the unmodified blocking policy case.

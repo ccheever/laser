@@ -43,3 +43,7 @@ command_lines.lsrk	18	0	1	The Cargo profile message uses only status 2. That bra
 margin.lsrk	12	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
 margin.lsrk	66	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
 margin.lsrk	67	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+scope.lsrk	28	<	<=	Before the first separator end is the argument count. After it end is the index of a previous argument. Neither equals the current index.
+review.lsrk	4	4	5	The extra byte is inside a nonempty message. The payload copy immediately overwrites it before the caller can observe it.
+review.lsrk	17	20	21	An unsigned u64 needs at most twenty digits. Only the decimal prefix is copied.
+review.lsrk	18	0	1	Only a measured value above the ceiling uses the digit count. That branch assigns the actual count first.

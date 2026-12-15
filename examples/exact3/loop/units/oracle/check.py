@@ -24,6 +24,8 @@ import lookup
 import wide
 import command
 import margin
+import scope
+import review
 import budget
 import replay
 
@@ -88,6 +90,12 @@ def observe():
     wide.instrument(dest)
     command.instrument(tree,dest)
     margin.instrument(tree,dest)
+    scope.instrument(tree,dest)
+    review.instrument(tree,dest)
+    decisions=work/'review.jsonl'
+    decisions.write_text('')
+    domain=work/'scope.jsonl'
+    domain.write_text('')
     limits=work/'margin.jsonl'
     limits.write_text('')
     grammar=work/'command.jsonl'
@@ -110,14 +118,16 @@ def observe():
     events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::budget::lo_margin_cases','units::blocking_policy::lo_command_cases','units::budget::lo_wide_cases','units::lo_lookup_cases','units::blocking_policy::lo_flag_cases','units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::blocking_policy::lo_review_cases','units::game_scope::lo_scope_cases','units::budget::lo_margin_cases','units::blocking_policy::lo_command_cases','units::budget::lo_wide_cases','units::lo_lookup_cases','units::blocking_policy::lo_flag_cases','units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
                CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
                LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks),
                LOOP_GRAPH_OBSERVATIONS=str(graphs),LOOP_TRIGGER_OBSERVATIONS=str(cases),
                LOOP_PRODUCT_OBSERVATIONS=str(products),LOOP_FLAG_OBSERVATIONS=str(options),
                LOOP_LOOKUP_OBSERVATIONS=str(queries),LOOP_WIDE_OBSERVATIONS=str(costs),
-               LOOP_COMMAND_OBSERVATIONS=str(grammar),LOOP_MARGIN_OBSERVATIONS=str(limits))
+               LOOP_COMMAND_OBSERVATIONS=str(grammar),LOOP_MARGIN_OBSERVATIONS=str(limits),
+               LOOP_SCOPE_OBSERVATIONS=str(domain),
+               LOOP_REVIEW_OBSERVATIONS=str(decisions))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test ((?:units|hourly)::\S+) \.\.\. ok$',output,re.M)
     assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
@@ -131,11 +141,13 @@ def observe():
     assert 'units::budget::lo_wide_cases' in names
     assert 'units::blocking_policy::lo_command_cases' in names
     assert 'units::budget::lo_margin_cases' in names
-    return live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::game_scope::lo_scope_cases' in names
+    assert 'units::blocking_policy::lo_review_cases' in names
+    return live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files, transcripts, rankings, graphs, cases, products, options, queries, costs, grammar, limits):
+def compare(path, files, transcripts, rankings, graphs, cases, products, options, queries, costs, grammar, limits, domain, decisions):
     count, tests = replay.tests(files)
     prices, additions = budget.events(transcripts)
     rank_count, rank_tests = rank.vectors(rankings)
@@ -147,7 +159,10 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     wide_count, wide_tests = wide.vectors(costs)
     parsed, command_tests = command.vectors(grammar)
     limit_count, limit_tests = margin.vectors(limits)
-    tests += additions + rank_tests + graph_tests + trigger_tests + product_tests + option_tests + query_tests + wide_tests + command_tests + limit_tests
+    scope_count, scope_tests = scope.vectors(domain)
+    review_count, review_tests = review.vectors(decisions)
+    tests += (additions + rank_tests + graph_tests + trigger_tests + product_tests +
+              option_tests + query_tests + wide_tests + command_tests + limit_tests + scope_tests + review_tests)
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
@@ -180,7 +195,13 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     amounts = dict(distinct=limit_count,
                    wasm=int(run(['node','oracle/margin.js',path/'units.wasm',*limits])),
                    command='node oracle/margin.js units.wasm oracle/margin.jsonl margin.jsonl')
-    return dict(margins=amounts,grammar=parsed,wide=commands,lookups=lookups,arguments=policies,resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+    steps = dict(distinct=scope_count,
+                 wasm=int(run(['node','oracle/scope.js',path/'units.wasm',*domain])),
+                 command='node oracle/scope.js units.wasm oracle/scope.jsonl scope.jsonl')
+    rows = dict(distinct=review_count,
+                wasm=int(run(['node','oracle/review.js',path/'units.wasm',*decisions])),
+                command='node oracle/review.js units.wasm oracle/review.jsonl review.jsonl')
+    return dict(review=rows,scope=steps,margins=amounts,grammar=parsed,wide=commands,lookups=lookups,arguments=policies,resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
                 budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
                 ' '.join(f.name for f in files))
@@ -209,6 +230,8 @@ def main():
                     base_text_sha256=hashlib.sha256(shared.read_bytes()).hexdigest(),
                     base_number_sha256=hashlib.sha256(shared.with_name('number.lsrk').read_bytes()).hexdigest(),
                     base_fields_sha256=hashlib.sha256(shared.with_name('fields.lsrk').read_bytes()).hexdigest(),
+                    review_sha256=hashlib.sha256(Path('oracle/review.jsonl').read_bytes()).hexdigest(),
+                    scope_sha256=hashlib.sha256(Path('oracle/scope.jsonl').read_bytes()).hexdigest(),
                     margin_sha256=hashlib.sha256(Path('oracle/margin.jsonl').read_bytes()).hexdigest(),
                     command_sha256=hashlib.sha256(Path('oracle/command.jsonl').read_bytes()).hexdigest(),
                     wide_sha256=hashlib.sha256(Path('oracle/wide.jsonl').read_bytes()).hexdigest(),
@@ -225,7 +248,7 @@ def main():
             path = Path(tmp)
             evidence['rung1'] = build(path)
             evidence['unicode'] = triggers.escape_table(run,path)
-            live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,evidence['oracle'] = observe()
+            live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,evidence['oracle'] = observe()
             evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks],
                                              [Path('oracle/graph.jsonl'),graphs],
                                              [Path('oracle/triggers.jsonl'),cases],
@@ -234,11 +257,17 @@ def main():
                                              [Path('oracle/lookup.jsonl'),queries],
                                              [Path('oracle/wide.jsonl'),costs],
                                              [Path('oracle/command.jsonl'),grammar],
-                                             [Path('oracle/margin.jsonl'),limits])
+                                             [Path('oracle/margin.jsonl'),limits],
+                                             [Path('oracle/scope.jsonl'),domain],
+                                             [Path('oracle/review.jsonl'),decisions])
             print(evidence['comparison'],flush=True)
             assert paths[3:6]==[Path('budget.lsrk'),Path('rank.lsrk'),Path('closure.lsrk')]
             for stem in ('files','command','command_lines'):
                 evidence[stem+'_sweep'] = faults.ledger([Path(stem+'.lsrk')],'command',stem+'-')
+            evidence['review_sweep'] = faults.ledger([Path('review.lsrk')],'review','review-')
+            evidence['review_faults'] = review.faults(run,laser,path)
+            evidence['scope_sweep'] = faults.ledger([Path('scope.lsrk')],'scope','scope-')
+            evidence['scope_faults'] = scope.faults(run,laser,path)
             evidence['margin_sweep'] = faults.ledger([Path('margin.lsrk')],'margin','margin-')
             evidence['margin_faults'] = margin.faults(run,laser,path)
             evidence['command_faults'] = command.faults(run,laser,path)

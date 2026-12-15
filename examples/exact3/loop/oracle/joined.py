@@ -238,6 +238,12 @@ def combined(run, evidence, work, launch=True):
             report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
                                           'units/oracle/margin.jsonl']))
             report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
+            report['scope'] = int(run(['node','units/oracle/scope.js',folder/'loop.wasm',
+                                        'units/oracle/scope.jsonl']))
+            report['wasm_validation'].append('node units/oracle/scope.js loop.wasm units/oracle/scope.jsonl')
+            report['review'] = int(run(['node','units/oracle/review.js',folder/'loop.wasm',
+                                         'units/oracle/review.jsonl']))
+            report['wasm_validation'].append('node units/oracle/review.js loop.wasm units/oracle/review.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

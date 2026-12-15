@@ -6,7 +6,9 @@ fn lo_contract() {
     lo_lookup_contract();
     budget::lo_wide_contract();
     budget::lo_margin_contract();
+    game_scope::lo_scope_contract();
     blocking_policy::lo_command_contract();
+    blocking_policy::lo_review_contract();
     lo_trigger_contract();
     lo_product_contract();
     blocking_policy::lo_flag_contract();

@@ -144,5 +144,7 @@ pub fn lo_compare(bench: bool) {
     let wide = budget::lo_wide_compare();
     let commands = blocking_policy::lo_command_compare();
     let margins = budget::lo_margin_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins}");
+    let scoped = game_scope::lo_scope_compare();
+    let reviews = blocking_policy::lo_review_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews}");
 }

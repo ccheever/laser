@@ -4,10 +4,12 @@
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "a051222d20986e5f1b192b8d3953404092b5a2fe5254b24e5f2cc6a3eacde777",
+  "source_sha256": "609c0c9a6a60f058c06f0272039831437cb278fd78a4f3bb208a599b16c429e2",
   "base_text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
   "base_number_sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
   "base_fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+  "review_sha256": "ba793b2b4d30075cf6e22983d0972c32b96df2bfc1553eb507a306699b30b0ec",
+  "scope_sha256": "026341b8cc442b6148753fe6b6ccd1d8644d70225629c7eaf85364c4755b2da3",
   "margin_sha256": "a0e1521bb501156db83f906cab8776600ff02afb6a08603f944cfc681ee7b449",
   "command_sha256": "cda4927b175e9f70eb0bc9336b59cacdb4a240a54e927d65f65a469f51bce4a7",
   "wide_sha256": "35f3ec840ff58e1de7cb0e33c44302005ca0d3ca3f49cbed11d298009c8b450b",
@@ -22,13 +24,13 @@
   "rung1": {
     "native": {
       "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
-      "approved": 612,
-      "residual": 629
+      "approved": 663,
+      "residual": 652
     },
     "wasm32": {
       "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
-      "approved": 612,
-      "residual": 629
+      "approved": 663,
+      "residual": 652
     }
   },
   "unicode": {
@@ -38,8 +40,8 @@
     "whitespace_command": "node oracle/whitespace.js units.wasm whitespace.bin"
   },
   "oracle": {
-    "command": "cargo test --offline --locked -p exact-loop --lib -- units::budget::lo_margin_cases units::blocking_policy::lo_command_cases units::budget::lo_wide_cases units::lo_lookup_cases units::blocking_policy::lo_flag_cases units::lo_resource_cases units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands hourly::schedule::checks::resource_tests:: --test-threads=1",
-    "passed": 18,
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::blocking_policy::lo_review_cases units::game_scope::lo_scope_cases units::budget::lo_margin_cases units::blocking_policy::lo_command_cases units::budget::lo_wide_cases units::lo_lookup_cases units::blocking_policy::lo_flag_cases units::lo_resource_cases units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands hourly::schedule::checks::resource_tests:: --test-threads=1",
+    "passed": 20,
     "cases": [
       "hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers",
       "hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource",
@@ -47,10 +49,12 @@
       "hourly::schedule::checks::resource_tests::simulator_capacity_and_shared_readers_use_named_resources",
       "units::blocking_policy::lo_command_cases",
       "units::blocking_policy::lo_flag_cases",
+      "units::blocking_policy::lo_review_cases",
       "units::budget::lo_margin_cases",
       "units::budget::lo_price_cases",
       "units::budget::lo_rank_cases",
       "units::budget::lo_wide_cases",
+      "units::game_scope::lo_scope_cases",
       "units::lo_boundaries",
       "units::lo_graph_cases",
       "units::lo_lookup_cases",
@@ -60,9 +64,19 @@
       "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
       "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
     ],
-    "recorded": 4920
+    "recorded": 5057
   },
   "comparison": {
+    "review": {
+      "distinct": 267,
+      "wasm": 489,
+      "command": "node oracle/review.js units.wasm oracle/review.jsonl review.jsonl"
+    },
+    "scope": {
+      "distinct": 248,
+      "wasm": 486,
+      "command": "node oracle/scope.js units.wasm oracle/scope.jsonl scope.jsonl"
+    },
     "margins": {
       "distinct": 606,
       "wasm": 1290,
@@ -107,7 +121,7 @@
       "command": "node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl"
     },
     "command": "laser test replay.lsrk --json",
-    "passed": 1293,
+    "passed": 1332,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -122,8 +136,8 @@
       "wasm_rankings": 142,
       "rank_command": "node oracle/rank.js units.wasm oracle/rank.tsv rank.tsv"
     },
-    "distinct": 4920,
-    "wasm": 9817,
+    "distinct": 5057,
+    "wasm": 9954,
     "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
   },
   "files_sweep": {
@@ -146,6 +160,48 @@
     "refused": 64,
     "explained": 1,
     "timeout": 0
+  },
+  "review_sweep": {
+    "command": "cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review' --max 500 --jobs 1 --timeout 40",
+    "seeded": 68,
+    "refused": 65,
+    "explained": 3,
+    "timeout": 0
+  },
+  "review_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/review.js fault.wasm oracle/review.jsonl",
+    "refused": [
+      "count",
+      "probe",
+      "advice",
+      "limit",
+      "absence",
+      "command",
+      "measured",
+      "declare"
+    ]
+  },
+  "scope_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh scope' --max 500 --jobs 1 --timeout 40",
+    "seeded": 211,
+    "refused": 210,
+    "explained": 1,
+    "timeout": 0
+  },
+  "scope_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/scope.js fault.wasm oracle/scope.jsonl",
+    "refused": [
+      "profile",
+      "build",
+      "separator",
+      "package",
+      "short",
+      "bun",
+      "literal",
+      "python",
+      "program",
+      "pins"
+    ]
   },
   "margin_sweep": {
     "command": "cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40",
@@ -411,6 +467,8 @@
     "wide": 1000000,
     "commands": 1000000,
     "margins": 1000000,
+    "scope": 1000000,
+    "reviews": 1000000,
     "entries": [
       "gate",
       "hourly_host",
@@ -426,7 +484,8 @@
   "adapter": {
     "policy_bypasses": [
       "command_step",
-      "command_message"
+      "command_message",
+      "violations"
     ],
     "command": "cargo test --offline --locked -p exact-loop --lib -- units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands hourly::schedule::checks::resource_tests:: units::lo_contract --test-threads=1",
     "passed": 8,
@@ -479,7 +538,9 @@
       "command_step",
       "command_message",
       "every",
-      "margin"
+      "margin",
+      "game_step",
+      "violations"
     ],
     "trigger_probe": {
       "command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept",

@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 1,993 Rust lines of capture and
-measurement, 594 lines of adapters and their local contracts, 27 lines
-of query contract, 1,908 Python lines, 931 JavaScript lines and 106 Bash
+Scaffolding outside the K port totals 2,218 Rust lines of capture and
+measurement, 663 lines of adapters and their local contracts, 29 lines
+of query contract, 2,172 Python lines, 1,015 JavaScript lines and 125 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -311,4 +311,34 @@ path diagnostics, and the original walk supplies path and copy events.
 
 ```bash
 (cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40)
+```
+
+## Game and GPU steps
+
+lo_units_game_step borrows one parsed step. Both span lists refer to
+the same UTF-8 pool. Each word has its byte offset in the high 32 bits
+and length in the low 32 bits. The first list contains assignments
+and the second contains arguments starting with the executable.
+The result is 0 for refusal or 1 for acceptance. A low word of 2
+asks for Cargo manifest and membership resolution. Its high word
+counts the arguments after the subcommand and before the first
+double dash. The adapter asks Rust to resolve just that prefix.
+The shell parser and the check of how steps are joined remain in Rust.
+
+```bash
+kmutate scope.lsrk --root . --run 'bash check.sh scope' --max 500 --jobs 1 --timeout 40
+```
+
+## Row refusals
+
+lo_units_violations takes a blocking command refusal or the empty
+string for success. Supply the row ID, optional preparation command
+and optional measurement. The function checks the read-only rule
+and 3,500 ms limit. It emits zero to three messages in command,
+preparation and measurement order. Each has a little-endian u32
+byte length followed by exactly that many UTF-8 bytes. The function
+returns the total length and leaves a short destination untouched.
+
+```bash
+(cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review' --max 500 --jobs 1 --timeout 40)
 ```
