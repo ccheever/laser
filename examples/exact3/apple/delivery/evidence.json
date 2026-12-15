@@ -168,8 +168,25 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1222.095
+    "elapsed_ms": 2447.92
   },
+  "test_processes": [
+    {
+      "binary": "exact_apple_delivery-7ff028c7e3ece934",
+      "peak_rss_bytes": 2981888,
+      "ignored": 0
+    },
+    {
+      "binary": "delivery_host-8c0c60a501f544ea",
+      "peak_rss_bytes": 190775296,
+      "ignored": 0
+    },
+    {
+      "binary": "mixed_test",
+      "peak_rss_bytes": 190726144,
+      "ignored": 0
+    }
+  ],
   "stock": [
     "apple_c_abi_handles_null_and_empty_inputs_without_ub",
     "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals",
@@ -186,85 +203,85 @@
     ],
     "pairs": [
       [
-        1327792,
-        4395542,
-        1662458
+        12498250,
+        6439292,
+        3944250
       ],
       [
-        1210584,
-        4211167,
-        1211959
+        2505125,
+        9586875,
+        7869917
       ],
       [
-        1208958,
-        4361791,
-        1208417
+        1787417,
+        5476625,
+        5742833
       ],
       [
-        2163959,
-        4556959,
-        2221000
+        1971250,
+        5484667,
+        2171542
       ],
       [
-        1387792,
-        4431375,
-        1997667
+        2171667,
+        5479167,
+        2172625
       ],
       [
-        1904000,
-        4792541,
-        1327958
+        2175459,
+        5472625,
+        2171375
       ],
       [
-        1978167,
-        4124500,
-        2028750
+        2171708,
+        5393583,
+        1215834
       ],
       [
-        1203167,
-        4633167,
-        1228583
+        1205834,
+        4511375,
+        1208375
       ],
       [
-        2176292,
-        4487334,
-        1377500
+        4477208,
+        5111666,
+        7209000
       ],
       [
-        1208375,
-        4048666,
-        1203792
+        1211166,
+        31104167,
+        2671791
       ],
       [
-        1201417,
-        4046500,
-        1203375
+        2168917,
+        4211916,
+        2174084
       ],
       [
-        1204125,
-        4032625,
-        1202625
+        2168875,
+        4087292,
+        2169209
       ],
       [
-        1202250,
-        4028375,
-        1199708
+        2014625,
+        4308667,
+        1208000
       ],
       [
-        1198584,
-        4031166,
-        1201042
+        2171458,
+        4359000,
+        2127583
       ],
       [
-        1197792,
-        4030583,
-        1194625
+        2171834,
+        4129958,
+        2171542
       ]
     ],
-    "median_ratio": 3.350504603289542,
+    "median_ratio": 2.4835673119959036,
     "range": [
-      2.0619172427229433,
-      3.8508095717385866
+      0.5152154901686236,
+      25.681175825609373
     ]
   },
   "skips_refused": [
@@ -285,9 +302,19 @@
     "seeded_swift_host_mutations_are_refused",
     "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
   ],
-  "mutations": {
-    "file": 9,
-    "host": 40
+  "mutation_samples": {
+    "file.lsrk": {
+      "seeded": 9,
+      "refused": 9,
+      "survived": 0,
+      "sha256": "7a357ba495810c957fb3a07d62e5203f575ce82fdd0965623122867dd1fee6f5"
+    },
+    "host.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "10a10ce677b0e92f7fbcc44ac77118ccfc60e06f7ffb472ce660bf054ab94e9b"
+    }
   },
   "seeded_faults": 4,
   "lines": {
@@ -295,7 +322,7 @@
     "file.lsrk": 12,
     "host.lsrk": 94,
     "oracle/adapter/lib.rs": 505,
-    "oracle/check.py": 155,
+    "oracle/check.py": 180,
     "oracle/probe.rs": 207,
     "oracle/tests.lsrk": 91,
     "oracle/wasm.js": 14,

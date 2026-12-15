@@ -17,7 +17,19 @@ def run(*args, cwd=work, reject=False):
     if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
     if args[0]=='cargo' and 'RUSTFLAGS' in env: line='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+line
     print(line[:180],flush=True)
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
+    if '--test-threads=1' in args:
+        # Wait for this binary alone. Child compilers and earlier Cargo runs
+        # must not set the test process's peak RSS.
+        with tempfile.TemporaryFile(dir=work) as log:
+            with subprocess.Popen(args,cwd=cwd,stdout=log,stderr=subprocess.STDOUT) as child:
+                _,status,usage=os.wait4(child.pid,0)
+                child.returncode=os.waitstatus_to_exitcode(status)
+                log.seek(0)
+                p=subprocess.CompletedProcess(args,child.returncode,log.read().decode())
+            scale=1 if sys.platform=='darwin' else 1024
+            report.setdefault('test_processes',[]).append(dict(binary=Path(args[0]).name,peak_rss_bytes=usage.ru_maxrss*scale))
+    else:
+        p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
     report['commands'].append(dict(command=line,status=p.returncode))
     if (p.returncode==0)==reject:
         print(p.stdout[-3000:])
@@ -100,6 +112,7 @@ def compile_rs(src,dst,deps,*flags):
     report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
+    report['test_processes'][-1]['ignored']=int(re.search(r'(\d+) ignored;',data)[1])
     names=re.findall(r'^test (\S+)(?: - should panic)? \.\.\.(?! ignored)',data,re.M)
     assert len(names)==int(re.search(r'test result: ok\. (\d+) passed',data)[1]), data[-1800:]
     return names
@@ -137,7 +150,19 @@ def controls(entries,deps):
     del env['OMIT']
 
 def save():
-    report['mutations']={f.stem:len(f.read_text().splitlines())-1 for f in sorted((root/'oracle').glob('*.tsv'))}
+    import csv
+    report['mutation_samples']={}
+    for f in sorted(root.glob('*.lsrk')):
+        table=root/'oracle'/(f.stem+'.tsv')
+        with table.open() as data: rows=list(csv.DictReader(data,delimiter='\t'))
+        source=f.read_text().splitlines()
+        assert rows and all(row['file']==f.name and row['source']==source[int(row['line'])-1].strip() for row in rows), f
+        survivors=[r for r in rows if r['result']=='SURVIVED']
+        assert all(r['result'] in {'refused','SURVIVED'} for r in rows)
+        if survivors:
+            explanations=(root/'mutation-survivors.tsv').read_text()
+            for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
+        report['mutation_samples'][f.name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])

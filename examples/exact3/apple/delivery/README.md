@@ -20,3 +20,11 @@ Run `./check.sh` or `./check.sh bench` with the port environment and RUST_TREE p
 K chooses the launch mode, input diagnostics, decoded hashes, file and session requests, clock acceptance, marker access and output disposition. Rust holds the ABI loans, physical file, clock and callback, host objects and allocated reply and error buffers. ad_file_error assembles the file-open diagnostic from the path and OS error. The dependency handles JSON, signature checks, durable state and its internal clock scheduling. Output and input loans are bounded by the generated u32 ABI. This experiment leaves shipping Rust in place.
 
 The adapter has 505 Rust lines. The differential probe has 207. See evidence.json for the remaining harness and vendor counts. Run `kmutate host.lsrk --root . --run './check.sh sample'` for the sampled mutations.
+
+## Scaffolding
+
+Adapter total 505 physical lines. `lib.rs` (505).
+
+Harness and tests total 498 physical lines. `check.py` (180), `probe.rs` (207), `tests.lsrk` (91), `wasm.js` (14), `check.sh` (6).
+
+The driver records each test binary’s peak resident set in bytes. This includes the harness, fixtures and linked dependencies. It excludes the separate compiler processes. The mutation samples are separate runs. Repeat the command above for each top-level implementation. The full check verifies the sample rows against the source and reruns the faults in `oracle/faults`.

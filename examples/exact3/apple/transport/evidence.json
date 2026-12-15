@@ -256,7 +256,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1215.684
+    "elapsed_ms": 1430.203
   },
   "generated": "bindings and carrier inputs each 1000000, archive traces 144",
   "timing": {
@@ -267,85 +267,85 @@
     ],
     "pairs": [
       [
-        638208,
-        4009292,
-        416125
+        1431959,
+        5531791,
+        540709
       ],
       [
-        407292,
-        3774292,
-        410542
+        558750,
+        3761333,
+        546667
       ],
       [
-        401709,
-        3796959,
-        403959
+        569208,
+        3776958,
+        572958
       ],
       [
-        406833,
-        3795583,
-        418458
+        553792,
+        3776958,
+        552666
       ],
       [
-        405708,
-        3784042,
-        415791
+        546209,
+        3803167,
+        545625
       ],
       [
-        409667,
-        3775833,
-        411166
+        574166,
+        3754292,
+        562542
       ],
       [
-        437625,
-        3803916,
-        554958
+        548417,
+        3763250,
+        557542
       ],
       [
-        566583,
-        3757291,
-        558542
+        395917,
+        3757000,
+        398166
       ],
       [
-        469083,
-        3751625,
-        553292
+        396458,
+        3742292,
+        400292
       ],
       [
-        398917,
-        3741833,
-        391375
+        400833,
+        4219708,
+        551500
       ],
       [
-        509458,
-        4658167,
-        546583
+        405209,
+        4672708,
+        492292
       ],
       [
-        436042,
-        4346959,
-        467375
+        392542,
+        4467834,
+        1105958
       ],
       [
-        608167,
-        3958542,
-        557416
+        421875,
+        4000875,
+        539542
       ],
       [
-        546625,
-        3764584,
-        556833
+        526542,
+        3735875,
+        527333
       ],
       [
-        530917,
-        3758958,
-        554833
+        521791,
+        3748375,
+        516333
       ]
     ],
-    "median_ratio": 9.14337786431855,
+    "median_ratio": 7.095113020423822,
     "range": [
-      6.282108654231849,
-      9.969129120589301
+      3.863093147219997,
+      11.53159974235518
     ]
   },
   "skips_refused": [
@@ -370,6 +370,23 @@
     "at_probe",
     "at_debug",
     "at_state"
+  ],
+  "test_processes": [
+    {
+      "binary": "exact_apple_transport-df277b6c734b8523",
+      "peak_rss_bytes": 6438912,
+      "ignored": 0
+    },
+    {
+      "binary": "exact_apple_inputs-d308683daa5860ae",
+      "peak_rss_bytes": 25755648,
+      "ignored": 1
+    },
+    {
+      "binary": "input_tests",
+      "peak_rss_bytes": 25706496,
+      "ignored": 1
+    }
   ],
   "carrier": [
     "1048576",
@@ -461,12 +478,37 @@
     "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
   ],
   "live": "launch bytes, verdict names, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
-  "mutations": {
-    "bridge": 40,
-    "build": 40,
-    "carrier": 40,
-    "links": 9,
-    "transfer": 40
+  "mutation_samples": {
+    "bridge.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "e7614c84ec83fffb09341646f00f912df1c9c3c569267b075c1e0851e472d245"
+    },
+    "build.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "746794e20d83344dcdf0d0a095d3ef60d02f5ebead2eb44a01b52a5dca8bb50e"
+    },
+    "carrier.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "0a9b5e7187fabf8ce17b352ec2e6fc96ea7261029243c1ee2b3fdd5732cc028a"
+    },
+    "links.lsrk": {
+      "seeded": 9,
+      "refused": 9,
+      "survived": 0,
+      "sha256": "d3414eb4a1d603dff2e17311fd4921de954e2aea0997657c3bacfe4498f21d83"
+    },
+    "transfer.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "sha256": "4b65c61a4f00e7a11625eaceece302909e10acfd5d357fd4071cd0940144d985"
+    }
   },
   "seeded_faults": 6,
   "lines": {
@@ -480,7 +522,7 @@
     "oracle/adapter/overlay.py": 101,
     "oracle/adapter/poll.rs": 19,
     "oracle/carrier_probe.rs": 31,
-    "oracle/check.py": 190,
+    "oracle/check.py": 215,
     "oracle/exercise.rs": 33,
     "oracle/live.rs": 107,
     "oracle/probe.rs": 176,
