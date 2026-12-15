@@ -174,7 +174,8 @@ impl Names {
                 match step.op {
                     5 => {
                         if !self.exists(from)? {
-                            return Err(io::ErrorKind::NotFound.into());
+                            // Only an actual negative lookup means the stage is absent.
+                            return Err(io::Error::from_raw_os_error(2));
                         }
                     }
                     9 => self.unlink(&from.to_owned())?,
@@ -203,7 +204,7 @@ impl Names {
                 Ok(n) => (n, 0),
                 Err(e) => {
                     let code = e.raw_os_error().unwrap_or(match e.kind() {
-                        io::ErrorKind::NotFound => 2,
+                        io::ErrorKind::NotFound if step.op != 5 => 2,
                         io::ErrorKind::StorageFull => 28,
                         io::ErrorKind::PermissionDenied => 13,
                         _ => 5,

@@ -84,10 +84,10 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,224 |
-| Rust adapter and constant exporter | 792 |
+| Rust observer, oracle and benchmark | 1,334 |
+| Rust adapter and constant exporter | 793 |
 | K replay decoder and tests | 505 |
-| Python capture, replay, integration, measurement and runner | 788 |
+| Python capture, replay, integration, measurement and runner | 815 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -121,7 +121,9 @@ toolchain. On macOS it also uses xcrun for the system linker.
 * `./check.sh` rebuilds, checks the captured answers, runs all three K
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
-  hourly service and error exploration cases. See [evidence.json](evidence.json).
+  hourly service and error exploration cases. A separate copy tests
+  observer errors against the 45 Rust answers in core/oracle/lookup.txt.
+  See [evidence.json](evidence.json).
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).

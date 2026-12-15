@@ -466,3 +466,22 @@ rows. In a scratch simulation, keeping both identity ledgers produced
 `expected 110 coverage rows, found 114`. Retiring the four placeholders
 preserved the same order, 110 paths and 50,452 Rust lines. Substituting
 a probes path in the identity ledger failed the ownership check.
+
+## Missing stage versus refused lookup
+
+A new observer test failed against the adapter at names.rs line 945.
+For an armed publication with no stale file it printed
+`assertion left == right failed: stale false`, `left: Ok(())` and
+`right: Err(NotFound)`. An injected NotFound occurred before the real
+lookup. The shim translated both the observer failure and the negative
+lookup to ENOENT. K then requested creation in both cases.
+
+The adapter now supplies errno 2 only for a genuine negative lookup.
+It forwards a synthetic refusal as a failed effect and keeps the
+original error for the caller. The probe passed with a missing stage
+and a stale stage, including checks of the original bytes, event count,
+latch state and absence of a published destination. All 45 answers in
+core/oracle/lookup.txt matched a stock Rust observation. The native
+probe runs on a separate overlay after the unchanged suites. Its count
+is separate from the 1,065 integrated cases. Earlier evidence predates
+this additional test.
