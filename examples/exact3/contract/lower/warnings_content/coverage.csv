@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/warnings/contrast.rs,108,src,untouched,0,,Interface only
-contract/lower/src/warnings/counts.rs,481,src,untouched,0,,Interface only
-contract/lower/src/warnings/miswiring.rs,458,src,untouched,0,,Interface only
-contract/lower/src/warnings/names.rs,238,src,partial,1,names.lsrk tree.lsrk,Constructed replay passed. Full integration pending
-contract/lower/src/warnings/parts.rs,166,src,partial,1,parts.lsrk tree.lsrk,Constructed replay passed. Full integration pending
-contract/lower/src/warnings/roles.rs,274,src,partial,1,roles.lsrk tree.lsrk,Constructed replay passed. Full integration pending
-contract/lower/src/warnings/sounds.rs,385,src,partial,2,sounds.lsrk,Path matcher at rung 2. Visitor in validation
-contract/lower/src/warnings/states.rs,70,src,partial,1,states.lsrk tree.lsrk,Constructed replay passed. Full integration pending
-contract/lower/src/warnings/svg.rs,88,src,partial,1,svg.lsrk tree.lsrk,Constructed replay passed. Full integration pending
-contract/lower/src/warnings/text_styles.rs,15,src,untouched,0,,Interface only
+contract/lower/src/warnings/contrast.rs,108,src,partial,1,contrast.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/counts.rs,481,src,partial,1,counts.lsrk tree.lsrk,Rust projects lexical scopes and contract-types inference
+contract/lower/src/warnings/miswiring.rs,458,src,partial,1,miswiring.lsrk tree.lsrk wire_names.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/names.rs,238,src,partial,1,names.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/parts.rs,166,src,partial,1,parts.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/roles.rs,274,src,partial,1,roles.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/sounds.rs,385,src,partial,1,sounds.lsrk tree.lsrk sound_walk.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/states.rs,70,src,partial,1,states.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/svg.rs,88,src,partial,1,svg.lsrk tree.lsrk,Full replay pending on update 6
+contract/lower/src/warnings/text_styles.rs,15,src,partial,1,text_styles.lsrk,Full replay pending on update 6

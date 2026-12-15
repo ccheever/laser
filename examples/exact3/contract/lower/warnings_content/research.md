@@ -52,3 +52,22 @@ questions about the same element. Retaining one generation would reduce
 copying. The extra Rust projection and shared machine load make standalone
 matcher timings insufficient. The current K forms express the visits
 without a language change. Revisit the reverse sibling scan on wide lists.
+
+## Count, wiring, contrast and styles
+
+[observed] The first adapter passed 205 lower tests and 177 origin tests,
+with three and two ignored respectively. It covered the first set of
+visitors, contrast and the style index. The generated binding requires
+a separate crate because contract-lower forbids unsafe. Counts and
+miswiring need a fresh integration run. The source join now uses the
+same num snapshot as styles, the K color parser and base 006 libm,
+plus kernel/style debug spelling and the schema symbol table.
+Rust supplies typed count holes. The types driver described in PLAN
+does not yet define ct_infer. See NOTES.md for the dependency.
+
+[inferred] Keep K's checked index assignment for sorted insertion.
+A private Arena of row IDs suffices for these borrowed trees.
+The language now supports borrowed arenas across modules. The group
+still joins functions because the parent requires private helper access.
+No new language change is proposed. The largest timing uncertainty
+is the projection of a whole view for each call to keys.

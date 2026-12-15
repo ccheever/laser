@@ -1,0 +1,137 @@
+fn cl_wc_on_one(t:Slice[u8],cond:u32) -> bool:
+  facets no_gc, fuel
+  var p=cond
+  while p<t.read_u32_le(cond):
+    let op=t.tail(p+21).take(t.read_u32_le(p+12))
+    if t[p+20]==41 or (t[p+20]==34 and cl_wc_is(t:,p:p,name:b"Not")) or (t[p+20]==33 and cl_wc_word(s:op,list:b"And Or")):
+      p=cl_wc_first(t:,p:p)
+      continue
+    if t[p+20]==33 and cl_wc_word(s:op,list:b"Eq Ne Lt Le Gt Ge"):
+      let a=cl_wc_first(t:,p:p)
+      let b=t.read_u32_le(a)
+      if t[a+20]==32:
+        if cl_wc_is(t:,p:a,name:b"3ff0000000000000"): return true
+        if cl_wc_is(t:,p:a,name:b"4000000000000000") and (cl_wc_is(t:,p:p,name:b"Gt") or cl_wc_is(t:,p:p,name:b"Le")): return true
+      if t[b+20]==32:
+        if cl_wc_is(t:,p:b,name:b"3ff0000000000000"): return true
+        if cl_wc_is(t:,p:b,name:b"4000000000000000") and (cl_wc_is(t:,p:p,name:b"Lt") or cl_wc_is(t:,p:p,name:b"Ge")): return true
+    p=t.read_u32_le(p)
+  return false
+
+fn cl_wc_irregular(word:Slice[u8]) -> u32:
+  if cl_wc_ci(a:word,b:b"people"): return 1
+  if cl_wc_ci(a:word,b:b"children"): return 2
+  if cl_wc_ci(a:word,b:b"men"): return 3
+  if cl_wc_ci(a:word,b:b"women"): return 4
+  if cl_wc_ci(a:word,b:b"feet"): return 5
+  if cl_wc_ci(a:word,b:b"teeth"): return 6
+  if cl_wc_ci(a:word,b:b"mice"): return 7
+  if cl_wc_ci(a:word,b:b"geese"): return 8
+  return 0
+
+fn cl_wc_suffix(word,end:Slice[u8]) -> bool:
+  if word.len<end.len: return false
+  return cl_wc_ci(a:word.tail(word.len-end.len),b:end)
+
+fn cl_wc_many(s:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len<4 or s[0]!=32: return 0
+  var i:u32=1
+  while i<s.len:
+    let c=cl_wc_lower(s[i])
+    if c<97 or c>122: break
+    i+=1
+  if i<4: return 0
+  let word=s.tail(1).take(i-1)
+  if cl_wc_irregular(word)!=0: return word.len
+  if not cl_wc_suffix(word:,end:b"s"): return 0
+  if cl_wc_suffix(word:,end:b"ss") or cl_wc_suffix(word:,end:b"us") or cl_wc_suffix(word:,end:b"is"): return 0
+  let exceptions=b"was has does yes its always perhaps whereas thus lbs hrs mins secs yrs pts fps kbps mbps gbps ozs kgs pcs species series means news headquarters crossroads aircraft"
+  var j:u32=0
+  while j<exceptions.len:
+    let start=j
+    while j<exceptions.len and exceptions[j]!=32: j+=1
+    if cl_wc_ci(a:word,b:exceptions.tail(start).take(j-start)): return 0
+    j+=1
+  return word.len
+
+fn cl_wc_one(word:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  let k=cl_wc_irregular(word)
+  if k==1: cl_wc_put(edit dst:,edit n:,s:b"person")
+  if k==2: cl_wc_put(edit dst:,edit n:,s:b"child")
+  if k==3: cl_wc_put(edit dst:,edit n:,s:b"man")
+  if k==4: cl_wc_put(edit dst:,edit n:,s:b"woman")
+  if k==5: cl_wc_put(edit dst:,edit n:,s:b"foot")
+  if k==6: cl_wc_put(edit dst:,edit n:,s:b"tooth")
+  if k==7: cl_wc_put(edit dst:,edit n:,s:b"mouse")
+  if k==8: cl_wc_put(edit dst:,edit n:,s:b"goose")
+  if k!=0: return
+  if word.eq_at(word.len-3,b"ies"):
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-3))
+    cl_wc_put(edit dst:,edit n:,s:b"y")
+  else if cl_wc_suffix(word:,end:b"ches") or cl_wc_suffix(word:,end:b"shes") or cl_wc_suffix(word:,end:b"sses") or cl_wc_suffix(word:,end:b"xes") or cl_wc_suffix(word:,end:b"zes"):
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-2))
+  else:
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-1))
+
+fn cl_wc_candidate(t:Slice[u8],p:u32) -> u32:
+  facets no_gc, fuel
+  var i=cl_wc_first(t:,p:p)
+  while i<t.read_u32_le(p):
+    let next=t.read_u32_le(i)
+    if t[i+20]==54 and next<t.read_u32_le(p) and t[next+20]==22 and cl_wc_many(t.tail(next+21).take(t.read_u32_le(next+12)))>0: return i
+    i=next
+  return 0
+
+// Deduplicate at the enclosing template, then stably order by the hole's
+// source, line and column. The producer writes those as three fixed hex words.
+fn cl_wc_queue(t:Slice[u8],p,x:u32,edit hits:Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var rank=hits.len
+  for j in 0..<hits.len:
+    let prior=hits.at(j)
+    let template=t.read_u32_le(prior+4)
+    if t.read_u32_le(template+8)==t.read_u32_le(p+8): return true
+    if rank==hits.len and base_compare(a:t.tail(prior+21).take(t.read_u32_le(prior+12)),b:t.tail(x+21).take(t.read_u32_le(x+12)))>0: rank=j
+  if not hits.push(x): return false
+  var i=hits.len-1
+  while i>rank:
+    let prev=hits.at(i-1)
+    hits[i]=prev
+    i-=1
+  hits[rank]=x
+  return true
+
+pub fn cl_warnings_counts(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  var hits:Arena[u32]=arena_new(0)
+  var p=cl_wc_first(t:,p:0)
+  while p<t.len:
+    if t[p+20]==51:
+      let cond=cl_wc_first(t:,p:p)
+      if cl_wc_on_one(t:,cond:): p=t.read_u32_le(p)
+      else: p=t.read_u32_le(cond)
+    else if t[p+20]==52: p=t.read_u32_le(p)
+    else:
+      if t[p+20]==53:
+        let x=cl_wc_candidate(t:,p:)
+        if x!=0 and not cl_wc_queue(t:,p:,x:,edit hits:): return CL_WC_FULL
+      p=cl_wc_first(t:,p:p)
+  var n:u32=0
+  for j in 0..<hits.len:
+    let x=hits.at(j)
+    let next=t.read_u32_le(x)
+    let s=t.tail(next+21).take(t.read_u32_le(next+12))
+    let word=s.tail(1).take(cl_wc_many(s))
+    let start=cl_wc_begin(edit dst:,edit n:,p:x,code:18)
+    cl_wc_put(edit dst:,edit n:,s:b"this count reads \x221 ")
+    cl_wc_put(edit dst:,edit n:,s:word)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 when it is 1: choose the noun by the number, `${n} ${n == 1 ? \x22")
+    cl_wc_one(word:,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 : \x22")
+    cl_wc_put(edit dst:,edit n:,s:word)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22}` with the count as `n`, or a `fn` that words every count (`contract vocab plural`)")
+    cl_wc_finish(edit dst:,start:,n:)
+    if n>=CL_WC_FULL: return n
+  return n

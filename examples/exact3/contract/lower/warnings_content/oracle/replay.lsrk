@@ -1,5 +1,8 @@
 fn cl_wc_replay(op:u32,t,want:Slice[u8]) -> bool:
   facets no_gc, fuel
+  if op==22: return cl_wc_style_cases(keys:t,want:)
+  if op==20: return cl_warnings_names_may_match(t)==as_u32(want[0])
+  if op>=12 and op<=15: return cl_wc_scalar(op:,t:,want:)
   var outbuf:FixedArray[u8,16384]=fixed_new()
   let n=cl_warnings_content(op:,t:,edit dst:outbuf.as_mut_slice())
   if n!=want.len: return false
@@ -17,3 +20,38 @@ pub fn test_cl_wc_invalid() -> bool:
   var d:FixedArray[u8,32]=fixed_new()
   if cl_warnings_content(op:1,t:b"",edit dst:d.as_mut_slice())!=CL_WC_BAD: return false
   return cl_warnings_content(op:0,t:b"",edit dst:d.as_mut_slice())==CL_WC_BAD
+
+fn cl_wc_scalar(op:u32,t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if op==12:
+    var cuts:FixedArray[u32,4]=fixed_new()
+    let found=cl_warnings_split_light_dark(raw:t,edit offsets:cuts.as_mut_slice())
+    if not found: return want.len==0
+    if want.len!=16: return false
+    for i in 0..<4:
+      if cuts[i]!=want.read_u32_le(i*4): return false
+    return true
+  if op==13: return cl_warnings_same_light_dark(t)==(want[0]==1)
+  if op==14: return cl_warnings_dark_accent_fill(t)==(want[0]==1)
+  if op==15:
+    let r=cl_warnings_applied(t)
+    return as_u32(r)==want.len and CL_WC_ARIA.eq_at(as_u32(r>>32),want)
+  return false
+
+fn cl_wc_style_cases(keys,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows:FixedArray[u32,128]=fixed_new()
+  var size:u32=0
+  var key:u32=0
+  var j:u32=0
+  while key<keys.len:
+    let found=cl_warnings_style_find(keys:,rows:rows.as_slice(),size:,key:)
+    if as_u32(found>>32)!=want.read_u32_le(j) or as_u32(found)!=want.read_u32_le(j+4): return false
+    let slot=cl_warnings_style_insert(keys:,edit rows:rows.as_mut_slice(),size:,key:)
+    if as_u32(found)==CL_WC_BAD:
+      if slot!=size: return false
+      size+=1
+    else if slot!=as_u32(found): return false
+    j+=8
+    key+=24+keys.read_u32_le(key+20)
+  return j==want.len

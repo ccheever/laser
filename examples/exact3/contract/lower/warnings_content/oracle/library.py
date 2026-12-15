@@ -21,8 +21,10 @@ def join(work):
 
 def tests(rows,literal):
     text=(root/'oracle/replay.lsrk').read_text()
-    for i,row in enumerate(rows):
-        op,src,out=row.split('\t')
-        text+=f'\npub fn test_cl_wc_op{op}_{i}() -> bool:\n  facets no_gc, fuel\n'
-        text+=f'  return cl_wc_replay(op:{op},t:{literal(src)},want:{literal(out)})\n'
+    for i in range(0,len(rows),12):
+        text+=f'\npub fn test_cl_wc_cases_{i}() -> bool:\n  facets no_gc, fuel\n'
+        for row in rows[i:i+12]:
+            op,src,out=row.split('\t')
+            text+=f'  if not cl_wc_replay(op:{op},t:{literal(src)},want:{literal(out)}): return false\n'
+        text+='  return true\n'
     return text

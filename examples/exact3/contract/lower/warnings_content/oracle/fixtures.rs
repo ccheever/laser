@@ -134,3 +134,111 @@ fn sound_cases() {
         }
     }
 }
+#[test]
+fn contrast_cases(){
+    for s in ["","light-dark()","light-dark(,)","LIGHT-DARK( white , #fff )",
+        "light-dark(white,white,white)","light-dark(transparent,transparent)",
+        "light-dark(#fff,#fffffe)", "light-dark(#000,#0008)", "light-dark(bad,bad)",
+        "light-dark(,blue)", "light-dark(red,)","light-dark(red,green",
+        "light-dark(black,red)", "light-dark(#aaa,#aaa)","light-dark(#949494,#949494)",
+        "light-dark(#959595,#959595)", "light-dark(rgb(1,2,3), #010203)",
+        "light-dark( rgba(1,2,3,.9999),black)","light-dark(#000,#fff)",
+        "\u{3000}light-dark( a),b )\t","AccentColor","accentcolor"] {
+        contrast::same_light_dark(s);
+        let x=Expr::Str(s.into(),span(1));
+        let y=Expr::Str("AccentColor".into(),span(2));
+        contrast::dark_accent_fill(&Expr::Ternary(Box::new(Expr::Bool(true,span(3))),Box::new(y),Box::new(x),span(4)));
+    }
+    contrast::dark_accent_fill(&Expr::Number(42.,span(3)));
+}
+#[test]
+fn wire_cases(){
+    use contract_syntax::TemplatePart as Part;
+    let mut out=vec![];
+    let member=|base|Expr::Member(Box::new(base),"id".into(),span(9));
+    let entry=member(Expr::Ident("e#123".into(),span(3)));
+    let top=member(Expr::Call("top".into(),vec![],span(8)));
+    let literal=|s:&str|Expr::Str(s.into(),span(9));
+    let mask=|s:&str,x:Expr,tail:&str|Expr::Template(vec![Part::Text(s.into()),Part::Expr(x),Part::Text(tail.into())],span(6));
+    let prop=|i,key:&str,x:Expr|Attr{value:x,..attr(i,key,"")};
+    for fresh in [false,true] {
+        for s in ["star","trash","a-b","add_1","foo","a","a-","a_","a.b","_","X","0","a!","","façade"]{
+            miswiring::image_source(Some(&literal(s)),fresh,&mut out);
+        }
+        for keyed in [false,true]{
+            for root in [false,true]{
+                for s in ["placeholder","none","#"]{
+                    miswiring::navigation_split("main",&[attr(1,"navigationSplit",s)],keyed,root,fresh,&mut out);
+                }
+            }
+        }
+        let make=|i,x|el(i,"box",vec![prop(i,"navigationKey",x)],vec![]);
+        let routes=[when(make(1,entry.clone())),make(2,literal("1")),make(3,literal("x")),make(4,literal(""))];
+        for x in [literal("fixed"),literal(""),top.clone(),Expr::Template(vec![Part::Expr(top.clone())],span(2))]{
+            for d in [None,Some(span(1)),Some(span(3))]{
+                miswiring::navigation_keys(&[prop(2,"navigationKey",x.clone())],&routes,d,fresh,&mut out);
+            }
+        }
+    }
+    let args=Expr::Call("f".into(),vec![literal("x\n"),Expr::Number(2.5,span(7)),entry.clone()],span(3));
+    let names=[literal(""),literal("a"),literal("a x\u{2003}b"),mask("a",entry.clone(),"b"),
+        mask("b",top,""),mask("a",args,"c"),mask("",Expr::Bool(true,span(1)),""),
+        Expr::Ternary(Box::new(literal("c")),Box::new(literal("x")),Box::new(literal("y")),span(7))];
+    let row=el(2,"box",vec![attr(2,"id","a")],vec![el(3,"button",vec![attr(3,"id","b")],vec![])]);
+    let outside=el(7,"button",vec![attr(4,"id","x")],vec![]);
+    for a in &names{
+        for b in &names{miswiring::names_may_match(a,b);}
+        for key in ["swipeLeading","swipeTrailing"]{
+            miswiring::swipe(&[prop(4,key,a.clone())],&[],true,&mut out);
+            for c in ["a","other"] {
+                miswiring::swipe(&[attr(1,"swipeContent",c),prop(4,key,a.clone())],&[row.clone(),outside.clone()],true,&mut out);
+            }
+        }
+    }
+}
+#[test]
+fn count_cases(){
+    use contract_syntax::{TemplatePart as Part,BinOp};
+    let base=contract_syntax::parse("component App:\n  view:\n    text \"x\"\n").unwrap();
+    let mut checked=contract_types::check(&base,crate::tags::style).unwrap();
+    let make=|i,word:&str,x:Expr|Expr::Template(vec![Part::Expr(x),Part::Text(word.into())],span(i));
+    let num=|i|Expr::Number(1.,span(i));
+    for word in [" cats"," aS"," ss"," its"," boss"," us"," ibis"," bees!"," XES"," Was"," berries"," CITIES"," guys"," cases"," kilos"," people"," children"," men"," women"," feet"," teeth"," mice"," geese"," dishes"," watches"," kisses"," boxes"," quizzes"," kgs","  things","\tthings","news"," Xs",""]{
+        let mut node=el(1,"text",vec![],vec![]);
+        if let Node::Element{positional,..}=&mut node{
+            positional.push(make(2,word,num(8)));
+            positional.push(make(2," apples",num(7)));
+            positional.push(make(3," cars",num(5)));
+            positional.push(make(6,word,Expr::Str("n".into(),span(1))));
+        }
+        checked.expanded.root.view=vec![node];
+        counts::count_plural(&checked);
+    }
+    for op in [BinOp::Eq,BinOp::Ne,BinOp::Lt,BinOp::Le,BinOp::Gt,BinOp::Ge,BinOp::Add]{
+        for (a,b) in [(1.,3.),(2.,3.), (3.,2.),(3.,1.),(3.,3.)]{
+            let cond=Expr::Binary(op,Box::new(Expr::Number(a,span(8))),Box::new(Expr::Number(b,span(9))),span(7));
+            checked.expanded.root.view=vec![Node::When{tag:0,cond,then:vec![Node::Element{tag:"text".into(),positional:vec![make(10," cats",num(11))],attrs:vec![],children:vec![],span:span(12),instance:0}],otherwise:vec![],span:span(6)}];
+            counts::count_plural(&checked);
+        }
+    }
+}
+
+#[test]
+fn style_cases(){
+    let mut map=TextStyles::new();
+    let mut keys=vec![];
+    let mut data=vec![];
+    let mut result=vec![];
+    for (line,col,end,src,i,tag) in [(3,1,2,0,0,"button"),(1,1,3,2,1,""),(3,1,2,0,0,"button"),
+        (3,1,2,0,0,"title"),(3,1,2,0,0,"box"),(3,1,2,0,1,"box"),(3,1,2,2,1,"box"),
+        (3,1,3,2,1,"box"),(3,1,3,2,1,"box"),(3,2,3,2,0,"é"),(0,u32::MAX,2,2,1,"é")]{
+        let key=(Span::at(line,col,end,src),i,tag.to_string());
+        for n in [line,col,end,src,i,tag.len() as u32]{data.extend(n.to_le_bytes());}
+        data.extend(tag.as_bytes());
+        result.extend((map.range(..key.clone()).count() as u32).to_le_bytes());
+        let id=keys.iter().position(|k|k==&key);
+        result.extend(id.map_or(u32::MAX,|n|n as u32).to_le_bytes());
+        if map.insert(key.clone(),None).is_none(){keys.push(key);}
+    }
+    wc::save(22,&data,&result);
+}

@@ -6,6 +6,11 @@ adapter=here/'adapter'
 # Original signatures are shared between the observation and replacement runs.
 # mode + appends, * returns a vector, ? returns one optional diagnostic.
 entries=[
+    ('counts','count_plural',21,'Tree::counts(checked)','checked','*'),
+    ('miswiring','swipe',16,'Tree::wiring("",attrs,children,None,false,false,fresh)','attrs,children,fresh,out','+'),
+    ('miswiring','navigation_keys',17,'Tree::wiring("",root,children,declared,false,false,fresh)','root,children,declared,fresh,out','+'),
+    ('miswiring','navigation_split',18,'Tree::wiring(tag,attrs,&[],None,keyed,is_root,fresh)','tag,attrs,keyed,is_root,fresh,out','+'),
+    ('miswiring','image_source',19,'Tree::image(positional,fresh)','positional,fresh,out','+'),
     ('sounds','undeclared',11,'Tree::sounds(checked)','checked,out','+'),
     ('names','refusals',6,'Tree::view(view)','view','*'),
     ('roles','keys',7,'Tree::group(attrs,children,span,controlled.wc_view)','attrs,children,span,controlled','?'),
@@ -25,6 +30,7 @@ def install(lower,work,harvest=False):
     root=warnings/'wc'
     root.mkdir(exist_ok=True)
     shutil.copyfile(adapter/'tree.rs',root/'tree.rs')
+    shutil.copyfile(adapter/'counts.inc',root/'counts.rs')
     shared,body=(adapter/'mod.rs').read_text().split('// HARVEST')
     capture,run=body.split('// ADAPTER')
     (root/'mod.rs').write_text(shared+(capture if harvest else run))
@@ -32,14 +38,21 @@ def install(lower,work,harvest=False):
     with (root/'mod.rs').open('a') as f:
         f.write('pub(super) const ARIA:&str="'+table+'";\n')
     if not harvest:
-        shutil.copyfile(work/'abi/content.rs',root/'api.rs')
-        with (lower/'build.rs').open('a') as f:
-            f.write('\n')
-        build=lower/'build.rs'
-        assert 'fn main() {' in build.read_text()
-        build.write_text(build.read_text().replace('fn main() {','''fn main() {
-    println!("cargo:rustc-link-search=native={}",std::env::var("WC_LIB").unwrap());
-    println!("cargo:rustc-link-lib=static=content");'''))
+        ffi=lower/'wc_ffi'
+        ffi.mkdir(exist_ok=True)
+        (ffi/'Cargo.toml').write_text('[package]\nname="wc-ffi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="content.rs"\n')
+        (ffi/'build.rs').write_text('''fn main() {
+    println!("cargo:rustc-link-search=native={}", std::env::var("WC_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=content");
+}
+''')
+        shutil.copyfile(work/'abi/content.rs',ffi/'content.rs')
+        with (lower/'Cargo.toml').open('a') as f:
+            f.write('\n[dependencies.wc-ffi]\npath="wc_ffi"\n')
+        lock=lower.parents[1]/'Cargo.lock'
+        raw=lock.read_text()
+        i=raw.index('dependencies = [',raw.index('name = "contract-lower"'))+len('dependencies = [')
+        lock.write_text(raw[:i]+'\n "wc-ffi",'+raw[i:]+'\n[[package]]\nname = "wc-ffi"\nversion = "0.1.0"\n')
     with (src/'warnings.rs').open('a') as f:
         f.write('\nmod wc;\n')
         if harvest:
@@ -68,13 +81,46 @@ def install(lower,work,harvest=False):
             functions.append(signature+'\n    '+body+'\n}\n')
         if not harvest:
             original='use contract_syntax::{Node,Expr,Span,Attr};\nuse contract_types::Checked;\nuse crate::LowerError;\n'
-        if module=='sounds' and not harvest:
+        if module=='miswiring':
+            if harvest:
+                original=original.replace('fn names_may_match(', 'fn original_names_may_match(')+"""
+pub(super) fn names_may_match(a:&Expr,b:&Expr)->bool{
+    let r=original_names_may_match(a,b);
+    super::wc::save(20,&Tree::pair(a,b).data,&[r as u8]);
+    r
+}
+"""
+            else:
+                original+="""
+pub(super) fn names_may_match(a:&Expr,b:&Expr)->bool{
+    match super::wc::api::cl_warnings_names_may_match(&Tree::pair(a,b).data).unwrap(){
+        0=>false,1=>true,status=>panic!("invalid names {status}")
+    }
+}
+"""
+        if module=='sounds'  and not harvest:
             rust=path.read_text()
             original+='#[cfg(test)]\n'+rust[rust.index('#[derive(Debug, PartialEq)]'):rust.index('pub(super) fn undeclared')]
             original+=(adapter/'fits.inc').read_text()+rust[rust.index('#[cfg(test)]'):]
         if module=='roles':
             if harvest:
+                original=original.replace('fn applied(', 'fn original_applied(')+"""
+pub(super) fn applied(written:&str)->Option<&'static str>{
+    let r=original_applied(written);
+    super::wc::save(15,written.as_bytes(),r.unwrap_or("").as_bytes());
+    r
+}
+"""
                 original=original.replace("    ids: BTreeSet<","    wc_view:&'a [Node],\n    ids: BTreeSet<").replace("        ids: BTreeSet::","        wc_view:&checked.expanded.root.view,\n        ids: BTreeSet::")
             else:
                 original+=(adapter/'roles.inc').read_text()
         path.write_text(original+'\nuse super::wc::{Tree,'+('capture' if harvest else 'evaluate')+'};\n'+''.join(functions))
+    path=warnings/'contrast.rs'
+    if harvest:
+        path.write_text(path.read_text().replace('pub(super) fn ','fn original_')+(here/'contrast.inc').read_text())
+    else:
+        shutil.copyfile(adapter/'contrast.inc',path)
+    if not harvest:
+        path=warnings/'text_styles.rs'
+        rust=path.read_text()
+        path.write_text('use contract_syntax::{Attr,Span};\n'+rust[rust.index('#[derive'):]+(adapter/'styles.inc').read_text())

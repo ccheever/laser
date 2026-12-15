@@ -6,6 +6,7 @@ def stage(tree,work):
     dest=work/"overlay"
     if not (dest/"Cargo.lock").exists():
         shutil.copytree(tree,dest,symlinks=True,ignore=shutil.ignore_patterns(".git","target"),dirs_exist_ok=True)
+    shutil.copyfile(tree/"Cargo.lock",dest/"Cargo.lock")
     lower=Path("contract/lower")
     shutil.copytree(tree/lower,dest/lower,dirs_exist_ok=True)
     return dest

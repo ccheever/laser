@@ -201,3 +201,29 @@ impl Tree {
         t
     }
 }
+impl Tree{
+    pub fn wiring(tag:&str,attrs:&[Attr],children:&[Node],declared:Option<Span>,keyed:bool,root:bool,fresh:bool)->Self{
+        let mut t=Self::new();
+        let mode=if !fresh {4} else if root {2} else if keyed {3} else {1};
+        t.start(mode,tag,Span::default());
+        t.attrs(attrs);
+        t.nodes(children);
+        t.end();
+        if let Some(s)=declared{t.leaf(5,"",s);}
+        t
+    }
+    pub fn image(e:Option<&Expr>,fresh:bool)->Self{
+        let mut t=Self::new();
+        t.start(if fresh {1} else {4},"",Span::default());
+        if let Some(e)=e{t.expr(e);}
+        t.end();
+        t
+    }
+    pub fn pair(a:&Expr,b:&Expr)->Self{
+        let mut t=Self::new();
+        t.expr(a);
+        t.expr(b);
+        t.end();
+        t
+    }
+}

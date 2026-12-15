@@ -30,3 +30,18 @@ No shared record changes requested. The dispatcher must supply unexpanded
 components to the three parts checks and the expanded root for the controls
 view. The coordinate key deliberately excludes expression occurrence as
 Rust Span::eq does. Keep the occurrence separately for publication.
+
+The types driver is still required for counts. Keep the producer's
+binding and scope projection until ct_infer and ct_types_component_scope
+land. A type 51 condition row starts with the raw condition and continues
+with both typed branches. 52 denotes explicitly selected match arms.
+53 is a template, 54 a numeric interpolation and 55 another type.
+Interpolation order keys are fixed-width source, line and column hex.
+The template's coordinate key includes its end. See counts.inc.
+
+Style keys consist of line, column, end, source, instance, tag length
+and tag bytes. Each u32 offset and slot pair in rows maps one sorted
+key to the job's stable optional ClTextStyle. Provide room for another
+pair before inserting a new key. Aggregation across reused styles is
+the elements group's entry callback. Lookup uses the returned lower
+bound for range scans as well as the slot for exact matches.

@@ -1,5 +1,6 @@
 use crate::LowerError;
 mod tree;
+mod counts;
 pub(super) use tree::Tree;
 const IDS:&[&str]=&[
     "", "lower-state-dead", "lower-svg-use-foreign-object",
@@ -42,7 +43,7 @@ pub(super) fn capture(mut t:Tree,op:u32,out:&[LowerError]){
     save(op,&t.data,&bytes);
 }
 // ADAPTER
-mod api;
+pub(super) use wc_ffi as api;
 pub(super) fn invoke(op:u32,data:&[u8])->Vec<u8>{
     let mut out=vec![0;512];
     loop {
