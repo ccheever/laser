@@ -108,3 +108,9 @@ kernel and header with all ten fields present. Additional checks
 stop the header on the opening constant and on an optional-field
 separator. Unknown widths and missing table and field sentinels are
 checked directly, before the public generator discards the result.
+
+Direct cursor probes cover escaped quotes and backslashes, a missing
+colon, nested lists, integer bounds, empty matches at the end sentinel,
+compact names and short hexadecimal output. A separate digest test
+compares the exact 8,192-byte compact object with a fixed SHA-256
+prefix and refuses an additional byte.
