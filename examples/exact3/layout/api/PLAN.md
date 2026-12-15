@@ -177,3 +177,21 @@ under laser test, then mutate, verify both targets and integrate the adapter
 with stock suites. A test file counts as replayed only after all its cases run
 against their K owners. Rung 3 requires the original suite and a real consumer
 through the adapter. See [the updated rules](../../PORTING.md).
+
+## Combined build
+
+Use `./check.sh build` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR
+and LASER_CACHE_DIR set. This build needs no Rust checkout. The root
+joins shared.lsrk, vendor/layout/unit/lib.lsrk, the core sources listed
+in oracle/run.py, then production files in GROUPS.tsv order. Each group
+may specify a SOURCES file with one group-relative path per line. See
+LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
+uses RUST_TREE, runs each group's check from its directory, verifies both
+combined targets, probes every shared declaration and runs the lead gate.
+
+The dc92ac9b experiment built 33 of 134 records from single-record
+native providers. The remaining fields require bool, floating point or
+nested records. Even a qualifying LaNodeKey cannot be passed to another
+module's function or returned from it. Wasm requires a standalone source.
+No group can remove the join while preserving the agreed API and both
+targets. Keep the frozen declarations unchanged.

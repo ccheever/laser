@@ -194,3 +194,21 @@ stored corpus byte for byte. Private trace annotations stay fixed in that
 last comparison. No unported owner is credited for its Rust test passing.
 Rung 3 covers three complete sources and two partial sources in coverage.csv.
 All examples and standalone test files still depend on other groups.
+
+## Joining the file groups
+
+The first coordination merge was c1d03708. The 12 launcher groups span
+987 to 4,851 Rust lines each. Core takes sparse pages and maps, lists
+takes space interning, and txn takes the example and product fixtures.
+Root coverage gives the lead's claims. Other writers report from their
+own group directory and the coordinator resolves overlapping claims.
+
+The import experiment builds a fresh native consumer with each declaration
+in isolation. Fields keep the original spelling, order and type. At
+dc92ac9b 33 of the initial 134 records worked and 101 were rejected.
+The rejection in every case was a field outside the fixed-width integers.
+Bool, f32, f64 and nested values all failed independently. A public
+function taking a successfully imported LaNodeKey failed with LSR0203.
+The same held for a result of that type. A standalone Wasm build cannot
+load a sibling provider. The declaration list and actual errors appear
+in evidence.json. Retain the single shared file and joined build.
