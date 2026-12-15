@@ -547,3 +547,22 @@ The 78 public records kept their original names and fields.
 All 33 vendored files match the merged sources at 95645d51d. The
 last merge changed layout's hash and marks helpers. These two files
 are available for downstream groups and are outside the current join.
+
+### Combined run at 95645d51d
+
+[observed] The [combined check](evidence.json) ran with fresh output,
+Cargo and compiler cache directories. The core produced 1,927 inputs
+in ten streams. Each digest matched the prior run. All 48 tests passed
+in each of optimized native, sanitizer and Pilot and all 64 targeted
+faults were rejected. Node ran 15 core Wasm tests. The core portable
+unit had 305 approved and 196 residual checks on each target. Retirement
+had 43 and 19, the page owner 41 and 27 and the scan owner 299 and 180.
+The unguarded 16-byte arena probe passed on all three native arms.
+
+Both paths passed the same 81 engine, three release, three balance and
+twelve typeset tests by name. The four full Unicode data files were
+absent. Checks of the staged tree found byte-identical copies of all
+32 unchanged Rust engine files, all three files of the two dependents
+and the original test sections of the substituted modules. The seven
+open groups still need to deliver their implementations. This limits
+the integration evidence to the exact paths in the two coverage tables.

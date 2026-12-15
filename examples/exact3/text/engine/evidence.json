@@ -14,10 +14,10 @@
           "indices": 7,
           "paragraph": 406,
           "publication": 6,
-          "views": 24
+          "views": 25
         },
-        "passed_per_arm": 221,
-        "mutants": 60,
+        "passed_per_arm": 223,
+        "mutants": 65,
         "wasm": 33
       }
     },
@@ -87,7 +87,7 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 662.82 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 566.87 ms"
       ]
     }
   },
@@ -394,6 +394,8 @@
         "Work::due",
         "Work::due_chunk",
         "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+        "plain and projected cells, side-table selection, shape indices and style queries",
+        "byte index construction and lookup",
         "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",

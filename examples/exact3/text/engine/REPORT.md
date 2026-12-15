@@ -21,10 +21,11 @@ lib.rs depend on the remaining groups. The [core](coverage.csv) and
 [flow](flow/coverage.csv) tables have disjoint claims. The aggregate
 below also lists the 28 files assigned to the seven open groups.
 
-The checks use K 378c10b8 and rustc 1.100.1. Core passed
-1,927 vector cases and 48 tests per arm. Flow passed 762 cases and 223
+The isolated combined check passed on K 378c10b8 and rustc 1.100.1.
+Core passed 1,927 vector cases and 48 tests per arm. Flow passed 762 cases and 223
 tests per arm. The suites refused 64 and 65 seeded changes respectively.
-The paired Rust runs passed 81 normal engine tests, three additional
+Node ran 15 core and 33 flow Wasm tests. All 19 Rust recording streams
+matched the earlier runs. Both paths passed 81 engine tests, three additional
 release tests, three balance and twelve typeset tests. Four external
 Unicode suites remain unavailable. Native imports passed for all 78
 records and 380 fields, including a linked aggregate check. The old
@@ -36,8 +37,14 @@ The fresh flow run checked a 1,025-cell paragraph, 9,668 byte queries
 and 11 cancellation points. The native binding reproduced 431 traces
 at four page sizes. Separate sampling refused 88 of 90 mutations.
 [Two equivalent changes](mutation-survivors.tsv) survived. Across the
-19 workloads the layout transcript matched all 2,194 lines. Layout time rose by 45.98% at the median and peak live requested
-bytes rose from 292,348 to 317,644. See [research](research.md).
+19 workloads the layout transcript matched all 2,194 lines. Layout
+time rose by 45.98% at the median. The 5th and 17th ordered changes
+were +34.16% and +48.94%. Peak live requested bytes rose from 292,348
+to 317,644. See [research](research.md).
+
+The repository checks passed 22 budget tests, issue formatting and
+1,497 references in 271 LLP documents. All 33 vendor files match.
+
 The remaining typed payloads, generic drop and queue ownership, explicit
 target joins, missing groups, Unicode inputs and review constraints
 are tracked in [BLOCKERS.md](BLOCKERS.md). The brief prohibits the
