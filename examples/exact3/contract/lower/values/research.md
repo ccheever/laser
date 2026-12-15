@@ -27,3 +27,10 @@ type projection still asks Rust for the types of unused leaves.
 The first expanded run passed all 58 batches, then the harness rejected
 its own inventory because four private schema tests had run as well.
 The runner now exports and counts all four. No schema code was changed.
+
+The full syntax, overflow and containing-block replay compared 1,610
+vectors. 143 batches passed on the three engines and Wasm. All seven
+directed mutations failed. Of 21 additional kmutate probes, two survived.
+The match binding and malformed range need controls. The first adapter
+suites passed 205 and 25 active tests. The trace separates calls actually
+made by each suite from the inventory of installed functions.
