@@ -108,3 +108,34 @@ test transitions and expiry boundaries without claiming exact wall-clock
 traces. Fixture vectors compare assignment sets and visit counts. The
 fixture tests separately check key bytes and buffer capacities. The pinned
 test binaries exercise original OS calls in private temporary directories.
+
+## Reruns and mutation results
+
+[observed] The last full group run recorded 33 tests in evidence.json,
+362 replay rows, 278 direct Wasm comparisons and 14 named faults refused.
+The test-only additions for reader destinations and root precedence then
+raised the three-arm replay to 35 tests. See oracle/final-replay.json
+from `bash check.sh fault`. No production K changed between those runs.
+The aggregate still exits 1 because of the stock and adapter failure.
+
+[observed] The per-file kmutate logs in oracle/*.tsv retain 140 sampled
+trials across 11 files. 134 refused and six equivalent mutations are
+explained in mutation-survivors.tsv. These samples span checkpoints.
+The policy log predates the initial import line, and the commands log
+predates moving channel lookup to reader_services. The TSV line numbers
+refer to those sources. The policy sample was 40 and the other samples
+10 each. They do not exhaust the space. For a current sample from this
+directory use `kmutate FILE.lsrk --root . --run 'bash check.sh fault' --max 10`.
+Rerunning the same samples after adding boundary checks caught all eight
+fixture key changes, the three include and channel changes, the three
+candidate path changes and the final whole-second deadline change.
+
+[observed] The full lead run in a disposable copy at the integration merge
+failed with LSR0203 on duplicate base_compare from the earlier process
+snapshot. The corrected graph passed the separate combined probe above.
+The additional native check in oracle/joined.json links the actual
+lo_process_step from that graph to prefixed reader operations and a
+separate K SHA-256 library. It checks that changing a child config changes
+the hash and reverting the change restores the hash. This isolates the
+cross-library calls from the failing stock process test. The full lead
+check has no passing result.

@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','bench','integration','fault','harvest'):
+if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -215,11 +215,40 @@ def integration():
     return dict(command=' '.join(cmd),tests=logs,established=False,
                 metadata=' '.join(meta),dependents=dependents)
 
+def joined_probe():
+    sys.path.insert(0,str(root.parent/'oracle'))
+    import joined
+    (d/'nested.lsrk').write_text(source)
+    os.chdir(root.parent)
+    try:
+        hooks={group: joined.group_source(d,group,joined.sources(group))
+               for group in ('schedule','process','units')}
+        result=joined.probe(d,hooks)
+    finally:
+        os.chdir(root)
+    for name,abi,lib,prefix in [('combined','mainabi','loop',[]),
+                                ('nested','nestedabi','nested',['--symbol-prefix','nested_']),
+                                ('digest','hashabi','digest',[])]:
+        cmd=[laser,'build',name+'.lsrk','--release','--lean',*prefix,
+             '--static-lib','lib'+lib+'.a','--emit-abi',abi,'--json']
+        build=json.loads(run(cmd,d))
+        assert build['ok'] and build['verification_mode']=='lean4'
+        result[name]=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
+                          residual=build['lean_total']-build['lean_approved'])
+    template=Path('oracle/joined_probe.rs').read_text()
+    body=Path('oracle/adapter/configuration.rs').read_text()
+    (d/'probe.rs').write_text(template.replace('// DRIVER',body))
+    run(['rustc','--edition=2021','-O','probe.rs','-L','.','-lstatic=loop',
+         '-lstatic=nested','-lstatic=digest'],d)
+    result['probe']=run(['./probe'],d).strip()
+    print(json.dumps(result,indent=2))
+
 def main():
     shutil.copy('vendor/base/digest.lsrk',d)
     shutil.copy('vendor/base/text.lsrk',d)
     if mode!='fault':
         shutil.copy('../types.lsrk',d)
+    if mode=='joined': return joined_probe()
     if mode=='integration':
         build()
         result=integration()
@@ -227,7 +256,7 @@ def main():
         return
     if mode=='bench': return bench()
     if mode=='fault':
-        exercise(source)
+        print(json.dumps(exercise(source)))
         return
     base=Path('vendor/base')
     version=(base/'SNAPSHOT').read_text().strip()

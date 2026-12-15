@@ -51,10 +51,15 @@ file sizes, full tool lookup and installation diagnostics, unusual paths
 and full-crate integration remain open. The adapter is for testing only.
 The high-level entries retain the original Rust calling conventions.
 
-The test harness comprises capture.rs, bench.rs, check.py and wasm.js.
+Run `bash check.sh joined` to stage the lead's schedule, process and
+units graph and link its generated Rust ABI with the two auxiliary K
+libraries. This probe covers the record layout and three configuration
+traversals. See [joined results](oracle/joined.json).
+
+The test harness comprises capture.rs, bench.rs, check.py, joined_probe.rs and wasm.js.
 Adapter scaffolding comprises adapter.py, commands.py and adapter/*.rs.
 Generated bindings live only under CARGO_TARGET_DIR. See research.md for
 line counts and measurements.
 
-Excluding generated files, the oracle and check harness have 516 source
+Excluding generated files, the oracle and check harness have 574 source
 lines, plus 616 lines of adapter scaffolding. None count toward the port.

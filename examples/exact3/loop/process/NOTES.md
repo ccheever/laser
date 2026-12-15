@@ -13,7 +13,9 @@ oracle/check.py joins order plus services and builds digest separately.
 For the combined host, stage the same auxiliary library with a distinct
 symbol prefix to avoid collisions with the main graph, or share the
 reader with its text dependency in the same module. The record probe
-does not execute these callbacks. The standalone adapter does.
+does not execute these callbacks. The standalone adapter does. See joined_probe() in oracle/check.py for
+a working combined link using --symbol-prefix nested_ and re-exporting
+only the include entry point alongside the joined process driver.
 
 The inventory group owns read_json and write_json. Please expose the
 read path, error text, line and column as text spans and u32 positions,
