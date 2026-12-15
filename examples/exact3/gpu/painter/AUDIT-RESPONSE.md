@@ -1,5 +1,25 @@
 # GPU painter audit response
 
+## Update 6 follow-up
+
+The sections below this update describe the earlier audit runs. The
+current [ownership ledger](coverage.csv) still has three partial rows.
+The new [engine records](payload.lsrk) cover reply storage, glyph cache
+inputs and results, and step and tile data. The adapter traces 116
+direct sites. The unit tests require the fused cache operations. The
+public API probe also requires direct lookup, placement and staging
+bindings, which remain reachable through other public paths.
+
+The [mutation counts](oracle/mutation-counts.csv) now include the
+compiler that ran each file. Seven files were swept on 335a4d45 and
+23 kept their raw 9d7587d8 results. Of 1,015 seeded changes, 986
+failed, none timed out and [29 survived](mutation-survivors.tsv).
+The new [generated submissions](oracle/record_cases.rs) found a real
+NaN payload difference in fill opacity. The adapter passes the input
+bits unchanged to K. The comparison covers status and exact output
+bytes, including that payload. See [research.md](research.md) for
+the current counts and the deliberate Rust replacements.
+
 ## Second audit at 3b5476346
 
 The reviewer verified the claimed rung 2 with gaps at painter revision
