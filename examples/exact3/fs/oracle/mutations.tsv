@@ -94,3 +94,4 @@ private_open	document atomic	if kind==1: return 0	if kind==3: return 0
 components	component prefix	efs_native_prefix(prefix:,path: spelt)	gr_covers(a: prefix,b: spelt)
 parent	root dot parent	parent>=2 and path	parent>=3 and path
 directcopy	explicit copy route	has and (direct or (a==2 and b==1))	has and (a==2 and b==1)
+lossy	truncated scalar	if s.len<3 or s[2]<128 or s[2]>191: return 258	if s.len<3 or s[2]<128 or s[2]>191: return 257

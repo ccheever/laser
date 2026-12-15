@@ -39,9 +39,9 @@ fn publication() {
     }
 }
 fn arguments() {
-    for (i,s) in [b"\xff".as_slice(),b"  \xff  ",b"sha256\xff",b"\xef\xbb\xbf42",b" \xf0\x90\x80",b"\xc2A\xc0\xbf",b"\xed\xa0\x80",b"\xe0\xa0\x80\n",b"\xf4\x8f\xbf\xbf",b"\xf4\x90\x80\x80",b"",b"  "].into_iter().enumerate(){
+    for (i,s) in [b"\xff".as_slice(),b"  \xff  ",b"sha256\xff",b"\xe1\x80",b"\xef\xbb\xbf42",b" \xf0\x90\x80",b"\xc2A\xc0\xbf",b"\xed\xa0\x80",b"\xe0\xa0\x80\n",b"\xf4\x8f\xbf\xbf",b"\xf4\x90\x80\x80",b"",b"  "].into_iter().enumerate(){
         let expected=String::from_utf8_lossy(s);
-        println!("pub fn test_efs_lossy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet input={}\n\tlet span=efs_argument(input)\n\treturn span!=efs_MAX and gr_eq(a: input.take(as_u32(span>>32)).tail(as_u32(span)),b: {})",bytes(s),bytes(expected.trim().as_bytes()));
+        println!("pub fn test_efs_lossy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar decoded: FixedArray[u8,48]=fixed_new()\n\tlet span=efs_argument(s: {},edit dst: decoded.as_mut_slice())\n\treturn span!=efs_MAX and gr_eq(a: decoded.as_slice().take(as_u32(span>>32)).tail(as_u32(span)),b: {})",bytes(s),bytes(expected.trim().as_bytes()));
     }
 }
 fn copies() {

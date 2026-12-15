@@ -259,3 +259,9 @@ pub fn test_efs_private_drive_storage() -> bool:
 	if efs_grant_components(s: b"C:/x",edit dst: root.as_mut_slice())!=gr_NONE: return false
 	if efs_grant_components(s: b"C:/\xff",edit dst: full.as_mut_slice())!=gr_NONE: return false
 	return efs_grant_components(s: b"xyz",edit dst: full.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_decode_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	if efs_argument(s: b"\xff",edit dst: buf.as_mut_slice())!=efs_MAX: return false
+	return efs_argument(s: b"42",edit dst: buf.as_mut_slice())==as_u64(2)<<32
