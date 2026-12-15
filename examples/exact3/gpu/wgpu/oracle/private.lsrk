@@ -378,3 +378,28 @@ pub fn test_wg_timestamp() -> bool:
 	if wg_timestamp(mapped: b"\x01_______________", slot: 0, bits: 0, edit output: result.as_mut_slice()): return false
 	if wg_query_layout(passes: 0, limit: 2)!=0 or wg_query_layout(passes: 1, limit: 2)!=8589934608: return false
 	return wg_query_layout(passes: 3, limit: 2)==17179869216 and wg_query_layout(passes: 2, limit: 2)==17179869216
+
+pub fn test_wg_recover() -> bool:
+	if wg_recover(loss: 0, generation: 1, physical: false, web: false, forced: false, done: 0)!=6: return false
+	if wg_recover(loss: 2, generation: 1, physical: false, web: false, forced: false, done: 0)!=6: return false
+	if wg_recover(loss: 0, generation: 1, physical: true, web: false, forced: false, done: 0)!=7: return false
+	if wg_recover(loss: 1, generation: 4294967295, physical: false, web: false, forced: false, done: 0)!=8: return false
+	if wg_recover(loss: 1, generation: 4294967294, physical: false, web: false, forced: false, done: 0)!=1: return false
+	if wg_recover(loss: 2, generation: 3, physical: true, web: false, forced: true, done: 0)!=2: return false
+	if wg_recover(loss: 2, generation: 3, physical: true, web: false, forced: true, done: 1)!=9: return false
+	if wg_recover(loss: 2, generation: 3, physical: true, web: false, forced: false, done: 1)!=3: return false
+	if wg_recover(loss: 2, generation: 3, physical: true, web: true, forced: false, done: 1)!=4: return false
+	if wg_recover(loss: 2, generation: 3, physical: true, web: true, forced: false, done: 2)!=5: return false
+	if wg_pre_poll(web: false, signaled: true) or wg_pre_poll(web: true, signaled: false): return false
+	return wg_pre_poll(web: true, signaled: true)
+
+pub fn test_wg_cancel_stage() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	s[6]=1
+	s[9]=3
+	s[7]=1
+	ids[0]=4
+	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=1 or s[3]!=3: return false
+	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=2 or s[3]!=4: return false
+	return wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())==0
