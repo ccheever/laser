@@ -11,13 +11,13 @@
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "lean_approved": 872,
+        "lean_approved": 877,
         "lean_residual": 720
       },
       {
         "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=131072 -o suite.wasm",
         "exit": 0,
-        "lean_approved": 872,
+        "lean_approved": 877,
         "lean_residual": 720
       }
     ],
@@ -35,6 +35,12 @@
       {
         "command": "rustc --edition=2024 -Clto=thin -Cpanic=abort -Copt-level=2 -Ccodegen-units=2 @deps -Lnative=abi --extern=exact_core_regions=$TARGET/release/build/exact-core-regions/e73e1bb2f02ed044/out/libexact_core_regions-e73e1bb2f02ed044.rlib --extern=exact_core_eval=$TARGET/release/build/exact-core-eval/7ae7dd9f87320abf/out/libexact_core_eval-7ae7dd9f87320abf.rlib --extern=exact_core=$TARGET/release/build/exact-core/c4d27261c3b5c9aa/out/libexact_core-c4d27261c3b5c9aa.rlib --extern=exact_core_data=$TARGET/release/build/exact-core-data/878f16e1bb92af42/out/libexact_core_data-878f16e1bb92af42.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern=exact_num=$TARGET/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern=exact_schema=$TARGET/release/build/exact-schema/7d086c10a777ffe7/out/libexact_schema-7d086c10a777ffe7.rlib --extern=exact_motion=$TARGET/release/build/exact-motion/ad38e50beaee9984/out/libexact_motion-ad38e50beaee9984.rlib --extern=exact_scene=$TARGET/release/build/exact-scene/f91c458773945a5c/out/libexact_scene-f91c458773945a5c.rlib $BUILD/probe/engine/core-plan/src/lib.rs -o audit",
         "exit": 0
+      },
+      {
+        "command": "./audit edges",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
       },
       {
         "command": "./audit mixed",
@@ -107,6 +113,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply display_in_scope",
+        "exit": 1,
+        "mutation": "change-reply-display_in_scope",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry guard_in_scope",
         "exit": 0,
         "passed": 1,
@@ -116,6 +130,14 @@
         "command": "./audit skip guard_in_scope",
         "exit": 1,
         "mutation": "skip-guard_in_scope",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply guard_in_scope",
+        "exit": 1,
+        "mutation": "change-reply-guard_in_scope",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -135,6 +157,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply grid_guard",
+        "exit": 1,
+        "mutation": "change-reply-grid_guard",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry guard_payload",
         "exit": 0,
         "passed": 1,
@@ -144,6 +174,14 @@
         "command": "./audit skip guard_payload",
         "exit": 1,
         "mutation": "skip-guard_payload",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply guard_payload",
+        "exit": 1,
+        "mutation": "change-reply-guard_payload",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -163,6 +201,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply ordinal",
+        "exit": 1,
+        "mutation": "change-reply-ordinal",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry binding_name",
         "exit": 0,
         "passed": 1,
@@ -172,6 +218,14 @@
         "command": "./audit skip binding_name",
         "exit": 1,
         "mutation": "skip-binding_name",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply binding_name",
+        "exit": 1,
+        "mutation": "change-reply-binding_name",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -191,6 +245,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply style_operand",
+        "exit": 1,
+        "mutation": "change-reply-style_operand",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry unread_style",
         "exit": 0,
         "passed": 1,
@@ -200,6 +262,14 @@
         "command": "./audit skip unread_style",
         "exit": 1,
         "mutation": "skip-unread_style",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply unread_style",
+        "exit": 1,
+        "mutation": "change-reply-unread_style",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -219,6 +289,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply unread_rows",
+        "exit": 1,
+        "mutation": "change-reply-unread_rows",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry measures_typography",
         "exit": 0,
         "passed": 1,
@@ -228,6 +306,14 @@
         "command": "./audit skip measures_typography",
         "exit": 1,
         "mutation": "skip-measures_typography",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply measures_typography",
+        "exit": 1,
+        "mutation": "change-reply-measures_typography",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -247,6 +333,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply typography_style",
+        "exit": 1,
+        "mutation": "change-reply-typography_style",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry stacking_style",
         "exit": 0,
         "passed": 1,
@@ -256,6 +350,14 @@
         "command": "./audit skip stacking_style",
         "exit": 1,
         "mutation": "skip-stacking_style",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply stacking_style",
+        "exit": 1,
+        "mutation": "change-reply-stacking_style",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -275,6 +377,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply needs_paint_order",
+        "exit": 1,
+        "mutation": "change-reply-needs_paint_order",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry needs_offset_bases",
         "exit": 0,
         "passed": 1,
@@ -284,6 +394,14 @@
         "command": "./audit skip needs_offset_bases",
         "exit": 1,
         "mutation": "skip-needs_offset_bases",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply needs_offset_bases",
+        "exit": 1,
+        "mutation": "change-reply-needs_offset_bases",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -303,6 +421,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply paint_order_key",
+        "exit": 1,
+        "mutation": "change-reply-paint_order_key",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry selection_binding",
         "exit": 0,
         "passed": 1,
@@ -312,6 +438,14 @@
         "command": "./audit skip selection_binding",
         "exit": 1,
         "mutation": "skip-selection_binding",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply selection_binding",
+        "exit": 1,
+        "mutation": "change-reply-selection_binding",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -331,6 +465,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply outline_none",
+        "exit": 1,
+        "mutation": "change-reply-outline_none",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry plain_text_style",
         "exit": 0,
         "passed": 1,
@@ -340,6 +482,14 @@
         "command": "./audit skip plain_text_style",
         "exit": 1,
         "mutation": "skip-plain_text_style",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply plain_text_style",
+        "exit": 1,
+        "mutation": "change-reply-plain_text_style",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -359,6 +509,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply selection_boundary",
+        "exit": 1,
+        "mutation": "change-reply-selection_boundary",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry uses_text_selection",
         "exit": 0,
         "passed": 1,
@@ -368,6 +526,14 @@
         "command": "./audit skip uses_text_selection",
         "exit": 1,
         "mutation": "skip-uses_text_selection",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply uses_text_selection",
+        "exit": 1,
+        "mutation": "change-reply-uses_text_selection",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -387,6 +553,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply selectable_text",
+        "exit": 1,
+        "mutation": "change-reply-selectable_text",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry selectable_group",
         "exit": 0,
         "passed": 1,
@@ -396,6 +570,14 @@
         "command": "./audit skip selectable_group",
         "exit": 1,
         "mutation": "skip-selectable_group",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply selectable_group",
+        "exit": 1,
+        "mutation": "change-reply-selectable_group",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -415,6 +597,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply suppress_focus_ring",
+        "exit": 1,
+        "mutation": "change-reply-suppress_focus_ring",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry uses_selection_group",
         "exit": 0,
         "passed": 1,
@@ -424,6 +614,14 @@
         "command": "./audit skip uses_selection_group",
         "exit": 1,
         "mutation": "skip-uses_selection_group",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply uses_selection_group",
+        "exit": 1,
+        "mutation": "change-reply-uses_selection_group",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -443,6 +641,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply centered_caption",
+        "exit": 1,
+        "mutation": "change-reply-centered_caption",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry grid_guard_in_scope",
         "exit": 0,
         "passed": 1,
@@ -452,6 +658,14 @@
         "command": "./audit skip grid_guard_in_scope",
         "exit": 1,
         "mutation": "skip-grid_guard_in_scope",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply grid_guard_in_scope",
+        "exit": 1,
+        "mutation": "change-reply-grid_guard_in_scope",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -471,6 +685,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply grid_style_links",
+        "exit": 1,
+        "mutation": "change-reply-grid_style_links",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry grid_templates",
         "exit": 0,
         "passed": 1,
@@ -480,6 +702,14 @@
         "command": "./audit skip grid_templates",
         "exit": 1,
         "mutation": "skip-grid_templates",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply grid_templates",
+        "exit": 1,
+        "mutation": "change-reply-grid_templates",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -499,6 +729,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply grid_template_id",
+        "exit": 1,
+        "mutation": "change-reply-grid_template_id",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry grid_column_count",
         "exit": 0,
         "passed": 1,
@@ -508,6 +746,14 @@
         "command": "./audit skip grid_column_count",
         "exit": 1,
         "mutation": "skip-grid_column_count",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply grid_column_count",
+        "exit": 1,
+        "mutation": "change-reply-grid_column_count",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -527,6 +773,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply solver_gaps",
+        "exit": 1,
+        "mutation": "change-reply-solver_gaps",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry unsupported_blocks",
         "exit": 0,
         "passed": 1,
@@ -536,6 +790,14 @@
         "command": "./audit skip unsupported_blocks",
         "exit": 1,
         "mutation": "skip-unsupported_blocks",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply unsupported_blocks",
+        "exit": 1,
+        "mutation": "change-reply-unsupported_blocks",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -555,6 +817,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply percent_block_offset",
+        "exit": 1,
+        "mutation": "change-reply-percent_block_offset",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry positioned_gaps",
         "exit": 0,
         "passed": 1,
@@ -564,6 +834,14 @@
         "command": "./audit skip positioned_gaps",
         "exit": 1,
         "mutation": "skip-positioned_gaps",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply positioned_gaps",
+        "exit": 1,
+        "mutation": "change-reply-positioned_gaps",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -583,6 +861,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply covers",
+        "exit": 1,
+        "mutation": "change-reply-covers",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry record",
         "exit": 0,
         "passed": 1,
@@ -592,6 +878,14 @@
         "command": "./audit skip record",
         "exit": 1,
         "mutation": "skip-record",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply record",
+        "exit": 1,
+        "mutation": "change-reply-record",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -611,6 +905,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply tier2_carried_style",
+        "exit": 1,
+        "mutation": "change-reply-tier2_carried_style",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry tier2_text_promotions",
         "exit": 0,
         "passed": 1,
@@ -620,6 +922,14 @@
         "command": "./audit skip tier2_text_promotions",
         "exit": 1,
         "mutation": "skip-tier2_text_promotions",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply tier2_text_promotions",
+        "exit": 1,
+        "mutation": "change-reply-tier2_text_promotions",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -639,6 +949,14 @@
         "refused": true
       },
       {
+        "command": "./audit reply needs_tier2_text",
+        "exit": 1,
+        "mutation": "change-reply-needs_tier2_text",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
         "command": "./audit entry format_tier2_promotion_diagnostic",
         "exit": 0,
         "passed": 1,
@@ -648,6 +966,14 @@
         "command": "./audit skip format_tier2_promotion_diagnostic",
         "exit": 1,
         "mutation": "skip-format_tier2_promotion_diagnostic",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit reply format_tier2_promotion_diagnostic",
+        "exit": 1,
+        "mutation": "change-reply-format_tier2_promotion_diagnostic",
         "passed": 0,
         "tests": 1,
         "refused": true
@@ -724,16 +1050,16 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 877,
+        "vectors": 888,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 122,
-        "tests": 122
+        "passed": 127,
+        "tests": 127
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 122,
-        "tests": 122
+        "passed": 127,
+        "tests": 127
       },
       {
         "command": "$LASER test seed.lsrk",
@@ -774,14 +1100,14 @@
       {
         "command": "python3 -B oracle/mutation.py native",
         "exit": 0,
-        "passed": 1356,
-        "tests": 1356
+        "passed": 1367,
+        "tests": 1367
       },
       {
         "command": "python3 -B oracle/mutation.py",
         "exit": 0,
-        "passed": 1356,
-        "tests": 1356
+        "passed": 1367,
+        "tests": 1367
       },
       {
         "command": "python3 -B oracle/mutation.py native M1",
@@ -793,7 +1119,7 @@
         "passed": 0,
         "tests": 1,
         "refused": true,
-        "rejected_packet": 693,
+        "rejected_packet": 697,
         "status": 0
       },
       {
@@ -871,7 +1197,7 @@
         "passed": 0,
         "tests": 1,
         "refused": true,
-        "rejected_packet": 1054,
+        "rejected_packet": 1065,
         "status": 0
       },
       {
@@ -1040,7 +1366,150 @@
         "passed": 0,
         "tests": 1,
         "refused": true,
-        "rejected_packet": 879,
+        "rejected_packet": 890,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X1",
+        "exit": 1,
+        "mutation": [
+          "for pass in 0..<vars:",
+          "for pass in 1..<vars:"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 220,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X2",
+        "exit": 1,
+        "mutation": [
+          "id<=46",
+          "id<46"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 693,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X3",
+        "exit": 1,
+        "mutation": [
+          "src+=a[4]",
+          "src+=a[5]"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 222,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X4",
+        "exit": 1,
+        "mutation": [
+          "if mode==2 and across:",
+          "if false:"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 660,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X5",
+        "exit": 1,
+        "mutation": [
+          "or id==178 or",
+          "or id==179 or"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 999,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X6",
+        "exit": 1,
+        "mutation": [
+          "or id==112): return false",
+          "): return false"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 786,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native X7",
+        "exit": 1,
+        "mutation": [
+          "pos>limit or size>limit-pos",
+          "size>limit-%pos"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 143,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native Y2",
+        "exit": 1,
+        "mutation": [
+          "and w[j+1]==level and w[j+2]==steps",
+          "and w[j+1]==level"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 705,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native Y4",
+        "exit": 1,
+        "mutation": [
+          "rows[at+1]==31 and not inline_box",
+          "rows[at+1]==31"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 691,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native Y9",
+        "exit": 1,
+        "mutation": [
+          "aligned=a[i+2]==1 and a[i+3]==15",
+          "aligned=a[i+3]==15"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 54,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native Y10",
+        "exit": 1,
+        "mutation": [
+          "a[i+3]==0 or a[i+4]!=0 or a[i+8]==0",
+          "a[i+3]==0 or a[i+8]==0"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 406,
         "status": 0
       },
       {
@@ -1072,7 +1541,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "2",
             "source": "let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)"
           },
           {
@@ -1082,7 +1551,7 @@
             "was": "end<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "2",
             "source": "if end<0: return CP_DISPLAY_NONE"
           },
           {
@@ -1092,7 +1561,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "2",
             "source": "if pc>=a.len or a.len-pc<2: return false"
           },
           {
@@ -1194,9 +1663,9 @@
     ]
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
   "base": {
     "snapshot": "006",
     "files": {
@@ -1205,7 +1674,7 @@
     },
     "source": "published"
   },
-  "vectors": 877,
+  "vectors": 888,
   "private_cases": 479,
   "integration": {
     "exit": 1,

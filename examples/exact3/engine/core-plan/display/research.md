@@ -244,3 +244,40 @@ implementation found six hits per scan of 65,536 IDs. The median of
 11 paired differences was 33,291 ns. The separate medians were
 34,500 ns for Rust and 67,792 ns for K including FFI. Combined peak
 RSS was 2,031,616 bytes. This does not measure scope mode changes.
+
+## Final audit and Update 5
+
+[Observed] The [fixed-vector harvest](oracle/audit.rs) now exercises a
+validated Text node with two display declarations. The order changes
+which declaration appears last. The edge promotion appears whenever
+either declaration pushes inline. The original 1,356-packet replay
+accepted the last-value mutation Y4. Packet 691 now refuses it.
+
+[Observed] Two paths reach the same fill caller at equal frame depth
+after different numbers of visits. With 254 parent edges the shorter
+route reaches its terminal arm on visit 257 and the longer route needs
+visit 258. Dropping steps from the coalescing key previously passed the
+replay. Packet 705 now distinguishes Y2. These cases use a supplied
+caller table and the original private guard. The three frame answers
+and eight display answers are [committed](oracle/vectors.tsv).
+
+[Observed] The old quick check exited 0 on an adapter that called
+operation 32, discarded its reply and computed the same mask in Rust.
+The new quick check rejected the identical edit. Changing a reply after
+K succeeds and checking for an observable difference is complementary
+to skipping the call. [The test](oracle/entries.rs) targets one
+successful reply per entry. This establishes dependence on that reply
+for the selected input. It does not establish dependence on every
+field of every reply or on all branches.
+
+[Observed] Under Update 5 the production library retained 719 approved
+and 666 residual sites. The expanded suite has five additional approvals
+and the same residual count as the previous suite. All 503 sampled
+substitutions gave the same outcomes. Both files listed by the earlier
+stale-base scan still equal snapshot 006 byte for byte.
+
+[Observed] The [Update 5 predicate scan](baseline.update5.txt) found
+six hits in each of 11 pairs over 65,536 IDs. Median times were 24,375 ns
+for Rust and 69,833 ns for K including FFI. The median paired difference
+was 45,499 ns. Combined peak RSS was 2,031,616 bytes. These figures
+describe a single predicate on a shared host.
