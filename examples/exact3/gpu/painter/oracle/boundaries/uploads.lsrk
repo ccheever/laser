@@ -14,3 +14,9 @@ pub fn test_gp_pending_limits() -> bool:
 	queue[2]=0
 	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 1,h: 1,data: b"x"): return false
 	return gp_pending_next(edit queue: queue.as_mut_slice(),edit dst: row.as_mut_slice())
+
+pub fn test_gp_bad_format() -> bool:
+	facets no_gc, fuel
+	var queue: FixedArray[u32,10]=fixed_new()
+	var slab: FixedArray[u8,7]=fixed_new()
+	return not gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 2,x: 0,y: 0,w: 1,h: 1,data: b"1234567")
