@@ -25,7 +25,7 @@ checkpoint covers protocol behavior before the loopback adapter.
 
 ## HTTP and loopback integration
 
-The final oracle compares 162 provider requests in 21 traces, nine PKCE
+The final oracle compares 161 provider requests in 21 traces, nine PKCE
 cases, 12 request reads, four response writes and eight command-line cases.
 The expanded callback set covers encoded dot segments, opaque paths,
 embedded IPv4, IPv6 compression, empty authorities, Unicode and ports.
@@ -71,3 +71,11 @@ on Wasm, with all 16 mutations rejected. Lean approved 1,041 sites and
 left 903 checks in place. All 15 original provider tests passed, including
 three private unit tests and 12 loopback cases. The OAuth dev-dependent
 passed 109 tests. No tests were ignored in those two packages.
+
+## Baseline
+
+[Raw pairs](oracle/bench.csv) cover 20,000 challenges per side with
+output allocation and equality included. Rust took 1.41–1.59 ms and K
+3.90–4.00 ms. K lost all eight pairs. Peak RSS was 2,272 KiB for the
+joint process. This isolates one algorithm. It gives no estimate of
+integrated request latency, thread overhead or separate heap use.
