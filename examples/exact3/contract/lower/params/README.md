@@ -23,21 +23,23 @@ The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
 Rust supplies backing memory and maps ranges into the caller's objects.
 A pair is two little-endian u32 byte lengths followed by the key and
-value, both UTF-8. The source table, derived offsets and any resolver
+value, both UTF-8. The resolver uses the reserved value length
+CL_NONE with no value payload for standalone identities. A value
+length of zero is an empty token. The source table, derived offsets and any resolver
 index form one generation. Never pair slots with a different table.
 The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 16 production files in sources.txt total 1,726 lines. The six
+The 16 production files in sources.txt total 1,887 lines. The six
 unchanged files in vendor.txt add 854 lines in standalone mode. The
 aggregate reads those dependencies from the lead using base.txt.
 
 Scaffolding is excluded from implementation counts. The three Rust
-drivers have 1,848 lines and the adapter Rust files 1,004. The two
-adapter Python scripts have 234 lines, the other Python scripts 356.
-The K replay has 432 lines, five reproducers 44, the shell scripts 29
-and the Wasm runner 13. There are 534 fixed vector records. The build
+drivers have 2,086 lines and the adapter Rust files 1,009. The two
+adapter Python scripts have 235 lines, the other Python scripts 450.
+The K replay has 656 lines, five reproducers 44, the shell scripts 26
+and the Wasm runner 13. There are 576 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
 ## Reproduction
@@ -46,7 +48,14 @@ Source the lane environment in each shell. A clean checkout can source
 the shared env.sh with the pinned compiler, checker, toolchain and
 Exact3 base. RUST_TREE overrides EXACT3_BASE. Without explicit target
 and cache directories the script uses temporary storage. Cargo requires
-the populated offline cache.
+the populated offline cache. Set CARGO_HOME in the calling environment
+when using a private cache. CL_FIXTURE_ROOT defaults to the original
+TMPDIR or the parent of the build output. It should be outside a path
+component named target because a CLI fixture tests that distinction.
+The check verifies the shared base copies against the latest published
+snapshot and the six numeric sources against the shared num package.
+NaN comparisons use class. Other results preserve bits including the
+sign of zero.
 
 * `./check.sh` builds the unchanged release oracle, compares regenerated
   vectors byte for byte, verifies and builds K, runs all three test
@@ -73,15 +82,22 @@ the populated offline cache.
   ```
 * `./check.sh generated` compares 45 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  46 early-return faults at the generated ABI to fail. The main check
-  includes this step. The selection cases compare against projections
+  46 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 49 forwarding sites. Each ABI entry must also
+  report a successful call before the generated run can finish.
+  The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
 * `./check.sh replay` runs the committed K tests and vectors.
+  `./check.sh library` builds the static library and ABI in
+  CARGO_TARGET_DIR/cl_params_library. Neither mode reads Rust.
   `./check.sh harvest` replaces the vectors from the oracle.
-  `./check.sh bench` measures optimized token names in alternating order.
-* `./oracle/mutations.sh` samples four changes per group file with
+  `./check.sh bench` measures optimized token names in alternating order
+  and checks indexed tables at 1,000 and 2,000 declarations.
+* `./oracle/mutations.sh` samples 40 changes per group file with
   seed 1245. Each trial builds against the lead's same foundation.
-  Reports under CARGO_TARGET_DIR/cl_params are separate from the
+  Each copy executes the K tests with laser run. The 15-second deadline
+  classifies nontermination separately from a refused mutation.
+  Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
   behavior-specific mutations in check.sh.
 * `python3 -B oracle/join.py` writes the production module from the
   K checkout alone. Pass --body for the lead's aggregate.
