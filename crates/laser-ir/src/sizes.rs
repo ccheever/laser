@@ -102,6 +102,7 @@ fn narrowing(id: FnId, name: &str, from: ScalarTy, to: ScalarTy, span: Span) -> 
     let max = to.bounds().unwrap().1;
     IrFunction {
         id,
+        operation: None,
         name: name.into(),
         is_pub: false,
         export_abi: false,

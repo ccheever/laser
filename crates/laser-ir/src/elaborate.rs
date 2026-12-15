@@ -105,7 +105,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) module_name: &'a str,
     pub(crate) src: &'a str,
     pub(crate) invalid_constants: BTreeMap<String, Ty>,
-    diags: &'a mut Vec<Diagnostic>,
+    pub(crate) diags: &'a mut Vec<Diagnostic>,
     pub(crate) consts: Vec<ConstDef>,
     pub(crate) const_by_name: BTreeMap<String, (String, Ty, ConstVal, bool)>,
     pub(crate) imported_roms: Vec<ImportedRomMeta>,
@@ -113,6 +113,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) record_by_name: BTreeMap<String, RecordId>,
     pub(crate) sums: Vec<SumDef>,
     pub(crate) sum_by_name: BTreeMap<String, SumId>,
+    pub(crate) pending_instances: BTreeSet<(String, String)>,
     pub(crate) templates: BTreeMap<String, crate::operations::Template>,
     pub(crate) fn_sigs: Vec<FnSigInfo>,
     pub(crate) fn_by_name: BTreeMap<String, FnId>,
@@ -142,6 +143,7 @@ impl<'a> Elaborator<'a> {
             record_by_name: BTreeMap::new(),
             sums: Vec::new(),
             sum_by_name: BTreeMap::new(),
+            pending_instances: BTreeSet::new(),
             templates: BTreeMap::new(),
             fn_sigs: Vec::new(),
             fn_by_name: BTreeMap::new(),
@@ -620,13 +622,15 @@ impl<'a> Elaborator<'a> {
             self.diags,
         );
 
+        self.check_operation_inputs(&aggregate_order);
+
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
         for &item in &items {
             if let Item::Fn(f) = item
                 && self.fn_by_name.contains_key(&f.name)
             {
-                functions.push(self.elaborate_fn(f, None));
+                functions.push(self.elaborate_fn(f, None, self.fn_by_name[&f.name]));
             }
         }
 
@@ -970,8 +974,9 @@ impl<'a> Elaborator<'a> {
         &mut self,
         f: &FnDecl,
         operation: Option<crate::operations::Binding>,
+        fn_id: FnId,
     ) -> IrFunction {
-        let fn_id = self.fn_by_name[&f.name];
+        let before = self.diags.len();
         let ret_ty = self.fn_sigs[fn_id.0 as usize].ret_ty;
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
         let certify = self.resolve_certify(&f.certify, f.header_span);
@@ -1046,6 +1051,7 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(binding) = &fctx.operation
             && !binding.called
+            && !fctx.elab.diags[before..].iter().any(|d| d.severity == Severity::Error)
         {
             fctx.elab.err("LSR0105", f.header_span, format!("invoke operation `{}` in the body", binding.name), None);
         }
@@ -1056,6 +1062,7 @@ impl<'a> Elaborator<'a> {
 
         IrFunction {
             id: fn_id,
+            operation: fctx.operation.map(|op| Box::new(op.origin)),
             name: f.name.clone(),
             is_pub: f.is_pub,
             export_abi,

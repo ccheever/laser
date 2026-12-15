@@ -102,9 +102,9 @@ fn operation_type(t: &[&str]) -> Result<String> {
                 _ => (None, input, false),
             };
             match ty {
-                [s] if !edit && scalar(s) => {}
+                [s] if !edit && name(s) => {}
                 ["Slice", "[", s, "]"] if scalar(s) => {}
-                _ => return Err("use a scalar, Slice[T] or edit name: Slice[T] in fn inputs".into()),
+                _ => return Err("use a scalar, Copy record, Slice[T] or edit name: Slice[T] in fn inputs".into()),
             }
             let value = ty.concat();
             fields.push(match label {

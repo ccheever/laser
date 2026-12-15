@@ -17,12 +17,17 @@ pub(crate) struct Template {
 pub(crate) struct Binding {
     pub name: String,
     pub called: bool,
-    named: bool,
+    pub origin: crate::OperationOrigin,
     target: FnId,
 }
 
 fn instance_name(template: &str, target: &str) -> String {
     format!("__kfn_{}_{template}_{target}", template.len())
+}
+
+fn fixed_scalar(ty: &TypeExpr) -> bool {
+    matches!(ty, TypeExpr::Named { name, args, .. }
+        if args.is_empty() && matches!(name.as_str(), "bool" | "u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64"))
 }
 
 fn operation_type(ty: &TypeExpr) -> Option<&[TypeExpr]> {
@@ -62,6 +67,9 @@ impl Elaborator<'_> {
             );
         }
         let param = &f.params[slot];
+        if param.mode != ParamMode::In || param.is_project {
+            return Err("an operation parameter cannot be edited, projected or moved");
+        }
         let mut names = BTreeSet::new();
         let mut params = Vec::new();
         for (i, p) in f.params.iter().enumerate() {
@@ -82,6 +90,9 @@ impl Elaborator<'_> {
         let Some((ret, fields)) = operation_type(&param.ty).and_then(|a| a.split_first()) else {
             return Err("expected an operation result");
         };
+        if !fixed_scalar(ret) {
+            return Err("an operation must return a fixed-width scalar");
+        }
         let result = self.resolve_type(ret, ParamMode::In);
         let mut inputs = Vec::new();
         let mut labels = BTreeSet::new();
@@ -116,7 +127,19 @@ impl Elaborator<'_> {
                 }
                 _ => (String::new(), ParamMode::In, field),
             };
-            inputs.push((label, mode, self.resolve_type(ty, mode), false));
+            let input = self.resolve_type(ty, mode);
+            let TypeExpr::Named { name, args, .. } = ty else {
+                return Err("expected a concrete operation input");
+            };
+            match input {
+                Ty::Scalar(_) if mode == ParamMode::In && fixed_scalar(ty) => {}
+                Ty::Slice { .. }
+                    if name == "Slice"
+                        && matches!(args.as_slice(),[elem] if fixed_scalar(elem)) => {}
+                Ty::Record(_) if mode == ParamMode::In && args.is_empty() => {}
+                _ => return Err("expected a fixed-width scalar, scalar slice or Copy record"),
+            }
+            inputs.push((label, mode, input, false));
         }
         if !labels.is_empty() && labels.len() != inputs.len()
             || labels.is_empty() && needs_named_args(&inputs)
@@ -149,8 +172,32 @@ impl Elaborator<'_> {
         Ok(())
     }
 
+    pub(crate) fn check_operation_inputs(&mut self, order: &[crate::Aggregate]) {
+        let mut ready = None;
+        let mut errors = Vec::new();
+        for (name, t) in &self.templates {
+            for (_, _, input, _) in &t.inputs {
+                if let Ty::Record(id) = input {
+                    let allowed = ready.get_or_insert_with(|| {
+                        crate::shared_records::plain_records(&self.records, order, false)
+                    });
+                    if !allowed.contains(id) {
+                        errors.push((t.decl.header_span, format!("operation in `{name}` requires nonempty Copy records with fixed-width fields")));
+                        break;
+                    }
+                }
+            }
+        }
+        for (span, message) in errors {
+            self.err("LSR0105", span, message, None);
+        }
+    }
+
+    // @ref LLP 0043.028.000#closure — only ordinary names are selectable.
+    // Drain every reserved ID even after a diagnostic. Reordering needs a
+    // body per signature, including erroneous ones and size conversions.
     pub(crate) fn finish_instances(&mut self, functions: &mut Vec<IrFunction>) {
-        let mut bound = Vec::new();
+        let mut errors = Vec::new();
         for (name, t) in &self.templates {
             let param = &t.decl.params[t.slot].name;
             if self.ambiguous(name)
@@ -158,36 +205,58 @@ impl Elaborator<'_> {
                 || self.fn_by_name.contains_key(param)
                 || self.templates.contains_key(param)
             {
-                bound.push(Err((
+                errors.push((
                     t.decl.header_span,
                     format!("ambiguous operation or function name in `{name}`"),
-                )));
-            }
-            if t.instances.is_empty() {
-                bound.push(Err((
-                    t.decl.header_span,
-                    format!("`{name}` needs a concrete call with a named K function"),
-                )));
-            }
-            for (target, &id) in &t.instances {
-                let mut f = t.decl.clone();
-                f.name = instance_name(name, target);
-                let op = Binding {
-                    name: f.params.remove(t.slot).name,
-                    called: false,
-                    named: t.inputs.first().is_some_and(|i| !i.0.is_empty()),
-                    target: self.fn_by_name[target],
-                };
-                bound.push(Ok((f, op, id)));
+                ));
             }
         }
-        for item in bound {
-            match item {
-                Err((span, message)) => self.err("LSR0105", span, message, None),
-                Ok((f, op, id)) => {
-                    self.fn_by_name.insert(f.name.clone(), id);
-                    functions.push(self.elaborate_fn(&f, Some(op)));
-                }
+        for (span, message) in errors {
+            self.err("LSR0105", span, message, None);
+        }
+        let before = self.diags.len();
+        while let Some((template, target)) = self.pending_instances.pop_first() {
+            let t = &self.templates[&template];
+            let id = t.instances[&target];
+            let mut f = t.decl.clone();
+            f.name = instance_name(&template, &target);
+            let op = Binding {
+                name: f.params.remove(t.slot).name,
+                called: false,
+                target: self.fn_by_name[&target],
+                origin: crate::OperationOrigin { template, target },
+            };
+            functions.push(self.elaborate_fn(&f, Some(op), id));
+        }
+        let mut seen = BTreeSet::new();
+        let errors = self.diags.split_off(before);
+        self.diags.extend(errors.into_iter().filter(|d| {
+            seen.insert((
+                d.code,
+                d.span.start,
+                d.span.end,
+                d.message.clone(),
+                d.hint.clone(),
+            ))
+        }));
+        if !self
+            .diags
+            .iter()
+            .any(|d| d.severity == crate::Severity::Error)
+        {
+            let unused: Vec<_> = self
+                .templates
+                .iter()
+                .filter(|(_, t)| t.instances.is_empty())
+                .map(|(name, t)| {
+                    (
+                        t.decl.header_span,
+                        format!("`{name}` needs a concrete call with a named K function"),
+                    )
+                })
+                .collect();
+            for (span, message) in unused {
+                self.err("LSR0105", span, message, None);
             }
         }
         order_instances(self, functions);
@@ -206,8 +275,13 @@ impl FnElab<'_, '_> {
         }
     }
 
-    fn explicit_edits(&mut self, name: &str, sig: &FnSigInfo, args: &[CallArg]) -> Result<(), ()> {
-        for (arg, (key, mode, ..)) in args.iter().zip(&sig.params) {
+    fn explicit_edits(
+        &mut self,
+        name: &str,
+        params: &[(String, ParamMode, Ty, bool)],
+        args: &[CallArg],
+    ) -> Result<(), ()> {
+        for (arg, (key, mode, ..)) in args.iter().zip(params) {
             if *mode == ParamMode::InOut && (arg.mode != Some(*mode) || arg.label.is_none()) {
                 self.elab.err(
                     "LSR0107",
@@ -239,7 +313,10 @@ impl FnElab<'_, '_> {
                 );
                 return Err(());
             }
-            if !op.named && args.iter().any(|arg| arg.label.is_some()) {
+            let id = op.target;
+            let inputs = self.elab.templates[&op.origin.template].inputs.clone();
+            let named = inputs.first().is_some_and(|i| !i.0.is_empty());
+            if !named && args.iter().any(|arg| arg.label.is_some()) {
                 self.elab.err(
                     "LSR0109",
                     span,
@@ -248,18 +325,11 @@ impl FnElab<'_, '_> {
                 );
                 return Err(());
             }
-            op.called = true;
-            let id = op.target;
-            let named = op.named;
-            let sig = self.elab.fn_sigs[id.0 as usize].clone();
-            self.check_call_signature(
-                name,
-                &sig.params,
-                named || sig.requires_named_args,
-                args,
-                span,
-            );
-            self.explicit_edits(name, &sig, args)?;
+            if !self.check_call_signature(name, &inputs, named, args, span) {
+                return Err(());
+            }
+            self.explicit_edits(name, &inputs, args)?;
+            self.operation.as_mut().unwrap().called = true;
             return Ok(Some((id, None)));
         }
         if let Some(&id) = self.elab.fn_by_name.get(name) {
@@ -269,11 +339,11 @@ impl FnElab<'_, '_> {
         let Some(t) = self.elab.templates.get(name) else {
             return Ok(None);
         };
-        if self.operation.is_some() || self.binding(name).is_some() || self.in_contract {
+        if self.binding(name).is_some() || self.in_contract {
             self.elab.err(
                 "LSR0105",
                 span,
-                "a call binding an operation requires an ordinary unshadowed caller",
+                "an operation needs an unshadowed function call outside a contract",
                 None,
             );
             return Err(());
@@ -283,7 +353,7 @@ impl FnElab<'_, '_> {
         if !self.check_call_signature(name, &sig.params, sig.requires_named_args, args, span) {
             return Err(());
         }
-        self.explicit_edits(name, &sig, args)?;
+        self.explicit_edits(name, &sig.params, args)?;
         let Some(arg) = args.get(slot) else {
             return Err(());
         };
@@ -296,35 +366,58 @@ impl FnElab<'_, '_> {
             );
             return Err(());
         };
-        let Some(&callee) = self
-            .elab
-            .fn_by_name
-            .get(target)
-            .filter(|_| self.binding(target).is_none() && !self.elab.ambiguous(target))
-        else {
-            self.elab.err(
-                "LSR0105",
-                arg.span,
-                format!("`{target}` must name an unshadowed ordinary function in this K module"),
-                None,
-            );
-            return Err(());
-        };
         let expected = &self.elab.templates[name];
-        let actual = &self.elab.fn_sigs[callee.0 as usize];
-        if actual.ret_ty != expected.result
-            || actual.params.len() != expected.inputs.len()
-            || actual
-                .params
-                .iter()
-                .zip(&expected.inputs)
-                .any(|((a, m, x, p), (b, n, y, _))| {
-                    (!b.is_empty() && a != b) || m != n || x != y || *p
-                })
-        {
-            self.elab.err("LSR0105",arg.span,format!("`{target}` does not match the inputs, labels, modes and result of operation `{}`",sig.params[slot].0),None);
-            return Err(());
-        }
+        // Compare the two interfaces before substituting the concrete
+        // target. It may accept labels the forwarding caller never saw.
+        let target = if let Some(op) = &mut self.operation {
+            let outer = &self.elab.templates[&op.origin.template];
+            if target != &op.name
+                || outer.inputs != expected.inputs
+                || outer.result != expected.result
+            {
+                self.elab.err(
+                    "LSR0105",
+                    arg.span,
+                    format!("forward `{}` with its exact operation signature", op.name),
+                    None,
+                );
+                return Err(());
+            }
+            op.called = true;
+            &op.origin.target
+        } else {
+            let Some(&callee) = self
+                .elab
+                .fn_by_name
+                .get(target)
+                .filter(|_| self.binding(target).is_none() && !self.elab.ambiguous(target))
+            else {
+                self.elab.err(
+                    "LSR0105",
+                    arg.span,
+                    format!(
+                        "`{target}` must name an unshadowed ordinary function in this K module"
+                    ),
+                    None,
+                );
+                return Err(());
+            };
+            let actual = &self.elab.fn_sigs[callee.0 as usize];
+            if actual.ret_ty != expected.result
+                || actual.params.len() != expected.inputs.len()
+                || actual
+                    .params
+                    .iter()
+                    .zip(&expected.inputs)
+                    .any(|((a, m, x, p), (b, n, y, _))| {
+                        (!b.is_empty() && a != b) || m != n || x != y || *p
+                    })
+            {
+                self.elab.err("LSR0105",arg.span,format!("`{target}` does not match the inputs, labels, modes and result of operation `{}`",sig.params[slot].0),None);
+                return Err(());
+            }
+            target
+        };
         let id = if let Some(&id) = expected.instances.get(target) {
             id
         } else {
@@ -338,6 +431,9 @@ impl FnElab<'_, '_> {
                 .unwrap()
                 .instances
                 .insert(target.clone(), id);
+            self.elab
+                .pending_instances
+                .insert((name.to_string(), target.clone()));
             id
         };
         Ok(Some((id, Some(slot))))
@@ -399,7 +495,7 @@ fn order_instances(elab: &mut Elaborator<'_>, functions: &mut [IrFunction]) {
             }
         }
     }
-    for f in functions.iter().filter(|f| f.name.starts_with("__kfn_")) {
+    for f in functions.iter().filter(|f| f.operation.is_some()) {
         let i = f.id.0 as usize;
         if edges[i].iter().any(|&j| component[j] == component[i]) {
             elab.err(

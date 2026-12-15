@@ -11,7 +11,7 @@ use crate::target::{self, Target};
 use laser_ir::{load_program_from_disk_with_std, IrModule};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
-    ClauseVerdict, apply_lean_mask_fail_closed, audit_spec_vacuity, LeanCheckMask, LeanResidualDiag, VerifyReport,
+    ClauseVerdict, audit_spec_vacuity, LeanCheckMask, LeanResidualDiag, VerifyReport,
     build_module_lsrw_with_diags, compute_spec_lock, contracts::{strict_failures, CertificationFailure},
     find_lean_check_bin, reconcile_lean_residuals, run_lean_check, verify_module,
 };
@@ -173,7 +173,25 @@ impl Postconditions {
     }
 }
 
+// @ref LLP 0043.028.002#ownership-of-a-check — notes and cutpoints
+// may describe more than one site. Only count the applied mask.
+fn lean_functions(m: &IrModule, counts: &[laser_verify::lean_mask::LeanFunctionCounts]) -> String {
+    m.functions.iter().zip(counts).map(|(f, c)| {
+        let (template, target) = match &f.operation {
+            Some(op) => (jstr(&op.template), jstr(&op.target)),
+            None => ("null".into(), "null".into()),
+        };
+        format!(
+            concat!(r#"{{"module":{},"fn":{},"fn_id":{},"template":{},"target":{},"#,
+                    r#""cutpoints_ok":{},"approved_sites":{},"total_sites":{},"residual_sites":{}}}"#),
+            jstr(&m.name), jstr(&f.name), c.fn_id, template, target, c.cutpoints_ok,
+            c.approved_sites, c.total_sites, c.total_sites - c.approved_sites,
+        )
+    }).collect::<Vec<_>>().join(",")
+}
+
 struct LeanVerdict {
+    counts: Vec<laser_verify::lean_mask::LeanFunctionCounts>,
     mask: LeanCheckMask,
     residuals: Vec<LeanResidualDiag>,
     errors: Vec<CertificationFailure>,
@@ -194,11 +212,11 @@ fn check_lean(m: &mut IrModule, dump: bool, posts: &mut Postconditions) -> Resul
     })?;
     let started = Instant::now();
     let result = if m.pointer_width.is_some() {
-        laser_verify::lean_mask::replay_sized(m, &bin, &tmp, &ir, &spec)
+        laser_verify::lean_mask::replay_sized_with_counts(m, &bin, &tmp, &ir, &spec)
     } else {
         run_lean_check(&bin, &tmp, sites, None).and_then(|mask| {
-            apply_lean_mask_fail_closed(m, &mask)?;
-            Ok(mask)
+            let counts = laser_verify::lean_mask::apply_lean_mask_counted(m, &mask)?;
+            Ok((mask, counts))
         })
     };
     let _ = fs::remove_file(&tmp);
@@ -207,7 +225,7 @@ fn check_lean(m: &mut IrModule, dump: bool, posts: &mut Postconditions) -> Resul
             let _ = fs::write(dest, &lsrw);
         }
     }
-    let mask = result.map_err(|e| {
+    let (mask, counts) = result.map_err(|e| {
         eprintln!("{}: {e}", m.name);
         1
     })?;
@@ -220,6 +238,7 @@ fn check_lean(m: &mut IrModule, dump: bool, posts: &mut Postconditions) -> Resul
     }
     let errors = strict_failures(m, &mask);
     Ok(LeanVerdict {
+        counts,
         residuals: reconcile_lean_residuals(m, &table, &mask),
         mask,
         errors,
@@ -386,7 +405,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool, target: Target) -> i32 {
         } else {
             String::new()
         };
-        let lean_json = if let Some(LeanVerdict { mask: lmask, residuals: lres, elapsed_ms: lms, .. }) = &lean_summary {
+        let lean_json = if let Some(LeanVerdict { counts, mask: lmask, residuals: lres, elapsed_ms: lms, .. }) = &lean_summary {
             let lr_items: Vec<String> = lres
                 .iter()
                 .map(|r| {
@@ -410,11 +429,12 @@ pub(crate) fn cmd_verify(args: &[String], json: bool, target: Target) -> i32 {
                 })
                 .collect();
             format!(
-                ",\"lean_ms\":{:.3},\"lean_approved_sites\":{},\"lean_total_sites\":{},\"lean_certify_ok\":{},\"lean_residuals\":[{}]",
+                ",\"lean_ms\":{:.3},\"lean_approved_sites\":{},\"lean_total_sites\":{},\"lean_certify_ok\":{},\"lean_functions\":[{}],\"lean_residuals\":[{}]",
                 lms,
                 lmask.approved_sites,
                 lmask.total_sites,
                 lean_ok,
+                lean_functions(&m, counts),
                 lr_items.join(","),
             )
         } else {

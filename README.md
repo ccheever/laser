@@ -369,14 +369,24 @@ pub fn has_even(ids: Slice[u32]) -> bool:
 
 [observed] The compiler checks one body per selected target. Supply a
 concrete caller. Use a public wrapper like `has_even` for other modules.
-Operation inputs can be fixed-width scalars or scalar slices. Return a
-scalar. Anonymous inputs take positional arguments. To edit a slice, or
+Operation inputs can be fixed-width scalars, scalar slices or nonempty
+Copy records built from fixed-width scalars and other such records.
+Pass a record by value. Return a fixed-width scalar. Anonymous inputs take positional arguments. To edit a slice, or
 when ordinary calls require names, name every input and match the target's
 labels. For `op: fn(i: u32, edit log: Slice[u32]) -> bool`, call
 `op(i:, edit log:)`. Keep each edit visible through the enclosing call too.
 See the [visitor tests](crates/laser-cli/tests/outcomes/operations.rs).
-Operations cannot capture, escape, be stored or be passed on to another
-function parameter. Recursion through such a function is rejected.
+
+[observed] You can [forward the operation](llp/0043.028.000-forwarding-operations.rfc.md#forwarding)
+to another private helper. For example, given the predicate `test` of type
+`fn(u32) -> bool`, call `contains(ids, test)`. Match the input labels,
+types, modes and result exactly. An operation cannot capture, escape, be
+stored or participate in recursion.
+
+[observed] Run `laser verify file.lsrk --lean --json` to see `lean_functions`.
+Each row counts static check sites in one concrete function in the root
+module. Use `template` and `target` to compare specializations across builds.
+Site approvals alone do not establish a function's postconditions.
 
 [observed] In the [fixed queue](examples/fixed_queue.lsrk), the caller
 provides an initialized writable u32 slice. A fixed arena starts empty.

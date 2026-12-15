@@ -576,8 +576,16 @@ pub struct ImportedRomMeta {
 }
 
 #[derive(Clone, Debug)]
+pub struct OperationOrigin {
+    pub template: String,
+    pub target: String,
+}
+
+#[derive(Clone, Debug)]
 pub struct IrFunction {
     pub id: FnId,
+    /// Static K specialization only. Ordinary and synthesized functions use None.
+    pub operation: Option<Box<OperationOrigin>>,
     pub name: String,
     pub is_pub: bool,
     pub export_abi: bool,

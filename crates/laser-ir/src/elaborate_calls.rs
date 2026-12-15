@@ -895,8 +895,12 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Some(Ty::Scalar(ScalarTy::I32)) => Some(Ty::Scalar(ScalarTy::I32)),
                     _ => None,
                 };
-                let xv = self.lower_expr_to_pure(&args[0].value, val_exp, out);
+                // @ref LLP 0041#operand-order — lowering the count can edit
+                // the value or run before an earlier arithmetic failure.
+                let mut xv = self.lower_expr_to_pure(&args[0].value, val_exp, out);
+                let boundary = out.len();
                 let shv = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                self.sequence_before([&mut xv], boundary, out);
                 let (signed_sc, unsigned_sc, shift_bits, shift_mask) = match xv.ty() {
                     Ty::Scalar(ScalarTy::I32) => (ScalarTy::I32, ScalarTy::U32, 31i128, 31i128),
                     Ty::Scalar(ScalarTy::I64) => (ScalarTy::I64, ScalarTy::U64, 63i128, 63i128),

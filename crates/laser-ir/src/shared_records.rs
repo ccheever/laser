@@ -5,19 +5,27 @@ use laser_syntax::Span;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn admitted(m: &IrModule) -> BTreeSet<RecordId> {
+    plain_records(&m.records, &m.aggregate_order, true)
+}
+
+// @ref LLP 0043.028.001#eligibility-after-layout — local operation
+// arguments use the same checked layout without requiring publication.
+pub(crate) fn plain_records(
+    records: &[RecordDef], order: &[Aggregate], shared_only: bool,
+) -> BTreeSet<RecordId> {
     let mut ready = BTreeSet::new();
-    for &item in &m.aggregate_order {
+    for &item in order {
         let Aggregate::Record(id) = item else {
             continue;
         };
-        let Some(r) = RecordDef::resolved(&m.records, id) else {
+        let Some(r) = RecordDef::resolved(records, id) else {
             continue;
         };
-        if (r.is_pub || r.defining_mod.is_some())
+        if (!shared_only || r.is_pub || r.defining_mod.is_some())
             && r.layout_kind == LayoutKind::Default
             && r.ownership == OwnershipKind::Copy
             && !r.fields.is_empty()
-            && matches_layout(m, r, &ready)
+            && matches_layout(records, r, &ready)
         {
             ready.insert(id);
         }
@@ -27,7 +35,7 @@ pub(crate) fn admitted(m: &IrModule) -> BTreeSet<RecordId> {
 
 // Recheck the fixed-width layout before sharing or emitting it. A repeated
 // child only depends on its previously checked size and alignment.
-fn matches_layout(m: &IrModule, r: &RecordDef, ready: &BTreeSet<RecordId>) -> bool {
+fn matches_layout(records: &[RecordDef], r: &RecordDef, ready: &BTreeSet<RecordId>) -> bool {
     use ScalarTy::{Bool, F32, F64, I32, I64, U8, U32, U64};
     let mut fields = BTreeSet::new();
     let mut end = 0u64;
@@ -36,7 +44,7 @@ fn matches_layout(m: &IrModule, r: &RecordDef, ready: &BTreeSet<RecordId>) -> bo
         let (size, align) = match f.ty {
             Ty::Scalar(s @ (Bool | F32 | F64 | I32 | I64 | U8 | U32 | U64)) => s.size_align(),
             Ty::Record(id) if ready.contains(&id) => {
-                let child = m.record(id);
+                let child = &records[id.0 as usize];
                 (child.size, child.align)
             }
             _ => return false,

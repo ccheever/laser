@@ -75,7 +75,7 @@ fn concrete_target_required_and_visible() {
         ),
         ("  return f(x)", "  let f=2\n  return f(x)", "shadow"),
         ("return v", "return start(v)", "recursive call"),
-        ("f(x)", "apply(f,x)", "ordinary unshadowed"),
+        ("f(x)", "apply(f,x)", "recursive call"),
         ("f:fn", "x:fn", "duplicate parameter"),
         ("fn(u32)", "fn(u32,u32)", "name every"),
         ("f:fn(u32)", "f:fn(v:u32)->u32, g:fn(u32)", "only one"),
@@ -324,5 +324,157 @@ fn narrow(x:u64)->usize:
             let m = check(source);
             assert!(!m.has_errors(), "{source}\n{:?}", m.diagnostics);
         }
+    }
+}
+
+// @ref LLP 0043.028.000#closure — bound by declarations, including
+// diamonds, alternate targets in ordinary helpers and malformed leaves.
+#[test]
+fn forward_a_resolved_target_once_per_pair() {
+    let src = r#"fn leaf(op:fn(u32)->u32,n:u32)->u32:
+  return op(n)
+fn left(op:fn(u32)->u32,n:u32)->u32:
+  return leaf(op,n)
+fn right(op:fn(u32)->u32,n:u32)->u32:
+  return leaf(op,n)
+fn diamond(f:fn(u32)->u32,n:u32)->u32:
+  let a=n
+  return left(f,a)+right(f,n)
+fn a(x:u32)->u32:
+  return x
+fn b(x:u32)->u32:
+  return diamond(a,x)
+pub fn both()->u32:
+  return diamond(b,1)+diamond(a,2)
+"#;
+    for text in [
+        src.to_string(),
+        src.replace("diamond(b,1)+diamond(a,2)", "diamond(a,2)+diamond(b,1)"),
+    ] {
+        let m = ok(&text);
+        let origins: std::collections::BTreeSet<_> = m
+            .functions
+            .iter()
+            .filter_map(|f| f.operation.as_ref())
+            .map(|op| (&op.template, &op.target))
+            .collect();
+        assert_eq!(origins.len(), 8);
+        assert_eq!(m.functions.len(), 11);
+    }
+    reject(
+        &src.replace("return x", "return diamond(b,x)"),
+        "recursive call",
+    );
+    reject(&src.replace("leaf(op,n)", "leaf(b,n)"), "exact operation");
+    reject(
+        &src.replace("leaf(op:fn(u32)", "leaf(op:fn(x:u32)"),
+        "exact operation",
+    );
+    reject(
+        &src.replace("leaf(op:fn(u32)->u32", "leaf(op:fn(u32)->i32"),
+        "exact operation",
+    );
+    reject(
+        &src.replace("return op(n)", "return left(op,n)"),
+        "recursive call",
+    );
+    let bad = module(&src.replace("return op(n)", "return missing(n)"));
+    assert_eq!(bad.functions.len(), 11);
+    assert_eq!(
+        bad.diagnostics
+            .iter()
+            .filter(|d| d.message.contains("missing"))
+            .count(),
+        1,
+        "{:?}",
+        bad.diagnostics
+    );
+    assert!(
+        !bad.diagnostics
+            .iter()
+            .any(|d| d.message.contains("invoke operation"))
+    );
+}
+
+#[test]
+fn deep_operation_chain() {
+    let mut s = String::from(
+        "fn zero(x:u32)->u32:\n  return x\npub fn start()->u32:\n  return link0(zero,1)\n",
+    );
+    for n in 0..256 {
+        s += &format!(
+            "fn link{n}(op:fn(u32)->u32,x:u32)->u32:\n  return link{}(op,x)\n",
+            n + 1
+        );
+    }
+    s += "fn link256(op:fn(u32)->u32,x:u32)->u32:\n  return op(x)\n";
+    assert_eq!(ok(&s).functions.len(), 259);
+}
+
+#[test]
+fn records_are_nominal_and_checked_after_layout() {
+    let source = r#"fn apply(x:Row,op:fn(Row)->bool)->bool:
+  return op(x)
+fn relay(x:Row,select:fn(Row)->bool)->bool:
+  return apply(x,select)
+fn even(x:Row)->bool:
+  return (x.id&1)==0
+record Other:
+  id:u32
+record Row:
+  id:u32
+pub fn test_even()->bool:
+  return relay(Row(id:2),even)
+"#;
+    ok(source);
+    reject(
+        &source.replace("even(x:Row)", "even(x:Other)"),
+        "does not match",
+    );
+    reject(&source.replace("fn(Row)", "fn(Row,Row)"), "name every");
+    reject(
+        &source.replace("select:fn(Row)", "select:fn(x:Row)"),
+        "exact operation",
+    );
+    reject(
+        &source.replace(
+            "record Row:\n  id:u32",
+            "record Row:\n  id:u32\n  bytes:FixedArray[u8,4]",
+        ),
+        "nonempty Copy",
+    );
+    reject(
+        "record Empty:\n  a:FixedArray[u32,2]\nfn run(op:fn(Empty)->bool)->bool:\n  return true\n",
+        "nonempty Copy",
+    );
+    reject(&source.replace("fn(Row)", "fn(usize)"), "fixed-width");
+    for invalid in [
+        "fn(edit x:Row)->bool",
+        "fn(Slice[Row])->bool",
+        "fn(Row)->Row",
+    ] {
+        assert!(compact::lower(&source.replace("fn(Row)->bool", invalid)).is_err());
+    }
+}
+
+#[test]
+fn operation_marker_cannot_widen_the_k_interface() {
+    let beam = compact::lower(APPLY).unwrap();
+    for forged in [
+        "__kFn[Slice[u32],u32]",
+        "__kFn[u32,__kEdit[v,u32]]",
+        "__kFn[u32,Slice[usize]]",
+    ] {
+        let source = beam.replace("__kFn[u32,u32]", forged);
+        assert_ne!(source, beam);
+        let m = elaborate_k("raw", &source, &[], Some(PointerWidth::W64)).0;
+        assert!(
+            m.has_errors()
+                && m.diagnostics
+                    .iter()
+                    .any(|d| d.message.contains("fixed-width")),
+            "{:?}",
+            m.diagnostics
+        );
     }
 }
