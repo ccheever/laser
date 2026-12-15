@@ -45,16 +45,16 @@ fn check_surface() {
     assert_eq!(k::g3_effects_list(1).unwrap(), d::fnv1a(b"Atmosphere"));
     let g = k::g3_grow_new(100, 11, 0, 1).unwrap();
     assert_eq!(g.start_tick, 100);
-    assert_eq!(k::g3_grow_end(g).unwrap(), 111);
+    assert_eq!(k::g3_grow_end(&g).unwrap(), 111);
     let a = k::g3_atmosphere_default().unwrap();
     assert_eq!(a.tick_hz, 60f32.to_bits());
     let mut held = [0; 35];
-    assert!(k::g3_atmosphere_words(a, &mut held).unwrap());
+    assert!(k::g3_atmosphere_words(&a, &mut held).unwrap());
     assert_eq!(k::g3_effects_options(0, 2, true).unwrap(), 2);
     assert_eq!(k::g3_effects_register(7, 8, true).unwrap(), 16);
     let mut owner = [0; 1];
     assert_eq!(
-        k::g3_effects_sync(false, 1, b"a", a, &mut held, &mut owner).unwrap(),
+        k::g3_effects_sync(false, 1, b"a", &a, &mut held, &mut owner).unwrap(),
         1
     );
     let mut bank = [0; 34];

@@ -76,7 +76,7 @@ impl GrowTrack {
     }
     pub fn end_tick(self) -> Tick {
         Tick(
-            k::g3_grow_end(k::G3GrowTrack {
+            k::g3_grow_end(&k::G3GrowTrack {
                 start_tick: self.start_tick,
                 duration_ticks: self.duration_ticks,
                 from_scale: self.from_scale.to_bits(),
@@ -95,7 +95,7 @@ fn bytes(words: &[u32]) -> [u8; 128] {
 }
 fn encode(a: &Atmosphere) -> [u8; 128] {
     let mut slots = [0; 32];
-    assert!(k::g3_atmosphere_words(air(a), &mut slots).unwrap());
+    assert!(k::g3_atmosphere_words(&air(a), &mut slots).unwrap());
     bytes(&slots)
 }
 pub(crate) struct Effects {
@@ -196,7 +196,7 @@ impl Effects {
                 overlay,
                 value.is_some() as u32,
                 &k,
-                value.map(air).unwrap_or_default(),
+                &value.map(air).unwrap_or_default(),
                 &mut self.held,
                 &mut self.owner,
             )
@@ -208,7 +208,7 @@ impl Effects {
             overlay,
             op,
             &[],
-            Default::default(),
+            &Default::default(),
             &mut self.held,
             &mut self.owner,
         )

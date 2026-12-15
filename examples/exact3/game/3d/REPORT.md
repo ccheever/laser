@@ -266,3 +266,14 @@ receipt and defers publication until the joined checks pass. The guard
 accepted both group receipts from the earlier consistent run and
 rejected the two mismatches with `compiler pin 9d7587d8… differs from
 joined pin 2f0700f0…`.
+
+The surface adapter first failed with three E0308 diagnostics including
+`expected &G3Atmosphere, found G3Atmosphere`. The generated ABI borrows
+the larger records. After borrowing the atmosphere and growth track the
+joined native probe rejected all 141 early returns. The public one-field
+float import passed on all three arms. The writable-record call still
+reports LSR0203. The latest repository gate reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` Rerunning the four components
+passed seven budget categories, 22/22 cap cases, issue format and 1,842
+references in 36,157 files across 299 LLPs with zero unchecked.
