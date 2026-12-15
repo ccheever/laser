@@ -100,6 +100,8 @@ shared target the optional oracle/quick.py links the private harvest
 against the pinned Cargo test dependencies without waiting for an active
 Cargo invocation. The full clean command uses Cargo directly.
 The reference test binary is located through Cargo's JSON artifacts.
+The resource patch differential also runs via `./check.sh compare-turns`
+after the native library is built.
 The generated comparison uses the original plan APIs, template printer,
 serde_json, quote, text, status and hook implementations as references.
 The adapter has no serde derives. Number results here are text, including
@@ -108,6 +110,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 277 Rust adapter lines and 2,146 harness lines
+The scaffold contains 277 Rust adapter lines and 2,229 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

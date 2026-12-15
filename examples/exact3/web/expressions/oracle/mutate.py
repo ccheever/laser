@@ -42,4 +42,4 @@ path=copy/'mutant.lsrk'
 path.write_text(code)
 wasm=copy/'case.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',wasm],check=True)
-subprocess.run(['node','oracle/wasm.mjs',wasm,'partial'],check=True,timeout=12)
+subprocess.run([os.environ.get('EXPR_NODE','node'),'oracle/wasm.mjs',wasm,'partial'],check=True,timeout=12)

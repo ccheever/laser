@@ -68,6 +68,13 @@ def main():
         from combined import combined
         combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
         if mode=='combined': return
+    if mode=='compare-turns':
+        from turn import turns,compare_turns
+        turns(work,run,two,False)
+        two['generated']={'counts':{}}
+        compare_turns(work,run,two)
+        (work/'turn_comparison.json').write_text(json.dumps(two,indent=2)+'\n')
+        return
     if mode=='controls': return harvest()
     if mode=='focused':
         return run(two,'python3','-B','oracle/quick.py','focused')
@@ -109,6 +116,8 @@ def main():
     run(one,laser,'build',path,'--release','--lean','--target=wasm32','-o',work/'expressions.wasm')
     if mode=='check':
         harvest()
+        from turn import compare_turns
+        compare_turns(work,run,two)
         from bench import benchmark
         benchmark(run,report.setdefault('benchmark',dict(commands=[])),work)
     if mode=='bench':

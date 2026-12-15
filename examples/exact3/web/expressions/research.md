@@ -170,6 +170,13 @@ subsets, especially parameter arithmetic in web_expr_read. Success
 there does not cover arbitrary programs. The native text comparisons
 preserve signed-zero input bits. NaNs produce the same output class.
 
+A second generator composes resource runtime scripts from four hook
+families with prefixes, omissions, duplicates and reordered occurrences.
+The unmodified Rust turn guard receives the same injected recovery facts.
+The comparison checks prepared JS and either patched runtime bytes or
+the complete first-hook diagnostic. Both entry points receive one million
+inputs. Of those, 152,335 runtimes succeeded and 847,665 were refused.
+
 The three complete-file sweeps seeded every kmutate fault with seed
 1212. Of 173, 171 were refused. One changed an initializer always
 overwritten on the only path reading it. The other changed a fractional

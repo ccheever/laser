@@ -4,12 +4,13 @@ from collections import Counter
 
 def sweep(work,files):
     root=Path.cwd()
+    node=subprocess.check_output(['node','-p','process.execPath'],text=True).strip()
     reports={}
     for name in files:
         src=Path(name+'.lsrk')
         path=work/(name+'-faults.tsv')
         limit=100000 if name in ('number_rows','expr_script','dataset_format') else 5
-        env=dict(os.environ,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
+        env=dict(os.environ,EXPR_NODE=node,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$EXPR_ROOT/oracle/mutate.py"'
         cmd=['kmutate',root/src.name,'--root',root,'--jobs','1','--seed','1212','--max',str(limit),'--out',path,'--run',command]
         print(shlex.join(list(map(str,cmd))),flush=True)
