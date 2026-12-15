@@ -66,3 +66,11 @@ atan|x&0x8000000000000000|x&0
 atanf|base_m_f_atan(f32_from_bits(x))|f32_from_bits(x)
 atan2|y: f64_from_bits(y)|y: f64_from_bits(x)
 atan2f|y: f32_from_bits(y)|y: f32_from_bits(x)
+fmin|<f64_from_bits(y)|>f64_from_bits(y)
+fminf|<f32_from_bits(y)|>f32_from_bits(y)
+fmax|<f64_from_bits(y)|>f64_from_bits(y)
+fmaxf|<f32_from_bits(y)|>f32_from_bits(y)
+next_up|if a==0: return 0x1|if a==0: return 0
+next_upf|if a==0: return 0x1|if a==0: return 0
+next_down|if a==0: return 0x8000000000000001|if a==0: return 0
+next_downf|if a==0: return 0x80000001|if a==0: return 0

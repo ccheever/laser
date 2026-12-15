@@ -67,11 +67,11 @@ std::f64::to_degrees,0,function,complete,2,integral.lsrk,std method
 std::f32::to_degrees,0,function,complete,2,integral.lsrk,std method
 std::f64::to_radians,0,function,complete,2,integral.lsrk,std method
 std::f32::to_radians,0,function,complete,2,integral.lsrk,std method
-libm::fmin,277,function,untouched,0,,src/math/fmin_fmax.rs
-libm::fminf,277,function,untouched,0,,src/math/fmin_fmax.rs
-libm::fmax,277,function,untouched,0,,src/math/fmin_fmax.rs
-libm::fmaxf,277,function,untouched,0,,src/math/fmin_fmax.rs
-std::f64::next_up,0,function,untouched,0,,std method
-std::f32::next_up,0,function,untouched,0,,std method
-std::f64::next_down,0,function,untouched,0,,std method
-std::f32::next_down,0,function,untouched,0,,std method
+libm::fmin,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs
+libm::fminf,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs
+libm::fmax,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs
+libm::fmaxf,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs
+std::f64::next_up,0,function,complete,2,selection.lsrk,std method
+std::f32::next_up,0,function,complete,2,selection.lsrk,std method
+std::f64::next_down,0,function,complete,2,selection.lsrk,std method
+std::f32::next_down,0,function,complete,2,selection.lsrk,std method
