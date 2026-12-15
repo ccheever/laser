@@ -73,7 +73,7 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support'):
+        if group.name in ('geometry','place','lanes','support','lane_updates'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
@@ -96,6 +96,17 @@ def validate(rust, names):
             traces=run_path('lanes/oracle/scenarios.py')['traces']
             assert (group/'oracle/phases.tsv').read_text().splitlines()==list(traces())
             assert run['owner_cycles']==len(list(traces()))
+        if group.name=='lane_updates':
+            assert digest(groups.update_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+            assert run['harvest']['cases']==data['rung3']['lanes_cases']
+            from runpy import run_path
+            traces=run_path('lane_updates/oracle/scenarios.py')['traces']
+            assert (group/'oracle/traces.tsv').read_text().splitlines()==list(traces())
+            assert run['owner_traces']==len(list(traces()))
         if group.name=='support':
             code=groups.production([Path('geometry'),group],groups.schema.read_text(),distribution=False)
             owner=groups.schema.read_text()+'\n'+(group/'guards.lsrk').read_text()+'\n'+(group/'owner.lsrk').read_text()
@@ -124,7 +135,7 @@ def validate(rust, names):
     integration = data['rung3']
     coverage = rows('coverage.csv', ',')
     index = {r['rust_path']:r for r in coverage}
-    for group in ('geometry', 'place', 'lanes', 'support'):
+    for group in ('geometry', 'place', 'lanes', 'support', 'lane_updates'):
         local = rows(Path(group)/'coverage.csv', ',')
         assigned = next(r['paths'] for r in rows('GROUPS.tsv') if r['group']==group)
         assert sorted(assigned.split(','))==sorted(r['rust_path'] for r in local)

@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path('oracle').resolve()))
 import check,groups
 from check import evidence,laser,root,run,rust,work
 from replay import literal
+from scenarios import traces
 group=Path('lane_updates')
 oracle=group/'oracle'
 vectors=oracle/'vectors.tsv'
@@ -19,7 +20,11 @@ def instrument(text):
         cold.recording_obs(),&running_pos,total_size,final_overflow,proof);
 """
     helper=(oracle/'harvest.rs').read_text().replace('// STOCK_FINISH',text[first:end])
-    return text[:end]+row+text[end:]+'\n'+helper
+    text=text[:end]+row+text[end:]
+    assert text.count('    if is_rel {')==1 and text.count('    Some(SolvedChild {')==1
+    text=text.replace('    if is_rel {','    let mut observed_delta=LayoutPoint::default();\n    if is_rel {')
+    text=text.replace('        offset = LayoutPoint {','        observed_delta=delta;\n        offset = LayoutPoint {')
+    return text.replace('    Some(SolvedChild {',(oracle/'offset.rs').read_text()+'    Some(SolvedChild {')+'\n'+helper
 
 def harvest():
     flags=check.harness()
@@ -47,9 +52,7 @@ def harvest():
     return rows
 
 def source():
-    code=groups.production([Path('geometry')],groups.schema.read_text(),distribution=False)
-    code+='\n'+Path('lanes/packing.lsrk').read_text()+'\n'+Path('lanes/rules.lsrk').read_text()
-    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in groups.sources([group]))
+    return groups.update_source()
 
 def build():
     abi=work/'abi'
@@ -73,12 +76,13 @@ def replay(rows):
     tests={}
     for op,lines in cases.items():
         tests[op]=[f'pub fn test_gd_updates_{op}_{i}() -> bool:\n\tfacets fuel\n'+'\n'.join(lines[i:i+20])+'\n\treturn true\n' for i in range(0,len(lines),20)]
+    tests['4']=[f'pub fn test_gd_transition_{i}() -> bool:\n\tfacets fuel\n\treturn gd_update_trace('+literal(raw)+')==1\n' for i,raw in enumerate(traces())]
     return tests
 
 def check_rows(rows):
     src=work/'replay.lsrk'
     tests=replay(rows)
-    helper=(oracle/'replay.lsrk').read_text()
+    helper=(oracle/'replay.lsrk').read_text()+'\n'+(oracle/'trace.lsrk').read_text()
     src.write_text(source()+'\n'+helper+'\n'.join(s for items in tests.values() for s in items))
     result=json.loads(run(laser,'test',src,'--json'))
     print(result,flush=True)
@@ -88,11 +92,17 @@ def check_rows(rows):
 def main():
     mode=sys.argv[1:]
     if mode==['harvest']: return harvest()
+    if mode==['traces']:
+        check_rows([])
+        return
     if mode==['replay']:
         check_rows(vectors.read_text().splitlines())
         return
     abi=build()
     if mode==['build']: return
+    if mode==['bench']:
+        from measure import benchmark
+        return benchmark(abi)
     assert not mode,mode
     rows=harvest()
     res,tests,helper=check_rows(rows)
@@ -101,6 +111,9 @@ def main():
     src.write_text(prod+'\n'+helper)
     wasm=work/'updates.wasm'
     run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm)
+    seq=list(traces())
+    (oracle/'traces.tsv').write_text('\n'.join(seq)+'\n')
+    evidence['owner_traces']=len(seq)
     count=int(run('node',oracle/'wasm.js',wasm))
     assert count==len(rows)
     rejected=[]

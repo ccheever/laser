@@ -71,3 +71,9 @@ def joined_benchmark(run,root,rust,abi,work):
         budgets=[1,4294967295],compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN']),indent=2)+'\n')
     for mode in ('lane-resume','lane-cold'):
         measure(run,exe,mode)
+
+    exe=work/'tx_timing'
+    run('rustc',root/'lane_updates/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    os.chdir(root/'lane_updates')
+    for mode in ('joined-append','joined-resize'):
+        measure(run,exe,mode)

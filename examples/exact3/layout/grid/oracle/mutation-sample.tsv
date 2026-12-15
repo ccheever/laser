@@ -143,3 +143,19 @@ lanes/step.lsrk	9	1	!=	==	refused	6	if op!=pending: return 0
 lanes/step.lsrk	10	1	==	!=	refused	6	if op==GD_LANE_PROBE: return gd_lane_probe_reply(edit s:,v:,edit items:,order:)
 lanes/step.lsrk	18	1	==	!=	refused	5	if op==GD_LANE_COLLECT: return gd_lane_collect(edit s:,v:,edit items:,edit oof:,edit heap:,edit order:)
 lanes/step.lsrk	22	1	op==GD_LANE_DRAFT	true	refused	5	if op==GD_LANE_DRAFT: return gd_lane_size(edit s:,v:,edit dst:,edit tracks:,items:,order:)
+lane_updates/policy.lsrk	11	1	!=	==	refused	6	if a[13]!=0 or a[14]!=0 or a[15]!=0 or a[16]>16384: return 0
+lane_updates/policy.lsrk	47	1	and	or	refused	7	if n>prior and n-prior<=32: return 2
+lane_updates/policy.lsrk	57	1	==	!=	refused	6	return first==1 or last==1
+lane_updates/policy.lsrk	91	1	and	or	refused	7	if position==LA_POSITION_RELATIVE and automatic==0: return 1
+lane_updates/trial.lsrk	41	1	s[44]<need	true	refused	6	if s[44]<need: return GD_UP_TRANSIENT
+lane_updates/trial.lsrk	88	1	!=	==	refused	5	if a.len!=3: return GD_UP_NO
+lane_updates/trial.lsrk	89	1	a[0]!=0 or a[1]==0 or a[2]==0	false	refused	5	if a[0]!=0 or a[1]==0 or a[2]==0:
+lane_updates/trial.lsrk	103	1	!=	==	refused	5	if facts.len!=3 or facts[0]==0: return 0
+lane_updates/step.lsrk	62	1	a[7]!=0	false	refused	5	if a[7]!=0: baseline=a[8]
+lane_updates/step.lsrk	71	1	!=	==	refused	5	if a[9]!=0: baseline=a[10]
+lane_updates/step.lsrk	74	1	and	or	refused	6	if s[14]!=0 and a[4]==0:
+lane_updates/step.lsrk	109	1	op==GD_UP_SOLVE	true	refused	7	if op==GD_UP_SOLVE: return gd_update_commit(a:,edit s:)
+lane_updates/finish.lsrk	13	1	stack<as_i32(a[4])	false	refused	7	if stack<as_i32(a[4]): stack=as_i32(a[4])
+lane_updates/finish.lsrk	13	1	<	<=	SURVIVED	6	if stack<as_i32(a[4]): stack=as_i32(a[4])
+lane_updates/finish.lsrk	15	1	!=	==	refused	5	if a[2]!=0: stack=as_i32(a[3])
+lane_updates/finish.lsrk	37	1	==	!=	refused	6	if a[15]!=0 and a[0]==0:

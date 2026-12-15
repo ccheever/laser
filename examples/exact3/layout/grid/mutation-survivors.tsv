@@ -3,3 +3,4 @@ names/query.lsrk	2	>	>=	At 2147483647 the else branch converts that exact value 
 sizing/flex.lsrk	14	<	<=	The changed comparison was d.lo<GD_ONE_FR. Equality matters only when d.hi is zero. The clamped LuWide then has the same high and low limbs as d and both fractions carry the same numerator.
 sizing/spread.lsrk	103	>	>=	When inc equals entry.room the extra assignment copies that same i64 into inc. No other value or side effect changes.
 lanes/intrinsic.lsrk	84	>	>=	The extra assignment runs only when start equals last. It copies last into start without changing the eligibility range or any other state.
+lane_updates/finish.lsrk	13	<	<=	The extra assignment runs only at equality, writing the identical i32 minimum back to the local stack size. No other state changes.

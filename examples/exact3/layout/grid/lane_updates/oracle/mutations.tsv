@@ -1,10 +1,50 @@
 1	a[i]>depth	a[i]<depth
 1	stack<as_i32(a[4])	stack>as_i32(a[4])
 1	stack>as_i32(a[5])	stack<as_i32(a[5])
-1	if a[2]!=0:	if a[2]==0:
+1	if a[2]!=0: stack=as_i32(a[3])	if a[2]==0: stack=as_i32(a[3])
 1	if a[0]!=0:	if a[0]==0:
 1	if a[8]==0:	if a[8]!=0:
 1	if a[13]!=0:	if a[13]==0:
-1	if a[14]!=0:	if a[14]==0:
+1	if a[14]!=0: dst[6]=as_i64(LA_HEIGHT_PROOF_MEASURED)	if a[14]==0: dst[6]=as_i64(LA_HEIGHT_PROOF_MEASURED)
 1	a[15]!=0 and a[0]==0	a[15]!=0 or a[0]==0
 1	if a[16]!=0:	if a[16]==0:
+4	a[16]>16384	a[16]>=16384
+4	steps>=8	steps>8
+4	sizes.len>64	sizes.len>=64
+4	sizes[i]!=sizes[0]	sizes[i]==sizes[0]
+4	matches[i]==0	matches[i]!=0
+4	n-prior<=32	n-prior<32
+4	mode==2 or mode==3	mode==2 and mode==3
+4	if disabled or a[8]!=0 or a[12]==0:	if disabled or a[8]!=0 or a[12]!=0:
+4	if disabled or (a[13]!=0 and not block)	if disabled or (a[13]!=0 and block)
+4	a[19]!=0 or a[20]==0	a[19]!=0 or a[20]!=0
+4	if empty_oof==0:	if empty_oof!=0:
+4	position==LA_POSITION_RELATIVE and automatic==0	position==LA_POSITION_RELATIVE or automatic==0
+4	let stack=a[1]+a[2]+a[3]	let stack=a[1]+a[2]-a[3]
+4	dst[0]=a[3]+extent+a[4]	dst[0]=a[3]+extent-a[4]
+4	if row or a[11]!=0	if row or a[11]==0
+4	if s[44]<need:	if s[44]<=need-2:
+4	if s[5]<s[42]:	if s[5]<=s[42]:
+4	a[13]<1	a[13]<0
+4	if a[8]!=0 and a[9]==0	if a[8]!=0 and a[9]!=0
+4	a[0]!=0 or a[1]==0 or a[2]==0	a[0]!=0 or a[1]!=0 or a[2]==0
+4	index>=limit or (index>=first and index<end)	index>limit or (index>=first and index<end)
+4	if facts[2]==0	if facts[2]!=0
+4	s[4]%32==0	s[4]%32!=0
+4	s[4]>=s[6] and s[31]<s[43]	s[4]>s[6] and s[31]<s[43]
+4	a[3+t]!=s[48+t]	a[3+t]==s[48+t]
+4	a[1]!=s[8] or a[2]!=s[9]	a[1]!=s[8] and a[2]!=s[9]
+4	a[0]>s[5]	a[0]>=s[5]
+4	start: as_u32(a[0]),span: as_u32(a[1]),depth: a[2]+a[3]	start: as_u32(a[0]),span: as_u32(a[1]),depth: a[2]-a[3]
+4	same=current==original	same=current!=original
+4	if dirty or not same:	if dirty and not same:
+4	if a[13]<4:	if a[13]<3:
+4	let dx=s[112+p.start]-s[112+old]	let dx=s[112+old]-s[112+p.start]
+4	patch and a[4]==0	patch and a[4]!=0
+4	s[39]=11	s[39]=10
+4	if s[41]!=0: s[39]=s[39]|4	if s[41]==0: s[39]=s[39]|4
+4	a[5]==as_i64(LA_HEIGHT_PROOF_UNPROVED)	a[5]!=as_i64(LA_HEIGHT_PROOF_UNPROVED)
+4	s[20+i]=s[24+i]	s[20+i]=0
+4	if a[4]!=0: last=a[5]	if a[4]==0: last=a[5]
+4	if op==GD_UP_CONVERGED:	if op==GD_UP_TAIL:
+4	as_i64(op)!=s[30]	as_i64(op)==s[30]

@@ -12,6 +12,10 @@ fn gd_updates_replay(bytes: Slice[u8]) -> u32:
 	let a=input.as_slice().take(n)
 	if op==1:
 		if gd_update_finish(a:,edit dst: result.as_mut_slice())!=1: return 0
+	else if op==2:
+		if gd_update_offset(a:,edit dst: result.as_mut_slice())!=1: return 0
+	else if op==3:
+		result[0]=as_i64(gd_update_child(a))
 	else: return 0
 	for i in 0..<m:
 		if result[i]!=as_i64(bytes.read_u64_le(24+8*(n+i))): return 0

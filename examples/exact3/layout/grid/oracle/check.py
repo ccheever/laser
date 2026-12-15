@@ -172,6 +172,10 @@ def integration(abi):
     if (abi/'support.rs').exists():
         assert (abi/'holds.rs').exists()
         info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
+    if (abi/'updates.rs').exists():
+        assert 'gd_update_step' in (abi/'updates.rs').read_text()
+        assert (dst/'layout/grid/src/lanes/incremental.rs').read_bytes()==Path('lane_updates/oracle/adapter/incremental.rs').read_bytes()
+        info['bypassed'].append('layout/grid/src/lanes/incremental.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -238,7 +242,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","lanes","support"):
+        for group in ("geometry","place","lanes","support","lane_updates"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs

@@ -25,3 +25,43 @@ edits to a private copy. A retained child must be transferred to a list
 or released once. An abandoned trial drops its list and truncates both
 observation streams before a retry. Publication transfers the completed
 list to a new fragment. Previous records stay immutable.
+
+## Commands and ownership checks
+
+Run `./check.sh` from this directory for the Lean release library, Rust
+harvest, three execution arms, Wasm replay and fixed faults. Use
+`./check.sh replay` for the committed vectors and private traces.
+`./check.sh bench` builds two optimized copies of the pinned crate with
+one shared layout API. One copy replaces only lanes/incremental.rs.
+The crate root's `./check.sh joined-bench` repeats the transaction
+workload with every landed replacement.
+
+The [continuation](trial.lsrk) has a fixed 1,920-byte loan. A call to
+[gd_update_step](step.lsrk) checks that the reply matches the outstanding
+request. The two typed lists and the checkpoint directory stay in the
+layout API. K chooses every index, save, replace and transfer. The
+adapter maps the return codes as follows.
+
+| Reply | Action |
+|---|---|
+| 0, 1, 15 | Drop the draft, mark a transient decline for 1 or release the just-solved child for 15. K selects retry or decline. |
+| 2, 3, 4 | Allocate or clone a private draft, supply one epoch observation, or apply K's overlay checks. |
+| 5, 6, 7 | Load the tail, restore the selected checkpoint or replay a clean item. |
+| 8, 9, 16 | Compare a checkpoint, write its replacement, or restore the tail after convergence. |
+| 10, 11, 12 | Supply placement facts, solve a requested child or apply an edit mask. |
+| 13, 14 | Read the final baseline or charge and publish the completed result. |
+
+For an append the child list consumes the existing retained hold. For
+a replacement the API takes its own hold before the temporary one is
+released. The adapter's Held guard also handles an invalid relative
+offset and a non-contained replacement. The old record has no ownership
+of child fragments. A prefix copy must start after the fragment read
+loan ends, because copying a partial chunk retains fragments.
+
+The [harvest](oracle/suite.py) inserts observational calls in a scratch
+copy of the private Rust functions. It runs the eight original cases
+and 128 additional finish calculations. The [traces](oracle/scenarios.py)
+supply the internal continuation events separately, including malformed
+replies, a missing previous serial, an oversized batch, a short budget,
+an occupied lane 63, exact convergence, retry and a refused replacement.
+The Rust test files in the joined overlay remain byte-identical.
