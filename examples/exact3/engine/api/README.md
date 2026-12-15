@@ -3,7 +3,8 @@
 This is a partial port of `exact-engine-api`, `exact-image-api` and
 `exact-collection-door` at the [Exact3 pin](../../PORTING.md). The
 [coverage table](coverage.csv) separates source ownership from test
-evidence. [Recorded results](evidence.json) include per-case call counts.
+evidence. The [audit response](AUDIT-RESPONSE.md) covers F1 through F8.
+[Recorded results](evidence.json) include per-case call counts.
 
 ## Boundary and ownership
 
@@ -24,12 +25,25 @@ admission. The host serializes the process counters and supplies entropy.
 K compares the one addressed owner and never searches other tickets.
 An expired issuer returns a zero stamp. The adapter stops on exhaustion.
 
-K validates whole image batches before applying any rows. It reads and
-writes ImageSize JSON, DrawBox, DrawList and DrawFailure, including
+K validates whole image batches before applying any rows. For N live
+slots the caller supplies 3N + 1 u32 words. The first 2N + 1 are hash
+buckets and the last N hold pending reports. A short loan returns
+EA_QUEUE_FULL. Matching compares the complete source on collisions.
+Packed source arenas and slice lengths must fit u32. The example host
+refuses larger arenas. The host supplies distinct live keys.
+
+K reads and writes ImageSize JSON, DrawBox, DrawList and DrawFailure, including
 nested arrays, duplicate and unknown fields, UTF-8 and size failures.
+ea_decode_image, ea_box_read and ea_list_read take a mutable byte
+stack. One byte per input byte is sufficient. The derived records
+skip unknown values with base_ignore. The untagged Arrival reader
+materializes JSON content under the ordinary serde recursion rules.
 It normalizes URLs, hashes collection names, selects operation and reply
 kinds and formats store and origin refusals with their payloads. A
 format adapter forwards primitive fields using K's keys, order and masks.
+Rust serde still handles generic primitive and nested values, unknown
+fields and public diagnostics for ImageSize, DrawBox, DrawList and
+DrawFailure. ReplyStamp uses K validity checks and Rust u64 transport.
 The producer supplies current scene rows and owns publication.
 
 The host lends storage, performs requested lock and entropy operations,
@@ -53,7 +67,7 @@ and compiler-dependent test fixtures.
 | observation_text, scroll_observation | ea_observation_text, ea_scroll_observation | caller lends bytes or output space, K validates or fills before publication |
 | WindowIntent (Open, Close) | EaWindowIntent | commit drains once |
 | Event (Native, Press, Text, Back, DismissModal, Scroll, Clock, Observed, Shown, Submit) | EaEvent | session input queue, Shown addresses an earlier inner event |
-| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival, ea_encode_arrival and ea_decode_arrival (Debug and generic serde remain Rust) | caller owns checked copy, zero complemented bits mean absent |
+| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival, ea_arrival_write and ea_arrival_read (Debug and generic serde remain Rust) | caller owns checked copy, zero complemented bits mean absent |
 | ScrollMotion, ScrollPosition | EaScrollMotion, EaScrollPosition | posted input, settled by turn |
 | Question, Answered, Site, ComponentUseSource, Mounted | corresponding Ea records | synchronous caller, development data retained by session |
 | Work, Call, DurableWork | EaWork, EaCall, EaDurableWork | engine issues, carrier drains and keeps until answer or cancellation |
@@ -63,7 +77,7 @@ and compiler-dependent test fixtures.
 | Construction, ShownIdentity | EaConstruction | epoch issues, carrier returns unchanged |
 | ShownInput.text, key, observation, into_parts, From | EaShownInput, ea_shown_text, ea_shown_key, ea_shown_observation, event and secure_at_capture, ea_shown_input | capture owns policy until dispatch |
 | DialogCommand, SessionActivity, SessionInput, SessionRecord | EaDialogCommand, EA_RUNNING / EA_SUSPENDED_ACTIVITY, EaSessionInput, EaSessionRecord | publisher releases commands, session orders records between turns |
-| reply_authority.ReplyStamp.scene_generation, Comparison | nonzero u64, ea_scene_generation, EA_COMPARE_* mask | process issuer, never recycled |
+| reply_authority.ReplyStamp.scene_generation, Comparison | nonzero u64, ea_stamp_read, ea_stamp_write, ea_scene_generation, EA_COMPARE_* mask | process issuer, never recycled |
 | ReplyEpoch.rotate, construction, issue_for_owner, issue_durable, check_construction, admit, admit_durable | EaReplyEpoch, ea_rotate, ea_construction, ea_issue_for_owner, ea_issue_durable, ea_check_construction, ea_admit, ea_admit_durable | single issuer serializes minting, epoch owns cached identity, table owner supplies addressed status |
 | ContentOwnerId, OwnerSample, ScrollTerms, ScrollClearance | corresponding Ea records | route owner |
 | SegmentRect.new, is_valid | EaSegmentRect, ea_rect, ea_valid_rect | copied value |
@@ -135,8 +149,9 @@ The full gate uses Python 3.11 or newer, Node, offline locked Cargo, the
 Exact3 Rust toolchain, Clang with contraction disabled and the toolchain
 Wasm linker. Build products and the scratch Rust overlay stay under
 CARGO_TARGET_DIR. Use the pinned RUSTUP_TOOLCHAIN for copies outside
-the reference checkout. The gate records rustc --version and reads the
-compiler commit from the Git checkout containing LASER. For a relocated
+the reference checkout. The gate records rustc --version and uses K_PIN
+or LASER_PIN for the compiler revision. Without a pin it uses the
+Git checkout containing LASER. For a relocated
 binary set LASER_SOURCE to the matching compiler checkout. For a Rust
 tree exported without Git, EXACT3_PIN identifies the supplied snapshot.
 The gate writes evidence.json to CARGO_TARGET_DIR/engine-api-check.
@@ -148,11 +163,20 @@ Run npm run check from the Laser root for repository checks.
 The standalone k option runs with RUST_TREE unset. It uses the 776
 committed sample calls and 68 committed matrix expectations. The full
 gate regenerates the matrix and checks it against that snapshot, and
-replays the entire fresh call log. It runs 66 API and three matrix
+replays the entire fresh call log. It runs 69 API and three matrix
 mutations through laser test. API variants share unchanged functions
 and constants. Each has its own changed function, transitive callers
 and tests. A variant without a separately identified failure on all
 three arms gets an isolated run.
+
+The default gate also builds the seeded generator against unmodified
+Rust libraries and the generated C ABI. Each of nine input families
+gets a million comparisons. For each accepted record the harness checks
+the decoded data and serialized JSON. It compares collection display
+output over every Unicode scalar. The separate integration probes
+require matching output and successful K calls. For each binding in
+a probe they also simulate a default-valued early return. The gate
+rejects a missing K call even when the result happens to match.
 
 The additional faults option needs kmutate on PATH and the compiler
 source. It builds a checked Pilot runner from that commit offline.
@@ -181,7 +205,7 @@ The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 1,985 lines in `oracle/*.*`. The adapter adds 666 lines in
+The harness has 2,394 lines in `oracle/*.*`. The adapter adds 778 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

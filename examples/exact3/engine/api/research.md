@@ -28,8 +28,8 @@ big-endian length prefixes. The cases include a block-crossing name and
 partitions whose unframed bytes coincide. The location adapter validates
 UTF-8 and lends a word arena. Store mutations stay with the store.
 
-[observed] The vendor directory records base snapshot 002 (text,
-number and JSON), the collection remedies, location store and URL,
+[observed] The vendor directory records base snapshot 006 (fields, number,
+text, radix, pull, ignore and JSON), the collection remedies, location store and URL,
 manifest string quoting and store/operation SHA-256. The joined build
 normalizes indentation. wire.lsrk, codec.lsrk, drawing.lsrk and
 images.lsrk specialize field lookup, duplicate detection and validation.
@@ -98,7 +98,7 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 99 filtered out
 
 ## Independent rerun
 
-[observed] The pinned compiler is 378c10b8. The reference and the
+[observed] The pinned compiler is 2f0700f0. The reference and the
 scratch overlay both use rustc 1.100.1. The two reported silent
 findings were negative language probes containing Rust declarations.
 They now have .invalid extensions. The build copies them to scratch
@@ -116,25 +116,27 @@ source bytes before a full output buffer. Reply identity exhaustion
 releases the lock and returns a refusal that the adapter maps to
 the Rust panic.
 
-[observed] The first kmutate pass left 287 survivors in 920 edits
-to the API join. Cases added since then exercise signed zero,
-decimal ties, an exponent next to overflow with a leading zero,
-UTF-8 limits, escaped characters, table bounds, image dimensions,
-scratch exhaustion and zero-length inputs. The matrix has its own
-40 edits. Three development sweep shells reported a trailing syntax error
-after the running shell script was edited. I discarded those runs
-for the final comparison and repeated all files in the clean archive.
-The final counts are 940 refusals, 20 equivalent survivors
-and zero timeouts. The declaration-only types file had no candidate.
-The per-file totals and the reasons for each surviving edit are in
-mutation-results.tsv and mutation-survivors.tsv. Repeated edits on
-the same line have an occurrence number in kmutate output order.
+[observed] The independent audit found three surviving mutations and
+twelve failing regression cases. The original code failed all twelve
+new checks on each arm. In the replacement implementation the shared
+snapshot supplies number events and a nonrecursive ignored-value
+scanner. The Rust table generator and the exhaustive Display comparison
+check the escape table independently. The generated JSON comparison
+also found a single-precision rendering threshold mismatch. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for each repair and limitation.
+
+[observed] The expanded sweep covered 29 files with 1,080 seeded faults.
+There were 1,055 refusals, 25 equivalent survivors and zero timeouts.
+types.lsrk and vendor/base/fields.lsrk had no candidates. I ran the
+sweep by file groups in scratch copies, added direct tests and reran
+affected samples. oracle/results.py checks source lines, totals and
+every survivor against mutation-results.tsv and mutation-survivors.tsv.
 
 [observed] The extra sweep uses laser lower-k and the compiler's checked
 Pilot library with five million fuel per test. It includes 776 committed
 sample records or the 68 stock matrix observations and a boundary test.
 The ordinary gate still runs the fresh replay on all arms. The separate
-negative checks for 66 API variants share unchanged code to limit
+negative checks for 69 API variants share unchanged code to limit
 compiler work. Each changed function and its transitive callers get a
 distinct name. The runner requires an attributed failure and falls
 back to an isolated variant when a batch cannot supply it.
@@ -185,16 +187,12 @@ A hyphen in the temporary matrix mutant name produced the undeclared C
 identifier matrix_BASE_CONTEXT. Using changed_matrix.lsrk produced actual
 test failures on the mutations.
 
-[observed] The original port passed the full gate with the new compiler
-and toolchain before the audit changes (366 checks, 58,759 inputs).
-The updated default gate ran from a clean Git archive on Linux x86-64.
-The standalone build and a complete kmutate rerun used a second
-archive. Both manifests check contents and modification times in the
-crate directory. I could not run this on a macOS arm64 host. All 70
-default and 108 selected API tests passed. exact-engine-worker passed 41.
-The adapter also matched 103 collection cases, 62 scoped batches and
-28 image and drawing wire cases. The two ignored failures matched stock
-and harvest. No timing run was repeated after the original baseline.
+[observed] The new integration example initially failed to compile
+without native and canvas support (E0599 and E0433). The text and
+drawing calls now have the same cfgs as their public API definitions.
+In a direct probe, the first ReplyStamp visitor produced “invalid type”
+for -1. The original visitor returned “invalid value”. Handling signed
+numbers explicitly restored the original message.
 
 [observed] The first archive run of the expanded overlay stopped at
 the selected link. The new archive exported all three symbols, while
