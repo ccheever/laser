@@ -23,6 +23,10 @@ pub fn test_cp_mounted_protocol() -> bool:
 		msg[i]=2
 		msg[1-i]=1
 		if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	msg[0]=256
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	if r.rows!=1: return false
 	msg[0]=2
 	if cp_session_region_loan(edit region: r, op: 141, edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=0

@@ -28,3 +28,6 @@ session/mount.lsrk	53	facts count 1 to 2	The binding count in facts[1] is used o
 shared/run.lsrk	41	initial request 0 to 1	cp_run_start assigns request on every branch before returning it.
 shared/bound.lsrk	27	request 0 to 1	Kind 0 returns before the match. The contract excludes every kind above 2. Only Ordinary and Paint can reach the assignment.
 session/bound.lsrk	13	buffer capacity 3 to 4	cp_literal reads the code and writes the first three words when available. No caller reads the fourth word.
+session/region_loans.lsrk	21	first comparison >1 to >2	Tag 2 is the only newly forwarded value. cp_mounted_install rejects every tag other than 0 and 1 without edits and the caller returns the same 8.
+session/region_loans.lsrk	27	initial nested 0 to 1	The active session always uses live handle 1. Without a nested offer the result remains 1 in both forest and ordinary regions. An offer sets 2 before selection.
+session/region_loans.lsrk	35	minimum opcode 138 to 137	The earlier timer gate and the region selector both return 8 for unknown opcode 137 without changing the owner. The style test opcode bypasses both.
