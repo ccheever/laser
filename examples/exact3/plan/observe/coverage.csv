@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/observe/src/lib.rs,387,src,untouched,0,,pending
+plan/observe/src/lib.rs,388,src,partial,2,quote.lsrk,quoting only
