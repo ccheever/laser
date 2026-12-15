@@ -1,8 +1,11 @@
 vendor/base/codec.lsrk
+vendor/base/libm/integral.lsrk
 stdio.lsrk
 types.lsrk
 actionability.lsrk
 gestures.lsrk
+vendor/base/fields.lsrk
+vendor/base/radix.lsrk
 vendor/base/text.lsrk
 vendor/base/number.lsrk
 parse.lsrk
@@ -20,7 +23,13 @@ vendor/id-pass/encoding.lsrk
 vendor/id-pass/table.lsrk
 vendor/id-pass/buffer.lsrk
 vendor/id-pass/geometry.lsrk
+vendor/id-pass/gpu_frame.lsrk
+vendor/data/types.lsrk
 vendor/data/text.lsrk
+vendor/data/index.lsrk
+vendor/data/refusal.lsrk
+vendor/data/codec.lsrk
+vendor/data/digest.lsrk
 vendor/replay/types.lsrk
 vendor/replay/search.lsrk
 vendor/replay/refusal.lsrk

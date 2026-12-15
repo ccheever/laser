@@ -11,7 +11,8 @@ record GcRegistration:
 	hz: u32
 	rows: u64
 
-fn gc_registration_new() -> GcRegistration:
+@export_abi
+pub fn gc_registration_new() -> GcRegistration:
 	return GcRegistration(hz: 60, rows: 512)
 
 fn gc_registration_hz(edit reg: GcRegistration, hz: u32) -> bool:
@@ -247,3 +248,128 @@ pub fn gc_schema_owner(core: u64, owners: Slice[u64], id: u64) -> u32:
 // History supplies the two immutable shape handles. No maker runs here.
 fn gc_schema_description(s: GcSchemaResult, reg: GcRegistration, args, events: GcHandle) -> GcDescription:
 	return GcDescription(arguments: args, columns: GcSpan(first: 0, count: s.saved), resources: GcSpan(first: s.saved, count: s.resources-s.content), content: GcSpan(first: s.saved+s.resources-s.content, count: s.content), input_shapes: events, chance: GC_CHANCE_ID, tick_rate: reg.hz)
+
+// A tool can project the field notes without constructing the resource.
+// Offsets in the output refer to the caller's metadata page. A plain
+// declaration uses its wire name and has no capacity or default notes.
+record GcResourceEntry:
+	id: u64
+	content: bool
+	defaulted: bool
+	short_end: u32
+	name_end: u32
+	unit_end: u32
+	end: u32
+	outer: u32
+	inner: u32
+
+fn gc_resource_entry_of(mode: u32, name, short_name, declared, units, value: Slice[u8], has_default: bool, outer, inner: u32, edit page: Slice[u8]) -> GcResourceEntry:
+	facets no_gc, fuel
+	var r=GcResourceEntry(id: 0, content: mode!=0, defaulted: false, short_end: 0, name_end: 0, unit_end: 0, end: GC_SCHEMA_NONE, outer: GC_SCHEMA_NONE, inner: GC_SCHEMA_NONE)
+	if mode>2 or not gd_utf8(name) or not gd_utf8(short_name) or not gd_utf8(declared) or not gd_utf8(units): return r
+	r.id=gd_fnv1a(name)
+	r.short_end=gd_copy(edit dst: page, at: 0, src: short_name)
+	if r.short_end==GD_NONE: return r
+	if declared.len==0:
+		r.name_end=gd_copy(edit dst: page, at: r.short_end, src: name)
+		r.unit_end=r.name_end
+		r.end=r.name_end
+		return r
+	r.name_end=gd_copy(edit dst: page, at: r.short_end, src: declared)
+	if r.name_end==GD_NONE: return r
+	r.unit_end=gd_copy(edit dst: page, at: r.name_end, src: units)
+	if r.unit_end==GD_NONE: return r
+	r.end=r.unit_end
+	if has_default: r.end=gd_copy(edit dst: page, at: r.unit_end, src: value)
+	r.defaulted=has_default
+	r.outer=outer
+	r.inner=inner
+	return r
+
+// A registration may be inspected before full schema resolution. Keep
+// declaration indices stable even when two lists or wire ids collide.
+@export_abi
+pub fn gc_registration_saved_slot(rows: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	let row=gc_registration_saved_column(rows:, id:)
+	if row==GC_SCHEMA_NONE: return row
+	var slot: u32=0
+	for i in 0..<row:
+		if rows[i*4]==1 or rows[i*4]==2: slot+=1
+	return slot
+
+// Kind requests address a contiguous range in the flattened column
+// table. Empty lists have a valid start and a zero count.
+record GcSchemaKinds:
+	first: u32
+	count: u32
+	id: u64
+	rows: u32
+
+@export_abi
+pub fn gc_schema_kinds(rows: Slice[u64], page_rows, index: u32) -> GcSchemaKinds:
+	facets no_gc, fuel
+	var r=GcSchemaKinds(first: GC_SCHEMA_NONE, count: 0, id: 0, rows: 0)
+	if page_rows!=64 and page_rows!=512: return r
+	var lists: u32=0
+	var columns: u32=0
+	let n=rows.len/4
+	for i in 0..<n:
+		let tag=rows[i*4]
+		if tag==0 or tag==7:
+			if lists>index: break
+			if lists==index:
+				r.first=columns
+				r.id=rows[i*4+1]
+				r.rows=page_rows
+			lists+=1
+		if tag==1 or tag==2:
+			if r.first!=GC_SCHEMA_NONE: r.count+=1
+			columns+=1
+	return r
+
+// A dynamic game registers its callbacks by slot. Reserve both slots
+// before publishing either. A boundary belongs to its own maker.
+sum GcSchemaAction:
+	ListOnly
+	Capability
+	Boundary
+
+record GcSchemaAppend:
+	ok: bool
+	list: u32
+	maker: u32
+	hook: u32
+
+fn gc_schema_append(action: GcSchemaAction, lists, makers: u32, bound: bool) -> GcSchemaAppend:
+	var r=GcSchemaAppend(ok: false, list: GC_SCHEMA_NONE, maker: GC_SCHEMA_NONE, hook: GC_SCHEMA_NONE)
+	if bound and lists==GC_SCHEMA_NONE: return r
+	match action:
+		GcSchemaAction.ListOnly:
+			if not bound: return r
+		GcSchemaAction.Capability:
+			if makers==GC_SCHEMA_NONE: return r
+			r.maker=makers
+		GcSchemaAction.Boundary:
+			if makers==GC_SCHEMA_NONE: return r
+			r.maker=makers
+			r.hook=makers
+	if bound: r.list=lists
+	r.ok=true
+	return r
+
+@export_abi
+pub fn gc_registration_append(op, lists, makers: u32, bound: bool) -> GcSchemaAppend:
+	if op==0: return gc_schema_append(action: GcSchemaAction.ListOnly, lists:, makers:, bound:)
+	if op==1: return gc_schema_append(action: GcSchemaAction.Capability, lists:, makers:, bound:)
+	if op==2: return gc_schema_append(action: GcSchemaAction.Boundary, lists:, makers:, bound:)
+	return GcSchemaAppend(ok: false, list: GC_SCHEMA_NONE, maker: GC_SCHEMA_NONE, hook: GC_SCHEMA_NONE)
+
+@export_abi
+pub fn gc_registration_settings(hz: u32, rows: u64, change_hz: bool, value: u64) -> GcRegistration:
+	var reg=GcRegistration(hz:, rows:)
+	if change_hz:
+		let set=gc_registration_hz(edit reg:, hz: as_u32(value))
+	else:
+		let set=gc_registration_page_rows(edit reg:, rows: value)
+	return reg
