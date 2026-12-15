@@ -1,0 +1,7 @@
+owner CpSession:
+	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, settled: 0)
+	anchors: Arena[CpSessionAnchor]=arena_new(0)
+
+	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_session_send(edit s:, edit anchors:, op:, key:, args:, edit msg:)

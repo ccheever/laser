@@ -30,10 +30,10 @@ engine/core-plan/src/regions.rs,243,src,untouched,0,,links
 engine/core-plan/src/rows.rs,131,src,untouched,0,,catalogue
 engine/core-plan/src/shadows.rs,45,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,813,src,untouched,0,,sites
-engine/core-plan/src/state.rs,1459,src,untouched,0,,session
+engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock advance and sub-arena map in K. Graph, hooks and commands still Rust."
 engine/core-plan/src/state/actions.rs,119,src,untouched,0,,session
 engine/core-plan/src/state/append.rs,129,src,untouched,0,,rows
-engine/core-plan/src/state/boot.rs,170,src,untouched,0,,session
+engine/core-plan/src/state/boot.rs,170,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
 engine/core-plan/src/state/budget_tests.rs,483,test,untouched,0,,session_cases
 engine/core-plan/src/state/columns.rs,190,src,untouched,0,,styles
 engine/core-plan/src/state/component_work_tests.rs,275,test,untouched,0,,session_cases
@@ -56,7 +56,7 @@ engine/core-plan/src/state/list/work_tests.rs,1497,test,untouched,0,,window_case
 engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs,565,test,untouched,0,,window_cases
 engine/core-plan/src/state/list/work_tests/page_tests.rs,468,test,untouched,0,,window_cases
 engine/core-plan/src/state/list/work_tests/streaming_tests.rs,171,test,untouched,0,,window_cases
-engine/core-plan/src/state/mount.rs,1054,src,untouched,0,,session
+engine/core-plan/src/state/mount.rs,1054,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Stateful mount selection only. Admission supplies needs_session. All layout and graph installation remain Rust.
 engine/core-plan/src/state/remount_tests.rs,204,test,untouched,0,,session_cases
 engine/core-plan/src/state/root_font.rs,163,src,untouched,0,,styles
 engine/core-plan/src/state/rows.rs,1474,src,untouched,0,,rows
