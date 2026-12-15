@@ -31,3 +31,23 @@ append canonical bytes with the shared data codec. Pass the original
 offset and the difference between the returned end and that offset
 as the key span. On GD_NONE leave the cursor in place and abandon
 the candidate. Reserve 0xffffffff as the error end.
+
+## Additional interfaces
+
+Use `gc_frames_fold_step` for arbitrary caller-supplied operations.
+Keep a code and a typed payload together for the lifetime of the
+returned function. Start each invocation with state and event zero.
+Acknowledge the column request before accessing the cache. Feed the
+query in entity order and acknowledge exhaustion only after it returns.
+Publish the payload with code 5 only when the machine requests it.
+Each nested call reads the current slot code, including at exhaustion.
+An interrupted caller discards its cursor. The closed u32 version uses
+the same transition rule.
+
+Use `gc_frames_delta` for a single scope's ordered dependency changes.
+Start with both original lengths and zero cursors. The returned bounds
+and cursors are carried unchanged to the next call. Actions 1 through 4
+request equality of the two indicated entries. Actions 5 and 6 request
+a removal at i or a staged insert at j. Acknowledge either edit with
+same=false. Action 7 ends the batch. Keep both slices stable throughout.
+Store must settle the edits on the spare after committing the batch.
