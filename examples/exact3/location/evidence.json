@@ -1,18 +1,23 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
   "check_exit": 0,
   "rust_commands": [
     "rustc --version",
-    "cargo test --offline --locked --release -p exact-location",
+    "cargo test --offline --locked --release -p exact-location -p exact-route",
     "cargo test --offline --locked -p exact-location"
   ],
   "rust_release": [
     32,
     4,
+    14,
+    24,
+    2,
+    0,
+    0,
     0
   ],
   "rust_debug": [
@@ -20,31 +25,36 @@
     4,
     0
   ],
-  "vectors_sha256": "6a591ee4aad2d0b88888ced3ad837af7ebad9ec4583bad7bd67d3d3c0092f56b",
+  "vectors_sha256": "9266f2075456bcdef31f2fe8758fa184493257e8bfd2bc7c2e141a4715c4888d",
   "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
-  "joined_k_sha256": "fb4b5cd43fdea56f03850cd448838e974257ec8294b4eae89bdcc6d6d9b0fab3",
+  "joined_k_sha256": "50ee806d06049374b44fd734056a23a3d4b7d102a5e0f00e7cb0a0e6f56e4153",
   "rungs": {
     "1": {
       "commands": [
+        "python3 ../base/refresh.py vendor/base",
         "bash oracle/build.sh",
         "laser verify location.lsrk --target=native64 --lean",
         "laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean"
       ],
+      "base_snapshot": [
+        "/Users/ccheever/k-port/lanes/location/laser/examples/exact3/location/vendor/base/text.lsrk\t005,006",
+        "/Users/ccheever/k-port/lanes/location/laser/examples/exact3/location/vendor/base: 1 files match 006, copied 0"
+      ],
       "native64": {
-        "approved": 2911,
-        "residual": 565
+        "approved": 2953,
+        "residual": 575
       },
       "verify": {
-        "approved": 2911,
-        "residual": 565
+        "approved": 2953,
+        "residual": 575
       },
       "wasm32": {
-        "approved": 2911,
-        "residual": 565
+        "approved": 2953,
+        "residual": 575
       },
       "forced": {
-        "approved": 2911,
-        "residual": 565
+        "approved": 2953,
+        "residual": 575
       }
     },
     "2": {
@@ -60,14 +70,16 @@
         "python3 oracle/three.py url",
         "python3 oracle/mutate.py",
         "bash oracle/link.sh probe && ./probe",
+        "bash oracle/link.sh fuzz_declared && ./fuzz_declared 1000000",
+        "bash oracle/link.sh fuzz_url && ./fuzz_url 1000000 200000",
         "./replay loans.bin",
         "./forced-check loans.bin",
         "node oracle/wasm.js location.wasm loans.bin"
       ],
       "committed_vectors": [
-        6119
+        6147
       ],
-      "committed_vectors_sha256": "77abacf5abf7b3f8839afcb254413416c86909f0b121ac44e394a8014bf9fefa",
+      "committed_vectors_sha256": "63aa4ce6fbbc85204e84e303e3292e36674b216e15ed85574d3a228663edd4d4",
       "workspace_probes": {
         "native": {
           "replay": {
@@ -98,16 +110,30 @@
         }
       },
       "native": {
-        "matched": 164728,
+        "matched": 164752,
         "failed": 0
       },
       "forced": {
-        "matched": 164728,
+        "matched": 164752,
         "failed": 0
       },
       "wasm": {
-        "matched": 164728,
+        "matched": 164752,
         "failed": 0
+      },
+      "fuzz_declared": {
+        "matched": 1000000,
+        "failed": 0,
+        "total": 1000000,
+        "ok": 104994,
+        "err": 895006
+      },
+      "fuzz_url": {
+        "matched": 1200000,
+        "failed": 0,
+        "total": 1200000,
+        "url": 1000000,
+        "wire_elv": 200000
       },
       "by_operation": {
         "0": 2220,
@@ -121,7 +147,7 @@
         "8": 2598,
         "9": 2086,
         "10": 2075,
-        "11": 78,
+        "11": 79,
         "12": 9,
         "13": 20396,
         "14": 9,
@@ -134,11 +160,11 @@
         "22": 1916,
         "23": 82,
         "24": 3,
-        "25": 20767,
-        "26": 20028,
-        "27": 562,
-        "28": 552,
-        "29": 4,
+        "25": 20775,
+        "26": 20029,
+        "27": 564,
+        "28": 554,
+        "29": 14,
         "31": 16,
         "33": 16,
         "34": 16,
@@ -170,8 +196,8 @@
         "batches": 1
       },
       "focused": {
-        "passed": 642,
-        "total": 642,
+        "passed": 666,
+        "total": 666,
         "batches": 6
       },
       "url": {
@@ -189,6 +215,12 @@
       ],
       "mutations_refused": [
         "r2-fallback",
+        "r3-f1-implied-pages",
+        "r3-f2-leading-capture",
+        "r3-f3-notfound-pages",
+        "r3-f4-notfound-tab",
+        "r3-f5-framing",
+        "d6-tab-with-req",
         "n1-stored-limit",
         "n2-modal",
         "n3-restore-insert",
@@ -249,10 +281,10 @@
         "grouped"
       ],
       "focused_by_operation": {
-        "25": 25,
-        "27": 34,
-        "28": 24,
-        "26": 27,
+        "25": 33,
+        "27": 36,
+        "28": 26,
+        "26": 28,
         "16": 25,
         "17": 23,
         "43": 15,
@@ -265,11 +297,11 @@
         "72": 4,
         "56": 9,
         "24": 3,
-        "29": 4,
+        "29": 14,
         "41": 14,
         "40": 14,
         "42": 14,
-        "11": 78,
+        "11": 79,
         "46": 3,
         "45": 11,
         "0": 1,
@@ -329,16 +361,26 @@
         56,
         72
       ],
-      "distinct_pilot_vectors": 24452,
+      "distinct_pilot_vectors": 24476,
       "full_three_arm": false,
       "limit": "Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.",
-      "mutation_count": 59
+      "mutation_count": 65
     },
     "3": {
       "commands": [
         "bash oracle/adapter/check.sh",
         "cargo test --offline --locked --release -p exact-location -p exact-route",
-        "cargo test --offline --locked -p exact-location"
+        "cargo test --offline --locked -p exact-location",
+        "bash oracle/adapter/skip_k.sh"
+      ],
+      "expected_suite_counts": [
+        32,
+        4,
+        14,
+        24,
+        2,
+        35,
+        4
       ],
       "positive_suite_counts": [
         32,
@@ -348,6 +390,11 @@
         2,
         35,
         4
+      ],
+      "skip_k_refused": [
+        "skip-k-location",
+        "skip-k-route",
+        "skip-k-stack"
       ],
       "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.",
       "passed": true
