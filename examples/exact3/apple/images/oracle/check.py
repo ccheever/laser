@@ -210,6 +210,7 @@ results.update(replay())
 results['runtime']=len(data.splitlines())
 results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
 results['refused'].extend([
+    seed('return found and actual==expected','return found and actual>=expected'),
     seed('if s.len!=10: return EA_OUT_OF_ORDER','if false: return EA_OUT_OF_ORDER'),
     seed('as_u64(lazy[i]),clear: false): return false','as_u64(lazy[i]),clear: false): return true'),
     seed('as_u64(lazy[i]),clear: false','as_u64(lazy[i]),clear: true'),

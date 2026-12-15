@@ -13,8 +13,10 @@ group = Path("edit")
 files = (group / "JOIN.txt").read_text().splitlines()
 summary = group / "oracle/mutation-audit.json"
 table = group / "oracle/mutation-audit.tsv"
-command = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
-           'then . "$LANE_ROOT/lane-env.sh"; fi; python3 edit/oracle/check_edit.py mutate')
+# check.sh has already chosen the toolchain; kmutate passes the environment on.
+command = "python3 edit/oracle/check_edit.py mutate"
+MAX = 40  # kmutate's own default sample per file
+JOBS = os.environ.get("FORMA_EDIT_AUDIT_JOBS", "2")
 
 
 def key(row):
@@ -32,12 +34,11 @@ def validate(rows):
         source = group / file
         lines = source.read_text().splitlines()
         cases = [row for row in rows if row["file"] == str(source)]
-        assert len(cases) == 8, file
+        assert 0 < len(cases) <= MAX, file
         for row in cases:
             assert lines[int(row["line"]) - 1].strip() == row["source"].strip(), row
             assert row["result"] in ("refused", "SURVIVED"), row
         counts[file] = Counter(r["result"] for r in cases)
-    assert len(rows) == 8 * len(files)
     survived = Counter(key(r) for r in rows if r["result"] == "SURVIVED")
     reasons = Counter(key(r) for r in read(group / "mutation-survivors.tsv") if r["reason"].strip())
     assert survived == reasons, (survived - reasons, reasons - survived)
@@ -64,7 +65,7 @@ def main():
         with TemporaryDirectory(dir=out) as directory:
             target = Path(directory) / (file + ".tsv")
             result = subprocess.run(["kmutate", group / file, "--root", ".", "--run", command,
-                                     "--max", "8", "--seed", "1", "--jobs", "1",
+                                     "--max", str(MAX), "--seed", "1", "--jobs", JOBS,
                                      "--timeout", "90", "--out", target])
             assert result.returncode in (0, 1) and target.is_file()
             target.replace(out / target.name)

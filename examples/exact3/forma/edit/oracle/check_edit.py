@@ -16,6 +16,10 @@ c.abi=c.work/('timing-abi' if sys.argv[1:]==['bench'] else 'abi')
 c.abi.mkdir(exist_ok=True,parents=True)
 report=c.report
 report['group']='edit'
+# The native C compiler and linker choice that check.sh made on this host.
+import subprocess as _sp
+report['native_cc']=dict(selected=os.environ.get('CLANG_USED','').split(),
+                         version=_sp.check_output(['clang','--version'],text=True).splitlines()[0])
 mode=sys.argv[1:]
 def stock_tree():
     for source,sha in c.identity['source_sha256'].items():

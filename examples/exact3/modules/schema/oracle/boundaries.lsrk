@@ -162,3 +162,48 @@ pub fn test_ms_limit_toml() -> bool:
   if ms_t_atom_error(s: b"1e+", start: 0, at: 3, end: 3, edit width:)!=24: return false
   if ms_t_atom_error(s: b"1.-", start: 2, at: 3, end: 3, edit width:)!=2: return false
   return ms_t_atom_error(s: b"1.-", start: 0, at: 3, end: 3, edit width:)==23
+
+@export_abi
+pub fn test_ms_limit_materialize() -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u8, 96]=fixed_new()
+  var dst: FixedArray[u8, 13]=fixed_new()
+  let v=b"\x30-0.0"
+  if ms_materialize(s: v, edit work: work.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice())!=-1: return false
+  if ms_materialize(s: v, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(12))!=-1: return false
+  if ms_materialize(s: v, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=13: return false
+  if dst[12]!=128 or dst[4]!=5: return false
+  if ms_materialize(s: b"", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x01true", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30\x22\xff\x22", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30\x22", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30[}", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30[", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30]", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30nulltrue", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30nul", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30tru", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_materialize(s: b"\x30fals", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  return ms_materialize(s: b"\x30true", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==6
+
+// Exercise the publication stack separately from the language's smaller
+// wrapper limit. The last frame is occupied by the terminal Unit.
+@export_abi
+pub fn test_ms_limit_publication_stack() -> bool:
+  facets no_gc, fuel
+  var text: FixedArray[u8, 5400]=fixed_new()
+  var work: FixedArray[u8, 8000]=fixed_new()
+  var dst: FixedArray[u8, 3000]=fixed_new()
+  for depth in 159..<161:
+    var n: u32=0
+    for i in 0..<depth:
+      if not ms_put(edit dst: text.as_mut_slice(), edit n:, v: b"{\x22kind\x22:\x22option\x22,\x22inner\x22:"): return false
+    if not ms_put(edit dst: text.as_mut_slice(), edit n:, v: b"{\x22kind\x22:\x22unit\x22}"): return false
+    for i in 0..<depth:
+      if not ms_put(edit dst: text.as_mut_slice(), edit n:, v: b"}"): return false
+    var size: u32=0
+    if ms_index_doc(s: text.as_slice().take(n), edit dst: work.as_mut_slice(), edit n: size)<0: return false
+    let written=ms_out_rows(s: work.as_slice().take(size), root: 50, edit dst: dst.as_mut_slice())
+    if depth==159 and written!=2880: return false
+    if depth==160 and written!=-2: return false
+  return true

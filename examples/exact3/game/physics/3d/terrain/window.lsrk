@@ -1,0 +1,35 @@
+record P3Window:
+	x0: f64
+	x1: f64
+	z0: f64
+	z1: f64
+
+fn p3_window_error(origin, extent, slop: f64) -> f64:
+	let eps=f32_to_f64(f32_from_bits(0x34000000))
+	let tiny=f32_to_f64(f32_from_bits(1))
+	return slop+16.0*eps*(pc_abs64(origin)+extent)+16.0*tiny
+
+@export_abi
+fn p3_local_xz(frame: P3ConvexFrame, s: Slice[u32], bound: P3Box, slop: f32) -> P3Window:
+	let mesh=p3_mesh_view(s)
+	let span=p3_mesh_max(a: p3_mesh_max(a: mesh.bounds.hi, b: gm_v3_neg(mesh.bounds.lo)), b: gm_v3_zero())
+	let extent=f32_to_f64(span.x)+f32_to_f64(span.y)+f32_to_f64(span.z)
+	let a=pc_point_from(frame.x)
+	let b=pc_point_from(frame.y)
+	let c=pc_point_from(frame.z)
+	let origin=pc_point_from(frame.centre)
+	let lo=pc_point_from(bound.lo)
+	let hi=pc_point_from(bound.hi)
+	let d=f32_to_f64(slop)
+	let error=PcPoint(x: p3_window_error(origin: origin.x, extent:, slop: d), y: p3_window_error(origin: origin.y, extent:, slop: d), z: p3_window_error(origin: origin.z, extent:, slop: d))
+	let centre=pc_point_sub(a: pc_point_mul(a: pc_point_add(a: lo, b: hi), k: 0.5), b: origin)
+	let half=pc_point_add(a: pc_point_mul(a: pc_point_sub(a: hi, b: lo), k: 0.5), b: error)
+	let normal=pc_point_cross(a: b, b: c)
+	let det=pc_point_dot(a:, b: normal)
+	let x=pc_point_div(a: normal, k: det)
+	let z=pc_point_div(a: pc_point_cross(a:, b:), k: det)
+	let mx=pc_point_dot(a: x, b: centre)
+	let rx=pc_point_dot(a: p3_mesh_unsigned(x), b: half)
+	let mz=pc_point_dot(a: z, b: centre)
+	let rz=pc_point_dot(a: p3_mesh_unsigned(z), b: half)
+	return P3Window(x0: mx-rx, x1: mx+rx, z0: mz-rz, z1: mz+rz)

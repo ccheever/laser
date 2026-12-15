@@ -236,10 +236,53 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
     }
     const [,,at,n]=rows[2]
     const minimum=data.subarray(at,at+n)
+    assert.equal(table(Buffer.from(minimum.toString().replace('verbs=1','verbs=-1')),1,4096),-3)
+    assert.equal(table(Buffer.from('extra=true\n'+minimum.toString()),1,4096),-3)
+    const expected=data.subarray(at+n,at+n+rows[2][4])
+    assert.equal(table(minimum,1,expected.indexOf('exact_diag::ids::')+1),-1)
+    const host=Buffer.from('&["web"]')
+    assert.equal(invoke('list_probe',loan(0,minimum),slice(2,65536),slice(5,131072),slice(9,host.length)),host.length)
+    assert.deepEqual(mem.subarray(start(9),start(9)+host.length),host)
     assert.equal(table(minimum,1,4096,1),-1)
     assert.equal(table(minimum,1,4096,65536,minimum.length-1),-1)
     assert.equal(table(Buffer.from('bad = ['),1,4096),-2)
     assert.equal(table(Buffer.from('hosts = []'),1,4096),-3)
     assert.equal(table(Buffer.from(minimum.toString().replace('verb=', 'extra=true\nverb=')),1,4096),-3)
+}
+{
+    const root=loan(0,Buffer.from('ROOT'))
+    const meta=(win,msvc,log,cap)=>invoke('metadata',root,Number(win),Number(msvc),loan(1,log),slice(9,cap))
+    const attached=['rev-parse\0HEAD','symbolic-ref\0--quiet\0HEAD']
+    for(const f of ['HEAD','packed-refs','refs/heads/sample']){
+        attached.push('rev-parse\0--path-format=absolute\0--git-path\0'+f,'ROOT/.git/'+f)
+    }
+    for(const [name,win,msvc,history,text] of JSON.parse(read('metadata.json'))){
+        const log=Buffer.from(history)
+        let at=0,seq=0
+        while(at<log.length){
+            const n=meta(win,msvc,log.subarray(0,at),4096)
+            const req=attached[seq++]
+            assert.equal(n,4+req.length)
+            assert.equal(mem.readUInt32LE(start(9)),req.startsWith('ROOT/')?2:1)
+            assert.equal(mem.subarray(start(9)+4,start(9)+n).toString(),req)
+            at+=5+log.readUInt32LE(at+1)
+        }
+        const want=Buffer.concat([Buffer.alloc(4),Buffer.from(text)])
+        assert.equal(meta(win,msvc,log,want.length-1),-1)
+        assert.equal(meta(win,msvc,log,want.length),want.length)
+        assert.deepEqual(mem.subarray(start(9),start(9)+want.length),want)
+    }
+    const first=Buffer.from([1,3,0,0,0,32,97,10])
+    const fail=Buffer.alloc(5)
+    const log=Buffer.concat([first,fail,fail,fail])
+    const cargo=Buffer.from('cargo:rustc-env=EXACT_SOURCE_REVISION=a\ncargo:rerun-if-changed=ROOT/tables/operations.toml\n')
+    assert.equal(meta(false,false,log,4096),cargo.length+4)
+    assert.deepEqual(mem.subarray(start(9)+4,start(9)+4+cargo.length),cargo)
+    const empty=Buffer.from('cargo:rerun-if-changed=tables/operations.toml\n')
+    assert.equal(invoke('metadata',slice(0,0),0,0,loan(1,fail),slice(9,4096)),empty.length+4)
+    loan(0,Buffer.from('ROOT'))
+    for(const log of [[2],[2,0,0,0,0],[1],[0,1,0,0,0],[0,0,0,0,0,1],[...first,...fail,1]]){
+        assert.equal(meta(false,false,Buffer.from(log),1024),-2)
+    }
 }
 console.log(calls)

@@ -22,7 +22,7 @@ fn cli_fe_bol(s: Slice[u8], end: u32) -> u32:
 	return i
 
 fn cli_fe_same(a,b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and cli_fe_window(s: a, offset: 0, needle: b)
 
 // Return the range in the preimage as well as its line count, so zero
 // inserted lines and one inserted empty line are distinct.

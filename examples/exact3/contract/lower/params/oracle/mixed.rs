@@ -88,4 +88,78 @@ fn main() {
         }
     }
     println!("20000 sets x {} queries passed", names.len() + values.len());
+    scale_and_depth();
+}
+
+fn scale_and_depth() {
+    let grammar = [
+        "radius.sm",
+        "radius.lg",
+        "radius.full",
+        "space.sm",
+        "space.md",
+        "space.xs",
+        "space.xl",
+        "🦀",
+        "é",
+        "calc(",
+        "min(",
+        "max(",
+        "ClAmP(",
+        "MIN(",
+        "CaLc(",
+        "clamp(",
+        "calcX(",
+        "--",
+        "var(--",
+        "0px",
+        "1",
+        "*",
+        " ",
+        "  ",
+        "\u{3000}",
+        "\u{a0}",
+        "(",
+        ")",
+        ",",
+        "))",
+        ", ",
+        "_",
+        "X",
+        "foo(",
+        "#",
+        "-",
+        ".",
+        "\t",
+        "\u{85}",
+        "\0",
+    ];
+    let mut r = Stream(0x7168_12da_9f13_3807);
+    for round in 0..100_000 {
+        let mut s = String::new();
+        for _ in 0..r.next() % 32 {
+            s.push_str(r.pick(&grammar));
+        }
+        // Bits 5 through 9 pass s through unchanged and rotate the five columns.
+        scaling::compare(&s, "ink", f32::from_bits(5 + round % 5));
+    }
+    println!("100000 extra scale inputs passed");
+    for n in [1_000, 100_000] {
+        for s in [
+            "space.sm,".repeat(n),
+            format!("{}space.xl{}", "(".repeat(n), ")".repeat(n)),
+            format!("calc({}radius.sm{}", "(".repeat(n), ")".repeat(n)),
+        ] {
+            scaling::compare(&s, "ink", f32::from_bits(6));
+        }
+        word::compare(&"param.fill ".repeat(n), (false, false), None);
+        timing::compare(
+            &"duration.fast ".repeat(n),
+            (false, false),
+            None,
+            "transition",
+            &[("duration.fast".into(), "1s".into())],
+        );
+    }
+    println!("10 depth and length cases passed");
 }
