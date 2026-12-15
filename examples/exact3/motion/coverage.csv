@@ -1,13 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-motion/src/gesture/arena/mod.rs,899,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk programs/gesture_dsl.lsrk vendor/base/libm,"K recognizer and contact storage, gesture arbitration, generation and retirement"
-motion/src/gesture/arena/step.rs,1309,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk programs/gesture_dsl.lsrk vendor/base/libm,"K contact dispatch, thresholds, failure propagation and ordered callbacks"
 motion/src/gesture/reorder/a11y.rs,313,src,complete,3,gesture_reorder_a11y.lsrk,"Keyboard moves, gap and action eligibility, feedback and commits"
 motion/src/gesture/reorder/helpers.rs,603,src,complete,3,gesture_reorder_helpers.lsrk,"K list lookup, gap hysteresis, mounted windows, displacement and settling"
 motion/src/gesture/reorder/mod.rs,1121,src,complete,3,gesture_reorder_mod.lsrk,"Layout publication, lifecycle, drag and viewport updates. Host supplies callback values"
 motion/src/gesture/runtime.rs,1465,src,complete,3,gesture_runtime.lsrk programs/gesture_program.lsrk programs/gesture_commit.lsrk,"K binding table, staged registration, capture, holds, thresholds and ordered engine requests"
-motion/src/gesture/script.rs,266,src,complete,3,gesture_script.lsrk programs/gesture_types.lsrk foundation/math.lsrk,"K sizing, interpolation, dispatch and refusal. Host supplies backing and answers calls"
 motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modules and 48 checked re-exports
-motion/tests/it/gesture/mod.rs,1338,test,replayed,3,oracle/gesture_types.rs oracle/gesture_script.rs oracle/gesture_arena_mod.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
 motion/tests/it/gesture/reorder.rs,1461,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
 motion/tests/it/gesture/reorder/clipping.rs,147,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
 motion/tests/it/main.rs,47,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs join,Original integration harness and shared keyframe fixture through K parsing and resolution

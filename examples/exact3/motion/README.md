@@ -335,7 +335,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | engine/timeline.rs | `Engine::set_scroll_offset` | `motion_engine_set_scroll_offset` | engine |
 | engine/timeline.rs | `Engine::set_animation_timeline` | `motion_engine_set_animation_timeline` | engine |
 | engine/timeline.rs | `Engine::timeline_bound` | `motion_engine_timeline_bound` | engine |
-| gesture/arena/mod.rs | `arena` | `gesture_arena_mod.lsrk` | static |
+| gesture/arena/mod.rs | `arena` | `arena/gesture_arena_mod.lsrk` | static |
 | gesture/arena/mod.rs | `GestureArena` | `MotionGestureArena` | arena |
 | gesture/arena/mod.rs | `GestureArena::new` | `motion_gesture_arena_new` | arena |
 | gesture/arena/mod.rs | `GestureArena::register` | `motion_gesture_arena_register` | arena |
@@ -640,7 +640,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/runtime.rs | `GestureRuntime::step` | `motion_gesture_runtime_step` | runtime |
 | gesture/runtime.rs | `GestureRuntime::advance` | `motion_gesture_runtime_advance` | runtime |
 | gesture/runtime.rs | `GestureRuntime::height_program_nodes` | `motion_gesture_runtime_height_program_nodes` | runtime |
-| gesture/script.rs | `script` | `gesture_script.lsrk` | static |
+| gesture/script.rs | `script` | `arena/gesture_script.lsrk` | static |
 | gesture/script.rs | `ScriptAction` | `MotionScriptAction` | arena |
 | gesture/script.rs | `ScriptAction::Down(sample, hit_chain)` | `MotionScriptAction.Down + MotionScriptActionDownData` | arena |
 | gesture/script.rs | `ScriptAction::Sample(0)` | `MotionScriptAction.Sample + MotionScriptActionSampleData` | arena |
