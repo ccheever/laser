@@ -1,6 +1,6 @@
 use crate::{active, expr::Scope, plan::Plan};
 use exact_plan::{ArmsId, BindingKind, Code, NodesId, NodesRow};
-use resources_abi::*;
+use crate::resources_abi::*;
 
 fn checked(code: i64) -> Result<u32, String> {
     match code {
