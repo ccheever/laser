@@ -105,6 +105,18 @@ comparisons passed but this test failed with
 `K faults hidden by adapter`. The queue's named K faults remain in
 the native replay.
 
+## Clean rerun
+
+The crate and snapshots archived from 251086960 passed in fresh
+output directories on compiler 2f0700f0 and Rust 1.100.1. The 57
+three-build tests agreed and all 98 hand-seeded edits failed. The
+native comparison matched 14 million requests and the worker
+comparison matched two million submissions. All 21 early returns
+were detected, all five changed K results reached the adapters,
+and the ten named faults reproduced their expected diagnostics.
+The separate sample rejected 106 of 111 edits. Five equivalent
+survivors retain their documented explanations.
+
 ## Reproduction and limits
 
 Run `./check.sh` as described in README.md. The ordinary check uses
