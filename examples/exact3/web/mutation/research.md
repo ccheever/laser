@@ -41,3 +41,17 @@ Use base snapshot 006 for JSON quoting and UTF-8. In the standalone check
 the inline-script escape and append functions come from sanitize unchanged.
 The combined unit already defines them. The private template choices and
 hook matcher implement the parts of routes and events needed by this group.
+
+[observed] After adding raw action decoding, the imported validator lost
+the reader's no_alloc proof. The unchanged plan types, reader, layout
+and decoder now join the base implementation in the order file. The
+first release build following this change reported 862 approved sites
+and 603 residual. A second failure was in the evidence parser because
+a single unit prints a different Lean summary. The check reads both.
+
+[observed] The linked mutation, collection and saves targets passed 31
+enabled cases before the action decoder change. The fixture file stores
+157 distinct calls from 730 observations, keeping their Rust case names.
+The separate matrix runs the private Rust text emitters with synthetic
+sibling facts. All 4,096 host masks matched. Generated cases use seed
+5eed147a. Unmodified Rust and scratch adapter runs remain distinct.

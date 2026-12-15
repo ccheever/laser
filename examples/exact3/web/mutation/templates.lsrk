@@ -8,7 +8,10 @@ fn web_mutation_patch(edit dst: Slice[u8], size: i64, hook, value: Slice[u8], fa
 	let start=as_u32(found)
 	let end=start+hook.len
 	if base_find(s: dst.take(n), needle: hook, start: end)>=0: return fault
-	let keep=n-hook.len
+	return web_mutation_splice(edit dst:, n:, start:, end:, value:)
+
+fn web_mutation_splice(edit dst: Slice[u8], n, start, end: u32, value: Slice[u8]) -> i64:
+	let keep=n-(end-start)
 	if value.len>dst.len-keep: return -1
 	let suffix=n-end
 	let next=start+value.len
@@ -22,6 +25,19 @@ fn web_mutation_patch(edit dst: Slice[u8], size: i64, hook, value: Slice[u8], fa
 	for i in 0..<value.len:
 		dst[start+i]=value[i]
 	return as_i64(keep+value.len)
+
+fn web_mutation_replace(edit dst: Slice[u8], size: i64, hook, value: Slice[u8]) -> i64:
+	if size<0: return size
+	var n=size
+	var at: u32=0
+	while at<as_u32(n):
+		let found=base_find(s: dst.take(as_u32(n)), needle: hook, start: at)
+		if found<0: break
+		let start=as_u32(found)
+		n=web_mutation_splice(edit dst:, n: as_u32(n), start:, end: start+hook.len, value:)
+		if n<0: return n
+		at=start+value.len
+	return n
 
 fn web_mutation_choose(edit dst: Slice[u8], size: i64, opening, closing: Slice[u8], selected: bool) -> i64:
 	if size<0: return size
