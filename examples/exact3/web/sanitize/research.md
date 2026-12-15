@@ -187,3 +187,13 @@ include two CLI scenarios, an unlisted engine static, a retired
 Contract operator and two notes fixture expectations. Session web
 still requires local servers for its browser tests. No test fixture,
 budget or assertion was changed.
+
+Each final failure also reproduced at its stock panic location. The
+[assigned control](oracle/failures/stock-assigned-exact-static-web.txt)
+failed once, [session web](oracle/failures/stock-assigned-exact-session-web.txt)
+failed 73 times and the verifier failed [39 times with the long path](oracle/failures/stock-assigned-exact-session-verify.txt)
+and [six with the short path](oracle/failures/stock-assigned-short-exact-session-verify.txt).
+These are separate runs of overlapping tests. All package failures
+remain visible and the assigned integration command exits nonzero.
+Rung 3 remains blocked. Only the sanitizer source and the seven-case
+P1 suite qualify for rung 2.
