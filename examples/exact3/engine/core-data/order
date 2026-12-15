@@ -12,3 +12,5 @@ terminal_surface.lsrk
 terminal_reload.lsrk
 viewport.lsrk
 host_facts.lsrk
+vendor/base/002/digest.lsrk
+kept.lsrk

@@ -94,3 +94,15 @@ no heap storage. The host still owns incoming strings and layout facts.
 an immutable native record projection. Insertion sort on edits and the
 linear derive lookup may cost more than the Rust maps for large sweeps.
 Use the same order cases to compare a direct lookup table before adoption.
+
+## Kept data
+
+[observed] 127 three-arm tests including the evaluator order test and
+90 portable cases. Snapshot 002 supplies SHA-256. Two unmodified
+request_key_scoped results agree, including account framing. The oracle
+supplies the eleven encoded declaration members. Header parsing trims
+Unicode White_Space. The image scan returns a five-word index per row.
+The byte budget bounds each publication. A caller must still check plan
+membership and type conformance before accepting a decoded span. The
+decoder is not a substitute for the full KeptImage API. Duplicate checks
+are quadratic in the number of rows. No cache throughput claim.

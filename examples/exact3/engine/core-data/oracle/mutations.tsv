@@ -14,3 +14,7 @@ n>>1)|(n&1)	n>>2)|(n&1)
 b"exactPage"	b"exactMissing"
 if prior.join<next.join	if prior.join>next.join
 (rows[p]&63)!=32	(rows[p]&63)!=33
+z-a)>CD_KEPT_VALIDATOR_BYTES	z-a)>=CD_KEPT_VALIDATOR_BYTES
+b"no-store"	b"no-storex"
+count: u32=11	count: u32=10
+n>s.len-p: return CD_NONE	n>=s.len-p: return CD_NONE

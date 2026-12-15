@@ -2,15 +2,15 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "f79fe579fd1b877f38d57835bab6685333b46d4a92556d45d632960612913779",
+  "source_sha256": "79ba35d8fc63d2ba31a5ce1e149b65c6179e3dd62d0d805aaaf4a81ea3d380e0",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
       "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
     ],
-    "approved": 445,
-    "residual": 203
+    "approved": 652,
+    "residual": 266
   },
   "rung2": {
     "commands": [
@@ -32,10 +32,14 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors_sha256": "7544b600dc232c93223fc5ec2f34858a6ef85e1920ba9ca2c012edf9b7c9ff1b",
-    "passed": 102,
+    "vectors_sha256": "25bf8ddd8790f418d70c85ac1fdabdd0963ff90e1cfb0c0e3f6823442eefe2dd",
+    "passed": 127,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -121,6 +125,26 @@
         "(rows[p]&63)!=32",
         "(rows[p]&63)!=33",
         1
+      ],
+      [
+        "z-a)>CD_KEPT_VALIDATOR_BYTES",
+        "z-a)>=CD_KEPT_VALIDATOR_BYTES",
+        1
+      ],
+      [
+        "b\"no-store\"",
+        "b\"no-storex\"",
+        3
+      ],
+      [
+        "count: u32=11",
+        "count: u32=10",
+        2
+      ],
+      [
+        "n>s.len-p: return CD_NONE",
+        "n>=s.len-p: return CD_NONE",
+        2
       ]
     ]
   },
@@ -129,7 +153,7 @@
       "$LASER build $LANE_ROOT/scratch/portable.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/cd.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/cd.wasm"
     ],
-    "passed": 65
+    "passed": 90
   },
   "rung3": {
     "commands": [
