@@ -1,0 +1,14 @@
+1	if direct!=0	if direct==0
+1	if queued!=0	if queued==0
+1	if measure!=0	if measure==0
+1	a[2]!=0 and a[3]==0	a[2]==0 and a[3]==0
+1	or a[5]!=0	or a[5]==0
+1	if not contains and inherited	if contains and inherited
+2	let x=gd_frame_offset(a:,p: 20)	let x=gd_frame_offset(a:,p: 30)
+2	let y=gd_frame_offset(a:,p: 30)	let y=gd_frame_offset(a:,p: 20)
+2	if a[12]==0 or gd_frame_earlier	if a[12]!=0 or gd_frame_earlier
+2	if a[16]==0 or not gd_frame_earlier	if a[16]==0 or gd_frame_earlier
+3	dst[0]=as_i64(physical.width)	dst[0]=as_i64(physical.height)
+3	a[4]!=0 and a[5]==a[6]	a[4]==0 and a[5]==a[6]
+3	if a[8]!=0 and a[9]!=0	if a[8]==0 and a[9]!=0
+3	a[11]-a[10]	a[11]+a[10]

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/lib.rs,1423,src,untouched,0,,frame group. Rust owns all behavior.
+layout/grid/src/oof.rs,257,src,partial,2,frame/oof.lsrk geometry/axes.lsrk vendor/layout/unit/lib.lsrk,"K calculates containment, baselines, physical offsets, scroll spans and proof. Replay includes all top-level solver cases. The live publication path remains Rust."
+layout/grid/tests/grid_solver.rs,1499,test,untouched,0,,frame group. Rust owns all behavior.
