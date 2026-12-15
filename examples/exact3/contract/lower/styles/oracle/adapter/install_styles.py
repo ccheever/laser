@@ -89,7 +89,7 @@ def install_styles(lower, tag_data):
             start=text.index('        let (values::PropSyntax::Atoms,')
             end=text.index('    /// `atomFaces=',start)
             text=text[:start]+(here/'atom_names.rs').read_text()+(here/'atom_publish.rs').read_text()+text[end:]
-            text+=(here/'atom_registry.rs').read_text()+(here/'atom_paint.rs').read_text()
+            text+=(here/'atom_registry.rs').read_text()+(here/'atom_scopes.rs').read_text()+(here/'atom_paint.rs').read_text()
             start=text.index('/// A declared kind:')
             end=text.index('/// Refuse `atoms`',start)
             text=text[:start]+text[end:]

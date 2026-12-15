@@ -44,9 +44,11 @@ impl Lowerer<'_> {
 }
 include!("atom_names_body.rs");
 include!("atom_inputs.rs");
+include!("atom_scopes.rs");
 
 fn sample(names: &str, mode: u8, syntax: bool, literal: bool) {
-    let span = Span::point(14, 7);
+    let mut span = Span::point(14, 7);
+    span.source_id = 0x80000007;
     let mut lower = Lowerer::default();
     if mode != 4 {
         for (key, form, value) in [
@@ -95,9 +97,19 @@ fn sample(names: &str, mode: u8, syntax: bool, literal: bool) {
     } else if mode == 3 {
         lower.atom_scopes.insert(span.source_id, vec![]);
     }
+    if !lower.atom_scopes.is_empty() {
+        for id in [0, u32::MAX] {
+            lower.atom_scopes.insert(id, vec![("x".into(), "q".into())]);
+        }
+    }
     let (keys, aliases, scope) = atom_inputs(&lower.atoms, &lower.atom_scopes, span.source_id);
     let mut input = vec![scope as u8, syntax.into(), literal.into()];
     input.extend((keys.len() as u32).to_le_bytes());
+    let mut scoped = input.clone();
+    scoped[0] = 0;
+    scoped.extend(&keys);
+    scoped.extend(span.source_id.to_le_bytes());
+    scoped.extend(atom_scopes(&lower.atom_scopes));
     input.extend(keys);
     input.extend(aliases);
     let attr = Attr {
@@ -144,6 +156,7 @@ fn sample(names: &str, mode: u8, syntax: bool, literal: bool) {
         }
     };
     emit("atom_names", names, &input, status, &data);
+    emit("atom_scope", names, &scoped, status, &data);
 }
 
 pub fn run() {

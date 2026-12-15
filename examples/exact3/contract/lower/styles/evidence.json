@@ -4434,5 +4434,22 @@
         }
       ]
     }
+  },
+  "asc": {
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "a3fa2fc3fcd0106829602f1ebb9e0fce76fe68da7e79c7132f12bef7a064836e",
+    "vectors_sha256": "8f86f35bd320977c1b4f1f93f2a398b3a2d97aa626a662e0ca7e3ff9aa6615fd",
+    "approved": 4242,
+    "residual": 2497,
+    "tests": 50,
+    "vectors": {
+      "atom_scope": 160
+    }
   }
 }

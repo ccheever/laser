@@ -738,3 +738,8 @@ All three width and two session cases and four supplemental probes
 also passed. The storage and row plan calls reached K at run time.
 The 346-line atom style file moves to partial rung 3. At this
 checkpoint the integrated count is 56 files and 21,286 lines.
+
+The 160 new file-scope answers raise the styles ledger to 25,556.
+All 50 focused tests passed. A stock Rust atom face fixture returned
+property 288 with its written bit set, now checked in a fifth runtime
+probe separate from the stock suites.

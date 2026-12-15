@@ -894,3 +894,13 @@ observed K plan, store, pack, insert, key enumeration, gather and
 both publishing paths at run time. This raises the partial atom
 style file to rung 3. Rust still supplies the external color checker
 and expression service. The face call in atoms.rs awaits a probe.
+
+## Per-file atom visibility
+
+The adapter now transmits all source ids and ordered pairs. K chooses
+the matching scope, distinguishing a globally empty map, an empty
+entry, and a missing source in a nonempty map. The original resolver
+ran on 160 additional inputs with scopes before and after the queried
+id. The focused run passed 50 tests. Additional checks exercise short
+buffers, atomic insertion failure, duplicate replacement in a full
+index, invalid ordinals and exact paint capacity.

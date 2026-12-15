@@ -31,6 +31,7 @@ def prepare(work):
     bind=section('atoms','    pub(super) fn bind_atoms(', '    /// `atomFaces=')
     (work/'atom_names_body.rs').write_text(decl+"impl Lowerer<'_> {\n"+bind+"}\n")
     shutil.copyfile(here/'atom_names_cases.rs',work/'atom_names_cases.rs')
+    shutil.copyfile(here/'adapter'/'atom_scopes.rs',work/'atom_scopes.rs')
     shutil.copyfile(here/'adapter/atom_inputs.rs',work/'atom_inputs.rs')
     atom_style=section("atoms/style","#[derive(Default)]","/// CSS's")
     finish=section("atoms/style","impl AtomStyle {","impl Lowerer")

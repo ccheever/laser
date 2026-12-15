@@ -647,3 +647,13 @@ seeds += [
     ('atom_registry','b=cl_atom_piece(text: alias, n: b','b=cl_atom_piece(text: b"", n: b'),
     ('atom_registry','if slot>=index.len-2: return CL_NONE','if slot==0: return CL_NONE'),
 ]
+
+seeds += [
+    ('atom_scope','if scopes.len!=0: mode=2','if scopes.len==0: mode=2'),
+    ('atom_scope','if scopes.len!=0: mode=2','if scopes.len!=0: mode=0'),
+    ('atom_scope','if id==source:', 'if id!=source:'),
+    ('atom_scope','if id==source:', 'if id==source and bytes>0:'),
+    ('atom_scope','scopes.tail(start).take(length)', 'scopes.tail(start).take(0)'),
+    ('atom_scope','mode:, syntax:, literal:, edit plan:', 'mode:, syntax: true, literal:, edit plan:'),
+    ('atom_scope','mode:, syntax:, literal:, edit plan:', 'mode:, syntax:, literal: true, edit plan:'),
+]

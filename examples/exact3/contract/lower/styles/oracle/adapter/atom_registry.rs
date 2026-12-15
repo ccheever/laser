@@ -54,26 +54,3 @@ impl AtomRegistry {
         }
     }
 }
-
-fn atom_aliases(
-    scopes: &std::collections::BTreeMap<u32, Vec<(String, String)>>,
-    source: u32,
-) -> (Vec<u8>, u32) {
-    fn field(dst: &mut Vec<u8>, text: &str) {
-        dst.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
-        dst.extend(text.as_bytes());
-    }
-    let mut aliases = vec![];
-    let mode = match scopes.get(&source) {
-        Some(entries) => {
-            for (key, target) in entries {
-                field(&mut aliases, key);
-                field(&mut aliases, target);
-            }
-            1
-        }
-        None if scopes.is_empty() => 0,
-        None => 2,
-    };
-    (aliases, mode)
-}
