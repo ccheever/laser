@@ -48,6 +48,34 @@ fn moments(){
             Err(NoMomentChunk)=>(4,0),Err(InvalidMagic)=>(5,0),Err(UnsupportedVersion{found})=>(6,found.into()),Err(IdentityMismatch{found,..})=>(8,found.logic),other=>panic!("{other:?}")};
         println!("fs_decode_case(png: {}, logic: {logic}, code: {code}, arg: {arg})",lit(p));
     };
+    // Compare envelope errors right at the minimum header length, including
+    // a valid zero-length save and an understated declared length.
+    for (len,declared,content) in [(33usize,0u32,22u64),(34,0,22),(34,1,22),(35,0,22),(35,1,22),(34,0,23)] {
+        let mut envelope=png[41..79].to_vec();
+        envelope[30..34].copy_from_slice(&declared.to_be_bytes());
+        envelope[14..22].copy_from_slice(&content.to_be_bytes());
+        envelope.truncate(len);
+        let mut input=png[..8].to_vec();
+        input.extend((len as u32).to_be_bytes());
+        input.extend(b"exAc");
+        input.extend(&envelope);
+        input.extend(crc32(&[b"exAc",&envelope]).to_be_bytes());
+        let (code,n)=match decode_playable_png(&input,Some(id)) {
+            Ok(m)=>(0,m.save_bytes.len() as u64),
+            Err(MomentRefusal::TruncatedChunk)=>(2,0),
+            Err(MomentRefusal::IdentityMismatch{found,..})=>(8,found.content),
+            other=>panic!("{other:?}")
+        };
+        println!("fs_header_case(png: {},code: {code},value: {n})",lit(&input));
+    }
+    // Obtain the first stored block length from the actual Rust encoder.
+    for (w,h) in [(0,65534),(0,65535),(0,65536),(16385,1),(1,16385),(127,129)] {
+        let rgba=vec![7; (w*h*4) as usize];
+        let bytes=encode_playable_png(w,h,&rgba,&m).unwrap();
+        let at=bytes.windows(4).position(|t| t==b"IDAT").unwrap()+7;
+        let len=u16::from_le_bytes([bytes[at],bytes[at+1]]);
+        println!("fs_block_size({})=={len}",rgba.len()+h as usize);
+    }
     check(&png,11);
     check(&png,99);
     check(&[0u8;12],11);

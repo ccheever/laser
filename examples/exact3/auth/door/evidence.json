@@ -12,7 +12,7 @@
       "006"
     ]
   },
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -150,6 +150,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test fault_30.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_31.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_32.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_33.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_34.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_35.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_36.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_37.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_38.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
@@ -158,7 +194,47 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 ./oracle/counters.rs -C debug-assertions=yes -C overflow-checks=yes -C opt-level=0 -L $WORK/abi -lstatic=door -o $WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 ./oracle/counters.rs -C debug-assertions=no -C overflow-checks=no -C opt-level=3 -L $WORK/abi -lstatic=door -o $WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 ./oracle/counters.rs -C debug-assertions=no -C overflow-checks=yes -C opt-level=3 -L $WORK/abi -lstatic=door -o $WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 ./oracle/counters.rs -C debug-assertions=yes -C overflow-checks=no -C opt-level=0 -L $WORK/abi -lstatic=door -o $WORK/counter_profiles",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/counter_profiles",
+      "exit": 0
+    },
+    {
       "command": "cargo rustc --offline --locked -p exact-auth-door --example door_generate -- -O -L $WORK/abi -lstatic=door",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate wide-header",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate wide-packets",
       "exit": 0
     },
     {
@@ -180,24 +256,72 @@
     {
       "command": "cargo test --locked --offline -p exact-auth-door --no-run --message-format=json",
       "exit": 0
+    },
+    {
+      "command": "kmutate account.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/account.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate door.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/door.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate fence.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/fence.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate headers.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/headers.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate kept.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/kept.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate product.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/product.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate refresh.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/refresh.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate shared.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/shared.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate sign_in.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/sign_in.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate work.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/work.tsv",
+      "exit": 1
     }
   ],
-  "source_sha256": "d5a169c031715fa79e19060c0305128e28e774342e440cc3344c49f4b4385554",
+  "source_sha256": "d0143cf6afd6b8f4eae697613eaaf623799f98e93967a333fdb13e6fd90b28d3",
   "rung1": {
-    "approved": 525,
+    "approved": 530,
     "residual": 169
   },
   "rung2": {
-    "tests": 294,
+    "tests": 301,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 255,
-    "refused": 30
+    "refused": 39
   },
-  "wasm": 294,
+  "wasm": 301,
+  "counter_comparisons": {
+    "debug=yes,overflow=yes": 9,
+    "debug=no,overflow=no": 9,
+    "debug=no,overflow=yes": 9,
+    "debug=yes,overflow=no": 9
+  },
+  "wide_header_bytes": 4294967296,
+  "packet_and_window_cases": 9,
   "generated": {
     "fill": 1000000,
     "account_value": 1000000,
@@ -262,6 +386,7 @@
         "ad_landing",
         "ad_lease",
         "ad_leave",
+        "ad_literal",
         "ad_live",
         "ad_lookup",
         "ad_moving",
@@ -355,6 +480,7 @@
         "ad_landing",
         "ad_lease",
         "ad_leave",
+        "ad_literal",
         "ad_live",
         "ad_lookup",
         "ad_moving",
@@ -397,7 +523,7 @@
       "threads": 34
     }
   },
-  "linked_exports": 89,
+  "linked_exports": 90,
   "linked_vector_functions": [
     "ad_admits",
     "ad_advance",
@@ -437,6 +563,7 @@
     "ad_landing",
     "ad_lease",
     "ad_leave",
+    "ad_literal",
     "ad_live",
     "ad_lookup",
     "ad_moving",
@@ -522,6 +649,7 @@
     "ad_landing": "door_vectors",
     "ad_lease": "door_vectors",
     "ad_leave": "door_vectors",
+    "ad_literal": "door_vectors",
     "ad_live": "door_vectors",
     "ad_lookup": "door_vectors",
     "ad_moving": "door_vectors",
@@ -544,7 +672,7 @@
     "ad_reply": "door_vectors",
     "ad_reserve": "door_vectors",
     "ad_retirement": "door_vectors",
-    "ad_retry_ms": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
+    "ad_retry_ms": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
     "ad_retry_step": "door_vectors",
     "ad_retryable": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_revision": "door_vectors",
@@ -565,5 +693,57 @@
     "ad_try_exchange": "door_vectors",
     "ad_unpark": "door_vectors",
     "ad_waiting": "door_vectors"
+  },
+  "mutations": {
+    "account.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "door.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "fence.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "headers.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "kept.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "product.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "refresh.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "shared.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "sign_in.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "work.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    }
   }
 }

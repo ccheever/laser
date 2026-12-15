@@ -25,6 +25,9 @@ pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u
 	let trie=intl_span(src: ids, edit c:, text: false)
 	let names=intl_span(src: ids, edit c:, text: false)
 	if c.err!=0 or (c.at-names)%8!=0: return 1
+	var marker=IntlCursor(at: intl_find(src:, index:, hash: 3297959133), err: 0)
+	let info=intl_marker(src:, edit c: marker)
+	if (info.flags&1)==0: return 6
 	let casing=intl_range(src:, index:, hash: 4057191413, locale: b"und", attr: b"")
 	if casing==0 and intl_find(src:, index:, hash: 4057191413)==INTL_NONE: return 5
 	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
@@ -61,12 +64,34 @@ fn intl_relative_hash(index: u32) -> u32:
 	if index==23: return 3585083035
 	return 0
 
+// The standard currency formatter first loads currency-specific
+// decimal symbols. Only IdentifierNotFound permits ordinary fallback.
 fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit plan: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	var sym=intl_range(src:, index:, hash: 826492292, locale:, attr: nu)
-	if sym==0 and nu.len!=0:
-		sym=intl_range(src:, index:, hash: 826492292, locale:, attr: b"")
-	plan[0]=826492292
+	return intl_number_data(src:, index:, locale:, nu:, currency: b"", edit plan:)
+
+fn intl_number_data(src: Slice[u8], index: Slice[u32], locale, nu, currency: Slice[u8], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var sym: u64=0
+	var attr: FixedArray[u8, 12]=fixed_new()
+	if currency.len!=0 and intl_find(src:, index:, hash: 2739088650)==INTL_NONE:
+		plan[0]=2739088650
+		return false
+	for i in 0..<2:
+		var size=nu.len
+		if i==1: size=0
+		if currency.len!=0:
+			var w=IntlCursor(at: 0, err: 0)
+			if size>0 and size<=8:
+				let ok=intl_copy(edit dst: attr.as_mut_slice(), edit w:, data: nu)
+				let slash=intl_put(edit dst: attr.as_mut_slice(), edit w:, byte: 47)
+			let copied=intl_copy(edit dst: attr.as_mut_slice(), edit w:, data: currency)
+			sym=intl_range(src:, index:, hash: 2739088650, locale:, attr: attr.as_slice().take(w.at))
+			plan[0]=2739088650
+			if sym!=0: break
+		sym=intl_range(src:, index:, hash: 826492292, locale:, attr: nu.take(size))
+		plan[0]=826492292
+		if sym!=0 or size==0: break
 	if not intl_checked(src:, span: sym, slot: 3): return false
 	let symbols=src.tail(as_u32(sym)).take(as_u32(sym>>32))
 	var c=IntlCursor(at: 0, err: 0)
@@ -114,6 +139,10 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 			plan[0]=as_u64(hash)
 			return false
 		return true
+	if category==0:
+		var size: u32=0
+		if (opts&15)==2: size=3
+		if not intl_number_data(src:, index:, locale:, nu:, currency: code.take(size), edit plan:): return false
 	if category==2 or category==4 or (category==0 and (opts&12)!=0):
 		var hash: u32=2122857371
 		if category==2 and opts==1: hash=780269635
@@ -128,8 +157,8 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 			return false
 		if category==2: return opts<=1
 	if category==1: return intl_date_plan(src:, index:, locale:, nu:, opts:, edit plan:)
-	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
 	if category==4:
+		if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
 		let hash=intl_relative_hash(opts%24)
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: b"")
 		plan[0]=as_u64(hash)

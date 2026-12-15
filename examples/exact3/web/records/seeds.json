@@ -39,37 +39,37 @@
     {
       "before": "if v.bits!=1:",
       "after": "if v.bits!=2:",
-      "test": "laser_test_web_records_why_96"
+      "test": "laser_test_web_records_why_sequences"
     },
     {
       "before": "if steps!=1:",
       "after": "if steps!=2:",
-      "test": "laser_test_web_records_receipt_159"
+      "test": "laser_test_web_records_receipt_preflight"
     },
     {
       "before": "if app_mode==1 and",
       "after": "if app_mode==0 and",
-      "test": "laser_test_web_records_receipt_161"
+      "test": "laser_test_web_records_receipt_preflight"
     },
     {
       "before": "-build-",
       "after": "-buiLd-",
-      "test": "laser_test_web_records_sidecar_153"
+      "test": "laser_test_web_records_sidecar_156"
     },
     {
       "before": "if kind==0 and not dg_utf(data):",
       "after": "if kind==0 and dg_utf(data):",
-      "test": "laser_test_web_records_inputs_156"
+      "test": "laser_test_web_records_inputs_159"
     },
     {
       "before": "if had_wasm!=has_wasm",
       "after": "if had_wasm==has_wasm",
-      "test": "laser_test_web_records_inputs_157"
+      "test": "laser_test_web_records_inputs_160"
     },
     {
       "before": "if urls.len!=0:",
       "after": "if urls.len==0:",
-      "test": "laser_test_web_records_inputs_156"
+      "test": "laser_test_web_records_inputs_159"
     },
     {
       "before": "if line==0 or not dg_utf(text):",
@@ -89,32 +89,57 @@
     {
       "before": "bit==166",
       "after": "bit==165",
-      "test": "laser_test_web_records_css_130"
+      "test": "laser_test_web_records_css_133"
     },
     {
       "before": "JSON.stringify({",
       "after": "JSAN.stringify({",
-      "test": "laser_test_web_records_expression_140"
+      "test": "laser_test_web_records_expression_143"
     },
     {
       "before": "component_default",
       "after": "component_DEFAULT",
-      "test": "laser_test_web_records_origin_133"
+      "test": "laser_test_web_records_origin_136"
     },
     {
       "before": "if session:",
       "after": "if not session:",
-      "test": "laser_test_web_records_site_135"
+      "test": "laser_test_web_records_site_138"
     },
     {
       "before": "is outside the app directory",
       "after": "is Outside the app directory",
-      "test": "laser_test_web_records_input_error_122"
+      "test": "laser_test_web_records_input_error_125"
     },
     {
       "before": "if timed:",
       "after": "if not timed:",
       "test": "laser_test_web_records_stage_bounds"
+    },
+    {
+      "before": "c.serial!=r.serial",
+      "after": "c.serial==r.serial",
+      "test": "laser_test_web_records_effects"
+    },
+    {
+      "before": "as_u32(unit_info)-1,at: j",
+      "after": "as_u32(unit_info)+1,at: j",
+      "test": "laser_test_web_records_leaves"
+    },
+    {
+      "before": "index+=1\n\treturn -1\n\n@export_abi\npub fn web_records_source_message",
+      "after": "index+=2\n\treturn -1\n\n@export_abi\npub fn web_records_source_message",
+      "test": "laser_test_web_records_sources"
+    },
+    {
+      "before": "if diff<0: break",
+      "after": "if diff>0: break",
+      "test": "laser_test_web_records_fields_prior"
+    },
+    {
+      "before": "Choose a fresh output in a writable directory",
+      "after": "Choose a fresh output in a writeable directory",
+      "test": "laser_test_web_records_fields_write"
     }
   ]
 }

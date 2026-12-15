@@ -1,3 +1,5 @@
+from pathlib import Path
+
 def replace(s,signature,body):
     start=s.index('{',s.index(signature))+1
     end=s.index('\n    }',start)
@@ -7,7 +9,15 @@ def route(s):
     s=replace(s,'pub fn ordered_ordinal(','''let Self::Instance {key,..}=self else { return None };
         let r=crate::gc::gc_owner_ordered_ordinal(true,key,channel.as_bytes()).unwrap();
         (r!=0).then_some(r as u32)''')
-    s=replace(s,'pub fn starts_over(','''crate::gc::gc_looks_starts_over(self.serial,self.emptied,since).unwrap()''')
+    s=replace(s,'pub fn starts_over(','''cursor_reset(self.serial,self.emptied,since)''')
+    s=s.replace('self.serial += 1;', 'self.serial = next_counter(self.serial);')
+    s=s.replace('self.epoch += 1;', 'self.epoch = next_counter(self.epoch);')
+    s=s.replace('self.log.partition_point(|e| e.serial + 1 < self.serial)',
+                'log_boundary(self.log.len(), self.serial, true, |i| self.log[i].serial)')
+    s=s.replace('self.log.partition_point(|e| e.serial <= since)',
+                'log_boundary(self.log.len(), since, false, |i| self.log[i].serial)')
+    assert s.count('log_boundary(')==2 and s.count('next_counter(')==3
+    s+='\n'+Path(__file__).with_name('log.rs').read_text()
     s=s.replace('self.changed == serial','crate::gc::gc_looks_before_visible(self.changed,serial).unwrap()')
     s=s.replace('stale || row.born == hint.born','crate::gc::gc_looks_hint(hint.born,row.born,stale,search).unwrap()')
     s=s.replace('any || hint.born == row.born','crate::gc::gc_looks_hint(hint.born,row.born,any,false).unwrap()')

@@ -136,6 +136,13 @@ fn gv_val(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	return dg_val(t:, b:, n:, key:)
 
+// A key's value when it is a string, as Rust's `as_str`; zero otherwise.
+fn gv_text(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let j=dg_get(t:, b:, n:, key:)
+	if j==0 or t[j]!=1: return 0
+	return t[j+2]
+
 fn gv_first(t: Slice[u64], n: u32) -> u32:
 	facets no_gc, fuel
 	return dg_first(t:, n:)

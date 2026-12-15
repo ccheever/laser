@@ -1,0 +1,141 @@
+from "types.lsrk" import G3Progress
+
+// All callbacks here are synchronous, infallible renderer operations.
+// Return detail 0 to yield, 1 to release the slot, 2 for vertices,
+// 3 for both index orders, 4 for one material, 5 for a mip rectangle,
+// 6 for a white block and 7 to publish bounds, readiness and the wake.
+fn g3_model_upload(op, first, count: u32) -> G3Progress:
+	return G3Progress(status: 4, detail: op, completed: as_u64(first), remaining: as_u64(count))
+
+fn g3_model_min(a,b: u32) -> u32:
+	if a<b: return a
+	return b
+
+fn g3_model_mesh_step(room, vertices, indices: u32, edit state: Slice[u64]) -> G3Progress:
+	if state[18]==1:
+		let first=as_u32(state[19])
+		if first<vertices:
+			let n=g3_model_min(a: room/36, b: vertices-first)
+			if n==0: return g3_model_refuse(4)
+			state[17]+=as_u64(n)*36
+			state[19]+=as_u64(n)
+			return g3_model_upload(op: 2, first:, count: n)
+		state[18]=2
+		state[19]=0
+	if state[18]==2:
+		let first=as_u32(state[19])
+		if first<indices:
+			let n=g3_model_min(a: (room/24)*3, b: indices-first)
+			if n==0: return g3_model_refuse(4)
+			state[17]+=as_u64(n)*8
+			state[19]+=as_u64(n)
+			return g3_model_upload(op: 3, first:, count: n)
+		state[18]=3
+		state[19]=0
+	if state[19]<state[24]:
+		if room<128: return g3_model_refuse(4)
+		let part=as_u32(state[19])
+		state[17]+=128
+		state[19]+=1
+		return g3_model_upload(op: 4, first: part, count: 1)
+	state[20]=0
+	return g3_model_upload(op: 1, first: 0, count: 0)
+
+@export_abi
+pub fn g3_model_arrival_indices(data: Slice[u8], first,count: u32, edit dst: Slice[u32]) -> bool:
+	if data.len<40 or count%3!=0 or count>dst.len/2: return false
+	let indices=data.read_u32_le(12)
+	if first>indices or count>indices-first: return false
+	let start=40+as_u64(data.read_u32_le(8))*36+as_u64(first)*4
+	if start+as_u64(count)*4>as_u64(data.len): return false
+	for i in 0..<(count/3):
+		let j=3*i
+		let p=as_u32(start)+j*4
+		let a=data.read_u32_le(p)
+		let b=data.read_u32_le(p+4)
+		let c=data.read_u32_le(p+8)
+		dst[j]=a
+		dst[j+1]=b
+		dst[j+2]=c
+		dst[count+j]=a
+		dst[count+j+1]=c
+		dst[count+j+2]=b
+	return true
+
+fn g3_model_picture_step(room, pool, layer, expected: u32, data: Slice[u8], edit state: Slice[u64], edit resident: Slice[u64], edit rect: Slice[u32]) -> G3Progress:
+	let word=pool*4+layer/64
+	let bit: u64=1<<(layer%64)
+	if (resident[word]&bit)!=0 and state[22]!=3:
+		state[20]=0
+		return g3_model_upload(op: 1, first: 0, count: 0)
+	var info: FixedArray[u32,4]=fixed_new()
+	let code=ga_mips(b: data, edit info: info.as_mut_slice())
+	if code!=0: return g3_model_refuse(code)
+	let enc=info[2]
+	if enc!=expected: return g3_model_refuse(836)
+	var span: FixedArray[u32,3]=fixed_new()
+	let level=as_u32(state[18])
+	if not ga_level(enc:, size: info[0], mip: level, edit span: span.as_mut_slice()):
+		resident[word]=resident[word]|bit
+		state[20]=0
+		return g3_model_upload(op: 1, first: 0, count: 0)
+	let block=ga_block(enc)
+	let unit=ga_unit(enc)
+	let side=span[0]
+	let width=(side+block-1)/block
+	let at=as_u32(state[19])
+	let bx=at%width
+	let by=at/width
+	let n=g3_model_min(a: room/unit, b: width-bx)
+	if n==0 or state[28]!=0: return g3_model_refuse(4)
+	rect[0]=pool
+	rect[1]=layer
+	rect[2]=level
+	rect[3]=bx*block
+	rect[4]=by*block
+	rect[5]=g3_model_min(a: side-bx*block, b: n*block)
+	rect[6]=g3_model_min(a: side-by*block, b: block)
+	state[19]+=as_u64(n)
+	state[17]+=as_u64(n*unit)
+	if state[19]==as_u64(width*width):
+		state[18]+=1
+		state[19]=0
+	if state[22]==2: state[28]=1
+	return g3_model_upload(op: 5, first: span[1]+at*unit, count: n*unit)
+
+@export_abi
+pub fn g3_model_arrival_step(cat, data: Slice[u8], plan: Slice[u32], geometry: bool, edit state: Slice[u64], edit resident: Slice[u64], edit rect: Slice[u32]) -> G3Progress:
+	if state.len<29 or rect.len<7 or resident.len<24 or plan.len<14: return g3_model_refuse(1)
+	if state[20]==0 or state[20]>state[13] or 28+state[20]*64>as_u64(cat.len): return g3_model_refuse(834)
+	let p=28+as_u32(state[20]-1)*64
+	let room=g3_model_room(bound: state[16], written: state[17], fault: state[22], last: state[1]==state[2])
+	let w=cat.read_u32_le(p+48)
+	if cat[p+28]==5:
+		if not geometry: return g3_model_refuse(832)
+		if state[18]==0: return g3_model_refuse(834)
+		let indices=cat.read_u32_le(p+52)
+		let q=g3_model_mesh_step(room:, vertices: w, indices:, edit state:)
+		if q.detail==2: rect[0]=40+as_u32(q.completed)*36
+		if q.detail==3: rect[0]=indices+as_u32(q.completed)
+		return q
+	let k=g3_model_pool(side: w, border: as_u32(cat[p+32]))
+	let layer=cat.read_u32_le(p+36)
+	if k>=6 or layer>=256: return g3_model_refuse(832)
+	return g3_model_picture_step(room:, pool: k, layer:, expected: plan[6+k], data:, edit state:, edit resident:, edit rect:)
+
+@export_abi
+pub fn g3_model_arrival_finish(plan: Slice[u32], unwritten: u32, culling: bool, edit state: Slice[u64]) -> G3Progress:
+	if state.len<29 or plan.len<14 or unwritten>63: return g3_model_refuse(1)
+	if state[21]!=0: return g3_model_refuse(0)
+	if state[20]!=0 or state[1]!=state[2]: return g3_model_refuse(4)
+	for i in 0..<6:
+		let bit: u32=1<<i
+		if (unwritten&bit)==0: continue
+		let n=ga_unit(plan[6+i])
+		if state[17]+as_u64(n)>state[16]: return g3_model_refuse(4)
+		state[17]+=as_u64(n)
+		return g3_model_upload(op: 6, first: i, count: unwritten-bit)
+	state[21]=1
+	var publish: u32=0
+	if culling and state[22]!=4: publish=1
+	return g3_model_upload(op: 7, first: publish, count: 0)

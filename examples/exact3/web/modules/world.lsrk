@@ -40,3 +40,120 @@ pub fn web_world_wire_error(edit dst: Slice[u8]) -> i64:
 	if not web_modules_put(edit dst:, edit pos:, s: WEB_MODULES_HIDE): return -1
 	if not web_modules_put(edit dst:, edit pos:, s: b"\" hook; restore the DOM attachment seam"): return -1
 	return as_i64(pos)
+
+const WEB_MODULES_CANVAS_STYLE: Slice[u8]=b"position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:-1;"
+
+pub fn web_world_enabled(names: u32) -> bool:
+	return names!=0
+
+pub fn web_world_has_live_scale(scales: u32) -> bool:
+	return scales!=0
+
+pub fn web_world_contains(names: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+	facets fuel
+	return web_modules_table(data: names, ends:) and web_modules_has(data: names, ends:, name:)
+
+pub fn web_world_admits(canvas, named, present: bool) -> bool:
+	return canvas and named and present
+
+pub fn web_world_surface_name(canvas: bool, name: u32, present: bool) -> u32:
+	if web_world_admits(canvas:, named: name!=0, present:): return name
+	return 0
+
+pub fn web_world_scale(names: Slice[u8], ends, codes: Slice[u32], name: Slice[u8]) -> u32:
+	facets fuel
+	if codes.len!=ends.len or not web_modules_table(data: names, ends:): return 0
+	for i in 0..<ends.len:
+		let span=web_modules_span(ends:, index: i)
+		if span.count==name.len and names.eq_at(span.start,name): return codes[i]
+	return 0
+
+pub fn web_world_on_route(enabled: bool, admitted, included: Slice[u8]) -> bool:
+	facets fuel
+	if not enabled or admitted.len!=included.len: return false
+	for i in 0..<admitted.len:
+		if admitted[i]==1 and included[i]==1: return true
+	return false
+
+@export_abi
+pub fn web_active_surface_runtime(worlds, modules, motion, media, app: u8) -> bool:
+	return worlds!=0 or modules!=0 or motion!=0 or media!=0 or app!=0
+
+pub fn web_world_resource(enabled, named, present, bundled: bool, source: Slice[u8]) -> bool:
+	if not enabled or not named: return false
+	if web_modules_eq(x: source, y: b"exactSurface"): return present
+	return web_modules_eq(x: source, y: b"exactCanvasPerformance") and bundled
+
+// Manifest entries in key order. Values use zero for absent or non-string.
+@export_abi
+pub fn web_world_read(kind: u8, lengths: Slice[u32], reached: Slice[u8], edit selected: Slice[u32]) -> i64:
+	facets fuel
+	if kind==0: return 0
+	if kind!=1: return -3
+	if lengths.len!=reached.len: return -3
+	var n: u32=0
+	for i in 0..<lengths.len:
+		if lengths[i]==0: return -5-as_i64(i)
+		if reached[i]!=0:
+			if n>=selected.len: return -1
+			selected[n]=i
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_world_cold_canvas_html(site: u32, admitted, live, bundle, cursor: u8, name, options: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(name) or not web_modules_valid(options): return -2
+	if admitted==0: return 0
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"<canvas"): return -1
+	if live!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b" data-k=\"w"): return -1
+		if not web_modules_digits(edit dst:, edit pos:, s: site): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"\""): return -1
+	if bundle!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b" tabindex=\"0\""): return -1
+		if options.len!=0:
+			if not web_modules_put(edit dst:, edit pos:, s: b" data-world-options=\""): return -1
+			if not web_modules_html(edit dst:, edit pos:, s: options): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b"\""): return -1
+	if cursor!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b" data-world-cursor"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b" data-exact-world=\""): return -1
+	if not web_modules_html(edit dst:, edit pos:, s: name): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"\" style=\""): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: WEB_MODULES_CANVAS_STYLE): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"\"></canvas>"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_world_children(site: u32, admitted, bundle, cursor: u8, name, options, scale, children: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(name) or not web_modules_valid(options) or not web_modules_valid(scale) or not web_modules_valid(children): return -2
+	var pos: u32=0
+	if admitted==0:
+		if not web_modules_put(edit dst:, edit pos:, s: children): return -1
+		return as_i64(pos)
+	if not web_modules_put(edit dst:, edit pos:, s: b"[{tag:'canvas',key:'w"): return -1
+	if not web_modules_digits(edit dst:, edit pos:, s: site): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"'+k,attrs:{'data-exact-world':"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",style:"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: WEB_MODULES_CANVAS_STYLE): return -1
+	if bundle!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b",tabindex:'0'"): return -1
+		if options.len!=0:
+			if not web_modules_put(edit dst:, edit pos:, s: b",'data-world-options':"): return -1
+			if not web_modules_quote(edit dst:, edit pos:, s: options): return -1
+	if cursor!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b",'data-world-cursor':''"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"},children:[],world:"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+	if scale.len!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b",worldScale:"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: scale): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"},..."): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: children): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+	return as_i64(pos)
+

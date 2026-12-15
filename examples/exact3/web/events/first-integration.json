@@ -1,0 +1,39 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rung1": {},
+  "rung2": {},
+  "rung3": {
+    "dependent": {
+      "passed": 84,
+      "failed": 7,
+      "ignored": 21,
+      "exit": 101,
+      "output": "oracle/failures/initial-dependent.txt"
+    },
+    "web": {
+      "passed": 1041,
+      "failed": 43,
+      "ignored": 250,
+      "exit": 101,
+      "output": "oracle/failures/web.txt"
+    },
+    "hourly": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 101,
+      "output": "oracle/failures/hourly-relink.txt"
+    }
+  },
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 --crate-type=rlib --crate-name event_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=webevents -o $TMPDIR/libevent_bindings.rlib",
+    "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web --test events --test draft --test dialog_commands --test dynamic_controls -- --ignored"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "revision": "5fc6bada2"
+}

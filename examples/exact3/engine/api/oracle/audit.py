@@ -7,7 +7,7 @@ from collections import Counter
 # Builtins and view operations actually exercised on both targets by this crate.
 known = set("""as_u8 as_u32 as_u64 as_i64 f64_to_f32 i64_to_f64 f32_from_bits f64_from_bits
 f32_to_bits f64_to_bits fixed_new clz32 clz64 as_slice as_mut_slice tail_mut take take_mut
-tail at read_u32_le read_u64_le""".split())
+tail at arena_new push read_u32_le read_u64_le""".split())
 text = Path(sys.argv[1]).read_text()
 source = re.sub(r'b"(?:[^"\\]|\\.)*"', 'BYTES', text)
 source = re.sub(r'//[^\n]*','',source)
@@ -17,7 +17,12 @@ unknown = set(re.findall(r'\b(\w+)\(',source))-set(decls)-known
 assert not duplicates, duplicates
 assert not unknown, unknown
 assert not re.search(r'\.eq_at\(', source), 'use explicit checked byte loops'
-assert not re.search(r'Slice\[i64\]|Arena\[|arena_new\(',source)
+assert not re.search(r'Slice\[i64\]',source)
+# Update 4 allows local, growable byte arenas and lending initialized
+# contents. Keep fixed budgets and arena handles off the public ABI.
+for line in source.splitlines():
+    if 'Arena[' in line or 'arena_new(' in line:
+        assert re.fullmatch(r'\s*var \w+: Arena\[u8\]=arena_new\(0\)',line),line
 for kind,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',source):
     assert int(n)*int(kind[1:])//8<=4096,(kind,n)
 # Reject mixed literal arithmetic outside the audited numeric library (f64).

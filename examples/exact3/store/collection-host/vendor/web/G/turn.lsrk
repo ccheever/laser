@@ -1,0 +1,54 @@
+// One call may perform either one output slice or its publication.
+// A new file must be present and empty before checking the writer.
+// The state carries the last action, input range, starting offset
+// and accepted byte delta. A refused operation has no successor.
+// 0 no job, 1 publish, 2 probe, 3 wait, 4 writer check, 5 slice,
+// 6 progress. The host supplies the exact loan between start and end.
+@export_abi
+pub fn sw_job_turn(edit s: Slice[u64], present, written, ready: bool, first, end, offset: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=5: return SW_NONE
+	if s[0]==0:
+		if not present: return 0
+		if written: return 1
+		s[1]=first
+		s[2]=end
+		s[3]=offset
+		if offset==0:
+			s[0]=2
+			return 2
+	if s[0]==2 and not ready: return 3
+	if s[0]<4:
+		s[0]=4
+		return 4
+	if s[0]==4:
+		s[0]=5
+		return 5
+	if s[0]!=5 or offset<s[3]: return SW_NONE
+	s[4]=offset-s[3]
+	s[0]=6
+	return 6
+
+// Requests are 0 claim, 1 ordinary maintenance, 2 forced inline,
+// 3 flush the live log. Completion uses 0 idle, 1 more, 2 waiting,
+// 3 full. Refusal of the operation sticks, while a full result
+// maps to an error for the flushing API without stopping the store.
+// Actions 0 return stopped, 1 check writer, 2 step, 3 inline step,
+// 4 force log, 5 ordinary Store::maintain, 6 retain error, 7 reply,
+// 8 full, 9 more, 10 idle, 11 return error without retaining it.
+@export_abi
+pub fn sw_turn_call(request, result: u32, done, stopped, failed, again: bool, end: u64) -> u32:
+	if not done:
+		if request==3 and end<=4096: return 5
+		if stopped: return 0
+		if request==0: return 1
+		if request==1: return 2
+		if request==2: return 3
+		return 4
+	if failed:
+		if again: return 11
+		return 6
+	if request!=3: return 7
+	if result==3: return 8
+	if result!=0 or end>4096: return 9
+	return 10

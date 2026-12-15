@@ -1,0 +1,214 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/history.lsrk --release --lean --static-lib $TMPDIR/libhistory.a --emit-abi $TMPDIR --json",
+      "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
+    ],
+    "snapshot": "006",
+    "source": "ea7d1be85eac0fb7b688585b1c0f72420683a5039bdf940999fb42b35008ef4d",
+    "native": {
+      "approved": 2346,
+      "residual": 1167
+    },
+    "wasm": {
+      "approved": 2346,
+      "residual": 1167
+    }
+  },
+  "rung2": {
+    "commands": []
+  },
+  "rung3": {
+    "commands": [
+      "git init -q",
+      "git add -f -- apps",
+      "rustc --edition=2021 --crate-type=rlib --crate-name history_ffi -O -L native=$TMPDIR -l static=history $TMPDIR/history.rs -o $TMPDIR/libhistory_ffi.rlib",
+      "rustc --version",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test back_hint --test multi_window_1212 --test mechanism_matrix --test omitted --lib",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "bun oracle/batch.mjs publish",
+      "bun ./oracle/batch.mjs publish",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "bun oracle/batch.mjs journeys",
+      "bun ./oracle/batch.mjs journeys",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture"
+    ],
+    "scope": "library, back_hint, multi_window_1212, mechanism_matrix and omitted",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "exact-static-web": {
+      "exit": 101,
+      "calls": {
+        "client": 17688,
+        "window_enabled": 26492,
+        "persist_has": 19840,
+        "scalar_session": 7763,
+        "entry_frame": 10771,
+        "tab_select": 3427,
+        "owns_modal_presentation": 68291,
+        "stores_live": 1045,
+        "pane": 75638,
+        "private_pattern": 1684,
+        "route_scroll_emit": 1683,
+        "window_hash": 1685,
+        "persist_slots": 3999,
+        "persist_init": 6685,
+        "persist_commit": 3999,
+        "keep_wire": 7998,
+        "window_emit": 1623,
+        "instance_depths": 1572,
+        "route_kept_emit": 1459,
+        "back_or_select": 31947,
+        "fragment_link": 252,
+        "tab_install": 4,
+        "keep_indices": 2601,
+        "tab_emit": 25,
+        "keep_digest": 46,
+        "code_replace": 14,
+        "fragment_href": 188,
+        "path_rules": 7,
+        "web_keep_emit": 1,
+        "split_width": 833,
+        "owns_property": 783,
+        "modal": 464,
+        "placeholder": 30,
+        "route_split_emit": 12,
+        "split_style": 26
+      },
+      "passed": 491,
+      "failed": 5,
+      "ignored": 117,
+      "failures": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "release_publications_keep_every_byte"
+      ],
+      "diagnostics": "oracle/focused-exact-static-web.log.txt"
+    },
+    "back_hint": {
+      "navigation_back_is_an_inert_browser_history_hint": 16,
+      "focus_guide_keeps_the_native_hint_and_emits_no_web_bytes": 48,
+      "builtin_exact_content_builds_on_static_web_and_out_of_tree_input_names_path": 98
+    },
+    "exact-web-routes-check": {
+      "exit": 101,
+      "calls": {
+        "back_or_select": 4258,
+        "window_enabled": 2241,
+        "persist_has": 1112,
+        "scalar_session": 1645,
+        "client": 1404,
+        "tab_select": 116,
+        "stores_live": 1054,
+        "pane": 10928,
+        "private_pattern": 278,
+        "route_scroll_emit": 278,
+        "window_hash": 278,
+        "persist_slots": 279,
+        "persist_init": 614,
+        "persist_commit": 279,
+        "keep_wire": 558,
+        "window_emit": 278,
+        "instance_depths": 173,
+        "route_kept_emit": 173,
+        "owns_modal_presentation": 6095,
+        "keep_indices": 115,
+        "code_replace": 4,
+        "entry_frame": 2124,
+        "fragment_link": 24,
+        "fragment_href": 4,
+        "split_width": 3508,
+        "owns_property": 2876,
+        "modal": 1768,
+        "placeholder": 78,
+        "split_style": 47,
+        "keep_digest": 6,
+        "route_split_emit": 31,
+        "tab_emit": 24
+      },
+      "passed": 84,
+      "failed": 7,
+      "ignored": 21,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_history_blocking",
+        "routes_publication_awaits_named_lowering",
+        "seeded_url_lowering_compares_every_engine_url_row",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "diagnostics": "oracle/focused-exact-web-routes-check.log.txt"
+    },
+    "routed": [
+      {
+        "kind": "publish",
+        "batch": "13 0",
+        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.41s\n\n",
+        "calls": 59834
+      },
+      {
+        "kind": "journeys",
+        "batch": "13 648",
+        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s\n\n",
+        "calls": 0
+      }
+    ],
+    "retry": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "setup": "Created target/ for the two JSON reports written by check.rs.",
+      "calls": {
+        "back_or_select": 4258,
+        "client": 1404,
+        "window_enabled": 2241,
+        "persist_has": 1112,
+        "scalar_session": 1645,
+        "tab_select": 116,
+        "stores_live": 1054,
+        "pane": 10928,
+        "private_pattern": 278,
+        "route_scroll_emit": 278,
+        "window_hash": 278,
+        "persist_slots": 279,
+        "persist_init": 614,
+        "persist_commit": 279,
+        "keep_wire": 558,
+        "window_emit": 278,
+        "instance_depths": 173,
+        "route_kept_emit": 173,
+        "owns_modal_presentation": 6095,
+        "keep_indices": 115,
+        "code_replace": 4,
+        "entry_frame": 2124,
+        "fragment_link": 24,
+        "fragment_href": 4,
+        "split_width": 3508,
+        "owns_property": 2876,
+        "modal": 1768,
+        "placeholder": 78,
+        "split_style": 47,
+        "keep_digest": 6,
+        "route_split_emit": 31,
+        "tab_emit": 24
+      },
+      "diagnostics": "oracle/retry-exact-web-routes-check.log.txt",
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ]
+    }
+  },
+  "failure": "linked tests failed: ['exact-static-web', 'exact-web-routes-check']"
+}

@@ -7,14 +7,14 @@
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
     ],
-    "sha256": "d8f25c59ee9278eaf359956797554781ea9e96c9cf3a707844b1d6f12c1bbb77",
+    "sha256": "511b5cd5e604e06c8e87718942a0b6c6f8c2bd549699ae2ec2ff00cda25d2d95",
     "native": {
-      "approved": 14,
-      "residual": 5
+      "approved": 215,
+      "residual": 161
     },
     "wasm32": {
-      "approved": 14,
-      "residual": 5
+      "approved": 215,
+      "residual": 161
     }
   },
   "rung2": {
@@ -22,11 +22,11 @@
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/oracle.rs -L $TMPDIR -lstatic=webderives -o $TMPDIR/oracle",
       "$TMPDIR/oracle",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
     ],
-    "passed": 5,
+    "passed": 132,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

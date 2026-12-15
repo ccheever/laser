@@ -55,6 +55,8 @@ the entire projected word count as its capacity, so nodes may share
 binding ranges. Caption operations 40 and 57 use a four-word header
 containing the button ID, parent ID, node type and parent presence.
 Presence distinguishes an absent parent from every u32 ID.
+DisplayScope caches a frame projection and its readiness words for one
+component mode. Changing the mode invalidates both before the next call.
 
 ## Checks
 
@@ -67,7 +69,8 @@ compiler cache as well unless the environment provides one. Put `kmutate`, Node,
 and Python 3 on PATH. From this directory run `./check.sh`. It compares
 fresh Rust answers with both committed TSVs, runs Laser tests, wasm32,
 mutation checks and unchanged Cargo tests, and writes [evidence.json](evidence.json).
-The default check exits nonzero on the [stock census failure](BLOCKERS.md).
+At integration, exit 1 identifies the [shared stock census failure](BLOCKERS.md).
+Exit 2 reports a difference or additional failure. Only exit 0 passes rung 3.
 Only scratch copies receive the observer or replacements.
 
 - `./check.sh quick` runs the adapter differential, both generators, both
@@ -79,8 +82,8 @@ Only scratch copies receive the observer or replacements.
 - `./check.sh bench` prints paired optimized scans of the 16-bit ID space.
   See [research.md](research.md) for timing and memory limits.
 
-Scaffolding excluded from coverage totals 964 Rust adapter lines, 1,150 other
-Rust harness lines and 1,102 lines of check scripts, probes and K replay code.
+Scaffolding excluded from coverage totals 980 Rust adapter lines, 1,505 other
+Rust harness lines and 1,257 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
 
 The standalone replay reserves 128 KiB of wasm stack. The library takes
@@ -91,9 +94,10 @@ K promotion rows, predicate and diagnostic on a million plans, with seed
 `0x1709`. It also compares UTF-8 errors on a million byte slices. The
 [adapter check](oracle/adapter_probe.py) compiles the three adapters
 beside the reference modules and counts calls at the generated ABI.
-It compares cold and cached display decisions and the full unread mask.
-It injects two early returns, in addition to the two existing bypass
-probes. All four must fail. [The text generator](oracle/grammar.rs)
+It requires a Rust comparison and an observed call for each of the
+40 [adapter entries](oracle/entries.rs), then injects a bypass into
+each in turn. The checks also replace two lower-level calls. All 42
+controls must be refused. [The text generator](oracle/grammar.rs)
 uses seed `0x1258` for a million cases per path. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the tested operations.
 The runner checks the compiler digest again at the end of the run.
@@ -113,5 +117,5 @@ against the published snapshots and requires the newest. The recorded
 snapshot 006 hashes also allow a stand-alone export of this folder
 and the sibling types.lsrk to build without the rest of the repository.
 The production library must retain at least 719 Lean approvals. The
-[eight named faults](oracle/audit_faults.py) each require a failed packet
+[20 named faults](oracle/audit_faults.py) each require a failed packet
 after the unchanged native replay succeeds.

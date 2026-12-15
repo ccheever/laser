@@ -12,7 +12,7 @@ for (const n of [12, 1600]) {
   for (const [prefix, code] of [['changes', 0], ['skipped', 7]]) {
     const trace = readFileSync(`${prefix}-${n}.bin`)
     new Uint8Array(k.memory.buffer, ret + 64, trace.length).set(trace)
-    const descriptors = [ret + 64, trace.length, ret + 256, size, ret + 256 + size * 4, size]
+    const descriptors = [ret + 64, trace.length, ret + 512, size, ret + 512 + size * 4, size]
     descriptors.forEach((v, i) => view.setUint32(ret + 8 + 4 * i, v, true))
     assert.equal(k.laser_gc_twin_interrupt(ret + 8, ret + 16, ret + 24, ret), 0)
     const result = view.getUint32(ret, true)

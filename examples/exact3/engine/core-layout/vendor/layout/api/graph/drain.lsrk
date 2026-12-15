@@ -192,8 +192,25 @@ pub fn la_graph_request(fifo: Slice[u64], edit spent: Slice[u64], limit: u64) ->
 	if request!=0: spent[0]=spent[0]+1
 	return request
 
+// Session handles live until the host returns the bound payload. The
+// header stores high water and a one-based free list. A suspended Items
+// callback keeps its handle even when it reenters the same arena.
 @export_abi
 pub fn la_graph_handle(edit next: Slice[u32]) -> u32:
-	let id=next[0]
-	if id!=LA_GRAPH_NONE: next[0]=id+1
+	if next.len<3: return LA_GRAPH_NONE
+	var id=next[0]
+	if next[1]!=0:
+		id=next[1]-1
+		next[1]=next[2+id]
+	else:
+		if id>=next.len-2: return LA_GRAPH_NONE
+		next[0]=id+1
+	next[2+id]=LA_GRAPH_NONE
 	return id
+
+@export_abi
+pub fn la_graph_recycle(edit next: Slice[u32], id: u32) -> bool:
+	if next.len<3 or id>=next[0] or next[2+id]!=LA_GRAPH_NONE: return false
+	next[2+id]=next[1]
+	next[1]=id+1
+	return true

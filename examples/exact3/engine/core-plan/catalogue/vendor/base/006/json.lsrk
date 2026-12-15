@@ -1,0 +1,370 @@
+from "fields.lsrk" import BaseJsonStep
+from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
+from "radix.lsrk" import base_hex4_strict
+from "number.lsrk" import base_display
+from "pull.lsrk" import base_read_number, base_pull
+
+const BASE_JSON_HEX: Slice[u8]=b"0123456789abcdef"
+
+// Decode one JSON string unit. The high word is the next input offset.
+// End quote sorts before any scalar. Zero means a malformed unit.
+fn base_unit(s: Slice[u8], at: u32) -> u64:
+	if at>=s.len: return 0
+	let c=as_u32(s[at])
+	if c<32: return 0
+	if c==34: return as_u64(at+1)<<32
+	if c!=92:
+		let part=base_scalar(s:, at:)
+		if as_u32(part)==0xffffffff: return 0
+		return part+1
+	if s.len-at<2: return 0
+	let b=as_u32(s[at+1])
+	var end=at+2
+	var x=b
+	if b==117:
+		x=base_hex4_strict(s:, at: end)
+		if x>65535 or (x>=56320 and x<=57343): return 0
+		end+=4
+		if x>=55296 and x<56320:
+			if s.len-end<6 or s[end]!=92 or s[end+1]!=117: return 0
+			let y=base_hex4_strict(s:, at: end+2)
+			if y<56320 or y>57343: return 0
+			x=65536+(x-55296)*1024+(y-56320)
+			end+=6
+	else:
+		if b!=34 and b!=92 and b!=47:
+			if b!=98 and b!=116 and b!=110 and b!=102 and b!=114: return 0
+			if b==98: x=8
+			if b==116: x=9
+			if b==110: x=10
+			if b==102: x=12
+			if b==114: x=13
+	return (as_u64(end)<<32)|as_u64(x+1)
+
+// Escaping and UTF-8 emission share the same capacity check in both writers.
+fn base_escape(edit dst: Slice[u8], at, x: u32) -> i64:
+	var code: u32=0
+	if x==34 or x==92: code=x
+	if x==8: code=98
+	if x==9: code=116
+	if x==10: code=110
+	if x==12: code=102
+	if x==13: code=114
+	let left=dst.len-at
+	if code!=0:
+		if left<2: return -1
+		dst[at]=92
+		dst[at+1]=as_u8(code)
+		return as_i64(at)+2
+	if x<32:
+		if left<6: return -1
+		dst[at]=92
+		dst[at+1]=117
+		dst[at+2]=48
+		dst[at+3]=48
+		dst[at+4]=BASE_JSON_HEX[x>>4]
+		dst[at+5]=BASE_JSON_HEX[x&15]
+		return as_i64(at)+6
+	var width: u32=1
+	var prefix: u32=0
+	if x>=128:
+		width=2
+		prefix=192
+	if x>=2048:
+		width=3
+		prefix=224
+	if x>=65536:
+		width=4
+		prefix=240
+	if left<width: return -1
+	var v=x
+	for i in 1..<width:
+		dst[at+width-i]=as_u8(128|(v&63))
+		v=v>>6
+	dst[at]=as_u8(prefix|v)
+	return as_i64(at+width)
+
+@export_abi
+pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var n: u32=1
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		let end=base_escape(edit dst:, at: n, x: as_u32(next))
+		if end<0: return -1
+		n=as_u32(end)
+		i=as_u32(next>>32)
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1
+
+fn base_bad(code: i64) -> BaseJsonStep:
+	return BaseJsonStep(end: 0, written: 0, status: code)
+
+fn base_string(s: Slice[u8], start: u32, edit dst: Slice[u8], at: u32) -> BaseJsonStep:
+	facets no_gc, fuel
+	var i=start+1
+	var n=at
+	if n==dst.len: return base_bad(-1)
+	dst[n]=34
+	n+=1
+	while i<s.len:
+		let next=base_unit(s:, at: i)
+		if next==0: return base_bad(-2)
+		i=as_u32(next>>32)
+		let x=as_u32(next)
+		if x==0:
+			if n==dst.len: return base_bad(-1)
+			dst[n]=34
+			n+=1
+			return BaseJsonStep(end: i, written: n, status: 0)
+		let end=base_escape(edit dst:, at: n, x: x-1)
+		if end<0: return base_bad(-1)
+		n=as_u32(end)
+	return base_bad(-2)
+
+// Compare decoded Unicode scalar sequences. An end quote sorts first.
+// The pull reader has already checked both strings.
+fn base_key_order(s: Slice[u8], left, right: u32) -> i64:
+	facets no_gc, fuel
+	var i=left+1
+	var j=right+1
+	while true:
+		let a=base_unit(s:, at: i)
+		let b=base_unit(s:, at: j)
+		let diff=as_i64(as_u32(a))-as_i64(as_u32(b))
+		if diff!=0 or as_u32(a)==0: return diff
+		i=as_u32(a>>32)
+		j=as_u32(b>>32)
+	return 0
+
+// Find strictly increasing runs,
+// keeping equal keys in separate runs until they meet at a merge.
+fn base_key_run(s: Slice[u8], tape: Slice[u32], first, stop: u32) -> u32:
+	facets no_gc, fuel
+	var last=first
+	while tape[last]!=stop:
+		if base_key_order(s:, left: last, right: tape[last])>=0: break
+		last=tape[last]
+	return last
+
+// Reverse once so already-sorted input takes one pass. Each merge
+// consumes two adjacent runs. The right run wins ties (last write).
+fn base_key_sort(s: Slice[u8], edit tape: Slice[u32], head, close: u32) -> bool:
+	facets no_gc, fuel
+	var key=tape[head]
+	var prev=close
+	while key!=s.len:
+		let next=tape[key]
+		tape[key]=prev
+		prev=key
+		key=next
+	tape[head]=prev
+	if prev==close: return true
+	while true:
+		var tail=head
+		var a=tape[head]
+		while a!=close:
+			let end_a=base_key_run(s:, tape:, first: a, stop: close)
+			var b=tape[end_a]
+			if b==close:
+				if tail==head: return true
+				break
+			let end_b=base_key_run(s:, tape:, first: b, stop: close)
+			let next=tape[end_b]
+			tape[end_a]=close
+			tape[end_b]=close
+			while a!=close and b!=close:
+				let order=base_key_order(s:, left: a, right: b)
+				if order<0:
+					tape[tail]=a
+					tail=a
+					a=tape[a]
+				else:
+					if order==0: a=tape[a]
+					tape[tail]=b
+					tail=b
+					b=tape[b]
+			if a==close:
+				tape[tail]=b
+				tail=end_b
+			else:
+				tape[tail]=a
+				tail=end_a
+			tape[tail]=next
+			a=next
+	return true
+
+fn base_space(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		let c=s[i]
+		if c!=32 and c!=9 and c!=10 and c!=13: return i
+	return s.len
+
+// Index object keys in their decoded order. The pull stack records open
+// offsets. No tape is needed for validation alone.
+fn base_index(s: Slice[u8], edit tape: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return true
+		if event>=16: return false
+		if tape.len==0: continue
+		if event==3: tape[state[3]]=s.len
+		if event==5:
+			let head=state[7+state[1]]
+			let key=state[3]
+			tape[key]=tape[head]
+			tape[head]=key
+		if event==4:
+			let sorted=base_key_sort(s:, edit tape:, head: state[8+state[1]], close: state[3])
+	return false
+
+fn base_indent(edit dst: Slice[u8], at, depth: u32) -> i64:
+	let width=depth*2+1
+	if width>dst.len-at: return -1
+	dst[at]=10
+	for j in 1..<width:
+		dst[at+j]=32
+	return as_i64(at+width)
+
+// The input has been validated. For arrays advance in source order.
+// Each object stack entry instead points directly at the next live key
+// or the closing brace. This skips the values of overwritten members.
+fn base_render_json(s: Slice[u8], tape: Slice[u32], pretty: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 127]=fixed_new()
+	var number: FixedArray[u32, 8]=fixed_new()
+	var depth: u32=0
+	var i=base_space(s:, start: 0)
+	var n: u32=0
+	var complete=false
+	var empty=false
+	while true:
+		if complete:
+			if depth==0: return as_i64(n)
+			let top=stack[depth-1]
+			let object=top!=s.len
+			if object: i=top
+			else: i=base_space(s:, start: i)
+			if (object and s[i]==125) or (not object and s[i]==93):
+				depth-=1
+				if pretty and not empty:
+					let p=base_indent(edit dst:, at: n, depth:)
+					if p<0: return -1
+					n=as_u32(p)
+				if n==dst.len: return -1
+				dst[n]=s[i]
+				n+=1
+				i+=1
+				empty=false
+				continue
+			if not object: i=base_space(s:, start: i+1)
+			if n==dst.len: return -1
+			dst[n]=44
+			n+=1
+			complete=false
+		if pretty and depth!=0:
+			let p=base_indent(edit dst:, at: n, depth:)
+			if p<0: return -1
+			n=as_u32(p)
+		if depth!=0 and stack[depth-1]!=s.len:
+			i=stack[depth-1]
+			let key=base_string(s:, start: i, edit dst:, at: n)
+			if key.status!=0: return key.status
+			stack[depth-1]=tape[i]
+			n=key.written
+			if n==dst.len: return -1
+			dst[n]=58
+			n+=1
+			if pretty:
+				if n==dst.len: return -1
+				dst[n]=32
+				n+=1
+			let colon=base_space(s:, start: key.end)
+			i=base_space(s:, start: colon+1)
+		let c=s[i]
+		if c==91 or c==123:
+			if n==dst.len: return -1
+			dst[n]=c
+			n+=1
+			stack[depth]=s.len
+			if c==123: stack[depth]=tape[i]
+			depth+=1
+			i=base_space(s:, start: i+1)
+			empty=(c==91 and s[i]==93) or (c==123 and s[i]==125)
+			complete=empty
+			continue
+		complete=true
+		if c==34:
+			let text=base_string(s:, start: i, edit dst:, at: n)
+			if text.status!=0: return text.status
+			i=text.end
+			n=text.written
+			continue
+		var size: u32=4
+		if c==102: size=5
+		if c==45 or (c>=48 and c<=57):
+			let kind=base_read_number(s:, start: i, edit state: number.as_mut_slice())
+			if kind>=16: return -2
+			if kind==11:
+				let bits=as_u64(number[5])|(as_u64(number[6])<<32)
+				let written=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
+				if written<0: return -1
+				n+=as_u32(written)
+				i=number[0]
+				continue
+			size=number[0]-i
+		if size>dst.len-n: return -1
+		for j in 0..<size:
+			dst[n+j]=s[i+j]
+		n+=size
+		i+=size
+	return -2
+
+@export_abi
+pub fn base_accept(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return base_index(s:, edit tape: empty.as_mut_slice().take_mut(0))
+
+@export_abi
+pub fn base_json(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tape.len<s.len: return -1
+	if not base_index(s:, edit tape:): return -2
+	return base_render_json(s:, tape:, pretty: false, edit dst:)
+
+@export_abi
+pub fn base_json_pretty(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tape.len<s.len: return -1
+	if not base_index(s:, edit tape:): return -2
+	return base_render_json(s:, tape:, pretty: true, edit dst:)
+
+// Decode one string at start. Leave delimiters and following input to the
+// enclosing grammar. Only next[0] commits a token. Discard dst on refusal.
+@export_abi
+pub fn base_unquote(s: Slice[u8], start: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if next.len==0: return -1
+	if start>=s.len or s[start]!=34: return -2
+	var at=start+1
+	var n: u32=0
+	while at<s.len:
+		let unit_value=base_unit(s:, at:)
+		if unit_value==0: return -2
+		at=as_u32(unit_value>>32)
+		let code=as_u32(unit_value)
+		if code==0:
+			next[0]=at
+			return as_i64(n)
+		let end=base_encode_scalar(x: code-1, at: n, edit dst:)
+		if end<0: return end
+		n=as_u32(end)
+	return -2
