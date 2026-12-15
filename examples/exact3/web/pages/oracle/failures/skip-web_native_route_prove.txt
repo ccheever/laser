@@ -1,0 +1,48 @@
+---- static_route_reasons_cover_every_proof_stop stdout ----
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+seeded bypass web_native_route_prove
+
+thread 'static_route_reasons_cover_every_proof_stop' (thread) panicked at web/tests/root-static.rs:444:9:
+resource: should keep script
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:

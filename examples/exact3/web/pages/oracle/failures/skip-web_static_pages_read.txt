@@ -1,0 +1,16 @@
+---- in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles stdout ----
+seeded bypass web_static_pages_read
+seeded bypass web_static_pages_read
+seeded bypass web_static_pages_read
+seeded bypass web_static_pages_read
+
+thread 'in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles' (thread) panicked at web/tests/static_data_pages.rs:196:5:
+assertion `left == right` failed: fixture build failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "Route /articles/state-machines repeats an output", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Give each route a unique path", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test static_data_pages`
+error: 1 target failed:
