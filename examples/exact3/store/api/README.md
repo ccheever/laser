@@ -63,7 +63,7 @@ The bench command reuses the release build. Run the check first after
 any source or pin change. A trap discards unpublished work with unknown
 charge. All editable storage loans must be disjoint.
 
-The differential harness here has 246 source lines plus 353
+The differential harness here has 246 source lines plus 360
 shared lines in store/api/oracle. The adapter has 284 local
 lines plus 29 shared lines. Counts exclude the entry script,
 mutation data, vectors, generated bindings and original Rust declarations
