@@ -122,3 +122,7 @@ path="lib.rs"
     point.write_text(original[:original.index('pub(crate) struct Writes')]+Path('oracle/adapter/writes.rs').read_text()+
         'impl Writes {\n'+original[original.index('    pub(crate) fn row_payload'):original.index('    pub(crate) fn forget_mark')]+
         original[original.index('    pub(crate) fn source_records'):original.index('    pub(crate) fn orders')]+'}\n'+original[original.index('fn oversize'):])
+    job=p/'reclaim/job.rs'
+    original=job.read_text()
+    job.write_text(original[:original.index('    pub(crate) fn encode')]+'}\n'+
+        original[original.index('pub(crate) fn load'):original.index('impl Cursor {')]+Path('oracle/adapter/job.rs').read_text())

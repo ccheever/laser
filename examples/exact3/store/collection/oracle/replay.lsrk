@@ -180,3 +180,22 @@ fn col_case_slice(b: Slice[u8]) -> bool:
 	if state[1]!=as_u64(col_u32(src: b, at: 11)): return false
 	if state[2]!=as_u64(col_u32(src: b, at: 15)): return false
 	return state[4]==as_u64(col_u32(src: b, at: 19))
+
+fn col_case_job(b: Slice[u8]) -> bool:
+	let data=b.tail(2)
+	let src=data.take(as_u32(b[1]))
+	let expected=data.tail(src.len)
+	var w: FixedArray[u64,3]=fixed_new()
+	var ix: FixedArray[u32,13]=fixed_new()
+	if not col_job_read(src:, generation: as_u64(b[0]), edit index: ix.as_mut_slice(), edit words: w.as_mut_slice()): return expected.len==0
+	if expected.len==0: return false
+	let prefix=src.tail(ix[0])
+	let lo=src.tail(ix[2])
+	let hi=src.tail(ix[4])
+	let point=src.tail(ix[6])
+	let position=src.tail(ix[8])
+	let search=src.tail(ix[10])
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=col_job_write(prefix: prefix.take(ix[1]), lo: lo.take(ix[3]), hi: hi.take(ix[5]), displaced: w[0], point: point.take(ix[7]), point_gen: w[1], has_point: ix[6]!=0, position: position.take(ix[9]), has_position: ix[8]!=0, tag: ix[12], search: search.take(ix[11]), found_gen: w[2], edit dst: dst.as_mut_slice())
+	let result=dst.as_slice()
+	return col_eq(a: result.take(n), b: expected)

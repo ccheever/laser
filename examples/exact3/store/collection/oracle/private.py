@@ -18,4 +18,9 @@ use super::vector;
     text+=section('served_page','fn paged_head','/// A whole-collection')
     text+='use exact_collection_api::ordered::Map; use exact_store_api::{ENTRY_HEADER_BYTES,MAX_BATCH_BYTES};'
     text+=section('point','pub(crate) struct Writes','pub(crate) fn source_records')+'}'+section('point','fn oversize','pub(crate) struct Point')
+    job='use exact_collection_api::{Refusal,Wire}; use super::SpanKeys;'
+    job+=section('reclaim/job','#[derive(Clone)]','    pub(crate) fn key')
+    job+=section('reclaim/job','    pub(crate) fn encode','pub(crate) fn load')
+    job+=section('reclaim/job','#[derive(Clone, Default, PartialEq)]')
+    (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read())
     (ex/'private.inc').write_text(text+open('oracle/private.rs').read())

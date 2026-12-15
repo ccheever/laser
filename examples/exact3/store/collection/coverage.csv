@@ -13,7 +13,7 @@ store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,Hea
 store/collection/src/pages.rs,248,src,untouched,0,,
 store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
 store/collection/src/reclaim.rs,382,src,untouched,0,,
-store/collection/src/reclaim/job.rs,241,src,untouched,0,,
+store/collection/src/reclaim/job.rs,241,src,partial,3,job.lsrk,K owns job framing and cursor validation. Rust loads and stores the job map
 store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits
 store/collection/src/served_page/checkpoint.rs,251,src,partial,3,checkpoint.lsrk,Admission and retirement and codec and SHA in K. Rust supplies Wire row bytes and packs descriptors
 store/collection/src/served_page/space.rs,339,src,partial,3,space.lsrk,Physical keys and range safety and reclaim cursor budget integrated. Rust holds shown space and store callbacks

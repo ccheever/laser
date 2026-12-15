@@ -25,7 +25,10 @@ fn vector(name: &str, fields: &[&[u8]]) {
 mod private {
     include!("private.inc");
 }
+mod jobs {include!("job.inc");}
+mod coverage {pub(crate) use super::private::split_version;}
 fn main() {
+    jobs::cases();
     space_cases();
     private::harvest();
     intervals();
@@ -188,6 +191,7 @@ fn start(prior: Option<cp::Checkpoint>, next: &mut cp::Checkpoint, ack: bool) ->
     result
 }
 
+#[derive(Clone)]
 struct SpanKeys {
     prefix: Vec<u8>,
     lo: Vec<u8>,

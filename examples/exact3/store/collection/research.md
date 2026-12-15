@@ -97,3 +97,12 @@ and `left: [(1, 2240), (4, 2268)] right: [(0, 0), (4, 2268)]`.
 The adapter now creates an unmetered session only on first storage use.
 Both tests passed unchanged. A scratch driver temporarily shadowed the
 adapter package (`'adapter' is not a package`), fixed by renaming it.
+
+### Reclaim log
+
+The cursor oracle extracts private Rust definitions verbatim into a scratch
+example. Job framing, lengths, search states, optional fields and generation
+checks now replay through K. Rust owns the ordered job map and materializes
+cursor values for the caller. The initial extraction failed with E0364 for
+split_version visibility. The scratch re-export now has crate visibility.
+1,717 vectors, 40 rejected mutants and the same 313 + 16 integrated passes.

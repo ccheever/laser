@@ -15,14 +15,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 514,
-          "residual": 210,
-          "functions": 87
+          "approved": 557,
+          "residual": 260,
+          "functions": 92
         },
         "wasm32": {
-          "approved": 514,
-          "residual": 210,
-          "functions": 87
+          "approved": 557,
+          "residual": 260,
+          "functions": 92
         },
         "spans_native": {
           "approved": 34,
@@ -79,9 +79,14 @@
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64"
       ],
       "by_case": {
+        "job": 693,
         "bounds": 102,
         "space": 3,
         "slice": 140,
@@ -99,13 +104,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 15,
+      "three_arm_tests": 16,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 14,
-      "vectors": 1024,
-      "sha256": "be6f1d6b36ed272662322aa9fcf913457f10c83abc89d8449eab271c3a866940",
-      "mutations": 36
+      "wasm_tests": 15,
+      "vectors": 1717,
+      "sha256": "099c143f7eb2d8f5901d662e8bd18f4da70da57326c47f23bff2033ae06faec7",
+      "mutations": 40
     },
     "3": {
       "commands": [
