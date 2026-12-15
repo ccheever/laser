@@ -20,3 +20,11 @@ motion. The dependent image consumer also passed. Use oracle/dependent.py
 after the group build and motion facade stage to run just these six cases.
 The isolated test uses the original Rust snapshot provider. Combining it
 with the lead's snapshot adapter is a separate integration check.
+
+On 91ed8193, Cargo ran all 47 session unit tests successfully with
+exact_native and gestures. Both snapshot cases passed in that suite.
+Cargo also passed the original gesture_reorder_abi consumer by itself.
+The full images lib tests fail to compile in unchanged input_order_tests
+and navigation_tests. The complete inputs suite passed 58 and ignored 2.
+The two Swift checks failed on stock and adapted trees. See research.md
+for package results. The default check remains red and records all runs.

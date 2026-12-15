@@ -110,3 +110,45 @@ heavily loaded. The K path took about 2.47 times as long and used 147,456
 additional bytes at the median. The driver includes facade construction
 and temporary event copies. The experiment cannot attribute their cost
 separately. The raw observations are in baseline.json.
+
+## Final evidence and blockers
+
+Compiler 91ed8193, Exact3 fa6a2bcc, rustc 1.100.1 on macOS arm64.
+The release join certified 108 sites and kept 73 runtime checks. Three
+repeat verifications gave 108 of 181. An earlier invocation on the same
+join reported 107 of 181. The reason for that difference is unknown.
+The Wasm test build certified 777 sites and retained 120. Its module was
+28,368 bytes. Optimized native, ASan/UBSan, Pilot and Wasm each passed
+187 checks. All 179 adapted and reference observations compared equal.
+The final sample refused 12 of 12 faults with no timeouts.
+
+The unchanged session and inputs suites ran together after the full
+images build failed. Counts below are per package. Focused runs overlap
+these tests and are not additional coverage.
+
+| Package or target | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-apple-session including 47 unit tests | 80 | 2 | 0 |
+| exact-apple-inputs | 58 | 0 | 2 |
+| exact-apple-images gesture_reorder_abi | 1 | 0 | 0 |
+
+The full image lib tests have seven compilation errors in files identical
+to the pin. Six calls in input_order_tests.rs pass None for a bool at
+lines 105, 194, 252, 336, 420 and 498. The mutable session borrow at
+navigation_tests.rs line 116 conflicts with a read of the shown revision
+at line 127. The build stops before the session tests can execute. The
+check retains that failed command and runs the other targets separately.
+
+Two of the 20 source_contract tests failed in the adapted workspace. The
+same two tests compiled from the original source and run on the stock
+tree failed with the same messages. Swift has 23,066 lines against a
+23,000 ceiling and native-views/ModuleCarrier.swift contains a static var.
+Neither test nor any Swift file was changed. The default check exits 1.
+The independent sample and integration commands were run separately
+while the default check was being extended. Their results are included
+in evidence.json. Rung 3 is not claimed.
+
+The repository-wide npm gate timed out in all four subprocesses and
+exceeded its 60-second budget in 94.72 seconds. The component runs passed
+seven budget categories, 22 budget tests, issue formatting and the LLP
+reference scan (299 documents, 2,028 references, no errors).

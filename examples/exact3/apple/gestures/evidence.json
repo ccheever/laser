@@ -12,6 +12,7 @@
     "$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/harvest",
     "$LASER test $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/traces.lsrk --json",
     "$LASER build $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/traces.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/replay.wasm --json",
+    "node oracle/wasm.mjs $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/replay.wasm",
     "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/motion/abi/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/motion/abi -Lnative=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/adapted",
     "$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/adapted",
     "python3 -B oracle/mutations.py",
@@ -23,12 +24,16 @@
     "$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/exports",
     "rustc --edition=2021 $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/images.rs --crate-type=rlib --crate-name=exact_apple_images --out-dir $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated --extern exact_apple_session=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/libexact_apple_session.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/motion/abi -Ldependency=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated --cfg exact_native --extern serde_json=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out/libserde_json-d85a84300000a767.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/block-buffer/12b634dd261aa6fe/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cfg-if/f30a656b8f2aff6d/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cpufeatures/4841809e65388635/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/crypto-common/e89c81c32118db29/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/digest/9ac99222b55143be/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-num/c2f4299376a4d22a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-schema/cf5d0709601ae0af/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/generic-array/bbe2bdea0096787c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/itoa/ee57957de8638297/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/libc/7d65667aa3a7af40/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/memchr/1bd4796127c1dd5c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/proc-macro2/b89642590539f664/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/quote/6868ac59842b5819/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/49e52f518ada0997/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/828a84b6e3c9420b/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/ad58acff4bd47d08/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/f086be752300c88a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_derive/998a9e81bdaf0a33/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/bdead0ff6a340c49/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/sha2/48d1a53183b0b9d3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/syn/6128ef9a28b5bbd4/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/typenum/5a457e16b8c75a55/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/unicode-ident/bdc90beaa1cc1356/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/version_check/33fb2130e3c508d6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/zmij/6cc8bc9831022437/out --extern exact_scene=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/libexact_scene_images.rlib",
     "rustc --edition=2021 --test $RUST_TREE/apple/images/tests/gesture_reorder_abi.rs --extern exact_apple_session=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/libexact_apple_session.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/motion/abi -Ldependency=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated --cfg exact_native --extern serde_json=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out/libserde_json-d85a84300000a767.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/block-buffer/12b634dd261aa6fe/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cfg-if/f30a656b8f2aff6d/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cpufeatures/4841809e65388635/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/crypto-common/e89c81c32118db29/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/digest/9ac99222b55143be/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-num/c2f4299376a4d22a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-schema/cf5d0709601ae0af/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/generic-array/bbe2bdea0096787c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/itoa/ee57957de8638297/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/libc/7d65667aa3a7af40/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/memchr/1bd4796127c1dd5c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/proc-macro2/b89642590539f664/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/quote/6868ac59842b5819/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/49e52f518ada0997/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/828a84b6e3c9420b/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/ad58acff4bd47d08/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/f086be752300c88a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_derive/998a9e81bdaf0a33/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/bdead0ff6a340c49/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/sha2/48d1a53183b0b9d3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/syn/6128ef9a28b5bbd4/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/typenum/5a457e16b8c75a55/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/unicode-ident/bdc90beaa1cc1356/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/version_check/33fb2130e3c508d6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/zmij/6cc8bc9831022437/out --extern exact_scene=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/libexact_scene_images.rlib --extern exact_apple_images=$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/libexact_apple_images.rlib -o $CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/consumer",
-    "$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/consumer"
+    "$CARGO_TARGET_DIR/apple-gestures/91ed8193ec878057442a32463ff2c33e4a7b57be/isolated/consumer",
+    "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures",
+    "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures --test gesture_reorder_abi",
+    "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-inputs --features gestures",
+    "python3 -B oracle/contracts.py"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 107,
-    "residual": 74,
+    "approved": 108,
+    "residual": 73,
     "sha256": "eeb3a3cbca1a92bcb41b8377c002dc211457ffc92c2aa59cc500fb0dfaac8e14"
   },
   "rung2": {
@@ -46,10 +51,13 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 76418.062
+      "elapsed_ms": 101043.756
     },
     "wasm32": {
-      "passed": 187
+      "passed": 187,
+      "bytes": 28368,
+      "approved": 777,
+      "residual": 120
     },
     "adapted_rows": 179,
     "mutations": {
@@ -91,6 +99,137 @@
       "ignored": 0
     },
     "full_suite": false,
-    "status": "Cargo pending"
-  }
+    "combined": {},
+    "exit": 101,
+    "diagnostics": "error[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:105:56\n   --> apple/images/src/input_order_tests.rs:105:51\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:194:33\n   --> apple/images/src/input_order_tests.rs:194:28\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:252:63\n   --> apple/images/src/input_order_tests.rs:252:58\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:336:60\n   --> apple/images/src/input_order_tests.rs:336:55\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:420:64\n   --> apple/images/src/input_order_tests.rs:420:59\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:498:56\n   --> apple/images/src/input_order_tests.rs:498:51\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\n   --> apple/images/src/navigation_tests.rs:127:13\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors",
+    "image-consumer": {
+      "exit": 0,
+      "combined": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "targets": [
+        {
+          "name": "tests/gesture_reorder_abi.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "inputs": {
+      "exit": 101,
+      "combined": {
+        "passed": 138,
+        "failed": 2,
+        "ignored": 2
+      },
+      "targets": [
+        {
+          "name": "unittests lib.rs",
+          "passed": 58,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "name": "tests/scroll_window_cost.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "name": "unittests src/lib.rs",
+          "passed": 47,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/ascii_measure.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/core_product.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/ibex_carrier.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/layout_env_abi_1245.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/native.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/roles.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/source_contract.rs",
+          "passed": 18,
+          "failed": 2,
+          "ignored": 0
+        },
+        {
+          "name": "tests/styled.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/swift_reader.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "tests/window_abi_1212.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "exact_apple_inputs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "name": "exact_apple_session",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (11269894) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (11269904) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+    },
+    "stock-contract": {
+      "exit": 101,
+      "combined": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (11160277) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (11160278) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+    }
+  },
+  "failures": [
+    "integrated Full Cargo suites did not pass"
+  ]
 }
