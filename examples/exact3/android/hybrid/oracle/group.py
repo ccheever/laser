@@ -11,6 +11,8 @@ import subprocess
 import sys
 import check as c
 import combined
+import bridge
+import review
 import integration
 
 name = sys.argv[1]
@@ -92,6 +94,13 @@ def main():
     lean = build()
     if mode=="build":
         return
+    config = runpy.run_path(str(oracle/"setup.py"))
+    if mode=="faults":
+        review.directed(c,replay()[1],config["CHANGES"])
+        return
+    if mode=="adapter":
+        print(bridge.exercise(c,name,config["TARGETS"]))
+        return
     counts = harvest()
     if mode=="capture":
         print(trace)
@@ -111,7 +120,10 @@ def main():
     info,src = replay()
     c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean","-o","cases.wasm"])
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
-    result = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    adapter=bridge.exercise(c,name,config["TARGETS"]) if "install" in config else {}
+    faults=review.directed(c,src,config["CHANGES"])
+    mechanical=review.audit(c,name,mode=="audit")
+    result = dict(adapter=adapter,mechanical=mechanical,faults=faults,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                   rustc=c.run(["rustc","--version"]).strip(),host=platform.platform(),
                   reference=counts,native=native,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
                   commands=c.LOG)
