@@ -30,6 +30,16 @@ extern "C" {
     #[link_name="laser_PREFIX_replay"]
     fn native(input:Input,output:Loan,work:Loan,result:*mut u32)->u32;
 }
+#[cfg(harvest)]
+fn main() {
+    let input=cases(false);
+    let mut output=vec![];
+    replay(&input,&mut output);
+    std::fs::write("PREFIX.in",&input).unwrap();
+    std::fs::write("PREFIX.out",&output).unwrap();
+    println!("PREFIX {} frames {} output bytes",frames(&input).count(),output.len());
+}
+#[cfg(not(harvest))]
 fn main() {
     let arg=std::env::args().nth(1).unwrap_or_default();
     let bench=!arg.is_empty();
