@@ -17,7 +17,7 @@ source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
 "$LASER" build "$S/ce.lsrk" --target=wasm32 --release --lean -o "$S/ce.wasm" | tee "$S/wasm.log"
 node oracle/wasm.js "$S/ce.wasm" | tee "$S/wasm-tests.log"
-python3 oracle/replay.py text number quadratic rem lists record "fmt-*"
+python3 oracle/replay.py text number quadratic rem lists record bounds wire link "fmt-*"
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 oracle/mutate.py | tee "$S/fault.log"
