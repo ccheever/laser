@@ -167,6 +167,21 @@ fn maps() {
             a.line,if extent {end.line}else{NO},sites.regions.last().unwrap(),b.line);
     }
     let body = &file.components[0];
+    // E13. Supplied parent IDs are offsets, independent of the row count.
+    for parent in [0, 1, 5, u32::MAX - 2] {
+        let mut job = sites.clone();
+        let mut child = Instance {
+            component: "Child".into(),
+            parent: Option::None,
+            span: Option::None,
+        };
+        job.instances = vec![child.clone()];
+        child.parent = Some(parent);
+        let base = job.shared_body(body, Some(&[child]));
+        assert_eq!(base, 1);
+        let actual = job.instances[1].parent.unwrap();
+        println!("VECTOR body cl_sites_test_body(base: {base}, supplied: true, capture: false, rows: {}, expected: {})", words(&[1, parent, NO]), words(&[1, actual, NO]));
+    }
     let supplied = [
         Instance {
             component: "A".into(),
@@ -273,65 +288,67 @@ fn declaration_vectors() {
     };
     let file=contract_syntax::parse("component App\n  state count = 0\n  resource r = foo() as shape string else fallback()\n  resource b = bar() as shape string else empty()\n  resource c = bar() as shape string\n  view\n    text \"A\"\n").unwrap();
     let mut ex = contract_syntax::expand_mapped(&file).unwrap();
-    ex.root.resources[0].name = "r@a@é".into();
-    ex.state_instances[0] = 4;
-    let sites = Sites::declared(&file, &ex, CaptureSites::Admission);
-    let mut rows = vec![];
-    let mut text = String::new();
-    let mut add = |kind: u32, name: &str, span: Span, source: Option<&str>| {
-        rows.extend([
-            kind,
-            u32::try_from(text.len()).unwrap(),
-            u32::try_from(name.len()).unwrap(),
-            span.line,
-        ]);
-        text.push_str(name);
-        rows.extend([
-            source.map_or(u32::MAX, |_| u32::try_from(text.len()).unwrap()),
-            source.map_or(0, |s| u32::try_from(s.len()).unwrap()),
-            u32::MAX,
-        ]);
-        text.push_str(source.unwrap_or_default());
-    };
-    for s in &ex.root.states {
-        add(0, &s.name, s.span, None);
-    }
-    for r in &ex.root.resources {
-        add(
-            3,
-            &r.name,
-            r.span,
-            r.placeholder.as_ref().map(|p| p.source.as_str()),
+    for name in ["r@a@é", "@Lead", "Lead", "Tail@", "@", "é@🦀"] {
+        ex.root.resources[0].name = name.into();
+        ex.state_instances[0] = 4;
+        let sites = Sites::declared(&file, &ex, CaptureSites::Admission);
+        let mut rows = vec![];
+        let mut text = String::new();
+        let mut add = |kind: u32, name: &str, span: Span, source: Option<&str>| {
+            rows.extend([
+                kind,
+                u32::try_from(text.len()).unwrap(),
+                u32::try_from(name.len()).unwrap(),
+                span.line,
+            ]);
+            text.push_str(name);
+            rows.extend([
+                source.map_or(u32::MAX, |_| u32::try_from(text.len()).unwrap()),
+                source.map_or(0, |s| u32::try_from(s.len()).unwrap()),
+                u32::MAX,
+            ]);
+            text.push_str(source.unwrap_or_default());
+        };
+        for s in &ex.root.states {
+            add(0, &s.name, s.span, None);
+        }
+        for r in &ex.root.resources {
+            add(
+                3,
+                &r.name,
+                r.span,
+                r.placeholder.as_ref().map(|p| p.source.as_str()),
+            );
+        }
+        let mut expected = vec![];
+        let mut names = String::new();
+        for (kind, list) in [(0, &sites.slots), (3, &sites.resources)] {
+            for d in list {
+                let start = u32::try_from(names.len()).unwrap();
+                names.push_str(&d.name);
+                let stop = u32::try_from(names.len()).unwrap();
+                let end = stop - if d.name.ends_with("#else") { 5 } else { 0 };
+                expected.extend([
+                    kind,
+                    start,
+                    stop,
+                    d.span.line,
+                    d.instance,
+                    d.component
+                        .as_ref()
+                        .map_or(u32::MAX, |s| end - u32::try_from(s.len()).unwrap()),
+                    end,
+                ]);
+            }
+        }
+        println!(
+            "VECTOR declared cl_sites_test_declared(rows: {}, text: {}, expected: {}, names: {})",
+            words(&rows),
+            bytes(text.as_bytes()),
+            words(&expected),
+            bytes(names.as_bytes())
         );
     }
-    let mut expected = vec![];
-    let mut names = String::new();
-    for (kind, list) in [(0, &sites.slots), (3, &sites.resources)] {
-        for d in list {
-            let start = u32::try_from(names.len()).unwrap();
-            names.push_str(&d.name);
-            let stop = u32::try_from(names.len()).unwrap();
-            let end = stop - if d.name.ends_with("#else") { 5 } else { 0 };
-            expected.extend([
-                kind,
-                start,
-                stop,
-                d.span.line,
-                d.instance,
-                d.component
-                    .as_ref()
-                    .map_or(u32::MAX, |s| end - u32::try_from(s.len()).unwrap()),
-                end,
-            ]);
-        }
-    }
-    println!(
-        "VECTOR declared cl_sites_test_declared(rows: {}, text: {}, expected: {}, names: {})",
-        words(&rows),
-        bytes(text.as_bytes()),
-        words(&expected),
-        bytes(names.as_bytes())
-    );
     let mut b = PlanBuilder::new(0, 0);
     let mut asm = Asm::new();
     asm.bool(true);
@@ -419,6 +436,46 @@ fn declaration_vectors() {
                         assert_eq!(refused, kind == BindingKind::Prop && !literal && size != 0);
                         println!("VECTOR requests (cl_sites_literal_request(kind: {}, literal_props: {literal}, start: {start}, size: {size}, available: {len})==2)=={refused}", kind as u32);
                     }
+                }
+            }
+            if literal && handlers {
+                // Cross-kind collisions and repeated writes to each map.
+                for event in [true, false] {
+                    let mut sample = s.clone();
+                    let mut prop = props[0];
+                    prop.id = 0;
+                    let press = &attrs[0];
+                    assert_eq!(EventKind::from_name(&press.name).unwrap() as u32, 0);
+                    let mut clicks = vec![press.clone(), press.clone()];
+                    clicks[0].span = Span::point(19, 1);
+                    clicks[1].span = Span::point(20, 1);
+                    if !event {
+                        clicks.clear();
+                    }
+                    let own = |line| {
+                        Origin::Own(Some(Written {
+                            span: Span::point(line, 1),
+                            name: "x".into(),
+                        }))
+                    };
+                    sample.record_bindings(
+                        node,
+                        b.plan(),
+                        &clicks,
+                        &[prop, prop],
+                        &[own(9), own(10)],
+                    );
+                    let spans = sample.binding_spans.unwrap();
+                    let mut result = vec![0, node.0, 0, spans.props[&(node.0, 0)].line];
+                    if event {
+                        result.extend([1, node.0, 0, spans.events[&(node.0, 0)].line]);
+                    }
+                    let events = if event {
+                        vec![1, 0, 19, 1, 0, 20]
+                    } else {
+                        vec![]
+                    };
+                    println!("VECTOR bindings cl_sites_test_bindings(node: {}, literal: true, handlers: true, rows: {}, attrs: {}, expected: {})",node.0,words(&[0,0,9,1,0,0,10,1]),words(&events),words(&result));
                 }
             }
             s.record_bindings(node, b.plan(), &attrs, &props, &origins);
