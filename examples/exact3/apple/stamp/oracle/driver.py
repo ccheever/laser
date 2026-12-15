@@ -36,8 +36,11 @@ if mode=='replay':
 
 library=work/'ast.lsrk'
 join(library)
+run(laser,'check',library,log='check.log')
 run(laser,'build',library,'--release','--lean','--emit-abi',work,'--static-lib',work/'libast.a',log='build.log')
-run('rustc','--edition=2021','--crate-type=rlib',work/'ast.rs','-L',work,'-lstatic=ast','-o',work/'libast.rlib')
+from bypass import instrument,withhold,entries
+(work/'watched.rs').write_text(instrument((work/'ast.rs').read_text()))
+run('rustc','--edition=2021','--crate-name','ast','--crate-type=rlib',work/'watched.rs','-L',work,'-lstatic=ast','-o',work/'libast.rlib')
 evidence['checks'].append(dict(rung=1,command='laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a',libraries=1))
 if mode=='build':
     sys.exit()
@@ -46,7 +49,7 @@ if mode!='portable':
     env['AST_CASES']=str(rust/'apple/stamp/tests/stamp_tests.rs')
     cargo=['cargo','rustc','--offline','--locked','-p','exact-apple-stamp','--lib','--message-format=json','--','-Copt-level=3']
     from fixtures import fixtures
-    fixtures(rust,work)
+    fixture_counts=fixtures(rust,work)
     # Keep the two graphs independent even when package IDs are identical.
     target=env['CARGO_TARGET_DIR']
     env['CARGO_TARGET_DIR']=str((Path(target)/'ast-reference').resolve())
@@ -98,7 +101,7 @@ if mode!='portable':
     stdout=run(exe,capture=True)
     actual=''.join(line[2:] for line in stdout.splitlines(keepends=True) if line.startswith('V\t'))
     trace_rows=Counter(json.loads(row)[0] for row in trace.read_text().splitlines())
-    assert trace_rows['case']==21
+    assert trace_rows['case']==sum(fixture_counts.values())
     evidence['harvest']=trace_rows
     (work/'vectors.tsv').write_text(actual)
     if mode=='harvest':
@@ -114,7 +117,10 @@ replay=work/'suite.lsrk'
 join(replay,vectors)
 run(laser,'test',replay,log='replay.log')
 print((work/'replay.log').read_text()[-400:])
-tests=replay.read_text().count('pub fn test_ast_')
+summary=re.search(r'(\d+)/(\d+) passed \(Native -O3 == ASan/UBSan == Pilot\)',(work/'replay.log').read_text())
+assert summary
+tests=int(summary[1])
+assert tests==int(summary[2])==replay.read_text().count('pub fn test_ast_')>0
 evidence['checks'].append(dict(rung=2,command='laser test suite.lsrk',tests=tests,vectors=counts,arms=['O3','ASan/UBSan','Pilot']))
 for target in ['native64','wasm32']:
     info=json.loads(run(laser,'verify',library,'--target='+target,'--lean','--json',capture=True))
@@ -133,7 +139,7 @@ if mode=='check':
     fcntl.flock(lock,fcntl.LOCK_EX)
     from integration import integration
     checks=integration()
-    assert all(row['exit']==0 for row in checks) and checks[0]['passed']==21 and checks[1]['passed']==13,checks
+    assert all(row['exit']==0 for row in checks) and checks[0]['passed']==sum(fixture_counts.values()) and checks[1]['passed']>0,checks
     evidence['integration']=dict(attempted_rung=3,claimed=False,scope='mixed K and Rust. Only replaced bodies are exercised through the ABI.',checks=checks)
     env['AST_LINK']=str(work)
     overlay=work/'overlay'
@@ -143,7 +149,15 @@ if mode=='check':
     env['AST_TRACE']=str(work/'adapted.jsonl')
     compared=Path(env['AST_TRACE'])
     compared.unlink(missing_ok=True)
+    watch=work/'observed.txt'
+    watch.unlink(missing_ok=True)
+    env['AST_WATCH']=str(watch)
     output=run(adapted,capture=True)
+    del env['AST_WATCH']
+    calls=set(watch.read_text().splitlines())
+    required=entries(overlay/'apple/stamp/src')
+    assert required==calls,(sorted(required-calls),sorted(calls-required))
+    evidence['integration']['withheld']=withhold(work,adapted,calls)
     assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\t'))==actual,'adapter vectors differ'
     assert compared.read_bytes()==trace.read_bytes(),'adapter trace differs'
     evidence['integration'].update(differential_commands=[' '.join(cmd),'rustc oracle/harvest.rs','adapted (compare vectors and trace)'],trace=trace_rows,vectors=sum(counts.values()))

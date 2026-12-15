@@ -112,6 +112,8 @@ pub fn test_ast_host_manifest_limits() -> bool:
 
 @export_abi
 pub fn test_ast_lib_equality() -> bool:
+	if not ast_eq(a: b"",b: b"") or ast_eq(a: b"ab",b: b"ac"): return false
+	if not ast_eq(a: b"\x00x",b: b"\x00x") or ast_eq(a: b"",b: b"x"): return false
 	return not ast_eq(a: b"apple",b: b"app") and not ast_eq(a: b"abc",b: b"def")
 
 @export_abi
@@ -442,3 +444,21 @@ pub fn test_ast_vectors_errors() -> bool:
 	let bad=b"\x01\x01\x00\x00\x00a\x02\x01\x00\x00\x00p\x05\x00\x00\x00\x00"
 	if ast_bake(sites: b"",selected: bad,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())!=38: return false
 	return ast_bake(sites: b"",selected: b"",edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ast_build_depth() -> bool:
+	facets fuel
+	var s: FixedArray[u8,259]=fixed_new()
+	s[0]=123
+	s[1]=34
+	s[2]=34
+	s[3]=58
+	for i in 4..<130: s[i]=91
+	for i in 130..<256: s[i]=93
+	s[256]=125
+	if ast_schema(s: s.as_slice().take(257),apple: true)!=0: return false
+	s[130]=91
+	s[256]=93
+	s[257]=93
+	s[258]=125
+	return ast_schema(s: s.as_slice(),apple: true)==1

@@ -1,5 +1,5 @@
 fn ast_eq(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and base_compare(a:,b:)==0
 
 @export_abi
 pub fn ast_sdk(s: Slice[u8]) -> u32:

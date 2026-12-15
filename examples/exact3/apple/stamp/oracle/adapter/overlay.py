@@ -20,7 +20,7 @@ edition = "2021"
 [lib]
 path = "ast.rs"
 ''')
-shutil.copyfile(work/'ast.rs',bindings/'ast.rs')
+shutil.copyfile(work/'watched.rs',bindings/'ast.rs')
 (bindings/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("AST_LINK").unwrap());
     println!("cargo:rustc-link-lib=static=ast");

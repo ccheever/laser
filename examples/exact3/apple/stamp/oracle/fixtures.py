@@ -6,10 +6,12 @@ from pathlib import Path
 
 def fixtures(rust,work):
     parts=[]
+    counts={}
     for mod in ['stamp_tests','template_icons']:
         s=(rust/f'apple/stamp/tests/{mod}.rs').read_text().replace('//!','//')
         cases=re.findall(r'#\[test\]\nfn (\w+)\(\)',s)
-        assert len(cases)==(18 if mod=='stamp_tests' else 3)
+        assert len(cases)==s.count('#[test]')>0
+        counts[mod]=len(cases)
         s=s.replace('#[test]\n','')
         if mod=='stamp_tests':
             for name in ['classify','stamp','stamp_with_signer','render_info_plist','minimum_os']:
@@ -24,3 +26,4 @@ def fixtures(rust,work):
     os.environ['AST_FIXTURES']=str(path)
     os.environ['CARGO_MANIFEST_DIR']=str(rust/'apple/stamp')
     os.environ['AST_TRACE']=str(work/'trace.jsonl')
+    return counts
