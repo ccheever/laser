@@ -42,6 +42,7 @@ fn harvest_web_events() {
     crate::commands::command_vectors(&mut rows);
     crate::regions::press_vectors(&mut rows);
     policies(&mut rows);
+    markers(&mut rows);
     for flags in 0u32..16 {
         let bit = |i: u32| flags & (1 << i) != 0;
         rows.push(serde_json::json!([
@@ -74,4 +75,58 @@ fn harvest_web_events() {
             .collect::<String>(),
     )
     .unwrap();
+}
+
+fn markers(rows: &mut Vec<serde_json::Value>) {
+    use crate::plan::Plan;
+    use serde_json::json;
+    let fixture = include_str!("../tests/native_controls.rs");
+    let test = fixture
+        .split_once("fn a_press_cue_selects_feedback_only_when_a_control_can_play_it()")
+        .unwrap()
+        .1;
+    let src = test
+        .split_once("r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    let compiled = contract::compile(src).unwrap();
+    let p = Plan::new(&compiled);
+    for (site, node) in p.view_nodes() {
+        let id = exact_plan::NodesId(site as u32);
+        let mut data = String::new();
+        let mut words = vec![];
+        for index in node.bindings.iter() {
+            let b = p.binding(index);
+            data.push_str(crate::routes::split::literal_value(&p, b.expr).unwrap_or(""));
+            words.extend([(b.kind as u32) << 16 | b.id as u32, data.len() as u32]);
+        }
+        let local = crate::press_haptic::marker(&p, id, "button").is_some() as u32;
+        rows.push(json!(["cues",[data,{"words":words}],local]));
+        let kinds = node
+            .handlers
+            .iter()
+            .map(|h| p.handler(h).event as u8)
+            .collect::<Vec<_>>();
+        for tag in ["button", "div"] {
+            for emitted in [0u32, 1] {
+                let plan = Plan::new(&compiled);
+                plan.facts.emitted_press_haptic.set(emitted != 0);
+                let value = crate::press_haptic::marker(&plan, id, tag);
+                let code = match value {
+                    Some("data-exact-press-haptic") => 1,
+                    Some("data-exact-press-owner") => 2,
+                    None => 0,
+                    _ => unreachable!(),
+                };
+                let cache = plan.facts.has_press_haptic.get().map_or(2, |v| *v as u32);
+                let bits =
+                    code | (cache << 8) | ((plan.facts.emitted_press_haptic.get() as u32) << 16);
+                rows.push(json!(["effect", [tag, kinds, local, cache, emitted], bits]));
+                rows.push(json!(["attribute", [code], value.unwrap_or("")]));
+            }
+        }
+    }
 }

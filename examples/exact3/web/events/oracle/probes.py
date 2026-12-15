@@ -26,7 +26,8 @@ def probes(work,run):
         if name in cases or not out or (isinstance(out,int) and out<0):continue
         assert 'pub fn '+name+'(' in body
         vals=[value(v) for v in args]
-        if op=='press_rows': vals.append('&mut [0;'+str(len(row[3]))+']')
+        if op=='press_map':vals.append('&mut [0;'+str(5*(len(row[3])-2))+']')
+        if op in ('press_rows','press_map'): vals.append('&mut [0;'+str(len(row[3]))+']')
         if isinstance(out,str): vals.append('&mut dst')
         call='k::'+name+'('+','.join(vals)+').unwrap()'
         if isinstance(out,str):

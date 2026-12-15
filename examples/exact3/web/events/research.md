@@ -78,3 +78,73 @@ does not measure any of that work. Retain shipping Rust.
 a pattern scanner and an address lookup. Keep those helpers. Extend
 the existing verification diagnostics work in LLP 0037 rather than
 propose new language semantics on that evidence.
+
+## Input coverage and errors
+
+[observed] The first expanded run replayed 1,769 observations from the
+Rust test harness and 24 checks of internal state and misuse on native
+release, native ASan/UBSan, Pilot and wasm32. The script appends a test-only
+module to an isolated copy, exposing private functions in their own Rust
+modules. Every original body is retained there. The appended module
+serializes Rust results, including the refusal text for event disposition.
+The carry count and hook helpers compare a refusal category, with the
+adapter responsible for its public spelling. The cases sample runtime
+combinations. They cannot prove all combinations or diagnostic precedence.
+
+[observed] Replacing an observed result with a default in a copy of each
+of 27 generated bindings broke the matching Rust comparison. A separate
+test generated 1,000,000 examples per operation with a fixed xorshift
+stream. It compared nonoverlapping hook replacement with the original
+Rust function, target decoding with serde_json, shared route segments
+with the Rust split/zip algorithm, and focus alias escaping with JSON
+plus inline escaping. Skipping any of these four calls failed the
+comparison. Only the first comparison uses an extracted Rust function
+body. The route and focus comparisons reconstruct the relevant operation.
+These checks leave unprobed ABI entries and whole-plan data extraction
+outside the bypass claim. Full manifest decoding, URL handling and the
+unbounded inputs of sibling crates are outside the generated sample.
+
+[observed] The first 16-file mutation pass after repairs rejected 608 of
+616 changes. Surviving mutations are listed with their equivalences in
+[the ledger](mutation-survivors.tsv). Earlier runs accepted behavior
+changes. For example, forgetting to advance the origin cursor between
+two nested Each regions can fall back to the global mount count. The
+regression has just one target matching both regions within the current
+row, but multiple possible targets across rows. This distinguishes the
+changed cursor from the original even when another target would hide
+the difference. The K test checks both the one-target and two-target
+cases. The sweep uses the directly affected tests and their transitive
+definitions. A refused mutant can fail to compile, trap, or disagree
+with the assertions. A surviving redundant condition is a reason to
+simplify a future implementation.
+
+## Publication and staging
+
+[observed] The arm count for each verification of the first expanded
+group was 642 approved sites and 198 retained checks. The lead join with
+embed and facts passed on both targets with 1,453 of 2,043 sites approved.
+The all-group join found two vendor files with the same name and
+different content before loading event declarations. The control
+excluding events fails at the same point. The base JSON used here is
+byte-identical to snapshot 006. The older location helper modules are
+stored with group-specific basenames to avoid collisions.
+
+[observed] The Rust reference and the K-linked publisher can have the
+same Cargo unit names. Reusing a build script after a reference run
+lost the search path for event_bindings. The adapter uses a private
+linked-build target directory now. The route history and URL controls
+write under the workspace target directory independently of the Cargo
+target. Create both in the throwaway workspace. No reference publication
+was updated. The library initializer still builds the pinned Rust
+Markdown reader for unrelated pages.
+
+[inferred] Slice readers and append cursors suffice for this portion of
+the publisher. Turn and command state needs a per-build owner that can
+supply expression results, memoized command flags, alias maps, world and
+module facts, and ordered diagnostic deltas. The frozen WebCensus and
+WebFacts contain handles, but the event group cannot infer the contents
+or lifetime of their backing tables. Adopting local copies of those
+owners would give two writers for the same decisions. Keep the
+experimental scratch adapters explicit until the sibling providers
+land. The missing shared implementation is a port dependency. No
+compiler change would resolve it.

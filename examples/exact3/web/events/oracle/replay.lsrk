@@ -570,3 +570,53 @@ pub fn test_web_events_handler_commands() -> bool:
 	if not dst.as_slice().eq_at(0,b"dialogCommands.push(id);"): return false
 	if web_commands_call(op: 7, argc: 1, scoped: 1, ordered: 0, name: b"close", a: b"id", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0,b"browserCommands.push([closeBrowserDialog,id,true]);")
+
+pub fn test_web_events_press_cache() -> bool:
+	facets fuel
+	if web_events_effect(tag: b"div", kinds: b"\x00", local: 0, global: 2, emitted: 1)!=-5: return false
+	if web_events_effect(tag: b"div", kinds: b"\x00", local: 0, global: 0, emitted: 1)!=65536: return false
+	if web_events_effect(tag: b"\xff", kinds: b"", local: 0, global: 2, emitted: 0)!=-2: return false
+	if web_events_effect(tag: b"", kinds: b"", local: 2, global: 0, emitted: 0)!=-3: return false
+	if web_events_effect(tag: b"", kinds: b"", local: 0, global: 3, emitted: 0)!=-3: return false
+	if web_events_effect(tag: b"", kinds: b"", local: 0, global: 2, emitted: 2)!=-3: return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if web_events_attribute(marker: 3, edit dst: dst.as_mut_slice())!=-3: return false
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	if web_events_cues(data: b"", bindings: bindings.as_slice().take(3))!=-3: return false
+	if web_events_cues(data: b"x", bindings: bindings.as_slice())!=-3: return false
+	bindings[0]=65702
+	bindings[1]=4
+	bindings[3]=4
+	if web_events_cues(data: b"none", bindings: bindings.as_slice())!=0: return false
+	if web_events_cues(data: b"none", bindings: bindings.as_slice().take(2))!=0: return false
+	if web_events_cues(data: b"any!", bindings: bindings.as_slice())!=1: return false
+	if web_events_cues(data: b"\xffxxx", bindings: bindings.as_slice())!=-2: return false
+	return web_events_cues(data: b"xxx", bindings: bindings.as_slice())==-3
+
+pub fn test_web_events_missing_address() -> bool:
+	facets fuel
+	var routes: FixedArray[u32, 8]=fixed_new()
+	var templates: FixedArray[u32, 3]=fixed_new()
+	var scratch: FixedArray[u32, 10]=fixed_new()
+	var sources: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_events_press_map(data: b"", routes: routes.as_slice().take(1), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_press_map(data: b"", routes: routes.as_slice(), templates: templates.as_slice().take(2), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_press_map(data: b"", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice().take_mut(9), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_events_press_map(data: b"", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=-1: return false
+	routes[0]=2
+	if web_events_press_map(data: b"", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	routes[0]=1
+	routes[4]=1
+	routes[6]=1
+	routes[7]=1
+	if web_events_press_map(data: b"x", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=23: return false
+	if sources[1]!=0xffffffff: return false
+	routes[4]=0
+	if web_events_press_map(data: b"x", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	if web_events_press_map(data: b"\xff", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	templates[2]=1
+	if web_events_press_map(data: b"\xff", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_events_spans(data: b"xx", start: 1, middle: 0, end: 2)!=-3: return false
+	if web_events_spans(data: b"xx", start: 0, middle: 2, end: 1)!=-3: return false
+	return web_events_spans(data: b"xx", start: 0, middle: 2, end: 3)==-3

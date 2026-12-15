@@ -83,7 +83,11 @@ def cases(rows):
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
-        if op=='press_rows':
+        if op=='press_map':
+            size=5*(len(row[3])-2)
+            tests+=f'\tvar scratch: FixedArray[u32, {max(1,size)}]=fixed_new()\n'
+            actual.append(f'edit scratch: scratch.as_mut_slice().take_mut({size})')
+        if op in ('press_rows','press_map'):
             tests+=f'\tvar sources: FixedArray[u32, {len(row[3])}]=fixed_new()\n'
             actual.append('edit sources: sources.as_mut_slice()')
         call='web_'+fn+'('+', '.join(actual)
@@ -97,7 +101,7 @@ def cases(rows):
             if n:
                 tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
             tests+=f'\tlet n={call})\n'
-            if op=='press_rows':
+            if op in ('press_rows','press_map'):
                 for j,x in enumerate(row[3]): tests+=f'\tif sources[{j}]!={x}: return false\n'
             if n: tests+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{literal(expected)})\n'
             else: tests+='\treturn n=='+str(expected or 0)+'\n'

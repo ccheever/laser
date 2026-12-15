@@ -31,8 +31,41 @@ pub(crate) fn press_vectors(rows: &mut Vec<serde_json::Value>) {
                 let p = press_rows(&plan, &templates, redirects);
                 let mut indexes = names.iter().map(|s| p.sources[*s]).collect::<Vec<_>>();
                 indexes.extend([p.aliases as usize, p.single as usize]);
+                rows.push(json!([
+                    "press_map",
+                    map_input(&plan, &templates, redirects),
+                    p.manifest,
+                    indexes
+                ]));
                 rows.push(json!(["press_rows",[data,{"words":words},redirects as u32],p.manifest,indexes]));
             }
         }
     }
+}
+
+#[cfg(test)]
+fn map_input(
+    plan: &Plan,
+    templates: &BTreeMap<String, String>,
+    redirects: bool,
+) -> serde_json::Value {
+    use serde_json::json;
+    let mut routes = vec![];
+    let mut table = vec![];
+    let mut data = String::new();
+    for route in plan.routes.iter() {
+        routes.extend([route.notfound as usize, data.len()]);
+        data.push_str(plan.str(route.name));
+        routes.push(data.len());
+        data.push_str(plan.str(route.pattern));
+        routes.push(data.len());
+    }
+    for (key, path) in templates {
+        table.push(data.len());
+        data.push_str(key);
+        table.push(data.len());
+        data.push_str(path);
+        table.push(data.len());
+    }
+    json!([data,{"words":routes},{"words":table},redirects as u32])
 }
