@@ -404,11 +404,18 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at this checkpoint includes 581 Rust, 603 Python,
-220 K, 23 JavaScript and 23 shell lines in the root driver and oracle.
-The root adapter adds 212 Rust and 113 Python lines. The tag harness has
-850 Rust, 272 Python, 201 K, 13 JavaScript and 22 shell lines. Its adapter
-directory holds 582 Rust and 80 Python lines, including projections
+Excluded scaffolding at this checkpoint includes 824 Rust, 686 Python,
+220 K, 36 JavaScript and 23 shell lines in the root driver and oracle.
+The root adapter adds 212 Rust and 118 Python lines. The tag harness has
+868 Rust, 325 Python, 267 K, 13 JavaScript and 28 shell lines. Its adapter
+directory holds 584 Rust and 80 Python lines, including projections
 shared with the oracle and a separate probe. Counts exclude data,
 generated bindings and constant projections. No test-only Rust file
 receives coverage for exercising a mixed implementation.
+
+The foundation run also compiles [generated comparisons](oracle/generate.rs)
+against the unmodified private Rust sources and the forwarding modules.
+The scratch bindings record each K call. The control must visit every
+adapter export and each independent early return must fail the comparison.
+The malformed UTF-8 check uses the raw ABI since Rust strings exclude
+those inputs. Other groups have separate test and audit scopes.

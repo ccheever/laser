@@ -78,6 +78,8 @@ if bench:
 shutil.copyfile(tree/'contract/lower/src/error.rs', work/'error.rs')
 shutil.copyfile(tree/'contract/lower/src/warning_rank.rs', work/'warning_rank.rs')
 shutil.copyfile(tree/'contract/lower/src/style_names.rs', work/'style_names.rs')
+from generate import generate
+generated = generate(work, oracle, driver, run)
 driver('vectors')
 raw = run('./vectors', log='vectors').stdout
 from replay import cases, replay
@@ -184,7 +186,7 @@ ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined
                      'node oracle/wasm.js '+str(total)], approved=approved, residual=sites-approved, wasm_calls=3),
           rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (see oracle/check.py)',
                                './vectors','laser test parity.lsrk','laser test mutN.lsrk'],
-                     tests=passed, vectors={t:len(v) for t,v in cases.items()},
+                     generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
                      mutations_refused=len(mutations),
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
           rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building liblower.a',

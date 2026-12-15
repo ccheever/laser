@@ -289,3 +289,10 @@ The new term mutation command uses the POSIX dot form. The 180-file
 release build passes. The previously reported schema invariant still
 retains a runtime check at combined.lsrk line 21782. No schema change
 is needed for the merge.
+
+### sources Wasm follow-up
+
+The older 9a723f226 aggregate passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint check also failed`.
+The extracted loops and 81 portable cases in the merged group address
+this failure. Keep the split and full Wasm replay.

@@ -460,3 +460,27 @@ root adapter for rung 3 in its own directory. The inventory reads
 the ledgers directly. Unpublished groups contribute zero by default.
 The aggregate counts each path once, checks the published line count
 against the file and reports the brief's newline-split count.
+
+## Foundation generated comparisons
+
+On 2f0700f0 the seed 0x108111161245 exercised a million cases apiece
+for lookup, renamed_token, press_refusal, web_only, information,
+one_scheme_site, one_scheme_close, rank and one_scheme_line. The
+generator composes token, quote, URL, punctuation, diagnostic and site
+fragments, whitespace, control characters, UTF-8, numeric boundaries and
+long strings. The Rust str comparison includes refusal messages. An
+additional 499,968 ill-formed sequences tested raw lookup, token, press
+and rank rejection against Rust UTF-8 validation.
+
+All 19 foundation adapter calls reached their ABI exports. Injecting
+an early default return into each binding in turn failed the same
+driver. See foundation_generated in evidence.json. The initial Rust
+probe failed to compile because AttrTarget is not Copy and StyleId::ALL
+is an array. Indexing the original table and borrowing the array fixed
+the probe without changing any Rust oracle. This scope leaves adapter
+bypass and generated-input work for the other groups.
+
+At 9a723f226 the sources group passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint
+check also failed`. The updated group at aa1a78cb3 reports 81 Wasm
+passes after extracting the loops. See sources/research.md.

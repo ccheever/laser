@@ -2302,5 +2302,35 @@
     ],
     "approved": 9670,
     "residual": 6701
+  },
+  "foundation_generated": {
+    "command": "./generate",
+    "samples": 1000000,
+    "invalid_utf8": 499968,
+    "seed": "0x108111161245",
+    "skipped_entries_refused": [
+      "cl_compiler_identity",
+      "cl_distinct_errors",
+      "cl_err",
+      "cl_err_one",
+      "cl_error_display",
+      "cl_keep_first",
+      "cl_local_limit",
+      "cl_merge_refusals",
+      "cl_next_local",
+      "cl_operand",
+      "cl_press_refusal",
+      "cl_style_names_lookup",
+      "cl_style_names_renamed_token",
+      "cl_warning_rank_information",
+      "cl_warning_rank_one_scheme_close",
+      "cl_warning_rank_one_scheme_line",
+      "cl_warning_rank_one_scheme_site",
+      "cl_warning_rank_rank",
+      "cl_warning_rank_web_only"
+    ],
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "source_sha256": "6daf904c6d1fc63202ed67331abdc6a71c1458a69c1b6e612da716054fd4a557",
+    "library_sha256": "0a6a1d77651331717d7db6ac23b882237278f424dca6f3ff1ffd986fd4b51d84"
   }
 }
