@@ -89,14 +89,14 @@ slice and 41 worker tests. Updated the timing and peak RSS samples.
 ## Update 5
 
 [observed] The earlier checkpoints describe the code at those pins.
-The current join takes the published 006 files unchanged, drops their
+The current join takes the published 007 files unchanged, drops their
 sibling imports and lowers public record declarations for the single
 compilation unit. The build compares all copies with the published
 snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
 regenerates them over every Unicode scalar before accepting a run.
 
 [observed] The compact fixture scanner and its fixed 64-level stack
-have been replaced by the 006 TOML reader. slice_document follows parent
+have been replaced by the 007 TOML reader. slice_document follows parent
 and sibling links, handles the sorted table keys and emits step tags,
 quoted text, integer digits and narrowed float bits. The generator varies
 arrays, nested tables, malformed strings, invalid bytes, integer bounds,

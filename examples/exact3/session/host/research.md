@@ -183,7 +183,7 @@ host-engine entry covers a separate crate.
 ## Update 5
 
 [observed] The earlier checkpoints describe the code at those pins.
-The current join takes the published 006 files unchanged, drops their
+The current join takes the published 007 files unchanged, drops their
 sibling imports and lowers public record declarations for the single
 compilation unit. The build compares all copies with the published
 snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle

@@ -18,7 +18,7 @@ remaining comparisons around the K policies. It bypasses the original
 Outcome and Report implementations and TOML decoder. The take adapter performs only K-requested
 revision, apply and acknowledgement operations.
 
-K uses base_toml_sorted and a traversal of the 13-word events. K owns field IDs, token encoding, refusal on malformed containers, step
+K uses base_toml_sorted and a traversal of the 16-word events. K owns field IDs, token encoding, refusal on malformed containers, step
 admission, conditional requests, verdict counts, observed versus pending
 revision decisions, site extent, relative turns, the label table and report
 text. K checks
@@ -35,6 +35,16 @@ The two counts in a label
 table are its published entry count and UTF-8 byte count. Rebinding
 changes a ticket in place. A failed insertion publishes neither count.
 
+The validated event tree introduced in base 006 now comes from 007.
+The differential checks the projection, including overflowing floating
+values and invalid extensions. The typed Step conversion and the generic
+Engine capability bank remain Rust code. The dependent worker suite runs
+one test at a time because a wall-clock assertion can fail under load.
+
+The K interface uses u32 lengths for each loan. The bridge checks
+conversions and can panic on a larger input or output. The comparison
+does not establish parity beyond that limit.
+
 ## Independent audit
 
 Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
@@ -45,7 +55,7 @@ Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 007 supplies the vendored base files.
 
 Each check runs refresh.py against the checkout's shared base directory.
 For a standalone copy, set EXACT3_BASE_K to that directory. Each check
