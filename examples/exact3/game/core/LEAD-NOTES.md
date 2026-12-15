@@ -856,3 +856,20 @@ Twelve groups passed. The failures are documented under each
 group above. World crossed a compiler change during this run.
 The lead base passed 12 tests in three arms, but this mixed-pin
 run has no combined receipt.
+
+## 15:58 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+The 12:18 combined snapshot at aa1a78cb3 finished with seven
+group passes including Pose. Its final line was
+
+```
+Checks failed: pages world tree content reads looks frames history views saves
+```
+
+The requests under each affected group above still apply to that
+snapshot. Keep the newly merged fixes for the next run. World
+detected the compiler change again. The lead base passed twelve
+three-arm tests and compared 237,984 Wasm calls. The integrated
+core suite passed 887 tests with 19 ignored and Drift passed 16.
+The aggregate has no new receipt.
