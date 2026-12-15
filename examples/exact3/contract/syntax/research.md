@@ -425,3 +425,17 @@ the map keyed by the attribute span until the tree group lands.
 Separate tests checked invalid scalar boundaries and refused writes
 into both edit and diagnostic tables. Six retired-view cases compare
 messages and edit text against the Rust parser method.
+
+[observed] The seven additional margin and retirement mutations
+failed the expected assertions. The combined snapshot from the fourth
+merge still uses base 002. The later module takes fields, text, radix
+and number unchanged from base 004. Compared all four with cmp. The
+standalone join flattens number's field import as in base/oracle/run.py.
+base_nibble handles hex and decimal digits, base_whitespace tests
+decoded scalars, and base_encode_scalar writes escaped scalars.
+Syntax retains escape length, braces, surrogate and error handling.
+Both target builds of the 23-source module passed without Rust.
+Lean certified 1,118 of 2,077 sites and retained 959 checks.
+
+[observed] Base 004 passed the same 61 focused lexer and 43 cursor tests
+across optimized native, forced sanitizers and Pilot.

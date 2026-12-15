@@ -4,8 +4,8 @@ Use the frozen shared.lsrk and the parser call signatures in PLAN.md.
 Declare production source order in your directory's sources.txt, one
 relative path per line, excluding tests, bindings, shared.lsrk, and
 vendored helpers already in the root. Keep private tests under oracle/
-or in tests.lsrk. The aggregate build includes snapshot 002 text and
-number once. The signed argument to base_digits is named is_signed.
+or in tests.lsrk. The aggregate build includes snapshot 004 fields, text,
+radix and number once. The signed argument to base_digits is named is_signed.
 Set RUST_TREE to the pinned reference for group checks. K compilation
 alone must succeed without it. Keep changes and group checks in the
 assigned directory. Put shared requests under “For the lead” in NOTES.md.

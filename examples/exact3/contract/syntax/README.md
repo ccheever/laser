@@ -17,6 +17,9 @@ top-level dispatch, recovery, disabled declarations, timelines,
 ungrouped imports, call delimiters and argument names. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
+The shared base helpers in vendor/base come from snapshot 004. The
+number module imports the fields in a native graph. PLAN.md describes
+the standalone join for native64 and Wasm.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -759,7 +762,7 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,848 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,856 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
 check and oracle add 2,583 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
