@@ -11,6 +11,7 @@ dxil
 vulkan
 digest
 interfaces
+identities
 verify
 quote
 library

@@ -178,6 +178,7 @@ fn artifacts() {
         location: 1,
     });
     vk.manifest_sha256 = vk.digest();
+    audit::boundaries(&metal, &vk, &fixture(8));
     file(26, &pack(&vec![vk.clone()]));
     emit(
         16,
