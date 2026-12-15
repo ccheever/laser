@@ -1,0 +1,110 @@
+{
+  "group": "gestures",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --symbol-prefix applegestures_ --release --lean --emit-abi ./abi --static-lib ./libapple_gestures.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O stock.rs -o stock",
+      "exit": 0
+    },
+    {
+      "command": "./stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O driver.rs -Lnative=. -lstatic=apple_gestures -o driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver apple_gestures_observe",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_owns",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_pointer",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_reorder",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_scroll",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_state",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_gestures_viewport",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 8,
+    "residual": 0
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 184,
+  "native": {
+    "ok": true,
+    "passed": 184,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 1040.182
+  },
+  "wasm": 184,
+  "bypasses": [
+    "apple_gestures_observe",
+    "apple_gestures_owns",
+    "apple_gestures_pointer",
+    "apple_gestures_reorder",
+    "apple_gestures_scroll",
+    "apple_gestures_state",
+    "apple_gestures_viewport"
+  ],
+  "seeds": {
+    "refused": 7,
+    "failed_cases": 25
+  }
+}
