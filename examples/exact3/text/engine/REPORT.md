@@ -7,10 +7,10 @@ Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 4 | 1565 | 4 | 1518 |
+| 0 | 3 | 813 | 3 | 873 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 20 | 11122 | 8 | 2532 |
+| 3 | 21 | 11874 | 9 | 3177 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
@@ -25,8 +25,9 @@ Shipping Rust stays in place.
 | [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
 | [paint](paint/evidence.json) | 833 | 13 | 13 | 16 |
 | [selection](selection/evidence.json) | 7384 | 37 | 37 | 16 |
+| [walk](walk/evidence.json) | 1084 | 10 | 10 | 15 |
 
-Next groups in order are walk, edit.
+Next groups in order are edit.
 
 Each group runs in isolation. The combined check links their K bodies
 together. The [research log](research.md) keeps the earlier comparisons
@@ -64,7 +65,7 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
 | `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
 | `src/lines/tests.rs` | selection | test | 267 | partial | 3 |
-| `src/lines/walk.rs` | walk | src | 752 | untouched | 0 |
+| `src/lines/walk.rs` | walk | src | 752 | partial | 3 |
 | `src/shaping.rs` | itemize | src | 668 | partial | 3 |
 | `src/whitespace.rs` | flow | src | 344 | partial | 3 |
 | `src/work.rs` | core | src | 202 | partial | 3 |
@@ -76,4 +77,4 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
 | `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
 | `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |
-| `tests/walk_and_tight.rs` | walk | test | 645 | untouched | 0 |
+| `tests/walk_and_tight.rs` | walk | test | 645 | replayed | 3 |

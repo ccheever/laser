@@ -52,6 +52,10 @@ fn main() {
         }
         count
     };
+    let settings=|direction|Settings {width:LayoutUnit::from_f64(320.,Rounding::Trunc).unwrap(),direction,..Default::default()};
+    let make=|items:&Items,direction|Prepared::new(items,&styles,settings(direction),&mut DeterministicShaper::default()).unwrap();
+    let prepared:Vec<_>=inputs.iter().map(|(items,direction)|make(items,*direction)).collect();
+    let offer=exact_text::lines::LineOffer::width(prepared[0].settings.width);
     if let Some(path) = std::env::args().nth(1) {
         let mut flow = std::io::BufWriter::new(std::fs::File::create(format!("{path}.flow")).unwrap());
         for ((items, _), dirty) in inputs.iter().zip(&decorated) {
@@ -60,6 +64,16 @@ fn main() {
             writeln!(flow, "{:?}", Items::plain(dirty).items()).unwrap();
         }
         flow.flush().unwrap();
+        let mut detail=std::io::BufWriter::new(std::fs::File::create(format!("{path}.detail")).unwrap());
+        let mut sh=DeterministicShaper::default();
+        for p in &prepared {
+            let b=exact_text::bidi::resolve(&p.flow.text,Some(p.bidi.base));
+            let items=exact_text::itemize::itemize(&p.flow,&styles,&p.bidi,&mut sh).unwrap();
+            let min=p.min_content_width(&mut sh);
+            let metrics=p.measure_block(offer,Some(&mut sh));
+            writeln!(detail,"{:?}",(b,items,&p.breaks,p.estimated_bytes(),min,metrics)).unwrap();
+        }
+        detail.flush().unwrap();
         let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
         println!("{}", execute(Some(&mut file)));
         file.flush().unwrap();
@@ -75,7 +89,7 @@ fn main() {
         start.elapsed().as_nanos()
     };
     println!(
-        "{result} {} {} {} {} {} {}",
+        "{result} {} {} {} {} {} {} {} {} {} {} {} {}",
         cancellation(2048, 0),
         cancellation(8192, 33),
         cancellation(65536, 257),
@@ -87,6 +101,24 @@ fn main() {
         }),
         section(|| for input in &decorated {
             black_box(Items::plain(black_box(input)));
+        }),
+        section(|| for p in &prepared {
+            black_box(exact_text::bidi::resolve(black_box(&p.flow.text),Some(p.bidi.base)));
+        }),
+        section(|| for p in &prepared {
+            black_box(exact_text::itemize::itemize(black_box(&p.flow),&styles,&p.bidi,&mut DeterministicShaper::default()).unwrap());
+        }),
+        section(|| for (items,direction) in &inputs {
+            black_box(make(black_box(items),*direction));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).layout(&mut DeterministicShaper::default(),None));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).min_content_width(&mut DeterministicShaper::default()));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).measure_block(offer,Some(&mut DeterministicShaper::default())));
         })
     );
 }

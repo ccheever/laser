@@ -433,3 +433,14 @@ On compiler 2f0700f0 the earlier argument and explicit target limits
 are historical. Run the probes in oracle/schema.py to check the
 remaining import forms. Neither partial group claims independent
 ownership of the paragraph's borrowed data.
+
+## Walking
+
+Run walk/check.sh to compare the tight-width requests and the estimated
+and exact walkers. A measurement that needs a shaper returns an explicit
+refusal to K. The borrowed shaper, run lookup, line visitor and paint
+retry still operate in Rust. The visitor is an arbitrary FnMut. Run
+the request and loan cases in oracle/limits to reproduce the callback
+and retained-borrow errors. These block replacing the public Rust
+walker directly. The numeric solver itself runs without storing any
+visitor or viewing a Rust object.

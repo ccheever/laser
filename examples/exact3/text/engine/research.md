@@ -717,3 +717,29 @@ A supplemental comparison after the unchanged suites now exercises
 all six. The two 292-value traces matched and all 87 required entries
 through selection had at least one successful K return. These calls
 are counted separately from the crate's own tests.
+
+## Walking and exact widths
+
+An eight-word K job owns every probe of the tight-width search.
+Rust lends the requested measurements. The replay compares all 1,313
+requested widths across 384 jobs. It checks 240 publications and
+144 TightWidthNeedsShaper results. There are 84 regular and emergency
+candidate traces and 616 prefix rounding cases. For those scaled
+values host round and libm 0.2.16 agreed with zero ULP difference.
+K uses the shared round and absolute value operations. The same
+prepared inputs still feed the host paint fallback.
+
+The first precision mutant survived since the nonpositive step cases
+had no interval to narrow. Adding widths of 8,192 raw units with
+steps 0 and -1 exposed the difference. Testing exactly 1e-7 from
+an offer and 1e-7/64 from zero also rejected the sampled comparison
+mutation. The remaining phase change writes the existing lower bound
+on rejection. See walk/mutation-survivors.tsv.
+
+Five layout files changed upstream. The next join uses the unchanged
+unit library, arithmetic, core marks, graph drain and shape paragraph
+from 9a723f226. The integrated benchmark now separates bidi resolution,
+itemization, preparation, painting a prepared paragraph, minimum
+content selection and glyphless walking. Each has its own caller and
+includes lower-level K work it invokes. They overlap and their deltas
+cannot be summed.

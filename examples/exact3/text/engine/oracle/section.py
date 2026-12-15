@@ -83,6 +83,11 @@ def integrate(plan):
         got = suite(run, staged, package, True, only_engine=True)
         assert got==ref
         results[package] = got
+    if plan.get("release_cases"):
+        ref = suite(run,stock,"exact-text",hourly=True)
+        got = suite(run,staged,"exact-text",True,hourly=True,only_engine=True)
+        assert got==ref
+        results["hourly"]=got
     return results
 
 

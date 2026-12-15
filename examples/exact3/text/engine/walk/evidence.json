@@ -1,0 +1,127 @@
+{
+  "ok": true,
+  "group": "walk",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 126,
+          "residual": 50
+        },
+        "wasm32": {
+          "approved": 126,
+          "residual": 50
+        }
+      },
+      "wasm": 10,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test earlier.lsrk --target=native64 --json",
+        "$LASER test emergency.lsrk --target=native64 --json",
+        "$LASER test last.lsrk --target=native64 --json",
+        "$LASER test count.lsrk --target=native64 --json",
+        "$LASER test wrap.lsrk --target=native64 --json",
+        "$LASER test ulp.lsrk --target=native64 --json",
+        "$LASER test distance.lsrk --target=native64 --json",
+        "$LASER test precision.lsrk --target=native64 --json",
+        "$LASER test clamp.lsrk --target=native64 --json",
+        "$LASER test shaper.lsrk --target=native64 --json",
+        "$LASER test single.lsrk --target=native64 --json",
+        "$LASER test pixel.lsrk --target=native64 --json",
+        "$LASER test mid.lsrk --target=native64 --json",
+        "$LASER test stop.lsrk --target=native64 --json",
+        "$LASER test accepted.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 10,
+      "mutations_refused": {
+        "earlier": 5,
+        "emergency": 6,
+        "last": 5,
+        "count": 5,
+        "wrap": 6,
+        "ulp": 4,
+        "distance": 4,
+        "precision": 5,
+        "clamp": 5,
+        "shaper": 5,
+        "single": 1,
+        "pixel": 5,
+        "mid": 5,
+        "stop": 5,
+        "accepted": 5
+      },
+      "vectors": {
+        "width": 1084
+      },
+      "sha256": {
+        "width": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5"
+      },
+      "platform": {
+        "operation": "prefix round",
+        "libm": "0.2.16",
+        "inputs": 616,
+        "different": 0,
+        "max_output_ulp": 0
+      }
+    },
+    "3": {
+      "extra": {},
+      "native": {
+        "successful": [
+          "te_prefix_safe",
+          "te_scan_choice",
+          "te_tight"
+        ],
+        "missing_return_refused": [
+          "te_prefix_safe",
+          "te_scan_choice",
+          "te_tight"
+        ]
+      },
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"
+      ]
+    }
+  }
+}
