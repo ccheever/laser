@@ -36,15 +36,12 @@ def clock_helpers(root):
     import re
     source = (root / "../clocks/timers.lsrk").read_text()
     integral = (root / "../vendor/base/005/libm/integral.lsrk").read_text()
-    blocks = re.split(r"(?=^(?:pub )?(?:fn|const) )", integral + "\n" + source, flags=re.M)
-    names = ("CP_CLOCKS_INF CP_CLOCKS_FRAME CP_CLOCKS_CHANGE CP_CLOCKS_GATE CP_CLOCKS_KEY "
-             "cp_clocks_finite cp_clocks_interval cp_clocks_valid cp_clocks_set cp_clocks_init "
-             "cp_clocks_key cp_clocks_same_key cp_gate_step base_m_integral base_floor "
-             "cp_clocks_later cp_clocks_beat_after cp_reschedule_live")
+    blocks = re.split(r"(?=^(?:pub )?fn )", integral, flags=re.M)
     selected = []
-    for name in names.split():
-        block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|const) " + name + r"\b", b)]
+    for name in ("base_m_integral", "base_floor"):
+        block, = [b for b in blocks if re.match(r"(?:pub )?fn " + name + r"\b", b)]
         selected.append(block.replace("@export_abi\n", ""))
+    selected.append(source)
     return "\n".join(selected)
 
 

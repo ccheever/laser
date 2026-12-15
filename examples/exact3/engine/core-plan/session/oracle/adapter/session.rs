@@ -471,22 +471,6 @@ impl Port {
     }
 }
 
-fn timer_flags(row: &exact_plan::TimersRow) -> u32 {
-    u32::from(row.frame)
-        | (u32::from(row.once) << 1)
-        | (u32::from(row.change) << 2)
-        | (u32::from(row.gated) << 3)
-        | (u32::from(row.keyed) << 4)
-}
-
-pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
-    let flags = timer_flags(row);
-    let mut slot = [0; 7];
-    let status = native::ffi::cp_clocks_init(flags, row.interval_ms, now, &mut slot).unwrap();
-    assert_eq!(status, 0);
-    slot
-}
-
 #[cfg(not(exact_core_no_std))]
 pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
     let mut rows = Vec::with_capacity(timers.len() * 2);
@@ -698,9 +682,9 @@ impl Port {
                 msg[2] = timers.len() as u64;
                 if let Some(slot) = timers.get(i) {
                     let row = &plan.timers[i];
-                    msg[3] = timer_flags(row) as u64 | (row.interval_ms as u64) << 32;
+                    msg[3] = super::timers::flags(row) as u64 | (row.interval_ms as u64) << 32;
                     msg[4] = slot.armed as u64;
-                    msg[5] = slot.rearmed_live as u64;
+                    msg[5] = slot.words[6];
                     msg[6] = slot.next_ms.to_bits();
                 }
             }
@@ -720,7 +704,8 @@ impl Port {
         match msg[0] {
             0 => false,
             1 => {
-                timers[index].next_ms = f64::from_bits(msg[1]);
+                timers[index].words[3] = msg[1];
+                timers[index].project();
                 false
             }
             2 => true,

@@ -188,33 +188,13 @@ def install(root):
                 "\n    }", f"""        let index = self.port.named(name,
             self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
         {read}""")
-    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
-            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
-        slots.push(TimerSlot {
-            gate,
-            key,
-            armed: initial[0] != 0,
-            current_key: None,
-            next_ms: f64::from_bits(initial[3]),
-            frame_base: f64::from_bits(initial[4]),
-            frame_k: initial[5],
-            rearmed_live: initial[6] != 0,
-        });""")
     replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
             "        port::armed(&state.timers)")
     replace(state, "    change_key: Option<f64>,", "\n", "")
     handle = "state.session_port.as_ref().unwrap()"
     replace(state, "            state.change_key = key;", "\n",
             f"            {handle}.set_change(key);")
-    timers = directory / "timers.rs"
-    replace(timers, "                    state.change_key.unwrap_or(now_ms)", "\n",
-            f"                    {handle}.change().unwrap_or(now_ms)")
-    replace(timers, "            state.change_key,", "\n",
-            f"            {handle}.change(),")
-    replace(timers, "        state.change_key = Some(nominal);", "\n",
-            f"        {handle}.set_change(Some(nominal));")
-    replace(timers, "        state.change_key = old_change_key;", "\n",
-            f"        {handle}.set_change(old_change_key);")
+    install_timers(directory / "timers.rs", handle)
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -317,3 +297,27 @@ def install(root):
             let crate::Due::Poll(index) = due else { unreachable!() };
             state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
         }""")
+
+def install_timers(path, handle):
+    """Mount the clocks adapter in the session module, retaining the pinned tests."""
+    clock = Path(__file__).resolve().parents[3] / "clocks/oracle/adapter/timers.rs"
+    source = clock.read_text()
+    # Timer slots, exported functions and change-key storage now share
+    # the session owner. Keep the clocks adapter's word projection.
+    for original, replacement, count in [
+        ("use crate::clock_abi as k;", "use super::port::native::ffi as k;", 1),
+        ("fn flags(row:", "pub(super) fn flags(row:", 1),
+        ("    words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:",
+         "    pub(super) words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:", 1),
+        ("    fn project(&mut self)", "    pub(super) fn project(&mut self)", 1),
+        ("state.change_key = (frame[3] != 0).then(|| f64::from_bits(frame[4]));",
+         f"{handle}.set_change((frame[3] != 0).then(|| f64::from_bits(frame[4])));", 2),
+        ("state.change_key.", f"{handle}.change().", 4),
+    ]:
+        if source.count(original) != count:
+            raise ValueError(f"{clock} no longer contains {count} copies of {original!r}")
+        source = source.replace(original, replacement)
+    tests = "#[cfg(test)]\nmod tests"
+    original = path.read_text()
+    assert original.count(tests) == 1
+    path.write_text(source + "\n" + original[original.index(tests):])
