@@ -10,6 +10,7 @@ use crate::{ExecOutcome, Flow, PilotState, PilotTrap, Val, ViewAliasMap};
 /// Evaluate a pure typed `IrStmt::BuiltinCall` on already-evaluated operand values.
 pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     match (name, vals) {
+        ("$equal_bytes", [Val::Bytes(a), Val::Bytes(b)]) => Some(Val::Bool(a == b)),
         ("ctz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).trailing_zeros() as i128)),
         ("ctz64", [Val::Int(n)]) => Some(Val::Int((*n as u64).trailing_zeros() as i128)),
         ("clz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).leading_zeros() as i128)),
@@ -299,6 +300,9 @@ impl<'a> PilotState<'a> {
                 }
             }
             let res = eval_pure_builtin(name, vals.as_slice());
+            if (self.module.closed_calls || name == "$equal_bytes") && res.is_none() {
+                return Err(PilotTrap::Unsupported(format!("unimplemented or malformed operation {name}")));
+            }
             if let (Some(d), Some(v)) = (dst, res) {
                 env[d.0 as usize] = v;
             }

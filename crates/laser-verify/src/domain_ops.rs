@@ -73,7 +73,7 @@ impl VarMap {
             if names.len() >= MAX_PACK {
                 break;
             }
-            if !l.field_snapshot && l.ty.is_int() && !l.name.starts_with("__t") && hot_ints.contains(&l.id) {
+            if !l.field_snapshot && l.ty.is_int() && !l.is_temp && hot_ints.contains(&l.id) {
                 let idx = names.len();
                 local_var.insert(l.id, idx);
                 names.push(l.name.clone());
@@ -84,7 +84,7 @@ impl VarMap {
             if names.len() >= MAX_PACK {
                 break;
             }
-            if !l.field_snapshot && l.ty.is_int() && !l.name.starts_with("__t") && !local_var.contains_key(&l.id) {
+            if !l.field_snapshot && l.ty.is_int() && !l.is_temp && !local_var.contains_key(&l.id) {
                 let idx = names.len();
                 local_var.insert(l.id, idx);
                 names.push(l.name.clone());

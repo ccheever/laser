@@ -194,9 +194,9 @@ impl<'a> FnWitnessBuilder<'a> {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
-                    let w = needle.len().max(1) as i128;
+                    let w = needle.len() as i128;
                     if tracked {
-                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, w == 0);
                     } else {
                         self.record_site_diag(
                             sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
@@ -204,7 +204,8 @@ impl<'a> FnWitnessBuilder<'a> {
                             "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
                         );
                     }
-                    out.push(format!("(chk {sid} {is} {w} {lv} false)"));
+                    out.push(format!("(chk {sid} {is} {w} {lv} {})", w == 0));
+                    if !tracked { continue; }
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
                         hyps.push(LinExprLocal::mk_le(

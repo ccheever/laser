@@ -37,6 +37,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
 
             let base_p = self.lower_expr_to_pure(base, None, out);
+            if field == "eq_at" {
+                return self.lower_byte_window(base_p, args, span, out);
+            }
             // If method is called directly on a module-level ROM `const` (`OPCODE_ROM.read_u32_le(off)`),
             // bind it to a fresh `Slice[u8]` temp local so Tier-1 Octagons see its exact `len`!
             let base_p = match base_p {
@@ -61,6 +64,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     let loc = &self.locals[blid.0 as usize];
                     if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
                         self.elab.err("LSR1003", span, format!("cannot call {field} on read-only storage {}", loc.name), None);
+                    }
+                }
+                // Never discard an extra argument, even when the declared
+                // result of this expression is unused.
+                if self.elab.k_imports {
+                    if let Some(n) = method_arity(bty, field) {
+                        if args.len() != n || args.iter().any(|a| a.mode.is_some() || a.label.is_some()) {
+                            self.elab.err("LSR0106", span, format!("expected {n} positional argument(s) to {field} without modes"), None);
+                            return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
+                        }
                     }
                 }
                 match (bty, field.as_str()) {
@@ -188,27 +201,6 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Bool(true, span);
                     }
-                    (Ty::FixedArray { elem: ScalarTy::U8, .. }, "eq_at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
-                        let needle = match args.get(1).map(|a| &a.value) {
-                            Some(Expr::ByteStr(bs, _)) => bs.clone(),
-                            _ => Vec::new(),
-                        };
-                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
-                        out.push(IrStmt::SliceEqAt {
-                            dst,
-                            slice: blid,
-                            index: idx,
-                            needle,
-                            unchecked: false,
-                            site_id: 0,
-                            span,
-                        });
-                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
-                    }
                     (
                         Ty::FixedArray { elem: ScalarTy::U8, .. },
                         "read_u16_le" | "read_i16_le" | "read_u32_le" | "read_i32_le" | "read_u64_le",
@@ -301,27 +293,6 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             span,
                         });
                         return PureExpr::Bool(true, span);
-                    }
-                    (Ty::Slice { elem: ScalarTy::U8, .. }, "eq_at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
-                        let needle = match args.get(1).map(|a| &a.value) {
-                            Some(Expr::ByteStr(bs, _)) => bs.clone(),
-                            _ => Vec::new(),
-                        };
-                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
-                        out.push(IrStmt::SliceEqAt {
-                            dst,
-                            slice: blid,
-                            index: idx,
-                            needle,
-                            unchecked: false,
-                            site_id: 0,
-                            span,
-                        });
-                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
                     (
                         Ty::Slice { elem: ScalarTy::U8, .. },
@@ -663,6 +634,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         self.elab.err("LSR0107", span, format!("unknown Arena method `{field}`"), None);
                         return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
                     }
+                    _ if self.elab.k_imports => {
+                        self.elab.err("LSR0107", span, format!("unknown method `{field}` for this receiver"), None);
+                        return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
+                    }
                     _ => {
                         // Builtin container/capability method (e.g. `pool.is_live(h)`, `root_alloc.sub_budget(...)`).
                         let mut cargs = vec![(ParamMode::In, PureExpr::Local(blid, bty, span))];
@@ -731,6 +706,12 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Some(d) => PureExpr::Local(d, sig_ret, span),
                     None => PureExpr::Bool(true, span),
                 };
+            }
+            if self.elab.k_imports && ((name == "fixed_new" && !args.is_empty())
+                || ((name == "arena_new" || name == "pool_new") && args.len() > 1))
+            {
+                self.elab.err("LSR0106", span, format!("too many arguments to {name}"), None);
+                return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
             }
             if name == "fixed_new" {
                 let (elem, len) = match expected {
@@ -1080,7 +1061,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             // Typed pure builtin intrinsics (`LLP 0027.000` Step 12.0c + Step 12.1): enforce exact
             // arity, parameter modes (`in`), and parameter types rather than falling through to
             // untyped generic `BuiltinCall`!
-            if let Some(spec) = crate::builtins::lookup_pure_builtin(name) {
+            if let Some(spec) = crate::builtins::lookup_source_builtin(name) {
                 if args.len() != spec.params.len() {
                     self.elab.err(
                         "LSR0106",
@@ -1134,6 +1115,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     None => PureExpr::Bool(true, span),
                 };
             }
+            // @ref LLP 0041.005#closed-calls — only Beam has the legacy
+            // host/protocol fallback. A result annotation cannot bind a name.
+            if self.elab.k_imports {
+                self.elab.err("LSR0102", span, format!("unknown K function `{name}`"),
+                    Some("Declare the function or import it from its defining module."));
+                return PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span };
+            }
             // Generic host/protocol builtin (`publish`, `discard`, `lease_arena`, `eval_turn`, `reclaim`, etc.)
             let mut cargs = Vec::new();
             for a in args {
@@ -1169,9 +1157,32 @@ impl<'a, 'b> FnElab<'a, 'b> {
             };
         }
 
+        if self.elab.k_imports {
+            self.elab.err("LSR0107", span, "unsupported call target in K", None);
+        }
         PureExpr::Hole {
             expected: expected.unwrap_or(Ty::Hole),
             span,
         }
+    }
+}
+
+// RowEdit checks its own signatures. Unknown receiver/method pairs must
+// reach the receiver-specific diagnostic or Beam's provider resolution.
+fn method_arity(receiver: Ty, field: &str) -> Option<usize> {
+    use Ty::*;
+    match (receiver, field) {
+        (FixedArray { .. }, "as_slice" | "as_mut_slice")
+        | (Arena(_) | ArenaScalar(_) | ArenaHandle(_), "clear" | "pop") => Some(0),
+        (Slice { .. }, "tail" | "tail_mut" | "take" | "take_mut")
+        | (Slice { .. } | FixedArray { .. } | SlabView(_), "at")
+        | (Slice { elem: ScalarTy::U8, .. } | FixedArray { elem: ScalarTy::U8, .. },
+            "read_u16_le" | "read_i16_le" | "read_u32_le" | "read_i32_le" | "read_u64_le")
+        | (Arena(_) | ArenaScalar(_) | ArenaHandle(_), "get" | "at" | "push")
+        | (Pool(_), "insert" | "get" | "remove" | "is_live") => Some(1),
+        (Slice { .. } | FixedArray { .. }, "set")
+        | (Arena(_) | ArenaScalar(_) | ArenaHandle(_), "set" | "fill")
+        | (Pool(_), "set" | "update") => Some(2),
+        _ => None,
     }
 }

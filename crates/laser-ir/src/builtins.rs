@@ -303,6 +303,17 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
 
 /// Look up a pure typed builtin by name.
 pub fn lookup_pure_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
+    // @ref LLP 0041.005#checked-windows — internal, total, no surface name.
+    if name == "$equal_bytes" {
+        const BYTES: Ty = Ty::Slice { elem: ScalarTy::U8, writable: false };
+        return Some(&PureBuiltinSpec {
+            name: "$equal_bytes", params: &[BYTES, BYTES], ret: BOOL, int_bounds: None,
+        });
+    }
+    lookup_source_builtin(name)
+}
+
+pub(crate) fn lookup_source_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
     PURE_BUILTINS.iter().find(|spec| spec.name == name)
 }
 

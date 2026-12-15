@@ -5,7 +5,7 @@ use super::{
     program::{self, Scratch},
     signatures,
 };
-use laser_emit_c::{emit::emit_linked_kernel, emit_module};
+use laser_emit_c::{emit::emit_linked_kernel, try_emit_module};
 use laser_ir::IrModule;
 use laser_sunfish::bridge::{self, Counts, Unit};
 use laser_sunfish::SunfishCache;
@@ -214,7 +214,7 @@ impl Kernels {
                 let mut bundle = if module.imported_fns.is_empty() {
                     let mut opts = kernel_options(guard_sums);
                     opts.symbol_prefix.push_str(&tag);
-                    emit_module(&module, opts)
+                    try_emit_module(&module, opts)?
                 } else {
                     emit_linked_kernel(&module, prefixes)?
                 };

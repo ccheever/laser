@@ -21,6 +21,8 @@ pub struct LocalDecl {
     pub is_mut: bool,
     pub is_param: bool,
     pub is_project: bool,
+    /// @ref LLP 0041.005#checked-windows — a spelling cannot end a named loan.
+    pub is_temp: bool,
     /// A compiler-generated integer field read uses only spare proof slots.
     pub field_snapshot: bool,
     pub mode: ParamMode,
@@ -591,6 +593,8 @@ pub struct ImportedFnMeta {
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
 #[derive(Clone, Debug)]
 pub struct IrModule {
+    /// K modules permit declared imports and typed operations only.
+    pub closed_calls: bool,
     /// Concrete only when this module actually depends on the target.
     pub pointer_width: Option<crate::PointerWidth>,
     pub name: String,

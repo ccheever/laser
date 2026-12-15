@@ -294,6 +294,7 @@ pub(crate) fn lower(module: &mut IrModule) {
                 id: dst,
                 name,
                 ty,
+                is_temp: true,
                 field_snapshot: true,
                 is_mut: false,
                 is_param: false,

@@ -100,10 +100,19 @@ pub struct EmittedBundle {
 }
 
 /// Emit ONLY the C11 source unit + check counts (skipping unused `.h`/`.rs` generation inside `SunfishCache`, `LLP 0025.000 Step 10.0`).
-pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> (String, u32, u32) {
+pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> Result<(String, u32, u32), String> {
     let mut e = CEmitter::new(module, opts);
     e.emit_c_unit();
-    (e.c, e.checks_elided, e.checks_emitted)
+    e.check_bindings()?;
+    Ok((e.c, e.checks_elided, e.checks_emitted))
+}
+
+/// Fail before publishing C, headers, or bindings for an incomplete lowering.
+pub fn try_emit_module(module: &IrModule, opts: EmitOptions) -> Result<EmittedBundle, String> {
+    let mut e = CEmitter::new(module, opts);
+    e.emit_c_unit();
+    e.check_bindings()?;
+    Ok(e.bundle())
 }
 
 pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
@@ -230,8 +239,12 @@ impl<'a> CEmitter<'a> {
         }
         self.bindings = Some(bindings);
         self.emit_c_unit();
-        match self.unbound.take() {
-            Some(name) => Err(format!("unbound imported call {name}")),
+        self.check_bindings()
+    }
+
+    fn check_bindings(&self) -> Result<(), String> {
+        match &self.unbound {
+            Some(error) => Err(error.clone()),
             None => Ok(()),
         }
     }
@@ -454,7 +467,7 @@ impl<'a> CEmitter<'a> {
         // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
         for imp in &self.module.imported_fns {
             let Some(abi) = self.import_abi(&imp.name) else {
-                self.unbound = Some(imp.name.clone());
+                self.unbound = Some(format!("unbound imported call {}", imp.name));
                 return;
             };
             let callback = abi.context();

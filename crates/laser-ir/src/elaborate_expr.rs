@@ -376,6 +376,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
                         } else {
+                            if self.elab.k_imports {
+                                self.elab.err("LSR0107", *span, "nested frame capacity requires an explicit binding", None);
+                                return PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span };
+                            }
                             // Keep nested `t.writer.cap` rooted through a `BuiltinCall` so Tier-0
                             // `check_expr_reads` checks liveness of `t` (preventing silent `Ty::Hole`
                             // bypass of use-after-move on nested owned fields!).
@@ -599,18 +603,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 // Allow pure `a.at(i)` reads in `forall` contracts while preserving BMS structure.
                 let mut dummy = Vec::new();
                 if let Expr::Field { field, .. } = callee.as_ref() {
-                    if field == "at" {
+                    if !self.elab.k_imports && field == "at" {
                         if let Some(a0) = args.first() {
                             return self.lower_contract_expr(&a0.value, allow_result);
                         }
                     }
                 }
-                self.lower_expr_to_pure(expr, None, &mut dummy)
-                    .into_span_fallback(*span)
+                let value = self.lower_expr_to_pure(expr, None, &mut dummy);
+                if self.elab.k_imports && !dummy.is_empty() {
+                    self.elab.err("LSR0107", *span, "contract expression cannot discard a call or checked read", None);
+                }
+                value.into_span_fallback(*span)
             }
             _ => {
                 let mut dummy = Vec::new();
-                self.lower_expr_to_pure(expr, None, &mut dummy)
+                let value = self.lower_expr_to_pure(expr, None, &mut dummy);
+                if self.elab.k_imports && !dummy.is_empty() {
+                    self.elab.err("LSR0107", expr.span(), "contract expression cannot discard a call or checked read", None);
+                }
+                value
             }
         }
     }
