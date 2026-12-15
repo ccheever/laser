@@ -87,6 +87,8 @@ fn main() {
     refuse(&row, 1);
     row.headers.truncate(1);
     refuse(&row, 1);
+    row.headers[0].0 = "A\"\\\u{1}\n\u{301}\u{200d}🦀".into();
+    refuse(&row, 1);
     row.headers[0].0 = "Host".into();
     refuse(&row, 1);
     row.headers[0].1.clear();

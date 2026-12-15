@@ -5,3 +5,30 @@ pub fn wg_canvas_size(width, height, limit: u32) -> bool:
 @export_abi
 pub fn wg_canvas_copy(present: bool, width, height, tw, th, fmt, usage: u32) -> bool:
 	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+
+// Host projection of the surface configuration. The only canvas layout
+// is RGBA8, FIFO, opaque, auto colour, no extra view formats. High word
+// selects latency and the low word is the WebGPU texture usage mask.
+@export_abi
+pub fn wg_canvas_config() -> u64:
+	return 8589934610
+
+// Configuration completions: start, success, scope error. Request 1
+// starts the validation scope, 0 commits, 6/7 request the refusal bytes.
+@export_abi
+pub fn wg_config_canvas(width, height, limit, done: u32) -> u32:
+	if done==2: return 7
+	if done==1: return 0
+	if wg_canvas_size(width:, height:, limit:): return 1
+	return 6
+
+// The host retains the current image until the present request.
+// 0 acquire, 1 copy and submit, 2 present, 3 skip, 4 fault and skip.
+@export_abi
+pub fn wg_canvas_present(acquired, draw, fault, submitted: bool) -> u32:
+	if not acquired: return 0
+	if draw:
+		if submitted: return 2
+		return 1
+	if fault: return 4
+	return 3

@@ -85,7 +85,9 @@ fn record(s: &str, out: &mut impl Write) {
     out.write_all(&(row.len() as u32).to_le_bytes()).unwrap();
     out.write_all(&row).unwrap();
 }
+mod edited;
 fn main() {
+    edited::generate();
     let mut sink = std::fs::File::create("trees.bin").unwrap();
     let tests = include_str!(concat!(
         env!("RUST_TREE"),

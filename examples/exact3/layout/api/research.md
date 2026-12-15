@@ -290,7 +290,7 @@ when regenerated through the Rust adapter. In the first integration run all
 
 ## Shared collection provider
 
-Use table.lsrk from base snapshot 002 unchanged. The shared build and
+The first map used table.lsrk from base snapshot 002 unchanged. The shared build and
 core include it once. It supplies u64 and byte-key probing, insertion,
 replacement and deletion with u32 values. The crate's public hashbrown
 reexports have a wider generic contract, including keys with caller-defined
@@ -1138,3 +1138,97 @@ to released. The driver now reports stderr when compilation returns
 no JSON. All 33 session cases passed on the three arms and separately
 in Wasm. All twelve new seeded changes failed one or more tests.
 The typed provider, cache and recursive solver remain external.
+
+### Base snapshot 006
+
+R13 prompted a byte comparison with every published snapshot.
+The lead table previously matched 002. Snapshot 006 appends a dense
+membership function, base_bit. It leaves the entire map probe and
+its ABI unchanged. The new table matches 003 through 006. The audit
+also reads nested directories such as lengths/vendor/base/005/libm,
+whose six files all match 006. The two older text copies belong to
+text and tree. The latter is for standalone group builds. Keep the
+combined join's single copy from the text manifest.
+
+Across the landed production sources only base_validate, base_scalar,
+base_emit and base_compare use the text copy. All four definitions
+match 006 byte for byte. The changed case tables are outside that
+call set. This comparison does not replace the required refresh and
+group replay. A scratch check accepted the published table, rejected
+the old 002 table and rejected an unrecognized file.
+
+### Session bookmarks at native width
+
+The first directory kept a compact u32 child set and scanned the
+bookmark keys. A solver may address a child above u32::MAX. Reuse
+the observation radix index for both node lookups and each borrowed
+ordered overlay set. A leaf holds the one-based dense position. Check
+the last key before erasing a row, then redirect that leaf to the
+hole. A failed transfer leaves the old index with its original owner.
+The six-word payload preserves the dirty range and overlay index
+independently of the pending completion flag.
+
+The 35 private session cases passed in all three arms and separately
+in Wasm. They cover positions above u32::MAX, both ends of a range,
+yielded prefix and suffix scans, index growth, zero and all-ones keys,
+a failed move and reuse after removal. Keep the provider's borrowed
+cold projection and the outstanding Rust rows separate from this
+result.
+Each of 18 substitutions to index limits, ownership, movement and
+width led to at least one failing three-arm case.
+
+### LLVM 22 and the high product
+
+On compiler 2f0700f0 the coordinator's macOS arm64 clang 22.1.8
+failed at aa1a78cb3 with 12 undefined references to __multi3. A clean
+join at that revision passed on Linux x86_64 with Ubuntu clang 18.1.3.
+Both builds report 6,822 of 11,857 approved sites on native. The local
+Wasm count matches. All 57 three-arm tests passed. At 01e465eb9 the
+same fresh check passed 72 tests and approved 7,290 of 12,679 sites
+per target.
+
+Use the actual emitted C and clang 18's unoptimized bitcode as input
+to LLVM 22.1.6's default O3 pipeline and WebAssembly target machine.
+The linker then reports exactly 12 missing symbols. Six, three and
+two groups in manifest order still give 12. Core and the unit file
+alone each give three. The object relocations identify lu_product,
+lu_mul_div and lu_snap_wide once each, la_decimal_mul twice and
+la_decimal_divide seven times. Inlining accounts for the repeats.
+The upper half by itself in ../../feedback/layout-api/multi3.lsrk
+still produces mul nuw i128 and a right shift by 64. This is separate
+from the checked multiplication helper.
+
+Summing the two masked cross products before the carry also folded to
+i128. Instead use x = 65536h + l. Compute floor(lo*x / 2^32) by first
+shifting lo*l right 16, adding lo*h and shifting right 16 again.
+The first discarded fraction is less than one unit of the intermediate
+integer sum, so it cannot change the high word. The sum is below 2^48.
+The low product and both high cross terms stay unchanged. Replace only
+the original function in the root join. The layout/unit file stays
+identical to its published revision.
+
+Both new carry mutations failed one private test each. The unchanged
+control passed 32 of 32 tests on optimized native, sanitized native
+and Pilot. The Wasm probe compares both words against BigInt, including
+the maximum possible operands. A loaded module must have zero imports.
+
+In a controlled rebuild of aa1a78cb3 with just this function replaced,
+the LLVM 22 object had zero i128 products and only __stack_pointer
+undefined before linking. Its 735,239-byte linked module had zero
+imports and passed all 66,112 product comparisons.
+
+The fix commit c96816aa4 passed ./check.sh joined in two fresh
+archives with separate build and compiler caches. Ubuntu clang
+18.1.3 produced 801,670 bytes. The clang 18 frontend with the
+LLVM 22.1.6 optimizer and backend produced 781,554 bytes. Both
+modules had zero imports, 1,733 exports and 66,112 matching products.
+A deliberately cleared bit in the low digit failed the Wasm probe
+on the square of u64::MAX. An additional 1,048,576 xorshift pairs
+matched exact integer products across the two modules and both
+versions of the earlier tree.
+
+A clean Git checkout of 2d45cf0e5 with fresh caches passed the same
+command. The two targets each approved 7,290 of 12,679 sites and
+kept 5,389 residual checks. All three builds used the same joined K
+source and passed all 72 tests on each of the three execution arms.
+The macOS frontend and host still need the coordinator's recheck.

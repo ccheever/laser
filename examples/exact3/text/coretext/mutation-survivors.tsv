@@ -1,0 +1,5 @@
+file	line	change	equivalence
+utf16.lsrk	43	> to >=	Both branches assign zero at index zero including count zero.
+utf16.lsrk	45	< to <=	Index equal to count truncates to the same u32 as the default count.
+utf16.lsrk	55	>= to >	ASCII position equal to count converts to exactly count.
+cmap.lsrk	72	> to >=	Assigning start when start equals lo leaves lo unchanged.

@@ -17,9 +17,13 @@ fn vector(name: &str, fields: &[&[u8]]) {
 }
 fn main() {
     let mut r = Stream(0xc011_ec71_0a12_3456);
+    let mut extra = Stream(0x636f6c6c65637421);
     let mut n = 0;
     for i in 0..N {
         private::generate(&mut r, i);
+        retired::generated(&mut extra, i);
+        private::search(&mut extra, i);
+        installed::generate(&mut r, i);
         let mut b =
             cp::Checkpoint::new(1, (r.next() as u32).max(1), r.pick(2) == 0, [i as u8; 32]).write();
         if r.pick(2) == 0 {
@@ -39,6 +43,9 @@ fn main() {
         "cover",
         "number",
         "split_version",
+        "catalog",
+        "retired_space",
+        "change_search",
         "origin",
         "shape",
         "paged",

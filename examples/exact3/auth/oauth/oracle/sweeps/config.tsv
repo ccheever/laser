@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+config.lsrk	9	1	and	or	refused	4	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+config.lsrk	14	1	or	and	refused	4	return gr_ci(a: s,b: b"http") or gr_ci(a: s,b: b"https") or gr_ci(a: s,b: b"ws") or gr_ci(a: s,b: b"wss") or gr_ci(a: s,b: b"javascript") or gr_ci(a: s,b: b"data") or gr_ci(a: s,b: b"file") or gr_ci(a: s,b: b"ftp") or gr_ci(a: s,b: b"about") or gr_ci(a: s,b: b"blob") or gr_ci(a: s,b: b"mailto") or gr_ci(a: s,b: b"tel") or gr_ci(a: s,b: b"sms")
+config.lsrk	14	1	or	and	refused	5	return gr_ci(a: s,b: b"http") or gr_ci(a: s,b: b"https") or gr_ci(a: s,b: b"ws") or gr_ci(a: s,b: b"wss") or gr_ci(a: s,b: b"javascript") or gr_ci(a: s,b: b"data") or gr_ci(a: s,b: b"file") or gr_ci(a: s,b: b"ftp") or gr_ci(a: s,b: b"about") or gr_ci(a: s,b: b"blob") or gr_ci(a: s,b: b"mailto") or gr_ci(a: s,b: b"tel") or gr_ci(a: s,b: b"sms")
+config.lsrk	22	1	role==3	false	refused	4	if role==3:
+config.lsrk	23	1	or	and	refused	4	return gr_eq(a: s,b: b"code") or gr_eq(a: s,b: b"state") or gr_eq(a: s,b: b"iss") or gr_eq(a: s,b: b"error") or gr_eq(a: s,b: b"error_description") or gr_eq(a: s,b: b"error_uri")
+config.lsrk	30	1	s[0]==91	false	refused	4	if s[0]==91:
+config.lsrk	42	1	not custom and c==37	true	refused	4	if not custom and c==37:
+config.lsrk	43	1	>=	>	SURVIVED	4	if colon-i<3 or gr_hex(s[i+1])>=16 or gr_hex(s[i+2])>=16: return false
+config.lsrk	43	1	or	and	SURVIVED	4	if colon-i<3 or gr_hex(s[i+1])>=16 or gr_hex(s[i+2])>=16: return false
+config.lsrk	52	1	port>65535	false	refused	4	if port>65535: return false
+config.lsrk	63	1	<	<=	SURVIVED	4	if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
+config.lsrk	73	1	or	and	SURVIVED	4	if (role==5 and not http) or (role==6 and http): return 0
+config.lsrk	81	1	and	or	refused	4	if n==0 and custom and path.len>2: return colon
+config.lsrk	82	1	not	(removed)	refused	4	if not oa_address(s: path.tail(2).take(n),custom:,local: http): return 0
+config.lsrk	106	1	i<n	false	refused	4	while i<n:
+config.lsrk	139	1	<	<=	refused	5	if eq<size: b=oa_decode(s: pair.tail(eq+1),edit dst: dst.tail_mut(p+8+a))
+config.lsrk	157	1	role>=1 and role<=3	true	refused	4	if role>=1 and role<=3:
+config.lsrk	169	1	false	true	refused	4	var any=false
+config.lsrk	170	1	i<s.len	false	refused	4	while i<s.len:
+config.lsrk	173	1	false	true	refused	4	if x==0xffffffff or base_control(x): return false
+config.lsrk	177	1	true	false	refused	4	any=true
+config.lsrk	202	1	or	and	refused	4	if n>scopes.len-i or not oa_field(s: scopes.tail(i).take(n),role: 6): return 6
+config.lsrk	202	1	not	(removed)	refused	4	if n>scopes.len-i or not oa_field(s: scopes.tail(i).take(n),role: 6): return 6
+config.lsrk	219	1	ip==1 or ip>dst.len	false	SURVIVED	4	if ip==1 or ip>dst.len: return 0
+config.lsrk	228	1	==	!=	SURVIVED	4	if s[i]>=128 or s[i]==37 or (i>0 and s[i]==45 and s[i-1]==45):
+config.lsrk	243	1	==	!=	refused	4	if part==1 and (c==94 or c==96 or c==123 or c==125): escape=true
+config.lsrk	243	1	or	and	SURVIVED	4	if part==1 and (c==94 or c==96 or c==123 or c==125): escape=true
+config.lsrk	262	1	==	!=	refused	4	if s[i]==46:
+config.lsrk	282	1	p>start+1 and dst[p-1]!=47	false	refused	4	while p>start+1 and dst[p-1]!=47:
+config.lsrk	284	1	!=	==	refused	4	if dots!=1 and dots!=2:
+config.lsrk	289	1	p==gr_NONE	false	SURVIVED	4	if p==gr_NONE: return gr_NONE
+config.lsrk	296	1	s.len!=0 and s[0]==91	true	refused	4	if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
+config.lsrk	322	1	==	!=	refused	4	if auth[0]==91:
+config.lsrk	333	1	p==gr_NONE	true	refused	4	if p==gr_NONE: return 0
+config.lsrk	342	1	not gr_starts(s: rest,p: b"//")	true	SURVIVED	4	if not gr_starts(s: rest,p: b"//"): return oa_path(s: rest,start: 0,edit dst:)
+config.lsrk	351	1	==	!=	SURVIVED	4	if p==gr_NONE: return gr_NONE
+config.lsrk	351	1	p==gr_NONE	false	SURVIVED	4	if p==gr_NONE: return gr_NONE
+config.lsrk	353	1	==	!=	SURVIVED	4	if n+2==rest.len: return p
+config.lsrk	378	1	r<8	true	refused	4	if r<8: return r
+config.lsrk	380	1	size>as_u64(d.len)	true	refused	4	if size>as_u64(d.len): return 10

@@ -1,0 +1,218 @@
+// One synchronized loan per transition. Slot zero is the null link. The
+// header and dynamically grown rows belong to the same worker.
+const EW_LIMIT: u32=0
+const EW_COUNT: u32=1
+const EW_ENDS: u32=2
+const EW_SERIAL: u32=3
+const EW_ACTIVE: u32=4
+const EW_BUSY: u32=5
+const EW_STOP: u32=6
+const EW_LATCH: u32=7
+const EW_PENDING: u32=8
+const EW_RETRY: u32=9
+const EW_FRAME: u32=10
+const EW_THROUGH: u32=11
+const EW_WORK: u32=12
+const EW_CANCEL: u32=13
+const EW_NOTES: u32=14
+const EW_URL: u32=15
+const EW_HEAD: u32=16
+const EW_TAIL: u32=17
+const EW_FREE: u32=18
+const EW_USED: u32=19
+const EW_CLOCK: u32=20
+const EW_APPKIT: u32=21
+const EW_TAKE: u32=22
+const EW_RUNNING: u32=23
+const EW_MOTION: u32=24
+const EW_DELIVERED: u32=31
+const EW_HEADER: u32=32
+const EW_WIDTH: u32=11
+
+// Input commands 1..16 also name the method to dispatch on the engine.
+const EW_POST: u32=1
+const EW_RESERVE: u32=2
+const EW_COALESCE: u32=3
+const EW_OR_WAKE: u32=4
+const EW_DELIVER: u32=5
+const EW_PAGE: u32=6
+const EW_DIALOGS: u32=7
+const EW_SCALE: u32=8
+const EW_OWNER: u32=9
+const EW_INSETS: u32=10
+const EW_RESIZE: u32=11
+const EW_ACK: u32=12
+const EW_REFUSE: u32=13
+const EW_OPEN: u32=14
+const EW_SYNC: u32=15
+const EW_TURNS: u32=16
+const EW_BATCH: u32=17
+
+// Replies above the engine verdict range request a host operation.
+const EW_WAIT: u32=32
+const EW_SAMPLE: u32=33
+const EW_GROW: u32=34
+const EW_PUSH: u32=35
+const EW_REPLACE: u32=36
+const EW_RETIRE: u32=37
+const EW_REFRESH: u32=38
+const EW_CALL: u32=39
+const EW_RELEASE: u32=40
+const EW_YIELD: u32=41
+const EW_RUN: u32=42
+const EW_STAMPED: u32=43
+const EW_PLAIN: u32=44
+const EW_PUBLISH: u32=45
+
+fn ew_init(edit s: Slice[u64], x: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not ew_capacity(x[1]): return EA_APP_REFUSED
+	for i in 0..<EW_HEADER:
+		s[i]=0
+	s[EW_LIMIT]=x[1]
+	s[EW_CLOCK]=x[2]
+	s[EW_APPKIT]=x[3]
+	s[EW_BUSY]=1
+	return EA_ACCEPTED
+
+fn ew_full(s: Slice[u64], reserve: bool) -> bool:
+	facets no_gc
+	var charged=s[EW_COUNT]-s[EW_ENDS]
+	if reserve:
+		charged+=1
+		if s[EW_ACTIVE]!=0: charged+=1
+	return charged>=s[EW_LIMIT]
+
+// A row holds link, sequence, command, reserve and seven raw observation
+// words. Foreign capability, event and reply objects use the same slot ID.
+fn ew_row(slot: u64) -> u32:
+	facets no_gc
+	return EW_HEADER+((as_u32(slot)-1)*EW_WIDTH)
+
+fn ew_changed(a: Slice[u64], p: u32) -> bool:
+	facets no_gc
+	return a[p]==as_u64(EA_SCROLL) and a[p+1]==as_u64(EA_CHANGED)
+
+fn ew_follows(a: Slice[u64], p: u32, b: Slice[u64], q: u32) -> bool:
+	facets no_gc
+	if not ew_changed(a:, p:) or not ew_changed(a: b, p: q): return false
+	return a[p+2]==b[q+2] and a[p+3]==b[q+3] and a[p+4]==b[q+4] and a[p+5]==b[q+5] and a[p+6]<=b[q+6]
+
+fn ew_reserves(op: u32) -> bool:
+	facets no_gc
+	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+
+fn ew_pending(edit s: Slice[u64], left: u64) -> u32:
+	facets no_gc
+	if s[EW_STOP]!=0: return EA_ENDED
+	if s[EW_LIMIT]<2: return EA_QUEUE_FULL
+	if left==0: return EA_ACCEPTED
+	if ew_full(s:, reserve: true):
+		s[EW_RETRY]=1
+		return EA_ACCEPTED
+	return EW_PUSH
+
+fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let op=as_u32(x[0])
+	if op==EW_BATCH:
+		let action=ew_pending(edit s:, left: x[1])
+		if action!=EW_PUSH:
+			// One signal at the end of a nonempty prefix, even on pressure.
+			y[0]=s[EW_DELIVERED]
+			s[EW_DELIVERED]=0
+			return action
+	if s[EW_STOP]!=0: return EA_ENDED
+	let sync=op==EW_SYNC or op==EW_TURNS
+	if sync and s[EW_COUNT]>=s[EW_LIMIT]: return EW_WAIT
+	let post=op>=EW_POST and op<=EW_OR_WAKE
+	let merge=op==EW_COALESCE or op==EW_OR_WAKE
+	let reserve=ew_reserves(op)
+	var replace=false
+	if merge and s[EW_TAIL]!=0:
+		let tail=ew_row(s[EW_TAIL])
+		replace=ew_follows(a: s, p: tail+4, b: x, q: 1)
+	var end: u64=0
+	if not sync and not replace and ew_full(s:, reserve:):
+		if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+			end=1
+		else:
+			if (op==EW_OR_WAKE or op==EW_OWNER) and s[EW_LIMIT]>1: s[EW_RETRY]=1
+			return EA_QUEUE_FULL
+	if post and s[EW_CLOCK]!=0:
+		if x[8]==0: return EW_SAMPLE
+		let arrival=ea_arrival(f64_from_bits(x[9]))
+		if arrival.ingress==0: return EA_APP_REFUSED
+		y[2]=arrival.ingress
+	var slot=s[EW_TAIL]
+	if not replace:
+		slot=s[EW_FREE]
+		if slot==0:
+			slot=s[EW_USED]+1
+			if ew_row(slot)+EW_WIDTH>s.len:
+				// No credit or sequence is spent before a successful loan.
+				y[0]=slot
+				y[1]=as_u64(ew_row(slot)+EW_WIDTH)
+				return EW_GROW
+			s[EW_USED]=slot
+		else:
+			s[EW_FREE]=s[ew_row(slot)]
+		let p=ew_row(slot)
+		s[p]=0
+		if s[EW_TAIL]==0:
+			s[EW_HEAD]=slot
+		else:
+			s[ew_row(s[EW_TAIL])]=slot
+		s[EW_TAIL]=slot
+		s[EW_COUNT]+=1
+		s[EW_ENDS]+=end
+		s[p+3]=end
+		s[p+1]=0
+		if not sync:
+			s[EW_SERIAL]+=1
+			s[p+1]=s[EW_SERIAL]
+	let row=ew_row(slot)
+	s[row+2]=as_u64(op)
+	if op==EW_BATCH:
+		s[row+2]=as_u64(EW_DELIVER)
+		s[EW_DELIVERED]=1
+	for i in 0..<7:
+		s[row+4+i]=0
+		if post: s[row+4+i]=x[1+i]
+	y[0]=slot
+	y[1]=s[row+1]
+	if replace: return EW_REPLACE
+	return EW_PUSH
+
+fn ew_pop(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	let slot=s[EW_HEAD]
+	let p=ew_row(slot)
+	y[0]=slot
+	y[1]=s[p+1]
+	y[2]=s[p+2]
+	s[EW_HEAD]=s[p]
+	s[EW_COUNT]-=1
+	if s[EW_HEAD]==0: s[EW_TAIL]=0
+	s[p]=s[EW_FREE]
+	s[EW_FREE]=slot
+	return EW_CALL
+
+fn ew_next(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s[EW_STOP]!=0: return EW_RETIRE
+	if s[EW_COUNT]==0:
+		if s[EW_PENDING]==0 or s[EW_FRAME]!=0: return EW_WAIT
+		s[EW_PENDING]=0
+		s[EW_BUSY]=1
+		return EW_REFRESH
+	let action=ew_pop(edit s:, edit y:)
+	s[EW_BUSY]=1
+	s[EW_ACTIVE]=y[1]
+	s[EW_RUNNING]=y[2]
+	let p=ew_row(y[0])
+	// Terminal transfer detaches the queue without reopening its credits.
+	s[EW_ENDS]-=s[p+3]
+	for i in 0..<7:
+		s[EW_MOTION+i]=s[p+4+i]
+	return action

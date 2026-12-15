@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/terrain/src/lib.rs,510,src,partial,1,terrain.lsrk shader.lsrk,F1 signed-zero mismatch and F3-F4 unguarded
-game/terrain/src/road.rs,147,src,partial,2,road.lsrk shader.lsrk,F2 maximum tie behavior under review
-game/terrain/tests/terrain.rs,289,test,replayed,2,oracle/vectors.rs oracle/private.rs,All inputs through adapter. Warm road pixel checked
+game/terrain/src/lib.rs,510,src,complete,3,terrain.lsrk shader.lsrk,K renderer requests and payloads. Lighting zeros and cloud axis by bits. WGPU readbacks passed
+game/terrain/src/road.rs,147,src,complete,3,road.lsrk shader.lsrk,Road math and shader data. Maximum selects the positive zero floor on ties
+game/terrain/tests/terrain.rs,289,test,replayed,3,oracle/vectors.rs oracle/private.rs,All inputs through adapter. Warm road pixel checked

@@ -781,6 +781,12 @@ pub fn test_ash_distance() -> bool:
 	if base_hypot(x: 4906019910326419456, y: 0)!=4906019910326419456: return false
 	if base_hypot(x: 4910523509953789952, y: 0)!=4910523509953789952: return false
 	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4906019910326419456), ay: f64_from_bits(0), bx: f64_from_bits(4910523509953789952), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 0, y: 13944009555831685120)!=4720637518976909312: return false
+	if base_hypot(x: 4720637518976909312, y: 0)!=4720637518976909312: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(13944009555831685120), bx: f64_from_bits(4720637518976909312), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 4720637518976909312, y: 0)!=4720637518976909312: return false
+	if base_hypot(x: 0, y: 13944009555831685120)!=4720637518976909312: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4720637518976909312), ay: f64_from_bits(0), bx: f64_from_bits(0), by: f64_from_bits(13944009555831685120))!=false: return false
 	if base_hypot(x: 4622949415542325248, y: 0)!=4622949415542325248: return false
 	if base_hypot(x: 4622945016958943232, y: 0)!=4622945016958943232: return false
 	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4622949415542325248), ay: f64_from_bits(0), bx: f64_from_bits(4622945016958943232), by: f64_from_bits(0))!=true: return false
@@ -888,6 +894,9 @@ pub fn test_ash_distance() -> bool:
 	if ash_points(px: 1120403456, density: 1073741824)!=1112014848: return false
 	if ash_points(px: 3240099840, density: 1082130432)!=3223322624: return false
 	if ash_points(px: 2139095039, density: 1056964608)!=2139095040: return false
+	if ash_points(px: 2147483648, density: 1065353216)!=2147483648: return false
+	if (ash_points(px: 0, density: 0)&0x7fffffff)<=0x7f800000: return false
+	if (ash_points(px: 2139095040, density: 2139095040)&0x7fffffff)<=0x7f800000: return false
 	return true
 pub fn test_ash_pad() -> bool:
 	var t: FixedArray[u64, 16]=fixed_new()

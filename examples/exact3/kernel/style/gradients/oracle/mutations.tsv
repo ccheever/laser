@@ -1,0 +1,42 @@
+separator	sep==32 and c<128	sep==33 and c<128
+nested	else if c==41: depth-=1	else if c==41: depth+=1
+layers	if n>4: return 5	if n>=4: return 5
+mask	return layers<=1	return layers<1
+unsupported	only and i>0	only and i>=0
+boundary	s[i-1]==45 or ks_role_alnum(s[i-1])	s[i-1]==46 or ks_role_alnum(s[i-1])
+turn	scale=360.0	scale=180.0
+conic	ks_grad_percent(f32_from_bits(as_u32(a))/3.6)	ks_grad_percent(f32_from_bits(as_u32(a))/3.5)
+percent	value>=0.0 and value<=100.0	value>=0.0 and value<100.0
+hint	if split==0: return 21	if split==1: return 21
+double	n-split<2	n-split<1
+capacity	if stops.len>64: return 28	if stops.len>=64: return 28
+minimum	if stops.len<2: return 27	if stops.len<3: return 27
+negative	radial and ks_grad_at(stops[i])<0.0	radial and ks_grad_at(stops[i])< -2.0
+profile	if color==2: return 23	if color==2: return 22
+diagnostic	b"at most four background layers"	b"at most five background layers"
+direction	v[1]=(x-1)|((y-1)<<1)	v[1]=(y-1)|((x-1)<<1)
+default	v[1]=0x43340000	v[1]=0x43340001
+rotation	if angle==0: return 12	if angle==0: return 11
+center	v[2]=as_u32(x)	v[2]=as_u32(y)
+radius	if ks_grad_at(r)<0.0: return 15	if ks_grad_at(r)<=0.0: return 15
+explicit	if shape==2: return 19	if shape==1: return 19
+order	after!=i	after==i
+space	let count=how>>8	let count=how>>9
+open	if depth==0 and i+1<s.len	if depth==0 and i+1<=s.len
+axis	y= -pair.cosine	y=pair.cosine
+signs	if (value&2)==0: y= -1.0	if (value&2)!=0: y= -1.0
+extent	let far=v[5]>=2	let far=v[5]>2
+circle	rx=ks_grad_pick(a: rx,b: ry,far:)	rx=ks_grad_pick(a: rx,b: ry,far: not far)
+ellipse	f32_from_bits(0x3fb504f3)	f32_from_bits(0x3fb504f2)
+length	if percent: return side*n/100.0	if percent: return side*n/101.0
+premultiply	let alpha=x+(y-x)*t	let alpha=y+(x-y)*t
+neighbors	i+1<stops.len and left!=right	i+1<stops.len and left==right
+gap	ks_grad_number(k-start)/gap	ks_grad_number(k-start)/(gap+1.0)
+clamp	high=ks_gradient_max(a: high,b: ks_grad_at(stops[i]))	high=ks_grad_at(stops[i])
+box	if repeating: return true	if repeating: return false
+distance	if geometry[0]==2: return right	if geometry[0]==2: return 1.0
+expanded	let factor=high/100.0	let factor=high/101.0
+zeroPeriod	if period<=0.0:	if period<0.0:
+tiny	period*length/100.0<0.01	period*length/100.0<=0.01
+cycle	base_m_f_floor(-first/period)	base_m_f_ceil(-first/period)
+average	weight*(channel*alpha)	weight*channel

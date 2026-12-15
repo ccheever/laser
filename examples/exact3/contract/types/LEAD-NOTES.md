@@ -109,3 +109,17 @@ Compiler update 3 is still active. No other group writer landed.
 The combined benchmark built the three groups together for both
 targets. The next clean root check includes the additional events
 vectors and records its own group evidence.
+
+## 05:14 Pacific
+
+The root check of f4ae1f56a completed. The joined build included
+algebra, lead and events. The individual adapters and their combined
+library matched the Rust suites, including the three ignored cases in
+contract-lower. The clean archive excluded the ongoing route work.
+
+## 05:29 Pacific
+
+Merged f871cbfb9 into d6888d16e. No additional group directory
+arrived. Snapshot 006 and compiler 2f0700f0 remain current. The
+joined Wasm library now has a direct adapter-free comparison using
+the Rust observations from algebra, events and routes.

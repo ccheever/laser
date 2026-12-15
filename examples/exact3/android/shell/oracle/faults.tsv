@@ -90,3 +90,29 @@ publication	tried<budget	tried<=budget
 publication	waking and helping	waking or helping
 publication	if step==5: return 6	if step==5: return 7
 publication	if changed: return 4	if changed: return 3
+events	if history: return 1	if history: return 2
+events	if device: return 0	if device: return 2
+queue	q[1]+=1+moves	q[1]+=moves
+queue	if next: return 1	if next: return 0
+queue	if fresh: return 7	if fresh: return 6
+handlers	if not owner: return 3	if not owner: return 0
+handlers	if active: return 2	if active: return 3
+handlers	if changed: return 3	if changed: return 2
+handlers	if step==1: return 2	if step==1: return 3
+crossing	if loss: return 6	if loss: return 7
+crossing	if inputs>64	if inputs>=64
+crossing	return posted or applied	return posted and applied
+crossing	if full: return 2	if full: return 3
+deferred	if q[0]>=64	if q[0]>64
+deferred	if done: return 4	if done: return 2
+deferred	if step==2 and ready	if step==2 or ready
+coordination	if initial or not thermal	if initial and not thermal
+coordination	if step==3 and posted	if step==3 or posted
+coordination	if step>=5	if step>5
+worker	if phase==1: return 3	if phase==1: return 4
+worker	if not registered: return 1	if not registered: return 3
+worker	if canceled: return 0	if canceled: return 3
+post	returned>0xfffffff7-q[1]	returned>=0xfffffff7-q[1]
+input	end>0xfffffffd	end>=0xfffffffd
+input	)>ash_reach(x: bx-ox	)>=ash_reach(x: bx-ox
+lifecycle	if n>64: return 4	if n>=64: return 4

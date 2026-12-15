@@ -77,7 +77,7 @@ fn sw_test_heads(data, ends: Slice[u8], lower, upper: u32, reverse: bool, edit u
 			var at=start+used[i]
 			if reverse: at=end-used[i]-2
 			let key=data.tail(at).take(1)
-			if sw_scan_covers(key:, lo: b"\x01", hi: b"\x05", lower:, upper:):
+			if sw_scan_fetch(lacks: false, loaded: true, row: true, key:, lo: b"\x01", hi: b"\x05", lower:, upper:)==0:
 				pos[i]=at
 				var best: u32=0
 				if state[0]!=0: best=pos[state[0]-1]
@@ -110,3 +110,55 @@ fn sw_test_scan(data, ends: Slice[u8], lower, upper: u32, reverse: bool, limit: 
 		for j in 0..<4:
 			if (mask&(1<<j))!=0: used[j]+=2
 	return seen==want.len and adjacent[0]==a and adjacent[1]==b
+
+fn sw_test_requests(data, ends, keys: Slice[u8], runs: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,5]=fixed_new()
+	var answers: FixedArray[u8,16]=fixed_new()
+	var queued: FixedArray[u32,16]=fixed_new()
+	var used: u32=0
+	var validated: u32=0
+	var memory=SW_NONE
+	var sorted=false
+	let blank=b""
+	if sw_scan_fetch(lacks: true, loaded: false, row: false, key: blank, lo: blank, hi: blank, lower: 0, upper: 0)!=1: return false
+	if sw_scan_fetch(lacks: false, loaded: true, row: false, key: blank, lo: blank, hi: blank, lower: 0, upper: 0)!=0: return false
+	for step in 0..<90:
+		let hit=memory!=SW_NONE
+		let op=sw_reads(edit s: state.as_mut_slice(), count: keys.len, runs:, individual: false, hit:, present: memory!=0 and hit)
+		let pos=state[1]
+		if op==0: return validated==keys.len and sa_compare(a: answers.as_slice().take(keys.len), b: want)==0
+		if op==1:
+			if pos!=validated or pos>=keys.len: return false
+			if sw_read_validate(key: keys.tail(pos).take(1))!=0: return false
+			validated+=1
+		if op==2:
+			if validated!=keys.len or state[2]!=keys.len: return false
+			if runs!=0 and state[3]!=keys.len: return false
+			if runs==0 and state[3]!=0: return false
+		if op==3:
+			if pos>=keys.len: return false
+			memory=sw_test_layer(data:, ends:, layer: 0, key: keys[pos])
+			if memory==SW_NONE: memory=sw_test_layer(data:, ends:, layer: 1, key: keys[pos])
+			let mode=sw_single(hit: memory!=SW_NONE, present: memory!=0 and memory!=SW_NONE, extra: false)
+			if memory==SW_NONE and mode!=2: return false
+			if memory==0 and mode!=0: return false
+			if mode==1 and memory!=as_u32(want[pos]): return false
+			if memory!=0 and memory!=SW_NONE and mode!=1: return false
+		if op==4:
+			if pos>=keys.len or memory==SW_NONE or memory==0: return false
+			answers[pos]=as_u8(memory)
+		if op==5:
+			if pos>=keys.len or used>=state[3] or memory!=SW_NONE: return false
+			queued[used]=pos
+			used+=1
+			if used!=state[4]: return false
+		if op==6: sorted=true
+		if op==7:
+			if not sorted or used==0: return false
+			for i in 0..<used:
+				let at=queued[i]
+				var value=sw_test_layer(data:, ends:, layer: 2, key: keys[at])
+				if value==SW_NONE: value=sw_test_layer(data:, ends:, layer: 3, key: keys[at])
+				if value!=SW_NONE: answers[at]=as_u8(value)
+	return false

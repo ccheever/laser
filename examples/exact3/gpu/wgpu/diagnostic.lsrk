@@ -75,7 +75,7 @@ fn wg_lines(edit dst: Slice[u8], at: u32, message: Slice[u8], start, stop: u32) 
 	facets fuel
 	var i=start
 	let prefix=b"Shader '' parsing "
-	if stop-i>=prefix.len and message.eq_at(i,prefix): i+=prefix.len
+	if stop-i>=prefix.len and message.eq_at(i,b"Shader '' parsing "): i+=prefix.len
 	var pos=at
 	var initial=true
 	while i<stop:

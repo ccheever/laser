@@ -32,7 +32,7 @@ fn cp_index_write_error(text, key: Slice[u8], edit dst: Slice[u8]) -> u64:
 	for i in 0..<key.len: dst[text.len+i]=key[i]
 	return size
 
-fn cp_index_format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn cp_index_format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if code==1: return cp_index_write_error(text: b"row height must be finite and nonnegative", key: b"", edit dst:)
 	if code==2: return cp_index_write_error(text: b"scroll geometry must be finite and nonnegative", key: b"", edit dst:)

@@ -5,17 +5,31 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
   "inputs": {
     "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
     "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
     "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "../vendor/base/number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pages.lsrk": "5e6a0ec08f079af71d74ec0222effbb5e873b543586afc56a8c40d9b5bf546cf",
-    "table.lsrk": "fed655086d09b99979656fd95f0f57761374816babf47e7e12586a2b849d6426",
+    "table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
     "guards.lsrk": "99b748109bfa6e1e0193484dbda151980814b7782eb9a186403d5a3bdc8c8e3a",
     "calls.lsrk": "1dff75cd462f34821eec754f0e8881867d3a5d2759f54473adb01440443e4f6b",
     "query.lsrk": "2b595cf3f30d2ec924772c7af1c712b05ff597ee86308c99c3c11bdfc1bc1ae3",
+    "path.lsrk": "f4a9ee3e8ccd95bc792c4237cbc9875014431b7dd4cb0b65f45040d0cf01472f",
+    "location.lsrk": "9636fdb0d894e836b991eaa41963f075f359f18bb179333c2bdf179194c830bc",
+    "policy.lsrk": "1fb144f0d89f4c9c472740845ad4ea39c2d7786852c194ccfb7e08b6cf42c749",
+    "split.lsrk": "f2bafc9490b49c9f09575437808c8a15c39abe20326213d1bdc8698821b9c1f6",
+    "graph.lsrk": "2fb65db18d75cfb09be28e2afd71ec34f268a416b9c8f0f9e6d72cb261ada64a",
+    "declare.lsrk": "9b3ff01853ff2dfe01dbe3880ec9c7c119aa515e85266113fcab11cb651f6317",
     "../vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
     "../vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
     "../vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
@@ -102,10 +116,90 @@
       "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
       "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
       "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
       "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)"
     ],
-    "vectors": 1715,
-    "tests": 291,
+    "vectors": 2540,
+    "tests": 436,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -143,9 +237,49 @@
       "position",
       "url",
       "queries",
-      "order_query"
+      "order_query",
+      "missing_table",
+      "path_order",
+      "context",
+      "typed_number",
+      "sort",
+      "unknown",
+      "piece",
+      "literal_path",
+      "escaped",
+      "quoted",
+      "template_number",
+      "plain",
+      "length_call",
+      "literal_lookup",
+      "app",
+      "provisional",
+      "shell",
+      "pure",
+      "enum",
+      "modal",
+      "leaf",
+      "depth",
+      "integer",
+      "fraction",
+      "pane",
+      "bounds",
+      "nested",
+      "sum",
+      "detents",
+      "valid_window",
+      "hex",
+      "redirect",
+      "capture",
+      "overlap",
+      "guard_target",
+      "guard_params",
+      "render",
+      "cycle",
+      "reserved",
+      "records"
     ],
-    "sha256": "a728f116c88c41e96b989e22732cb4a1c2f52a9de641840b816e64f71f3e8533"
+    "sha256": "1ce04f7b9e3e8d1c607c6877e979c1eed9f23beeeb7528fb0d60edde23908402"
   },
   "target": {
     "commands": [
@@ -155,9 +289,9 @@
     ]
   },
   "wasm": {
-    "approved": 3008,
-    "residual": 604,
-    "passed": 291
+    "approved": 4526,
+    "residual": 1246,
+    "passed": 436
   },
   "rung1": {
     "commands": [
@@ -166,8 +300,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name routes_ffi -O $WORK/abi/routes.rs -Lnative=$WORK -lstatic=routes -o $WORK/libroutes_ffi.rlib)"
     ],
     "native": {
-      "approved": 1161,
-      "residual": 592
+      "approved": 1747,
+      "residual": 1225
     }
   },
   "bypass": {
@@ -186,9 +320,13 @@
       "CT_SUPPRESS=ct_routes_needs_routes ./after",
       "CT_SUPPRESS=ct_routes_dispatch ./after",
       "CT_SUPPRESS=ct_routes_window ./after",
-      "CT_SUPPRESS=ct_routes_query_calls ./after"
+      "CT_SUPPRESS=ct_routes_query_calls ./after",
+      "CT_SUPPRESS=ct_routes_expand_path ./after",
+      "CT_SUPPRESS=ct_routes_location ./after",
+      "CT_SUPPRESS=ct_routes_declare ./after",
+      "CT_SUPPRESS=ct_routes_record ./after"
     ],
-    "observations": 1715,
+    "observations": 2540,
     "mismatches": [
       {
         "export": "ct_routes_is_external_pages_call",
@@ -229,6 +367,22 @@
       {
         "export": "ct_routes_query_calls",
         "exit": 0
+      },
+      {
+        "export": "ct_routes_expand_path",
+        "exit": 0
+      },
+      {
+        "export": "ct_routes_location",
+        "exit": 0
+      },
+      {
+        "export": "ct_routes_declare",
+        "exit": -6
+      },
+      {
+        "export": "ct_routes_record",
+        "exit": -6
       }
     ]
   },
@@ -239,7 +393,7 @@
       "(cd $WORK && ./roster)"
     ],
     "per_entry": 1000000,
-    "generator": "92a1a5893cc1ada6276ecb3476286c9f2fad9d7853d36e25a1446868b0505767"
+    "generator": "ff0e220699eea369c198dc2aa5ab6960daed8aad9ccef395fa228bfa0bc05fff"
   },
   "rung3": {
     "commands": [
@@ -248,13 +402,18 @@
       "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
     ],
     "bypassed": [
+      "routes.rs",
       "routes_guards.rs",
       "routes_pages.rs"
     ],
     "adapter": {
       "route_calls.rs": "d386c3c91a1f11aa7db01f55ec94a3b9bafaa548dee6de3f25345a54841bfadd",
+      "route_decl.rs": "da58f79488785dbb488c21757c6a4d7fb1999619bb04e258653806b71cffbbcc",
+      "route_location.rs": "005d045d6bf78fee4cfeec0aa1e551d700ff16ce5ede603adade063e504fc1c2",
+      "route_path.rs": "6da182d31e3396cd46dce95629cecd9481df1f055b22956623cd164e169a49f3",
       "route_queries.rs": "a80c6aa0dcd6fe50bfcef17a6f6d004b151fab548ab6f46a0a099e7455f6355c",
       "route_table.rs": "a848fd7618e890f917409fc75f10d7dfbdd39f7713c7a386d01f81206ccb88b0",
+      "routes.rs": "caa6576cf6540649461c513666dc5db10efd5b3726106c3092003d25309152d0",
       "routes_guards.rs": "fe08a504f836afbc70331ea0b0825b212a28bd60ae70dafe1e8b7bd198b5637d",
       "routes_pages.rs": "bb410e38f63076b96f4eddd216a37f6232e5084c2aa7ec8880eab10fafd5b680",
       "rt.rs": "ef597b39464d56e0a43e91e6328eebd7cc40a1b7377242a0f3bfde5f13ad4e1a"

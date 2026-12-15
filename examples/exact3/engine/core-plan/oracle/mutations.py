@@ -43,10 +43,10 @@ EDITS={
     'preview_work':('s.entries+=2\n\t\tbranch.bits', 's.entries+=1\n\t\tbranch.bits'),
     'preview_total':('return view.at(0).bits', 'return nodes.at(s.start+1).bits'),
     'preview_skip':('if f64_from_bits(value)==f64_from_bits(old): return 0','if false: return 0'),
-    'tree_visits':('msg[8]=s.visits','msg[8]=0'),
+    'tree_visits':('op==33: msg[8]=s.visits','op==33: msg[8]=0'),
     'negative_zero':('if height==0.0: msg[3]=0','if height==0.0: msg[3]=msg[3]'),
     'read_work':('s.entries+=1\n\treturn nodes.at(s.start+at)','s.entries+=2\n\treturn nodes.at(s.start+at)'),
-    'work_output':('msg[9]=s.entries\n\treturn status','msg[9]=0\n\treturn status'),
+    'work_output':('op==33: msg[8]=s.visits\n\tmsg[9]=s.entries','op==33: msg[8]=s.visits\n\tmsg[9]=0'),
     'keyed_token':('if row.measured==s.epoch: msg[3]=1','if row.measured==s.epoch: msg[3]=0'),
     'keyed_measure':('if op==29: return cp_index_measure','if op==29 and at!=CP_MISS: return cp_index_measure'),
     'order':('ends[i]=offset','ends[i]=0'),
@@ -157,4 +157,33 @@ EDITS.update({
     "lifetime_rollback": ("s.tree_visits=visits", "s.tree_visits=0"),
     "lifetime_rebuild": ("next.rebuilds+=1", "next.rebuilds+=0"),
     "lifetime_grow": ("s.tree_visits=0\n\ts.base=base", "s.tree_visits=1\n\ts.base=base"),
+})
+
+EDITS.update({
+    'error_width': ('if as_u64(dst.len)<size: return size', 'if as_u64(dst.len)<=size: return size'),
+    'error_short': ('if as_u64(dst.len)<size: return size', 'if as_u64(dst.len)<size: return 0'),
+    'error_utf8': ('if base_validate(key)!=as_u64(key.len): return 0', 'if false: return 0'),
+    'error_suffix': ('dst[text.len+i]=key[i]', 'dst[text.len+i]=key[0]'),
+    'error_variant': ('if code==3: return cp_index_write_error', 'if code==4: return cp_index_write_error'),
+})
+
+EDITS.update({
+    'anchor_call_invalid': ('not follows and cp_index_port_status(viewport)==0', 'not follows'),
+    'anchor_call_end': ('and not follows and cp_index_port_status(viewport)', 'and cp_index_port_status(viewport)'),
+    'anchor_call_missing': ('old!=as_u64(CP_MISS) and not follows', 'not follows'),
+    'anchor_maximum_read': ('s.entries+=1\n\tlet follows=', 's.entries+=0\n\tlet follows='),
+    'anchor_no_survivor': ('if row==CP_MISS: s.entries+=1', 'if row==CP_MISS: s.entries+=0'),
+    'anchor_no_row': ('else: s.entries+=1\n\t\telse:\n\t\t\tlet row=as_u32(msg[7])', 'else: s.entries+=0\n\t\telse:\n\t\t\tlet row=as_u32(msg[7])'),
+    'anchor_contains': ('s.entries+=1\n\tif after<offset:', 's.entries+=0\n\tif after<offset:'),
+    'anchor_descent': ('if not inclusive and after==offset: return CP_MISS\n\ts.entries+=1', 'if not inclusive and after==offset: return CP_MISS\n\ts.entries+=0'),
+})
+
+EDITS.update({
+    'pins_none': ('if present==0: return as_u64(CP_MISS)', 'if name.len==0: return as_u64(CP_MISS)'),
+    'pins_right': ('name: second, present: msg[5]', 'name: first, present: msg[5]'),
+    'pins_presence': ('if msg[4]>1 or msg[5]>1: return 8', 'if msg[4]>2 or msg[5]>2: return 8'),
+    'pins_text': ('or base_validate(second)!=as_u64(second.len)', 'or false'),
+    'pins_reads': ('s.entries+=2\n\tlet maximum=', 's.entries+=1\n\tlet maximum='),
+    'pins_account': ('s.entries+=1\n\treturn as_u64(cp_index_lookup', 's.entries+=0\n\treturn as_u64(cp_index_lookup'),
+    'pins_visits': ('\n\tmsg[8]=s.visits\n\tmsg[9]=s.entries', '\n\tmsg[8]=0\n\tmsg[9]=s.entries'),
 })

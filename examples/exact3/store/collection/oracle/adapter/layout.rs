@@ -76,7 +76,7 @@ pub(crate) fn prepare<const ALLOW_LOCAL: bool>(
         phase = col_boundary::col_layout_step(&mut heap, error, found).unwrap();
     }
     let h = &heap;
-    let id = h[2] as u32;
+    let id = u32::try_from(h[2]).expect("collection ABI range");
     match h[1] {
         0 => (),
         113 => return Err(DescriptorError::OwnershipChanged(id)),

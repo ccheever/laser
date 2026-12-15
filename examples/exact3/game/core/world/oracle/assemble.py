@@ -5,6 +5,9 @@ w = Path(__file__).resolve().parents[1]
 g = w.parent
 pieces = [g / 'types.lsrk'] + [w / line for line in (w / 'join').read_text().splitlines()]
 base = ''.join((g / line).read_text() for line in (g/'base/join').read_text().splitlines())
+# The common LZ adapter uses Delivery's bounded first decode loan.
+# Include it exactly once in this standalone library.
+base += (g / 'delivery/loan.lsrk').read_text()
 Path('gc.lsrk').write_text(base)
 Path('joined.lsrk').write_text(base + '\n'.join(p.read_text() for p in pieces[1:]))
 first = pieces[:pieces.index(w / 'resources.lsrk')]

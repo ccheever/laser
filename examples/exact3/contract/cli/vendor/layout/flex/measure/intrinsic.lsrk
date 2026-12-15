@@ -1,0 +1,109 @@
+// Initialization takes the intrinsic question and a parent style followed
+// by its calc table. Publish the frame only on a zero diagnostic.
+@export_abi
+fn fx_intrinsic_new(d: Slice[u32], edit s: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=118 and s.len>=117
+	for j in 0..<99: s[j]=0
+	for j in 0..<18: s[99+j]=d[j]
+	var p: FixedArray[u32, 100]=fixed_new()
+	for j in 0..<88: p[j]=d[18+j]
+	p[88]=d[2]
+	p[89]=d[3]
+	p[90]=d[4]|((d[4]&1)<<2)
+	p[91]=d[2]
+	p[92]=1
+	p[93]=d[14]
+	p[95]=d[6]
+	p[96]=d[7]
+	p[97]=d[7]
+	return fx_container_new(d: p.as_slice(), calc: d.tail(118), edit dst: s.tail_mut(66).take_mut(33))
+
+fn fx_intrinsic_bounds(d,m,input: Slice[u32], low, high: i32, edit q: Slice[u32]) -> void:
+	if not fx_intrinsic_kw(d:, a: 0):
+		q[0]=as_u32(fx_metrics_clamp(axis: 0, value: low, m:))
+		q[1]=as_u32(fx_metrics_clamp(axis: 0, value: high, m:))
+		return
+	var lower=as_i32(m[10])
+	var upper=fx_item_limit(m:, at: 14, a: 0)
+	if input[14]==0:
+		if fx_intrinsic_keyword(d:, at: 56):
+			let v=fx_keyword_size(keyword: 1+d[57], offer: high, low:, high:)
+			lower=fx_larger(a: lower, b: v)
+		if fx_intrinsic_keyword(d:, at: 72):
+			let v=fx_keyword_size(keyword: 1+d[73], offer: high, low:, high:)
+			upper=fx_smaller(a: upper, b: v)
+	var lo=low
+	var hi=high
+	if input[13]==0:
+		if fx_intrinsic_keyword(d:, at: 64):
+			if d[65]==LA_SIZE_KEYWORD_MIN_CONTENT: hi=lo
+			if d[65]==LA_SIZE_KEYWORD_MAX_CONTENT: lo=hi
+		else if (m[16]&1)!=0:
+			lo=as_i32(m[12])
+			hi=lo
+	q[0]=as_u32(fx_larger(a: lower, b: fx_smaller(a: upper, b: lo)))
+	q[1]=as_u32(fx_larger(a: lower, b: fx_smaller(a: upper, b: hi)))
+
+fn fx_intrinsic_columns(d,s: Slice[u32]) -> bool:
+	if s[92]!=1 or s[4]<=1 or d[5]==LA_FLEX_WRAP_NOWRAP: return false
+	return (s[89]&2)!=0 or (s[83]&2)!=0 or (s[6]!=0 and s[7]==0)
+
+fn fx_intrinsic_inline(event: Slice[u32]) -> i32:
+	if fx_vertical(event[10]): return as_i32(event[4])
+	return as_i32(event[3])
+
+fn fx_intrinsic_end(event: Slice[u32], edit s: Slice[u32], edit q: Slice[u32]) -> u32:
+	facets fuel
+	let d=event.tail(12)
+	if fx_intrinsic_columns(d:, s:) and s[5]==0:
+		s[5]=1
+		for i in 0..<18: q[i]=s[99+i]
+		q[0]=1
+		q[1]=LA_SOLVER_FLEX
+		q[13]=1
+		q[18]=event[1]
+		q[19]=event[2]
+		return 11
+	let m=s.tail(66)
+	let edge=as_i32(m[8])
+	var transfer=edge
+	if (m[23]&2)!=0:
+		let block=lu_add(a: as_i32(m[22]), b: as_i32(m[9]))
+		let r=fx_metrics_ratio(axis: 0, mode: d[0], value: block, m:)
+		if r!=0: transfer=as_i32(r)
+	let min_sum=fx_unit(fx_intrinsic_sum(s:, i: 0))
+	let max_sum=fx_unit(fx_intrinsic_sum(s:, i: 1))
+	let low=fx_larger(a: transfer, b: lu_add(a: fx_larger(a: 0, b: min_sum), b: edge))
+	var high=lu_add(a: fx_larger(a: 0, b: max_sum), b: edge)
+	if s[5]!=0:
+		if event[0]!=4: return 13
+		high=fx_intrinsic_inline(event)
+	let _=fx_intrinsic_bounds(d:, m:, input: s.tail(99), low:, high: fx_larger(a: low, b: high), edit q:)
+	return 12
+
+// Event tags are end, transparent child, box, intrinsic and layout.
+// A continued parent has no unconsumed child answer. Column measurement
+// is an ask of the parent itself and can only resume with a layout.
+@export_abi
+fn fx_intrinsic_step(event: Slice[u32], edit s: Slice[u32], edit q: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires event.len>=143 and s.len>=117 and q.len>=21
+	for i in 0..<21: q[i]=0
+	let tag=event[0]
+	if s[8]!=0:
+		if (tag!=3 and tag!=4) or event[1]!=s[9] or event[2]!=s[10]: return 13
+		var m: FixedArray[u32, 55]=fixed_new()
+		for i in 0..<55: m[i]=s[11+i]
+		for i in 8..<66: s[i]=0
+		var low=as_i32(event[3])
+		var high=as_i32(event[4])
+		if tag==4:
+			low=fx_intrinsic_inline(event)
+			high=low
+		let _=fx_intrinsic_accumulate(event:, low:, high:, edit s:, edit m: m.as_mut_slice())
+		return 0
+	if s[5]!=0 or tag==0: return fx_intrinsic_end(event:, edit s:, edit q:)
+	if tag==1: return 0
+	if tag!=2: return 13
+	return fx_intrinsic_visit(event:, edit s:, edit q:)

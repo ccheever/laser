@@ -1,0 +1,185 @@
+// Seen rows carry overlay, layer, RGBA in lexical byte order, the four
+// rectangle coordinates and depth. Order rows carry a sort key and token.
+// Each colour retains its exact f32 perimeter below the pixel count.
+record GsColours:
+	comparisons: u64
+	moves: u64
+	count: u32
+	ok: u32
+
+// The development SortedVec fault deliberately moves the suffix.
+fn gs_slow_colour(edit tree: GDTree, edit nodes: Slice[u64], key: u64, insert: bool) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=tree.len
+	for k in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		tree.comparisons+=1
+		if nodes[mid*2]<key: lo=mid+1
+		else: hi=mid
+	if lo<tree.len and nodes[lo*2]==key: return lo*2
+	if not insert: return GD_NONE
+	for j in 0..<tree.len-lo:
+		let i=2*(tree.len-j)
+		nodes[i]=nodes[i-2]
+		nodes[i+1]=nodes[i-1]
+		tree.moves+=1
+	tree.len+=1
+	nodes[lo*2]=key
+	nodes[lo*2+1]=0
+	return lo*2
+
+fn gs_colour_slot(edit tree: GDTree, edit nodes: Slice[u64], key: u64, insert, slow: bool) -> u32:
+	facets fuel
+	if slow: return gs_slow_colour(edit tree:, edit nodes:, key:, insert:)
+	let at=gd_lookup(edit t: tree, nodes:, key:, mode: 0)
+	if at!=GD_NONE or not insert: return at
+	return gd_insert(edit t: tree, edit nodes:, key:, value: 0)
+
+@export_abi
+pub fn gs_colours(rows: Slice[u32], width, height: u32, slow: bool, edit plane, edit order, edit work, edit nodes, edit colours: Slice[u64]) -> GsColours:
+	facets fuel
+	let n=rows.len/8
+	let bad=GsColours(comparisons: 0, moves: 0, count: 0, ok: 0)
+	if rows.len%8!=0 or order.len!=n*2 or work.len<n*2: return bad
+	if n>nodes.len/6 or n>colours.len/2: return bad
+	if as_u64(width)*as_u64(height)!=as_u64(plane.len): return bad
+	for i in 0..<plane.len: plane[i]=0
+	for i in 0..<n:
+		order[i*2]=(as_u64(rows[i*8])<<32)|as_u64(rows[i*8+1]^2147483648)
+		order[i*2+1]=as_u64(i)
+	if not gd_sort(edit values: order, edit scratch: work, reverse_equal: false): return bad
+	var tree=gd_tree(n)
+	for i in 0..<n:
+		let at=as_u32(order[i*2+1])*8
+		let tint=rows[at+2]
+		let l=f32_from_bits(rows[at+3])
+		let t=f32_from_bits(rows[at+4])
+		let r=f32_from_bits(rows[at+5])
+		let b=f32_from_bits(rows[at+6])
+		let p=gs_perimeter(left: l, top: t, right: r, bottom: b)
+		let slot=gs_colour_slot(edit tree:, edit nodes:, key: as_u64(tint), insert: true, slow:)
+		if slot==GD_NONE: return bad
+		let prior=f32_from_bits(as_u32(nodes[slot+1]))
+		nodes[slot+1]=as_u64(f32_to_bits(prior+p))
+		if not gs_paint(edit plane:, width:, height:, left: l, top: t, right: r, bottom: b, depth: f32_from_bits(rows[at+7]), tint:): return bad
+	for i in 0..<plane.len:
+		let key=plane[i]&4294967295
+		let index=gs_colour_slot(edit tree:, edit nodes:, key:, insert: false, slow:)
+		if index!=GD_NONE: nodes[index+1]+=4294967296
+	if slow:
+		let size=tree.len*2
+		for i in 0..<size: colours[i]=nodes[i]
+	else:
+		tree=gd_walk(tree:, nodes:, edit dst: colours, ranged: false, low: 0, high: 0)
+	return GsColours(comparisons: tree.comparisons, moves: tree.moves, count: tree.len, ok: 1)
+
+fn gs_number(edit dst: Slice[u8], at: u32, n: u64) -> u32:
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let len=gd_decimal(edit dst: buf.as_mut_slice(), n:)
+	return gd_copy(edit dst:, at:, src: buf.as_slice().take(len))
+
+// Use base's nearest shortest digits. Rust rectangle Debug differs from
+// Display in the exponent range and the mandatory fraction on integers.
+fn gs_float(edit dst: Slice[u8], at, bits: u32, debug: bool) -> u32:
+	facets fuel
+	var buf: FixedArray[u8, 350]=fixed_new()
+	let n=base_render(bits: as_u64(bits), single: true, json: false, edit dst: buf)
+	let b=buf.as_slice()
+	let mag=bits&2147483647
+	if not debug or mag>=2139095040: return gd_copy(edit dst:, at:, src: b.take(n))
+	let tiny: f32=0.0001
+	let big: f32=10000000000000000.0
+	let x=f32_from_bits(mag)
+	var dot=n
+	var first=n
+	var last: u32=0
+	for i in 0..<n:
+		if b[i]==46: dot=i
+		if b[i]>=49 and b[i]<=57:
+			if first==n: first=i
+			last=i
+	var pos=at
+	if mag==0 or (x>=tiny and x<big):
+		pos=gd_copy(edit dst:, at: pos, src: b.take(n))
+		if dot==n: pos=gd_copy(edit dst:, at: pos, src: b".0")
+		return pos
+	if b[0]==45: pos=gd_copy(edit dst:, at: pos, src: b"-")
+	pos=gd_copy(edit dst:, at: pos, src: b.tail(first).take(1))
+	if first<last:
+		pos=gd_copy(edit dst:, at: pos, src: b".")
+		let start=first+1
+		let end=last+1
+		for i in start..<end:
+			if i!=dot: pos=gd_copy(edit dst:, at: pos, src: b.tail(i).take(1))
+	pos=gd_copy(edit dst:, at: pos, src: b"e")
+	if first<dot: return gs_number(edit dst:, at: pos, n: as_u64(dot-first-1))
+	pos=gd_copy(edit dst:, at: pos, src: b"-")
+	return gs_number(edit dst:, at: pos, n: as_u64(first-dot))
+
+fn gs_emit_word(edit dst: Slice[u8], at: u32, value: u32) -> u32:
+	for i in 0..<4: dst[at+i]=as_u8(value>>(i*8))
+	return at+4
+
+// Output is private until the returned length is nonzero. The binary
+// path has a fixed size and preserves every phase and coordinate bit.
+@export_abi
+pub fn gs_report_bytes(tick: u64, phase, w, h: u32, rects: Slice[u32], colours: Slice[u64], binary: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if rects.len%4!=0 or colours.len%2!=0 or dst.len==0: return 0
+	let count=colours.len/2
+	let n=rects.len/4
+	var pos: u32=1
+	if binary:
+		if 29+as_u64(n)*16+as_u64(count)*12>as_u64(dst.len): return 0
+		dst[0]=1
+		pos=gs_emit_word(edit dst:, at: pos, value: w)
+		pos=gs_emit_word(edit dst:, at: pos, value: h)
+		pos=gs_emit_word(edit dst:, at: pos, value: as_u32(tick))
+		pos=gs_emit_word(edit dst:, at: pos, value: as_u32(tick>>32))
+		pos=gs_emit_word(edit dst:, at: pos, value: phase)
+		pos=gs_emit_word(edit dst:, at: pos, value: n)
+		for i in 0..<rects.len: pos=gs_emit_word(edit dst:, at: pos, value: rects[i])
+		pos=gs_emit_word(edit dst:, at: pos, value: count)
+		for i in 0..<count:
+			let rgba=colours[i*2]
+			let values=colours[i*2+1]
+			for j in 0..<4: dst[pos+j]=as_u8(rgba>>as_u64(24-8*j))
+			pos=gs_emit_word(edit dst:, at: pos+4, value: as_u32(values>>32))
+			pos=gs_emit_word(edit dst:, at: pos, value: as_u32(values))
+		return pos
+	dst[0]=0
+	pos=gd_copy(edit dst:, at: pos, src: b"{\"tick\":")
+	pos=gs_number(edit dst:, at: pos, n: tick)
+	pos=gd_copy(edit dst:, at: pos, src: b",\"phase\":")
+	pos=gs_float(edit dst:, at: pos, bits: phase, debug: false)
+	pos=gd_copy(edit dst:, at: pos, src: b",\"pixels\":[")
+	pos=gs_number(edit dst:, at: pos, n: as_u64(w))
+	pos=gd_copy(edit dst:, at: pos, src: b", ")
+	pos=gs_number(edit dst:, at: pos, n: as_u64(h))
+	pos=gd_copy(edit dst:, at: pos, src: b"],\"rectangles\":[")
+	for i in 0..<n:
+		if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+		pos=gd_copy(edit dst:, at: pos, src: b"[")
+		for j in 0..<4:
+			if j!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+			pos=gs_float(edit dst:, at: pos, bits: rects[i*4+j], debug: true)
+		pos=gd_copy(edit dst:, at: pos, src: b"]")
+	pos=gd_copy(edit dst:, at: pos, src: b"],\"colours\":[")
+	for i in 0..<count:
+		if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+		let rgba=colours[i*2]
+		let values=colours[i*2+1]
+		pos=gd_copy(edit dst:, at: pos, src: b"{\"rgba\":[")
+		for j in 0..<4:
+			if j!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+			pos=gs_number(edit dst:, at: pos, n: (rgba>>as_u64(24-8*j))&255)
+		pos=gd_copy(edit dst:, at: pos, src: b"],\"pixels\":")
+		pos=gs_number(edit dst:, at: pos, n: values>>32)
+		pos=gd_copy(edit dst:, at: pos, src: b",\"perimeter\":")
+		pos=gs_float(edit dst:, at: pos, bits: as_u32(values), debug: false)
+		pos=gd_copy(edit dst:, at: pos, src: b"}")
+	pos=gd_copy(edit dst:, at: pos, src: b"]}")
+	if pos==GD_NONE: return 0
+	return pos

@@ -1,6 +1,7 @@
 """Assemble an isolated Cargo workspace. No writes through symlinks to the pin."""
 from pathlib import Path
-import os, shutil, re, fcntl
+import os, shutil, re, fcntl, sys
+from . import thermal
 
 def replace(text, start, end, body):
     lo = text.index(start)
@@ -27,7 +28,7 @@ def prepare(work,run):
     thread_local! { static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
     if FIRST.with(|flag| flag.replace(false)) {
         use std::io::Write;
-        let mut sink=trace_file();
+        let mut sink=crate::trace_file();
         sink
             .write_all(format!("{}\\tNAME\\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
     }
@@ -71,6 +72,18 @@ fn trace_file()->&'static std::fs::File {
     patch_lifecycle(src,adapter)
     patch_boundary(src,adapter,work,run)
     patch_crossing(src,adapter)
+    thermal.patch(src,replace)
+    path=src/'crossing/diagnostics.rs'
+    data=replace(path.read_text(),'        match self {','    }\n}','''        let (thermal,bits)=match self {
+            Self::WindowTimeout(n)=>(false,n),
+            #[cfg(any(test,target_os="android"))]
+            Self::ThermalUnregister(code)=>(true,code as u64)
+        };
+        let mut bytes=[0;80];
+        let n=ash::ash_message(thermal,bits,&mut bytes).unwrap() as usize;
+        String::from_utf8(bytes[..n].to_vec()).unwrap()
+''')
+    path.write_text(replace(data,'fn write_diagnostic(', 'fn open_nonblocking(', (adapter/'diagnostics.rs').read_text()))
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':
@@ -86,7 +99,7 @@ def suite(game,work,run,name,label):
     trace=work/(name+'.'+label+'.calls')
     os.environ['ASH_CALLS']=str(trace)
     data=run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
-             '--','--test-threads=2',cwd=game)
+             *(['--lib','--','thermal::tests::','--test-threads=1'] if label=='thermal' else ['--','--test-threads=2']),cwd=game)
     del os.environ['ASH_CALLS']
     (work/(name+'.'+label+'.log')).write_text(data)
     passed=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',data)))
@@ -102,27 +115,78 @@ def check_overlay(work,run):
     game=prepare(work,run)
     counts, calls, controls, covered = {}, {}, {}, {}
     required=set(Path('oracle/required-calls.txt').read_text().split())
-    observed=set()
+    if sys.platform.startswith('linux'):
+        required.update({'ash_diagnostic','ash_message'})
+    completed=[]
+    test_groups={}
     for name in names:
         expected,negative=reference[name]
         actual,rows=suite(game,work,run,name,'mixed')
         assert expected==actual,(name,set(expected)^set(actual))
         counts[name]=len(actual)
         calls[name]=sorted(set(fn for _,fn in rows))
-        covered[name]=len(set(case for case,_ in rows)&set(actual))
-        observed.update(calls[name])
+        named={case.split(' - should panic')[0] for case in actual}
+        covered[name]=len({case for case,_ in rows}&named)
+        completed.extend(rows)
+        if name=='exact-android-shell':
+            seen={case for case,_ in rows}
+            for prefix in ['boundary::handlers::tests','boundary::handlers::tests::events',
+                           'boundary::handlers::tests::holders','crossing::lifecycle::tests',
+                           'crossing::tests','crossing::tests::release_order','view_reports::tests']:
+                group={case for case in named if case.rpartition('::')[0]==prefix}
+                assert group and group<=seen,(prefix,group-seen)
+                test_groups[prefix]=len(group)
+            source=(game.parent/'android/shell/tests/crossing.rs').read_text()
+            top=set(re.findall(r'(?m)^fn (\w+)\(',source)) & named
+            assert top and top<=seen,top-seen
+            test_groups['tests/crossing.rs']=len(top)
+            child='diagnostics::holder_with_piped_stderr'
+            waits=sum(case==child and fn=='ash_wait' for case,fn in rows)
+            parents={case for case in named if case.startswith('diagnostics::') and case!=child}
+            assert parents and waits==len(parents),(parents,waits)
+            test_groups['diagnostics child waits']=waits
         def passes(records):
             return {'ash_clock','ash_wall','ash_derive'} <= {fn for _,fn in records}
         assert passes(rows),name
         # The stock package supplies every correct answer while bypassing K.
         assert not passes(negative), 'accepted stock-only adapter for '+name
         controls[name]='stock bypass refused'
-    missing=required-observed
-    assert not missing, sorted(missing)
-    for fn in required:
-        assert not required.issubset(observed-{fn}),fn
-    return dict(passed=counts,runtime_calls=calls,stock_bypass=controls,
-                required_bindings=len(required),named_threads_with_calls=covered,
+    def require_calls(records,expected):
+        missing=expected-{fn for _,fn in records}
+        if missing:
+            raise ValueError(sorted(missing))
+
+    def verify_calls(records,expected):
+        require_calls(records,expected)
+        # An entry returning the stock answer before FFI emits no completed
+        # call. Replay the captured trace with each such omission in turn.
+        for skipped in expected:
+            try:
+                require_calls((r for r in records if r[1]!=skipped),expected)
+            except ValueError as exc:
+                assert exc.args==([skipped],),exc
+            else:
+                raise AssertionError('accepted bypass of '+skipped)
+        return len(expected)
+
+    omissions=verify_calls(completed,required)
+    src=game.parent/'android/shell/src'
+    if sys.platform=='darwin':
+        thermal.darwin_fixture(src)
+    pinned=Path(os.environ['RUST_TREE'])/'android/shell/src/android/thermal/tests.rs'
+    assert (src/'android/thermal/tests.rs').read_bytes()==pinned.read_bytes()
+    extra,rows=suite(game,work,run,names[0],'thermal')
+    assert set(extra)<={case for case,_ in rows}
+    bindings=sorted({fn for _,fn in rows})
+    specific={'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
+    if sys.platform=='darwin':
+        specific.add('ash_message')
+    omissions+=verify_calls(rows,specific)
+    test_groups['thermal::tests']=len(extra)
+    fixture=dict(passed=len(extra),bindings=bindings,host=sys.platform,
+                 extra_darwin_fixture=sys.platform=='darwin')
+    return dict(test_groups=test_groups,thermal=fixture,passed=counts,runtime_calls=calls,stock_bypass=controls,
+                required_bindings=len(required),omitted_traces_refused=omissions,named_threads_with_calls=covered,
                 stock_test_names_identical=True)
 
 def patch_input(src,adapter):
@@ -135,7 +199,7 @@ def patch_input(src,adapter):
               '    ash::ash_farther(anchor[0],anchor[1],a[0],a[1],b[0],b[1]).unwrap()\n}\n\n')
     s=replace(s,'#[derive(Clone, Debug, Default)]\npub struct PadReservations','#[derive(Clone, Default)]\npub(crate) struct Inputs',(adapter/'input.rs').read_text())
     s=replace(s,'        INPUT_CAPACITY\n            .saturating_sub','    /// Fits a move',
-              '        ash::ash_spare(self.len() as u32,self.held_pointers as u32,self.keys.len() as u32,self.pads.count() as u32).unwrap() as usize\n    }\n')
+              '        ash::ash_spare(u32::try_from(self.len()).unwrap(),u32::try_from(self.held_pointers).unwrap(),u32::try_from(self.keys.len()).unwrap(),u32::try_from(self.pads.count()).unwrap()).unwrap() as usize\n    }\n')
     s=replace(s,'    // Reserve releases for held contacts','    fn spare(', '')
     s=s.replace('HashMap, ','').replace('Arc<HashMap<KeyContact, i32>>','Arc<Keys>')
     s=replace(s,'#[derive(Clone, Copy, Hash, PartialEq, Eq)]\nenum KeyContact','// Android\'s motion dispatcher',(adapter/'contacts.rs').read_text())
@@ -143,7 +207,7 @@ def patch_input(src,adapter):
     }
 
 ''')
-    s=replace(s,'        let contact = KeyContact::from(sample);','        self.push(Input::Key(sample));','''        let spare=self.spare() as u32;
+    s=replace(s,'        let contact = KeyContact::from(sample);','        self.push(Input::Key(sample));','''        let spare=u32::try_from(self.spare()).unwrap();
         match ash::ash_press(&mut Arc::make_mut(&mut self.keys).0,sample.device,sample.scan_code,sample.code,
                              sample.phase as u32,sample.repeat_count,spare).unwrap() {
             1|2=>{},
@@ -172,8 +236,9 @@ def patch_lifecycle(src,adapter):
     data=replace(data,'            if self.loss_waits\n                && matches!', '                self.save_suffix.get_or_insert','            if ash::ash_save(tag,self.loss_waits).unwrap() {\n')
     path.write_text(data.replace('StampedLifecycle, LIFECYCLE_CAPACITY};','StampedLifecycle};'))
     path=src/'input.rs'
-    data=replace(path.read_text(),'        if focused != self.focused {','            self.focused = focused;', '''        let effect=ash::ash_focus(self.focused,focused,self.len() as u32).unwrap();
+    data=replace(path.read_text(),'        if focused != self.focused {','            self.focused = focused;', '''        let effect=ash::ash_focus(self.focused,focused,u32::try_from(self.len()).unwrap()).unwrap();
         if effect==0 {return false}
+        debug_assert!(effect!=4, "assertion failed: self.len() <= INPUT_CAPACITY");
         if effect!=1 {
 ''')
     path.write_text(data.replace('if self.len() == INPUT_CAPACITY {','if effect==3 {'))
@@ -185,7 +250,16 @@ def patch_boundary(src,adapter,work,run):
     path=src/'boundary.rs'
     path.write_text(replace(path.read_text(),'macro_rules! boundary {','pub(crate) mod handlers;',table))
     path=src/'android/events.rs'
-    data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
+    decoder=(adapter/'motion.rs').read_text()+(adapter/'events.rs').read_text()
+    data=replace(path.read_text(),'macro_rules! decode_motion {','#[cfg(test)]\npub(crate) use',decoder)
+    data=replace(data,'            NonNull::new(raw.cast_mut())','        }\n    }','''            let ptr=NonNull::new(raw.cast_mut());
+            match ash::ash_event_object(false,ptr.is_some()).unwrap() {
+                1=>Ok(Self(ptr.unwrap())),
+                2=>Err(Error::NullPtr(source)),
+                _=>unreachable!()
+            }
+''')
+    data=data.replace('Ok(!device.l()?.is_null())','Ok(ash::ash_event_object(true,!device.l()?.is_null()).unwrap()==1)')
     path.write_text(data)
     path=src/'boundary/handlers.rs'
     data=path.read_text().replace('super::BOUNDARY_FINGERPRINT','ash::ash_fingerprint().unwrap()')
@@ -193,7 +267,7 @@ def patch_boundary(src,adapter,work,run):
     data=data.replace('BTreeMap<i64, Holder>', 'Holders').replace('BTreeMap::new()', 'Holders::default()')
     data=data.replace('open || !self.holders.is_empty()', 'ash::ash_retain(open,self.holders.len() as u64).unwrap()')
     data=replace(data,'        let refusal = match (u32::try_from(width)','        if let Some(refusal)', '''        let refusal=match ash::ash_change(width,height).unwrap() {
-            0=>{holder.extent=[width as u32,height as u32];None}
+            0=>{holder.extent=[u32::try_from(width).unwrap(),u32::try_from(height).unwrap()];None}
             1=>Some(ExtentRefusal::Negative),
             2=>Some(ExtentRefusal::UnsupportedExtent),
             _=>unreachable!()
@@ -202,7 +276,7 @@ def patch_boundary(src,adapter,work,run):
     data=replace(data,'        fn read_insets(', '        let [width_px, height_px]', '''        if !ash::ash_insets([status,navigation,caption,cutout].as_flattened()).unwrap() {
             return Err(InsetRefusal::Negative);
         }
-        let read_insets=|s:[i32;4]|Ok::<_,InsetRefusal>(Insets(s.map(|x|x as u32)));
+        let read_insets=|s:[i32;4]|Ok::<_,InsetRefusal>(Insets(s.map(|x|u32::try_from(x).unwrap())));
 ''')
     data=replace(data,'                if facts.derive().is_none() {','                completed_holder = true;', '''                let valid=facts.derive().is_some();
                 let published=valid && self.publish_facts(token,facts,at_ns);
@@ -215,7 +289,8 @@ def patch_boundary(src,adapter,work,run):
                     _=>unreachable!()
                 }
 ''')
-    path.write_text(patch_motion(data))
+    from . import handlers
+    path.write_text(handlers.patch(patch_motion(data),replace))
 
 def patch_motion(data):
     data=replace(data,'    let phase = match action.kind {','            return input(MotionInput::Moves(','''    let request=ash::ash_motion(action.kind,action.flags).unwrap();
@@ -257,7 +332,8 @@ def patch_crossing(src,adapter):
     data=data.replace('        while !self.completed() {','        while ash::ash_wait(true,true,self.completed(),false,true,false).unwrap()==2 {')
     data=data.replace('        if id.end.wait(deadline) {','        let on_time=id.end.wait(deadline);\n        if ash::ash_wait(true,true,true,true,on_time,false).unwrap()==3 {')
     data=data.replace('        if !id.end.timed_out.swap(true, Ordering::Relaxed) {','        let charged=id.end.timed_out.swap(true,Ordering::Relaxed);\n        if ash::ash_wait(true,true,false,true,false,charged).unwrap()==4 {')
-    path.write_text(data)
+    from . import frame
+    path.write_text(frame.patch(data,replace,adapter))
     path=src/'crossing/publication.rs'
     from . import publication
     path.write_text(publication.patch(path.read_text(),replace))
@@ -265,7 +341,7 @@ def patch_crossing(src,adapter):
 def patch_moves(src,adapter):
     path=src/'input.rs'
     s=replace(path.read_text(),'#[derive(Clone, Copy)]\nstruct PendingMove','/// Each queue books',(adapter/'moves.rs').read_text())
-    s=replace(s,'        if !matches!(slot, Slot::First | Slot::Keep)', '    fn take_moves(','''        let fit=ash::ash_fit(slot as u32,*spare as u32).unwrap();
+    s=replace(s,'        if !matches!(slot, Slot::First | Slot::Keep)', '    fn take_moves(','''        let fit=ash::ash_fit(slot as u32,u32::try_from(*spare).unwrap()).unwrap();
         #[cfg(test)]
         if self.move_seed==Some(MoveSeed::RefuseFullReturn) && *spare==0 && matches!(slot,Slot::Keep|Slot::First) {
             return None;
@@ -293,7 +369,7 @@ def patch_moves(src,adapter):
         };
         #[cfg(not(test))]
         let seed=0;
-        if !ash::ash_plan(&mut codes[..planned.len()],self.spare() as u32,seed).unwrap() {
+        if !ash::ash_plan(&mut codes[..planned.len()],u32::try_from(self.spare()).unwrap(),seed).unwrap() {
             return Posted::Refused
         }
         for ((id,sample,_),code) in planned.into_iter().zip(codes) {
@@ -301,7 +377,7 @@ def patch_moves(src,adapter):
         }
 ''')
     s=s.replace('self.moves.link_slots','self.moves.links[2] as usize')
-    s=replace(s,'        if !self.projectable(sample) {\n            let (Phase::Up', '                self.pointers[id] = Some(sample);', '''        let action=ash::ash_pointer(sample.phase as u32,held.is_some(),self.projectable(sample),canceled,self.spare() as u32).unwrap();
+    s=replace(s,'        if !self.projectable(sample) {\n            let (Phase::Up', '                self.pointers[id] = Some(sample);', '''        let action=ash::ash_pointer(sample.phase as u32,held.is_some(),self.projectable(sample),canceled,u32::try_from(self.spare()).unwrap()).unwrap();
         if action==4 {
             sample=PointerSample{phase:sample.phase,at_ns:sample.at_ns,primary:false,..held.unwrap()};
         }
@@ -309,4 +385,5 @@ def patch_moves(src,adapter):
             1=>{
 ''')
     s=s.replace('Phase::Up | Phase::Cancel if held.is_some() => {','2|4 => {').replace('Phase::Move if held.is_some() => {','3 => {').replace('_ if canceled => return CanceledPrevious,','5 => return CanceledPrevious,')
-    path.write_text(s)
+    from . import queue
+    path.write_text(queue.patch(s,adapter,replace))

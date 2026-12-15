@@ -65,3 +65,33 @@ fn cp_session_initial_timers(s: CpSessionMeta, facts: Slice[u64], numeric: bool,
 		let status=cp_session_timer_row(index: i, armed:, deadline:, skip:, edit msg:)
 		if status!=0: return status
 	return 0
+
+// Resolve a live completion after the turn has settled. The session
+// borrows only the selected timer and never takes ownership of its key.
+fn cp_session_reschedule(mounted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let kind=msg[0]
+	let index=msg[1]
+	msg[0]=0
+	msg[1]=0
+	if not mounted or kind==0: return 0
+	if kind==2:
+		if msg[2]>1: return 8
+		if msg[2]==1: msg[0]=2
+		return 0
+	if kind!=1: return 8
+	if index>=msg[2]: return 0
+	let flags=as_u32(msg[3])
+	let ms=as_u32(msg[3]>>32)
+	if flags>31 or msg[4]>1 or msg[5]>1: return 8
+	if msg[4]==0: return 0
+	var slot: FixedArray[u64,7]=fixed_new()
+	slot[0]=msg[4]
+	slot[3]=msg[6]
+	slot[5]=1
+	slot[6]=msg[5]
+	let status=cp_reschedule_live(flags:, ms:, nominal: f64_from_bits(msg[7]), done: f64_from_bits(msg[8]), cutoff: f64_from_bits(msg[9]), edit slot: slot.as_mut_slice())
+	if status!=0: return 8
+	msg[0]=1
+	msg[1]=slot[3]
+	return 0

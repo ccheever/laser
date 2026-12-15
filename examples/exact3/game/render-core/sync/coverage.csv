@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/renderer.rs,708,src,partial,2,sync/renderer.lsrk,"K decides format and sample transitions, view key and producer admission. Rust holds slots, lifetime, registered callbacks, names and shader keys"
-game/render-core/src/renderer/pose_map.rs,158,src,partial,2,sync/pose_map.lsrk,"K controls inline subscription placement and counts and filters notifications. Rust retains extra user lists, logical pose arrays and movement queues"
-game/render-core/src/renderer/sync.rs,646,src,partial,2,sync/read.lsrk,"K handles missed presents, restart before advance, break precedence, slot wake and seat rollback. Rust owns Seat and RAII guard, reads worlds and calls producers"
-game/render-core/src/renderer/world.rs,555,src,partial,2,sync/world.lsrk,"K scans marked runs, selects dense reads and decides overlay reread and epoch invalidation. Rust traverses store pages, applies pose marks, merges rows and tracks camera state"
-game/render-core/tests/lifetime_and_unwind.rs,608,test,untouched,0,,Pending differential
-game/render-core/tests/marked2.rs,55,test,untouched,0,,Pending differential
-game/render-core/tests/notification_cost.rs,71,test,untouched,0,,Pending differential
-game/render-core/tests/pose_filter.rs,177,test,untouched,0,,Pending differential
-game/render-core/tests/pose_remove_order.rs,144,test,untouched,0,,Pending differential
-game/render-core/tests/render_lens.rs,292,test,untouched,0,,Pending differential
-game/render-core/tests/restarts.rs,138,test,untouched,0,,Pending differential
-game/render-core/tests/told_pose.rs,325,test,untouched,0,,Pending differential
+game/render-core/src/renderer.rs,708,src,partial,3,sync/renderer.lsrk,"K decides format and sample transitions, view key and producer admission. Rust holds slots, lifetime, registered callbacks, names and shader keys"
+game/render-core/src/renderer/pose_map.rs,158,src,partial,3,sync/pose_map.lsrk,"K controls inline subscription placement and counts and filters notifications. Rust retains extra user lists, logical pose arrays and movement queues"
+game/render-core/src/renderer/sync.rs,646,src,partial,3,sync/read.lsrk,"K handles missed presents, restart before advance, break precedence, slot wake and seat rollback. Rust owns Seat and RAII guard, reads worlds and calls producers"
+game/render-core/src/renderer/world.rs,555,src,partial,3,sync/world.lsrk,"K scans marked runs, selects dense reads and decides overlay reread and epoch invalidation. Rust traverses store pages, applies pose marks, merges rows and tracks camera state"
+game/render-core/tests/lifetime_and_unwind.rs,608,test,replayed,3,sync/renderer.lsrk sync/read.lsrk,Unchanged lifetime_and_unwind (3) via combined adapter
+game/render-core/tests/marked2.rs,55,test,replayed,3,sync/world.lsrk,Unchanged marked2 (2) via combined adapter
+game/render-core/tests/notification_cost.rs,71,test,replayed,3,sync/pose_map.lsrk sync/read.lsrk,Unchanged notification_cost (5) via combined adapter
+game/render-core/tests/pose_filter.rs,177,test,replayed,3,sync/pose_map.lsrk sync/read.lsrk,Unchanged pose_filter (3) via combined adapter
+game/render-core/tests/pose_remove_order.rs,144,test,replayed,3,sync/pose_map.lsrk sync/read.lsrk,Unchanged pose_remove_order (2) via combined adapter
+game/render-core/tests/render_lens.rs,292,test,replayed,3,sync/world.lsrk sync/read.lsrk,Unchanged render_lens (9) via combined adapter
+game/render-core/tests/restarts.rs,138,test,replayed,3,sync/renderer.lsrk sync/read.lsrk,Unchanged restarts (5) via combined adapter
+game/render-core/tests/told_pose.rs,325,test,replayed,3,sync/pose_map.lsrk sync/read.lsrk,Unchanged told_pose (10) via combined adapter

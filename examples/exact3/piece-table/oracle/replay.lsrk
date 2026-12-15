@@ -1,9 +1,9 @@
 fn pt_replay(op: u32, a, z, msg, ret, files: Slice[u8], status: u64, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var tab: FixedArray[u64,1024]=fixed_new()
+	var tab: FixedArray[u64,2048]=fixed_new()
 	var pool: FixedArray[u8,512]=fixed_new()
 	var buf: FixedArray[u8,1024]=fixed_new()
-	var events: FixedArray[u32,1024]=fixed_new()
+	var events: FixedArray[u32,2048]=fixed_new()
 	var raw: FixedArray[u8,512]=fixed_new()
 	let n=pt_run(op:, before: a, after: z, message: msg, retired: ret, files:, edit t: tab.as_mut_slice(), edit b: pool.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n!=status or as_u32(n)!=want.len: return false
@@ -15,8 +15,10 @@ pub fn test_pt_short_retry() -> bool:
 	var pool: FixedArray[u8,32]=fixed_new()
 	var buf: FixedArray[u8,1]=fixed_new()
 	let row=b"[[piece]]\npath='x'\nceiling=2\n"
-	var events: FixedArray[u32,1024]=fixed_new()
+	var events: FixedArray[u32,2048]=fixed_new()
 	var raw: FixedArray[u8,512]=fixed_new()
+	let invalid=pt_run(op: 5, before: b"", after: row, message: b"", retired: b"", files: b"", edit t: tab.as_mut_slice(), edit b: pool.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if invalid!=~as_u64(0): return false
 	let n=pt_run(op: 2, before: b"", after: row, message: b"", retired: b"", files: b"", edit t: tab.as_mut_slice(), edit b: pool.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n!=~as_u64(0): return false
 	return pt_replay(op: 2, a: b"", z: row, msg: b"", ret: b"", files: b"", status: 4, want: b"x\x002\x00")

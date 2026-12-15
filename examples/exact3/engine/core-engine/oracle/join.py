@@ -8,11 +8,13 @@ number = join('vendor/base/006/number').removeprefix(
     'from "fields.lsrk" import base_Decimal, base_Width\n')
 pull = '\n'.join(line for line in join('vendor/base/006/pull').splitlines() if not line.startswith('from ')) + '\n'
 sides = base + join('vendor/base/006/fields', 'vendor/base/006/radix') + number + pull + join('vendor/kernel/schema/numbers',
-                    'vendor/kernel/schema/build/json', 'paint/catalogue', 'paint/build_errors', 'paint/sides')
+                    'vendor/kernel/schema/build/json', 'paint/catalogue', 'paint/decimal', 'paint/build_errors', 'paint/sides')
 inset = join("paint/linear", "paint/inset")
-paint = base + bytecode() + inset + join("paint/border", "paint/diagnostics")
+colours = (join('vendor/base/006/fields') + number + inset +
+           join('paint/decimal', 'paint/border', 'paint/diagnostics', 'paint/ancestry'))
+paint = base + bytecode() + colours
 packing = join("paint/packing").split("\n", 1)[1]
 schema_rows = join("native/vendor/schema/rom", "native/vendor/schema/rows")
 stack = (base + bytecode() + schema_rows + join("vendor/kernel/schema/node", "vendor/kernel/schema/paint_order",
                      "types") + packing + join("paint/index", "paint/stacking", "paint/stacking_absent"))
-engine = stack + inset + join("paint/border", "paint/diagnostics")
+engine = stack + colours

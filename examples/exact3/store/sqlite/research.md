@@ -131,7 +131,7 @@ on one CPU to reduce migration. These measurements do not establish
 stable performance on a shared host.
 
 
-The initial sample and the separate replay of each survivor are in
+The expanded sample and the separate replay of each survivor are in
 oracle/kmutate.tsv. The replay edits one line in a fresh source copy
 and runs `./check.sh mutate`. A dash means the initial check already
 refused the edit. The recheck refused every behavior-changing survivor.
@@ -151,3 +151,26 @@ CPU 76 in 878.95 seconds. The wall-clock and read-time caveats above
 still apply. Nine additional paired samples on that pin are in
 oracle/paired-2f0700f0.csv. Placement medians were 3.631 ms Rust and
 4.670 ms K. Both sides requested zero heap bytes.
+
+## Archive audit
+
+The default sample now covers 40 faults per production file. Of 200
+changes, 192 failed initially. The expanded replay rejected the other
+eight, covering the lower ASCII digit, absent staged sibling,
+fixed selector and non-file probes, zero range limit, missing old row
+and both unbounded endpoint encodings.
+
+The release generator uses the stock Rust byte predicates from the
+pinned workspace. It substitutes memory for file and SQL reads, leaving
+the CRCs, header validation, journal rules and epoch decoding intact.
+It varies the file names, non-UTF-8 bytes, magic, size, version,
+checksums, trailing bytes, sectors and epoch stamps. K receives the
+actual probe completions. The key and range checks use the stock
+validate_key and Range::has_entries, including overlapping invalid
+endpoints, reserved prefixes and zero limits. The complete filesystem
+and SQLite calls are exercised separately in the Rust suites.
+
+The adapter checks host-sized key and value lengths before converting
+them for the ABI. If either endpoint exceeds the ABI width, the same
+low-then-high validation order applies. A preceding reserved key still
+wins over a later length error.

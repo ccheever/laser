@@ -1,5 +1,6 @@
 fn directory_vectors() {
     use exact_store_api::{OpenDecision, Refusal};
+    opening_inventory();
     let mut i = 0;
     for prior in 0..3 {
         for choice in 0..4 {
@@ -116,5 +117,47 @@ fn directory_vectors() {
             println!("\tp[{j}]={id}");
         }
         println!("\treturn sw_test_destroy(p: p.as_slice().take({}), named: named.as_slice(), exists: {}, destroyed: {}, next: {}, need: {}, publish: {})",files.present().len(),state.is_some(),state.is_some_and(|m|m.destroyed()),state.map_or(0,|m|m.next),r.needed[0],!files.ops.borrow().is_empty());
+    }
+}
+
+fn opening_inventory() {
+    for (i, mask) in [0, u32::MAX, 0xaaaa_aaaa, 4, 8, 1 << 20, 0xff00]
+        .into_iter()
+        .enumerate()
+    {
+        let files = Fixture::new();
+        let d = crate::WebDirectory::new(files.clone());
+        let path = Path::new("");
+        drop(d.open(path, 6).unwrap());
+        for n in [3, 5, 7, 9, 10, 11, 12, 16, 20, 22] {
+            files.bytes.borrow_mut().insert(n, vec![]);
+        }
+        let present = files.present();
+        files.queries.borrow_mut().clear();
+        files.kept.set(mask);
+        let opened = d.open(path, 7).unwrap();
+        case("retireopen", i);
+        println!("\tvar c: FixedArray[u32,4]=fixed_new()\n\tvar p: FixedArray[u32,16]=fixed_new()\n\tvar m: FixedArray[u64,28]=fixed_new()\n\tvar f: FixedArray[u32,16]=fixed_new()");
+        for (j, id) in present.iter().enumerate() {
+            println!("\tp[{j}]={id}");
+        }
+        println!("\tlet listed=p.as_slice().take({})", present.len());
+        let mut reply = false;
+        let mut needed = false;
+        for id in files.queries.borrow().iter() {
+            let size = if needed { 16 } else { 0 };
+            let args=format!("edit c: c.as_mut_slice(), present: listed, manifest: m.as_slice(), live: {}, native: true, kept: {reply}, edit finished: f.as_mut_slice().take_mut({size})",opened.live());
+            println!("\tif sw_open_inventory({args})!=1 or c[2]!={id}: return false");
+            reply = mask & (1 << id) != 0;
+            if !reply && !needed {
+                println!("\tif sw_open_inventory(edit c: c.as_mut_slice(), present: listed, manifest: m.as_slice(), live: {}, native: true, kept: false, edit finished: f.as_mut_slice().take_mut(0))!=2: return false",opened.live());
+                needed = true;
+            }
+        }
+        println!("\tif sw_open_inventory(edit c: c.as_mut_slice(), present: listed, manifest: m.as_slice(), live: {}, native: true, kept: {reply}, edit finished: f.as_mut_slice())!=0: return false",opened.live());
+        for (k, v) in opened.requests.finished.iter().enumerate() {
+            println!("\tif f[{k}]!={v}: return false");
+        }
+        println!("\treturn c[3]=={}", opened.requests.finished.len());
     }
 }
