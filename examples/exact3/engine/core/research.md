@@ -564,3 +564,12 @@ pair,rust_ns,k_ns,control_ns
 11,1209376,926981,1219050
 12,1201003,912409,1210096
 ~~~
+
+## Storage after the exclusive entry change
+
+The separate storage run passed 29 tests on each arm and rejected
+51 named mutations. This includes removing the exclusive entry
+number from a successful edit. The native replay matched 2,506,631
+distinct input bytes. The replay join verified 720 sites with 514
+remaining checks. The page probe still retained eleven blocks and
+then returned all eleven on opposite sides of the Rust threshold.
