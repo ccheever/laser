@@ -1,0 +1,29 @@
+@export_abi
+pub fn lb_frame_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return lb_block_frame_call(row:,edit dst:)
+
+@export_abi
+pub fn lb_frame_contract() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8,96]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	var reply: FixedArray[u32,16]=fixed_new()
+	if lb_frame_call(row: row.as_slice().take(95),edit dst: reply.as_mut_slice()): return false
+	if lb_frame_call(row: row.as_slice(),edit dst: short.as_mut_slice()): return false
+	row[0]=34
+	if lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	row[0]=2
+	row[4]=7
+	if lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	row[0]=28
+	row[4]=64
+	row[8]=2
+	row[12]=2
+	row[16]=1
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	return reply[0]==0 and reply[1]==0 and reply[3]==0
+
+pub fn test_lb_frame_contract() -> bool:
+	facets no_gc, fuel
+	return lb_frame_contract()
