@@ -1071,3 +1071,10 @@ seeds += [
     ('atom_registry','x: entry&0xffffffff, size: 4','x: 0, size: 4'),
     ('atom_registry','n+=as_u32(entry)\n  return cl_tags_failure','n+=0\n  return cl_tags_failure'),
 ]
+
+seeds += [
+    ('atom_paint','plan[mid]=entry','plan[mid]=plan.at(mid)'),
+    ('atom_paint','if order<0: low=mid+1','if order>0: low=mid+1'),
+    ('atom_paint','plan[last]=previous','plan[last]=entry'),
+    ('atom_paint','plan[low]=entry','plan[0]=entry'),
+]

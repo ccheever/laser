@@ -276,11 +276,12 @@ fn cl_styles_test_atom_publish(input: Slice[u8], status: u64, expected: Slice[u8
 
 fn cl_styles_test_atom_paint(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var keys: FixedArray[u8,512]=fixed_new()
-  var plan: FixedArray[u32,24]=fixed_new()
   var selected: FixedArray[u8,512]=fixed_new()
-  let size=cl_styles_atom_paint(input:, edit keys: keys.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: selected.as_mut_slice())
+  let size=cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice())
   if size==CL_NONE: return false
+  if size!=0:
+    if cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice().take_mut(size-1))!=CL_NONE: return false
+  if cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice().take_mut(size))!=size: return false
   return cl_styles_test_decor_json(selected: selected.as_slice().take(size), expected:)
 
 fn cl_styles_test_atom_attrs(name, input: Slice[u8], attrs: u32, edit state: Slice[u64], edit arena: Slice[u8]) -> u32:

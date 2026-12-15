@@ -497,6 +497,37 @@ mod packed_atoms {
         dst.extend(bytes);
     }
 
+    pub fn paint(rng: &mut Rng, text: &str) {
+        let mut input = Vec::new();
+        let mut table = std::collections::BTreeMap::new();
+        let count = rng.next() % 9;
+        for i in 0..count {
+            let name = rng.pick(&["", "x", "x:checked", "x:hover", "Ω", text]);
+            let tag = rng.next() % 3;
+            let name_bytes = name.as_bytes();
+            piece(&mut input, name_bytes);
+            input.push(tag as u8);
+            let mut rows = vec![i as u8, 1];
+            piece(&mut rows, name_bytes);
+            piece(&mut input, &rows);
+            let key = format!("{name}{}", ["", ":hover", ":checked"][tag]);
+            table.insert(key, rows);
+        }
+        let mut expected = Vec::new();
+        for (key, rows) in table {
+            piece(&mut expected, key.as_bytes());
+            piece(&mut expected, &rows);
+        }
+        let mut dst = vec![0; expected.len()];
+        let length = k::cl_styles_atom_paint(&input, &mut dst).unwrap();
+        assert_eq!(length as usize, expected.len());
+        assert_eq!(dst, expected);
+        if !input.is_empty() {
+            input.pop();
+            assert_eq!(k::cl_styles_atom_paint(&input, &mut dst).unwrap(), u32::MAX);
+        }
+    }
+
     pub fn compare(rng: &mut Rng, text: &str) {
         let name = rng.pick(&["tag", "Ω", "x", "🎵", "a\0b"]).as_bytes();
         let kind = rng.pick(&[1u8, 2]);
@@ -565,6 +596,7 @@ mod packed_atoms {
 }
 
 fn main() {
+    let mut paint_rng = Rng(0x1121_2033);
     let mut pack_rng = Rng(0x1121_2032);
     let mut json_rng = Rng(0x1121_2031);
     let mut place_rng = Rng(0x1121_2030);
@@ -713,6 +745,7 @@ fn main() {
         placement::compare(&mut place_rng);
         json_output::compare(&mut json_rng, &value);
         packed_atoms::compare(&mut pack_rng, &value);
+        packed_atoms::paint(&mut paint_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
