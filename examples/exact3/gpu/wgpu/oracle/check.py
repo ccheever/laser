@@ -91,6 +91,12 @@ with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_tex
 with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
 with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
+# The pure configuration and dimension guard compile without a DOM.
+browser=(src/'browser.rs').read_text()
+guard=browser.split('let limit = self.raw.limits().max_texture_dimension_2d;')[1].split('let scope')[0]
+with (src/'harvest.rs').open('a') as f:
+    f.write('\nfn dimensions(size: Size, limit:u32)->Result<(),String>{'+guard+'Ok(())}\n')
+    f.write(browser[browser.index('fn canvas_config('):])
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 run('rustc','--edition','2024','-O','oracle/escape.rs','-o',scratch/'escape')

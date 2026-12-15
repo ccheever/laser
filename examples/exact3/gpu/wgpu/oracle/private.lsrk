@@ -347,3 +347,23 @@ pub fn test_wg_receipt() -> bool:
 	if slot[0]!=4 or slot[1]!=9 or slot[2]!=12 or slot[3]!=8: return false
 	if wg_receipt(edit slot: slot.as_mut_slice(), op: 2, index: 4294967295, generation: 1, width: 0, height: 0)!=2: return false
 	return slot[0]==4294967295 and slot[1]==1 and slot[2]==12 and slot[3]==8
+
+pub fn test_wg_canvas_steps() -> bool:
+	if wg_config_canvas(width: 1, height: 2, limit: 2, done: 0)!=1: return false
+	if wg_config_canvas(width: 1, height: 3, limit: 2, done: 0)!=6: return false
+	if wg_config_canvas(width: 2, height: 2, limit: 2, done: 1)!=0: return false
+	if wg_config_canvas(width: 2, height: 2, limit: 2, done: 2)!=7: return false
+	if wg_canvas_present(acquired: false, draw: false, fault: false, submitted: false)!=0: return false
+	if wg_canvas_present(acquired: true, draw: true, fault: false, submitted: false)!=1: return false
+	if wg_canvas_present(acquired: true, draw: true, fault: false, submitted: true)!=2: return false
+	if wg_canvas_present(acquired: true, draw: false, fault: false, submitted: false)!=3: return false
+	return wg_canvas_present(acquired: true, draw: false, fault: true, submitted: false)==4
+
+pub fn test_wg_browser_reasons() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	if wg_surface_reason(code: 5, id: 0, name: b"X", edit dst: buf.as_mut_slice())!=55: return false
+	if not buf.as_slice().eq_at(0,b"canvas refused: X; fix: provide an unused WebGPU canvas"): return false
+	if wg_surface_reason(code: 5, id: 0, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
+	if wg_surface_reason(code: 7, id: 0, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
+	if wg_surface_reason(code: 7, id: 0, name: b"Y", edit dst: buf.as_mut_slice())!=64: return false
+	return buf.as_slice().eq_at(0,b"canvas configuration refused: Y; fix: use an RGBA8 WebGPU canvas")

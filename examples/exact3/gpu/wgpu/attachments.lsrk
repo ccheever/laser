@@ -39,6 +39,16 @@ fn wg_decimal(edit dst: Slice[u8], at, id: u32) -> u32:
 pub fn wg_surface_reason(code, id: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if code==1: return wg_append(edit dst:, at: 0, s: b"surface busy; fix: poll staged submissions before changing attachments")
+	if code==6: return wg_append(edit dst:, at: 0, s: b"canvas size refused; fix: use positive dimensions within device limits")
+	if code==5 or code==7:
+		if base_validate(name)!=as_u64(name.len): return 0
+		if code==5:
+			let head=wg_append(edit dst:, at: 0, s: b"canvas refused: ")
+			let end=wg_append(edit dst:, at: head, s: name)
+			return wg_append(edit dst:, at: end, s: b"; fix: provide an unused WebGPU canvas")
+		let first=wg_append(edit dst:, at: 0, s: b"canvas configuration refused: ")
+		let last=wg_append(edit dst:, at: first, s: name)
+		return wg_append(edit dst:, at: last, s: b"; fix: use an RGBA8 WebGPU canvas")
 	if code==4:
 		if base_validate(name)!=as_u64(name.len): return 0
 		let prefix=wg_append(edit dst:, at: 0, s: b"canvas acquire: ")

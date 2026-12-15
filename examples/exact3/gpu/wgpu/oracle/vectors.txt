@@ -1,3 +1,183 @@
+wg_canvas_config()==8589934610
+wg_canvas_size(width: 0, height: 0, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 1, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4096, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4097, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4294967295, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 0, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 1, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4096, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4097, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4294967295, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 0, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 1, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4096, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4097, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4294967295, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 0, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 1, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4096, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4097, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4294967295, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 0, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 1, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4096, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4097, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4294967295, limit: 0)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 0, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 1, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4096, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4097, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4294967295, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 0, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 1, limit: 1)==true
+wg_canvas_size(width: 1, height: 4096, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4097, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4294967295, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 0, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 1, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4096, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4097, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4294967295, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 0, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 1, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4096, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4097, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4294967295, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 0, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 1, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4096, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4097, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4294967295, limit: 1)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 0, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 1, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4096, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4097, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4294967295, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 0, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 1, limit: 4096)==true
+wg_canvas_size(width: 1, height: 4096, limit: 4096)==true
+wg_canvas_size(width: 1, height: 4097, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 4294967295, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 0, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 1, limit: 4096)==true
+wg_canvas_size(width: 4096, height: 4096, limit: 4096)==true
+wg_canvas_size(width: 4096, height: 4097, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 4294967295, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 0, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 1, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4096, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4097, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 4294967295, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 0, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 1, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4096, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4097, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 4294967295, limit: 4096)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 0, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 1, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4096, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4097, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 0, height: 4294967295, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 0, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 1, height: 1, limit: 4294967295)==true
+wg_canvas_size(width: 1, height: 4096, limit: 4294967295)==true
+wg_canvas_size(width: 1, height: 4097, limit: 4294967295)==true
+wg_canvas_size(width: 1, height: 4294967295, limit: 4294967295)==true
+wg_canvas_size(width: 4096, height: 0, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4096, height: 1, limit: 4294967295)==true
+wg_canvas_size(width: 4096, height: 4096, limit: 4294967295)==true
+wg_canvas_size(width: 4096, height: 4097, limit: 4294967295)==true
+wg_canvas_size(width: 4096, height: 4294967295, limit: 4294967295)==true
+wg_canvas_size(width: 4097, height: 0, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4097, height: 1, limit: 4294967295)==true
+wg_canvas_size(width: 4097, height: 4096, limit: 4294967295)==true
+wg_canvas_size(width: 4097, height: 4097, limit: 4294967295)==true
+wg_canvas_size(width: 4097, height: 4294967295, limit: 4294967295)==true
+wg_canvas_size(width: 4294967295, height: 0, limit: 4294967295)==false
+wg_check_reason(code: 6, id: 0, name: b"", expected: b"canvas size refused; fix: use positive dimensions within device limits")
+wg_canvas_size(width: 4294967295, height: 1, limit: 4294967295)==true
+wg_canvas_size(width: 4294967295, height: 4096, limit: 4294967295)==true
+wg_canvas_size(width: 4294967295, height: 4097, limit: 4294967295)==true
+wg_canvas_size(width: 4294967295, height: 4294967295, limit: 4294967295)==true
 wg_check_reason(code: 2, id: 0, name: b"", expected: b"surface 0 is not attached; fix: attach it first")
 wg_check_reason(code: 3, id: 0, name: b"", expected: b"surface 0 is already attached; fix: detach it first")
 wg_check_reason(code: 1, id: 0, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")
