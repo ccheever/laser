@@ -57,6 +57,13 @@ url_adapter=Path('oracle/adapter/urls.rs').read_text()
 # The private probe's context carries a Rust Projection. Construct its K
 # counterpart over the same plan, only in the side-by-side binary.
 (out/'k_urls.rs').write_text(url_adapter.replace("let projection = context.urls;", "let projection = &Projection::new(context.plan).unwrap();"))
+# Share loan types so both implementations can call the original
+# dependencies. No Rust walk implementation is linked into the overlay.
+walk_adapter=Path('oracle/adapter/walk.rs').read_text()
+walk_adapter=walk_adapter[:walk_adapter.index('// Public loans')]+'use super::{Context,Input,Walk,Seen,SymmetryContext,Inspect};\n'+walk_adapter[walk_adapter.index('// Private job'):]
+(private/'walk_laser.rs').write_text(walk_adapter.replace("pub(super) fn label","pub(crate) fn label"))
+with (private/'walk.rs').open('a') as f:
+    print('\n#[path="walk_laser.rs"] pub mod laser;',file=f)
 with (private/'urls.rs').open('a') as f:
     print(Path('oracle/url_probe.rs').read_text(),file=f)
 with (private/'served.rs').open('a') as f:
