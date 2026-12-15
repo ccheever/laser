@@ -1,0 +1,2 @@
+pub fn test_control_tags() -> bool:
+	return studio_code(1)==1 and studio_code(2)==2 and studio_code(3)==3 and studio_code(4)==4 and studio_code(5)==5 and studio_code(6)==6 and studio_code(7)==5 and studio_code(15)==5

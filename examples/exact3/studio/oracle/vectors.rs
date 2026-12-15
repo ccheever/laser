@@ -3,7 +3,7 @@ use exact_studio::{api::*, Board, Hosts};
 use std::{path::PathBuf, sync::Arc};
 include!("inputs.rs");
 
-struct Dummy(About);
+pub struct Dummy(pub About);
 impl Host for Dummy {
     fn about(&self) -> &About {
         &self.0

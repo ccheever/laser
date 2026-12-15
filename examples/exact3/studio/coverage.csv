@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-studio/src/lib.rs,609,src,partial,1,select.lsrk,Idempotent selection and launch bound only
+studio/src/lib.rs,609,src,partial,1,select.lsrk board.lsrk schedule.lsrk worker.lsrk text.lsrk dependency.lsrk,Board and worker state machines built with Lean. Integration pending
 studio/tests/board.rs,1114,test,untouched,0,,Internal Studio tests
 studio/tests/canvas.rs,423,test,untouched,0,,Server integration target for static web

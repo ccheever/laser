@@ -2,32 +2,44 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "de7ef98249ff0f8c62d1a1f75ccdd0eb8ac2edefeb41e994c847ba27eba722a4",
+  "source_sha256": "e8924a43a1d620cec83484c548a2bb0f8323cb27bc96785004181d31a292ca2f",
   "tools": {
     "commands": [
       "rustc --version"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/studio/studio.lsrk --lean --json"
     ],
-    "approved": 0,
-    "residual": 0
+    "approved": 525,
+    "residual": 384
   },
-  "differential": {
-    "prebuilt": true,
+  "rung2": {
     "commands": [
-      "$CARGO_TARGET_DIR/debug/examples/vectors",
-      "$LASER test $CARGO_TARGET_DIR/studio/suite.lsrk --json"
+      "$LASER test $TEMP/suite.lsrk --json"
     ],
-    "passed": 12,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ]
+    "suite": {
+      "passed": 111,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "wasm32": {
+    "commands": [
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot",
+      "$LASER build $TEMP/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $TEMP/studio.wasm",
+      "node oracle/cycle.js $TEMP/studio.wasm",
+      "node oracle/wasm.js $TEMP/studio.wasm"
+    ],
+    "cycle_steps": 54,
+    "passed": 111
   }
 }
