@@ -634,3 +634,18 @@ entity's row after each stale read and take. The K cursor returned all
 Two three-arm tests passed. Wasm approved 111 of 255 sites. All 14
 targeted edits failed a test. The complete generic Store, revision
 clock and dynamic guards remain outside this specialization.
+
+[observed] The 11:38 UTC combined run completed Delivery on 2f0700f0.
+Its group check passed 51 K tests, 129,318 Wasm folds and 55 mutations.
+The adapter passed 887 core cases with 19 ignored, 16 Drift tests,
+27 runtime comparisons and the extra 15 integrated fixture cases.
+The next group is Schema.
+
+[observed] The new [combined adapter](oracle/adapter/test.sh) first
+installs the base and World overlay. The Delivery overlay then replaces
+the outbox on the same core. Runtime and declaration paths use the
+group's own separate names helper. The 144-source joined archive
+passed its 27 comparisons and a direct rustc test of staging,
+lending, boundary hooks, scratch, proof and cue behavior. That run
+passed 24 cases with two upstream ignores. The focused run leaves the
+full crate receipt unchanged.
