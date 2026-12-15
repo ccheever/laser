@@ -140,6 +140,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `read.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `tests.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `client.rs`, `tests.rs`.
+* Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `effect_controls.rs`, `families.rs`, `flex_keywords.rs`, `mod.rs`, `read.rs`, `tests.rs`.
 
 ### engine
 
@@ -163,6 +164,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `overflow_projection.rs`, `scroll_measure.rs`.
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `drawn.rs`, `drawn_flex.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `drawn.rs`, `drawn_flex.rs`.
+* Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `drawn_flex.rs`, `flex_baseline.rs`, `flex_static_root.rs`, `scroll_alignment.rs`, `translate_overflow.rs`.
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 
@@ -198,6 +200,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 ### replaced
 
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `cyclic_leaf.rs`, `cyclic_minimum.rs`, `cyclic_preferred.rs`, `positioned_ratio.rs`, `replaced.rs`, `svg_default.rs`.
+* Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `ratio_controls.rs`, `ratio_minimum.rs`.
 
 ### styles
 

@@ -72,3 +72,14 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_browser_send(edit req: LcRequest, first, count, limit: u32) -> bool`
 * `pub fn lc_browser_stop(edit req: LcRequest) -> bool`
 * `pub fn lc_browser_ack(edit req: LcRequest, reply: LcCompletion) -> bool`
+
+## Control with C, Part and Extra
+
+[shared/controls.lsrk](shared/controls.lsrk) Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references.
+
+* `from "shared.lsrk" import LcBox, LcPart, LcControl, LcExtra`
+* `pub fn lc_control_box(span: bool, part, extra, prop: u32) -> LcBox`
+* `pub fn lc_box_part(edit parts: Arena[LcPart], edit item: LcBox, tag, first, n, limit: u32) -> bool`
+* `pub fn lc_box_extra(edit extras: Arena[LcExtra], edit item: LcBox, value: LcExtra) -> bool`
+* `pub fn lc_control_push(edit rows: Arena[LcControl], value: LcControl, bytes, boxes: u32) -> bool`
+* `pub fn lc_control_find(edit rows: Arena[LcControl], root: u32) -> u32`

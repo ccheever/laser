@@ -6,3 +6,4 @@ frames	Frame and interval lists	Store optional frame rows and edit ordered text,
 readings	Reading, Emitted and Seeds	Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame.
 captures	Capture and Expected batches	Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
 session	Browser and Client request session	Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child.
+controls	Control with C, Part and Extra	Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references.
