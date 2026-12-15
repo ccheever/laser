@@ -12,7 +12,7 @@ game/physics/2d/src/lib.rs,247,src,partial,2,lib.lsrk types.lsrk,Vector rotation
 game/physics/2d/src/query_shapes.rs,70,src,partial,2,query_shapes.lsrk types.lsrk,Terrain refusal and binary64 vertex cursor with bounds checks. Rust owns spatial queries and Convex storage.
 game/physics/2d/src/solver.rs,1088,src,partial,2,solver.lsrk solver/plan/schedule.lsrk types.lsrk,"Roll, wide charge, islands, counting and fallback order, batch groups and lane assignment. Rust owns substep loops and scratch allocation."
 game/physics/2d/src/solver/lanes.rs,1032,src,partial,2,solver/lanes.lsrk types.lsrk,Active lane kernel. Rust fills and scatters packs and controls scheduling.
-game/physics/2d/src/solver/row.rs,465,src,complete,2,solver/row.lsrk types.lsrk solver/lanes.lsrk,Axis and all scalar row operations use K values including row identity and locator. The caller lends endpoints. The default suite fails on the reserved flags fixture.
+game/physics/2d/src/solver/row.rs,465,src,partial,2,solver/row.lsrk types.lsrk solver/lanes.lsrk,"Scalar row transitions under audit for signed zero, nonfinite inputs and missed guards. Rust lends the live body and row arrays."
 game/physics/2d/src/source_geometry.rs,194,src,partial,2,source_geometry.lsrk types.lsrk,Feature ordinals and witness reduction. Rust owns producer windows and obstacle sampling.
 game/physics/2d/src/step.rs,961,src,partial,2,step.lsrk types.lsrk,"Pair activation, anchor placement, impulse transfer and scratch charging. Rust drives the step."
 game/physics/2d/tests/architecture/native.rs,16,test,untouched,0,,Architecture executable entry point. Full native and wasm digest comparison needs the engine.
@@ -74,3 +74,10 @@ game/physics/2d/tests/unit/sweep_families.rs,283,test,replayed,1,ccd.lsrk ccd/se
 game/physics/2d/tests/unit/through.rs,134,test,replayed,1,ccd/search.lsrk,"All 2 cases via native adapter, clipped gap and platform edge."
 game/physics/2d/tests/unit/tunnels.rs,592,test,replayed,1,body/admit.lsrk ccd/search.lsrk,All 8720 tunnel inputs in ten families via native adapter. First and last flight records per family agree.
 game/physics/2d/tests/unit/work.rs,38,test,replayed,1,body/admit.lsrk step.lsrk,All five phase work and retention tests via native adapter including the seeded controls.
+game/physics/2d/Cargo.toml,34,manifest,untouched,0,,Cargo workspace metadata. Read by Cargo.
+game/physics/2d/tests/earlier_rows.txt,13,fixture,untouched,0,,Archived expected values read by Rust. The reserved flags assertion fails on both builds.
+game/physics/2d/tests/main-durable/platform.xy,90,fixture,untouched,0,,Platform coordinates consumed by the Rust durable save fixture.
+game/physics/2d/tests/main-durable/rolling-platform.obs,1,fixture,untouched,0,,Observation data consumed by the Rust durable save fixture.
+game/physics/2d/tests/main-durable/rolling.ticks,120,fixture,untouched,0,,Tick data consumed by the Rust durable save fixture.
+game/physics/2d/tests/main-durable/scene.txt,254,fixture,untouched,0,,Scene description consumed by the Rust durable save fixture.
+game/physics/2d/tests/main-durable/scene.xy,120,fixture,untouched,0,,Scene coordinates consumed by the Rust durable save fixture.
