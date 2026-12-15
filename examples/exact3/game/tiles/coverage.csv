@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/tiles/examples/fixture.rs,10,example,complete,2,examples.lsrk,gt_fixture owns formatting and pin comparison. Host supplies common::digest and stdout
 game/tiles/examples/picture_wait_wasm.rs,87,example,complete,2,examples.lsrk kept.lsrk,K requests simulation setup and camera and upload and report. Host drives external Game and renderer interfaces
 game/tiles/src/kept.rs,145,src,complete,2,kept.lsrk picture.lsrk,K issues cell or frame writes and pending resolution. Host projects typed looks and performs sprite calls
-game/tiles/src/lib.rs,232,src,partial,1,types.lsrk lib.lsrk text.lsrk save.lsrk,K rows and text and save codec and digest and differences. Engine provides typed map projection and sparse candidate visits
-game/tiles/src/picture.rs,377,src,partial,1,picture.lsrk payload.lsrk scopes.lsrk,K indexes full owner keys and views and payloads. Host lends storage and services sprite and renderer requests
-game/tiles/src/query.rs,334,src,partial,1,query.lsrk,Cursor and retained source updates plus list growth and reduction. Host lends storage and services callbacks and diagnostics
+game/tiles/src/lib.rs,232,src,partial,1,types.lsrk lib.lsrk text.lsrk save.lsrk,K owns canonical rows and codecs and sorted change detection. Engine supplies reflection and count framing and page loans and typed map mirror. Pending adapter skip check
+game/tiles/src/picture.rs,377,src,complete,2,picture.lsrk payload.lsrk scopes.lsrk,K groups reports including signed zero and NaN ties and owns slots and payloads. Host lends storage and performs renderer requests
+game/tiles/src/query.rs,334,src,complete,2,query.lsrk,K validates placement and resets the cache and owns scan and contact order. Host lends storage and invokes callbacks and engine diagnostics
 game/tiles/tests/allocations.rs,205,test,replayed,1,query.lsrk,4 native allocator checks
 game/tiles/tests/character.rs,75,test,replayed,1,query.lsrk,3 native character scenarios
 game/tiles/tests/common/mod.rs,235,test,replayed,1,lib.lsrk query.lsrk picture.lsrk,Shared scenario and contact_order via fixture
