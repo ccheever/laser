@@ -17,7 +17,7 @@ def seed(work,stage,run,laser,tests):
         ('witness','return as_i64(pos)','return as_i64(pos)+1',['bytes']),
         ('expr_finite','if op==6 or','if op==61 or',['facts']),
         ('lower_fold','if f==23:', 'if false:', ['fold']),
-        ('alternative_fields','if accept(part):','if false:', ['field_']),
+        ('alternative_fields','if accept(part):','if not accept(part):', ['field_']),
         ('finite_keys','if cmp==0:', 'if false:', ['intern_']),
         ('lower_walk','return op==47','return false',['walk_']),
         ('lower_reasons','slots[id*2+1]==0','slots[id*2+1]!=0',['reasons']),

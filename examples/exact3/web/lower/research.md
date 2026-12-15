@@ -236,7 +236,7 @@ triggers a new sample. The two surviving comparisons for the renderer
 have the same equivalence arguments as before. Replaying the tests
 after appending the new cases at the end kept all 575 passes.
 
-## Final comparison on 335a4d45
+## Baseline comparison on 335a4d45
 
 The complete web run again produced 1,033 passes, 51 failures and
 250 ignored, including the doc test. The routes dependent produced
@@ -266,3 +266,53 @@ The latest repository command timed out in 60.02 seconds. Each of its
 four component commands passed separately. The reference checker read
 328 documents and 2,169 references across 49,106 files with zero errors
 and zero unchecked references. See [repository output](oracle/repository-checks.txt).
+
+
+## Second ownership pass on 335a4d45
+
+Before any changes the entire check reproduced 575 K passes, 1,033
+web passes with 51 failures, and 85 dependent passes with six failures.
+Each failing test name and panic site matched the preceding run.
+The evidence and failure outputs are preserved at dce4b72d3d.
+
+K now owns the scalar fold pool, parameter graph import, closure walk
+and sorted refusal set. The walker is the active group's implementation
+and the two field predicates use the derives group's visit code.
+The active index helper is an unchanged declaration from auth.lsrk.
+The fold implementations come from core-eval and stdlib. Staging
+checks these vendored files against the provider sources, including
+the selected declaration. The seven vendored base 006 files match
+the corresponding 007 files byte for byte.
+
+The finite visitor previously received a map of preassigned key IDs.
+K now assigns them in a sorted arena. The condition spelling may be
+empty and independent of its JS. Identity is equal UTF-8 content,
+including repeated keys at distinct addresses. Alternative expansion
+uses the same key logic. A postorder event stream keeps the 64 leaf
+calls made before a refusal. The two active field predicates operate on
+literal and fragment spans directly. Rust retains the callback in the
+expression owner's scope and computes general record and list leaves.
+
+The witness adapter sends raw code ranges and plan strings. K constructs
+both lists, handles known text calls before staging, prints writes and
+validates header and ordered body data. The compiler rejected the nested
+copy loop in the first publication driver at a Lean cutpoint. Separating
+preparation and writing four fields explicitly certified. Rust retains
+the public serde traits. The validation comparison covers mismatched
+digests, unknown names, tampered bodies and an open witness. The Unicode
+property check regenerates 1,825 transitions in scratch. The committed
+K table needs no Rust input to build.
+
+The first mapped fixture failed to compile because Rust could not infer
+the element type of an Extend argument. An explicit u32 conversion
+fixed the [build error](oracle/fixture-build-failure.txt). The next run
+matched all 7,514 bytes and the nine finite inputs. The isolated parser
+control uses the test's own scanner, oxc_parser and oxc_semantic. It
+has no lower call. No test source was altered.
+
+Repro files under repro/ isolate integration gaps. For lowering, append
+the test to the staged K implementation beside its imports and expand tabs to two spaces.
+For the other snippets, stage types.lsrk beside a standalone file as
+needed. Unresolved symbols in these snippets are requests for absent
+providers, not compiler regressions. The visitor example instead tests
+the scalar-only function result restriction. See [the six negative checks](oracle/repro-results.txt).

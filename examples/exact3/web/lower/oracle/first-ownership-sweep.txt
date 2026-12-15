@@ -32,3 +32,13 @@ kmutate: expr_alternatives.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED
   SURVIVED expr_alternatives.lsrk:129  `!=` -> `==`   if known!=0: return known
 kmutate: lowering.lsrk: 1915 possible faults, trying 8; unchanged copy passed in 22 s
 kmutate: lowering.lsrk: 8 seeded, 8 refused, 0 timed out, 0 SURVIVED
+kmutate: expr_alternatives.lsrk: 288 possible faults, trying 40; unchanged copy passed in 4 s
+kmutate: expr_alternatives.lsrk: 40 seeded, 38 refused, 1 timed out, 1 SURVIVED
+  SURVIVED expr_alternatives.lsrk:84  `size>=events.len` -> `false`   if size>=events.len: return -1
+expr_alternatives.lsrk line 65 flipping the path lookup timed out at 600 s.
+The original branch now checks that unresolved depth is bounded by the
+number of input nodes. A repeated unresolved key cannot grow indefinitely.
+The first alternative_fields seed accidentally removed the only use of
+the named operation, so laser test refused compilation with LSR0105
+(invoke operation accept in the body). The replacement negates the call
+to require a test failure on a well-formed mutant.
