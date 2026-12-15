@@ -32,3 +32,7 @@ Run ./check.sh with the environment in ../../PORTING.md and RUST_TREE set
 to the pinned workspace. The benchmark will alternate optimized Rust and
 K calls on identical edits and compare results before reporting raw times
 and resident memory. No speed threshold applies to this experiment.
+
+Use ./check.sh build for standalone verification and ./check.sh replay
+for the committed vectors. The initial range harness has 12 Rust lines.
+No adapter is counted as ported work.
