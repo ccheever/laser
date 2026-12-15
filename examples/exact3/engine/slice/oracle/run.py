@@ -96,6 +96,9 @@ def generated():
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
     result = run(target_dir / "release/examples" / name)
+    # This temporary ABI-only example needs the explicit link arguments
+    # above. Keep it outside Cargo's later discovery of package tests.
+    example.unlink()
     counts = {k:int(v) for k,v in (line.split() for line in result.stdout.splitlines())}
     assert counts and min(counts.values()) >= 1_000_000
     report[phase]["generated"] = counts
