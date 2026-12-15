@@ -304,3 +304,6 @@ pub fn la_jobs_pop(row: Slice[u64], edit depth: Slice[u64]) -> u64:
 
 pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u64, publish: bool) -> bool:
 	return la_job_ticket_batch(edit batch:, serial:, count:, publish:)
+
+pub fn la_jobs_finish_plan(space: u32, epoch: u64, actual_space: u32, actual_epoch: u64, stamped, inherited, evict: bool) -> u32:
+	return la_job_finish_plan(space:, epoch:, actual_space:, actual_epoch:, stamped:, inherited:, evict:)

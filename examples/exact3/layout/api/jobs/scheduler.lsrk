@@ -359,3 +359,14 @@ fn la_job_resize(used: u64) -> u64:
 fn la_job_truncate(edit counts: Slice[u64], first, second: u64) -> void:
 	if first<counts[0]: counts[0]=first
 	if second<counts[1]: counts[1]=second
+
+// Finish a box answer against the exact frame key. A solver's own
+// revision always wins, including when it is older than the inherited
+// estimate. 0 rejects the answer, 1 keeps it, 2 clones and stamps it.
+// Bit 2 requests eviction of older cache epochs before publication.
+fn la_job_finish_plan(space: u32, epoch: u64, actual_space: u32, actual_epoch: u64, stamped, inherited, evict: bool) -> u32:
+	if space!=actual_space or epoch!=actual_epoch: return 0
+	var action: u32=1
+	if inherited and not stamped: action=2
+	if evict and epoch!=0: action=action+4
+	return action

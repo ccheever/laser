@@ -111,4 +111,11 @@ def install(s):
     s=s.replace("let prev_root = if is_tx_grid_box {","let prev=jobs_k::ffi::la_jobs_root_prev(mode,self.state.txn.active,self.state.any_patched_descendant).unwrap(); let prev_root = if prev==2 {")
     s=s.replace("} else if !self.state.txn.active && !self.state.any_patched_descendant {","} else if prev==1 {")
     s=s.replace("s == prev_space && e != prev_epoch","jobs_k::ffi::la_jobs_warm(mode,s==prev_space,e==prev_epoch).unwrap()")
+    # The reused-frame and newly acquired-frame branches both consult
+    # the same completion rule as nested cold attempts.
+    guard="None if !transient && can_memo_decline(&q.kind)"
+    assert s.count(guard)==2
+    s=s.replace(guard,"None if jobs_k::ffi::la_jobs_complete(false,false,transient,can_memo_decline(&q.kind)).unwrap()")
+    s=s.replace("if budget.remaining > 1 {\n                    w.cold_declined.insert(top.node);",
+                "if jobs_k::ffi::la_jobs_root_ready(true,budget.remaining).unwrap() {\n                    w.cold_declined.insert(top.node);")
     return s

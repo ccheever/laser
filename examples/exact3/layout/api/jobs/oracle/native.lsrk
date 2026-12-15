@@ -42,9 +42,8 @@ pub fn test_la_jobs_wide_tickets() -> bool:
 	var c: FixedArray[u64, 5]=fixed_new()
 	var key: FixedArray[u64, 7]=fixed_new()
 	var row: FixedArray[u64, 8]=fixed_new()
-	for i in 0..<2:
-		let a=la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 0, key: key.as_slice(), row: row.as_slice(), action: 0, issue: i==1)
-		if a!=6*i: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 0, key: key.as_slice(), row: row.as_slice(), action: 0, issue: false)!=0: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 0, key: key.as_slice(), row: row.as_slice(), action: 0, issue: true)!=6: return false
 	key[6]=7
 	h[0]=0xffffffff
 	h[2]=h[0]

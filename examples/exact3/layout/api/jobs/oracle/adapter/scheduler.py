@@ -8,6 +8,17 @@ def span(s,start,end,body):
 
 def install(text):
     s=text
+    s=span(s,"        let (f_proof, f_prov) = arena.with(id, |f| {","            let cloned = arena.with(id, |f| Fragment {","""
+        let (f_proof,f_prov,plan)=arena.with(id,|f|{
+            let action=jobs_k::ffi::la_jobs_finish_plan(space.0,epoch.0,f.key.0.0,f.key.1.0,
+                         f.provisional.is_some(),provisional.is_some(),evict_older).unwrap();
+            if action==0 {assert_eq!(f.key,(space,epoch)); unreachable!()}
+            (f.proof,f.provisional,action)
+        });
+        let provisional=match plan&3 {1=>f_prov,2=>provisional,_=>unreachable!()};
+        let id=if plan&3==2 {
+""")
+    s=s.replace("if evict_older && epoch.0 != 0 {","if plan&4!=0 {")
     s=span(s,'finished!(self, "start", "batch of writes", "layout");','        let mut work = self.state.work();','''finished!(self, "start", "batch of writes", "layout");
         let mut serial=[0];
         let status=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some(),&mut serial).unwrap();

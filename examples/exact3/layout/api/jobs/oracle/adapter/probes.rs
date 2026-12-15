@@ -361,4 +361,46 @@ mod jobs_audit {
             // CHECK_TICKET_SIZE
         }
     }
+
+    #[test]
+    fn provisional_precedence() {
+        for own in [None, Some(EstimateRevision(4))] {
+            let (mut j, n) = sample();
+            let arena = &j.state.arena;
+            let space = arena.intern_space(
+                &ConstraintSpace {
+                    env: EnvRevision(8),
+                    ..Default::default()
+                },
+                &SubtreeDeps::default(),
+            );
+            let epoch = Epoch(1u64 << 35);
+            let id = arena.insert(Fragment {
+                node: n,
+                key: (space, epoch),
+                provisional: own,
+                ..Default::default()
+            });
+            let cache = j.state.caches.cache_for(arena, n);
+            let inherited = Some(EstimateRevision(9));
+            let (_, revision, answer) = LayoutJob::<SimpleTree>::finish_provisional(
+                arena,
+                cache,
+                Solver::Block,
+                CacheKind::Layout,
+                id,
+                space,
+                epoch,
+                inherited,
+                true,
+            );
+            let FrameAnswer::Layout(after) = answer else {
+                panic!()
+            };
+            assert_eq!(revision, own.or(inherited));
+            assert_eq!(after == id, own.is_some());
+            assert_eq!(arena.with(after, |f| f.provisional), revision);
+            arena.release(after);
+        }
+    }
 }

@@ -262,3 +262,19 @@ pub fn test_la_jobs_native_counts() -> bool:
 	if la_job_turn(edit state: h.as_mut_slice(), action: 0, reply: 0)!=1 or h[2]!=64: return false
 	if la_job_turn(edit state: h.as_mut_slice(), action: 3, reply: 4294967360)!=4 or h[3]!=4294967296: return false
 	return not la_job_write_held(active: true, batch: false, posting: false, requested: 4294967296, received: 0, cancellations: 2)
+
+pub fn test_la_jobs_finish_plan() -> bool:
+	facets fuel
+	for i in 0..<64:
+		let own=(i&1)!=0
+		let inherited=(i&2)!=0
+		let evict=(i&4)!=0
+		let epoch=as_u64(i&8)<<32
+		let action=la_job_finish_plan(space: 7, epoch:, actual_space: 7+(i&16), actual_epoch: epoch^(as_u64(i&32)<<32), stamped: own, inherited:, evict:)
+		if i>=16:
+			if action!=0: return false
+		else:
+			if (action&3)==0 or (action&3)==3: return false
+			if ((action&3)==2)!=(not own and inherited): return false
+			if (action>=4)!=(evict and epoch>0): return false
+	return true
