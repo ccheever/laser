@@ -701,3 +701,12 @@ RuntimeError: Rust overlay failed
 The generated function is inside module ffi and the helper is
 outside it. Keep the `super::looks_skip` qualification landed in
 95ece0331 and rerun the omission controls with this compiler.
+
+### Pages
+
+The 12:38 snapshot still had the older store projection. It reported
+`rust-lld: error: duplicate symbol: laser_gd_hex16` in the debug Core
+link and failed pages/oracle/evidence.py:57 on
+`assert len(names)==54 and set(names)<=set(linked)`. Keep the
+separate projection prefix already merged. The remaining check
+is to confirm both linked runs in a snapshot with that change.
