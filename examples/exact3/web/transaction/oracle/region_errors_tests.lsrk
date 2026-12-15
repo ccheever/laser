@@ -1,0 +1,17 @@
+pub fn test_web_transaction_region_errors() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,192]=fixed_new()
+	if web_transaction_region_errors(code: 1, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(38))!=-1: return false
+	if web_transaction_region_errors(code: 1, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(39))!=39: return false
+	if not dst.as_slice().eq_at(0,b"Missing tx boot marker in cold document"): return false
+	if web_transaction_region_errors(code: 2, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(49))!=-1: return false
+	if web_transaction_region_errors(code: 2, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(50))!=50: return false
+	if not dst.as_slice().eq_at(0,b"Missing inline script opener before tx boot marker"): return false
+	if web_transaction_region_errors(code: 3, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(48))!=-1: return false
+	if web_transaction_region_errors(code: 3, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(49))!=49: return false
+	if not dst.as_slice().eq_at(0,b"Missing inline script closer after tx boot marker"): return false
+	if web_transaction_region_errors(code: -4, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(37))!=-1: return false
+	if web_transaction_region_errors(code: -4, file: b"dir/a.html", edit dst: dst.as_mut_slice().take_mut(38))!=38: return false
+	if not dst.as_slice().eq_at(0,b"Duplicate tx boot marker in dir/a.html"): return false
+	if web_transaction_region_errors(code: -4, file: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_transaction_region_errors(code: 0, file: b"", edit dst: dst.as_mut_slice())==-3

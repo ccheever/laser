@@ -12,7 +12,9 @@ fn lo_generated_holder() {
     let mut first=None;
     let mut classes=std::collections::BTreeMap::new();
     let mut stack=Vec::new();
-    let mut buf=[0;256];
+    let mut buf=[0;4096];
+    let mut rendered=[0;4320];
+    let mut messages=0usize;
     for i in 0..1_000_000u32 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         // Drive op 4 up to its first OS request. Compare the byte loans
@@ -42,9 +44,14 @@ fn lo_generated_holder() {
             assert_eq!((op,state[15]),(0,40),"path case {i} {path:?}");
         }
         paths+=1;
+        let holder_path=path.with_extension("holder.json");
+        let want=format!("{}: denied",holder_path.display());
+        let len=k::lo_process_lease_failure(55,holder_path.as_os_str().as_bytes(),b"denied",&mut rendered).unwrap();
+        assert_eq!(want.as_bytes(),&rendered[..len as usize],"lease path {i} {path:?}");
+        messages+=1;
         let pid=seed;
         let expiry=(u64::from(seed)<<32)|u64::from(i);
-        let choice=i%24;
+        let choice=i%32;
         let mut doc=match choice {
             0=>format!(r#"{{"pid":{pid},"expires":{expiry}}}"#),
             1=>format!(r#"{{"expires":{expiry},"\u0070id":{pid}}}"#),
@@ -69,12 +76,23 @@ fn lo_generated_holder() {
             20=>format!(r#"{{"pid":{pid},"expires":18446744073709551616}}"#),
             21=>format!("[{pid},null]"),
             22=>format!(r#"{{"pid":{pid},"expires":{expiry},"x":false}}"#),
+            24=>format!(r#"{{"x":["\ud800",truX],"pid":{pid}}}"#),
+            25=>format!(r#"{{"x":[1e400,falX],"pid":{pid}}}"#),
+            26=>format!(r#"{{"pid":"{pid}\n\u0000\t\u0001\u0301"}}"#),
+            27=>format!(r#"[{pid},{{}}]"#),
+            28=>format!(r#"{{"expires":[{expiry}]}}"#),
+            29=>format!(r#""{pid}""#),
+            30=>format!(r#"[{pid},"{}"]"#,"q".repeat((i%319) as usize)),
+            31=>{
+                let c=char::from_u32(seed%0x110000).unwrap_or('x');
+                serde_json::to_string(&[c.to_string()]).unwrap()
+            }
             _=>{
                 let n=if i==23 {8192} else {(i%257) as usize};
                 format!(r#"{{"x":{}0{},"pid":{pid},"expires":{expiry}}}"#,"[".repeat(n),"]".repeat(n))
             }
         }.into_bytes();
-        if let Some(at)=doc.iter().position(|&x| x==b'?'){doc[at]=(i/24) as u8;}
+        if let Some(at)=doc.iter().position(|&x| x==b'?'){doc[at]=(i/32) as u8;}
         stack.resize(doc.len(),0);
         let mut result=[0;4];
         let ok=k::lo_process_read_holder(&doc,&mut result,&mut stack).unwrap();
@@ -96,7 +114,7 @@ fn lo_generated_holder() {
             }
         }
     }
-    let report=serde_json::json!({"paths":paths,"no_parent":no_parent,"accepted":accepted,"refused":refused,
+    let report=serde_json::json!({"paths":paths,"messages":messages,"no_parent":no_parent,"accepted":accepted,"refused":refused,
         "classes":classes,"message_differences":differing,"first_difference":first});
     std::fs::write(std::env::var("LO_HOLDER").unwrap(),report.to_string()).unwrap();
 }

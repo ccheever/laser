@@ -1,0 +1,40 @@
+from "shared.lsrk" import LcFrame
+
+pub fn lc_frame_new(present: bool) -> LcFrame:
+	var flags: u32=0
+	if present: flags=1
+	return LcFrame(flags:, x: 0, y: 0, width: 0, height: 0, scroll_width: 0, scroll_height: 0, port_x: 0, port_y: 0, port_width: 0, port_height: 0, text_first: 0, text_count: 0, piece_first: 0, piece_count: 0, fragment_first: 0, fragment_count: 0)
+
+pub fn lc_frame_rect(edit frame: LcFrame, rect: Slice[i32], port: bool) -> bool:
+	requires rect.len==4
+	if (frame.flags&1)==0: return false
+	if port:
+		frame.flags=frame.flags|2
+		frame.port_x=rect[0]
+		frame.port_y=rect[1]
+		frame.port_width=rect[2]
+		frame.port_height=rect[3]
+	else:
+		frame.x=rect[0]
+		frame.y=rect[1]
+		frame.width=rect[2]
+		frame.height=rect[3]
+	return true
+
+pub fn lc_frame_lists(edit rows: Arena[LcFrame], id, channel, first, n, limit: u32) -> bool:
+	if id>=rows.len or first>limit or n>limit-first: return false
+	var f=rows.at(id)
+	if (f.flags&1)==0: return false
+	if channel==4:
+		f.text_first=first
+		f.text_count=n
+	if channel==8:
+		f.piece_first=first
+		f.piece_count=n
+	if channel==16:
+		f.fragment_first=first
+		f.fragment_count=n
+	if channel!=4 and channel!=8 and channel!=16: return false
+	f.flags=f.flags|channel
+	rows[id]=f
+	return true

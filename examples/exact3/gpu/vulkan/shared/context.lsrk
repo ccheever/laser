@@ -1,0 +1,37 @@
+// Replace the Context loss cell and retain the device while an idle wait is pending.
+pub record GvContextLease:
+	generation: u32
+	instance: u64
+	physical: u64
+	device: u64
+	queue: u64
+	family: u32
+	profile: u32
+	properties: u32
+	compiler: u32
+	memory: u32
+	idle: u32
+	lost: u32
+
+pub fn gv_context_find(rows: Arena[GvContextLease], generation: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.generation==generation: return i
+	return rows.len
+
+pub fn gv_context_store(edit rows: Arena[GvContextLease], item: GvContextLease) -> bool:
+	facets fuel
+	requires item.lost<2
+	let i=gv_context_find(rows:, generation: item.generation)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_context_observe(edit row: GvContextLease, result: i32) -> bool:
+	if result!=-4 or row.lost!=0: return false
+	row.lost=1
+	return true
+
+pub fn gv_context_can_release(row: GvContextLease) -> bool:
+	return row.idle==0

@@ -1,6 +1,6 @@
 """Write the committed vectors: every distinct harvested numbered case up to
-64 KiB, every native image, head and log-end case the harvest and the
-generator wrote, with the answers the Rust reader gave. oracle/replay.rs
+64 KiB, every native image, head, log-end and named-directory case the harvest and
+the generator wrote, with the answers the Rust reader gave. oracle/replay.rs
 replays them against the K library with no Rust tree present.
 
 Usage: collect.py OUT.bin.gz  (reads $S/harvest and $S/generated)
@@ -23,7 +23,8 @@ def add(kind, record):
 
 
 seen = set()
-for path, name in [(s / 'harvest/reader.bin', 'numbered'), (s / 'generated/numbered.bin', 'generated numbered')]:
+for path, name in [(s / 'harvest/reader.bin', 'numbered'), (s / 'generated/numbered.bin', 'generated numbered'),
+                   (s / 'generated/cases.bin', 'mutation cases')]:
     if not path.exists():
         continue
     with open(path, 'rb') as f:
@@ -57,6 +58,18 @@ def images(path, name):
 images(s / 'harvest/images.bin', 'harvested images')
 if (s / 'generated/images.bin').exists():
     images(s / 'generated/images.bin', 'generated images')
+
+# Named directories, as image cases of mode 2 (sr_directory): no selector,
+# no prior slots.
+if (s / 'generated/named.bin').exists():
+    with open(s / 'generated/named.bin', 'rb') as f:
+        while h := f.read(12):
+            code, m, count = struct.unpack('<3I', h)
+            files = b''
+            for _ in range(count):
+                a, z = struct.unpack('<2I', f.read(8))
+                files += u32(a) + u32(z) + f.read(a) + f.read(z)
+            add('named directories', b'\x02' + b''.join(map(u32, [2, code, 1, m, 0, count])) + bytes(64) + f.read(m) + files)
 
 STORE = 0x0707070707070707
 with open(s / 'harvest/chain.bin', 'rb') as f:

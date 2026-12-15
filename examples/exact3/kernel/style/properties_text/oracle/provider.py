@@ -3,7 +3,7 @@ from pathlib import Path
 import runpy
 
 def providers(source):
-    base='vendor/base/snapshot/006/'
+    base='vendor/base/snapshot/007/'
     path='vendor/kernel/schema/'
     here=Path(__file__).resolve().parents[2]
     # Roles supplies the shared image and effects supplies the decimal

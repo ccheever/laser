@@ -1,0 +1,441 @@
+pub fn test_efs_flags_0() -> bool:
+	return efs_win_access(0)==4294967297
+
+pub fn test_efs_flags_1() -> bool:
+	return efs_win_access(1)==4294967298
+
+pub fn test_efs_flags_2() -> bool:
+	return efs_win_access(2)==4294967299
+
+pub fn test_efs_flags_3() -> bool:
+	return efs_win_access(3)==4294967298
+
+pub fn test_efs_flags_4() -> bool:
+	return efs_win_access(4)==12884901889
+
+pub fn test_efs_flags_5() -> bool:
+	return efs_win_access(5)==12884901890
+
+pub fn test_efs_flags_6() -> bool:
+	return efs_win_access(6)==12884901891
+
+pub fn test_efs_flags_7() -> bool:
+	return efs_win_access(7)==12884901890
+
+pub fn test_efs_flags_8() -> bool:
+	return efs_win_access(8)==8590000129
+
+pub fn test_efs_flags_9() -> bool:
+	return efs_win_access(9)==8590000130
+
+pub fn test_efs_flags_10() -> bool:
+	return efs_win_access(10)==8590000131
+
+pub fn test_efs_flags_11() -> bool:
+	return efs_win_access(11)==8590000130
+
+pub fn test_efs_flags_12() -> bool:
+	return efs_win_access(12)==8590000129
+
+pub fn test_efs_flags_13() -> bool:
+	return efs_win_access(13)==8590000130
+
+pub fn test_efs_flags_14() -> bool:
+	return efs_win_access(14)==8590000131
+
+pub fn test_efs_flags_15() -> bool:
+	return efs_win_access(15)==8590000130
+
+pub fn test_efs_flags_16() -> bool:
+	return efs_win_access(16)==4294967297
+
+pub fn test_efs_flags_17() -> bool:
+	return efs_win_access(17)==4294967300
+
+pub fn test_efs_flags_18() -> bool:
+	return efs_win_access(18)==4294967301
+
+pub fn test_efs_flags_19() -> bool:
+	return efs_win_access(19)==4294967300
+
+pub fn test_efs_flags_20() -> bool:
+	return efs_win_access(20)==12884901889
+
+pub fn test_efs_flags_21() -> bool:
+	return efs_win_access(21)==12884901892
+
+pub fn test_efs_flags_22() -> bool:
+	return efs_win_access(22)==12884901893
+
+pub fn test_efs_flags_23() -> bool:
+	return efs_win_access(23)==12884901892
+
+pub fn test_efs_flags_24() -> bool:
+	return efs_win_access(24)==8590000129
+
+pub fn test_efs_flags_25() -> bool:
+	return efs_win_access(25)==8590000132
+
+pub fn test_efs_flags_26() -> bool:
+	return efs_win_access(26)==8590000133
+
+pub fn test_efs_flags_27() -> bool:
+	return efs_win_access(27)==8590000132
+
+pub fn test_efs_flags_28() -> bool:
+	return efs_win_access(28)==8590000129
+
+pub fn test_efs_flags_29() -> bool:
+	return efs_win_access(29)==8590000132
+
+pub fn test_efs_flags_30() -> bool:
+	return efs_win_access(30)==8590000133
+
+pub fn test_efs_flags_31() -> bool:
+	return efs_win_access(31)==8590000132
+
+pub fn test_efs_idle_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 5, index: 0)
+	if efs_win_write(edit s:, result: 4, token: b""): return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_idle_10() -> bool:
+	var s=EfsWinStep(request: 10, error: 5, index: 0)
+	if efs_win_write(edit s:, result: 4, token: b""): return false
+	return s.request==10 and s.error==5
+
+pub fn test_efs_win_write_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_write_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 2, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_write_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 3, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_win_write_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 2, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_write_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 3, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_win_write_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_write_8() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_write_9() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_10() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_11() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_12() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_13() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 22, token: b"09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf09AFaf")!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_write_14() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_15() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_16() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"1111111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_17() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"/11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_18() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111/")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_19() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b":11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_20() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111:")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_21() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"@11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_22() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111@")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_23() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"G11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_24() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111G")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_25() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"`11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_26() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111`")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_27() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"g11111111111111111111111111111111111111111111111")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_28() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 0, token: b"11111111111111111111111111111111111111111111111g")!=false: return false
+	return s.request==0 and s.error==6
+
+pub fn test_efs_win_write_29() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_write(edit s:, result: 5, token: b"")!=false: return false
+	return s.request==0 and s.error==5

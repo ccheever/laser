@@ -38,6 +38,7 @@ name = "ca-oracle"
 version = "0.1.0"
 dependencies = [
  "contract-analyze",
+ "contract-lower",
  "contract-syntax",
  "contract-types",
 ]

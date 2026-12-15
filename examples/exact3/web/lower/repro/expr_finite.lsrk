@@ -1,0 +1,6 @@
+// Minimal lazy leaf consumed by finite_lower. The expression owner
+// must return a lowered Entry under the owner's frame before the
+// mapper can produce a JS leaf. No provider in the joined unit yet.
+from "types.lsrk" import WebExprScope
+fn web_lower_repro_lazy(scope: WebExprScope, derive, owner: u32) -> u32:
+	return web_expr_lower_checked_owner(scope:, derive:, owner:)

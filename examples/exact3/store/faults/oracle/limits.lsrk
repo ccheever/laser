@@ -1,0 +1,29 @@
+// K tests too large for the Pilot's fuel, run natively by oracle/regression.py.
+// Their values are Rust's: oracle/adapter/limits.rs k_file_limit_matches_rust,
+// which oracle/limits_rust.sh runs against the original crate.
+
+// sf_test_request is in driver_tests.lsrk.
+
+// MAX_FILE is 16 MiB: its last byte is written and a file is cut to it; one
+// byte more is NoSpace (3).
+pub fn test_sf_file_limit() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 64]=fixed_new()
+	let full: u64=16777216
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: full-1, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: full-1, n: 2)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: full, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 1, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 4, id: 1, at: full+1, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 4, id: 1, at: 3, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 4, id: 1, at: full, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 1, id: 1, at: 0, n: 0)
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	if n!=25: return false
+	// create, write, NoSpace, NoSpace, len 16 MiB, NoSpace, cut, cut, len 16 MiB
+	if answer[0]!=0 or answer[1]!=0 or answer[2]!=3 or answer[3]!=3 or answer[4]!=0: return false
+	if answer[5]!=0 or answer[6]!=0 or answer[7]!=0 or answer[8]!=1 or answer[9]!=0: return false
+	if answer[13]!=3 or answer[14]!=0 or answer[15]!=0 or answer[16]!=0: return false
+	return answer[17]==0 and answer[18]==0 and answer[19]==0 and answer[20]==1 and answer[21]==0

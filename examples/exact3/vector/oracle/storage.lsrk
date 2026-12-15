@@ -1,0 +1,18 @@
+// Supplemental sampler probes for invalid storage and incomplete tapes.
+// The normal Plan adapter always provides at least twelve bytes per issue.
+@export_abi
+fn test_vector_private_bake_storage() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[vector_Source,1]=fixed_new()
+	var issue: FixedArray[vector_Issue,1]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var tape: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	src[0]=vector_Source(site: 42,words: 0)
+	issue[0]=vector_Issue(site: 42,message: 0,fix: 0)
+	for n in 0..<12:
+		if vector_publish(issues: issue.as_slice(),strings: b"",sources: src.as_slice(),data: data.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(n),edit dst: dst.as_mut_slice())!=23: return false
+	// A two-word header fits. The missing record is a format error.
+	let status=vector_publish_sources(sources: src.as_slice(),data: data.as_slice().take(0),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return status==24 and tape[0]==42 and tape[1]==0

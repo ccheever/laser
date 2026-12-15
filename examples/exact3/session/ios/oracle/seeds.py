@@ -35,7 +35,7 @@ changes=[
  ('close','if not device','if device','close'),
  ('connect','elapsed_ms>=30000','elapsed_ms>30000','host_policy'),
  ('key','random.len!=32','random.len==32','restart'),
- ('main','argc!=2','argc!=3','lease_scanner'),
+ ('main','job[3]==4','job[3]==5','lease_scanner'),
  ('lease_json','dst[at]=44','dst[at]=45','lease_space')
 ]
 

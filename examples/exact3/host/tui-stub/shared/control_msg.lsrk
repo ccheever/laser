@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiControl
+
+pub record TuiControlMsgRow:
+	owner: u64
+	token: u64
+	data: TuiControl
+
+pub fn tui_control_msg_create(edit rows: Arena[TuiControlMsgRow],item: TuiControlMsgRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_control_msg_find(rows: Arena[TuiControlMsgRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_control_msg_edit(edit rows: Arena[TuiControlMsgRow],slot: u32,item: TuiControlMsgRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

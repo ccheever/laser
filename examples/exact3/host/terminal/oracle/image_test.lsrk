@@ -82,3 +82,35 @@ pub fn test_term_image_edges() -> bool:
 	let lo=term_sample_edge(i: 16777216,size: 2,total: 33554432,up: false)
 	let hi=term_sample_edge(i: 16777217,size: 2,total: 33554432,up: true)
 	return lo==1 and hi==1 and term_image_bound(start: lo,end: hi)==2 and term_image_bound(start: 1,end: 4)==4
+
+pub fn test_term_image_paths() -> bool:
+	facets fuel
+	var keys: FixedArray[TermKey,4]=fixed_new()
+	keys[0]=TermKey(at: 0,size: 1)
+	keys[1]=TermKey(at: 1,size: 2)
+	keys[2]=TermKey(at: 3,size: 1)
+	keys[3]=TermKey(at: 4,size: 1)
+	var mounted: FixedArray[TermKey,1]=fixed_new()
+	mounted[0]=TermKey(at: 5,size: 1)
+	var slots: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[u64,12]=fixed_new()
+	var remove: FixedArray[u8,4]=fixed_new()
+	var heap: FixedArray[u32,4]=fixed_new()
+	var charge: FixedArray[u64,1]=fixed_new()
+	if term_image_decoded_at(rgba: b"",w: 0,h: 1,x: 0,y: 0)!=0x1000000: return false
+	if term_image_decoded_at(rgba: b"",w: 1,h: 0,x: 0,y: 0)!=0x1000000: return false
+	if not term_image_half_blocks(rgba: b"",w: 0,h: 0,cols: 1,rows: 0,edit dst: heap.as_mut_slice()): return false
+	if term_image_evict(rows: rows.as_slice().take(11),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=0xffffffff: return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice().take_mut(3),edit remove: remove.as_mut_slice())!=0xffffffff: return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	for i in 0..<4:
+		rows[3*i]=as_u64(i+1)
+		rows[3*i+2]=2
+	charge[0]=10
+	let data=b"zabaxx"
+	if term_image_cache(data:,keys: keys.as_slice(),visible: mounted.as_slice(),edit rows: rows.as_mut_slice(),edit charge: charge.as_mut_slice(),limit: 7,cap: 4,prune: false,edit slots: slots.as_mut_slice(),edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=3: return false
+	if charge[0]!=7 or remove[0]!=0 or remove[1]!=0 or remove[2]!=1 or remove[3]!=0: return false
+	charge[0]=1
+	if term_image_cache(data:,keys: keys.as_slice(),visible: mounted.as_slice(),edit rows: rows.as_mut_slice(),edit charge: charge.as_mut_slice(),limit: 0,cap: 2,prune: false,edit slots: slots.as_mut_slice(),edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=3: return false
+	if charge[0]!=0 or remove[0]!=0 or remove[1]!=1 or remove[2]!=1 or remove[3]!=0: return false
+	return term_image_cache(data:,keys: keys.as_slice(),visible: mounted.as_slice(),edit rows: rows.as_mut_slice(),edit charge: charge.as_mut_slice(),limit: 0,cap: 2,prune: true,edit slots: slots.as_mut_slice().take_mut(2),edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())==0xffffffff

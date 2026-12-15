@@ -53,3 +53,26 @@ and distinguished all 128 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 3,835 approved and 1,553 residual
 sites. Wasm had 3,835 approved and 1,553 residual sites.
+
+## Authored color publication
+
+[observed] On 335a4d45, 1,718 records matched the integrated
+example. Six additions cover all seven variants, signed motion
+lanes, repeated references, dark and light averaging, callback
+order and retaining or discarding an explicit interpolation.
+Skipping ks_grad_publish aborted the example. All eight targeted
+changes were distinguished. The final 82 focused tests passed on
+O3, ASan with UBSan, Pilot and Node Wasm with 337 approved and
+404 residual sites in the Wasm replay.
+
+[observed] The first record slice probe failed LSR0107 on take and
+as_mut_slice. The fixed test array now uses explicit slots with
+invalid padding. The typed replay failed the Lean cutpoint check
+in ks_gt_place. Factoring out input and geometry traversals
+resolved it. The publish sweep refused 37 of 40 initially. Two
+additional short output probes check for early writes, leaving
+one equivalent change. The shared color sweep also refused 37 of
+40. Reruns caught all three with a same-tag lookup and negative
+contract checks. Native and Wasm report status 4 on all three
+invalid calls. Pilot reports precondition violations. The first
+combined run was interrupted while running calc.

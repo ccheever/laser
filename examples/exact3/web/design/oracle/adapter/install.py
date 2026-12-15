@@ -184,3 +184,127 @@ def add_owner(dest):
     p.write_text(src[:start]+'include!("storage.rs");\n\n'+src[end:])
     shutil.copyfile(here/'storage.rs',folder/'storage.rs')
     (folder/'lib.rs').touch()
+
+def add_imports(dest):
+    """Keep read_session's public input unchanged. Move the retained table."""
+    folder=dest/'web/src'
+    p=folder/'tokens.rs'
+    s=p.read_text()
+    def splice(start,end,replacement):
+        nonlocal s
+        a=s.index(start)
+        b=s.index(end,a)
+        s=s[:a]+replacement+s[b:]
+    for old,new,count in [
+        ('Arc<BTreeMap<PathBuf, String>>','Arc<Imports>',4),
+        ('Arc<BTreeMap<_, _>>','Arc<Imports>',1),
+        ('&BTreeMap<PathBuf, String>','&Imports',3),
+        ('design, Arc::new(imported))','design, Arc::new(imported.into_iter().collect()))',1),
+        ('include!("overlay.rs");','include!("imports.rs");',1),
+    ]:
+        assert s.count(old)==count,(old,s.count(old))
+        s=s.replace(old,new)
+    splice('        let loan=Overlay::new(', '    pub fn source_overlays', '''        self.imported.source(&entry,&self.source,path)
+    }
+''')
+    splice('            let loan=Overlay::new(', '        let checked_plan', '''            match Arc::make_mut(&mut imported).put(Some(&entry), &checked.path, &edited) {
+                -2 => (),
+                -4 => return Err("The selected source is outside the published app; reopen the page".into()),
+                n => { assert!(n>=0); edited.clone_from(&self.source); }
+            }
+        }
+''')
+    splice('                let expected = if path ==', '                if !k::web_design_check_imports', '''                let entry=self.app.join("app.contract");
+                let expected=if Some(path)==self.design_path.as_deref() && path!=entry {
+                    Some(self.current.as_str())
+                } else {
+                    imported.source(&entry,&edited,path)
+                };
+''')
+    p.write_text(s)
+    shutil.copyfile(here/'imports.rs',folder/'imports.rs')
+    (folder/'lib.rs').touch()
+
+def add_styles(dest):
+    folder=dest/'web/src'
+    p=folder/'tokens.rs'
+    s=p.read_text()
+    def splice(start,end,replacement):
+        nonlocal s
+        a=s.index(start)
+        b=s.index(end,a)
+        s=s[:a]+replacement+s[b:]
+    splice('    shadow: Arc<crate::census::ShadowEdit>', '    has_omitted_styles: bool,', '''    styles: Arc<Styles>,
+    shadow_used: bool,
+    scripts: EditScripts,
+''')
+    splice('        let paired=k::web_design_pair_color', '        Ok(Some(next))', '''        let Some(styles) = self.styles.pair(scheme).map_err(|e|design_refused(e,""))? else {return Ok(None)};
+        let mut next=self.clone();
+        next.styles=Arc::new(styles);
+''')
+    splice('    Shape {\n        shadow: Arc::new(census.shadow_edit', '        has_omitted_styles: census.', '''    let shadow=census.shadow_edit.take().expect("edit shadow census");
+    let mut styles=Styles::default();
+    styles.add(1,b"",&std::mem::take(&mut census.edit_environment));
+    for (file,css) in std::mem::take(&mut census.edit_mode_css) {
+        styles.add(2,file.as_bytes(),&css);
+    }
+    for file in std::mem::take(&mut census.paired_documents) {
+        styles.add(16,file.as_bytes(),"");
+    }
+    for (id,css) in shadow.alternatives {
+        styles.add(32,&id.to_be_bytes(),&css);
+    }
+    for (file,css) in std::mem::take(&mut census.edit_sheets) {
+        styles.add(128,file.as_bytes(),&css);
+    }
+    Shape {
+        styles:Arc::new(styles),
+        shadow_used:shadow.used,
+        scripts: census.edit_scripts.take().expect("edit script census"),
+''')
+    s=s.replace('let action=k::web_design_prepare_source(original.changes(&shape,same),original.sheet(&shape),false).unwrap()',
+                'let (changes,sheet)=original.assess(&shape,same);\n        let action=k::web_design_prepare_source(changes,sheet,false).unwrap()')
+    s=s.replace('let changes=original.changes(&edited,','let (changes,sheet)=original.assess(&edited,').replace('changes,original.sheet(&edited),','changes,sheet,')
+    p.write_text(s)
+    p=folder/'bridge.rs'
+    s=p.read_text()
+    splice('impl Shape {','fn design_refused(','''include!("design_styles.rs");
+impl Shape {
+    fn assess(&self, other:&Self, same:bool) -> (u32,u32) {
+        self.styles.assess(&other.styles,same,self.has_omitted_styles!=other.has_omitted_styles,other.shadow_used)
+    }
+    fn css(&self,action:i32) -> Option<String> {
+        (action==1).then(||self.styles.document())
+    }
+}
+
+''')
+    p.write_text(s)
+    shutil.copyfile(here/'styles.rs',folder/'design_styles.rs')
+    (folder/'lib.rs').touch()
+
+def add_errors(dest):
+    """Only the native link uses this bridge, after the shape substitution."""
+    import re
+    folder=dest/'web/src'
+    p=folder/'bridge.rs'
+    s=p.read_text()
+    s=s[:s.index('fn design_refused(')]
+    s=s.replace('include!("messages.rs");','include!("errors.rs");')
+    s=s[:s.index('        5 => Err(')]+'''        n @ 5..=7 => Err(refusal(2,n as i32,0,"")),
+'''+s[s.index('        s => panic!("unexpected transition'):]
+    p.write_text(s)
+    shutil.copyfile(here/'errors.rs',folder/'errors.rs')
+    p=folder/'tokens.rs'
+    s=p.read_text()
+    for code,phrase in [(1,'since the page was published'),(2,'during preparation')]:
+        pattern=r'format!\(\s*"\{\} changed '+phrase+r';[^"]+",\s*name.display\(\)\s*\)'
+        s,n=re.subn(pattern,f'refusal(4,{code},0,&name.to_string_lossy())',s)
+        assert n==1
+    for phrase,kind in [('The selected source is outside','4,-4'),("The page's selected design changed",'3,2'),('The launched app did not load','3,3')]:
+        s,n=re.subn('"'+phrase+r'[^"]+"\.into\(\)',f'refusal({kind},0,"")',s)
+        assert n==1
+    s,n=re.subn(r'\.ok_or\(\s*"The page has no selected design[^"]+",\s*\)', '.ok_or_else(||refusal(3,1,0,""))',s)
+    assert n==1
+    p.write_text(s)
+    (folder/'lib.rs').touch()

@@ -10,6 +10,8 @@ the word let remains a read. K uses the pinned base text provider.
 
 The local reference uses pristine function expressions at each draw and
 the original names function. Only instrumentation, visibility, event
-storage and isolation of the caller are scaffolding. The two bypasses
-return zero before dispatch. Plan compilation and the refusal that drives
+storage and isolation of the caller are scaffolding. Eight bypasses return zero or false before dispatch. The
+read comparison executes both full generators and compares each complete
+program and event stream. The separate sequence generator also inspects
+the order of every saved list. Only the test oracle decodes K storage. Plan compilation and the refusal that drives
 a second pass still require contract/cli. No approximation is used.

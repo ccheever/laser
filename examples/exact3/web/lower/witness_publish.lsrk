@@ -1,0 +1,49 @@
+fn web_lower_prepare_publish(text: Slice[u8], strings: Slice[u32], slots: Slice[u8], edit spans: Slice[u32], edit pool: Slice[u8], edit kept: Slice[u8]) -> i64:
+	facets fuel
+	if kept.len<slots.len/2 or spans.len<strings.len: return -1
+	for j in 0..<slots.len/2:
+		kept[j]=0
+		if slots[2*j]<=2 and slots[2*j+1]==0: kept[j]=1
+	if web_lower_put(edit dst: pool, pos: 0, s: text)<0: return -1
+	for j in 0..<strings.len: spans[j]=strings[j]
+	return 0
+
+// All code ranges and strings borrow the same immutable plan. The fold
+// pool starts at the plan prefix on every body. Only the JS and witness
+// store survive that body. An allocation retry restarts at the first row.
+@export_abi
+pub fn web_lower_publish(digest, recipe, text: Slice[u8], strings, candidates: Slice[u32], derives: u32, slots: Slice[u8], routed: bool, edit code: Slice[u64], edit graph: Slice[u64], edit scratch: Slice[u32], edit store: Slice[u8], edit spans: Slice[u32], edit pool: Slice[u8], edit tmp: Slice[u8], edit kept: Slice[u8], edit dst: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	let count=candidates.len/5
+	if candidates.len%5!=0 or strings.len%2!=0 or derives>count or slots.len%2!=0 or digest.len!=64: return -3
+	if web_lower_prepare_publish(text:, strings:, slots:, edit spans:, edit pool:, edit kept:)<0: return -1
+	let used=web_lower_plan_decode(text:, strings:, candidates:, edit code:, edit scratch:)
+	if used<0: return used
+	let offset=strings.len/2
+	let rows=offset+count*2
+	var p=web_lower_put(edit dst: store, pos: 0, s: text)
+	if p<0: return p
+	var empty: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let at=rows+6*i
+		scratch[at]=candidates[i*5]
+		scratch[at+1]=candidates[i*5+1]
+		scratch[at+2]=candidates[i*5+2]
+		scratch[at+3]=candidates[i*5+3]
+		scratch[at+4]=0xffffffff
+		scratch[at+5]=0
+		let start=scratch[offset+2*i]
+		let end=scratch[offset+2*i+1]
+		let action=i>=derives
+		var args: u32=0
+		if action: args=candidates[i*5+4]
+		let n=web_lower_graph(code: code.take(as_u32(used)*4), start:, root: end, derives: scratch.tail(offset).take(derives*2), slots: kept.take(slots.len/2), args:, params: empty.as_slice().take(0), links: strings.take(0), roots: strings.take(0), routed:, checked: action and not routed, fold: true, entries: offset, bytes: text.len, edit spans:, edit pool:, edit scratch: tmp, edit dst: graph)
+		if n== -1: return -1
+		if n<0: continue
+		let size=web_lower_witness_js(graph: graph.take(as_u32(n)), action:, text: pool, spans:, edit dst: store.tail_mut(as_u32(p)))
+		if size<0: return size
+		scratch[at+4]=as_u32(p)
+		scratch[at+5]=as_u32(size)
+		p+=size
+	if web_lower_put(edit dst:, pos: 0, s: digest)<0: return -1
+	return web_lower_witness(store: store.take(as_u32(p)), rows: scratch.tail(rows).take(count*6), derives:, recipe:, edit dst:, edit index:)

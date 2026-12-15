@@ -1,0 +1,34 @@
+from "types.lsrk" import AppleWorker
+from "jobs.lsrk" import ApplePausedJob, apple_shared_job_find, apple_shared_job_put, apple_shared_job_take
+
+@export_abi
+pub fn test_apple_paused_jobs() -> bool:
+	facets fuel
+	var w=AppleWorker(runtime: 1, wake: 2, batch: 3, answers: 4, jobs: 0, phase: 6)
+	var rows: Arena[ApplePausedJob]=arena_new(0)
+	var tiny: Arena[ApplePausedJob]=arena_new(1)
+	var value=ApplePausedJob(ticket: 18446744073709551615, capability: 21, call: 22)
+	var old=ApplePausedJob(ticket: 42, capability: 23, call: 24)
+	if apple_shared_job_put(edit worker: w, edit rows: tiny, value:, edit prior: old)!=0 or w.jobs!=0 or old.call!=24: return false
+	if apple_shared_job_put(edit worker: w, edit rows:, value:, edit prior: old)!=1: return false
+	value.ticket=0
+	value.call=0
+	if apple_shared_job_put(edit worker: w, edit rows:, value:, edit prior: old)!=1: return false
+	value.ticket=88
+	value.call=3
+	if apple_shared_job_put(edit worker: w, edit rows:, value:, edit prior: old)!=1 or old.ticket!=42: return false
+	if w.jobs!=3 or rows.len!=3 or rows.at(0).ticket!=0 or rows.at(1).ticket!=88 or rows.at(2).ticket!=18446744073709551615: return false
+	if apple_shared_job_find(rows:, ticket: 0)!=0 or apple_shared_job_find(rows:, ticket: 88)!=1 or apple_shared_job_find(rows:, ticket: 86)!=3: return false
+	value.call=5
+	value.capability=9
+	if apple_shared_job_put(edit worker: w, edit rows:, value:, edit prior: old)!=2 or w.jobs!=3 or old.call!=3 or old.capability!=21: return false
+	w.jobs=4
+	if apple_shared_job_put(edit worker: w, edit rows:, value:, edit prior: old)!=0: return false
+	if apple_shared_job_take(edit worker: w, edit rows:, ticket: 88, edit job: old): return false
+	w.jobs=3
+	if not apple_shared_job_take(edit worker: w, edit rows:, ticket: 88, edit job: old): return false
+	if apple_shared_job_take(edit worker: w, edit rows:, ticket: 88, edit job: old): return false
+	if old.call!=5 or old.capability!=9 or w.jobs!=2 or rows.at(1).call!=22: return false
+	if not apple_shared_job_take(edit worker: w, edit rows:, ticket: 0, edit job: old) or old.call!=0: return false
+	if not apple_shared_job_take(edit worker: w, edit rows:, ticket: 18446744073709551615, edit job: old): return false
+	return rows.len==0 and w.jobs==0 and w.phase==6 and old.call==22 and apple_shared_job_find(rows:, ticket: 0)==0

@@ -1,0 +1,6 @@
+// Top-level DOM entries are followed by their direct children.
+pub record ClSection:
+	kind: u32
+	children: u32
+	slot: u32
+	generation: u32

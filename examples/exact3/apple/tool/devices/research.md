@@ -30,8 +30,7 @@ The native archive includes the base modules in the Lean counts.
 Selection uses a stable index order and caller-borrowed id sets. Every
 source candidate retains its input ordinal. The first exact UDID is
 resolved before sorting. Ambiguity returns every booted candidate even
-if the tie involved a smaller installed subset. The ABI uses JSON only
-to marshal Rust rows. K parses raw inventory before any filtering, and
+if the tie involved a smaller installed subset. The initial ABI used JSON to marshal Rust rows. K parses raw inventory before any filtering, and
 also owns encoding of returned rows. Arena-backed ranges refer to
 decoded strings, so escaped spellings compare by value.
 
@@ -60,7 +59,7 @@ compile diagnostic at resident_tests.rs:723. Its 25 pool tests passed.
 
 ## Evidence and limits
 
-The final run adds two attempts from reader.rs. The stock Apple session
+The initial run includes two attempts from reader.rs. The stock Apple session
 applies an initial revision, then applies or deliberately accepts the
 wrong base. The oracle records each comparison operand at the Apple
 boundary, including absent entries, all per-node side tables and the
@@ -74,7 +73,7 @@ This is a replay of the comparison, not a replacement for those crates.
 Both enabled cases directly in simulator.rs are recorded. Four label
 trees carry the original contract source. The pairing case includes
 the call order, sample values, median and spread for each arm and their
-difference. These finite inputs do not exercise total ordering of NaNs.
+difference. The first finite run did not exercise NaNs.
 The file still has no rung because the two ignored cases did not run.
 The ignored navigation case at line 422 unconditionally panics.
 
@@ -130,14 +129,48 @@ three-arm replay of 215 checks passed. The seven borrowed modules
 compared byte-for-byte with the lead's base 006 files. The frozen
 declaration file still hashes to the value in PLAN.md.
 
-## Final run
+## Update 6
 
-The 194 vectors and 21 state checks passed on all three Laser arms
-and Wasm. Both builds of the 19 command scenarios agreed across 123
-requests. The 45 explicit mutations and all 56 sampled changes were
-refused. The linked device, pool and simulator binary checks passed
-9, 25 and 13 cases respectively. The simulator binary retained 24
-ignores. The Apple library had 424 passes, 43 ignores and one Swift
-ceiling failure. The iOS library had 44 passes, 38 ignores and one
-missing-design diagnostic failure. Both stock controls failed at the
-same lines with the same errors. The default check returned 1.
+The first rerun used the same compiler before new edits. The original
+unfiltered library invocation was stopped before the signal-to-PID-1
+test. The baseline and final library summaries both exclude that test.
+No original Rust test was edited. The two public record imports remain
+the same identities as the lead's types.lsrk.
+
+The interactive path now moves fields as length-prefixed bytes. K
+constructs AtHumanSimulator records directly in its candidate arena
+and maintains a sorted AtSpan index across pool files. The host keeps
+a locked byte allocation for bundle paths and lends it to K. A stored
+path keeps its original spelling. Repeated separators and interior dots
+compare equal. An initial dot and a parent component are meaningful.
+The old adapter rebuilt a normalized path list on every installation.
+
+The stock generation harness copies the original private event, pin and
+PID code into an example. It reuses the bodies operating on file contents
+after the read and before publication. It compares the K return tags and
+text with Rust, including malformed input and deep JSON. The focused
+launch replay captures values before serde_json can turn nonfinite
+numbers into null. IEEE total ordering preserves the sign of zero.
+NaN outputs compare by class. Counts and categories are in REPORT.md.
+
+The first path comparison mutation produced a nonterminating loop.
+I stopped that worker. Its result was discarded. The new component
+iterator terminates on exhausted spans. Fresh sweeps found untested
+truncated ID frames, an exactly four-byte empty frame, out-of-range
+bundle indices, rejected-write atomicity and command tags. Direct
+assertions cover each. The saved sweeps have no timeouts or survivors.
+Each file retains the pin and test hash of its last sweep. Sampled
+mutations do not establish exhaustive guard coverage.
+
+K owns the lease writer, including UTF-8 escaping, numeric output,
+ordered object keys and last-duplicate semantics. The number, JSON and text modules
+are unchanged in the latest published snapshot 007. A stable merge sort orders the
+keys in each object. Array children keep their original order. The
+nonempty CLI comparison includes a repeated key, nested object,
+fractional number, negative zero and a Unicode string.
+
+The host continues to own long-lived child and channel handles, native
+filesystem and SDK effects, Debug text for OS types, some sequencing
+and construction of the public result types. The two ABI probes and
+eight missing-observation probes are documented in the lane's
+BLOCKERS.md. No new dependency was copied from another group.

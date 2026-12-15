@@ -64,12 +64,18 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
         skipped.update(('gn_metal_admit','gn_metal_restart','gn_editor'))
     assert not (missing(calls)-skipped),missing(calls)
     for name in ('drift','wharf','lantern-field'):
-        assert {'gn_fixture','gn_fixture_next'}<=set(samples[name]['entries'])
+        assert {'gn_fixture','gn_fixture_next','gn_register'}<=set(samples[name]['entries'])
     for name in ('drift-metal','drift-vulkan','wharf-metal','wharf-vulkan','live-atlas'):
         assert 'gn_gate' in samples[name]['entries']
     for name in ('drift','wharf'):
         screen='metal' if sys.platform=='darwin' else 'vulkan'
-        assert 'gn_fixture_next' in samples[name+'-'+screen]['entries']
+        sample=name+'-'+screen
+        assert {'gn_fixture','gn_fixture_next','gn_register','gn_bundle'}<=set(samples[sample]['entries'])
+        assert re.fullmatch('[0-9a-f]{16}',samples[name]['output'])
+        assert samples[name]['output']==samples[sample]['output'],sample
+        assert 'gn_bundle_error' in samples[sample+'-directory']['entries']
+    if sys.platform=='darwin':
+        assert 'gn_wharf_pin' in samples['wharf-metal-pin']['entries']
     if skipped: print('Platform-only probes not run:',sorted(skipped))
     assert e['bypass']['wrappers']>=len(required_calls()) and not e['bypass']['observed']
     assert set(e['bypass']['missing'])==required_calls()
@@ -77,7 +83,7 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
         assert missing(calls-{call})-skipped=={call},call
     scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())
            for r in csv.DictReader(Path('oracle/scope.tsv').open(),delimiter='\t')}
-    assert set(scope)>={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}
+    assert set(scope)=={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}
     for package,stats in packages.items():
         assert set(stats['entries']) & set.union(*scope.values()),package
     for row in rows:

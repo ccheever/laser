@@ -1,0 +1,33 @@
+from "shared.lsrk" import LcParagraph, LcSegment, LcSourceControl
+
+pub fn lc_paragraph_new(first, segment, control, direction: u32) -> LcParagraph:
+	requires direction<=1
+	return LcParagraph(segment_first: segment, segment_count: 0, control_first: control, control_count: 0, direction:, text_first: first, text_count: 0)
+
+pub fn lc_paragraph_append(edit p: LcParagraph, edit segments: Arena[LcSegment], node, n, bits, bytes: u32) -> bool:
+	if p.text_first>bytes or p.text_count>bytes-p.text_first or n>bytes-p.text_first-p.text_count: return false
+	if p.segment_first>segments.len or p.segment_count!=segments.len-p.segment_first: return false
+	if n==0: return true
+	if node==4294967295:
+		if n!=1: return false
+	else:
+		if not segments.push(LcSegment(node:, first: p.text_count, count: n, em_bits: bits)): return false
+		p.segment_count+=1
+	p.text_count+=n
+	return true
+
+pub fn lc_paragraph_control(edit p: LcParagraph, edit controls: Arena[LcSourceControl], value: LcSourceControl) -> bool:
+	if p.control_first>controls.len or p.control_count!=controls.len-p.control_first: return false
+	if value.count==0 or value.first>p.text_count or value.count>p.text_count-value.first: return false
+	if value.scalar>1114111 or (value.scalar>=55296 and value.scalar<=57343): return false
+	if not controls.push(value): return false
+	p.control_count+=1
+	return true
+
+pub fn lc_paragraph_owner(p: LcParagraph, edit segments: Arena[LcSegment], offset: u32) -> u32:
+	facets fuel
+	if offset>=p.text_count or p.segment_first>segments.len or p.segment_count>segments.len-p.segment_first: return 4294967295
+	for i in 0..<p.segment_count:
+		let s=segments.at(p.segment_first+i)
+		if offset>=s.first and offset-s.first<s.count: return s.node
+	return 4294967295

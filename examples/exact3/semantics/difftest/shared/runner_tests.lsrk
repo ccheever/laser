@@ -1,0 +1,188 @@
+from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner, DtObserveError, DtStepped
+from "runner.lsrk" import dt_driver_row_add, dt_driver_row_find, dt_driver_row_set, dt_live_control_add, dt_live_control_find, dt_live_control_set, DtPersistedSlot, dt_persisted_slot_put, dt_persisted_slot_find, dt_core_runner_add, dt_core_runner_find, dt_core_runner_set, DtDeliveryError, dt_delivery_error_add, dt_delivery_error_find, dt_delivery_error_set, DtHeldInput, dt_held_input_add, dt_held_input_find, dt_held_input_set, dt_observe_error_add, dt_observe_error_find, dt_observe_error_set, dt_stepped_row_add, dt_stepped_row_find, dt_stepped_row_set
+
+pub fn test_dt_driver_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtDriver]=arena_new(0)
+	let item=DtDriver(runner: 5, plan_id: 6, oracle: 7, step: 8)
+	var tiny: Arena[DtDriver]=arena_new(1)
+	if dt_driver_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_driver_row_find(rows:, plan_id: item.plan_id, start: 0)!=0xffffffff: return 1
+	if dt_driver_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_driver_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.plan_id=103
+	if dt_driver_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_driver_row_find(rows:, plan_id: item.plan_id, start: 1)!=0xffffffff: return 5
+	if dt_driver_row_find(rows:, plan_id: other.plan_id, start: 0)!=1: return 6
+	if dt_driver_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_driver_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_driver_row_find(rows:, plan_id: item.plan_id, start: 1)!=1: return 9
+	if dt_driver_row_find(rows:, plan_id: item.plan_id, start: 0)!=0: return 10
+	if rows.at(1).step!=item.step: return 11
+
+	return 0
+
+pub fn test_dt_live_control_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtControl]=arena_new(0)
+	let item=DtControl(id: 5, press: 6, input: 7)
+	var tiny: Arena[DtControl]=arena_new(1)
+	if dt_live_control_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_live_control_find(rows:, id: item.id, start: 0)!=0xffffffff: return 1
+	if dt_live_control_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_live_control_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.id=103
+	if dt_live_control_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_live_control_find(rows:, id: item.id, start: 1)!=0xffffffff: return 5
+	if dt_live_control_find(rows:, id: other.id, start: 0)!=1: return 6
+	if dt_live_control_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_live_control_set(edit rows:, id: 1, value: item): return 8
+	if dt_live_control_find(rows:, id: item.id, start: 1)!=1: return 9
+	if dt_live_control_find(rows:, id: item.id, start: 0)!=0: return 10
+	if rows.at(1).input!=item.input: return 11
+
+	return 0
+
+pub fn test_dt_persisted_slot_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPersistedSlot]=arena_new(0)
+	var item=DtPersistedSlot(name: 5, bytes: 6)
+	var tiny: Arena[DtPersistedSlot]=arena_new(1)
+	if dt_persisted_slot_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_persisted_slot_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_persisted_slot_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_persisted_slot_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_persisted_slot_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.bytes=71
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).bytes!=item.bytes: return 8
+
+	return 0
+
+pub fn test_dt_core_runner_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtCoreRunner]=arena_new(0)
+	let item=DtCoreRunner(plan_id: 5, session: 6, mirror: 7, oracle: 8, persisted: 9, mutation_requests: 10, pending_http: 11, pending_modules: 12, failed_resources: 13, held: 14, trace: 15)
+	var tiny: Arena[DtCoreRunner]=arena_new(1)
+	if dt_core_runner_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_core_runner_find(rows:, session: item.session, start: 0)!=0xffffffff: return 1
+	if dt_core_runner_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_core_runner_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.session=103
+	if dt_core_runner_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_core_runner_find(rows:, session: item.session, start: 1)!=0xffffffff: return 5
+	if dt_core_runner_find(rows:, session: other.session, start: 0)!=1: return 6
+	if dt_core_runner_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_core_runner_set(edit rows:, id: 1, value: item): return 8
+	if dt_core_runner_find(rows:, session: item.session, start: 1)!=1: return 9
+	if dt_core_runner_find(rows:, session: item.session, start: 0)!=0: return 10
+	if rows.at(1).trace!=item.trace: return 11
+
+	return 0
+
+pub fn test_dt_delivery_error_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtDeliveryError]=arena_new(0)
+	let item=DtDeliveryError(tag: 0, runner_error: 6)
+	var tiny: Arena[DtDeliveryError]=arena_new(1)
+	if dt_delivery_error_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_delivery_error_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_delivery_error_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_delivery_error_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_delivery_error_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_delivery_error_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_delivery_error_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_delivery_error_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_delivery_error_set(edit rows:, id: 1, value: item): return 8
+	if dt_delivery_error_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_delivery_error_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).runner_error!=item.runner_error: return 11
+
+	var bad0=item
+	bad0.tag=2
+	if dt_delivery_error_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_delivery_error_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_held_input_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtHeldInput]=arena_new(0)
+	let item=DtHeldInput(slot: 5, generation: 6, event_kind: 7, payload: 8, target_bits: 9, action_name: 10, remaining_fires: 11)
+	var tiny: Arena[DtHeldInput]=arena_new(1)
+	if dt_held_input_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_held_input_find(rows:, slot: item.slot, start: 0)!=0xffffffff: return 1
+	if dt_held_input_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_held_input_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.slot=103
+	if dt_held_input_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_held_input_find(rows:, slot: item.slot, start: 1)!=0xffffffff: return 5
+	if dt_held_input_find(rows:, slot: other.slot, start: 0)!=1: return 6
+	if dt_held_input_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_held_input_set(edit rows:, id: 1, value: item): return 8
+	if dt_held_input_find(rows:, slot: item.slot, start: 1)!=1: return 9
+	if dt_held_input_find(rows:, slot: item.slot, start: 0)!=0: return 10
+	if rows.at(1).remaining_fires!=item.remaining_fires: return 11
+
+	return 0
+
+pub fn test_dt_observe_error_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtObserveError]=arena_new(0)
+	let item=DtObserveError(tag: 0, first: 6, second: 7, third: 8)
+	var tiny: Arena[DtObserveError]=arena_new(1)
+	if dt_observe_error_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_observe_error_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_observe_error_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_observe_error_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_observe_error_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_observe_error_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_observe_error_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_observe_error_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_observe_error_set(edit rows:, id: 1, value: item): return 8
+	if dt_observe_error_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_observe_error_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).third!=item.third: return 11
+
+	var bad0=item
+	bad0.tag=16
+	if dt_observe_error_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_observe_error_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_stepped_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtStepped]=arena_new(0)
+	let item=DtStepped(receipts: 5, error: 6, needs_apply: 1)
+	var tiny: Arena[DtStepped]=arena_new(1)
+	if dt_stepped_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_stepped_row_find(rows:, receipts: item.receipts, start: 0)!=0xffffffff: return 1
+	if dt_stepped_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_stepped_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.receipts=103
+	if dt_stepped_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_stepped_row_find(rows:, receipts: item.receipts, start: 1)!=0xffffffff: return 5
+	if dt_stepped_row_find(rows:, receipts: other.receipts, start: 0)!=1: return 6
+	if dt_stepped_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_stepped_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_stepped_row_find(rows:, receipts: item.receipts, start: 1)!=1: return 9
+	if dt_stepped_row_find(rows:, receipts: item.receipts, start: 0)!=0: return 10
+	if rows.at(1).error!=item.error: return 11
+
+	var bad0=item
+	bad0.needs_apply=2
+	if dt_stepped_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_stepped_row_set(edit rows:, id: 0, value: bad0): return 31
+	return 0

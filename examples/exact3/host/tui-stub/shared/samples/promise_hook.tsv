@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+promise_hook.lsrk	16	1	rows.push(item)	false	refused
+promise_hook.lsrk	16	1	rows.push(item)	true	refused
+promise_hook.lsrk	17	3	0xffffffff	0xfffffffe	refused
+promise_hook.lsrk	22	1	!=	==	refused
+promise_hook.lsrk	22	1	i!=0	false	refused
+promise_hook.lsrk	22	3	0	1	refused
+promise_hook.lsrk	23	3	1	0	refused
+promise_hook.lsrk	25	1	and	or	refused
+promise_hook.lsrk	25	1	==	!=	refused
+promise_hook.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+promise_hook.lsrk	25	1	==	!=	refused
+promise_hook.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+promise_hook.lsrk	26	3	0xffffffff	0x100000000	refused
+promise_hook.lsrk	29	1	<	<=	SURVIVED
+promise_hook.lsrk	31	1	!=	==	refused
+promise_hook.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+promise_hook.lsrk	31	1	!=	==	refused
+promise_hook.lsrk	31	1	or	and	refused
+promise_hook.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+promise_hook.lsrk	31	1	false	true	refused
+promise_hook.lsrk	33	1	true	false	refused
+promise_hook.lsrk	41	1	hook==1	false	refused
+promise_hook.lsrk	41	1	hook==1	true	refused
+promise_hook.lsrk	41	1	==	!=	refused
+promise_hook.lsrk	41	3	1	2	refused
+promise_hook.lsrk	41	3	1	0	refused
+promise_hook.lsrk	42	1	==	!=	refused
+promise_hook.lsrk	42	1	hook==2	true	refused
+promise_hook.lsrk	42	1	hook==2	false	refused
+promise_hook.lsrk	42	3	2	3	refused
+promise_hook.lsrk	46	1	!=	==	refused
+promise_hook.lsrk	46	3	0xffffffff	0x100000000	refused
+promise_hook.lsrk	52	3	0	1	refused
+promise_hook.lsrk	53	1	item.owner==owner and tui_promise_hook_allowed(item.target,tui_promise_hook_present)	true	refused
+promise_hook.lsrk	53	1	and	or	refused
+promise_hook.lsrk	53	1	item.owner==owner and tui_promise_hook_allowed(item.target,tui_promise_hook_present)	false	refused
+promise_hook.lsrk	53	1	==	!=	refused
+promise_hook.lsrk	56	3	0	1	refused
+promise_hook.lsrk	57	3	1	2	refused
+promise_hook.lsrk	57	3	1	0	refused

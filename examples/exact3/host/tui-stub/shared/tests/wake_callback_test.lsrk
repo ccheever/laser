@@ -1,0 +1,45 @@
+from "types.lsrk" import TuiRequest
+
+from "wake_callback.lsrk" import TuiWakeCallbackRow, tui_wake_callback_create, tui_wake_callback_find, tui_wake_callback_edit, tui_wake_callback_request
+
+pub fn test_tui_wake_callback_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiWakeCallbackRow]=arena_new(0)
+	var full: Arena[TuiWakeCallbackRow]=arena_new(1)
+	var item=TuiWakeCallbackRow(owner: 1, token: 1, hook: 1, target: 1, root: 1, channel: 1, generation: 1, pending: 1)
+	if tui_wake_callback_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_wake_callback_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_wake_callback_create(edit rows:,item:)!=0: return false
+	if tui_wake_callback_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_wake_callback_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_wake_callback_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.hook=2
+	item.owner=2
+	if tui_wake_callback_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_wake_callback_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).hook!=1: return false
+	if tui_wake_callback_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_wake_callback_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).hook!=2: return false
+	if tui_wake_callback_create(edit rows:,item:)!=2: return false
+	return tui_wake_callback_find(rows:,owner: 1,token: 1)==2 and tui_wake_callback_find(rows:,owner: 1,token: 2)==1
+
+pub fn test_tui_wake_callback_route() -> bool:
+	facets fuel
+	var item=TuiWakeCallbackRow(owner: 1, token: 1, hook: 1, target: 1, root: 1, channel: 1, generation: 1, pending: 1)
+	item.token=29
+	item.target=7
+	for i in 0..<4:
+		item.hook=i
+		let request=tui_wake_callback_request(item:,owner: 1,start: 3,count: 2)
+		if request.handle!=7 or request.ticket!=29 or request.epoch!=1 or request.start!=3 or request.count!=2 or request.flags!=0: return false
+		if i<=2:
+			if request.op!=i: return false
+		else if request.op!=0: return false
+	item.hook=1
+	if tui_wake_callback_request(item:,owner: 2,start: 0,count: 0).op!=0: return false
+	item.target=0xffffffff
+	return tui_wake_callback_request(item:,owner: 1,start: 0,count: 0).op==0

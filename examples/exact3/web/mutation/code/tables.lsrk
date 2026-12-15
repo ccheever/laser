@@ -1,0 +1,110 @@
+from "mutation_rows.lsrk" import WebMutationValue, WebMutationFrame
+
+// 0 null, 1/2 false/true, 3 unsigned, 4 signed, 5 binary64, 6 UTF-8,
+// 7 array, 8 object, 9 numeric style key. Object keys keep census order.
+fn web_mutation_scalar(row: WebMutationValue, bytes: Slice[u8], pos: i64, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	if row.kind==0: return web_mutation_put(edit dst:, pos:, text: b"null")
+	if row.kind==1: return web_mutation_put(edit dst:, pos:, text: b"false")
+	if row.kind==2: return web_mutation_put(edit dst:, pos:, text: b"true")
+	if row.kind==6:
+		if row.start>row.end or row.end>bytes.len: return -3
+		return web_mutation_quote(edit dst:, pos:, value: bytes.tail(row.start).take(row.end-row.start), edit scratch:, braces: false)
+	if row.kind>5 and row.kind!=9: return -3
+	var n=pos
+	if row.kind==9: n=web_mutation_put(edit dst:, pos: n, text: b"\"")
+	if n<0: return n
+	var size: i64=0
+	if row.kind==5: size=base_display(bits: row.bits, single: false, json: true, edit dst: dst.tail_mut(as_u32(n)))
+	else: size=base_digits(bits: row.bits, is_signed: row.kind==4, edit dst: dst.tail_mut(as_u32(n)))
+	if size<0: return size
+	if row.kind==9: return web_mutation_put(edit dst:, pos: n+size, text: b"\"")
+	return n+size
+
+// The stack contains unfinished containers only. Complete all ancestors
+// whose last child just closed before accepting the next token.
+fn web_mutation_tree(rows: Slice[WebMutationValue], bytes: Slice[u8], start, end: u32, pos: i64, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	if start>=end or end>rows.len: return -3
+	var stack: Arena[WebMutationFrame]=arena_new(0)
+	var n=pos
+	for i in start..<end:
+		let row=rows[i]
+		if stack.len==0:
+			if i!=start: return -3
+		else:
+			let p=stack.len-1
+			var parent=stack.at(p)
+			if parent.key==1 and row.kind!=6 and row.kind!=9: return -3
+			if parent.key==0 and row.kind==9: return -3
+			if parent.kind==8 and parent.key==0:
+				n=web_mutation_put(edit dst:, pos: n, text: b":")
+			else if parent.first==0:
+				n=web_mutation_put(edit dst:, pos: n, text: b",")
+			parent.first=0
+			if parent.key==1: parent.key=0
+			else:
+				parent.remaining-=1
+				if parent.kind==8: parent.key=1
+			stack[p]=parent
+		if row.kind==7 or row.kind==8:
+			if row.bits>as_u64(end-i-1): return -3
+			var key: u8=0
+			if row.kind==7: n=web_mutation_put(edit dst:, pos: n, text: b"[")
+			else:
+				key=1
+				n=web_mutation_put(edit dst:, pos: n, text: b"{")
+			if not stack.push(WebMutationFrame(kind: row.kind, remaining: as_u32(row.bits), first: 1, key:)): return -1
+		else:
+			n=web_mutation_scalar(row:, bytes:, pos: n, edit scratch:, edit dst:)
+		if n<0: return n
+		while stack.len!=0:
+			let frame=stack.at(stack.len-1)
+			if frame.remaining!=0: break
+			if frame.kind==7: n=web_mutation_put(edit dst:, pos: n, text: b"]")
+			else: n=web_mutation_put(edit dst:, pos: n, text: b"}")
+			stack.pop()
+			if n<0: return n
+	if stack.len!=0: return -3
+	return n
+
+// First three arrays contain held slots, resource names and mutation
+// names. The schema follows. Site and style boundaries are byte offsets
+// in the returned draft, for omission when publishing an editable page.
+@export_abi
+pub fn web_mutation_tables(rows: Slice[WebMutationValue], bytes: Slice[u8], edit_only: u8, styles: u32, edit boundary: Slice[u32], edit scratch: Slice[u8], edit sites: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if edit_only>1 or boundary.len==0: return -3
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"const hostSlots=")
+	var start: u32=0
+	for i in 0..<3:
+		if start>=rows.len or rows[start].kind!=7: return -3
+		if rows[start].bits>as_u64(rows.len-start-1): return -3
+		let end=start+1+as_u32(rows[start].bits)
+		n=web_mutation_tree(rows:, bytes:, start:, end:, pos: n, edit scratch:, edit dst:)
+		if i==0: n=web_mutation_put(edit dst:, pos: n, text: b",hostTargets=[")
+		else if i==1: n=web_mutation_put(edit dst:, pos: n, text: b",")
+		else: n=web_mutation_put(edit dst:, pos: n, text: b"],hostStateSchema=")
+		start=end
+	if start>=rows.len or rows[start].kind!=6: return -3
+	n=web_mutation_scalar(row: rows[start], bytes:, pos: n, edit scratch:, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b";")
+	if n<0: return n
+	let cut=as_u32(n)
+	n=web_mutation_put(edit dst:, pos: n, text: b"let hostSites=")
+	if n<0: return n
+	if edit_only==1: n=web_mutation_put(edit dst:, pos: n, text: b"[]")
+	else:
+		if start+1>=styles or styles>=rows.len or rows[start+1].kind!=7 or rows[styles].kind!=8: return -3
+		let size=web_mutation_tree(rows:, bytes:, start: start+1, end: styles, pos: 0, edit scratch:, edit dst: sites)
+		if size<0: return size
+		let written=web_mutation_inspector(json: sites.take(as_u32(size)), edit dst: dst.tail_mut(as_u32(n)))
+		if written<0: return written
+		n+=written
+	n=web_mutation_put(edit dst:, pos: n, text: b";const hostStyles=")
+	if edit_only==1: n=web_mutation_put(edit dst:, pos: n, text: b"{}")
+	else: n=web_mutation_tree(rows:, bytes:, start: styles, end: rows.len, pos: n, edit scratch:, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b";")
+	if n>=0: boundary[0]=cut
+	return n

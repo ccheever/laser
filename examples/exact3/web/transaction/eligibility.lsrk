@@ -1,0 +1,63 @@
+// Check cheap gates before consulting the projection and route providers.
+@export_abi
+pub fn web_transaction_region_gate(flags: Slice[u8], router: bool, routes: u32) -> bool:
+	facets fuel
+	if flags.len!=8 or not router or routes<2: return false
+	for i in 0..<flags.len:
+		if flags[i]!=0: return false
+	return true
+
+@export_abi
+pub fn web_transaction_region_plan(flags, owners, text: Slice[u8], ends: Slice[u32]) -> bool:
+	facets fuel
+	if flags.len!=10: return false
+	for i in 0..<7:
+		if flags[i]!=0: return false
+	for i in 7..<10:
+		if flags[i]==0: return false
+	for i in 0..<owners.len:
+		if owners[i]!=0: return false
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if pos>end or end>text.len: return false
+		if web_transaction_has(s: text.tail(pos).take(end-pos),key: WEB_TRANSACTION_BOOT): return false
+		pos=end
+	return pos==text.len
+
+fn web_transaction_forbidden(op: WebTransactionInstruction, router: u32) -> bool:
+	if op.tag==34 and op.first==router: return true
+	let id=op.first&255
+	return op.tag==33 and id>=8 and id<=14
+
+// A navigation handler forwards a link (1) or refuses splitting (2).
+// All other roots (0) participate once, in ascending action order.
+@export_abi
+pub fn web_transaction_region_actions(pool: Slice[u8], derives, inputs, ends, sources, actions, writes: Slice[u32], router: u32) -> bool:
+	facets fuel
+	if sources.len%2!=0 or actions.len%3!=0: return false
+	var active: Arena[u8]=arena_new(0)
+	for i in 0..<actions.len/3:
+		if not active.push(0): return false
+	for i in 0..<sources.len/2:
+		let id=sources[2*i]
+		let kind=sources[2*i+1]
+		if id>=active.len or kind>1: return false
+		if kind==0: active[id]=1
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	var pos: u32=0
+	for i in 0..<active.len:
+		let stop=actions[i*3+2]
+		if stop<pos or stop>writes.len: return false
+		let first=pos
+		pos=stop
+		if active[i]==0: continue
+		for j in first..<stop:
+			if writes[j]==router: return false
+		if not stack.push(WebTransactionBody(start: actions[i*3],size: actions[i*3+1])): return false
+		ops.clear()
+		if web_transaction_walk(pool:, derives:, inputs:, ends:, edit stack:, edit ops:)<0: return false
+		for j in 0..<ops.len:
+			if web_transaction_forbidden(op: ops.at(j),router:): return false
+	return pos==writes.len

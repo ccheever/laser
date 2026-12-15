@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+look_read.lsrk	36	1	<	<=	SURVIVED	14	while pos<keys.len:
+look_read.lsrk	54	1	result.found==0	true	refused	16	if result.found==0: return r
+look_read.lsrk	90	1	false	true	refused	14	return gc_authoring_look_bake(found: bake.description, expected:, present: listed.has_bake, delivery: false)
+look_read.lsrk	94	1	delivery	false	refused	15	if delivery:
+look_read.lsrk	119	1	not	(removed)	refused	17	return present and not delivery
+look_read.lsrk	126	1	read.code!=0	true	refused	14	if read.code!=0: return 0
+look_read.lsrk	128	1	and	or	refused	15	if provider!=1 and provider!=2: return 0
+look_read.lsrk	128	1	!=	==	refused	15	if provider!=1 and provider!=2: return 0

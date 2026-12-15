@@ -92,9 +92,12 @@ dependent game and GPU crates is claimed here.
 | live-atlas main | gn_gate checks platform support. gn_editor requests the shader file, decides whether to advance the argument iterator, selects the check mode and emits the missing-bundle error. The separate editor itself remains mixed. |
 
 The adapter installs bodies only inside its temporary tree. Example
-traces in evidence.json come from eight distinct runs of the binaries
-built by Cargo. Each runs in an empty directory with no adjacent shader
-bundle. The editor therefore tests a refusal without opening a window.
+traces in evidence.json include eight Cargo binaries, each launched
+without a shader bundle. The editor therefore tests a refusal without
+opening a window. Drift and Wharf each run again with a directory at
+the expected shader path. On macOS the Wharf launcher also receives
+a zero-row key table and an untrusted manifest. The check requires
+the diagnostic and the corresponding K call for each refusal.
 
 ## Checks
 
@@ -116,7 +119,7 @@ No install or toolchain download is part of this check.
   each package. All three logs stay in CARGO_TARGET_DIR. The runner
   returns failure if any package fails, including native-sound.
 - [Runtime scope](oracle/scope.tsv) lists the entry points required
-  for each partially integrated source or example. The result for
+  for every integrated source or example. The result for
   native and the guide determines eligibility for those rows. The
   guide must reach gn_capture inside its end-to-end test. See
   [observed entries](oracle/cases.tsv) for each named thread.
@@ -152,8 +155,8 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,399 |
-| Python runner and oracle | 1,191 |
+| Python runner and oracle | 1,224 |
 | Private K tests | 519 |
 | Rust adapter | 1,105 |
-| Python adapter including inline Rust | 380 |
+| Python adapter including inline Rust | 381 |
 | Shell runners | 28 |

@@ -1,0 +1,12 @@
+// A full epoch refuses each subsequent tick with the same diagnostic.
+// Return zero for success, the written byte count for exhaustion, or
+// u32 max for a malformed owner, outstanding loan or short output.
+@export_abi
+pub fn gc_scratch_epoch(edit slots: Slice[u64], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if slots.len<4 or slots[1]>as_u64((slots.len-4)/6): return 4294967295
+	if gc_scratch_begin(edit slots:): return 0
+	if slots[0]!=GC_SCRATCH_MAX: return 4294967295
+	let message=b"scratch epochs exhausted"
+	if text.len<message.len: return 4294967295
+	return gd_copy(edit dst: text, at: 0, src: message)

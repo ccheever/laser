@@ -809,3 +809,123 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 642845 14764065 3072
 638278 17543618 3072
 ```
+
+## Compiler update 6 and the Windows decision tests
+
+[observed] I merged b6a8643bd7. The fs tree still matched 9adb3664c8.
+The compiler checkout and environment agreed at
+`335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. Rust was 1.100.1
+at Exact3 fa6a2bcc. Before editing the port I ran the full command
+on an export with only the sweep exception in the scratch runner.
+It rebuilt Pilot and replayed the existing cases while retaining
+the original sweep results. The four regenerated vector files
+matched byte for byte. The baseline passed all 659 cases per build.
+Lean approved one additional site per target, 1,505 of 2,225.
+
+### Decisions extracted from the Windows files
+
+Previously the four modules were treated as platform interfaces.
+Reading them again revealed distinct control flow that can run with
+opaque handle slots and scripted completions. All four gained a partial
+counterpart. The NT interfaces themselves remain in the Rust source.
+The order below follows the number of source lines in the brief.
+
+| Rust file | K state and decisions | Cases per build | Lean approved / residual per target |
+|---|---|---:|---:|
+| windows_directory.rs | Open disposition and access for all 32 flag combinations. Token validity, target recheck, callback order and unconditional close and unlink after creation. | 64 | 2 / 1 |
+| app_fs_windows.rs | Stage, write, abandon or publish. Only a successful rename disarms cleanup. | 28 | 0 / 1 |
+| windows_fs.rs | Timed retries on sharing and nonempty-directory failures. Capacity selection for GetFinalPathNameByHandleW. | 71 | 2 / 0 |
+| fs_known_windows.rs | The retained child slots, reverse rollback and per-slot cleanup failures. Delete by handle after failed exclusive publication. | 27 | 4 / 1 |
+
+[observed] A single public EfsWinStep declaration passes between each
+module and the generated callers. The stage entry constrains the
+caller's next action with a requires clause. The mkdir operation uses
+a caller loan of u64 slots and K chooses each slot's lifetime. Tests
+use values above 2³². A deleted slot becomes a cleanup result. The
+root stays outside the rollback set. The earlier portable join and
+the Linux adapter needed no new storage or fallback implementations.
+
+The original Rust method text comes from the pinned files on each run.
+The Windows harness substitutes effect providers around the methods,
+including the clock, handle queries and callbacks. It records the
+operations and their outcomes. Of the 190 cases, 176 come from those
+Rust executions and 14 exercise K misuse or the DWORD limit. Each of
+the seven exported K operations failed at least one test when replaced
+by a default result. The check compares selected behavior, including
+cleanup order and errors, without claiming native Windows equivalence.
+The Windows caller does not reconstruct the full public error text.
+No new row reached rung 2.
+
+### Mutation findings and reproducibility
+
+[observed] The first directory sweep reported two survivors,
+`s.request>0` changed to `>=` and `op==8` changed to false.
+The K entry now handles a terminal request explicitly. Tests cover
+it, an unknown request and a failing close. The first mkdir sweep
+reported three survivors, `i>=slots.len` changed to `>`, `op==2`
+changed to true, and a false return changed to true. Four stale
+completion tests now check state, result and slot contents.
+
+The first version of the sweep digest included transient fields that
+were absent from the archived TSV. This caused redundant runs for
+new Windows files. A scratch assertion that all results were test
+failures also missed an invalid range token. The digest now covers
+the six stored columns, and the runner classifies syntax separately.
+A second run retained all 15 matching files. The 440 earlier faults
+on the eleven unchanged K files remain under
+`9d7587d8ff26367b49c573e7b913cfbdd79e2d64`.
+The four new files have 160 faults at the current pin. The original
+TSV prefix is unchanged. The new faults produced 159 test failures,
+one invalid range and no survivors. Together the 600 rows give 592
+test failures, four invalid ranges and four explained equivalents.
+The shared fields file contains only a record declaration.
+
+### Measurement
+
+[observed] The medians for 950,000 operation masks were 646,611 ns
+in Rust and 7,261,189 ns in K over nine pairs. The process peaked at 3,072 KiB.
+The K median includes one ABI crossing per operation and was 11.23 times
+the Rust median. The measurement does not establish file throughput
+or memory use of the Windows operations.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+631508 7141189 3072
+620101 7104133 3072
+648543 7159737 3072
+634092 7343572 3072
+646611 7261189 3072
+628654 7181340 3072
+650216 7711855 3072
+666670 7793399 3072
+669005 7972797 3072
+```
+
+### Final clean export on Linux
+
+[observed] The four file commits through 64eddff30a passed
+`./check.sh k` with the Rust tree absent, then the full unedited
+`./check.sh` against the pinned tree. The 659 main cases and 190
+Windows decision cases all passed on native O3, ASan/UBSan, Pilot
+and Node Wasm32. Across the separate modules and the main join,
+Lean approved 1,513 sites and kept 723 runtime checks per target.
+The eight case files, mutation TSV and pin manifest regenerated
+byte for byte. The main join had 283 symbols, zero duplicates,
+zero unresolved calls and a 704-byte maximum local fixed array total.
+
+Stock Rust and the adapter each passed the same seven unchanged tests.
+The adapter matched 560 vectors, 79 extra observations and nine private
+creates. Three portable Windows path tests passed. The source contract
+matched ten reads of seven fixtures. The 111 focused K faults, 133
+main K entry bypasses, seven Windows entry bypasses, 110 individual
+native binding errors and four wrong-value substitutions were detected.
+The native grammar, typed admission and windowed normalization checks
+each ran a million inputs. Admission granted 462,529. Public normalization
+also agreed on slash strings of lengths 2³²−1, 2³² and 2³²+1.
+
+The remaining Windows host calls and missing real Cargo dependent
+still prevent full-crate integration. The four partial rows cover
+1,680 source lines in the brief. The verified decisions are a subset
+of those rows. Individual slice lengths outside the normalization
+protocol remain u32. The public known-folder grant limitation at
+this Exact3 pin remains. Neither Darwin nor Windows ran here.

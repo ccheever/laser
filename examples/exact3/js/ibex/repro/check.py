@@ -25,5 +25,5 @@ p=subprocess.run([os.environ["LASER"],"test",out,"--json"],capture_output=True,t
 if p.returncode:
     sys.exit(p.stderr+p.stdout)
 v=json.loads(p.stdout)
-assert v["ok"] and v["passed"]==body.count("pub fn test_ibx_") and len(tests)==12
+assert v["ok"] and v["passed"]==body.count("pub fn test_ibx_") and len(tests)==14
 print(v["passed"],"boundary witnesses",v["arms"])

@@ -121,11 +121,32 @@ def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
         *flags,'-L'+str(target/'rc-ffi'),'-L'+str(work),harness,'-o',work/output,cwd=workspace/'game')
 
 def frame_bench():
-    import statistics
-    import random
     compile_frame(rust,'ship')
     overlay,digest = prepare(run,work,rust,target,laser)
     compile_frame(overlay,'integrated')
+    compare_frames('ship','integrated')
+    harness=work/'timed_frame.rs'
+    template=(oracle/'frame_bench.rs').read_text()
+    assert template.count('r.name("shadowed");')==1
+    harness.write_text(template.replace('r.name("shadowed");','r.name("shadowed"); r.displayed_tick();'))
+    # Preserve the baseline flags on the stock tree. prepare adds a search
+    # path for the overlay, which would otherwise trigger a second build.
+    flags = os.environ['RUSTFLAGS']
+    try:
+        os.environ['RUSTFLAGS']=flags.removesuffix(' -L'+str(target/'rc-ffi'))
+        compile_frame(rust,'ship_timed',harness)
+    finally:
+        os.environ['RUSTFLAGS']=flags
+    compile_frame(overlay,'integrated_timed',harness)
+    print('Displayed tick enabled')
+    compare_frames('ship_timed','integrated_timed')
+    from delivery import compare
+    compare(run, compile_frame, oracle, work, overlay)
+
+
+def compare_frames(shipping, integrated):
+    import statistics
+    import random
     expected = None
     samples = []
     print('round,first,shipping_ns,integrated_ns,control_ns,digest,checksum,bytes,rust_rss,k_rss,control_rss')
@@ -133,7 +154,7 @@ def frame_bench():
         times, rss = [0]*3,[0]*3
         for j in range(3):
             a=(i+j)%3
-            exe='integrated' if a==1 else 'ship'
+            exe=integrated if a==1 else shipping
             with (work/'sample').open('w') as log:
                 p=subprocess.Popen([str(work/exe)],stdout=log,cwd=work)
                 _,status,resources=os.wait4(p.pid,0)
@@ -152,8 +173,6 @@ def frame_bench():
         change = [100*(r[col]/r[0]-1) for r in samples]
         boot=sorted(statistics.median(rng.choices(change,k=len(samples))) for _ in range(10000))
         print(col,'vs shipping paired median %',statistics.median(change),'95% CI',boot[250],boot[9750])
-    from delivery import compare
-    compare(run, compile_frame, oracle, work, overlay)
 
 def check():
     schema = (root/'types.lsrk').read_text()
