@@ -49,12 +49,12 @@ pub fn test_model_session_rollback() -> bool:
 	tiny[0]=127
 	if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 2, text: b"call Boot 0 0")!=MODEL_SHORT: return false
 	if tiny[0]!=127 or live[0]!=used or live[MODEL_TURN]!=0: return false
-	if model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32!=0: return false
-	if model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32)!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32)!=0: return false
 	if live[MODEL_TURN]!=2 or model_value(m: live, head: MODEL_STATE, key: 0)!=2: return false
-	if model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"bad")>>32==0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"bad")>>32)==0: return false
 	if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 8, text: b"")!=MODEL_SHORT: return false
 	if live[MODEL_TURN]!=2 or live[MODEL_DEAD]!=0: return false
-	if model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
 	if model_try_session(edit live:, edit work:, edit dst:, mode: 11, text: b"")!=MODEL_INVALID: return false
 	return model_run(edit m: work, data: b"exact-schedule 2 0 0\n", edit dst:, mode: 7, session: 100, press: 2)==MODEL_INVALID
