@@ -286,3 +286,20 @@ mutations += [
  ('gd_fnv1a(b"Animate")','gd_fnv1a(b"animate")'),
  ('name: b"Animate", edit dst:', 'name: b"animate", edit dst:'),
 ]
+
+mutations += [
+ ('if b.len<40: return g3_anim_refuse(820)','if b.len<=40: return g3_anim_refuse(820)'),
+ ('slots>134217728/48/as_u64(stride)','slots>=134217728/48/as_u64(stride)'),
+ ('as_u64(b.read_u32_le(48))>134217724/20','as_u64(b.read_u32_le(48))>=134217724/20'),
+]
+
+mutations += [
+ ('if lo<hi and row.len!=0:', 'if lo<=hi and row.len!=0:'),
+ ('if live>capacity or count>live or count>free.len:', 'if false:'),
+ ('if live>capacity or count>live or count>free.len:', 'if live>capacity and count>live or count>free.len:'),
+ ('if live>capacity or count>live or count>free.len:', 'if live>capacity or count>live and count>free.len:'),
+ ('count>live or count>free.len:', 'count>=live or count>free.len:'),
+ ('count>live or count>free.len:', 'count>live or count>=free.len:'),
+ ('n>playing.len or groups>deadlines.len/2', 'false'),
+ ('not known or deadlines[p*2+1]==0', 'false'),
+]

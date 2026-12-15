@@ -187,6 +187,9 @@ def wasm(tests):
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm',
         '--wasm-ld-arg','-zstack-size=1048576')
     run('node',oracle/'wasm.mjs',*['laser_'+n for n in names])
+    if focus=='animation':
+        run('node',driver.base/'workload.mjs')
+        info['crowd_wasm']=dict(owners=64,matrices_per_owner=128,commands=65,bytes=200704,short_loans=6)
     return len(names)
 
 def replay(code,tests):

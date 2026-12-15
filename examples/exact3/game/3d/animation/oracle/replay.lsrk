@@ -793,3 +793,61 @@ pub fn test_g3_animation_list() -> bool:
 		if n==0 or gd_fnv1a(text.as_slice().take(n))!=id or g3_animation_list(i)!=id: return false
 		if g3_animation_name(slot: i, edit dst: text.as_mut_slice().take_mut(n-1))!=0: return false
 	return g3_animation_name(slot: 2, edit dst: text.as_mut_slice())==0 and g3_animation_list(2)==0
+
+// Admission works in complete rows. The last legal palette and weight
+// counts both leave a few bytes unusable at the end of the device loan.
+@export_abi
+pub fn test_g3_animation_bake_limits() -> bool:
+	facets fuel
+	var b: FixedArray[u8,52]=fixed_new()
+	b[5]=1
+	let still=g3_animation_bake(b: b.as_slice().take(40), first: 0, capacity: 0, models: 0, stride: 0, revision: 9)
+	if still.status!=0 or still.detail!=1 or still.remaining!=9: return false
+	b[5]=2
+	b[48]=1
+	let full=g3_animation_bake(b: b.as_slice(), first: 6710885, capacity: 2796200, models: 2, stride: 1, revision: 9)
+	if full.status!=0 or full.detail!=2 or full.completed!=134217696 or full.remaining!=10: return false
+	if g3_animation_bake(b: b.as_slice(), first: 6710886, capacity: 2796200, models: 2, stride: 1, revision: 9).status!=838: return false
+	return g3_animation_bake(b: b.as_slice(), first: 6710885, capacity: 2796201, models: 2, stride: 1, revision: 9).status==838
+
+@export_abi
+pub fn test_g3_animation_slot_limits() -> bool:
+	facets fuel
+	var owner: FixedArray[u32,5]=fixed_new()
+	let end=g3_animation_seek(lo: 3, hi: 3, wanted: owner.as_slice(), key: b"", row: owner.as_slice(), text: b"")
+	if end.status!=0 or end.detail!=3 or end.completed!=3: return false
+	var free: FixedArray[u32,2]=fixed_new()
+	let none: u32=0xffffffff
+	free[1]=1
+	let last=g3_animation_slot(current: none, previous: none, model: 1, live: 2, capacity: 2, count: 2, edit free: free.as_mut_slice())
+	if last.status!=0 or last.detail!=2 or last.completed!=1 or last.remaining!=1: return false
+	if g3_animation_slot(current: none, previous: none, model: none, live: 2, capacity: 1, count: 0, edit free: free.as_mut_slice()).status!=1: return false
+	if g3_animation_slot(current: none, previous: none, model: none, live: 1, capacity: 2, count: 2, edit free: free.as_mut_slice()).status!=1: return false
+	return g3_animation_slot(current: none, previous: none, model: none, live: 2, capacity: 2, count: 2, edit free: free.as_mut_slice().take_mut(1)).status==1
+
+@export_abi
+pub fn test_g3_animation_orphan_scope() -> bool:
+	facets fuel
+	var playing: FixedArray[u64,1]=fixed_new()
+	var deadlines: FixedArray[u64,2]=fixed_new()
+	playing[0]=5
+	deadlines[0]=2
+	deadlines[1]=2
+	if g3_animation_active(slot: 5, scope: 1, wanted: false, n: 0, groups: 2, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice()).status!=1: return false
+	if g3_animation_active(slot: 5, scope: 1, wanted: false, n: 1, groups: 1, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice()).status!=1: return false
+	if playing[0]!=5 or deadlines[0]!=2 or deadlines[1]!=2: return false
+	deadlines[1]=0
+	return g3_animation_active(slot: 5, scope: 2, wanted: false, n: 1, groups: 1, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice()).status==1
+
+// A malformed curve reference must stop on the first owner, before
+// writing any poses. The empty key pool makes the first track invalid.
+@export_abi
+pub fn test_g3_failed_crowd_sample() -> bool:
+	facets fuel
+	let b=G3_ANIM_CROWD.tail(4).take(G3_ANIM_CROWD.read_u32_le(0))
+	var spans: FixedArray[u32,15]=fixed_new()
+	var poses: FixedArray[f32,640]=fixed_new()
+	if g3_animation_open(b:, stride: 128, edit spans: spans.as_mut_slice())!=0: return false
+	spans[13]=spans[12]
+	poses[0]=42.0
+	return g3_work_sample(b:, s: spans.as_slice(), tick: 0, edit poses: poses.as_mut_slice())==3 and poses[0]==42.0

@@ -1550,3 +1550,22 @@ test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered ou
 
 The 13:03 aggregate's cluster child passed 54 batches, including the
 new equality input, and rejected all 81 directed changes.
+
+## Independent replay audit
+
+The repeated cluster loss sweep rejected all 40 edits, including the
+exact equality case. Auditing the file list also identified three
+animation files with directed checks but no saved independent sweep.
+Session initially refused 37 of 40, slots 32 of 40 and workload
+13 of 40. New checks exercise the 40-byte header, last complete
+palette and weight rows, depleted searches, full and corrupt slot
+tables and invalid retirement scopes. Two slot conditions are
+equivalent and documented. The new workload client supplies all six
+full Wasm loans, compares the original crowd vectors and checks the
+65-command upload. Previously this full workload ran only through
+the native client.
+
+The second sweep of the refactored bundle reader caught 37 of 40.
+The added cases check a zero-length catalogue, a digest shorter
+than eight bytes and the original native-only device vector shared
+with the map tests. The latter exercises the native encoding policy.
