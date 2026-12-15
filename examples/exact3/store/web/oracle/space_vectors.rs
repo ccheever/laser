@@ -23,6 +23,8 @@ pub(crate) fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 pub(crate) struct Fixture {
+    pub(crate) ends: Rc<RefCell<Vec<(u32,u64)>>>,
+    pub(crate) trace:Rc<RefCell<Vec<u8>>>,
     pub(crate) allocated: Rc<Cell<Option<u64>>>,
     kept: Rc<Cell<u32>>,
     queries: Rc<RefCell<Vec<u32>>>,
@@ -64,6 +66,7 @@ impl FileLayer for Fixture {
         Ok(())
     }
     fn write(&mut self, file: u32, at: u64, b: &[u8]) -> Result<(), FileRefusal> {
+        self.trace.borrow_mut().push(if file<2{200+file as u8}else{100+file as u8});
         self.events.borrow_mut().push(1);
         if file <= 1 {
             self.ops.borrow_mut().extend([file as u8, b[16], b[24]]);
@@ -93,6 +96,7 @@ impl FileLayer for Fixture {
         Ok(())
     }
     fn flush(&mut self, file: u32) -> Result<(), FileRefusal> {
+        self.trace.borrow_mut().push(file as u8);
         self.events.borrow_mut().push(2);
         self.ops.borrow_mut().extend([4, file as u8, 0]);
         if self.fail.get() == 2 {

@@ -1125,3 +1125,47 @@ runworker	workerThreshold	and end>4096: return 3	and end>=4096: return 3
 runworker	workerStage	if stage: return 5	if not stage: return 5
 runworker	workerIdle	if yes: return 12	if not yes: return 12
 runbatch	workerCopy	if hit and present:	if not hit and present:
+holdstep	holderAppend	if s[1]==0:	if s[1]!=0:
+holdstep	holderWrites	s[3]+=wrote	s[3]+=wrote+1
+holdstep	holderCalls	s[2]+=1	s[2]+=2
+holdstep	holderWait	if pending or building: return 0	if building: return 0
+holdstep	holderYield	if wrote!=0: return 0	if wrote==0: return 0
+holdstep	holderSync	if op==5 and s[1]==1	if op==5 and s[1]==2
+holdstep	holderFlush	if s[5]<as_u64(files)	if s[5]>as_u64(files)
+holdstep	holderEmpty	if files!=0: return 7	if files==0: return 7
+holdstep	holderAbort	return failed and live and not keep	return failed and live and keep
+holdroot	rootDirty	if s[1]<as_u64(dirty)	if s[1]>as_u64(dirty)
+holdroot	rootSlot	s[2]=1-s[2]	s[2]=s[2]
+holdroot	rootManifest	s[0]=4	s[0]=6
+holdroot	rootLayout	if op==4:	if op==3:
+holdroot	rootLate	if s[1]<as_u64(late)	if s[1]>as_u64(late)
+holdroot	rootWritten	s[3]+=4096	s[3]+=4095
+holdroot	rootRetire	if s[1]<as_u64(dead)	if s[1]>as_u64(dead)
+holdroot	rootFree	if retired or dead!=0	if retired and dead!=0
+holdroot	rootGive	s[0]=9	s[0]=0
+holdfailure	holderSpare	if staged[i]==as_u64(file)	if staged[i]!=as_u64(file)
+holdfailure	holderSeal	if streams[i]==as_u64(file)	if streams[i]!=as_u64(file)
+holdfailure	holderKeep	if keep: return 0	if not keep: return 0
+holderjob	holderSlice	queued>=slice_bytes	queued>slice_bytes
+holderjob	holderStall	queued>=slice_bytes or stalled	queued>=slice_bytes and stalled
+heldreserve	reserveLimit	if s[0]>=limit: return 0	if s[0]>limit: return 0
+heldreserve	reserveFind	if ends[2*i]==as_u64(file)	if ends[2*i]!=as_u64(file)
+heldreserve	reserveCount	s[2]+=1	s[2]+=2
+heldreserve	reserveLargest	else if end>ends[2*pos+1]	else if end<ends[2*pos+1]
+heldreserve	reserveBytes	room: limit-s[0], value:	room: limit, value:
+heldreserve	reserveReady	if not ready: return 1	if ready: return 1
+heldreserve	reserveWrite	room: limit-s[5], value:	room: limit, value:
+heldreserve	reserveReported	s[5]+=take	s[5]+=take+1
+heldreserve	reserveMark	if end>marks[0]	if end<marks[0]
+heldreserve	reserveLength	if end>marks[1]	if end<marks[1]
+heldreserve	reserveBlock	if ok: n=(end+4095)	if ok: n=(end+4096)
+heldcopy	reserveSource	if sources[i]==source	if sources[i]!=source
+heldcopy	reserveHeader	if fresh: cost+=header	if not fresh: cost+=header
+heldcopy	reserveCredit	if cost>s[1]:	if cost>=s[1]:
+heldcopy	reservePending	s[4]=1	s[4]=0
+heldcopy	reservePay	s[1]-=cost	s[1]-=0
+heldcopy	reserveLater	if s[4]!=0: return 3	if s[4]==0: return 3
+heldcopy	reserveMemory	costs[0]+=after-before	costs[0]+=before
+heldcopy	reservePushed	costs[1]+=after-before	costs[1]+=before
+heldalloc	reserveAllocation	if allocated>n: n=allocated	if allocated<n: n=allocated
+heldalloc	reserveMax	if n>known: return n	if n<known: return n

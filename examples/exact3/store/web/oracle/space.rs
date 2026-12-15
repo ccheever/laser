@@ -5,6 +5,8 @@ fn main() {
     println!("{}", include_str!("space_tests.lsrk"));
     println!("{}", include_str!("extent_tests.lsrk"));
     println!("{}", include_str!("worker_tests.lsrk"));
+    println!("{}", include_str!("holder_tests.lsrk"));
+    println!("{}", include_str!("reserve_tests.lsrk"));
     println!("{}", include_str!("read_tests.lsrk"));
     println!("{}", include_str!("lease_tests.lsrk"));
     println!("{}", include_str!("pin_tests.lsrk"));

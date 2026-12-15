@@ -7,8 +7,10 @@ impl RunFiles for Fixture {
     fn layout(&self) -> Option<Layout> {
         Some(Layout::default())
     }
-    fn publish_layout(&mut self, _: &Layout, _: u32) -> Result<(), DiskError> {
-        unreachable!()
+    fn publish_layout(&mut self, _: &Layout, slot: u32) -> Result<(), DiskError> {
+        self.trace.borrow_mut().push(210+slot as u8);
+        if self.fail.get()==8{return Err(DiskError::NoSpace)}
+        Ok(())
     }
     fn stage_runs(&mut self, wanted: &[(u32, bool)]) -> Result<Vec<u64>, DiskError> {
         match self.fail.get() {
@@ -20,8 +22,11 @@ impl RunFiles for Fixture {
                 .collect()),
         }
     }
-    fn reserve_runs(&mut self, _: &[(u32, u64)]) -> Result<(), DiskError> {
-        unreachable!()
+    fn reserve_runs(&mut self, wanted: &[(u32, u64)]) -> Result<(), DiskError> {
+        self.trace.borrow_mut().push(250);
+        *self.ends.borrow_mut()=wanted.to_vec();
+        if self.fail.get()==9{return Err(DiskError::NoSpace)}
+        Ok(())
     }
     fn run_extent(&mut self, file: u32) -> Result<(u64, u64), DiskError> {
         let length = self.len(file)?;
@@ -83,6 +88,8 @@ pub(crate) fn capture() {
     clean::cases();
     clean::turns();
     hold::cases();
+    hold::steps();
+    hold::reservations();
     relocate::cases();
     walk::cases();
     slice::cases();

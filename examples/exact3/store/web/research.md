@@ -855,3 +855,21 @@ Integrated maintenance cases also drive held jobs and cleaning.
 on all arms and Wasm, refusing five more mutations. New comparisons
 reuse the original page vectors. They do not add six to the joined
 case count.
+
+## Held native writes
+
+[observed] The recorder calls the private holder on a file layer
+that captures writes and flushes and can fail a selected operation.
+The traces check cancellation, continuation, before-root and
+after-root flushes, dirty spares and the visible slot. All 167 cases
+passed on the three builds and Wasm. The initial rootManifest edit
+matched two sites. After qualifying the intended site, all 23 changes
+were refused. The focused build verified 3,915 of 6,305 sites and
+passed 456 ordinary tests and 457 profiling tests.
+
+[observed] A second capture compares the reservation list, lengths,
+allocation high-water marks and unfinished copy credit, including
+a read limit shared across writes to different destinations. All
+114 traces passed on three arms and Wasm. All 21 changes were
+refused. The focused build verified 3,958 of 6,376 sites on each
+target and passed the same two Cargo suites.
