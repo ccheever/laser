@@ -757,3 +757,17 @@ pub fn test_ad_worker_lifetime() -> bool:
 	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4)!=2: return false
 	if ad_detach(edit flight: f.as_mut_slice(), alive: false, retiring: false)!=1 or f[1]!=0: return false
 	return ad_detach(edit flight: f.as_mut_slice(), alive: false, retiring: true)==31 and f[0]==2
+
+pub fn test_ad_wide_loans() -> bool:
+	if ad_capacity(current: 0, minimum: 15)!=16: return false
+	if ad_capacity(current: 0, minimum: 16)!=16: return false
+	if ad_capacity(current: 0, minimum: 4294967295)!=4294967295: return false
+	if ad_capacity(current: 0, minimum: 4294967296)!=0: return false
+	if ad_capacity(current: 4294967294, minimum: 0)!=4294967295: return false
+	if ad_capacity(current: 4294967295, minimum: 0)!=0: return false
+	if ad_capacity(current: 4294967296, minimum: 0)!=0: return false
+	var index: FixedArray[u32, 1]=fixed_new()
+	index[0]=4294967294
+	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967295, completed: 4)!=2 or index[0]!=4294967294: return false
+	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967295, completed: 3)!=0 or index[0]!=4294967295: return false
+	return ad_next_header(edit index: index.as_mut_slice(), count: 4294967295, completed: 3)==2
