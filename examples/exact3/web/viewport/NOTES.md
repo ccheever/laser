@@ -75,3 +75,13 @@ still a failure. For the repeated fixture, compare both pages to the control
 and replay all six ordered writer calls separately on each test backend. The missing browser package blocks the end-to-end comparison.
 The retained byte corpus is a selection, and the mutation sample is bounded.
 Shipping Rust stays until the integrated tests and performance gate pass.
+
+## Paint input selection
+
+The projection owner supplies optional painted reads. Call
+web_viewport_paint_source first. Request 0 immediately emits the embedded
+mount refusal, 1 uses analysis of the plan and 2 borrows the painted set.
+For each field web_viewport_query returns 0 for skip, 1 for comparisons
+and 2 for media. The bridge transfers analysis replies into the six-word
+records used by the writer. It converts the external Rust Reads through
+its public accessors because its fields are private.

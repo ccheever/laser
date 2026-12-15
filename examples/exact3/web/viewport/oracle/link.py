@@ -78,7 +78,17 @@ def install(work,root,capture):
 '''
     topo=glue('topology')
     if not capture:
-        topo=topo.replace('let all=Reads::of(plan);','let all=vp::Reads::of(plan);\n    let painted=painted.map(vp::Reads::painted);').replace('reads=painted.unwrap','reads=painted.as_ref().unwrap')
+        a=topo.index('    let all=')
+        b=topo.index('    let mut text=')
+        topo=topo[:a]+"""
+    let selected=match vp::k::web_viewport_paint_source(document,painted.is_some()).unwrap(){
+        0=>return vp::emit(14,0,0,"","",&[]),
+        1=>vp::Reads::of(plan),
+        2=>vp::Reads::painted(painted.unwrap()),
+        _=>unreachable!(),
+    };
+    let reads=&selected;
+"""+topo[b:]
     write('src/viewport_topology.rs',code+'\n'+topo)
     code=src('viewport_rows.rs')
     for name in ['viewport_admit','platform_row','platform_wire','platform_helpers']:

@@ -179,3 +179,20 @@ pub fn test_web_viewport_dynamic_needles() -> bool:
 	let n=web_viewport_pointer_emit(op: 21,flags: 3,id: 2,source: b"a:b",extra: b"a:ca:b",meta: ends.as_slice(),edit dst: dst.as_mut_slice())
 	if n<=0: return false
 	return web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"@media (pointer: coarse)",start: 0)>0
+
+pub fn test_web_viewport_read_requests() -> bool:
+	if web_viewport_paint_source(document: false,painted: true)!=0: return false
+	if web_viewport_paint_source(document: true,painted: false)!=1: return false
+	if web_viewport_paint_source(document: true,painted: true)!=2: return false
+	for field in 0..<10:
+		let mask: u32=1<<field
+		if web_viewport_query(mask: 1023^mask,field:,guard: true)!=0: return false
+		let row=web_viewport_query(mask:,field:,guard: false)
+		let paint=web_viewport_query(mask:,field:,guard: true)
+		if field<6:
+			if row!=1 or paint!=1: return false
+		else:
+			if row!=2: return false
+			if field==8 and paint!=1: return false
+			if field!=8 and paint!=2: return false
+	return web_viewport_query(mask: 4294967295,field: 10,guard: false)==0
