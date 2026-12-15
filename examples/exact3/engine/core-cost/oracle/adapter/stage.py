@@ -182,7 +182,8 @@ lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut name
     }).collect();
     let values=|v:&[(String,u64)]|v.iter().map(|x|x.1).collect::<Vec<_>>();
     let mut dst=vec![0;after.len()*2];
-    let used=k::cc_deltas(&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    let used=k::cc_deltas_mode(cfg!(debug_assertions),&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    assert!(used!=u32::MAX-1,"attempt to subtract with overflow");
     assert_ne!(used,u32::MAX);
     dst[..used as usize].chunks_exact(2).map(|p|(after[p[0] as usize].0.clone(),p[1] as i64)).collect()
 }

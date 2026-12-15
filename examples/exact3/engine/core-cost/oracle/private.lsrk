@@ -655,3 +655,17 @@ pub fn test_cc_sum_wrap() -> bool:
 	if cc_reading(kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=10 or d[0]!=0 or d[7]!=0: return false
 	ks[1]=1
 	return cc_reading(kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())==10 and d[0]==v[0] and d[1]==1 and d[7]==0
+
+pub fn test_cc_checked_delta() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 1]=fixed_new()
+	var e: FixedArray[u32, 1]=fixed_new()
+	var d: FixedArray[u64, 2]=fixed_new()
+	e[0]=7
+	b[0]=0x7fffffffffffffff
+	if cc_deltas_mode(checked: true, names: b"scene.a", ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=2: return false
+	a[0]=0xffffffffffffffff
+	if cc_deltas_mode(checked: true, names: b"scene.a", ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	if cc_deltas_mode(checked: true, names: b"layout.", ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=2 or d[1]!=b[0]: return false
+	return cc_deltas_mode(checked: false, names: b"scene.a", ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())==2 and d[1]==0x8000000000000000
