@@ -5,8 +5,9 @@ d="$LANE_ROOT/scratch"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 python3 oracle/reference.py
 bash oracle/harvest.sh
-cat unit.lsrk geometry.lsrk model.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
+cat vendor/unit/lib.lsrk model.lsrk geometry.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
 cat "$d/library.lsrk" exclusions.lsrk > "$d/shapes.lsrk"
+python3 oracle/vectors.py
 "$LASER" test "$d/shapes.lsrk" --target=native64 --json
 for target in native64 wasm32; do
     for module in library shapes; do
