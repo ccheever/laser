@@ -2,11 +2,11 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/web/examples/canvas2d/game.rs,65,example,untouched,0,,pending
 game/web/examples/canvas2d/schema.rs,52,example,untouched,0,,pending
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,pending
-game/web/src/bridge.rs,320,src,untouched,0,,pending
+game/web/src/bridge.rs,320,src,partial,0,bridge.lsrk,packet writer and held map awaiting vectors
 game/web/src/devices.rs,344,src,untouched,0,,pending
-game/web/src/exports.rs,142,src,untouched,0,,pending
-game/web/src/lib.rs,700,src,partial,2,session.lsrk,stamp normalization only
-game/web/src/panic.rs,114,src,untouched,0,,pending
+game/web/src/exports.rs,142,src,partial,0,session.lsrk,visibility and release policies awaiting vectors
+game/web/src/lib.rs,700,src,partial,2,stamp.lsrk session.lsrk bytes.lsrk,stamp normalization verified and queue integration pending vectors
+game/web/src/panic.rs,114,src,partial,0,panic.lsrk,receipt stream awaiting vectors
 game/web/src/reload.rs,187,src,untouched,0,,pending
 game/web/src/schema.rs,151,src,untouched,0,,pending
 game/web/src/schema/names.rs,100,src,untouched,0,,pending

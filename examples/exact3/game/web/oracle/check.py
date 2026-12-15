@@ -38,12 +38,21 @@ def verify(src):
     assert v['ok'] and v['lean_certify_ok']
     evidence['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
 
+if sys.argv[1:]==["bench"]:
+    game=workspace("bench")
+    (work/"web.lsrk").write_text(Path("stamp.lsrk").read_text())
+    run(laser,'build','web.lsrk','--release','--lean','--emit-abi','benchabi','--static-lib','libweb.a')
+    os.environ["WEB_ABI"]=str(work/"benchabi/web.rs")
+    shutil.copyfile('oracle/bench.rs',game/'web/examples/bench.rs')
+    (game/'web/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",std::env::var("TMPDIR").unwrap());println!("cargo:rustc-link-lib=static=web");}')
+    print(run('cargo','run','--quiet','--offline','--locked','--release','-p','exact-game-web','--example','bench',cwd=game))
+    sys.exit()
 game=workspace("stock")
 shutil.copyfile('oracle/stamp.rs',game/'web/examples/stamp.rs')
 vectors=run('cargo','run','--quiet','--offline','--locked','-p','exact-game-web','--example','stamp',cwd=game)
 (work/'stamp.lsrk').write_text(vectors)
 assert vectors==Path('oracle/stamp.lsrk').read_text()
-src=Path('session.lsrk').read_text()
+src=Path('stamp.lsrk').read_text()
 (work/'web.lsrk').write_text(src)
 verify('web.lsrk')
 (work/'suite.lsrk').write_text(src+vectors)
