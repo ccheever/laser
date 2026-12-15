@@ -334,9 +334,17 @@ fn constructor(
     let direct = !slots.is_empty();
     let mut e = CEmitter::new(m, opts);
     if direct {
-        // A new allocation is zeroed. Reuse must give exactly the
-        // same inline contents, including after clear and restart.
-        e.c.push_str("    if (slot->phase == @Retired) memset(slot, 0, sizeof(*slot));\n");
+        // @ref LLP 0044.008#hot-reuse — init writes every descriptor
+        // field. Only the inline payload needs clearing on a retired slot.
+        e.c.push_str("    if (slot->phase == @Retired) {\n");
+        for i in slots.values() {
+            writeln!(
+                e.c,
+                "        memset(&slot->f{i}.inline_buf, 0, sizeof(slot->f{i}.inline_buf));"
+            )
+            .unwrap();
+        }
+        e.c.push_str("    }\n");
     }
     let mut drops = vec![];
     let mut release = String::new();

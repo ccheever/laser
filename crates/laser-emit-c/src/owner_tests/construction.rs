@@ -45,7 +45,10 @@ fn live_retired_and_fresh_slots_are_distinct() {
         .unwrap();
     assert!(!body.contains("LaserArena l_"));
     assert_eq!(body.matches("laser_arena_init(&slot->").count(), 2);
-    assert!(body.contains("memset(slot, 0, sizeof(*slot))"));
+    assert!(!body.contains("memset(slot,"));
+    assert_eq!(body.matches(".inline_buf, 0, sizeof(").count(), 2);
+    assert!(body.contains("memset(&slot->f0.inline_buf, 0, sizeof(slot->f0.inline_buf))"));
+    assert!(body.contains("memset(&slot->f1.inline_buf, 0, sizeof(slot->f1.inline_buf))"));
     // The empty payload is normally unobservable. Check every byte in
     // the compiled C before publication, including the unused part of a row.
     let publish = "    slot->phase = ";
