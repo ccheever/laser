@@ -13,16 +13,15 @@ from mutations import negative_cases, seeds
 
 env = os.environ
 d = Path(env["TMPDIR"]).resolve()
-tree = Path(env["RUST_TREE"]).resolve()
+tree = Path(env["RUST_TREE"]).resolve() if env.get("RUST_TREE") else None
 laser = env["LASER"]
-evidence = dict(compiler=env["K_PIN"], rust=env["EXACT3_PIN"], host=platform.platform(),
-                rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
+evidence = dict(compiler=env.get("K_PIN") or env["LASER_PIN"], host=platform.platform(),
                 commands=[])
-assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
 def run(*args, cwd=None, reject=False):
     label = " ".join(map(str, args)).replace(str(d), "$TMPDIR").replace(laser, "laser")
-    label = label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(str(tree),"$RUST_TREE")
+    label = label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    if tree: label=label.replace(str(tree),"$RUST_TREE")
     print(label, flush=True)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, cwd=cwd)
     evidence["commands"].append([label, p.returncode])
@@ -145,11 +144,11 @@ def check(code, data, reject=False):
 def stock():
     # A clean copy keeps both the oracle and the original integration tests intact.
     root = d/"tree"
-    if not root.exists():
-        shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    assert tree and tree.is_dir() and root.resolve()!=tree and root.resolve() not in tree.parents
+    if root.exists():
+        shutil.rmtree(root)
+    shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     host = root/"host/linux"
-    shutil.rmtree(host)
-    shutil.copytree(tree/"host/linux",host)
     examples = host/"examples"
     examples.mkdir(exist_ok=True)
     shutil.copy("oracle/harvest.rs",examples)
@@ -157,6 +156,26 @@ def stock():
 
 def cargo(root, *args):
     return run("cargo",*args,"--offline","--locked",cwd=root)
+
+def executable(log, name):
+    return next(row["executable"] for row in map(json.loads, log.splitlines())
+                if row.get("executable") and row["target"]["name"]==name)
+
+def test_results(root, name):
+    log=cargo(root,"test","-p","exact-"+name,"--message-format=json")
+    lines=log.splitlines()
+    artifacts="\n".join(line for line in lines if line.startswith("{"))
+    results="\n".join(line for line in lines if not line.startswith("{"))
+    print(results,flush=True)
+    actual=sorted(re.findall(r"^test (\w+) \.\.\. ok$",results,re.M))
+    tests=root/"host"/name/"tests"
+    wanted=sorted(case for f in tests.glob("*.rs") for case in
+                  re.findall(r"#\[test\]\s*fn (\w+)",f.read_text()))
+    assert wanted and actual==wanted,(actual,wanted)
+    def contents(path):
+        return {f.relative_to(path):f.read_bytes() for f in path.rglob("*") if f.is_file()}
+    assert contents(tests)==contents(tree/"host"/name/"tests")
+    return actual,artifacts
 
 def integrate(root, examples):
     shutil.rmtree(examples)
@@ -180,16 +199,10 @@ def integrate(root, examples):
     evidence["build_script"]=compare_build(d,tree/"host/linux",bindings,run)
     counts={}
     for name in ["linux","windows"]:
-        log=cargo(root,"test","-p","exact-"+name,"--message-format=json")
+        actual,log=test_results(root,name)
         if name=="linux":
-            artifacts="\n".join(line for line in log.splitlines() if line.startswith("{"))
-        log="\n".join(line for line in log.splitlines() if not line.startswith("{"))
-        print(log,flush=True)
-        actual=re.findall(r"^test (\w+) \.\.\. ok$",log,re.M)
-        tests=root/"host"/name/"tests"
-        wanted=[case for f in tests.glob("*.rs") for case in
-                re.findall(r"#\[test\]\s*fn (\w+)",f.read_text())]
-        assert wanted and sorted(actual)==sorted(wanted),(actual,wanted)
+            assert actual==evidence["stock_tests"]
+            artifacts=log
         counts[name]=len(actual)
     evidence["integration"]=dict(**counts,passed=sum(counts.values()))
     examples.mkdir()
@@ -249,22 +262,29 @@ def main():
     if "replay" in sys.argv:
         check(code, Path("oracle/vectors.txt").read_text())
         return
-    root, examples = stock()
     evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
-    artifacts = cargo(root, "build","-q","-p","exact-linux","--example","harvest","--message-format=json")
-    libs = [json.loads(line) for line in artifacts.splitlines()]
-    libm = next(path for row in libs if "libm@0.2.16" in row.get("package_id","")
-                for path in row.get("filenames",[]) if path.endswith(".rlib"))
-    data = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/harvest")
-    vectors = Path("oracle/vectors.txt")
-    assert vectors.read_text()==data
     src = d/"linux.lsrk"
     src.write_text(code)
     build = json.loads(run(laser,"build",src,"--release","--lean","--emit-abi",d,
                            "--static-lib",d/"liblx.a","--json"))
     evidence["rung1"] = dict(approved=build["lean_approved"],
                              residual=build["lean_total"]-build["lean_approved"])
+    if "standalone" in sys.argv:
+        print(evidence["rung1"])
+        return
+    evidence["rust"]=env["EXACT3_PIN"]
+    evidence["rustc"]=run("rustc","--version").strip()
+    assert evidence["rustc"].startswith("rustc 1.100.1 ")
+    root, examples = stock()
+    evidence["stock_tests"],_=test_results(root,"linux")
+    artifacts = cargo(root, "build","-q","-p","exact-linux","--example","harvest","--message-format=json")
+    libs = [json.loads(line) for line in artifacts.splitlines()]
+    libm = next(path for row in libs if "libm@0.2.16" in row.get("package_id","")
+                for path in row.get("filenames",[]) if path.endswith(".rlib"))
+    data = run(executable(artifacts,"harvest"))
+    vectors = Path("oracle/vectors.txt")
+    assert vectors.read_text()==data
     if "integrate" in sys.argv:
         integrate(root,examples)
         return
@@ -294,25 +314,26 @@ def main():
     evidence["math"]=json.loads(run(d/"math"))
     shutil.copy(d/"linux.rs",examples)
     shutil.copy("oracle/generated.rs",examples)
-    run("cargo","rustc","--offline","--locked","-p","exact-linux",
+    log=run("cargo","rustc","--message-format=json","--offline","--locked","-p","exact-linux",
         "--config","profile.dev.package.exact-linux.opt-level=3",
         "--example","generated","--","-Copt-level=3","-L",d,cwd=root)
-    evidence["generated"]=json.loads(run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated"))
+    evidence["generated"]=json.loads(run(executable(log,"generated")))
     if "bench" in sys.argv:
         shutil.copy("oracle/bench.rs",examples)
         with (examples/"bench.rs").open("a") as f:
             f.write('\n#[link(name="lx",kind="static")] unsafe extern "C" {}\n')
-        log = run("cargo","rustc","--offline","--locked","-p","exact-linux",
+        log = run("cargo","rustc","--message-format=json","--offline","--locked","-p","exact-linux",
                   "--config","profile.dev.package.exact-linux.opt-level=3",
                   "--example","bench","--","-Copt-level=3","-L",d,cwd=root)
-        samples = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/bench")
+        samples = run(executable(log,"bench"))
         print(samples)
         assert len(samples.splitlines())==10
-        Path("oracle/bench.txt").write_text(samples)
-        evidence["bench"] = "oracle/bench.txt"
+        (d/"bench.txt").write_text(samples)
+        evidence["bench"] = "bench.txt"
 
     integrate(root,examples)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("Evidence",d/"evidence.json",flush=True)
+    (d/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     main()
