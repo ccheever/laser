@@ -8,9 +8,10 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 6];
+    let mut hits = [0; 7];
     for i in 0..1_000_000 {
         let n = next();
+        hits[6] += derive::trial(0, i as usize % 19, n, false) as usize;
         hits[5] +=
             anchor::trial(i % 4, ((n >> 4) % 8) as u32, n, n.rotate_left(17), false) as usize;
         let a = n.to_string();
@@ -64,9 +65,11 @@ pub fn run() {
         );
         hits[4] += 1;
     }
-    for (kind, ok) in ["withdraw", "validity", "number", "digest", "text", "anchor"]
-        .into_iter()
-        .zip(hits)
+    for (kind, ok) in [
+        "withdraw", "validity", "number", "digest", "text", "anchor", "derive",
+    ]
+    .into_iter()
+    .zip(hits)
     {
         assert!(ok > 0 && (kind == "text" || ok < 1_000_000));
         let other = if kind == "withdraw" {

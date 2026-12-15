@@ -54,7 +54,7 @@ pub fn test_xtc_catalog_private() -> bool:
 	if xtc_catalog_anchor(action: 1,ticket: 2,status: 2,time: 6,edit job: j.as_mut_slice())!=255: return false
 	if xtc_catalog_anchor(action: 1,ticket: 2,status: 1,time: 6,edit job: j.as_mut_slice())!=0: return false
 	if xtc_catalog_anchor(action: 1,ticket: 2,status: 1,time: 6,edit job: j.as_mut_slice())!=255: return false
-	return xtc_catalog_short(text: b"\xff")==0
+	return xtc_row_protocol() and xtc_catalog_short(text: b"\xff")==0
 
 fn xtc_test_anchor(now,issued: u64,events: Slice[u8],tag,floor: u64) -> bool:
 	facets no_gc, fuel
@@ -64,3 +64,34 @@ fn xtc_test_anchor(now,issued: u64,events: Slice[u8],tag,floor: u64) -> bool:
 		if op!=as_u32(events[2*i]) or job[1]!=as_u64(i+1): return false
 		op=xtc_catalog_anchor(action: 1,ticket: i+1,status: as_u32(events[2*i+1]),time: issued,edit job: job.as_mut_slice())
 	return op==0 and job[2]==tag and job[4]==floor
+
+fn xtc_test_row(i: u32,seq: u64,record,core,bytes,parsed: Slice[u8],steps,op: u32,reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	dst[reason.len]=201
+	for k in 0..<steps:
+		var code: u32=255
+		if k==0:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		else if k==1:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: bytes,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		else:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: parsed,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if k+1<steps:
+			if code!=k+1 or job[0]!=as_u64(code) or job[1]!=seq: return false
+		else:
+			if code!=op: return false
+			if op>=3 and job[1]!=as_u64(reason.len): return false
+			if op!=1 and op!=2 and job[0]!=3: return false
+	return dst[reason.len]==201 and dst.as_slice().eq_at(0,reason)
+
+fn xtc_row_protocol() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=255: return false
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(95))!=255: return false
+	if xtc_catalog_row(index: 0xffffffff,seq: 4294967296,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!=255: return false
+	return xtc_catalog_row(index: 0,seq: 4294967296,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())==255

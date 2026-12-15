@@ -1436,3 +1436,24 @@ fault always stored the first slot index. A history repeating the first
 entry did not expose it. Repeating the second entry after a different
 commit catches this mistake. The group check now mutates the sibling
 itself and restores its exact bytes after each refusal.
+
+### Catalog row checks
+
+The pinned derive_rows callback can fail. A sequence gap must prevent
+the read, and wrong record bytes must prevent the parse. The two-word
+job now makes those requests in order. Base SHA-256 covers the original
+record bytes including any whitespace. Decoding the expected digest
+requires lowercase hex. The parsed core must match the complete string.
+The Rust driver still borrows the heads, returns the callback or parser
+error unchanged, and materializes pins and part maps.
+
+The isolated harness calls the original derive_rows function. It compares
+the requested sequence list and the first refusal or resulting core
+digest and byte count. The first attempt omitted the required parts map
+in the input record. Even the intended success cases failed. Adding the
+empty map restored a positive control. The fixed cases cover nineteen
+variants at three positions, including a read failure and successful
+hashing followed by a parser refusal. Each of the 29 additional seeded
+edits failed the corresponding Wasm comparison. A million generated
+rows vary the digest and the nineteen variants. The largest index and
+short job and reason loans are checked inside K.

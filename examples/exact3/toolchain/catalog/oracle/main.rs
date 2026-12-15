@@ -5,6 +5,7 @@ use exact_trust::CLOCK_SKEW_SECS;
 use release::ReleaseHead;
 use serde_json::json;
 mod anchor;
+mod derive;
 mod driver;
 use anchor::{local, trust_state};
 mod generated;
@@ -133,6 +134,7 @@ fn main() {
         return generated::run();
     }
     anchor::fixed();
+    derive::fixed();
     for n in 0..=5 {
         for pattern in 0..3usize.pow(n) {
             let commits: Vec<_> = (0..n)

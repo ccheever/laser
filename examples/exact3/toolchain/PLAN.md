@@ -258,7 +258,9 @@ activation still require Rust.
 ### Read-only catalog
 
 Use xtc_catalog_step to derive withdrawal flags in ascending ledger
-order. The catalog title and line builders have sizing calls. Switch
+order. Start xtc_catalog_row with a new job for each head. Read only
+on request, then supply the requested parse result before publishing
+the pin. The catalog title and line builders have sizing calls. Switch
 from directory to root-file verification only on the initial file
 observation. The directory route keeps its exact persisted floors,
 including absent key history. The root-file route uses the smaller

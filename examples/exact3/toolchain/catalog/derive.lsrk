@@ -1,0 +1,40 @@
+from "digest.lsrk" import base_sha256
+
+// One job per head. Check sequence before asking the caller for bytes,
+// then check their digest before requesting a parse. Never advance a
+// completed job. The host forwards callback and parser errors unchanged.
+// 1 read, 2 parse, 0 publish, 3 ledger error, 4 record error, 255 misuse.
+@export_abi
+pub fn xtc_catalog_row(index: u32,seq: u64,record,core,data: Slice[u8],edit job: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.len!=2 or dst.len<96: return 255
+	let phase=job[0]
+	if phase>2: return 255
+	job[0]=3
+	if phase==0:
+		let want=as_u64(index)+1
+		if seq!=want:
+			var n=xtc_wire_add(edit dst:,p: 0,s: b"expected contiguous sequence ")
+			n=xtc_wire_nat(edit dst:,p: n,value: want)
+			n=xtc_wire_add(edit dst:,p: n,s: b", found ")
+			job[1]=xtc_wire_nat(edit dst:,p: n,value: seq)
+			return 3
+		job[0]=1
+		job[1]=seq
+		return 1
+	if job[1]!=seq: return 255
+	if phase==1:
+		var hash: FixedArray[u8,32]=fixed_new()
+		var expected: FixedArray[u8,32]=fixed_new()
+		let size=base_sha256(s: data,edit dst: hash.as_mut_slice())
+		if not xtc_release_decode(s: record,edit dst: expected.as_mut_slice()) or not hash.as_slice().take(size).eq_at(0,expected.as_slice()):
+			let n=xtc_wire_add(edit dst:,p: 0,s: b"commit record digest mismatch for sequence ")
+			job[1]=xtc_wire_nat(edit dst:,p: n,value: seq)
+			return 4
+		job[0]=2
+		return 2
+	if core.len!=data.len or not data.eq_at(0,core):
+		let n=xtc_wire_add(edit dst:,p: 0,s: b"core hash mismatch for sequence ")
+		job[1]=xtc_wire_nat(edit dst:,p: n,value: seq)
+		return 4
+	return 0

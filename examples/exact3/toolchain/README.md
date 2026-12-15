@@ -116,7 +116,7 @@ and confined-read cases and two trust-path cases. See [client](client/README.md)
 for pending exchanges, cache rollback, clocks and saved trust metadata.
 The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
-anchor, withdrawal intervals and release listing. The [rotation check](rotation/README.md)
+anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
 replays each of the seven rotation and crash cases through the same graph.
 The [publisher audit](publish/oracle/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
@@ -143,6 +143,6 @@ credit.
 | archive/oracle | 2,886 | 784 |
 | origin/oracle | 938 | 282 |
 | client/oracle | 1,407 | 348 |
-| catalog/oracle | 829 | 200 |
+| catalog/oracle | 1,015 | 253 |
 | rotation/oracle | 254 | 0 |
 | publish/oracle | 1,859 | 497 |

@@ -53,14 +53,14 @@ def harvest():
         'fn reference_status(heads:&[ReleaseHead])->Vec<CatalogReleaseStatus>{\n'+seq+'statuses\n}\n')
     for name,text in [('reference_anchor',body(catalog,'load_readonly_trust_anchor')),('simulated_anchor',(oracle/'anchor_driver.rs').read_text())]:
         (work/(name+'.rs')).write_text(text.replace('std::fs::symlink_metadata','lookup'))
-    for name in ('anchor.rs','main.rs' ,'driver.rs','generated.rs','Cargo.lock'):
+    for name in ('anchor.rs','derive.rs','main.rs' ,'driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=catalog'])
     exe=target/'release/xtc-catalog-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor']
+    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor','derive']
     assert all(r['ok']+r.get('refused',r.get('with_withdrawal',0))>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r.get('refused',r.get('with_withdrawal',0)) for r in results),'generated catalog comparisons',flush=True)

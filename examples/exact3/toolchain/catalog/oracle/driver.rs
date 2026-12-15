@@ -99,3 +99,53 @@ pub(crate) fn text(c: &VerifiedCatalog) -> String {
     }
     String::from_utf8(data).unwrap()
 }
+
+pub(crate) fn checked(
+    index: usize,
+    head: &ReleaseHead,
+    record_of: &mut impl FnMut(&ReleaseHead) -> Result<Vec<u8>>,
+) -> Result<crate::release::CommitRecord> {
+    let mut job = [0; 2];
+    let mut dst = [0; 96];
+    let mut record = Vec::new();
+    let mut parsed: Option<crate::release::CommitRecord> = None;
+    loop {
+        let data = match &parsed {
+            Some(row) => row.core_hash().as_bytes(),
+            None => &record[..],
+        };
+        let op = xtc::xtc_catalog_row(
+            index.try_into().unwrap(),
+            head.sequence,
+            head.record_sha256.as_bytes(),
+            head.core_sha256.as_bytes(),
+            data,
+            &mut job,
+            &mut dst,
+        )
+        .unwrap();
+        match op {
+            0 => return Ok(parsed.unwrap()),
+            1 => record = record_of(head)?,
+            2 => {
+                parsed = Some(crate::release::CommitRecord::parse(
+                    &record,
+                    &head.commit,
+                    Some(&head.target),
+                )?)
+            }
+            3 | 4 => {
+                let code = if op == 3 {
+                    "toolchain.ledger-invalid"
+                } else {
+                    "toolchain.record-invalid"
+                };
+                return Err(refuse(
+                    code,
+                    std::str::from_utf8(&dst[..job[1] as usize]).unwrap(),
+                ));
+            }
+            _ => unreachable!(),
+        }
+    }
+}

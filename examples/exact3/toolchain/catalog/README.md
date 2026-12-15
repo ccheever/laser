@@ -22,7 +22,19 @@ lends input bytes, offsets and the output flags. The three private
 arenas expire when the operation returns. When marking
 a range, a later range with a smaller start already covers the suffix
 of this one. A zero flag denotes an active release. Publish only on
-success. Record lookup, parsing and pin checks still run in Rust.
+success.
+
+Give `xtc_catalog_row` a fresh two-word job for each head, the zero-based
+index, sequence, both digest strings and a 96-byte reason buffer. The
+first call checks the contiguous sequence. On 1 return the record
+callback's bytes. K computes SHA-256 and requires the exact lowercase
+digest. On 2 invoke CommitRecord::parse with the original commit and
+target, then return its core hash. A failed callback or parser ends the
+job with the original error. The linked parser also uses K. A zero
+result publishes the row. Results 3 and 4 select the ledger and record
+refusals with the length in word 1. Result 255 rejects an invalid loan,
+a changed sequence or a second use after completion. The host retains
+the byte loan and builds the final Rust pin and part map.
 
 `xtc_catalog_number` and `xtc_catalog_digest` decode canonical fields.
 `xtc_catalog_validity` checks time order and the root's maximum window
