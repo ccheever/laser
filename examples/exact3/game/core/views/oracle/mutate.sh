@@ -12,6 +12,11 @@ for file in "$@"; do
             sed -n '/^record GcHistoryFrame:/,/^[[:space:]]*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"
             ;;
         audit.lsrk) cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE";;
+        anchors.lsrk)
+            cat ../vendor/game/data/text.lsrk >> "$PRELUDE"
+            sed -n '/^fn gc_views_match(/,/^$/p' view.lsrk >> "$PRELUDE"
+            cat policy.lsrk >> "$PRELUDE"
+            ;;
         lens.lsrk|pixels.lsrk) ;;
         *)
             while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"

@@ -63,3 +63,14 @@ The live reframe equality now takes the geometry, revision, five
 settings and a host Arc identity bit. The presented revision uses
 gc_frames_since from frames/scopes.lsrk. Only the standalone prelude
 projects this declaration. The group join already supplies it.
+
+## Compiler 335a4d45
+
+World's two dense sources now have distinct declarations. The merged
+208-source baseline checked with zero diagnostics. The adapter now
+keeps both programs. Tree's current report probe takes false for
+the current-node flag. The clock, cached K key and anchor page rows
+are live in the Rust suites through generated bindings. The anchor
+import replay takes GcRect from oracle/imports.py as PLAN specifies.
+Please keep GcSize, GcInsets, GcRect, GcSettings and GcTick in that
+provider. The Camera and Lens sum layouts still need the group join.

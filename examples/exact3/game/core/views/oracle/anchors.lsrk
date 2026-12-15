@@ -1,0 +1,85 @@
+fn gc_views_blank_row() -> GcViewsAnchorRow:
+	return GcViewsAnchorRow(first: 0, count: 0, x: 0, y: 0, width: 0, height: 0)
+
+fn gc_views_blank_page() -> GcViewsPage:
+	return GcViewsPage(rows: 0, used: 0, exclusive: false, more: false)
+
+pub fn test_gc_views_page_store() -> bool:
+	var bytes: FixedArray[u8, 2]=fixed_new()
+	var row=gc_views_blank_row()
+	var page=gc_views_blank_page()
+	if gc_views_page_space(page:, count: 65536, split: true)!=0: return false
+	if gc_views_page_space(page:, count: 65537, split: true)!=2: return false
+	if gc_views_page_space(page:, count: 4294967295, split: false)!=2: return false
+	let rect=GcRect(x: 1.0, y: 2.0, width: 3.0, height: 4.0)
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"\xff", split: false, more: false, rect:)!=3: return false
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"xyz", split: false, more: false, rect:)!=2: return false
+	if page.rows!=0 or page.used!=0: return false
+	page.rows=255
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"xy", split: false, more: false, rect:)!=0: return false
+	if page.rows!=256 or page.used!=2 or row.count!=2 or row.first!=0: return false
+	if row.x!=1065353216 or row.y!=1073741824 or row.width!=1077936128 or row.height!=1082130432: return false
+	if bytes[0]!=120 or bytes[1]!=121: return false
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"", split: false, more: false, rect:)!=1: return false
+	page.rows=1
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"", split: true, more: false, rect:)!=1: return false
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"", split: false, more: false, rect:)!=0: return false
+	if row.first!=2 or row.count!=0: return false
+	page.used=65535
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"x", split: false, more: false, rect:)!=2: return false
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"xy", split: false, more: false, rect:)!=1: return false
+	page=gc_views_blank_page()
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"x", split: true, more: true, rect:)!=0: return false
+	if not page.more or not page.exclusive: return false
+	return gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"", split: false, more: false, rect:)==1
+
+pub fn test_gc_views_page_find() -> bool:
+	var rows: FixedArray[GcViewsAnchorRow, 2]=fixed_new()
+	var row=gc_views_blank_row()
+	row.count=1
+	rows[0]=row
+	row.first=1
+	rows[1]=row
+	var page=GcViewsPage(rows: 2, used: 2, exclusive: false, more: false)
+	var scan=GcViewsScan(missed: false)
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"aa", name: b"a", more: false)!=2: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"b", more: false)!=3: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"a", more: true)!=0: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"", more: false)!=0: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"a", more: false)!=0: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"\xffb", name: b"\xff", more: false)!=0: return false
+	page.rows=3
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"a", more: false)!=0: return false
+	page.rows=1
+	page.used=1
+	page.more=true
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"a", more: true)!=1 or scan.missed: return false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"b", more: true)!=1 or not scan.missed: return false
+	page.more=false
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"a", more: false)!=0 or scan.missed: return false
+	row.first=2
+	rows[0]=row
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"a", more: false)!=0: return false
+	row.first=1
+	rows[0]=row
+	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"aa", name: b"a", more: false)!=0: return false
+	row.count=0
+	rows[0]=row
+	return gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"a", name: b"", more: false)==2
+
+// Store each recorded safe dimension at the last available byte.
+fn gc_views_replay_anchor_extent(data: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	var row=gc_views_blank_row()
+	for i in 0..<data.len/16:
+		let at=i*16
+		let size=f32_from_bits(data.read_u32_le(at))
+		let first=f32_from_bits(data.read_u32_le(at+4))
+		let last=f32_from_bits(data.read_u32_le(at+8))
+		let width=gc_views_extent(size:, first:, last:)
+		let rect=GcRect(x: first, y: last, width:, height: size)
+		var page=gc_views_blank_page()
+		if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"q", split: false, more: false, rect:)!=0: return false
+		if row.width!=data.read_u32_le(at+12) or row.height!=f32_to_bits(size) or row.x!=f32_to_bits(first) or row.y!=f32_to_bits(last): return false
+	return true

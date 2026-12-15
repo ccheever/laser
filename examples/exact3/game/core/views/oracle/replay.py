@@ -6,6 +6,8 @@ for row in open(sys.argv[1]):
     groups[op].append(struct.pack('<'+'I'*len(args),*map(int,args)))
     if op=="lens" and args[0] in ("2","3") and "--publication" in sys.argv:
         groups["publication"].append(groups[op][-1])
+if "extent" in groups and ("--publication" in sys.argv or "--anchors" in sys.argv):
+    groups["anchor_extent"]=groups["extent"]
 if "audit" in groups:
     groups["findings"]=groups["audit"]
 for op,rows in groups.items():

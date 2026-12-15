@@ -212,6 +212,8 @@ fn probe() {
         Some("history mismatch: transfer a keep from the source simulation")
     );
     saved.transfer(&sim, &peer).unwrap();
+    v.cut_rig();
+    assert!(v.camera().is_none());
     assert!(!sim.copy_audit().columns.is_empty());
     let error = sim
         .present_all(&Settings {

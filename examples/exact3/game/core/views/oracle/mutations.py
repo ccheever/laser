@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_views_page_space", "count>65536", "false", "page_store"),
+    ("gc_views_page_space", "count>65536", "count>=65536", "page_store"),
     ("gc_views_same_lens", "shift_x or", "shift_x and", "comparison"),
     ("gc_lens_validate", "if not gc_views_finite(shift.x):",
      "if not gc_views_finite(shift.x) and gc_views_finite(shift.y):", "lens_384"),

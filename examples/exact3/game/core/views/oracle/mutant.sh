@@ -4,7 +4,14 @@ set -euo pipefail
 d=$(mktemp -d "$CARGO_TARGET_DIR/vtest.XXXXXXXX")
 trap 'rm -rf "$d"' EXIT
 op=${MUTANT%.lsrk}
+replay_args=()
 case "$op" in
+    anchors)
+        grep '^extent ' oracle/vectors > "$d/vectors"
+        cat "$PRELUDE" "$MUTANT" oracle/anchors.lsrk > "$d/test.lsrk"
+        sed -n '/^fn gc_views_replay_extent(/,/^$/p' oracle/replay.lsrk >> "$d/test.lsrk"
+        replay_args+=(--anchors)
+        ;;
     lens|pixels|audit|around)
         grep "^$op " oracle/vectors > "$d/vectors"
         if [[ $op == audit ]]; then grep "^overflow " oracle/vectors >> "$d/vectors"; fi
@@ -25,9 +32,9 @@ case "$op" in
                 cat "$part"
             done < join
             sed -n '/^fn gc_views_replay_extent(/,/^$/p' oracle/replay.lsrk
-            cat oracle/{rig,overlay,private}.lsrk
+            cat oracle/{rig,overlay,private,live}.lsrk
         } > "$d/test.lsrk"
         ;;
 esac
-python3 oracle/replay.py "$d/vectors" >> "$d/test.lsrk"
+python3 oracle/replay.py "$d/vectors" "${replay_args[@]}" >> "$d/test.lsrk"
 "$LASER" test "$d/test.lsrk"
