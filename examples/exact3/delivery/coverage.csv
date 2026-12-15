@@ -1,0 +1,25 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+delivery/src/assets.rs,237,src,untouched,0,,No replay yet
+delivery/src/boot.rs,592,src,untouched,0,,No replay yet
+delivery/src/boot_tests.rs,52,test,untouched,0,,No replay yet
+delivery/src/collection.rs,180,src,untouched,0,,No replay yet
+delivery/src/directory.rs,214,src,untouched,0,,No replay yet
+delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
+delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Telemetry key filter only
+delivery/src/host.rs,553,src,untouched,0,,No replay yet
+delivery/src/lib.rs,557,src,untouched,0,,No replay yet
+delivery/src/record.rs,388,src,untouched,0,,No replay yet
+delivery/src/store.rs,1065,src,untouched,0,,No replay yet
+delivery/src/store_tests.rs,380,test,untouched,0,,No replay yet
+delivery/tests/acceptance.rs,1483,test,untouched,0,,No replay yet
+delivery/tests/clean_machine.rs,503,test,untouched,0,,No replay yet
+delivery/tests/closure/mod.rs,358,test,untouched,0,,No replay yet
+delivery/tests/common/mod.rs,339,test,untouched,0,,No replay yet
+delivery/tests/evolution.rs,188,test,replayed,3,evolution.lsrk,All five cases intercepted and also run unchanged through adapter
+delivery/tests/faults.rs,148,test,untouched,0,,No replay yet
+delivery/tests/fifo/mod.rs,82,test,untouched,0,,No replay yet
+delivery/tests/format7_admission.rs,104,test,untouched,0,,No replay yet
+delivery/tests/host.rs,461,test,untouched,0,,No replay yet
+delivery/tests/launch_work.rs,530,test,untouched,0,,No replay yet
+delivery/tests/repair/mod.rs,1164,test,untouched,0,,No replay yet
+delivery/tests/seeds.rs,601,test,untouched,0,,No replay yet

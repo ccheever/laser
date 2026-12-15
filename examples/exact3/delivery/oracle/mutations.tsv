@@ -1,0 +1,7 @@
+faults	c+=32	c+=31
+faults	b"ip"	b"IP"
+evolution	lo>=1	lo>=0
+evolution	if beta and	if false and
+evolution	if r==0 or staged==0: return r	if r==0 or staged==0: return 0
+evolution	(~admitted[i])	(admitted[i])
+evolution	disk<=hi	disk<hi
