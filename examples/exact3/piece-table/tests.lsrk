@@ -12,3 +12,8 @@ pub fn test_pt_strings() -> bool:
 pub fn test_pt_adjacent() -> bool:
 	facets no_gc, fuel
 	return pt_lines(file: b"p/src/lib.rs", text: b"macro_rules! accept { ($($tokens:tt)*) => {} }\naccept!('a'\"' /*\ninside\");\naccept!(r#r\"a\\\"\n/*\nclosing\");\nfn later() {}\n")==7
+
+@export_abi
+pub fn pt_is_blank(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return pt_utf(text) and pt_blank(b: text, a: pt_span(lo: 0, hi: text.len))

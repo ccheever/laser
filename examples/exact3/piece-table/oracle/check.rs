@@ -30,6 +30,12 @@ fn main() {
     owner_collision();
     adapter_calls();
     adapter_results();
+    let mut utf8 = [0; 4];
+    for c in '\0'..=char::MAX {
+        let s = c.encode_utf8(&mut utf8);
+        assert_eq!(k::pt_is_blank(s.as_bytes()).unwrap(), s.trim().is_empty(), "{c:?}");
+    }
+    println!("1112064 Unicode scalar blank tests matched");
     generated();
     scan();
     tables();

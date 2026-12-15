@@ -354,4 +354,19 @@ fn audit_three() {
         let escaped = reason.replace('\r',"\\r").replace('\n',"\\n").replace('\u{e}',"\\u000E").replace('\u{8}',"\\b").replace('\u{c}',"\\f");
         let _=validate(&format!("{before}grow = [[1, \"{escaped}\"]]\n"));
     }
+    for dir in ["test", "tests", "testsx", "testss"] {
+        is_counted(&format!("{dir}/lib.rs"));
+    }
+    for close in ["#", "##", "###"] {
+        source_lines("x.rs", &format!("r##\"text\"{close}\n// comment\n"));
+    }
+    for value in ["0xG","0b2","0o8","0x1G","","1.0.0","'unfinished","\"unfinished","01","0.", "truex"] {
+        let _ = validate(&format!("[[piece]]\npath = 'a'\nceiling = {value}"));
+    }
+    for text in ["path = 'x'\npath = 'y'", "\"日\" = 99999999999999999999", "x = 1\r\nx = 2\r\n", "a = [", "a = [[", "a = [[1]", "[[piece]]\npath=' x '\nceiling = 0x"] {
+        let _ = validate(text);
+    }
+    for gap in [" ", "\n"] {
+        let _ = validate(&format!("x={}{}", "[".repeat(80), format!("{gap}[")));
+    }
 }
