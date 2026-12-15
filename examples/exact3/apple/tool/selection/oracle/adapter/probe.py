@@ -14,11 +14,12 @@ def verify():
     examples = overlay.tool / "examples"
     import sys
     sys.path.insert(0, str(parent))
-    from fixtures import scene_inputs, draw_inputs
+    from fixtures import scene_inputs, draw_inputs, worker_inputs, worker_calls
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
         scene_inputs(overlay.tool, scratch)
         draw_inputs(overlay.tool, scratch, probe=True)
+        worker_inputs(overlay.tool, scratch, probe=True)
         (scratch / "at_draw.in").write_bytes((parent / "draw.rs").read_bytes())
         (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
         (scratch / "at_registry.in").write_bytes((parent / "registry.rs").read_bytes())
@@ -52,11 +53,12 @@ def verify():
                 src = src.replace("fn scan_required_links(", "pub(super) fn scan_required_links(")
                 src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
             if unit == "canvas":
+                src = worker_calls(src)
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]

@@ -184,3 +184,17 @@ def draw_inputs(app, examples, probe=False):
           asked:&mut bool,warnings:&mut Vec<(usize,String)>)->Result<CanvasSelection> {
 ''' + body
     (examples/"at_draw_body.in").write_text(data+"\n")
+
+def worker_calls(body):
+    return (body.replace("std::env::var_os(", "crate::draw_env(")
+                .replace("exact_engine_carrier::built_drawing", "crate::built_drawing"))
+
+def worker_inputs(app, examples, probe=False):
+    contents=(Path(__file__).parent / "worker.rs").read_text()
+    if probe:
+        contents="use canvas::drawing_worker;\n"+contents
+    else:
+        source=(app/"src/selection/canvas.rs").read_text()
+        start=source.index("pub(crate) fn drawing_worker(")
+        contents=worker_calls(source[start:source.index("\n}",start)+2])+"\n"+contents
+    (examples/"at_worker.in").write_text(contents)

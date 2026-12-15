@@ -305,3 +305,16 @@ bit. Each triple contains a tag, key and exclusive byte end. Consume
 in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
 site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
 diagnostic for the site. The last two carry no extra newline.
+
+### Drawing worker
+
+Pass a fresh pair of zero words to at_selection_drawing_worker with the
+explicit target presence flag and event zero. Request 1 raises the file
+limit. Reply with event 1. Request 2 reads the environment key of length
+state[1]. Reply 1 for a present OS string or 2 for absence. Requests
+3, 4 and 5 build with the default, explicit or hourly path respectively.
+Reply 1 for a worker path or 2 for the carrier error. Consume the path
+on terminal 0 and the error on terminal 6. Discard both state words.
+A short key buffer returns its negative required length without another
+file-limit request. A state shorter than two words returns -1. An
+unexpected completion or a repeated terminal call returns -2.

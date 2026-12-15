@@ -12,6 +12,7 @@ import tier_tests
 import transform_tests
 import roster_tests
 import draw_tests
+import worker_tests
 import re
 import subprocess
 import tempfile
@@ -130,6 +131,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 """]
     parts.append(draw_tests.CHECK)
     for i, row in enumerate(data):
+        if "worker_calls" in row:
+            parts.append(worker_tests.test_lines(i, row, byte_literal))
+            continue
         if "draw_answer" in row:
             parts.append(draw_tests.test_lines(i, row, byte_literal))
             continue

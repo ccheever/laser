@@ -25,6 +25,7 @@ include!("at_transforms.in");
 include!("at_roster.in");
 include!("at_draw_body.in");
 include!("at_draw.in");
+include!("at_worker.in");
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -139,6 +140,7 @@ fn main() {
     transform_cases(&bound);
     roster_cases();
     draw_cases();
+    worker_cases();
     kind_cases(&bound);
     access_cases(&bound);
     grid_cases(&bound);

@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from fixtures import scene_inputs, draw_inputs
+from fixtures import scene_inputs, draw_inputs, worker_inputs
 
 def harvest(work, root):
     tree = work / "exact3"
@@ -64,6 +64,7 @@ def harvest(work, root):
     (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
     scene_inputs(app, examples)
     draw_inputs(app, examples)
+    worker_inputs(app, examples)
     shutil.copyfile("oracle/draw.rs", examples / "at_draw.in")
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")

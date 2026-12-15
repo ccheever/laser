@@ -70,3 +70,4 @@ roster.lsrk
 ../vendor/engine/carrier/vendor/style_api/json.lsrk
 ../vendor/engine/carrier/drawing.lsrk
 drawers.lsrk
+worker.lsrk

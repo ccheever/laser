@@ -33,7 +33,8 @@ provider still lowers SVG roots. Plan decoding remains upstream. K also decides 
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
 worker error, K selects the ordered drawers, per-site refusals, single
-refusal and GPU warnings. The ordered row
+refusal and GPU warnings. K orders worker requests and chooses between
+an explicit target, the hourly environment override and the default. The ordered row
 selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
 
@@ -67,8 +68,8 @@ surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
 lines and 1,134 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,125 Rust lines, 887 Rust adapter
-lines and 1,714 Python lines including adapter tools. Counts cover both
+tools. The selection harness has 2,185 Rust lines, 923 Rust adapter
+lines and 1,788 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

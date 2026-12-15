@@ -490,3 +490,20 @@ drawers, 19 had undrawn surfaces, 72 returned refusals and six emitted
 GPU warnings. The probe observed 207 Canvas selection calls including
 retries. The joined check rejected all 75 bypasses, passed 125 Apple
 tool tests with 6 ignored and 13 macOS tests with 1 ignored.
+
+## Drawing worker policy
+
+The Rust oracle extracts the drawing_worker body and records its host
+calls with scripted outcomes. The adapter runs the production K state
+machine against those same hosts. All 24 cases read the environment
+even with an explicit target. The paths include empty values and an
+invalid UTF-8 byte. No path is decoded inside K. The default, explicit
+and hourly builds ran 2, 16 and 6 times respectively, half returning
+errors. The host supplies crate::raise_open_file_limit and the actual
+carrier builds. These fixtures do not claim a live app build.
+
+The C checker also refuses a short state, incorrect completions and
+repeated terminal calls. Retrying a short key loan preserves progress.
+All 2,150 cases passed on the three native arms and Wasm. The 81-source
+archive observed 120 K worker calls, rejected all 76 bypasses and
+passed 125 Apple tool and 13 macOS library tests.
