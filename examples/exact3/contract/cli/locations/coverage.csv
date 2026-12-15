@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/component_costs.rs,98,src,untouched,0,,locations
-contract/cli/src/map.rs,1420,src,untouched,0,,locations
-contract/cli/src/map_tests.rs,368,test,untouched,0,,locations
-contract/cli/src/omitted_sites.rs,80,src,untouched,0,,locations
-contract/cli/src/selection_sites.rs,334,src,untouched,0,,locations
-contract/cli/src/style_sites.rs,99,src,untouched,0,,locations
-contract/cli/tests/it/source_locations.rs,488,test,untouched,0,,locations
-contract/cli/tests/it/source_map.rs,1480,test,untouched,0,,locations
+contract/cli/src/component_costs.rs,97,src,untouched,0,,locations
+contract/cli/src/map.rs,1419,src,untouched,0,,locations
+contract/cli/src/map_tests.rs,367,test,untouched,0,,locations
+contract/cli/src/omitted_sites.rs,79,src,untouched,0,,locations
+contract/cli/src/selection_sites.rs,333,src,untouched,0,,locations
+contract/cli/src/style_sites.rs,98,src,untouched,0,,locations
+contract/cli/tests/it/source_locations.rs,487,test,untouched,0,,locations
+contract/cli/tests/it/source_map.rs,1479,test,untouched,0,,locations
