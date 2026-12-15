@@ -1,0 +1,244 @@
+// The caller holds opaque store handles and typed reply loans. Each tag
+// identifies a closed operation. Failure consumes the outstanding request.
+sum ScTask:
+	Linear
+	Stale
+
+record ScRequest:
+	task: ScTask
+	first: u32
+	last: u32
+
+fn sc_plan(tag: u32) -> ScRequest:
+	if tag==0: return ScRequest(task: ScTask.Linear, first: 1, last: 2)
+	if tag==1: return ScRequest(task: ScTask.Linear, first: 3, last: 5)
+	if tag==2: return ScRequest(task: ScTask.Linear, first: 6, last: 7)
+	if tag==3: return ScRequest(task: ScTask.Linear, first: 8, last: 9)
+	if tag==4: return ScRequest(task: ScTask.Linear, first: 10, last: 11)
+	if tag==5: return ScRequest(task: ScTask.Linear, first: 12, last: 13)
+	if tag==6: return ScRequest(task: ScTask.Linear, first: 14, last: 15)
+	if tag==8: return ScRequest(task: ScTask.Linear, first: 16, last: 21)
+	return ScRequest(task: ScTask.Stale, first: 22, last: 31)
+
+// The stale path asks for one point read per returned value, then one
+// inclusive range and a view report for seed zero only.
+@export_abi
+pub fn sc_request(tag, previous: u32, failed: bool, index, length, seed: u64) -> u32:
+	if failed: return 99
+	let plan=sc_plan(tag)
+	if previous==0: return plan.first
+	match plan.task:
+		ScTask.Stale:
+			if previous==28 or previous==29:
+				if index<length: return 29
+				return 30
+			if previous==30 and seed!=0: return 0
+		ScTask.Linear: return sc_follow(plan:, previous:)
+	return sc_follow(plan:, previous:)
+
+fn sc_follow(plan: ScRequest, previous: u32) -> u32:
+	if previous<plan.first or previous>plan.last: return 99
+	if previous==plan.last: return 0
+	return previous+1
+
+// Reply tag 0 compares two canonical typed byte streams. Other tags
+// select the failing side in evaluation order. Never compare a preview.
+@export_abi
+pub fn sc_reply(model, actual: bool, expected, found: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not model: return 1
+	if not actual: return 2
+	if expected.len!=found.len: return 3
+	if sa_compare(a: expected, b: found)!=0: return 3
+	return 0
+
+// Step, input index and reverse lookup position. Script offsets advance
+// only after a phase finishes, even when a nested visitor stops early.
+@export_abi
+pub fn sc_finish(edit s: Slice[u64], steps, rows: u64, previous: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=3 or previous>=28: return 0
+	if previous==14 or previous==15:
+		if s[1]<rows:
+			s[2]=rows-1-s[1]
+			s[1]=s[1]+1
+			return 15
+		if s[1]==rows:
+			s[2]=rows
+			s[1]=s[1]+1
+			return 15
+		return 16
+	let op=previous+1
+	var index=op-1
+	if op>=8: index=7
+	if op>=19: index=8
+	if op>=23: index=9
+	var offset: FixedArray[u64, 1]=fixed_new()
+	let next=sc_script(edit phase: offset.as_mut_slice(), steps:, index:)
+	s[0]=offset.at(0)
+	if next==0: return 0
+	return op
+
+// Probe layout: key length, value length or deletion sentinel,
+// refusal code and expected key byte count. Rust materializes the loans.
+@export_abi
+pub fn sc_invalid(op: u32, edit p: Slice[u32], edit prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==0 or op>7 or p.len!=4 or prefix.len<13: return false
+	p[0]=0
+	p[1]=4294967295
+	p[2]=SA_KEY
+	p[3]=0
+	if op==2:
+		p[0]=as_u32(SA_MAX_KEY_BYTES)+1
+		p[3]=p[0]
+	if op==3:
+		p[0]=sa_copy(edit dst: prefix, pos: 0, src: SA_RESERVED_PREFIX)
+		p[2]=SA_RESERVED
+	if op==4:
+		p[0]=1
+		p[1]=as_u32(SA_MAX_BATCH_BYTES-SA_ENTRY_HEADER_BYTES)
+		p[2]=SA_BATCH
+	return true
+
+@export_abi
+pub fn sc_target(epoch: u64, command: u32) -> u64:
+	if command==1: return epoch+1
+	if command==2: return 18446744073709551615
+	if command==3: return epoch-1
+	if command==4: return 0
+	return epoch
+
+// Before a nested get_many the callback adds the newest key to the
+// projection. A simple row visitor just copies the borrowed row.
+@export_abi
+pub fn sc_visitor(nested, completed, success: bool, seen, limit: u64) -> u32:
+	if nested and not completed: return 2
+	if sc_more(success:, seen:, limit:): return 1
+	return 0
+
+@export_abi
+pub fn sc_maintenance(edit p: Slice[u64], op: u32, reclaim: u64, owed: bool) -> u32:
+	if p.len!=3: return 9
+	if op==0: return 1
+	if op==1:
+		p[0]=reclaim
+		p[1]=0
+		return 2
+	if op==2:
+		p[1]=p[1]+1
+		p[2]=0
+		if owed: p[2]=1
+		return 3
+	let next=sc_maintain(before: p[0], after: reclaim, owed: p[2]!=0, slices: as_u32(p[1]))
+	if next==1:
+		p[0]=reclaim
+		return 2
+	if next==2: return 4
+	if next==3: return 5
+	return 0
+
+@export_abi
+pub fn sc_snapshot(after: bool, data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if data.len!=7 or dst.len!=3: return false
+	var start: u32=3
+	if after: start=5
+	dst[0]=data[start]
+	dst[1]=data[start+1]
+	dst[2]=data[start]
+	return true
+
+// Keys seen by an active range form a prefix. Both cursors are checked
+// before publication. Reallocation is permitted between completions.
+@export_abi
+pub fn sc_remember(edit cursor: Slice[u32], edit spans: Slice[u32], edit keys: Slice[u8], key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cursor.len!=2: return false
+	let n=cursor[0]
+	let pos=cursor[1]
+	if n>=spans.len/2 or pos>keys.len: return false
+	if key.len>keys.len-pos: return false
+	let end=sa_copy(edit dst: keys, pos:, src: key)
+	spans[n*2]=pos
+	spans[n*2+1]=end
+	cursor[0]=n+1
+	cursor[1]=end
+	return true
+
+@export_abi
+pub fn sc_refusal(status: u32, detail, recorded: u64, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let r=SaResult(status:, detail:, recorded:)
+	return sa_display(edit dst:, r:, reason:)
+
+@export_abi
+pub fn sc_unsatisfied(slices: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<64: return 0
+	let pos=sa_copy(edit dst:, pos: 0, src: b"work still owed after ")
+	let digits=sa_decimal(edit dst:, pos:, n: slices)
+	return sa_copy(edit dst:, pos: digits, src: b" slices")
+
+// A visitor holds an exclusive result tape for the duration of a call.
+// The two words are the number of published bytes and the first failing
+// row (one-based). A failed row loan is retained only for error rendering.
+// Refuse a short buffer before changing the cursor. Offsets survive growth.
+@export_abi
+pub fn sc_collect(edit state: Slice[u32], edit dst: Slice[u8], count: u32, key, value, nested: Slice[u8], success: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=2 or count==0: return 0
+	if not success:
+		if state[1]==0:
+			state[1]=count
+			return 2
+		return 3
+	if state[1]!=0: return 3
+	let used=state[0]
+	let need=as_u64(used)+12+as_u64(key.len)+as_u64(value.len)+as_u64(nested.len)
+	if need>as_u64(dst.len): return 0
+	var p=sa_word(edit dst:, pos: used, n: key.len)
+	p=sa_word(edit dst:, pos: p, n: value.len)
+	p=sa_word(edit dst:, pos: p, n: nested.len)
+	p=sa_copy(edit dst:, pos: p, src: key)
+	p=sa_copy(edit dst:, pos: p, src: value)
+	state[0]=sa_copy(edit dst:, pos: p, src: nested)
+	return 1
+
+@export_abi
+pub fn sc_end_visit(state: Slice[u32], success: bool) -> u32:
+	if not success: return 1
+	if state.len!=2 or state[1]!=0: return 2
+	return 0
+
+// Convert one borrowed row to three checked spans. No offset returned on
+// refusal may be used. The fourth offset is the next cursor.
+@export_abi
+pub fn sc_decode(rows: Slice[u8], start: u32, edit span: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if span.len!=4 or start>rows.len or rows.len-start<12: return false
+	var pos=start+12
+	for i in 0..<3:
+		let size=rows.read_u32_le(start+i*4)
+		if size>rows.len-pos: return false
+		span[i]=pos
+		pos+=size
+	span[3]=pos
+	return true
+
+@export_abi
+pub fn sc_probe(op: u32) -> u32:
+	if op==15: return 11
+	if op==6 or op==26: return 0
+	return 4294967295
+
+// A stale range contains precisely the present replies in lookup order.
+// Store the projection before releasing each borrowed point result.
+@export_abi
+pub fn sc_stale_row(edit state: Slice[u32], edit dst: Slice[u8], key, value: Slice[u8], present: bool) -> bool:
+	facets no_gc, fuel
+	if not present: return true
+	return sc_collect(edit state:, edit dst:, count: 1, key:, value:, nested: b"", success: true)==1
+
+@export_abi
+pub fn sc_takeovers(steps: u64) -> u64:
+	return steps/64
