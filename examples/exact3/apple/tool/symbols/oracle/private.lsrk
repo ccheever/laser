@@ -108,3 +108,36 @@ pub fn test_at_symbols_put_limit() -> bool:
 	tiny.clear()
 	if at_symbols_put(edit buf: tiny,s: b"ab"): return false
 	return tiny.len==1 and tiny.at(0)==97
+
+@export_abi
+pub fn test_at_symbols_recorded_tail() -> bool:
+	facets fuel
+	// Empty app and measured ledger. No component needs these limits,
+	// but the complete recorded ledger still has to be well formed.
+	var dst: FixedArray[u8,8]=fixed_new()
+	dst[0]=165
+	var frame: FixedArray[u8,21]=fixed_new()
+	frame[8]=1
+	frame[12]=97
+	if at_ledger_check(s: frame.as_slice(),executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if at_ledger_check(s: frame.as_slice().take(20),executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!=at_symbols_refused: return false
+	frame[12]=255
+	if at_ledger_check(s: frame.as_slice(),executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!=at_symbols_refused: return false
+	return dst[0]==165
+
+@export_abi
+pub fn test_at_symbols_key_order() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	dst[0]=165
+	var frame: FixedArray[u8,34]=fixed_new()
+	frame[8]=1
+	frame[12]=98
+	frame[21]=1
+	frame[25]=97
+	for i in 0..<2:
+		if at_ledger_check(s: frame.as_slice(),executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!=at_symbols_refused: return false
+		if at_ledger_components(s: frame.as_slice().tail(8),edit dst: dst.as_mut_slice())!=at_symbols_refused: return false
+		if at_ledger_executable_bytes(s: frame.as_slice().tail(8),edit dst: dst.as_mut_slice())!=at_symbols_refused: return false
+		frame[12]=97
+	return dst[0]==165

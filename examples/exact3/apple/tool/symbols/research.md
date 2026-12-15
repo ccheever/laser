@@ -132,3 +132,16 @@ storage is sized to the reference answer. The file cases use a second
 seed, preserving the original map and symbol sequence. A clean archive
 with only the shared types supplied beside the group passed the native
 replay with RUST_TREE pointing to an absent directory.
+
+## Recorded ledger validation
+
+A caller of the byte interface can supply a truncated or invalid trailing
+row even though Rust's BTreeMap cannot represent one. An empty measured
+ledger skipped that row entirely. The new recorded-tail test failed in
+Wasm before the change with `Error: laser_test_at_symbols_recorded_tail`.
+One K reader now checks the key, UTF-8, value and strict ordering of every
+row. It retains the current key across ceiling lookups and drains unmatched
+rows before publication. The malformed-input probes keep a canary in the
+destination. The initial replay after this change passed 573 checks on
+each native arm and Wasm. The production build retained 342 runtime checks,
+four more than before.
