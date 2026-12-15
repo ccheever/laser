@@ -155,7 +155,7 @@ fn pc_geo_test(a, b: u32, d: PcPoint, found: bool, t: u64, pos, normal: PcPoint,
 	facets fuel, no_gc
 	var x: FixedArray[u64, 160]=fixed_new()
 	var y: FixedArray[u64, 160]=fixed_new()
-	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var work=pc_query_work()
 	if pc_geo_make(i: a, edit dst: x.as_mut_slice())==0: return false
 	var hit=pc_miss()
 	if b==99:
@@ -172,9 +172,11 @@ fn pc_request_test(k: u32, a, b: GMV3, d: f32, planar: bool, i, status: u32, lo,
 	var x: FixedArray[u64, 160]=fixed_new()
 	var y: FixedArray[u64, 160]=fixed_new()
 	var h: FixedArray[u64, 256]=fixed_new()
-	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var work=pc_query_work()
 	let n=pc_geo_make(i: 3, edit dst: x.as_mut_slice())
 	let shape=x.as_slice()
+	let query=PcQuery(kind: k, a:, b:, max_distance: d, shape: 0, pose: gm_pose_identity())
+	if (pc_query_shape(query)==0)!=(k==1 or k==3): return false
 	let r=pc_request_new(kind: k, a:, b:, distance: d, planar:, shape: shape.take(n), edit dst: h.as_mut_slice())
 	if status!=r.status: return false
 	if status!=0: return true

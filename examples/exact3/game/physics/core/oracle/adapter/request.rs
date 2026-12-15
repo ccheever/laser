@@ -9,16 +9,21 @@ pub struct Request{pub bounds:Aabb,r:PcRequest,hull:Vec<u64>}
 impl Request{
     pub fn new(q:Query,planar:bool,mut shape:impl FnMut(ShapeSource,Pose)->Result<Convex,StepError>)->Result<Self,StepError>{
         use Query::*;
-        let mut raw=vec![];
         let z=Vec3::ZERO;
-        let (k,a,b,d)=match q{
-            Ray{origin,direction,max_distance}=>(0,origin,direction,max_distance),
-            Sweep{shape:s,pose,delta}=>{raw=shape(s,pose)?.raw;(1,delta,z,0.)},
-            OverlapPoint(p)=>(2,p,z,0.),
-            OverlapShape{shape:s,pose}=>{raw=shape(s,pose)?.raw;(3,z,z,0.)},
-            OverlapRegion{min,max}=>(4,min,max,0.),
-            Nearest{point,max_distance}=>(5,point,z,max_distance),
+        let mut slot=None;
+        let (k,a,b,d,pose)=match q{
+            Ray{origin,direction,max_distance}=>(0,origin,direction,max_distance,Pose::IDENTITY),
+            Sweep{shape:s,pose,delta}=>{slot=Some(s);(1,delta,z,0.,pose)},
+            OverlapPoint(p)=>(2,p,z,0.,Pose::IDENTITY),
+            OverlapShape{shape:s,pose}=>{slot=Some(s);(3,z,z,0.,pose)},
+            OverlapRegion{min,max}=>(4,min,max,0.,Pose::IDENTITY),
+            Nearest{point,max_distance}=>(5,point,z,max_distance,Pose::IDENTITY),
         };
+        let rot=pose.rotation;
+        let p=GMPose{t:v(pose.translation),s:v(pose.scale),q:GMQuat{x:rot.x,y:rot.y,z:rot.z,w:rot.w}};
+        let query=PcQuery{kind:k,a:v(a),b:v(b),max_distance:d,shape:0,pose:p};
+        let index=pc_query_shape(&query).unwrap();
+        let raw=if index==u32::MAX{vec![]}else{shape([slot][index as usize].unwrap(),pose)?.raw};
         let mut hull=vec![0;raw.len().max(256)];
         let r=pc_request_new(k,v(a),v(b),d,planar,&raw,&mut hull).unwrap();
         if r.status!=0{return Err(StepError::Invalid(["","query coordinates","query maximum distance","ray direction","query region","query segment length","query bounds"][r.status as usize]));}
@@ -26,7 +31,7 @@ impl Request{
         Ok(Self{bounds:Aabb{min:vec3(r.lo),max:vec3(r.hi)},r,hull})
     }
     pub fn against(&self,other:&Convex,work:&mut Work)->Option<Witness>{
-        let mut w=PcQueryWork::default();
+        let mut w=pc_query_work().unwrap();
         let h=pc_request_against(&self.r,&self.hull,&other.raw,&mut w).unwrap();
         work.add(w);
         h.found.then(||witness(h))

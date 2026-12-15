@@ -178,3 +178,10 @@ pub fn test_extra_lanes() -> bool:
 	for i in 0..<4:
 		if pc_lane_request(i)!=i: return false
 	return pc_lane_request(4)==0xffffffff and pc_lane_request(5)==0xffffffff
+
+pub fn test_extra_mod() -> bool:
+	let z=gm_v3_zero()
+	let q=PcQuery(kind: 3, a: z, b: z, max_distance: 0.0, shape: 17, pose: gm_pose_identity())
+	let work=pc_query_work()
+	if work.refreshed!=0 or work.movers!=0 or work.candidates!=0: return false
+	return pc_query_shape(q)==17 and pc_query_filter_all().except==0

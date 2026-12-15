@@ -9,7 +9,7 @@ game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI a
 game/physics/core/src/owed.rs,224,src,partial,3,owed.lsrk,K codec checkpoint cost and boundary actions. Host Vec and World dispatch
 game/physics/core/src/profile.rs,159,src,partial,3,profile.lsrk,"K stage totals, histograms and ordered pile refusals. Rust clock, formatting and backing buffers"
 game/physics/core/src/query/geometry.rs,494,src,complete,3,query/geometry.lsrk,"K owns hull layouts, sizes, features, witnesses and work. Adapter lends word storage and projects public vertices."
-game/physics/core/src/query/mod.rs,73,src,partial,3,types.lsrk query/request.lsrk tier_query.lsrk,"K filter constant, hits and query work projections. Rust retains enum and shape payloads"
+game/physics/core/src/query/mod.rs,73,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."
 game/physics/core/src/query/request.rs,260,src,partial,3,query/request.lsrk,K validation hull bounds witness and insertion decisions. Host arrays and shape callback
 game/physics/core/src/registration.rs,91,src,partial,3,registration.lsrk,List order flags and page actions in K. Rust resolves typed lists and makers
 game/physics/core/src/state.rs,308,src,partial,3,state.lsrk,Impact list semantics and contacts. Rust owns backing maps and reader

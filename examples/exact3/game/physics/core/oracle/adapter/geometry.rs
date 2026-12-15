@@ -12,7 +12,7 @@ pub struct Work{
 }
 impl Work{
     pub fn feature(&mut self){
-        self.update(PcQueryWork::default(),true)
+        self.update(pc_query_work().unwrap(),true)
     }
     pub(super) fn add(&mut self,_w:PcQueryWork){
         self.update(_w,false)
@@ -21,7 +21,7 @@ impl Work{
         #[cfg(debug_assertions)]
         let prior=PcQueryWork{parts:self.counts.parts,feature_tests:self.counts.feature_tests,..Default::default()};
         #[cfg(not(debug_assertions))]
-        let prior=PcQueryWork::default();
+        let prior=pc_query_work().unwrap();
         let _r=pc_feature_count(cfg!(debug_assertions),&prior,&w,single).unwrap();
         #[cfg(debug_assertions)]
         {self.counts.feature_tests=_r.feature_tests;self.counts.parts=_r.parts;}
@@ -56,14 +56,14 @@ impl Convex{
         Self::make(2,v,0.,n,&topology,solid)
     }
     pub fn nearest(&self,x:Point,work:&mut Work)->Witness{
-        let mut w=PcQueryWork::default();
+        let mut w=pc_query_work().unwrap();
         let r=pc_nearest(&self.raw,&p(x),&mut w).unwrap();
         work.add(w);
         witness(r)
     }
 }
 pub fn sweep(a:&Convex,b:&Convex,delta:Point,work:&mut Work)->Option<Witness>{
-    let mut w=PcQueryWork::default();
+    let mut w=pc_query_work().unwrap();
     let r=pc_sweep(&a.raw,&b.raw,&p(delta),&mut w).unwrap();
     work.add(w);
     r.found.then(||witness(r))

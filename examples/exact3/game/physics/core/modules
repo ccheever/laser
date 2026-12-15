@@ -13,6 +13,7 @@ batches.lsrk
 wide.lsrk
 boundary.lsrk
 state.lsrk
+query/mod.lsrk
 query/geometry.lsrk
 query/request.lsrk
 vendor/game/data/types.lsrk
