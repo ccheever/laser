@@ -15,3 +15,35 @@ pub fn test_sw_format() -> bool:
 	if not sw_expect(x: 0.065, fmt: 7, text: b"6.5%"): return false
 	if not sw_expect(x: 400000.0, fmt: 9, text: b"400.0K"): return false
 	return sw_fmt_name(b"usd_whole")==5 and sw_fmt_name(b"fixed1")==2 and sw_fmt_name(b"unknown")==255
+
+pub fn test_sw_style() -> bool:
+	var a: FixedArray[u32, 65]=fixed_new()
+	var d: FixedArray[u32, 65]=fixed_new()
+	var b: FixedArray[u8, 265]=fixed_new()
+	var v: u64=0
+	v=sw_with(preset: v, field: 0, v: sw_style_name(field: 0, name: b"card"))
+	v=sw_with(preset: v, field: 1, v: sw_style_name(field: 1, name: b"accent"))
+	v=sw_with(preset: v, field: 2, v: sw_style_name(field: 2, name: b"strong"))
+	v=sw_with(preset: v, field: 3, v: sw_style_name(field: 3, name: b"lg"))
+	v=sw_with(preset: v, field: 4, v: sw_style_name(field: 4, name: b"md"))
+	v=sw_with(preset: v, field: 5, v: sw_style_name(field: 5, name: b"start"))
+	for i in 0..<2:
+		if sw_intern(edit entries: a.as_mut_slice(), preset: v)!=1: return false
+	let c=sw_style_encode(entries: a.as_slice(), edit b: b.as_mut_slice())
+	if c.p!=9 or not sw_eq(b: b.as_slice(), p: 0, text: b"SPT1"): return false
+	let s=sw_span(p: 0, n: c.p)
+	if sw_style_decode(b: b.as_slice(), s:, edit entries: d.as_mut_slice())!=0: return false
+	if sw_unpack(sw_get_word(entries: d.as_slice(), rule: 1))!=v: return false
+	if sw_get_word(entries: d.as_slice(), rule: 0)!=0 or sw_get_word(entries: d.as_slice(), rule: 2)!=0: return false
+	b[8]=1
+	if sw_style_decode(b: b.as_slice(), s:, edit entries: d.as_mut_slice())!=4: return false
+	b[8]=0
+	b[5]=15
+	if sw_style_decode(b: b.as_slice(), s:, edit entries: d.as_mut_slice())!=4: return false
+	d[0]=0
+	b[4]=65
+	if sw_style_decode(b: b.as_slice(), s: sw_span(p: 0, n: 265), edit entries: d.as_mut_slice())!=5: return false
+	for i in 1..<65:
+		let p=sw_unpack((i%8)|(((i/8)%7)<<4)|((i/56)<<8))
+		if sw_intern(edit entries: d.as_mut_slice(), preset: p)!=i: return false
+	return sw_intern(edit entries: d.as_mut_slice(), preset: v)==0x105

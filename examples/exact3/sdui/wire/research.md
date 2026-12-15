@@ -16,3 +16,4 @@ cap above u64. No heap is needed for display. The first 10,360 format
 comparisons passed including subnormal and percent overflow. K requires
 decimal spelling for exponent literals on this pin. The fixed format and
 hash tests passed on three arms and Wasm with 88/123 Lean sites approved.
+The style table stores a live length and up to 64 words. 8,192 table and unpack comparisons passed. The K test also filled all entries and checked refusal. The caller must discard scratch words on decode failure.

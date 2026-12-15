@@ -8,7 +8,7 @@ r="$LANE_ROOT/rust/sdui/wire"
 mkdir -p "$s/ref" "$s/abi"
 sed -e "s|@WIRE@|$r|g" -e "s#@DIR@#$PWD#g" oracle/Cargo.in >"$s/ref/Cargo.toml"
 cp oracle/Cargo.lock "$s/ref/"
-cat base.lsrk names.lsrk format.lsrk codec.lsrk tests.lsrk >"$s/wire.lsrk"
+cat base.lsrk names.lsrk style_preset.lsrk format.lsrk codec.lsrk tests.lsrk >"$s/wire.lsrk"
 cd "$s"
 "$LASER" test wire.lsrk
 "$LASER" build wire.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libwire.a
