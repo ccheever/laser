@@ -4,7 +4,7 @@ set -euo pipefail
 resolve_tool() {
   local tool
   tool=$(command -v "$1") || return 1
-  (cd "$(dirname "$tool")" && printf '%s/%s\\n' "$PWD" "$(basename "$tool")")
+  (cd "$(dirname "$tool")" && printf '%s/%s\n' "$PWD" "$(basename "$tool")")
 }
 LASER=$(resolve_tool "$LASER")
 LASER_LEAN_CHECK=$(resolve_tool "$LASER_LEAN_CHECK")
