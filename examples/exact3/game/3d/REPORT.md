@@ -10,8 +10,8 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 27 | 8,721 | 8 sources (3,201), 18 test files (5,485), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 16 | 3,429 | 2 sources (868), 11 test files (2,508), 3 examples (53) |
-| 3, integrated | 99 | 25,223 | 31 sources (9,331), 64 test files (15,795), 4 examples (97). Includes the partial animation_states test file. |
+| 2 only | 9 | 1,482 | 2 sources (868), 4 test files (561), 3 examples (53) |
+| 3, integrated | 106 | 27,170 | 31 source (9,331), 71 test files (17,742), 4 examples (97). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1189,3 +1189,11 @@ The third vertex sweep refused 39 of 40 edits. The extra long normal
 and two individually short replacement destinations detected the
 three newly sampled guard changes. The surviving invalid append
 offset is rejected again by gd_copy.
+
+At 11:32 the join through material registration and the draw loops
+passed 301 replay batches and rejected 1,037 directed edits. Both
+targets had 4,131 Lean approvals and 3,067 residual checks. The K
+library refused 341 early returns. Release results remained 232
+3D and five sky passes with 31 ignored. The map trace included 19
+passes. Seven map test paths move to rung 3. The reporting and
+browser entry points and the direct sampling fixtures came later.
