@@ -1040,3 +1040,7 @@ were rejected. The 349-source graphs recorded 13,563 approvals and
 The 1,505 waiting lines overlap the command interface. The handoff
 begins with decoded fields. The complete Cargo JSON pipeline and the
 device-input test file remain unclaimed.
+
+## Cargo metadata and workspace membership
+
+Published `catalogue_inputs::Metadata` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 67 mutations refused. The combined `./check.sh targets` joined 350 files on native and wasm32, with 13569 Lean approvals and 7607 residuals on each. Five joined Wasm calls passed. The first sweep admitted three mutants. Added invalid-range cases and made inclusion report push success directly with count derived from arena length. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

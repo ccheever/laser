@@ -29,3 +29,4 @@ stream.lsrk
 ../shared/outcome.lsrk
 ../shared/archive_command.lsrk
 ../shared/host_inputs.lsrk
+../shared/cargo_metadata.lsrk

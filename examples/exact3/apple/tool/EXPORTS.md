@@ -154,3 +154,7 @@ result, including after a successful rename.
 ## Host artifact records
 
 `shared/host_inputs.lsrk` uses the frozen `AtHostInputs` and publishes `AtHostArtifact(stream, path)`, `at_host_inputs_new`, `at_host_artifact`, `at_host_offer`, `at_host_record`, `at_host_missing`, `at_host_error`, `at_host_inputs_find` and `at_host_inputs_publish`. Feed decoded Cargo fields in order. Streams 1, 2 and 3 distinguish examples, session and development. A path handle of zero is present. u32::MAX is absent.
+
+## Cargo metadata and workspace membership
+
+`shared/cargo_metadata.lsrk` exports `AtCargoRange(first, count)`, `at_cargo_range`, `at_cargo_fits` and `at_cargo_slot` for checked slices of a job arena. `AtCargoMetadata(packages, resolve, members)` has `at_metadata_new`, `at_metadata_include`, `at_metadata_member`, `at_metadata_publish` and `at_metadata_find` by resolve slot. Membership deduplicates IDs and only the tail set can grow. Failed lookup returns u32 MAX.
