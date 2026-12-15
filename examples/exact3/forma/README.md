@@ -363,7 +363,7 @@ above count new source under transactions only.
 |---|---:|
 | Rust boundary and callback adapter | 652 |
 | Input packets, Rust examples and stress tests | 855 |
-| K replay | 1219 |
+| K replay | 1437 |
 | Python setup, call comparison and binding checks | 226 |
 | Shell launcher | 14 |
 

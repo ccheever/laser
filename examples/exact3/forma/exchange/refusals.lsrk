@@ -22,7 +22,9 @@ fn forma_lreverse(s: Slice[u8],i,field: u32,edit tab: Slice[u32]) -> bool:
 	let count=2*tab[3]+1
 	let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
 	var at: u32=0
-	while at<text.len:
+	// Every match consumes at least one byte. The final separator
+	// or unmatched quote yields the end marker.
+	for step in 0..<text.len:
 		let span=forma_lword(s: text,at:)
 		if span==0: break
 		tab[h+19]+=1

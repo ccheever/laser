@@ -7,3 +7,5 @@ exchange/cycles.lsrk	95	start==end	false	After exhaustion the wave bounds are eq
 exchange/proposals.lsrk	16	p==FORMA_SHORT	false	Each later request either skips its row or feeds the short cursor into forma_write and forma_hadd_token. Both preserve it without writing bytes. No later step resets the cursor.
 exchange/layout.lsrk	35	have==0	true	For an existing axis each previous proposal of that name also resolved to its first design index, so the extra search can only assign the same index.
 exchange/reach.lsrk	111	id==FORMA_SHORT	false	The key comes from a design row indexed by its exact bytes. With no mapped definition the lookup therefore matches its original spelling. A mapped definition bypasses alias storage too. Only alternate spellings can need extra words here.
+exchange/winners.lsrk	66	<	<=	Equal side ids already returned zero at the top of the comparison. The remaining ids are distinct.
+exchange/reads.lsrk	122	<	<=	At the end of a value the extra iteration gets zero from forma_lword and breaks before changing any state.
