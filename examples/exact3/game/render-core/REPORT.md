@@ -3,7 +3,7 @@
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
 850 to 5,670 Rust lines. Schedule is done. The lead owns storage.
-The eleven remaining groups are coordinator assignments. Read
+The coordinator assigns the other eleven groups. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -18,6 +18,12 @@ shipping Rust. The whole renderer is incomplete.
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
+All 128 paths and counts match BRIEF.md. Its rust_lines entries
+include the empty row after each final newline. This adds one per
+file compared with wc -l (41,288 physical lines). Keep the dispatch
+counts for comparison with the coordinator’s ledger. The separate
+code-only counts in the brief exclude comments and blank lines.
+
 The completed sources are schedule.rs, depth_fit.rs and mirror.rs.
 The four lit_scheduled and three post_baseline cases ran through the
 adapter. The three baseline cases were also rerun with visible output
@@ -27,14 +33,16 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-The integration on 95645d51d with changes through 7144722de used
+The combined run after merging d45a2a5d3 at 11c78d1e4 used
 compiler 378c10b8 and Rust 1.100.1. Lean approved 779/856 sites on
 both targets. All 77 residuals are checked at runtime inside unchanged
 game-data functions. The original suites passed 500 render-core and
 236 exact-game-2d tests with eight and two ignored respectively. One
 selected post test passed. Metal produced visible output for all
 three baseline and both pose endpoint cases. See
-oracle/adapter/routing-integration.json for this overlay run.
+evidence.json for this run. The joined source and archive SHA-256
+also agree with oracle/adapter/routing-integration.json. The
+supplemental GPU cases used this same native archive.
 
 The 33 storage cases plus seven schedule cases cover eight test files.
 K selects order traversal and rekey neighbours, and owns all three
@@ -43,12 +51,15 @@ moves. Poses still retains taken owners, callback transport and
 borrowed payloads. Both files remain partial. No coverage is claimed
 for the surrounding applications or groups.
 
-The last complete combined evidence before this overlay has 41
-storage tests, 139 targeted storage mutations, ten schedule tests,
-54 targeted schedule mutations and a 719/796 joined verification.
-The latest storage replay passed 46/46 on all three test arms and
-Wasm. The separate 680-fault kmutate audit refused 612 and left 68
-explained survivors. No generated change in owners.lsrk survived.
+The 46 storage and ten schedule tests passed on native release,
+ASan/UBSan, Pilot and Wasm. There are 846 storage rows and 654
+schedule rows, counting the 64 final tile publications. Longer traces
+include 14,240 native operations, 512 generation frames and 4,032
+scoped-owner operations over 32 rounds. All 159 storage mutations
+and 54 schedule mutations caused an output test to fail. The separate
+680-fault generated audit rejected 612 and left 68 equivalent survivors
+explained in mutation-survivors.tsv. It includes compiler refusals.
+No generated change in owners.lsrk survived.
 
 The integrated list beat shipping Rust by 20.99% but trailed the
 batched implementation by 60.61%. Settlement cost 236.16% more
@@ -56,6 +67,18 @@ than shipping. Owner churn cost 18.36% more. The hostless frame
 regressed 28.50%. The control and both Rust comparisons, memory
 and uncertainty are in research.md and storage/research.md.
 Keep shipping Rust.
+
+## Record imports and standalone build
+
+The 98 schema tests exercised 484 fields on all three test arms.
+The native binding and the separate Wasm execution each copied
+98 records and refused 196 short loans. The standalone probe
+verified 392/392 sites per target. The Wasm replay, added after starting the
+combined run, is recorded separately in oracle/record-loans.json.
+The revised import stage passed with native and Wasm execution. An independent clean build under
+d45a2a5d3 used an empty compiler cache and no lane, Rust tree or
+coordinator variables. The joined K source, native archive, Wasm
+and record-loan Wasm matched the combined build byte for byte.
 
 ## Supplemental device checks
 
@@ -68,7 +91,14 @@ byte, 64,236 bytes in total. The default suites still report ten
 ignored. The other four are two measurement tests, the six-event
 exhaustive model and the hourly multi-crate baked-shader probe.
 
-## Schedule handoff checks
+## Repository checks
+
+The repository check passed the budgets and all 22 regression
+cases, issue formatting, 271 LLP documents and 1,522 references.
+The work is committed on lane/game-render-core-lead. No shipping
+Rust source was replaced and types.lsrk retains its frozen hash.
+
+## Earlier schedule handoff checks
 
 * `./check.sh build` passed with LANE_ROOT, RUST_TREE and KPORT unset.
   It built the native units with shared imports, the joined release
@@ -95,7 +125,11 @@ exhaustive model and the hourly multi-crate baked-shader probe.
 
 ## Blockers and next integration
 
-* The eleven other groups have exclusive assignments. Outstanding rows
+* No other group directory or NOTES.md had landed at d45a2a5d3.
+  The coordinator branch has only lead changes for this crate. There
+  is no published evidence of an active group lane. Unpublished
+  activity is outside this lane's visibility. The coordinator reserves
+  the eleven other groups. Outstanding rows
   await values, keys, spatial, assets, records, producer, device,
   arrival, sync, passes and frame. The inventory identifies each pending
   path. Rejoin them in PLAN.md order. Replace RC_SCREEN_DEPTH when
@@ -108,7 +142,8 @@ exhaustive model and the hourly multi-crate baked-shader probe.
 * The Rust adapter cannot provide const evaluation for callers building
   arbitrary passes. Only SCHEDULE uses a build-time result from K.
 * Performance does not justify adoption. Rung 4 remains open. The lane
-  brief bars agents, reviewers and remote work. No substitute reviewed it.
+  brief bars agents, reviewers and remote work. The Astra 6.3, Fable
+  and Neon review seats are open. No substitute reviewed it.
 
 ## Earlier failures and fixes
 

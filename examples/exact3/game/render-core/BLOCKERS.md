@@ -345,7 +345,10 @@ pub fn rc_writing(edit row: Slice[u8], encode: fn(Slice[u8]) -> u32) -> u32:
 	return encode(row)
 ```
 
-``setter.lsrk: K line 1: [LSR0005] expected type; found `fn```.
+```text
+setter.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
 Use a K write plan followed by an exact loan and a K commit. The host
 calls the encoder between them. No publication follows a failed writer.
 A synchronous callback with a nonescaping edit loan would remove this

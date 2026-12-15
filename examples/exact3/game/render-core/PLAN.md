@@ -11,6 +11,7 @@ under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
 at each merge. Each file gets a single coverage claim. The lead keeps the schedule
 claims in the root coverage.csv and the storage claims in storage/.
 The complete 128-path manifest and line counts are in inventory.csv.
+Use BRIEF.md counts, which include the terminal empty row for each file.
 The frame writer owns the Rust lib.rs
 facade and suite wiring. Cross-module impls belong to the writer of the
 Rust file that defines the method. Leave all Rust originals in place.
