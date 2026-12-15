@@ -1,0 +1,5 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+color/src/lib.rs,1108,untouched,,,Rust owns color values
+color/src/mix.rs,447,untouched,,,Rust owns interpolation
+color/src/named.rs,166,untouched,,,Rust owns keywords
+color/src/tests.rs,950,untouched,,,Rust tests only
