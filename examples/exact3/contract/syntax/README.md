@@ -14,7 +14,8 @@ selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
 grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
-ungrouped imports, call delimiters, argument names, pending method
+ungrouped imports, function and action signatures, literal attributes,
+call delimiters, argument names, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
@@ -765,7 +766,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 1,891 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 3,219 lines, including its adapter. The compiler
+check and oracle add 3,408 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

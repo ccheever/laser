@@ -367,3 +367,27 @@ pub fn literal_capture(
     });
     (p.pos, result)
 }
+
+/// Observe complete declarations with elementary parameter types and
+/// bodies. Keep the original parser position on every refusal.
+pub fn signature_capture(
+    src: &str,
+    action: bool,
+) -> (usize, Result<Vec<[usize; 2]>, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 83));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    let params = if action {
+        p.action("Screen").map(|x| x.params)
+    } else {
+        p.fn_decl().map(|x| x.params)
+    };
+    let rows = params.map(|params| {
+        params.into_iter().map(|param| {
+            let name = p.tokens.iter().position(|t| t.span == param.span).unwrap();
+            assert_eq!(p.tokens[name].kind, TokenKind::Ident(param.name));
+            [name, param.ty.is_some() as usize]
+        }).collect()
+    });
+    (p.pos, rows)
+}

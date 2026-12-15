@@ -569,3 +569,15 @@ with one worker and reverse order, then hit the optional cache on
 the second invocation. Writers now lock each generated program's
 cache entry until they have a passing log. This small check tests
 cache use only and is not included in corpus evidence.
+
+[observed] The initial signature run rejected out-of-order arguments
+with LSR0109, “named argument id does not match parameter word”.
+Passing word before id fixed the diagnostic renderer. The 26-source
+cursor join then verified with 1,274 of 2,291 sites approved, 1,017
+residual. All 51 tests passed on the three builds. The reference
+projection called the unmodified fn_decl and action methods on 54
+inputs. It compared final cursor position, parameter tokens, type
+presence, duplicate locations and the exact diagnostic ID, text and
+span. The replay supplies one-token types, numeric bodies and empty
+action blocks. Production callers still own type parsing, refinements,
+expressions and the statement list.
