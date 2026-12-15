@@ -1,0 +1,7 @@
+pub fn test_web_mutation_invalid_gate() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if web_mutation_gate(keyed: 2, count: 0, gate: b"", mounted: b"", stand: b"", edit dst: buf.as_mut_slice())!=-3: return false
+	if web_mutation_gate(keyed: 1, count: 1, gate: b"\xff", mounted: b"", stand: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_mutation_gate(keyed: 1, count: 2, gate: b"", mounted: b"\xff", stand: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	return web_mutation_gate(keyed: 0, count: 2, gate: b"", mounted: b"", stand: b"\xc0", edit dst: buf.as_mut_slice())==-2

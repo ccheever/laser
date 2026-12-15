@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/mutation.rs,1500,src,untouched,0,,pending
-web/src/mutation_gates.rs,309,src,untouched,0,,pending
+web/src/mutation_gates.rs,309,src,partial,1,gates.lsrk,Ordinary and keyed gate writers only
 web/src/mutation_host.rs,410,src,untouched,0,,pending
 web/src/mutation_template_tests.rs,248,test,untouched,0,,pending
 web/tests/collection.rs,27,test,untouched,0,,pending
