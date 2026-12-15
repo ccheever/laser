@@ -37,6 +37,40 @@ for (const line of fs.readFileSync(process.argv[2], "utf8").trim().split("\n")) 
         assert.equal(Number(mem.readBigInt64LE(slot)), values[1] === "!" ? -2 : want.length);
         assert.deepEqual(mem.subarray(dst, dst + want.length), want);
         assert.equal(mem[dst+want.length], 90);
+    } else if (tag === "H") {
+        const [node, f, argb] = values.map(Number);
+        const data = bytes(values[3]), want = bytes(values[4]);
+        data.copy(mem, src);
+        mem.fill(90, dst, dst+10);
+        assert.equal(k.laser_ah_fields_encode_field_hints(slice(0, src, data.length/4),
+            node, f&1, (f>>1)&1, (f>>2)&1, (f>>3)&1, argb, slice(1, dst, 9), slot), 0);
+        assert.equal(mem.readInt32LE(slot), want.length);
+        assert.deepEqual(mem.subarray(dst, dst + want.length), want);
+        assert.equal(mem[dst+want.length], 90);
+    } else if (tag === "R") {
+        const [op, queued, result] = values.slice(0,3).map(Number);
+        const text = bytes(values[3]);
+        const header = fields => [
+            ...fields.slice(0,4).map(s => bytes(s).length),
+            Number(fields[3] !== "!"), ...fields.slice(4).map(Number)
+        ];
+        const old = values.slice(4,11), next = values.slice(11);
+        const state = dst;
+        header(old).forEach((v,i) => mem.writeBigUInt64LE(BigInt(v), state+i*8));
+        text.copy(mem,src);
+        const buffers = [0,1,2,3].map(i => {
+            const p = dst+128+i*128;
+            bytes(old[i]).copy(mem,p);
+            return slice(i+2,p,Math.max(bytes(old[i]).length,bytes(next[i]).length));
+        });
+        assert.equal(k.laser_ah_fields_reconcile(slice(0,state,8),op,
+            slice(1,src,text.length),queued,...buffers,slot),0);
+        assert.equal(mem.readInt32LE(slot),result);
+        header(next).forEach((v,i) => assert.equal(mem.readBigUInt64LE(state+i*8),BigInt(v)));
+        for(let i=0;i<4;i++) {
+            const p = dst+128+i*128;
+            assert.deepEqual(mem.subarray(p,p+bytes(next[i]).length),bytes(next[i]));
+        }
     } else {
         throw Error(tag);
     }

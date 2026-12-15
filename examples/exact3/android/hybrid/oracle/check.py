@@ -46,11 +46,15 @@ def workspace():
     return tree
 
 
+FLAGS = "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
+FEATURES = ["--features", "ibex-carrier,inline-text"]
+
+
 def harvest():
     tree = workspace()
-    flags = dict(os.environ, RUSTFLAGS="--cfg exact_native")
+    flags = dict(os.environ, RUSTFLAGS=FLAGS)
     out = run(["cargo", "run", "--profile", "test", "--offline", "--locked", "-p",
-               "exact-android", "--example", "harvest"], tree, env=flags)
+               "exact-android", *FEATURES, "--example", "harvest"], tree, env=flags)
     (WORK / "actual.txt").write_text(out)
     return out
 
@@ -80,6 +84,9 @@ def modules():
         raise SystemExit("missing published base snapshot")
     for path in [base, ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
         shutil.copyfile(path, WORK / path.name)
+    scene = ROOT / "vendor/scene/bytes.lsrk"
+    with (WORK / "hints.lsrk").open("a") as sink:
+        sink.write(scene.read_text())
     imports = []
     code = []
     for path in sorted((ROOT / "lead").glob("*.lsrk")):
@@ -89,6 +96,12 @@ def modules():
                     imports.append(line)
             else:
                 code.append(line)
+    code.append(scene.read_text())
+    grouped = {}
+    for line in imports:
+        module, names = line.split(" import ")
+        grouped.setdefault(module, []).extend(names.split(", "))
+    imports = [module + " import " + ", ".join(names) for module, names in grouped.items()]
     (WORK / "hybrid.lsrk").write_text("\n".join(imports + code) + "\n")
     (WORK / "abi").mkdir(exist_ok=True)
 
@@ -117,22 +130,37 @@ def unhex(s):
 
 def replay(vectors):
     import struct
-    tables = {"T":bytearray(), "U":bytearray()}
+    tables = {"T":bytearray(), "U":bytearray(), "H":bytearray(), "R":bytearray()}
     for line in vectors.splitlines():
         tag, *items = line.split()
         buf = tables[tag]
         if tag == "T":
             buf.extend(struct.pack("<17I", *map(int, items)))
+        if tag == "R":
+            def state(fields):
+                texts = list(map(unhex, fields[:4]))
+                header = bytes([*map(len,texts), int(fields[3]!="!"), *map(int,fields[4:])])
+                return header, b"".join(texts)
+            text = unhex(items[3])
+            before, old = state(items[4:11])
+            after, new = state(items[11:])
+            row = bytes([*map(int,items[:3]),len(text)]) + before + after + text + old + new
+            buf.extend(struct.pack("<I", len(row)) + row)
+        if tag == "H":
+            data, want = map(unhex, items[3:])
+            assert len(data) % 44 == 0
+            buf.extend(struct.pack("<5I", *map(int, items[:3]), len(data)//4, len(want)) + data + want)
         if tag == "U":
             units, want = map(unhex, items)
             n = 0xffffffff if items[1]=="!" else len(want)
             buf.extend(struct.pack("<II", len(units), n) + units + want)
     headers = []
     code = []
-    for path in sorted((ROOT / "oracle").glob("*_test.lsrk")):
+    pattern = sys.argv[2] if len(sys.argv)==3 and sys.argv[1]=="replay" else "*"
+    for path in sorted((ROOT / "oracle").glob(pattern+"_test.lsrk")):
         for line in path.read_text().splitlines():
             (headers if line.startswith("from ") else code).append(line)
-    constants = [literal(name, buf) for name, buf in tables.items()]
+    constants = [literal(name, buf) for name, buf in tables.items() if "AH_" + name in "\n".join(code)]
     (WORK / "replay.lsrk").write_text("\n".join(headers + constants + code) + "\n")
     out = run([LASER, "test", "replay.lsrk"])
     print(out)

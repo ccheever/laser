@@ -45,3 +45,37 @@ and `could not compile exact-scene (lib) due to 167 previous errors`.
 Use the complete android-hybrid-images unit selection. A separate direct
 rustc experiment gave E0463 for exact_android. Cargo examples resolve
 the pinned dependencies and are used for all reported results.
+
+## Scene row projection
+
+The scene port has neither a FieldHints catalogue nor the typed
+Snapshot::row implementation. The local ah_fields_row uses a binary
+search on a sorted loan of eleven-word records. The adapter lends the
+entire table, leaving lookup and absence to K. Use the scene provider
+when available. The unchanged scene/bytes.lsrk supplies the private
+little-endian writer by a scratch join. Its types file is vendored
+unchanged. ah_fields_argb is the local rotation until the delta group
+publishes rgba_to_argb. The probe covered actual search, decimal,
+captured-submit and reveal/conceal plans plus a recoloured scene
+through Producer::walked. Rust still constructs the scene and owns the
+unported Session. Projecting the whole table per node in the adapter
+can cost quadratic work per frame. A production integration should
+lend a single retained row array per revision.
+
+## Reconciliation
+
+The field owns four independent buffers. Empty pending text needs its
+own presence flag. A copied header lets K postpone publishing the
+saturating post decrement and the composing/queued flags until after
+checking every affected loan. The adapter maps those prefixes to the
+public Rust strings. It currently copies and validates the old strings
+on each step. The native generator additionally carries the buffers
+across a million steps, comparing the entire visible state at each one.
+An all-ones count refuses increment and retains the old contents. This
+is a K ABI refusal outside the nonoverflowing Rust counter domain.
+
+The first UTF-16 sweep had 12 survivors among 100 edits. Some mistakes
+were masked by errors from the scalar emitter. Prefixing boundary scalars
+with ASCII exposes a partial write on a one-byte-short destination.
+A zero-sized output on malformed input checks error precedence. Repeat
+with these vectors before counting the row at rung 2.

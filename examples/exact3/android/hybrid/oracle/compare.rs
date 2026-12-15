@@ -91,10 +91,11 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         bench()
     } else {
-        check_utf16()
+        check_utf16();
+        check_edits();
+        check_traits();
     }
 }
-
 
 fn random(seed: &mut u32) -> u32 {
     *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -131,4 +132,121 @@ fn check_utf16() {
         }
     }
     println!("utf16 {N} {rejected}");
+}
+
+fn check_edits() {
+    // Keep K's four buffers and header live throughout each trace. Reset only
+    // at a field boundary. Vary composition outside callbacks as the IME does.
+    let mut live = [0; 128];
+    let mut sent = [0; 128];
+    let mut applied = [0; 128];
+    let mut held = [0; 128];
+    let mut state = [0; 8];
+    let mut s = fields::FieldReconcileState::default();
+    let mut seed = 0xa51c_1246;
+    let mut published = 0;
+    for i in 0..N {
+        if i % 64 == 0 {
+            s = Default::default();
+            state = [0; 8];
+        }
+        let x = random(&mut seed);
+        let op = 1 + (x >> 30);
+        let queued = (x & 32) != 0;
+        if x & 7 == 0 {
+            s.composing = true;
+            state[6] = 1;
+        }
+        let mut input = String::new();
+        if op <= 2 {
+            for _ in 0..((x >> 16) % 12) {
+                let r = random(&mut seed);
+                input.push(
+                    [
+                        '\0',
+                        '\u{7f}',
+                        '\u{80}',
+                        'é',
+                        '\n',
+                        '🪴',
+                        '\u{10ffff}',
+                        '日',
+                        'x',
+                    ][(r % 9) as usize],
+                );
+            }
+        }
+        let expected = match op {
+            1 => s.on_user_type(&input),
+            2 => s.on_engine_text(&input),
+            3 => s.on_post_complete(queued),
+            _ => s.on_composition_ended(),
+        };
+        let got = traits::ah_fields_reconcile(
+            &mut state,
+            op,
+            input.as_bytes(),
+            queued,
+            &mut live,
+            &mut sent,
+            &mut applied,
+            &mut held,
+        )
+        .unwrap();
+        assert_eq!(got, expected as i32, "{i} {op} {input:?}");
+        published += u32::from(expected);
+        let want = [
+            s.live_text.as_str(),
+            s.last_dispatched_text.as_str(),
+            s.last_applied_engine_text.as_str(),
+            s.pending_engine_text.as_deref().unwrap_or(""),
+        ];
+        for (j, buf) in [&live, &sent, &applied, &held].into_iter().enumerate() {
+            assert_eq!(state[j], want[j].len() as u64, "{i} {op} {input:?}");
+            assert_eq!(
+                &buf[..want[j].len()],
+                want[j].as_bytes(),
+                "{i} {op} {input:?}"
+            );
+        }
+        assert_eq!(
+            state[4..],
+            [
+                s.pending_engine_text.is_some() as u64,
+                s.pending_text_posts as u64,
+                s.composing as u64,
+                s.engine_edit_queued as u64
+            ],
+            "{i} {op} {input:?}"
+        );
+    }
+    println!("reconcile {N} {published}");
+}
+
+fn check_traits() {
+    let mut seed = 0x9efd1246;
+    for i in 0..N {
+        let w = random(&mut seed);
+        let color = random(&mut seed);
+        let mut words = [0; 9];
+        assert!(traits::ah_fields_unpack_traits(w, color, &mut words).unwrap());
+        let h = fields::unpack_traits(w, color);
+        assert_eq!(
+            words,
+            [
+                h.capitalization,
+                h.keyboard,
+                h.returnkey,
+                h.content,
+                h.correction_off as u32,
+                h.spelling_off as u32,
+                h.secure as u32,
+                h.placeholder_coloured as u32,
+                h.placeholder_color
+            ],
+            "{i} {w}"
+        );
+        assert_eq!(rust(w), laser(w), "{i} {w}");
+    }
+    println!("traits {N} 0");
 }
