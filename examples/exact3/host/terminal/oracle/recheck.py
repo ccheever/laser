@@ -40,7 +40,7 @@ for table in sys.argv[1:]:
             body=lines[line-1]
             assert old in body, (name,line,old,body)
             match=re.escape(old)
-            if old in ("and","or","not","false","true"): match=r"\b"+match+r"\b"
+            if old.isdigit() or old in ("and","or","not","false","true"): match=r"\b"+match+r"\b"
             # kmutate prints a line but no column. Check every identical token.
             for m in re.finditer(match,body):
                 lines[line-1]=body[:m.start()]+new+body[m.end():]

@@ -31,6 +31,8 @@ pub fn term_vt_trim(line: Slice[u8]) -> u32:
 	while at<line.len:
 		let item=base_scalar(s: line,at:)
 		if as_u32(item)==0xffffffff: return 0xffffffff
-		at=as_u32(item>>32)
+		let next=as_u32(item>>32)
+		if next<=at or next>line.len: return 0xffffffff
+		at=next
 		if not base_whitespace(as_u32(item)): last=at
 	return last

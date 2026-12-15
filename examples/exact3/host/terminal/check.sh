@@ -10,7 +10,6 @@ export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/terminal-check"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/cache}"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
-export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 source oracle/linker.sh
 exec python3 -B oracle/check.py "$@"

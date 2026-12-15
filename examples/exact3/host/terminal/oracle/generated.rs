@@ -95,7 +95,7 @@ fn keyboard(count: usize) {
     }
     println!("decoder {tried}");
 }
-use exact_terminal::{grid, Key, PixelFormat, RasterMode, ScaleFit};
+use exact_terminal::{Key, PixelFormat, RasterMode, ScaleFit, grid};
 include!("osc.inc");
 #[allow(dead_code)]
 mod images {
@@ -110,7 +110,9 @@ struct Links {
 include!("link.inc");
 fn limits() {
     // Exercise the original insertion cast and the checked addition on reuse.
-    let mut table = Links { links: vec!["x".into(); 65534] };
+    let mut table = Links {
+        links: vec!["x".into(); 65534],
+    };
     let mut data = vec![b'x'; 65534];
     let mut ends: Vec<u32> = (1..=65534).collect();
     for url in ["a", "b", "c"] {
@@ -123,14 +125,20 @@ fn limits() {
         let expected = match reused {
             Ok(id) => u64::from(id),
             Err(reason) => {
-                assert_eq!(reason.downcast_ref::<&str>(), Some(&"attempt to add with overflow"));
+                assert_eq!(
+                    reason.downcast_ref::<&str>(),
+                    Some(&"attempt to add with overflow")
+                );
                 u64::MAX - 1
             }
         };
-        assert_eq!(k::term_grid_intern(url.as_bytes(), &data, &ends).unwrap(), expected);
+        assert_eq!(
+            k::term_grid_intern(url.as_bytes(), &data, &ends).unwrap(),
+            expected
+        );
     }
     assert_eq!(k::term_grid_intern(b"x", b"", &[1]).unwrap(), u64::MAX);
-    assert_eq!(k::term_grid_intern(b"x", b"y", &[1,0]).unwrap(), u64::MAX);
+    assert_eq!(k::term_grid_intern(b"x", b"y", &[1, 0]).unwrap(), u64::MAX);
     for n in (1 << 20) - 4..=(1 << 20) + 1 {
         let mut bytes = b"\x1b[200~".to_vec();
         bytes.resize(bytes.len() + n, b'a');
@@ -181,16 +189,22 @@ fn rows(i: usize, name: &str) {
                 "glyph {i} {g:?}"
             );
         }
-        widths.push(v as u8);
+        widths.push(u8::try_from(v).unwrap());
         at = end as usize;
     }
     let wrap = i % 7 != 0;
     let preserve = i % 2 == 0;
-    let max = (i % 13) as u32;
+    let max = u32::try_from(i % 13).unwrap();
     let mut words = vec![0; 3 * (s.len() + 1)];
     let n = k::term_measure_rows(s, &ends, &widths, max, wrap, preserve, &mut words).unwrap();
     let expected = measure::rows(name, wrap.then_some(max as usize), preserve)
-        .flat_map(|(a, g, w)| [a as u32, (a + g.len()) as u32, w as u32])
+        .flat_map(|(a, g, w)| {
+            [
+                u32::try_from(a).unwrap(),
+                u32::try_from(a + g.len()).unwrap(),
+                u32::try_from(w).unwrap(),
+            ]
+        })
         .collect::<Vec<_>>();
     assert_eq!(expected, &words[..3 * n as usize], "rows {i} {name:?}");
 }
@@ -349,7 +363,7 @@ fn texts(count: usize) {
         let out = &name;
         let queries = include!("queries.inc");
         assert_eq!(
-            queries as u32,
+            u32::try_from(queries).unwrap(),
             k::term_vt_queries(s).unwrap(),
             "query {i} {name:?}"
         );
@@ -360,7 +374,7 @@ fn texts(count: usize) {
             "width {i} {name:?}"
         );
         assert_eq!(
-            exact_terminal::measure::cluster_cols(&name) as u32,
+            u32::try_from(exact_terminal::measure::cluster_cols(&name)).unwrap(),
             k::term_measure_cluster_cols(s).unwrap(),
             "cluster {i} {name:?}"
         );
@@ -416,8 +430,12 @@ fn binary(count: usize) {
         }
         let mut span = [0; 2];
         let code = k::term_unix_osc11(&buf, &mut span).unwrap();
-        let expected =
-            parse_osc11_dark(&buf).map(|(d, a, b)| (if d { 1 } else { 2 }, [a as u32, b as u32]));
+        let expected = parse_osc11_dark(&buf).map(|(d, a, b)| {
+            (
+                if d { 1 } else { 2 },
+                [u32::try_from(a).unwrap(), u32::try_from(b).unwrap()],
+            )
+        });
         assert_eq!(
             expected,
             (code != 0).then_some((code, span)),
@@ -477,7 +495,8 @@ include!("scalar.inc");
 fn scalars() {
     let mut tried = 0;
     for cp in (0..=0x110000).chain([u32::MAX]) {
-        let expected = sanitize_scalar(cp).map_or(0, |(c, w)| c as u32 | ((w as u32) << 24));
+        let expected =
+            sanitize_scalar(cp).map_or(0, |(c, w)| c as u32 | (u32::try_from(w).unwrap() << 24));
         assert_eq!(
             expected,
             k::term_raster_scalar(cp).unwrap(),
@@ -524,7 +543,7 @@ fn grapheme() {
         );
         let rust = s
             .grapheme_indices(true)
-            .map(|(at, g)| (at + g.len()) as u32)
+            .map(|(at, g)| u32::try_from(at + g.len()).unwrap())
             .collect::<Vec<_>>();
         let mut ends = [0; 96];
         let n = k::term_measure_boundaries(s.as_bytes(), false, &mut ends).unwrap();
@@ -555,7 +574,7 @@ mod field {
                 let g = &text[start..e as usize];
                 start = e as usize;
                 glyphs.push(g);
-                k::term_measure_cluster_cols(g.as_bytes()).unwrap() as u8
+                u8::try_from(k::term_measure_cluster_cols(g.as_bytes()).unwrap()).unwrap()
             })
             .collect::<Vec<_>>();
         let mut out = vec![0; 4 * (ends.len() + 1)];
@@ -564,7 +583,7 @@ mod field {
                 text.as_bytes(),
                 &ends,
                 &widths,
-                width as u32,
+                u32::try_from(width).unwrap(),
                 multi,
                 secure,
                 &mut out
@@ -589,8 +608,13 @@ mod field {
         }
         let mut spans = vec![0; text.len() * 3];
         ends.resize(text.len(), 0);
-        let size = k::term_reload_line(text.as_bytes(), width as u32, &mut ends, &mut spans)
-            .unwrap() as usize;
+        let size = k::term_reload_line(
+            text.as_bytes(),
+            u32::try_from(width).unwrap(),
+            &mut ends,
+            &mut spans,
+        )
+        .unwrap() as usize;
         if width > 0 && !text.is_empty() {
             let g = exact_terminal::render_overlay_grid(
                 width,
@@ -630,13 +654,13 @@ fn routes(i: usize, text: &str) {
         .into_iter()
         .enumerate()
     {
-        http.on(a, b, (j + 1) as u16, "");
+        http.on(a, b, u16::try_from(j + 1).unwrap(), "");
         let mut dst = vec![0; a.len()];
         let n = k::term_handlers_text(0, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
         data.extend_from_slice(&dst[..n as usize]);
-        ends.push(data.len() as u32);
+        ends.push(u32::try_from(data.len()).unwrap());
         data.extend_from_slice(b.as_bytes());
-        ends.push(data.len() as u32);
+        ends.push(u32::try_from(data.len()).unwrap());
     }
     let Reply::Response { status, body, .. } = http.fetch(verb, url, None) else {
         unreachable!()

@@ -18,3 +18,10 @@ inline.lsrk	24	< to <=	At equality extra already equals overlay.
 inline.lsrk	26	room==0 to false	When room is zero the unsigned minimum is zero and the unconditional show floor at line 30 still gives one.
 inline.lsrk	29	< to <=	At equality remaining plus layer fits a u32 and already equals show.
 inline.lsrk	50	> to >=	Line 48 only enters this branch with distinct target and row.
+paint.lsrk	135	< to <=	When height equals zero the assignment stores the existing height.
+input.lsrk	55	> to >=	At first equal to count, the final boundary is text.len. Empty text has both boundary and length zero.
+input.lsrk	62	<= to <	At last equal to count and greater than first, the last grapheme ends at text.len, already in b.
+unix.lsrk	15	> to >=	A four-digit channel already has digits equal to four.
+input.lsrk	73	first < to <=	When caret equals n the last boundary equals the output length, which is at least after. Empty output implies after is zero. The loop stops in either case.
+vt.lsrk	3	<= to <	Equal counters produce delta zero, then the delta branch returns zero.
+vt.lsrk	5	<= to <	When delta equals rows the packed skip is zero and the low word is delta either way.
