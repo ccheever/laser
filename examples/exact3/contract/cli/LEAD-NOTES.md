@@ -1,8 +1,8 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. At 549c1a092f the 43 partial rows
-span 24,630 assigned lines. The coordinator can still track the adopted
+lists the providers outside this crate. At e8e8008207 the 41 partial rows
+span 23,274 assigned lines. The coordinator can still track the adopted
 402-line grant row. Projection's tests_decl and profiles' control_roles
 are now replayed and have left the waiting list. The original 26 partial
 rows covered 17,387 lines. The assignment
@@ -41,6 +41,12 @@ handles are indexed by K's depth. Rust executes the requested host
 operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
+
+The group already resolves page owner collisions in
+`assertions/route_pages.lsrk` through `cli_page_claim`. Retain slug
+lists via `cli_page_list` and `cli_page_lease` in the page pass,
+leases and payload modules. Both entries mark existing K ownership
+in src/route_pages.rs. Scope and evaluated Plan payloads still gate it.
 
 For src/vnext.rs import `shared/providers.lsrk` with
 `shared/injectors.lsrk`. Use a separate bucket table populated with
@@ -269,6 +275,11 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+The group completed src/typescript.rs and src/rust.rs independently
+at this merge. The node callback below remains available to other
+consumers. Its historical row is retained in the seam ledger. The
+integration test in tests/it/typescript.rs remains partial.
+
 For src/typescript.rs import `shared/ts_nodes.lsrk`. Replace
 write_node's two Table callbacks by `cli_ts_plan_node` on Plan rows
 and `cli_ts_checked_node` on type-owner rows. Bind the field range
@@ -420,6 +431,25 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+The e8e8008207 join already uses the group’s K indexes in
+`bake/members.lsrk` for children and slots and `bake/view_index.lsrk`
+for key lookup. Keep those implementations and the fixed and text
+callbacks in `bake/layout.lsrk` and `bake/text_leaf.lsrk`. The latter
+uses `ks_pt_measure`. The inherited style read remains in NEEDS.
+These adoptions cover operations in tree.rs and layout.rs. Neither
+enclosing row is complete.
+
+For mod.rs and tree.rs import the owner's `vendor/kernel/style/shared/linked/tree.lsrk`
+for `KsStyleOp`, `KsTreeBatch`, `ks_style_op_set` and `ks_style_tree_apply`.
+Use `vendor/data/seam/shared/data.lsrk` for `seam_data_store`,
+`seam_data_seed`, `seam_data_read`, `seam_data_dispatch` and
+`seam_data_complete` in boot and refresh. For layout.rs use
+`vendor/layout/api/shared/layout_job.lsrk` and `layout_walk.lsrk`
+to start, poll, reply and publish the job, then traverse with
+`la_layout_walk` and `la_layout_next`. The sibling frames and solvers
+modules retain the call stack. Keep the existing K leaf measurements
+as callbacks. Typed Plan Value and Code leases remain outstanding.
+
 For `src/bake/mod.rs` import `shared/baked_session.lsrk`. Put the
 session in `cli_baked_add` and locate it with `cli_baked_find`.
 Replace the viewport, time and root font mutations with
@@ -528,6 +558,12 @@ shared/source_table.lsrk for the originating source. Carry the diagnostic
 batch above for the first three paths.
 
 ## paths
+
+For src/resolve.rs the schema owner publishes `schema_lease`,
+`schema_lease_field` and `schema_lease_replace` under
+`vendor/modules/schema/shared/module_schema.lsrk`. Stage it via the
+owner’s oracle/order. Keep materialized declarations on this lease
+through the lookup and release it after the last borrowed node.
 
 For src/resolve.rs stage `shared/missing_key.lsrk` as missing.lsrk
 with `session_keys.lsrk` from shared/oracle/stage_session.py. Replace
