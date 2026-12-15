@@ -1057,3 +1057,12 @@ A dry installation found 292 direct cl_ffi references across lower,
 types and Plan and another 16 termination calls through its alias.
 All 16 were in the 285-file generated bindings. The adapters must
 also pass the stock suites and trace checks before claiming a run.
+
+## Provenance of long runs
+
+Foundation, tags and styles now take the same snapshot of the compiler,
+Lean checker and both source pins before running. The group drivers
+check again before publishing. The root also checks after each group
+and the joined build. An isolated control passed with equivalent
+copies of the pins. Changing either pin or either binary caused all
+four scratch checks to stop before publication.

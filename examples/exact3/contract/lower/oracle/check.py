@@ -1,6 +1,7 @@
 """Rebuild in scratch. Prior evidence is never read by the checks."""
 from pathlib import Path
 from inventory import audit
+from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
 from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
@@ -22,29 +23,15 @@ only_groups = sys.argv[1:] == ['joined']
 if not bench and not only_groups and sys.argv[1:]:
     sys.exit('usage: ./check.sh [bench|joined]')
 print('scratch', work, flush=True)
-def current_pin(name, fallback):
-    if 'KPORT' in env:
-        return subprocess.check_output(['cat',Path(env['KPORT']) / name],text=True).strip()
-    return env[fallback]
-
-pins = dict(exact3=current_pin('exact3-pin','EXACT3_PIN'), laser=current_pin('compiler-pin','K_PIN'))
-def tools():
-    return tuple(hashlib.sha256(Path(shutil.which(exe)).read_bytes()).hexdigest()
-                 for exe in (laser, env['LASER_LEAN_CHECK']))
-
-compiler_sha, checker_sha = tools()
-print('compiler', pins['laser'], compiler_sha, 'checker', checker_sha, flush=True)
-
-def require_same_tools(step):
-    if (tools() != (compiler_sha, checker_sha) or
-            current_pin('compiler-pin', 'K_PIN') != pins['laser']):
-        sys.exit(f'compiler or Lean checker changed during {step}, rerun with the current pin')
+initial=identity()
+print('compiler',initial['pins']['laser'],initial['compiler_sha256'],
+      'checker',initial['checker_sha256'],flush=True)
 
 def run(*args, cwd=work, log='command', success=True):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work / (log + '.log')).write_text(p.stdout)
     if log.startswith('group_'):
-        require_same_tools(log)
+        require_unchanged(initial, log)
     if success and p.returncode:
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')
@@ -53,7 +40,7 @@ def run(*args, cwd=work, log='command', success=True):
 if not bench:
     from groups import check
     combined = check(run,work,laser)
-    require_same_tools('joined build')
+    require_unchanged(initial, 'joined build')
     failed_groups = '\n'.join(combined['failures'])
     if only_groups:
         sys.exit(failed_groups or 0)
@@ -192,8 +179,8 @@ print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
 print('Running unmodified Rust test suites through the K library',flush=True)
 print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
 integration=json.loads((work/'integration.json').read_text())
-require_same_tools('foundation and adapter')
-ev = dict(pins=pins, compiler_sha256=compiler_sha, checker_sha256=checker_sha, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
+require_unchanged(initial, 'foundation and adapter')
+ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
           vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(commands=['laser verify lower.lsrk --lean',

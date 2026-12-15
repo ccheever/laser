@@ -7,6 +7,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import entries,sources,vendor_deps
 from replay import lit
+from tool_identity import identity, require_unchanged
 from bypass import instrument,refusals
 from capture import compile_driver,prepare,tree,target
 
@@ -227,6 +228,7 @@ def run(*args,log='command',success=True):
     return p
 
 if __name__=='__main__':
+    initial=identity()
     laser=os.environ['LASER']
     work=Path(tempfile.mkdtemp(prefix='lower-styles.',dir=target))
     os.environ['TMPDIR']=str(work)
@@ -283,14 +285,8 @@ if __name__=='__main__':
     from faults import exercise
     witnesses=exercise(work,run,laser,prefix,body,replay,cases,seeds)
     print(len(witnesses),'mutations refused',flush=True)
-    import platform,shutil
-    def pin(file,key):
-        if 'KPORT' in os.environ:
-            return (Path(os.environ['KPORT'])/file).read_text().strip()
-        return os.environ[key]
-    evidence=dict(pins=dict(laser=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN')),
-                  rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
-                  compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+    import platform
+    evidence=dict(**initial, rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
                   source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                   vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
                   rung1=dict(commands=['laser verify catalog.lsrk --lean',
@@ -302,4 +298,5 @@ if __name__=='__main__':
                     tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,skipped_entries_refused=skipped,mutations_refused=len(witnesses),
                     mutation_witnesses=witnesses,
                     vectors={tag:len(v) for tag,v in cases.items()}))
+    require_unchanged(initial,src.name)
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
