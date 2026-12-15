@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/svg/filter.rs,274,src,untouched,0,,Group svg
+kernel/style/src/svg/length.rs,176,src,untouched,0,,Group svg
+kernel/style/src/svg/mod.rs,304,src,untouched,0,,Group svg
+kernel/style/src/svg/path.rs,20,src,untouched,0,,Group svg
+kernel/style/src/svg/shape.rs,177,src,untouched,0,,Group svg
+kernel/style/src/svg/transform.rs,137,src,untouched,0,,Group svg
