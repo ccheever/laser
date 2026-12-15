@@ -62,7 +62,7 @@ def compare(code,rows,directory,bypass=False):
             actual=[actual]+[values[k].ptr[:len(expected)] for k,expected in zip([6,11,12],want[1:])]
         if name=='sleep':
             actual=[actual,values[-1].ptr[:len(want[1])]]
-        if name=='pass':
+        if name in ('pass','batch'):
             actual=[actual]+[v.ptr[:v.len] for v in values[-2:]]
         if status or not equal_result(outputs,name,actual,want):
             if bypass:

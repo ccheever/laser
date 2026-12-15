@@ -69,6 +69,12 @@ pub record P2Edge:
 	b: u32
 
 
+pub record P2Batch:
+	count: u32
+	lanes: u32
+	pack: u32
+	row: u32
+
 // The scheduler serializes these twelve words in this order. The bucket
 // stores i32 bits. A joint tag of zero makes the last two words inactive.
 pub record P2RowKey:

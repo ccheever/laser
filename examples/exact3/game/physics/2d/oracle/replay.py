@@ -27,7 +27,7 @@ def suite(code,vectors):
         if name=='sleep':
             expected,saved=expected
             changes={'edit saved':saved}
-        if name=='pass':
+        if name in ('pass','batch'):
             expected,impulses,motion=expected
             changes={'edit impulses':impulses,'edit motion':motion}
         want=iter(expected)
@@ -77,7 +77,7 @@ def suite(code,vectors):
         for key,words in changes.items():
             var=key.split()[1]
             for i,word in enumerate(words):
-                if name in ('sleep','pass') and is_nan('f32',word):
+                if name in ('sleep','pass','batch') and is_nan('f32',word):
                     lines.append(f'if ({var}[{i}]&0x7fffffff)<=0x7f800000: return false')
                 else:
                     lines.append(f'if {var}[{i}]!={word}: return false')
@@ -140,7 +140,7 @@ def result_types(code):
     return {k:list(leaves(t)) for k,t in re.findall(r'(?m)^pub fn p2_(\w+)\(.*\) -> (\w+):',code)}
 
 def equal_result(types,name,left,right):
-    if name in ('sleep','pass'):
+    if name in ('sleep','pass','batch'):
         if len(left)!=len(right) or [*map(len,left)]!=[*map(len,right)]:return False
         for a,b in zip(left[1:],right[1:]):
             if any(x!=y and not (is_nan('f32',x) and is_nan('f32',y)) for x,y in zip(a,b)):return False

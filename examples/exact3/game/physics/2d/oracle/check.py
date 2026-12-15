@@ -57,6 +57,8 @@ def harvest(plan=False):
     add(src/'lib.rs',phases(src))
     add(src/"ccd.rs",search(src))
     add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
+    add(src/"solver/lanes.rs",Path("oracle/batch.rs").read_text())
+    add(src/"solver.rs","pub(super) fn probe_groups(g:bool){lanes::probe_batches(g)}")
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
     add(src/'solver.rs',Path("oracle/row_audit.rs").read_text())
     # The sleep phase is inline. Exercise its exact source in a private
@@ -70,8 +72,8 @@ def harvest(plan=False):
         """+solver[start:end]+"""Ok(())}}""")
     for module in ['pass','sleep','arrange']:
         add(src/'solver.rs',Path('oracle/'+module+'.rs').read_text())
-    path.write_text(path.read_text().replace("solver::probe_rows();","solver::probe_rows();solver::probe_passes(false);solver::probe_sleep(false);solver::probe_arrange(false);"))
-    path.write_text(path.read_text().replace('fn main() {','fn main() { if std::env::args().nth(1).as_deref()==Some("matrix"){solver::audit_matrix();solver::probe_passes(true);solver::probe_sleep(true);solver::probe_arrange(true);return;}'))
+    path.write_text(path.read_text().replace("solver::probe_rows();","solver::probe_rows();solver::probe_passes(false);solver::probe_sleep(false);solver::probe_arrange(false);solver::probe_groups(false);"))
+    path.write_text(path.read_text().replace('fn main() {','fn main() { if std::env::args().nth(1).as_deref()==Some("matrix"){solver::audit_matrix();solver::probe_passes(true);solver::probe_sleep(true);solver::probe_arrange(true);solver::probe_groups(true);return;}'))
     if plan:
         from fragments import admission
         add(src/'body.rs',admission(src))
