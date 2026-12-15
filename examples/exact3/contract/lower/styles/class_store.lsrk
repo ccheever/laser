@@ -54,6 +54,12 @@ pub fn cl_styles_class_store(name: Slice[u8], action: u32, edit index: Slice[u32
   let begin=index[1]
   if index.len-used<3 or arena.len-begin<4 or name.len>arena.len-begin-4: return CL_NONE
   let end=cl_atom_piece(text: name, n: begin, edit dst: arena)
+  return cl_class_insert(used:, slot:, action:, begin:, end:, edit index:)
+
+// Only publish a handle after the name append commits. Even a precisely
+// sized arena can end at the reserved u32 offset, which poisons the cursor.
+fn cl_class_insert(used, slot, action, begin, end: u32, edit index: Slice[u32]) -> u32:
+  facets no_gc, fuel
   if end==CL_NONE: return CL_NONE
   var p=used
   while p>slot:

@@ -964,3 +964,13 @@ seeds += [
     ('fold','if added!=0x200000000:','if false:'),
     ('fold','or start>names.len:', 'or start>=names.len:'),
 ]
+seeds += [
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if false: return CL_NONE\n  var p=used'),
+    ('class_store','index.len<3 or index[0]>(index.len-3)/3','index.len<=3 or index[0]>(index.len-3)/3'),
+    ('class_store','if index[1]>arena.len or index[2]>index[0]', 'if index[1]>arena.len and index[2]>index[0]'),
+    ('class_store','if n>index[1]-at-4:', 'if false:'),
+    ('class_store','if handle==0 or handle>index[0] or index[5+mid*3]>1:', 'if false:'),
+    ('class_store','index[2]-prior>=index[0]', 'index[2]-prior>index[0]'),
+    ('class_store','or index[1]-at<4:', 'or index[1]-at<=4:'),
+    ('class_store','or arena.len-begin<4 or name.len', 'or arena.len-begin<=4 or name.len'),
+]

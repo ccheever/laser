@@ -435,3 +435,14 @@ pub fn test_cl_styles_store_inconsistent() -> bool:
   index[2]=0
   if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
   return index[2]==0 and index[5]==1
+
+pub fn test_cl_styles_store_poison() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,9]=fixed_new()
+  index[0]=1
+  index[1]=0xfffffffb
+  index[3]=0
+  index[4]=1
+  if cl_class_insert(used: 6, slot: 3, action: 2, begin: 0xfffffffb, end: CL_NONE, edit index: index.as_mut_slice())!=CL_NONE: return false
+  if index[0]!=1 or index[1]!=0xfffffffb or index[2]!=0: return false
+  return index[3]==0 and index[4]==1 and index[5]==0 and index[7]==0
