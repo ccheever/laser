@@ -1,6 +1,7 @@
 # One targeted semantic error per implementation, checked on the same vectors.
 seeds = {
     "raster": ("mask&63", "mask&62"),
+    "raster_cells": ("col+=w","col+=1"),
     "color": ("x<=115", "x<115"),
     "grid": ("c>=x", "c>x"),
     "handlers_message": ("no fixture for ", "no FIXTURE for "),

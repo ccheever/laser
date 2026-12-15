@@ -56,8 +56,8 @@ term_pointer_hit_test
 term_pointer_overflows
 term_pointer_primary_scroller
 term_pointer_scroller_at
+term_raster_cells
 term_raster_fit
-term_raster_scalar
 term_raster_sextant_char
 term_reload_line
 term_reload_overlay

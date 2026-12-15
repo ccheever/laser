@@ -63,6 +63,13 @@ fn answers() {
     );
     assert_eq!(term_grid_url(&data, &ends, 1).unwrap(), 3);
     assert_eq!(data, *b"abc");
+    assert_eq!(term_raster_scalar(65).unwrap(), 0x1000041);
+    let mut cell = [0; 6];
+    assert_eq!(
+        term_raster_cells(&[0, 0, 1, 1, 0, 0, 1, 1], 1, 1, &[0; 12], &mut cell).unwrap(),
+        6
+    );
+    assert_eq!(cell, [0, 0, 0x1000020, 0x1000000, 0x1000000, 0]);
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

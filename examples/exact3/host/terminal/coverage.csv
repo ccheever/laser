@@ -14,7 +14,7 @@ host/terminal/src/lib.rs,60,src,partial,3,lib.lsrk,Only COLUMN and ROW constants
 host/terminal/src/measure.rs,278,src,complete,3,measure.lsrk,K Unicode boundaries and terminal widths and wrapping and glyph choices and metrics. Rust lends storage and projects results
 host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K arena of field cells and viewport and hits and drawing requests plus geometry and colors. Rust scene traversal and Grid.put and markdown
 host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection with checked and wrapping edges. Adapter projects index to borrowed payload
-host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K scalar sanitization and fitting and sextant selection. Rust blitters and C11 pixel kernel
+host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K packed cell decoding and clipped blits and scalar sanitization and fitting and sextants. Rust dispatches PixelRasterOverride and certified C11 pixel kernel
 host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K identity order and overlay glyph clipping and sizing and palette. Rust engine transfer and composition
 host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K frame checks and slot transitions. Format parsers and error messages have differential coverage. Rust locks and holds Arc frames
 host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports

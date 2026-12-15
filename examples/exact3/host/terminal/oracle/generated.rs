@@ -580,6 +580,7 @@ include!("scalar.inc");
 fn scalars() {
     let mut tried = 0;
     for cp in (0..=0x110000).chain([u32::MAX]) {
+        blit::compare(cp);
         let expected =
             sanitize_scalar(cp).map_or(0, |(c, w)| c as u32 | (u32::try_from(w).unwrap() << 24));
         assert_eq!(
@@ -589,7 +590,7 @@ fn scalars() {
         );
         tried += 1;
     }
-    println!("scalar {tried}");
+    println!("scalar {tried}\nblit {tried}");
 }
 fn main() {
     palette_cases();
@@ -907,5 +908,73 @@ impl Publication {
             0,
             "publication {i}"
         );
+    }
+}
+
+mod blit {
+    use super::{k, sanitize_scalar};
+    use exact_terminal::{cell_flag, CellRect, Rgb, Style, CELL_STRIDE};
+    #[derive(Default)]
+    struct Grid(Vec<(i32, i32, char, usize, Style)>);
+    impl Grid {
+        fn put(&mut self, x: i32, y: i32, s: &str, w: usize, style: Style, _: CellRect) {
+            self.0.push((x, y, s.chars().next().unwrap(), w, style))
+        }
+    }
+    include!("blit.inc");
+    pub fn compare(cp: u32) {
+        let mut data = [0u8; 48];
+        for (i, row) in data.chunks_exact_mut(12).enumerate() {
+            row[..4].copy_from_slice(&cp.wrapping_add(i as u32).to_le_bytes());
+            row[4..8].copy_from_slice(&[1, 2, 3, cp as u8]);
+            row[8..11].copy_from_slice(&[4, 5, 6]);
+        }
+        let bytes = &data[..48 - (cp % 13) as usize];
+        let rect = CellRect {
+            x: 0,
+            y: 1,
+            w: 2,
+            h: 2,
+        };
+        let visible = CellRect {
+            x: (cp % 2) as i32,
+            y: (cp % 3) as i32,
+            w: (cp % 4) as i32,
+            h: (cp % 5) as i32,
+        };
+        let mut grid = Grid::default();
+        blit_cells_raw(&mut grid, rect, visible, 2, 2, bytes);
+        let mut dst = [0; 24];
+        let n = k::term_raster_cells(
+            &[0, 1, 2, 2, visible.x, visible.y, visible.w, visible.h],
+            2,
+            2,
+            bytes,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(n as usize, grid.0.len() * 6, "blit {cp:x}");
+        for (t, (x, y, c, w, s)) in dst.chunks_exact(6).zip(grid.0) {
+            let rgb = |color: Option<Rgb>| {
+                color.map_or(0x1000000, |Rgb(r, g, b)| u32::from_be_bytes([0, r, g, b]))
+            };
+            let flags = s.bold as u32
+                | (s.faint as u32) << 1
+                | (s.italic as u32) << 2
+                | (s.underline as u32) << 3
+                | (s.reverse as u32) << 4;
+            assert_eq!(
+                t,
+                [
+                    x as u32,
+                    y as u32,
+                    c as u32 | (w as u32) << 24,
+                    rgb(s.fg),
+                    rgb(s.bg),
+                    flags
+                ],
+                "blit {cp:x}"
+            );
+        }
     }
 }

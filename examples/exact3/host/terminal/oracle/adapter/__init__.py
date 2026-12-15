@@ -472,6 +472,7 @@ fn ibex_message(init:bool,error:&str)->String {
         let mut dst=vec![0;decoded.png.len().div_ceil(3)*4+128+decoded.png.len().div_ceil(3072)*12];
         let n=crate::k::term_image_write(self as u32+1,&decoded.png,cols as u64,rows as u64,&mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")
+    body("raster","fn blit_cells_raw(",Path("oracle/adapter/blit.inc").read_text(),0)
     body("raster","fn fit_rect(", """
         let mut dst=[0;4];
         let mut src=[0.0;4];
