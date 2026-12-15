@@ -172,3 +172,26 @@ Event probes measure actual charges and callback counts. Intl probes
 use actual module options. Lease replay now includes stale epoch,
 unheld and saturated releases. These crossings cost at least one
 ABI call per request. Their individual costs remain unmeasured.
+
+## Dependency refresh
+
+[observed] Merged the local coordinator branch at a4758abd, reread the
+compiler note (dc92ac9b), and refreshed all seven Exact3 dependencies.
+Sources under vendor are unchanged copies of their top-level K files.
+Kept the matching text and digest pair from base 002. Base 003 adds no
+replacement for the local plan source predicate, the streamed type
+cursor or the wire-specific UTF-16 reservation. The updated js/api
+includes a native JaSession dispatcher, with the engine and typed
+storage still in Rust. New Intl support has four caches and an
+incomplete provider. Date and full ICU coverage remain open. No
+dispatcher or formatter implementation is claimed here. No shared
+plain record crosses an Ibex source file. Record imports do not remove
+the joined source for the single ABI archive.
+
+[observed] A supplemental JVM check with `-- --include-ignored` found
+`jni::tests::jvm_reads_the_lent_header_and_rejects_late_or_wrong_handles`
+failed at android/session/src/jni/tests.rs:175 with
+`assertion left == right failed`, left 48 and right 44. Running the
+unchanged Rust copy with `--lib jvm_reads_the_lent_header -- --ignored`
+produced exactly the same failure. This is independent of enabling
+the K bodies. Default Android counts exclude that ignored test.
