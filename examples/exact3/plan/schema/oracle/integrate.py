@@ -19,6 +19,11 @@ def integrate(run, work, rust, src):
     shape=shape.replace('#[path = "build/rows.rs"]\nmod rows_code;','')
     shape=re.sub(r'(?m)^[ \t]*(?:#\[derive\(Deserialize\)\]|#\[serde\(.*\)\]|use serde::Deserialize;)\n','',shape)
     assert 'fn ' not in shape and 'Deserialize' not in shape and 'serde' not in shape
+    # Envelope and AccountOrigin both deserialize Vec<Field> from their
+    # separate collection.json. The format.json path only projects K tokens.
+    assert shape.count('struct Field {')==1
+    shape=shape.replace('struct Field {','#[derive(serde::Deserialize)]\nstruct Field {')
+    shape=shape.replace('{BTreeMap, BTreeSet}','BTreeMap').replace('use std::fmt::Write as _;\n','')
     shutil.copy(adapter/'projection.rs',plan)
     (plan/'shape.rs').write_text(shape)
     (plan/'build/rows.rs').unlink()
