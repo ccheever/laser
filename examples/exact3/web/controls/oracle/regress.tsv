@@ -46,3 +46,8 @@ rows.lsrk	156	1	h.editable	false
 text_writer.lsrk	3	1	or	and
 text_writer.lsrk	9	1	single	false
 text_writer.lsrk	79	1	true	false
+writer.lsrk	5	1	p<0	false
+writer.lsrk	5	1	false	true
+writer.lsrk	7	1	>	>=
+writer.lsrk	9	1	false	true
+writer.lsrk	12	1	true	false
