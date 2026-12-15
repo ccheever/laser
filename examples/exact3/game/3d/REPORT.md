@@ -209,8 +209,8 @@ Producer state and text remain in Rust in this first slice.
 
 ## Remaining work
 
-Eight ready groups remain open. Geometry has been claimed. The lead is verifying local lights
-and porting effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
+Eight ready groups remain open. Geometry has been claimed. The lead finished local lights
+and is verifying effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate
@@ -356,3 +356,9 @@ geometry directory or lead requests. Geometry was the prerequisite
 of six open groups counting transitive dependencies, the largest
 remaining number. Its standalone claim changed only the state field.
 Seven initial rows account for 2,680 lines and carry no coverage credit.
+
+The repeated frame and page sweeps each rejected 40 of 40 edits with
+no timeouts. The eight local light implementation files have now all
+had an independent sweep. Every surviving non-equivalent edit has a
+test. The 22 rows are covered, with the standalone slack file retained
+at rung 2. The cluster group is marked done.

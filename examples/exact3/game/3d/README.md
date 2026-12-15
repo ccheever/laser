@@ -4,7 +4,7 @@ This is an experimental, split port. The interface below includes planned
 operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
-own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
+own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
 with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
 with [six rows](effects/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
