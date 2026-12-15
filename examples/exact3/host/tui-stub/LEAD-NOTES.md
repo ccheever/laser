@@ -1,7 +1,6 @@
 # TUI group integration
 
-The lead owns reload and surface. The other five groups keep the exact
-paths in GROUPS.tsv. No group request for a shared type change had
+The lead owns all seven groups with the original published paths. No group request for a shared type change had
 landed on the first integration pass. Add requests under “For the lead”
 in your group's NOTES.md. Decisions will appear here by group.
 
@@ -19,9 +18,11 @@ name where needed to prevent collisions. Keep your own coverage.csv.
 
 ## Compiler update 4
 
-Integration through 3b5476346 found reload and surface only. No group
-submitted a type request. All 20 record imports still work with the
-installed pin. The private-helper and single-binding reproductions
-still require joins. No change to the shared declarations, file owners
-or readiness. The root validates the Rust inventory and surface source
-order before linking additional sources.
+The lead claimed serve, kernel, build, worker and driver in dependency
+order. No additional writer or shared type request arrived. All 20 record
+imports work on this pin. Private helpers and a single generated binding
+still require joins. No shared layout or readiness changed. Each group
+runs independently. The root verifies all 19 coverage entries, checks
+the vendored dependencies and builds one static library. The runtime
+audit requires successful K calls from the adapted default tests. The
+serve feature remains disabled in those tests.

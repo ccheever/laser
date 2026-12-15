@@ -1,12 +1,13 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead owns this directory, the frozen declarations, reload/ and surface/.
-Other writers work in their named directory including their own coverage,
-oracle, checks and research. The lead records reload at the root and surface in surface/coverage.csv.
-Needs orders integration. Every group can start with the published
-descriptors, recorded completions and the stock crate for its differential.
-Exercise tests across boundaries with the other groups at integration.
+The lead owns all seven published rows. No separate writer arrived.
+The lead records reload at the root and every other group in its own
+directory. Each group has an independent check and evidence. The
+root run verifies the complete coverage partition and exercises the
+joint archive in the scratch Cargo package. The ownership descriptions
+below specify the target implementation. See README.md for the implemented
+subset and BLOCKERS.md for the missing providers.
 
 ## Shared contract
 
@@ -26,9 +27,9 @@ Include unchanged dependency sources once in dependency order, then the needed g
 imports from types.lsrk and removes redundant imports of joined bodies.
 Run each landed group's check.sh in TSV order. Each group can supply
 order with one relative production source per line, including dependencies.
-The default is its top-level K sources in name order. The lead runtime
-test overlays both of its groups together. Other groups keep their own
-adapter tests. The joined archive checks cross-group linkage. Never edit a vendored type or reproduce it locally.
+The default is its top-level K sources in name order. The original replay
+combines reload and surface. The five further probes run separately.
+The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
 Handles are session-local u32 indices into K-managed slot tables. Absent

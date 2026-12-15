@@ -69,6 +69,21 @@
       "cwd": "kernel"
     },
     {
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
+      "cwd": "build"
+    },
+    {
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
+      "cwd": "worker"
+    },
+    {
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
+      "cwd": "driver"
+    },
+    {
       "command": "laser build $TMPDIR/joined.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
     },
@@ -732,28 +747,55 @@
       "reload",
       "surface",
       "serve",
-      "kernel"
+      "kernel",
+      "build",
+      "worker",
+      "driver"
     ],
     "checked": [
       "reload",
       "surface",
       "serve",
-      "kernel"
-    ],
-    "absent": [
+      "kernel",
       "build",
       "worker",
       "driver"
     ],
+    "absent": [],
     "additional_sources": [
       "serve/../vendor/base/text.lsrk",
       "serve/../vendor/grants/text.lsrk",
       "serve/serve.lsrk",
-      "kernel/kernel.lsrk"
+      "kernel/kernel.lsrk",
+      "build/../vendor/base/text.lsrk",
+      "build/../vendor/grants/text.lsrk",
+      "build/build.lsrk",
+      "worker/worker.lsrk",
+      "driver/../vendor/base/text.lsrk",
+      "driver/../vendor/grants/text.lsrk",
+      "driver/driver.lsrk"
     ],
     "inventory": 19,
-    "approved": 1353,
-    "residual": 522
+    "coverage": {
+      "0": {
+        "untouched": {
+          "files": 5,
+          "lines": 2708
+        }
+      },
+      "2": {
+        "partial": {
+          "files": 13,
+          "lines": 11331
+        },
+        "complete": {
+          "files": 1,
+          "lines": 50
+        }
+      }
+    },
+    "approved": 1413,
+    "residual": 540
   },
   "rung2": {
     "tests_per_arm": 78,
@@ -883,8 +925,13 @@
       "joined_tests": [
         "tui_admit",
         "tui_args",
+        "tui_build_frame",
+        "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_driver_advance",
+        "tui_driver_key",
+        "tui_driver_profile",
         "tui_frame",
         "tui_hot_state",
         "tui_hot_step",
@@ -912,13 +959,26 @@
         "tui_surface_take",
         "tui_wake",
         "tui_wire_action",
-        "tui_wire_emit"
+        "tui_wire_emit",
+        "tui_worker_query",
+        "tui_worker_settle",
+        "tui_worker_step"
       ],
       "joined_exports": [
         "tui_admit",
         "tui_args",
+        "tui_build_embed",
+        "tui_build_frame",
+        "tui_build_options",
+        "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_driver_advance",
+        "tui_driver_deadline",
+        "tui_driver_dims",
+        "tui_driver_inline",
+        "tui_driver_key",
+        "tui_driver_profile",
         "tui_frame",
         "tui_hot_state",
         "tui_hot_step",
@@ -952,7 +1012,10 @@
         "tui_wake",
         "tui_wake_fd",
         "tui_wire_action",
-        "tui_wire_emit"
+        "tui_wire_emit",
+        "tui_worker_query",
+        "tui_worker_settle",
+        "tui_worker_step"
       ]
     },
     "adapter_vectors": 689,
