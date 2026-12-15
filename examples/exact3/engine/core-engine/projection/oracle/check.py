@@ -76,12 +76,22 @@ def build(text, report):
         build_flags=['--owner','CeProjectionSizes','--lean'] if target=='native64' else flags
         run(laser,'build',path,*build_flags,'--release',*outputs)
 
+def complete(path,cases,report):
+    assert report['test_report_version']==2 and report['ok']
+    assert report['entry_errors']==report['failed']==0
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    expected=re.findall(r'^pub fn (test_ce_\w+)\(',cases,re.M)
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert report['passed']==len(expected)>0
+    return len(expected)
+
 def replay(name, text, cases, changes, quick=False):
     path = work/(name+'_test.lsrk')
     path.write_text(text+'\n'+cases)
-    result = run(laser,'test',path)
-    passed, total = map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total>0
+    result = run(laser,'test',path,'--json','--native-timeout-ms','3600000')
+    total = complete(path,cases,json.loads(result))
     if quick: return
     wasm = path.with_suffix('.wasm')
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)

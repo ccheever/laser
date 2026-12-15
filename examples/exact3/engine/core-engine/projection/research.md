@@ -25,8 +25,8 @@ patterns leave listener, pinned and direction cases to private checks.
 The image harness passes raw IEEE bits. Rust translates typed reader
 access and invokes the session's atomic update. K scans text with base
 007, decides the entire batch and returns the ordered changes. A failed
-batch never sends its private prefix to the session. K maintains the
-index in a growable loan. It does not retain pointers between calls.
+batch never sends its private prefix to the session. Initially K edited an index in a growable loan. The session below
+replaces that loan.
 
 The first child-order baseline in oracle/bench-initial.tsv has five pairs for 256 calls
 on 2,048 elements, optimized on both sides. The harness includes per-call
@@ -103,7 +103,7 @@ There is no new libm dependency. The image predicate compares positive
 finite f32 payloads in integer order, including explicit signed-zero
 handling for clears.
 
-The revised benchmark in oracle/bench.tsv reads VmHWM in the child at
+The benchmark at 335a4d45 reads VmHWM in the child at
 exit on Linux. Across five pairs the median elapsed times were 8,483,659
 ns for Rust and 13,956,044 ns for K. Median resident high-water marks
 were 2,711,552 and 2,727,936 bytes respectively. These peaks include the
@@ -139,7 +139,7 @@ output words on acceptance. This is a differential against the Rust
 byte and range predicates. The linked crate remains the oracle for
 the committed scene traces.
 
-## Mutation audit
+## Original mutation audit
 
 The audit used kmutate on the seven local implementation files at
 335a4d45. Each trial changes one site in a copy. The runner builds
@@ -175,3 +175,73 @@ directly and two on retry, with one equivalent survivor. The samples
 for order and intrinsics used release Wasm. The other five used the
 development build. All sampled implementation files and K test files
 were checked byte for byte against the final checkout.
+
+## Moving the remaining local ownership
+
+Before editing I reran the original full check at 335a4d45. Its JSON
+was byte-identical, including 337 approved and 310 residual sites per
+target, 148 cases per arm, 18 negative mutations and the stock and
+adapted contract failure. After the merge the lane moved to 3214567e49.
+The new test-selection rules require an explicit test file. Each of
+the nine suites already names its own assembled input and requires
+both success and a positive matching pass count.
+
+For publication, the candidate arena holds each changed Node by value.
+The private comparison checks ten fields and compares frame bits with
+a scalar helper.
+A pair of zeros with opposite signs compares equal. A NaN differs even
+from itself. The output retains every input bit, including NaN payloads.
+The staging order uses a heap with an ordinal tie breaker shared with
+structural planning through CeProjectionRank. The generated reference
+uses Rust scalar comparisons on all ten fields and the original format
+expression extracted from publication.rs. The bridge still borrows
+children by position and hands the typed Item to the publisher.
+
+For structure, an arena maps old child numbers to places. The gap
+planner checks uniqueness, new mounts and allowed disappearances,
+weights subtrees and writes half-open ranges. The Rust reader turns
+those cuts into held ranges and fresh mount IDs. The event planner
+then sorts boundaries and numbering visits by position, depth and
+ordinal. A separate permutation orders removals. The generated
+reference uses the original heaviest_increasing and exercises 16,384
+reorders through a 4,096-child case. The Rust bridge still owns the
+numbering and the final scene transfer.
+
+For image sizes, the sorted map now persists in a K owner. The Rust
+state stores a generated host session. The K batch commit checks all
+indices and reserves space for the worst case before the first edit.
+The host session first accepts the layout change, so an allocation
+failure after acceptance is still a cross-owner risk. There is no
+transaction spanning both owners. A generated driver compares 100,000
+operations with BTreeMap and exercises isolation and recreation.
+The float reference checks the three dimension inputs for WebView
+and both dimensions of both image APIs, beginning with a Cartesian
+product including both zero signs, infinities, a NaN and subnormals.
+These primitive references supplement the unmodified Rust cases.
+They do not exercise an entire generated scene for each input.
+
+The first sweeps after the changes left four gaps mutations and two
+intrinsics mutations alive. Added independent malformed shapes,
+an invalid owner operation and small arena budgets for rollback
+and retirement. See oracle/mutations for the fresh samples.
+
+Both new sweeps rejected 40 of 40 with no timeouts. For candidate,
+37 of 40 changes failed and three survivors are equivalent under the
+private call contracts. See mutation-survivors.tsv. The six other
+implementations and their cases did not change. With those retained
+runs, the nine samples have 354 direct rejections, two timeouts
+rejected on replay and four equivalent survivors. Every TSV source
+line was checked against its file. oracle/mutations/pins.tsv gives the
+compiler and Wasm build mode for each sample.
+
+At 3214567e49 the benchmark in oracle/bench.tsv measured median times
+of 7,936,029 ns for Rust and 11,083,219 ns for K. Median process peaks
+were 2,723,840 and 2,748,416 bytes. These are five alternating pairs
+under shared-machine load. The new combined join at e8e8008207 passed
+laser check with 185 inputs and zero diagnostics.
+
+The full check started with one explicit file per laser test command.
+I separately reran each assembled suite with test report v2 and
+checked every name, status, path and count against the source. The
+same validation now runs inside replay for each positive test.
+Seeded faults still require a failing named test in the text output.

@@ -10,7 +10,8 @@ Call oracle/adapter/install.py install(src) after the other group
 bridges in scratch. The bridge replaces the image_intrinsics BTreeMap
 declaration in state.rs. Check any rewritten state initializers too.
 
-At e8e8008207 routes, publish and shared/projection_store.lsrk have
+At e8e8008207 the 185-input assembly passed laser check with zero
+diagnostics. Routes, publish and shared/projection_store.lsrk have
 landed. Their current interfaces cover selections, publication steps
 and the developer style snapshot. The following live storage and
 session interfaces are still needed. Projection uses temporary loans
