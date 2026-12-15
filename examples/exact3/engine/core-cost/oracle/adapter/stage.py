@@ -163,3 +163,29 @@ c=c.replace('if DIRTY_ALL && active {','if crate::k::cc_instrument(2,DIRTY_ALL,a
 c=c.replace('if !self.active {','if crate::k::cc_instrument(3,false,self.active,false,cfg!(target_os="macos"),0).unwrap()==0 {')
 c=c.replace('for iter in 0..9 {','for iter in (0u32..).take_while(|&i|crate::k::cc_instrument(4,false,false,false,true,i).unwrap()==4) {')
 save('calibrate',c)
+lib=block(read('lib'),'pub fn notes_plan()', '/// Every named work', '''pub fn notes_plan()->Vec<u8>{compiled(true)}
+pub fn hello_plan()->Vec<u8>{compiled(false)}
+fn compiled(notes:bool)->Vec<u8>{
+    let mut path=[0;64];
+    let request=k::cc_compile(notes,0,true,&mut path).unwrap();
+    assert_eq!(request&255,1);
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let result=contract::compile_path(&root.join(std::str::from_utf8(&path[..(request>>8) as usize]).unwrap()));
+    let step=k::cc_compile(notes,1,result.is_ok(),&mut path).unwrap();
+    let plan=result.unwrap();
+    assert_eq!(step,2);
+    plan.encode()
+}''')
+lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut names=vec![];
+    let ends:Vec<_>=after.iter().map(|(key,_)|{
+        names.extend_from_slice(key.as_bytes());
+        names.len().try_into().unwrap()
+    }).collect();
+    let values=|v:&[(String,u64)]|v.iter().map(|x|x.1).collect::<Vec<_>>();
+    let mut dst=vec![0;after.len()*2];
+    let used=k::cc_deltas(&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    assert_ne!(used,u32::MAX);
+    dst[..used as usize].chunks_exact(2).map(|p|(after[p[0] as usize].0.clone(),p[1] as i64)).collect()
+}
+'''
+save('lib',lib.replace('        for row in triples','        assert_ne!(n,u32::MAX);\n        for row in triples'))

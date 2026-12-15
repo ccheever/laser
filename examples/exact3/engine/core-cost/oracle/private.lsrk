@@ -506,3 +506,35 @@ pub fn test_cc_instrumentation() -> bool:
 			if e==4 and i>=8: want=4
 			if cc_instrument(event: e, dirty:, active:, root:, counter:, iteration: 8)!=want: return false
 	return cc_instrument(event: 4, dirty: false, active: false, root: false, counter: true, iteration: 9)==0
+
+pub fn test_cc_compile_paths() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 23]=fixed_new()
+	if cc_compile(notes: false, step: 0, ok: true, edit dst: b.as_mut_slice())!=5889 or not b.as_slice().eq_at(0,b"apps/hello/app.contract"): return false
+	if cc_compile(notes: true, step: 0, ok: true, edit dst: b.as_mut_slice())!=5889 or not b.as_slice().eq_at(0,b"apps/notes/app.contract"): return false
+	if cc_compile(notes: true, step: 0, ok: true, edit dst: b.as_mut_slice().take_mut(22))!=EC_SHORT: return false
+	if cc_compile(notes: false, step: 1, ok: false, edit dst: b.as_mut_slice())!=EC_SHORT: return false
+	if cc_compile(notes: false, step: 1, ok: true, edit dst: b.as_mut_slice())!=2: return false
+	if cc_compile(notes: false, step: 2, ok: true, edit dst: b.as_mut_slice())!=0: return false
+	return cc_compile(notes: false, step: 3, ok: true, edit dst: b.as_mut_slice())==EC_SHORT
+
+pub fn test_cc_delta_pairs() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	var e: FixedArray[u32, 4]=fixed_new()
+	var d: FixedArray[u64, 4]=fixed_new()
+	a[0]=4
+	a[2]=6
+	b[2]=6
+	b[3]=3
+	e[0]=1
+	e[1]=2
+	e[2]=10
+	e[3]=11
+	let names=b"ablayout.xz"
+	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice().take(3), after: b.as_slice(), edit dst: d.as_mut_slice())!=4: return false
+	if d[0]!=0 or as_i64(d[1])!=-4 or d[2]!=2 or d[3]!=6: return false
+	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	e[1]=0
+	return cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())==EC_SHORT

@@ -14,7 +14,7 @@ engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
 engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk,K controls reuse and typed fields. Host executes operations and assembles samples
 engine/core-cost/src/judge.rs,321,src,complete,2,judge.lsrk rows.lsrk phases.lsrk verdict.lsrk,K requests reading callbacks and renders errors. Host prints typed Debug values
-engine/core-cost/src/lib.rs,159,src,partial,1,lib.lsrk,K parses counters and selects session. Host retains plans and engine construction
+engine/core-cost/src/lib.rs,159,src,partial,1,lib.lsrk,K selects compile paths and filters deltas. Host retains Plan codec and engine construction
 engine/core-cost/src/notes.rs,340,src,partial,2,notes.lsrk actions.lsrk compare.lsrk vendor/cost/text.lsrk,K drives events and reply payloads. Host retains typed capabilities and diagnostics
 engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,46 exact results or refusals
 engine/core-cost/tests/admission.rs,53,test,partial,1,sources.lsrk lib.lsrk,2 cases. K selects products and rewrites scroll. Host compiles and checks admission
