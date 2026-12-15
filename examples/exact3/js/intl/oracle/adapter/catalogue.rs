@@ -82,7 +82,7 @@ fn status(n: i64) -> Result<usize, String> {
 impl IntlCatalogue {
     pub fn from_postcard(bytes: &[u8]) -> Result<Self, String> {
         let provider = crate::PostcardBlobProvider::from_bytes(bytes)?;
-        let mut state = vec![0; 3527];
+        let mut state = vec![0; 5127];
         let rc = intl_open(&provider.bytes, &provider.index, &mut state).unwrap();
         if rc != 0 {
             return Err(format!("Intl open status {rc}"));
@@ -280,5 +280,29 @@ impl IntlCatalogue {
     }
     pub fn to_locale_lower_case(&self, tag: &str, text: &str) -> Result<String, String> {
         self.case(tag, text, false)
+    }
+}
+
+impl IntlCatalogue {
+    fn date_call(&mut self, tag: &str, opts: &DateTimeOptions, epoch:i64, validate:bool, dst:&mut [u8]) -> Result<usize,String> {
+        let zone=opts.time_zone.as_deref().unwrap_or_default();
+        let value=intl_datetime(&self.provider.bytes, &self.provider.index,tag.as_bytes(),
+            opts.date_style.map_or(0,|v|v as u32+1),opts.time_style.map_or(0,|v|v as u32+1),
+            opts.time_zone.is_some(),zone.as_bytes(),include_bytes!(concat!(env!("INTL_WORK"),"/tz.bin")),
+            epoch,validate,&mut self.state,&mut self.keys,dst).unwrap();
+        match value {
+           -6=>Err(format!("unknown IANA timeZone `{zone}`")),
+           -7=>Err(format!("timestamp out of range: {epoch}")),
+           _=>status(value)
+        }
+    }
+    pub fn validate_datetime_options(&mut self, tag:&str, opts:&DateTimeOptions)->Result<(),String>{
+        self.date_call(tag,opts,0,true,&mut []).map(|_|())
+    }
+    pub fn format_datetime(&mut self,tag:&str,opts:&DateTimeOptions,epoch:i64)->Result<String,String>{
+        let mut dst=vec![0;4096];
+        let n=self.date_call(tag,opts,epoch,false,&mut dst)?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
     }
 }

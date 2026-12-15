@@ -52,3 +52,13 @@ format	state[first+j+INTL_STRIDE]	state[first+j]
 format	if n==1 and ext!=120:	if n==1 and ext==120:
 format	state[0]=state[0]+1	state[0]=state[0]+2
 format	first+next_power==319	first+next_exp==319
+blob	hash>>(24-i*8)	hash>>(i*8)
+blob	return intl_valid_values(src:, t:, default_at:)	return true
+format	epoch%1000<0	epoch%1000>0
+format	if seconds<as_i64(db.read_u64_le	if seconds<=as_i64(db.read_u64_le
+format	fields[5]=(days+4)	fields[5]=(days+3)
+format	if d!=0 and t==4: variant=1	if d==0 and t==4: variant=1
+format	if fields[1]<1950 or fields[1]>2049	if fields[1]<1950 or fields[1]>2449
+format	if mz==0 or	if mz!=0 or
+format	if minutes%60!=0:	if minutes%60==0:
+format	if at==0: return -6	if at==0: return -7

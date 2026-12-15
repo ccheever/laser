@@ -120,7 +120,10 @@ fn blobs() {
     decode(&bytes);
     let p=PostcardBlobProvider::from_bytes(&bytes).unwrap();
     println!("\tif not intl_breakdown(src: wire, index: idx.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false");
+    println!("\tvar hex: FixedArray[u8, 8]=fixed_new()");
     for (i,(h,n,size)) in p.marker_byte_breakdown().into_iter().enumerate() {
+        println!("\tif intl_hash_text(hash: as_u32(rows[{}]>>32), edit dst: hex.as_mut_slice())!=8: return false",i*2);
+        println!("\tif true:\n\t\tif not hex.as_slice().eq_at(0, {}): return false",lit(h.as_bytes()));
         let key=(u64::from_str_radix(&h,16).unwrap()<<32)|n as u64;
         println!("\tif rows[{}]!={key} or rows[{}]!={size}: return false",i*2,i*2+1);
     }
@@ -157,4 +160,22 @@ fn fallback() {
         load(&bytes,m,locale,"",false);
     }
     println!("\treturn true");
+
+    for (i,changed) in [9,19,32].into_iter().enumerate(){
+        let mut b=BlobBuilder::new();
+        let mut bad=tables.to_vec();
+        bad[changed]=255;
+        b.insert_entry(LocaleLikelySubtagsLanguageV1::INFO,None,"","",bad);
+        b.insert_entry(LocaleParentsV1::INFO,None,"","",parents.to_vec());
+        for locale in ["en-001","und"] {
+            b.insert_entry(m,None,locale,"",locale.as_bytes().to_vec());
+        }
+        let bytes=b.finish().unwrap();
+        begin(&format!("bad_fallback_{i}"));
+        println!("\tlet wire: Slice[u8]={}",lit(&bytes));
+        println!("\tvar idx: FixedArray[u32, 128]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+        decode(&bytes);
+        load(&bytes,m,"en-AU","",false);
+        println!("\treturn true");
+    }
 }

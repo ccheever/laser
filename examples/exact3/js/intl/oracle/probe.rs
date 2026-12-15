@@ -50,4 +50,23 @@ fn main() {
     for tag in ["bad locale!!!","en-US","en-u-nu-arab","en-X-a","en_US","fr-CA","not-a-locale","en-u-ca-gregory"] {
         println!("valid {tag} {}",c.validate_locale(tag).is_ok());
     }
+
+    use StyleLength::*;
+    for tag in ["en-US","fr","de","ja","ar","es","zh","hi","ru","pl","en-u-nu-arab"]{
+        for (d,t,z) in [(Some(Full),None,None),(Some(Medium),None,None),(Some(Short),None,None),
+        (Some(Long),Some(Medium),None),(None,Some(Short),None),(None,Some(Medium),Some("UTC")),
+        (Some(Medium),Some(Short),Some("America/Los_Angeles")),(Some(Medium),Some(Short),Some("Asia/Kolkata")),
+        (Some(Short),Some(Long),Some("Europe/Berlin")),(Some(Full),Some(Full),Some("America/New_York")),
+        (Some(Medium),None,Some("Asia/Tokyo")),(None,None,None)]{
+            let opts=DateTimeOptions{date_style:d,time_style:t,time_zone:z.map(String::from)};
+            for ts in [-1,0,1583020799123,1710064799999,1710064800000,1730624400000,4102444800000] {
+                println!("date {tag} {d:?} {t:?} {z:?} {ts} {:?}",c.format_datetime(tag,&opts,ts));
+            }
+        }
+        println!("date builds {tag} {} {:?}",c.formatter_builds(),c.cache_len());
+    }
+    for z in ["UTC","utc","Bogus","Etc/GMT+5","America/Denver",""]{
+        let opts=DateTimeOptions{time_zone:Some(z.into()),..Default::default()};
+        println!("zone {z} {:?} {:?}",c.validate_datetime_options("en",&opts),c.format_datetime("en",&opts,i64::MAX));
+    }
 }

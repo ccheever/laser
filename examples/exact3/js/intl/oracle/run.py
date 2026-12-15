@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from adapter.prepare import prepare
+from tzdata import project
 import platform
 import re
 import shlex
@@ -79,10 +80,12 @@ def replay(name, code, vectors):
         # implementation always replays every group above.
         target=vectors
         if name=='format':
-            if old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
+            if old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
+                target='\n@export_abi\npub fn test_intl_dates'+vectors.split('pub fn test_intl_dates')[1].split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
+            elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
                 target='\n@export_abi\npub fn test_intl_cache'+vectors.split('pub fn test_intl_cache')[1]
             else:
-                target=vectors.split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
+                target=vectors.split('pub fn test_intl_dates')[0].rsplit('@export_abi',1)[0]
         path.write_text(code.replace(old,new,1)+target)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
         assert result['failed'],line
@@ -110,10 +113,20 @@ def pack():
     folder=data/'intl-pack/examples'
     folder.mkdir()
     shutil.copy('oracle/pack/render.rs',folder)
+    host=re.search('host: (.*)',run('rustc','-vV')).group(1)
+    packages=json.loads(run('cargo','metadata','--offline','--locked','--format-version','1',
+                       '--filter-platform',host,'--manifest-path',data/'Cargo.toml'))['packages']
+    tz=next(p for p in packages if p['name']=='chrono-tz')
+    directory=Path(tz['manifest_path']).parent
+    db=project(directory)
+    evidence['tzdata']=dict(version=tz['version'],names=int.from_bytes(db[:4],'little'),
+                             sha256=hashlib.sha256(db).hexdigest())
+    (work/'tz.bin').write_bytes(db)
+    (data/'tiny.bin').write_bytes(project(directory,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     Path('oracle/pack/vectors.txt').write_text(vectors)
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number blob fallback load catalogue plural list number relative locale compact currency cache session'),vectors)
+    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone date'),vectors)
 
 def joined(names):
     code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
@@ -147,7 +160,7 @@ if sys.argv[1:]==['bench']:
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
 Path('oracle/vectors.txt').write_text(vectors)
 vectors,blobs=vectors.split('// blob\n')
-replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text()+Path('fallback.lsrk').read_text()+Path('load.lsrk').read_text(),blobs)
+replay('blob',joined('vendor/base/text vendor/base/codec blob fallback load'),blobs)
 replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
 pack()
 log=evidence['rung3']=[]

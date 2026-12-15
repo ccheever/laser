@@ -96,3 +96,26 @@ The pinned locale parser rejects en_US. Two French failures remained.
 Adding 1000 and 1200 exposed an incorrect pattern change when consecutive
 powers share a divisor (66/68). A carry now compares the next power.
 The replay passed 68/68 and the consumer traces matched byte for byte.
+
+## Dates and provider checks
+
+The chrono-tz build dependency supplies only pinned static zone rows.
+oracle/tzdata.py checks the row count for each of 597 names and
+transcribes those constants into binary columns. K finds the transition
+by UTC time, floors milliseconds, converts days on a March-based 400-year
+cycle, interprets ICU packed Gregorian skeletons, names and glue, and
+resolves BCP47 zone IDs and metazones through two ZeroTries. A missed
+trie discriminator initially forced 56 localized names to GMT offsets.
+Correcting the reader closed all 56 differences. Standalone short time
+includes seconds in this reference. Combined short time omits them.
+The date vector group replays a projected real blob, spring and fall
+transitions, 2100, negative milliseconds, unknown zone, out-of-range
+epoch, and per-call cache counters. The broader native trace now matches
+on 3,358 lines. Other calendars, extension overrides and historical
+timezone edge cases remain outside this evidence.
+
+Blob hashes use the unmodified base 002 codec. Three invalid embedded
+fallback tables now join the standalone corruption suite. Typed ULE
+values are checked before loading the optional fallbacker. Unvalidated
+lookup keys remain raw per ICU. Rust randomizes equal-byte breakdown
+ties, so vectors use distinct sizes. K retains input order for ties.
