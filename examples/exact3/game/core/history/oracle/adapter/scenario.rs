@@ -1,6 +1,7 @@
 
 // Included in the same private fixture module for both builds.
 pub fn adapter_scenario() {
+    std::panic::set_hook(Box::new(|_| {}));
     let (mut sim, _) = started(2);
     let initial = sim.lifetime().clone();
     let _recording = sim.record_inputs();
