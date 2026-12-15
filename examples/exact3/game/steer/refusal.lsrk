@@ -2,8 +2,9 @@
 // The caller retains raw values for typed arguments including NaN payloads.
 @export_abi
 pub fn st_scalar(x: u32) -> u32:
+	let st_zero: f32=ST_ZERO
 	let f=f32_from_bits(x)
-	if not gm_finite(f) or f<ST_ZERO: return 342
+	if not gm_finite(f) or f<st_zero: return 342
 	return 0
 
 @export_abi
@@ -13,20 +14,22 @@ pub fn st_vector(x,y,z: u32) -> u32:
 
 @export_abi
 pub fn st_rotation(x,y,z,w: u32) -> u32:
+	let st_tol: f32=ST_TOL
 	if st_vector(x:,y:,z:)!=0 or not gm_finite(f32_from_bits(w)): return 344
 	let a=f32_to_f64(f32_from_bits(x))
 	let b=f32_to_f64(f32_from_bits(y))
 	let c=f32_to_f64(f32_from_bits(z))
 	let d=f32_to_f64(f32_from_bits(w))
 	let diff=f64_sqrt(a*a+b*b+c*c+d*d)-1.0
-	let tolerance=f32_to_f64(ST_TOL)
+	let tolerance=f32_to_f64(st_tol)
 	if diff< -tolerance or diff>tolerance: return 344
 	return 0
 
 @export_abi
 pub fn st_radial(slow,reached: u32) -> u32:
+	let st_zero: f32=ST_ZERO
 	let r=f32_from_bits(slow)
-	if r==ST_ZERO or r>f32_from_bits(reached): return 0
+	if r==st_zero or r>f32_from_bits(reached): return 0
 	return 345
 
 @export_abi
