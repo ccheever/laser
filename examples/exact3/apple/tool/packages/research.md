@@ -361,3 +361,11 @@ Python direct launcher still asked for catalogue fc1250d7, while the
 publisher verified 1b570b3f. Running the same test binary immediately
 after prebuild in its shell proceeded to product compilation. No
 stamp or product verification was modified.
+
+[observed] A retry with EXACT_TS_TOOLS_DIR pointing to the pre-existing
+esbuild 0.28.2 and tsc 7.0.2 directory passed the cold protocol launch,
+the provider edit and retest, and the release list worker. The PDF
+application again wrote “stale”. The verifier had already checked
+the nested and enclosing signatures. The UI result is a separate
+assertion about the selected page and removal of its superview.
+See appkit-evidence.json. This run used the 335a4d45 archive.
