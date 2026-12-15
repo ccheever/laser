@@ -1237,3 +1237,121 @@ Wasm amendment. The arena-origin test now requires a caller
 miss by name and executes the relinked native library. Eighteen
 focused CLI tests passed across signatures, shared records,
 record calls and Wasm storage.
+
+## Evidence for loops that share a function
+
+[observed] Replayed the five [request 49 reductions](https://github.com/ccheever/laser/tree/0b618a2e6e/examples/exact3/feedback/repro)
+with compiler 2fc6d632e and its Lean 4.36 checker. Saved the
+actual .lsrw argument to each verify --lean invocation.
+A temporary Lean program imported LaserCheck and called
+checkFnMask in order, then checkOneStmt on failing bodies
+using the same hypothesis lists, enclosing loop cuts and tags
+as Checker.lean. No modified checker supplied a verdict.
+
+| Case | Lean approvals | First failing check |
+|---|---:|---|
+| prefix-loops | 4/7 | none |
+| key-cache | 8/25 | none |
+| scan | 0/3 | second loop, end variable 3 lacks both direct range bounds |
+| nested-search | 0/3 | inner loop, end variable 5 has no remaining facts |
+| full-queue | 2/34 | test function, first call inside the loop, post-call cut 2 |
+
+[observed] The scan's first loop has range facts for end at
+its head. After two possible breaks only a relation between
+end and the slice length mentions end. In nested-search
+the outer head has no facts after filtering multiple continues.
+The inner endpoint props was initialized by unsigned division.
+The Lean rule exprValueFitsTy needs two direct bounds for
+a variable. Witness generation currently offers the same
+indexed certificate to every break of one loop, likewise to
+every continue. Different incoming fact orders can defeat
+that certificate even when each path has the fact.
+
+[observed] In full-queue the many later view lengths fill
+all 32 tracked slots. Lean includes the guard for fresh
+loop variable 33. The first call's four postconditions in
+the witness omit that guard. In witness_ctrl.rs the guard
+candidate uses a lookup in the ordinary scalar map. The
+checker sees five hypotheses instead of four. The counted
+loop's entry, back, normal exit, endpoint and write checks
+all passed. The actual [state port](https://github.com/ccheever/laser/blob/0b618a2e6e/examples/exact3/engine/core-engine/state/BLOCKERS.md)
+expanded its first seven cases to avoid this failure.
+
+[inferred] Fix producer and checker agreement before trying
+a stronger abstract domain. Can we restore ordinary loops
+using the existing proof language and the exact checked
+edges? Consider preserving stable fact order, individually
+proved branch joins or changing edge identities. Compare
+producer time, certificate size, checker costs, proof strength
+and independence. Do not let an untracked operand become an
+assumed value. Require invalidation on mutations and keep
+checks for possible overflow, invalid tails and bounds errors.
+
+### Which loops should we repair first?
+
+[observed] [Astra](reviews/0043-loops257.astra.md),
+[Fable](reviews/0043-loops257.fable.md) and
+[Neon](reviews/0043-loops257.neon.md) independently
+recommended aligning the serialized induction variable and
+proving each jump against the facts at its source. Astra
+also asked to audit retries and distinguish breaks from
+normal exits. Fable called out division endpoints. Neon
+suggested lifetime-based slot reuse as an alternative.
+
+[observed] I reproduced both authoring costs in scratch
+copies from the same port revision. The state vectors
+with the first seven cases put in a loop failed at function
+72, with 772/890 sites approved. Inlining the paint property
+search into the reader left 2134/2861 sites approved and
+functions 79, 128 and 132 failed. The first failed check in
+79 was a variable upper endpoint with no direct bounds.
+Unmodified state and paint passed at 844/907 and 2274/2863.
+The rewrites change the denominator. Compare behavior against
+the Rust vectors and measure proof changes on identical inputs.
+
+[inferred] Keep the ordinary language. Try
+[guard agreement](0043.022-counted-guards.rfc.md),
+[edge proofs](0043.023-loop-edge-proofs.rfc.md) and
+[endpoint ranges](0043.024-loop-endpoints.rfc.md).
+Sorting cannot restore a missing fact or reconcile distinct
+derivations. Slot reassignment changes identity throughout
+a function. Defer both. Check the restored loops, mutations
+and unchanged packages before drawing conclusions about
+coverage or speed. No production decision follows from
+better static coverage alone.
+
+[observed] [Astra](reviews/0043-loops258.astra.md),
+[Fable](reviews/0043-loops258.fable.md) and
+[Neon](reviews/0043-loops258.neon.md) challenged the
+proposed use of statement positions as edge identities.
+Their alternatives include stable incoming fact order,
+a checked choice among proof lists and jump ordinals.
+
+[inferred] Try the producer alone first. Stage the trials
+to separate order from missing endpoint facts. Require
+exact list order for the guard, an old-checker control,
+and observable results in addition to coverage. Inspect
+the generated loop before claiming fewer dynamic checks.
+
+[observed] In the second round [Astra](reviews/0043-loops259.astra.md),
+[Fable](reviews/0043-loops259.fable.md) and
+[Neon](reviews/0043-loops259.neon.md) agreed to stage
+the experiments. A later join cannot change earlier jumps.
+Fable flagged holes in a prefix when a fact disappears.
+
+[inferred] Keep the checker fixed. Try only earlier joins,
+keep the exact positions of surviving facts where possible,
+and use an ordinary certificate verified in all contexts.
+A dropped position cannot excuse a failed proof. Stop
+when the five reductions and both rewrites pass the old
+checker, negative controls fail, unchanged inputs lose no
+sites and witness size and time are acceptable. Do not
+extend the wire format for a hypothetical future need.
+
+[observed] After the broad trials, [Astra](reviews/0043-loops260.astra.md),
+[Fable](reviews/0043-loops260.fable.md) and
+[Neon](reviews/0043-loops260.neon.md) supported testing
+a single isolated retry. Fable asked for byte comparisons,
+explicit precedence and per-function approval sets.
+Neon pointed out that unrelated mismatches remain open.
+Astra requested guard lifetimes and full rollback checks.
