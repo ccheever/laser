@@ -289,9 +289,9 @@ in six unmodified copies.
 
 ## Timing and memory
 
-Both baseline-initial.csv and baseline.csv contain nine warm paired
+The three baseline CSVs each contain nine warm paired
 samples for 10,000 calls over the same mixed grant policy. Initial median
-times were 5.650 ms Rust and 6.777 ms K. After the shared updates the
+times were 5.650 ms Rust and 6.777 ms K. On 378c10b8 the
 medians were 34.862 ms Rust and 99.727 ms K. The second run was heavily
 contended, with the Rust samples alone ranging from 12 to 98 ms. These
 are observed regressions in elapsed time. The measurements do not
@@ -342,3 +342,23 @@ directory test also requests the first missing ID. The writer probe now
 includes decode and value cases, so the existing clamped-offset fixture
 runs against a fault removing its upper limit. The earlier writer probe
 missed this fixture. The explicit supplemental cases live in oracle/audit.
+
+## Automatic sample and final baseline
+
+The final sample in mutation-results.tsv contains 42 rejected faults
+across 21 fragments. kmutate reported zero candidates in layout.lsrk,
+which contains packed layout data. No sampled fault timed out. The
+automatic sample spans the compiler and snapshot refreshes and is
+supplementary. The last sample for head selected different rows after
+field projection was added. The previously surviving redundant guard
+is explained separately. The first run of the writer probe omitted its
+decode fixture. Both writer faults failed after adding that fixture.
+The two paint failures, missing ID and accent spelling all failed after
+the additional cases. The deterministic seeds and automatic samples
+overlap. Do not add them together as a count of distinct bugs.
+
+On 2f0700f0 the nine paired samples in baseline.csv had medians of
+54.513 ms Rust and 142.023 ms K. The allocation counts and checksum
+were unchanged. This heavily contended run is evidence of cost for one
+workload only. Repeating the benchmark in isolation would distinguish
+execution cost from scheduler delays.
