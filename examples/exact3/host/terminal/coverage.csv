@@ -7,7 +7,7 @@ host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K first-show publication 
 host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K fault accounting and replacement decision. Rust VM and value decode
 host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and half blocks and eviction and protocol. Rust PNG codec and storage
 host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
-host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K settlement and visible slice. Rust transcript and ANSI emission
+host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K settlement and visible slice and cursor and query credit. Rust transcript and grid composition
 host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K grapheme editing and caret repair and shortcuts and traversal and paste. Rust routes events and stores fields
 host/terminal/src/keys.rs,560,src,complete,3,keys.lsrk,K key and chord logic and stream parser including paste arena limits. Adapter projects tagged events and lends storage
 host/terminal/src/lib.rs,60,src,partial,1,lib.lsrk,K CSS pixel constants. Rust namespace and generated product links

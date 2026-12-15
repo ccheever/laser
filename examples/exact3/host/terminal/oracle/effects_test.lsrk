@@ -114,3 +114,14 @@ pub fn test_term_edit() -> bool:
 	if dropped!=4294967298 or not dst.as_slice().eq_at(0,b"ac"): return false
 	if not term_input_shortcut(list: b"a\x09Ctrl+x  b",chord: b"Ctrl+x"): return false
 	return not term_input_shortcut(list: b"a\x0bCtrl+x",chord: b"Ctrl+x")
+
+pub fn test_term_query_credit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let last=term_inline_cursor(live: 4,row: 1,cx: 2,cy: 0,pending: 15,shown: true,mouse: true,want: true,finish: false,edit dst: dst.as_mut_slice())
+	if (last&0x80000000)==0 or (last>>32)!=0: return false
+	if not dst.as_slice().eq_at(0,b"\x1b[1A\x1b[3G\x1b[5 q\x1b[?25h\x1b[6n\x1b[?2026l"): return false
+	let full=term_inline_cursor(live: 4,row: 0,cx: 0,cy: 0,pending: 16,shown: false,mouse: false,want: true,finish: false,edit dst: dst.as_mut_slice())
+	if (full&0x80000000)!=0 or (full>>32)!=3: return false
+	let n=term_inline_cursor(live: 4,row: 1,cx: 0,cy: 0,pending: 0,shown: false,mouse: false,want: false,finish: true,edit dst: dst.as_mut_slice())
+	return n==6 and dst.as_slice().eq_at(0,b"\x1b[2B\x0d\x0a")

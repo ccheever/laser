@@ -481,3 +481,19 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("raster","fn sanitize_scalar(", """
         let code=crate::k::term_raster_scalar(cp).unwrap();
         (code!=0).then(||(char::from_u32(code&0xffffff).unwrap(),(code>>24) as usize))""",0)
+    section("inline","let (target_row, col) = match combined_grid.cursor", "let surface_update = {","""
+        let mut dst=[0;128];
+        let (cx,cy)=combined_grid.cursor.unwrap_or_default();
+        let want=host.mode==Mode::Inline && host.has_layer();
+        let v=crate::k::term_inline_cursor(total_show as u32,row as u32,cx as u32,cy as u32,
+            self.queries.len() as u32,combined_grid.cursor.is_some(),self.mouse,want,false,&mut dst).unwrap();
+        out.push_str(std::str::from_utf8(&dst[..(v&0x7fffffff) as usize]).unwrap());
+        self.cursor_row=(v>>32) as usize;
+        self.last=Some(combined_grid);
+        self.mouse=want;
+        if v&0x80000000!=0 {self.queries.push_back(self.cursor_row);}
+        """)
+    body("inline","pub fn finish(", """
+        let mut dst=[0;128];
+        let n=crate::k::term_inline_cursor(self.live as u32,self.cursor_row as u32,0,0,0,false,false,false,true,&mut dst).unwrap();
+        out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")

@@ -9,6 +9,7 @@ seeds = {
     "ibex": ("status==2 and retired","status==1 and retired"),
     "image": ("<=67108864","<67108864"),
     "inline": ("flags[i]&2","flags[i]&1"),
+    "inline_credit": ("pending<16","pending<=16"),
     "input": ("if multi: dst[n]=10","if not multi: dst[n]=10"),
     "input_edit": ("ends[caret-1]<after","ends[caret-1]<=after"),
     "keys": ("st[11]!=0", "st[11]==0"),
