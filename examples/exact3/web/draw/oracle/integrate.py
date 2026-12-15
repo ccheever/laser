@@ -1,6 +1,14 @@
 import os,re,sys,shutil,subprocess,json,platform,hashlib,collections,shlex
 from pathlib import Path as P
 
+def binding_digest(data):
+    # The generator's header includes the current Git revision and build
+    # path. Hash the complete Rust body, including all emitted attributes.
+    while data.startswith(b'//'):
+        data = data.partition(b'\n')[2]
+    assert data.startswith(b'#[')
+    return hashlib.sha256(data).hexdigest()
+
 def offline():
     return [sys.executable,'-B',str(P('oracle/offline.py').resolve())] if platform.system()=='Linux' else []
 
@@ -61,7 +69,7 @@ def integrate(work,stage,run,clean,focused_only=False):
     prepare(work,tree,run)
     env=dict(os.environ,DRAW_LIB=str(work),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(P('oracle/tempdir.cjs').resolve())+'"')
-    stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
+    stage['binding_sha256']=binding_digest((work/'webdraw.rs').read_bytes())
     prefix=offline()
     root=P(env['CARGO_TARGET_DIR']).resolve()
     stats=stage['results']={}
@@ -141,7 +149,7 @@ def expected_cases():
 def verify_trace(stage):
     names=expected_cases()
     entries=set('web_draw_'+name for name in
-                'admits any_surface can_share_data children codes enabled file manifest module on_route request runtime scope select_calls selected turn'.split())
+                'admits any_surface can_share_data children codes enabled file manifest module on_route path request runtime scope select_calls selected turn'.split())
     entries.update(('web_drawing_emit','web_layout_rust'))
     def check(calls):
         seen={entry for row in calls.values() for entry,count in row.items() if count}
@@ -152,7 +160,8 @@ def verify_trace(stage):
         assert not check({case:{k:v for k,v in row.items() if k!=skip} for case,row in calls.items()})
     stage['trace_check']=dict(cases=len(names),entries=len(entries),missing_entry_traces_refused=len(entries))
     control=P('../oracle/failures/stock-exact-static-web.txt')
-    if control.exists() and 'lib' in stage['results']:
+    if 'lib' in stage['results']:
+        assert control.is_file(), 'missing stock web comparison'
         def failed(p):
             # Recover only the last summary of each Cargo target, excluding nested browser runs.
             names=set()
@@ -163,11 +172,15 @@ def verify_trace(stage):
             return names
         baseline=failed(control)
         found=set()
-        for row in stage['results'].values():
-            if 'output' in row:
-                found.update(failed(P(row['output'])))
+        for label,row in stage['results'].items():
+            if label in ('draw','dependent') or not row['exit']: continue
+            current=failed(P(row['output']))
+            assert current and row['failed'], f'{label} failed without a test failure summary'
+            found.update(current)
         stage['comparison']=dict(reference=str(control),common=len(found&baseline),
                                  only_linked=sorted(found-baseline),only_stock=sorted(baseline-found))
+        only_linked=stage['comparison']['only_linked']
+        assert only_linked == [], f'new failures in linked web tests: {only_linked}'
 
 def skipped_entries(data,tree,env,stage,clean):
     """Run the same Rust case from its Cargo binary with one K call disabled."""
