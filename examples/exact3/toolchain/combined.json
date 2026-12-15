@@ -87,12 +87,12 @@
         "storage/local.lsrk": "3639ca1b6892eb0b842c8d1d3a5203438f4e5146fdc65387ef86c5c7af7e6fbc",
         "storage/confined.lsrk": "28abe411855620980db0ec9adb7264c51616d03980772c4ac5d702f9a3bed056",
         "storage/cache.lsrk": "f43b02a2280482211aabb39478aa0fd92faa04a91e19690491d3858a4b3c5fb2",
-        "storage/record.lsrk": "2fb41d30f9930daf9861c5891556b29154ce10bbb46551d313a1c0c17c555c97",
-        "storage/keep.lsrk": "bd3dce5dd260c407763054c145d46768b98d1069b26c05edb6c8c5c62019b48d"
+        "storage/record.lsrk": "77a5e168906991651ad2d588c2ad56bace3008027dad2f9cac250d3c160a0ae9",
+        "storage/keep.lsrk": "bd3dce5dd260c407763054c145d46768b98d1069b26c05edb6c8c5c62019b48d",
+        "storage/install.lsrk": "677b31e63012e9d9705a086ceb52358d2fd45935dec9cb851b67f777b70ffe95"
       },
       "command": "./check.sh",
-      "exit": 1,
-      "tail": ">> referenced by $WORK/storage/tmp/laser_3arm_42709/m_7_o3.o:(symbol laser_xtc_storage_decimal+0x1d8)\n>>> referenced 67 more times\n\nld64.lld: error: undefined symbol: __stack_chk_guard\n>>> referenced by $WORK/storage/tmp/laser_3arm_42709/m_1_o3.o:(symbol laser_base_padded+0x940)\n>>> referenced by $WORK/storage/tmp/laser_3arm_42709/m_1_o3.o:(symbol laser_base_padded+0x93c)\n>>> referenced by $WORK/storage/tmp/laser_3arm_42709/m_1_o3.o:(symbol laser_base_padded+0x918)\n>>> referenced 293 more times\n\nld64.lld: error: undefined symbol: bzero\n>>> referenced by $WORK/storage/tmp/laser_3arm_42709/m_6_o3.o:(symbol laser_base_index+0x40)\n\nld64.lld: error: undefined symbol: printf\n>>> referenced by $WORK/storage/tmp/--0f6601.o:(symbol main+0x1448)\n>>> referenced by $WORK/storage/tmp/--0f6601.o:(symbol main+0x1428)\n>>> referenced by $WORK/storage/tmp/--0f6601.o:(symbol main+0x1408)\n>>> referenced 159 more times\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n\n\n"
+      "exit": 0
     },
     "transport": {
       "state": "open",
@@ -128,7 +128,6 @@
     }
   },
   "failures": [
-    "group-storage",
     "joined"
   ],
   "records": {
@@ -187,9 +186,9 @@
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "Lean 2418 1183 residual\n519 native adapter comparisons and 6 live host pairs\n9000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 4150 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 203, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 200, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "ab5335225b06be0e3ff5e456cc0367788f8ced0b5520157f832d7fc9931e2cde",
-    "evidence_sha256": "1e77c9e504a143581c5e604ba97b6be4a94ed6cbf6db1cd4ac97ce558391604a"
+    "tail": "Lean 2512 1199 residual\n519 native adapter comparisons and 6 live host pairs\n9000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 4317 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 203, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 200, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "c1c4a6cda601ed1cb3dc9418d7e2a955fabf5844b08de9bac89b5b40707254e2",
+    "evidence_sha256": "a6267514d77d0049e6b1e256d312ce8756df3f8eb30a612375e5261f3d6bccae"
   },
   "passed": false
 }
