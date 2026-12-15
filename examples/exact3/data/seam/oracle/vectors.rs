@@ -14,6 +14,7 @@ fn lit(s: impl AsRef<[u8]>) -> String {
 
 fn main() {
     requests::harvest();
+    requests::process_work();
     requests::vocab();
     boundary::harvest();
     boundary::network();

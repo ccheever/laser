@@ -422,6 +422,75 @@ seam_request_socket_refusal(f: 0,url: b"wss://example.test",count: 0)==false
 seam_request_socket_refusal(f: 0,url: b"wss://example.test",count: 1)==true
 seam_request_socket_refusal(f: 8,url: b"wss://example.test",count: 0)==false
 seam_request_socket_refusal(f: 8,url: b"wss://example.test",count: 1)==false
+seam_process_size(op: 0,bytes: 11)==11
+seam_process_op_name(op: 0,declared: false,edit dst: buf.as_mut_slice())==5 and gr_eq(a: buf.as_slice().take(5),b: b"write")
+seam_process_op_name(op: 0,declared: true,edit dst: buf.as_mut_slice())==11 and gr_eq(a: buf.as_slice().take(11),b: b"child.write")
+seam_process_size(op: 1,bytes: 0)==0
+seam_process_op_name(op: 1,declared: false,edit dst: buf.as_mut_slice())==3 and gr_eq(a: buf.as_slice().take(3),b: b"end")
+seam_process_op_name(op: 1,declared: true,edit dst: buf.as_mut_slice())==9 and gr_eq(a: buf.as_slice().take(9),b: b"child.end")
+seam_process_size(op: 2,bytes: 7)==0
+seam_process_op_name(op: 2,declared: false,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"kill")
+seam_process_op_name(op: 2,declared: true,edit dst: buf.as_mut_slice())==10 and gr_eq(a: buf.as_slice().take(10),b: b"child.kill")
+seam_process_declared_name(s: b"spawn",edit dst: buf.as_mut_slice())==5 and gr_eq(a: buf.as_slice().take(5),b: b"spawn")
+seam_process_kind_name(id: 1,edit dst: buf.as_mut_slice())==5 and gr_eq(a: buf.as_slice().take(5),b: b"spawn")
+seam_process_declared_name(s: b"execFile",edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"execFile")
+seam_process_kind_name(id: 2,edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"execFile")
+seam_process_declared_name(s: b"execPath",edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"execPath")
+seam_process_kind_name(id: 3,edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"execPath")
+seam_process_declared_name(s: b"loginEnv",edit dst: buf.as_mut_slice())==21 and gr_eq(a: buf.as_slice().take(21),b: b"loginShellEnvironment")
+seam_process_kind_name(id: 4,edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"loginEnv")
+seam_process_declared_name(s: b"appEnv",edit dst: buf.as_mut_slice())==14 and gr_eq(a: buf.as_slice().take(14),b: b"appEnvironment")
+seam_process_kind_name(id: 5,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"appEnv")
+seam_process_declared_name(s: b"Spawn",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_process_declared_name(s: b"",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_test_process(body: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}",stream: true,limit: 1048576,flags: 6168,bound: 1048576,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 1048576)==0
+seam_test_process(body: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}",stream: false,limit: 4096,flags: 6144,bound: 4096,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 4096)==0
+seam_test_process(body: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}",stream: false,limit: 0,flags: 6144,bound: 0,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 0)==1
+seam_test_process(body: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}",stream: true,limit: 4294967295,flags: 6168,bound: 4294967295,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22spawn\x22,\x22program\x22:\x22path:ssh\x22}")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 4294967295)==1
+seam_test_process(body: b"{\x22kind\x22:\x22execPath\x22}",stream: true,limit: 1048576,flags: 6168,bound: 1048576,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22execPath\x22}")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 1048576)==0
+seam_test_process(body: b"{\x22kind\x22:\x22execPath\x22}",stream: false,limit: 4096,flags: 6144,bound: 4096,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22execPath\x22}")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 4096)==0
+seam_test_process(body: b"{\x22kind\x22:\x22execPath\x22}",stream: false,limit: 0,flags: 6144,bound: 0,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22execPath\x22}")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 0)==1
+seam_test_process(body: b"{\x22kind\x22:\x22execPath\x22}",stream: true,limit: 4294967295,flags: 6168,bound: 4294967295,method: b"POST",url: b"exact-process:",want: b"{\x22kind\x22:\x22execPath\x22}")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 4294967295)==1
+seam_test_process(body: b"",stream: true,limit: 1048576,flags: 2072,bound: 1048576,method: b"POST",url: b"exact-process:",want: b"")
+seam_request_class(f: 2072,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 2072,limit: 1048576)==0
+seam_test_process(body: b"",stream: false,limit: 4096,flags: 2048,bound: 4096,method: b"POST",url: b"exact-process:",want: b"")
+seam_request_class(f: 2048,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 2048,limit: 4096)==0
+seam_test_process(body: b"",stream: false,limit: 0,flags: 2048,bound: 0,method: b"POST",url: b"exact-process:",want: b"")
+seam_request_class(f: 2048,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 2048,limit: 0)==1
+seam_test_process(body: b"",stream: true,limit: 4294967295,flags: 2072,bound: 4294967295,method: b"POST",url: b"exact-process:",want: b"")
+seam_request_class(f: 2072,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 2072,limit: 4294967295)==1
+seam_test_process(body: b"\x00\xff",stream: true,limit: 1048576,flags: 6168,bound: 1048576,method: b"POST",url: b"exact-process:",want: b"\x00\xff")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 1048576)==0
+seam_test_process(body: b"\x00\xff",stream: false,limit: 4096,flags: 6144,bound: 4096,method: b"POST",url: b"exact-process:",want: b"\x00\xff")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 4096)==0
+seam_test_process(body: b"\x00\xff",stream: false,limit: 0,flags: 6144,bound: 0,method: b"POST",url: b"exact-process:",want: b"\x00\xff")
+seam_request_class(f: 6144,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6144,limit: 0)==1
+seam_test_process(body: b"\x00\xff",stream: true,limit: 4294967295,flags: 6168,bound: 4294967295,method: b"POST",url: b"exact-process:",want: b"\x00\xff")
+seam_request_class(f: 6168,method: b"POST",url: b"exact-process:")==64
+seam_request_ceiling(f: 6168,limit: 4294967295)==1
 seam_presence_locked(1)==false
 seam_presence_parse(b"absent")==1
 seam_presence_name(id: 1,edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"absent")

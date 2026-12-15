@@ -385,3 +385,13 @@ substitutions. All 40 seeded retirement faults were refused after tests
 for undersized and exactly full metadata, invalid high water marks,
 a full data slab with an empty message and an unknown operation on a
 retired instance. K lifetime checks use one-based slots.
+
+## Process requests
+
+The process constructor now publishes method, target, raw bytes,
+independent limit, stream and socket flags. K emits ProcessOp names,
+sizes and declared kinds. The facade supplies the empty fields of the
+enclosing Request. The clock trait has no implementation here. K issues
+requests for advance, due and owed and verifies the completion identity.
+This last interface has private tests for stale completions, busy clocks
+and lost presence bits. It makes no claims about any host scheduler.

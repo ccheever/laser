@@ -423,3 +423,13 @@ fn seam_test_generation(message,published: Slice[u8],held,rest: u32,same,differe
 		if i==9 and not gr_eq(a: data.as_slice().take(result),b: published): return false
 		if i==11 and result!=0: return false
 	return seam_retirement_same(left: 1,right: 1)==same and seam_retirement_same(left: 1,right: 2)==different
+
+fn seam_test_process(body: Slice[u8],stream: bool,limit,flags,bound: u32,method,url,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=seam_process_request(body:,stream:,limit:,edit fields: f.as_mut_slice(),edit dst: b.as_mut_slice())
+	if n!=method.len+url.len+want.len or f[0]!=method.len or f[1]!=method.len+url.len or f[2]!=flags or f[3]!=bound: return false
+	if not gr_eq(a: b.as_slice().take(f[0]),b: method): return false
+	if not gr_eq(a: b.as_slice().take(f[1]).tail(f[0]),b: url): return false
+	return gr_eq(a: b.as_slice().take(n).tail(f[1]),b: want)

@@ -79,6 +79,8 @@ replace('failure','from_name','Self::ALL.get(seam_k::seam_failure_parse(name.as_
 replace('failure','of_kind','Self::ALL[(seam_k::seam_failure_of_kind(kind as u32).unwrap()-1) as usize]')
 replace('failure','seam_error','let reason=reason.unwrap_or("");match seam_k::seam_failure_seam_error(failure.unwrap_or("").as_bytes(),reason.as_bytes()).unwrap(){0=>DataError::Unavailable(message),n=>DataError::Failed(Self::ALL[n as usize-1],message,reason.into())}')
 replace('failure','exposed_code','let word=crate::wire::text(8+self.reason.len(),|b|seam_k::seam_failure_exposed_code(self.code as u32+1,self.reason.as_bytes(),b));[self.reason.as_str(),self.code.name()].into_iter().find(|s|*s==word).unwrap()')
+import process
+process.install(replace)
 import network
 network.install(replace,src,adapter)
 import boundary

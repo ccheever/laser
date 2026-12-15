@@ -119,3 +119,4 @@ request_socket	offsets[i]=ends[i]	offsets[i]=i
 local_network	if value==1: return 771	if value==1: return 768
 local_network	if seam_local_network_decode(observed)!=value:	if seam_local_network_decode(observed)==value:
 retirement	return left==right	return left!=right
+process	flags=flags|SEAM_STREAM|SEAM_SOCKET	flags=flags|SEAM_STREAM

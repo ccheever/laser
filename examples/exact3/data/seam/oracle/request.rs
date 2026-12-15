@@ -575,3 +575,31 @@ pub fn vocab() {
         }
     }
 }
+
+pub fn process_work() {
+    for op in [ProcessOp::Write{data:vec![0;11],drain:true},ProcessOp::End,ProcessOp::Kill("SIGTERM".into())] {
+        let (tag,n)=match &op { ProcessOp::Write{data,..}=>(0,data.len()),ProcessOp::End=>(1,0),ProcessOp::Kill(s)=>(2,s.len()) };
+        println!("seam_process_size(op: {tag},bytes: {n})=={}",op.size());
+        for (declared,name) in [(false,op.name()),(true,op.declared())] {
+            bytes(format!("seam_process_op_name(op: {tag},declared: {declared},edit dst: buf.as_mut_slice())"),name.as_bytes());
+        }
+    }
+    for name in ["spawn","execFile","execPath","loginEnv","appEnv","Spawn",""] {
+        let call=format!("seam_process_declared_name(s: {},edit dst: buf.as_mut_slice())",lit(name));
+        if let Some(decl)=process::declared_name(name) {
+            bytes(call,decl.as_bytes());
+            let id=process::KINDS.iter().position(|p| p.0==name).unwrap()+1;
+            bytes(format!("seam_process_kind_name(id: {id},edit dst: buf.as_mut_slice())"),name.as_bytes());
+        } else {
+            println!("{call}==SEAM_NONE");
+        }
+    }
+    for body in [br#"{"kind":"spawn","program":"path:ssh"}"#.as_slice(),br#"{"kind":"execPath"}"#,b"",b"\x00\xff"] {
+        for (stream,limit) in [(true,1<<20),(false,4096),(false,0),(true,u32::MAX)] {
+            let q=Request::process(body.to_vec(),stream,limit);
+            let HttpScheduling::Independent{max_response_bytes}=q.http else { panic!() };
+            println!("seam_test_process(body: {},stream: {stream},limit: {limit},flags: {},bound: {max_response_bytes},method: {},url: {},want: {})",lit(body),flags(&q),lit(&q.method),lit(&q.url),lit(&q.body));
+            check(q);
+        }
+    }
+}
