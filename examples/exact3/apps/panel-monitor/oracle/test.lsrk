@@ -46,7 +46,7 @@ pub fn test_panel_cli() -> bool:
 pub fn test_panel_build() -> bool:
 	var b: FixedArray[u8, 64]=fixed_new()
 	for i in 0..<4:
-		if panel_build(step: i, ok: false, edit dst: b.as_mut_slice())!=5: return false
+		if (panel_build(step: i, ok: false, edit dst: b.as_mut_slice())&255)!=5: return false
 		let v=panel_build(step: i, ok: true, edit dst: b.as_mut_slice())
 		if (v&255)!=i+1: return false
 		let text=b.as_slice().take(v>>8)
@@ -66,3 +66,15 @@ pub fn test_panel_source() -> bool:
 pub fn test_panel_invalid_scalar() -> bool:
 	var b: FixedArray[u8, 12]=fixed_new()
 	return panel_encode(s: b"abc\xff", edit dst: b.as_mut_slice())==-2
+
+pub fn test_panel_build_failure() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	if panel_build(step: 0, ok: true, edit dst: small.as_mut_slice())!=5: return false
+	if panel_build(step: 4, ok: false, edit dst: small.as_mut_slice())!=5: return false
+	let a=panel_build(step: 2, ok: false, edit dst: b.as_mut_slice())
+	if (a&255)!=5 or base_compare(a: b.as_slice().take(a>>8), b: b"panel.contract does not compile: ")!=0: return false
+	let c=panel_build(step: 3, ok: false, edit dst: b.as_mut_slice())
+	if (c&255)!=5 or base_compare(a: b.as_slice().take(c>>8), b: b"OUT_DIR")!=0: return false
+	let d=panel_build(step: 4, ok: false, edit dst: b.as_mut_slice())
+	return (d&255)==5 and base_compare(a: b.as_slice().take(d>>8), b: b"write panel.plan: ")==0

@@ -1,3 +1,4 @@
+controls()
 adapter=root/'oracle/adapter'
 original=(Path(env['OUT_DIR'])/'panel.plan').read_bytes()
 env['OUT_DIR']=str(work)
@@ -5,6 +6,10 @@ rust('compile_plan',adapter/'build.rs',link=True)
 run(work/'compile_plan',cwd=src)
 assert original==(work/'panel.plan').read_bytes()
 data['plan_bytes']=len(original)
+exec(Path('oracle/build_failures.py').read_text())
+baseline=original
+for entry in ('panel_build','panel_config'):
+    reject(entry,'compile_plan',cwd=src,artifact=probe/'panel.plan',extra={'OUT_DIR':str(probe)})
 deps='exact_plan exact_linux'
 rust('libpanel_monitor.rlib',adapter/'lib.rs',['--crate-name','panel_monitor','--crate-type=rlib'])
 libs['panel_monitor']=str(work/'libpanel_monitor.rlib')

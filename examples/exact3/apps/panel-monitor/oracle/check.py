@@ -150,6 +150,9 @@ else:
         data['generated'][entry]=list(map(int,counts))
         assert sum(data['generated'][entry])>=1_000_000
     assert data['generated']
+    exec(Path('oracle/controls.py').read_text())
     exec(Path('oracle/cases.py').read_text())
+    entries=set(re.findall(r'k::((?:duo|cal|panel)_\w+)\(', ''.join(f.read_text() for f in Path('oracle/adapter').glob('*.rs'))))
+    assert entries==set(data['bypass']), entries.symmetric_difference(data['bypass'])
 if not bench:
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
