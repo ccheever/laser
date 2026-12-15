@@ -29,6 +29,10 @@ def harvest():
                                      +body('window_mode.rs','attribute')+body('mode.rs','paint')
                                      +body('events.rs','replace_once').replace('fn replace_once','fn hook')
                                      +body('window_mode.rs','select')+body('window_mode.rs','turn'))
+    facts=Path('oracle/adapter/facts.rs').read_text()
+    (work/'axis_reference.rs').write_text(facts[facts.index('fn axes('):facts.index('pub fn effects(')]
+        +body('mode.rs','words')+body('mode.rs','boundary_ink'))
+    shutil.copy('oracle/axis_edges.rs',work)
     shutil.copy(root/'tests/mode_pins.rs',work)
     shutil.copy('oracle/harvest.rs',work)
     run('rustc','--edition=2021',work/'harvest.rs','-o',work/'harvest')
