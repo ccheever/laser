@@ -80,16 +80,18 @@ def readers(ref,w):
     log=run(reader_cmd,'readers',ref)
     assert 'generated_readers ... ok' in log
     counts={}
+    borders=[]
     for line in path.read_text().splitlines():
         fields=line.split()
         if fields[0]=='seed':seed=int(fields[1])
+        if fields[0]=='border':borders.append(int(fields[1]))
         if fields[0]=='op':
             _,op,n,nonempty=fields
             counts[op]=dict(cases=int(n),nonempty=int(nonempty))
             assert int(n)>=1_000_000 and int(nonempty)>0
     assert set(counts)==set(counts_by_op)-{'1'}
     print('reader comparisons',counts,flush=True)
-    return dict(seed=seed,by_op=counts)
+    return dict(seed=seed,by_op=counts,border_tokens=borders)
 counts_by_op={l.split('\t')[0] for l in (here/'vectors.tsv').read_text().splitlines()}
 if mode=='readers':
     run(build,'build')
@@ -114,6 +116,7 @@ def harvest():
     assert inputs
     (w/'edits_cases.rs').write_text(json.dumps(inputs))
     path=src/'warnings.rs'
+    original=path.read_text()
     path.write_text(path.read_text().replace('line_height::multiplier(', 'harvest::line(')+'\nmod harvest;\n')
     calls=path.read_text().replace('pub(crate) use width::horizontal_flex;', 'pub(crate) use harvest::axis as horizontal_flex;')
     for name,op in [('width::width_padding',2),('container::flex_on_block',3),('scroll_bound::scroll_grows',4)]:
@@ -122,7 +125,8 @@ def harvest():
     path.write_text(path.read_text().replace('rows::row_lookup(', 'harvest::row(').replace('geometry::unnamed(', 'harvest::geo(').replace('transform::owners(', 'harvest::owners(').replace('transform_drag::check(', 'harvest::visit(12,'))
     path.write_text(path.read_text().replace('width::rows(', 'harvest::rows(').replace('width::last(', 'harvest::last('))
     header=w/'routeless_header.rs'
-    header.write_text(header.read_text().replace('use super::width::{last, rows};','use super::harvest::{last, rows};'))
+    original_header=header.read_text()
+    header.write_text(original_header.replace('use super::width::{last, rows};','use super::harvest::{last, rows};'))
     out=work/'capture.tsv'
     out.unlink(missing_ok=True)
     env['WL_CAPTURE']=str(out)
@@ -130,6 +134,10 @@ def harvest():
     assert 'layout_cases ... ok' in log
     if mode=='':
         global reader_results
+        # Keep the generated run independent of the call-site capture.
+        path.write_text(original+'\n#[cfg(test)] mod harvest;\n')
+        header.write_text(original_header)
+        del env['WL_CAPTURE']
         reader_results=readers(ref,w)
     raw=''.join(sorted(set(out.read_text().splitlines(True))))
     (work/'vectors.tsv').write_text(raw)

@@ -70,6 +70,7 @@ def test(work,run,stage):
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
                          calls=trace.stat().st_size,ops=sorted(set(trace.read_bytes())))
         if name=='contract':
+            results[name]['by_op']=dict(sorted(Counter(trace.read_bytes()).items()))
             assert {5,11,12,16}<=set(trace.read_bytes())
             assert all(re.search('test '+module+'::.* ok',log) for module in ('fixed_beside','transform_binding'))
         print(name,results[name],flush=True)

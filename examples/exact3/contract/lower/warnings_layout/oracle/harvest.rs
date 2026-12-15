@@ -213,6 +213,53 @@ fn node(tag: &str, args: &[(&str, &str)], children: Vec<Node>, line: u32) -> Nod
 }
 #[test]
 fn view_cases() {
+    for mut args in [
+        vec![],
+        vec![("background-color", "red")],
+        vec![("appearance", "auto")],
+        vec![("border-width", "#1")],
+    ] {
+        args.push(("gap", "#1"));
+        visit(3, &[node("button", &args, vec![], 1)], &[], &mut vec![]);
+    }
+    let head = node("header", &[], vec![], 1);
+    let list = node("list", &[("flex", "#1")], vec![], 2);
+    let tail = node("text", &[("text", "hi")], vec![], 3);
+    for mut children in [
+        vec![list.clone(), tail.clone()],
+        vec![tail.clone(), list.clone()],
+        vec![
+            list,
+            tail.clone(),
+            node("list", &[("flex", "#1")], vec![], 4),
+        ],
+        vec![tail],
+    ] {
+        fixed(("view", &[]), &children, &mut vec![]);
+        children.insert(0, head.clone());
+        fixed(("view", &[]), &children, &mut vec![]);
+    }
+    for mut args in [
+        vec![],
+        vec![("max-width", "0rem")],
+        vec![("max-width", "2rem")],
+        vec![("max-width", "1em")],
+        vec![("flex", "@x"), ("flex-grow", "#0")],
+        vec![("flex", "@x"), ("flex-grow", "#0"), ("flex-basis", "auto")],
+    ] {
+        args.push(("width", "#40"));
+        text(
+            &[node(
+                "view",
+                &args,
+                vec![node("text", &[("text", "hi")], vec![], 12)],
+                7,
+            )],
+            &[],
+            &TextStyles::new(),
+            &mut vec![],
+        );
+    }
     for padding in [
         "0 1px 0 1px",
         "0 1px 0 1px 0",
@@ -568,6 +615,8 @@ fn checked_cases() {
 }
 fn takeRows(xs: Item[]) -> Item[] = xs.slice(0, 1)
 fn relay(xs: Item[]) -> Item[] = takeRows(xs)
+fn keep(xs: Item[]) -> Item[] = xs
+fn indirect(xs: Item[]) -> Item[] = keep(xs)
 component App:
   state items: Item[] = [Item(id=1)]
   state other: Item[32] = []
@@ -619,9 +668,15 @@ component App:
         body,
         span: at,
     };
+    for value in [Expr::List(vec![], at), id("items")] {
+        let mut a = attr("text", "hi");
+        a.value = Expr::Call("slice".into(), vec![value], at);
+        c.expanded.root.view = vec![each("items", vec![element("text", vec![a], vec![], 2)])];
+        row(&c);
+    }
     for call in [
         "filter", "map", "includes", "indexOf", "join", "concat", "slice", "sortBy", "takeRows",
-        "relay", "unknown",
+        "relay", "indirect", "unknown",
     ] {
         for list in ["items", "other", "item"] {
             let v = Expr::Call(call.into(), vec![id(list)], at);
@@ -829,6 +884,22 @@ fn drag_cases() {
         otherwise: vec![],
         span: at,
     };
+    for value in [0., 1., -0., 2.] {
+        let cond = Expr::Binary(BinOp::Eq, Box::new(id("i")), Box::new(num(value)), at);
+        c.expanded.root.view = vec![
+            Node::Each {
+                tag: 6,
+                var: "row".into(),
+                index: Some("i".into()),
+                key: id("i"),
+                list: id("items"),
+                body: vec![condition(cond)],
+                span: at,
+            },
+            target.clone(),
+        ];
+        owners(&c, &mut vec![]);
+    }
     for op in [
         BinOp::Eq,
         BinOp::Ne,
