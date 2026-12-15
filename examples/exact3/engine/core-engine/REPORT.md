@@ -1201,3 +1201,14 @@ rejecting all five new targeted changes. The paint archive and
 Wasm build each have 693 approvals and 428 residual checks at
 335a4d45. See oracle/stack-owned.json. The earlier full run is
 testing the group checks. A separate join covers ce_stack_export.
+
+## Disk exhaustion on the earlier join at 46dfc41a66
+
+The 335a4d45 run before the stacking change exited 1 at the
+ce_absent_read mutation (46 of 54). The compiler reported
+`fatal error: error in backend: IO failure on output stream: No space left on device`.
+This is a failed check. The mutation does not count as rejected.
+I compressed binaries from completed scratch runs and queued a
+Cargo cleanup restricted to this lane's exact-core-engine development
+artifacts after the current group releases its lock. The new
+de92c86e5a join includes ce_absent_read and the five new mutations.
