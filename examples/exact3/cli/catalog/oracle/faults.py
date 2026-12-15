@@ -1,3 +1,12 @@
+from pathlib import Path
+
+def change(body, module, before, after, count=1):
+    source=(Path('catalog')/(module+'.lsrk')).read_text().rstrip()
+    assert body.count(source)==1, module
+    assert source.count(before)==count,(module,before,source.count(before))
+    return body.replace(source,source.replace(before,after))
+
+
 def mutations(run,body,tests):
     seeds=[
         ('tool','x22exact\\x22,\\x22verbs','x22wrong\\x22,\\x22verbs',0),
@@ -11,9 +20,9 @@ def mutations(run,body,tests):
     ]
     results=[]
     for name,before,after,case in seeds:
-        assert body.count(before)==1, before
+        module="version" if case<2 else "help"
         test='pub fn test_xcli_catalog_'+tests.split('pub fn test_xcli_catalog_')[case+1]
-        result=run.replay(body.replace(before,after),test,True)
+        result=run.replay(change(body,module,before,after),test,True)
         assert result['failed']==1 and not result['passed']
         results.append(name)
         print('Refused',name,flush=True)
@@ -47,8 +56,8 @@ def schema_mutations(run,body,oracle):
         if label=='draft':
             before='b"\\x22$schema\\x22:\\x22https://json-schema.org/draft/'+before
             after=before.replace('2020-12','2020-10')
-        assert body.count(before)==1,(label,before,body.count(before))
-        assert run.replay(body.replace(before,after),test,True)['failed']==1
+        module="output" if is_output and label!="verb title" else "input"
+        assert run.replay(change(body,module,before,after),test,True)['failed']==1
         results.append(label)
         print('Refused',label,flush=True)
     return results
@@ -69,8 +78,29 @@ def ops_mutations(run,body,oracle):
     labels=[]
     for label,before,after,index in seeds:
         test=split[0]+prefix+split[index+1]
-        assert body.count(before)==(2 if label=='selected op' else 1),(label,before,body.count(before))
-        assert run.replay(body.replace(before,after),test,True)['failed']==1
+        count=2 if label=='selected op' else 1
+        assert run.replay(change(body,'operations',before,after,count),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels
+
+
+def explain_mutations(run,body,oracle):
+    from explain import explanations
+    prefix='pub fn test_xcli_explain_'
+    split=explanations(oracle).split(prefix)
+    seeds=[
+        ('class width','chars: dg_len(class), width: 11','chars: dg_len(class), width: 10',0),
+        ('file order','tree: input, edit tmp:','tree: repaired, edit tmp:',1),
+        ('rule text','a: t[entry+12], edit d:','a: t[entry+10], edit d:',1),
+        ('diagnostic text','raw:, repaired:, page: false','raw:, repaired:, page: true',1),
+        ('unknown id','s: b"an id from the diagnostic table"','s: b"a diagnostic"',63),
+        ('replace id','if i==at: xcli_p_s(edit d:, edit p:, s: name)','if i!=at: xcli_p_s(edit d:, edit p:, s: name)',62),
+    ]
+    labels=[]
+    for label,before,after,index in seeds:
+        test=split[0]+prefix+split[index+1]
+        assert run.replay(change(body,'explain',before,after),test,True)['failed']==1
         labels.append(label)
         print('Refused',label,flush=True)
     return labels

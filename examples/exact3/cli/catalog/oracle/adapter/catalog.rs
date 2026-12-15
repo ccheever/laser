@@ -111,3 +111,35 @@ pub fn operations(request: &Request) -> Outcome {
         dst.resize(dst.len() * 2, 0);
     }
 }
+
+pub fn explain(request: &Request) -> Outcome {
+    let line = CommandLine::new(&request.argv[1..]);
+    let target = request.target.as_deref();
+    let mut nodes = vec![0; 16384];
+    let mut bytes = vec![0; 65536];
+    let mut tape = vec![0; 32768];
+    let mut temp = vec![0; 32768];
+    let mut dst = vec![0; 16384];
+    loop {
+        let n = k::xcli_explain(
+            &line.packet,
+            target.unwrap_or_default().as_bytes(),
+            target.is_some(),
+            &mut nodes,
+            &mut bytes,
+            &mut tape,
+            &mut temp,
+            &mut dst,
+        )
+        .unwrap();
+        if n >= 0 {
+            return outcome(&dst[..n as usize]);
+        }
+        assert_eq!(n, -1, "invalid static diagnostic archive");
+        nodes.resize(nodes.len() * 2, 0);
+        bytes.resize(bytes.len() * 2, 0);
+        tape.resize(tape.len() * 2, 0);
+        temp.resize(temp.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
+    }
+}

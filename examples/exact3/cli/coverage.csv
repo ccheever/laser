@@ -13,7 +13,7 @@ cli/src/ops/dev/server.rs,891,src,untouched,0,,dev
 cli/src/ops/dev/terminal.rs,130,src,untouched,0,,dev
 cli/src/ops/dev/watch.rs,332,src,untouched,0,,dev
 cli/src/ops/dev/watch/publisher_tests.rs,304,test,untouched,0,,dev
-cli/src/ops/explain.rs,77,src,untouched,0,,catalog
+cli/src/ops/explain.rs,77,src,complete,1,catalog/explain.lsrk catalog/archive.lsrk,All 61 ids plus list and seven unknown requests. Rechecking against the full catalog.
 cli/src/ops/feedback/identity.rs,285,src,untouched,0,,feedback
 cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,untouched,0,,feedback

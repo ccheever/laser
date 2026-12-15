@@ -5,3 +5,6 @@ catalog/version.lsrk	11	>	>=	An empty tail leaves no space for opening and closi
 catalog/version.lsrk	13	<	<=	base_quote never returns zero. The shortest encoded value is two quotes.
 catalog/version.lsrk	13	0	1	base_quote returns negative failure codes or at least two on success.
 catalog/output.lsrk	71	or	and	The immutable envelope and record always include the required fields. Both offsets are nonzero. Their exact bytes are checked against the original definitions.
+catalog/operations.lsrk	106	<	<=	Equal width means the padding loop has an empty half-open range.
+catalog/operations.lsrk	106	chars<width	true	A range starting at or beyond its end is empty. Cells wider than the column still get the same two separator spaces.
+catalog/explain.lsrk	176	root==0	false	Every embedded record is valid both as JSON and as a diagnostic. Storage exhaustion is handled immediately before this guard. Neither the CLI nor the caller supplies a new record.

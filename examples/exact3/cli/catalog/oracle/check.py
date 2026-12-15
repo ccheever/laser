@@ -5,6 +5,7 @@ from join import stitch,groups
 from parser_cases import loan
 from replay import lit
 from operations import operations
+from explain import explanations
 from schema_cases import inputs,outputs
 import run
 
@@ -27,7 +28,11 @@ if mode in ('all','bench'):
     assert (oracle.parent/'vendor/diag/data.lsrk').read_text().splitlines()[0]=='const DG_SCHEMA: Slice[u8]='+lit(record)
     run.link('../catalog/oracle/harvest.rs','harvest')
     run.run(work/'harvest')
-    for file in ['cases.jsonl','meta.json','ops.bin','ops.json']:
+    archive=(work/'archive.bin').read_bytes()
+    assert (oracle.parent/'archive.lsrk').read_text().strip()=='const XCLI_FIXTURES: Slice[u8]='+lit(archive)
+    diag=(run.tree/'diag/tables/diagnostics.toml').read_bytes()
+    assert (oracle.parent/'vendor/diag/data.lsrk').read_text().splitlines()[1]=='const DG_TABLE: Slice[u8]='+lit(diag)
+    for file in ['cases.jsonl','meta.json','ops.bin','ops.json','explain.bin','explain.json']:
         assert (work/file).read_bytes()==(oracle/file).read_bytes(),file
 version,envelope,verbs,diagnostics=json.loads((oracle/'meta.json').read_text())
 cases=list(map(json.loads,(oracle/'cases.jsonl').read_text().splitlines()))
@@ -51,7 +56,7 @@ for index,(verb,args,target,want) in enumerate(cases):
     tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
 tests='\n'.join(tests)+'\n'
 if mode!='sample':
-    run.report['tests']=run.replay(body,tests+inputs(oracle)+outputs(oracle)+operations(oracle))
+    run.report['tests']=run.replay(body,tests+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle))
     print(run.report['tests'],flush=True)
 if mode in ('all','k','bench'):
     run.build(body)
@@ -74,9 +79,25 @@ pub fn xcli_field_probe(g: Slice[u8], row: u32, host: bool, edit dst: Slice[u8])
 	else:
 		if not xcli_ci_object(g:, global: g.read_u32_le(12), local: op.flags, edit d: dst, edit p:): return -1
 	return as_i64(p)
+@export_abi
+pub fn xcli_flags_probe(g: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_ct_parameters(g:, list: g.read_u32_le(12), flags: true, edit d: dst, edit p:): return -1
+	return as_i64(p)
+@export_abi
+pub fn xcli_lossy_probe(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return xcli_ce_lossy(s:, edit tmp: dst)
+@export_abi
+pub fn xcli_files_probe(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_ce_files(tree: s, edit tmp:, edit d: dst, edit p:): return -1
+	return as_i64(p)
 ''')
-    flags=[s for name in ['version','line','help','input','output','quote_probe','row','operations','field_probe'] for s in ['--wasm-export','laser_xcli_'+name]]
-    wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32',*flags,'--json'))
+    flags=[s for name in ['files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
+    wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'
     run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],
                               calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -87,14 +108,14 @@ if mode in ('all','bench'):
     shutil.copy(oracle/'adapter/catalog.rs',work)
     run.link('../catalog/oracle/trial.rs','trial','-L','.','-lstatic=manual')
     run.report['adapter_calls']=int(run.run(work/'trial'))
-    assert run.report['adapter_calls']==len(cases)+len(json.loads((oracle/'ops.json').read_text()))
+    assert run.report['adapter_calls']==len(cases)+sum(len(json.loads((oracle/file).read_text())) for file in ('ops.json','explain.json'))
     run.report['row_calls']=verbs
     run.report['schema_calls']=2*verbs
 if mode=='bench':
     from timing import measure
     measure(work,oracle,run.report)
 if mode=='all':
-    from faults import mutations,schema_mutations,ops_mutations
-    run.report['mutations']=mutations(run,body,tests)+schema_mutations(run,body,oracle)+ops_mutations(run,body,oracle)
+    from faults import mutations,schema_mutations,ops_mutations,explain_mutations
+    run.report['mutations']=mutations(run,body,tests)+schema_mutations(run,body,oracle)+ops_mutations(run,body,oracle)+explain_mutations(run,body,oracle)
     (oracle.parent/'evidence.json').write_text(json.dumps(run.report,indent=2)+'\n')
 shutil.rmtree(work)

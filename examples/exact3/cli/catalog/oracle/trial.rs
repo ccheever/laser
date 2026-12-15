@@ -62,6 +62,20 @@ fn main() {
         assert!(actual.artifacts.is_empty() && actual.next.is_empty());
         rows.push((op, catalog::operations, request));
     }
+    let queries: Vec<Query> = serde_json::from_str(include_str!("explain.json")).unwrap();
+    for (args, target, _, _) in queries {
+        let (op, request) = exact_cli::parse::parse(&g, &args, Path::new(".")).unwrap();
+        let expected = (op.handler)(&request);
+        let actual = catalog::explain(&request);
+        assert_eq!(target, request.target);
+        assert_eq!(
+            (expected.result, expected.text, expected.findings),
+            (actual.result, actual.text, actual.findings),
+            "{args:?}"
+        );
+        assert!(actual.artifacts.is_empty() && actual.next.is_empty());
+        rows.push((op, catalog::explain, request));
+    }
     if method == "check" {
         println!("{}", rows.len());
         return;
@@ -89,7 +103,7 @@ fn main() {
     }
     let reps = match kind.as_str() {
         "version" => 1000,
-        "ops" => 2,
+        "ops" | "explain" => 2,
         _ => 10,
     };
     for _ in 0..reps {

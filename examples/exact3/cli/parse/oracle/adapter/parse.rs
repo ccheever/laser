@@ -49,6 +49,7 @@ impl<'a> Reader<'a> {
             5 => ids::CLI_UNEXPECTED_ARGUMENT,
             6 => ids::CLI_UNKNOWN_FLAG,
             7 => ids::CLI_ARGUMENT_MALFORMED,
+            8 => ids::EXPLAIN_UNKNOWN_ID,
             _ => unreachable!(),
         };
         let range = Range {

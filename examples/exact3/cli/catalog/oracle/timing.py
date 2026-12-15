@@ -6,7 +6,7 @@ def measure(work,oracle,report):
     rng=random.Random(20261215)
     median=statistics.median
     out={k:report[k] for k in ['compiler','exact3','rustc']}
-    for verb in ['version','help','input','output','ops']:
+    for verb in ['version','help','input','output','ops','explain']:
         samples=[]
         for i in range(15):
             order=['rust','adapter','control']

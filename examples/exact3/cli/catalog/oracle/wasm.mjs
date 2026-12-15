@@ -163,4 +163,64 @@ assert.equal(invoke('field_probe',g,rowAt(0),0,slice(6,requiredAt+1)),-1)
 const hosted=rows.findIndex(r=>r.hosts.length>0)
 assert(hosted>=0)
 assert.equal(invoke('field_probe',g,rowAt(hosted),1,slice(6,9)),-1)
+{
+const packed=read('explain.bin')
+const queries=JSON.parse(read('explain.json'))
+let offset=0
+for(const [args,target,at,len] of queries){
+    assert.equal(at,offset)
+    offset+=len
+    const want=packed.subarray(at,offset)
+    const n=invoke('line',loan(1,pack(args)),slice(2,8192))
+    const params=[slice(2,n),loan(3,Buffer.from(target??'')),Number(target!==null),slice(4,16384),slice(5,65536),slice(6,32768),slice(7,32768)]
+    for(const cap of [0,len-1,len]){
+        const size=invoke('explain',...params,slice(9,cap))
+        assert.equal(size,cap===len?len:-1,JSON.stringify(args)+' got '+size+' expected '+len+' cap '+cap)
+    }
+    const actual=mem.subarray(start(9),start(9)+len)
+    if(!actual.equals(want)){
+        let at=0
+        while(at<len&&actual[at]===want[at])at++
+        console.error('diff',at,actual.subarray(Math.max(0,at-20),at+70).toString(),want.subarray(Math.max(0,at-20),at+70).toString())
+        assert.fail('explain '+JSON.stringify(args))
+    }
+}
+assert.equal(offset,packed.length)
+}
+assert.equal(invoke('flags_probe',g,slice(6,12)),-1)
+const fullArgs=loan(1,pack(['ops']))
+const fullLine=slice(2,invoke('line',fullArgs,slice(2,8192)))
+const allRows=()=>invoke('operations',g,fullLine,slice(3,0),0,...rowScratch(),slice(9,524288))
+override('{',null)
+assert.equal(allRows(),-2)
+loan(0,original)
+const budget=mem.readUInt32LE(start(0)+20)
+mem.writeBigUInt64LE(0xffffffffffffffffn,start(0)+budget+4)
+const changed=allRows()
+assert(changed>0)
+assert(mem.subarray(start(9),start(9)+changed).includes(Buffer.from('"help_bytes":18446744073709551615')))
+loan(0,original)
+for(const bytes of [[0,255],[226,128,65],[240,144,144],[192,128],[234,140,128]]){
+    const raw=Buffer.from(bytes)
+    const want=Buffer.from(raw.toString('utf8'))
+    assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length)),want.length)
+    assert.deepEqual(mem.subarray(start(6),start(6)+want.length),want)
+    assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length-1)),-1)
+}
+const file=Buffer.from([1,0,0,0,97,1,0,0,0,98])
+const fileResult=Buffer.from('[{"path":"a","text":"b"}]')
+for(let cap=0;cap<=fileResult.length;cap++){
+    assert.equal(invoke('files_probe',loan(3,file),slice(7,128),slice(9,cap)),cap===fileResult.length?cap:-1)
+}
+assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
+{
+    const name='cli.missing-verb'
+    const n=invoke('line',loan(1,pack(['explain',name])),slice(2,8192))
+    let lo=0,hi=16384
+    while(lo+1<hi){
+        const m=(lo+hi)>>1
+        const code=invoke('explain',slice(2,n),loan(3,Buffer.from(name)),1,slice(4,m),slice(5,65536),slice(6,32768),slice(7,32768),slice(9,65536))
+        if(code<0){ assert.equal(code,-1); lo=m }else hi=m
+    }
+}
 console.log(calls)
