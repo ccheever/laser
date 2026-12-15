@@ -85,3 +85,11 @@ For each field web_viewport_query returns 0 for skip, 1 for comparisons
 and 2 for media. The bridge transfers analysis replies into the six-word
 records used by the writer. It converts the external Rust Reads through
 its public accessors because its fields are private.
+
+## Region requests
+
+web_viewport_region_action returns 0 to preserve the input, 1 to emit an
+inline function or 2 to request an interned name from the census. The
+native bypass now supplies ordered dependency values and scope names to
+the shapes group's operation 54. Window selection, enabled and retained
+are checked against the original entry points during capture.

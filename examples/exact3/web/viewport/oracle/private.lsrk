@@ -196,3 +196,9 @@ pub fn test_web_viewport_read_requests() -> bool:
 			if field==8 and paint!=1: return false
 			if field!=8 and paint!=2: return false
 	return web_viewport_query(mask: 4294967295,field: 10,guard: false)==0
+
+pub fn test_web_viewport_region_requests() -> bool:
+	if web_viewport_region_action(retained: false,flat: true)!=0: return false
+	if web_viewport_region_action(retained: false,flat: false)!=0: return false
+	if web_viewport_region_action(retained: true,flat: false)!=1: return false
+	return web_viewport_region_action(retained: true,flat: true)==2
