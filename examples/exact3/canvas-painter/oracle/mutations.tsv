@@ -17,3 +17,7 @@ snapshot	snapshot	as_u64(n)*3): return 55	as_u64(n)*2): return 55
 double	double	packet[0]=packet[0]+1	packet[0]=packet[0]+2
 dash_credit	dash_credit	if points>left: return 18446744073709551615	if points>=left: return 18446744073709551615
 message	error_buffer	b"unknown opcode "	b"unknown opCode "
+stop_credit	sweep1	if not cp_charge(edit h:,n: 6): return 54	if not cp_charge(edit h:,n: 5): return 54
+source_credit	sweep2	if not cp_charge(edit h:,n: bytes): return 53	if not cp_charge(edit h:,n: bytes+1): return 53
+dash_reply	sweep11	if reply[0]!=0: return 19	if reply[0]==0: return 19
+pixel	invalid16	if not cp_id(cp_x(s:,i:)): return 30	if not cp_id(cp_x(s:,i:)): return 29

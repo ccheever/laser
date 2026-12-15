@@ -295,3 +295,75 @@ pub fn direct() {
         test(&format!("doc_action_{i}"),&format!("return efs_document(op: {i},target: 1,path: b\"doc:/1/entry\",relative: b\"input\",name: b\"\")=={text}"));
     }
 }
+
+pub fn lease_table() {
+    let g = GrantSet::parse("fs.read doc:/1\nfs.write doc:/1").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = Arc::new(std::fs::File::open(dir.path()).unwrap());
+    std::fs::write(dir.path().join("chosen"), b"abc").unwrap();
+    for (i, (tag, path, relative, name, op)) in [
+        (0, "doc:/1", "entry", "", 4),
+        (0, "doc:/1", "entry", "", 7),
+        (0, "doc:/1", "entry", "", 1),
+        (2, "doc:/1/alias", "chosen", "alias", 0),
+        (2, "doc:/1/alias", "chosen", "alias", 4),
+        (2, "doc:/1/alias", "chosen", "alias", 5),
+        (2, "doc:/1/alias", "chosen", "alias", 6),
+        (2, "doc:/1/wrong", "chosen", "alias", 0),
+        (2, "doc:/1/alias/sub", "chosen", "alias", 0),
+        (1, "doc:/1/dir", "", "", 1),
+        (1, "doc:/1/dir", "", "", 6),
+        (1, "doc:/1/dir", "chosen", "", 6),
+        (1, "doc:/1/dir/file", "chosen", "", 10),
+        (1, "doc:/1/dir/file", "chosen", "", 6),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        let access = Arc::new(AtomicU32::new(0));
+        let (mode, f) = (access.clone(), file.clone());
+        let provider = move |_: &str, a: DocumentAccess| {
+            mode.store(a as u32 + 1, Ordering::SeqCst);
+            match tag {
+                0 => DocumentLease::root(relative.into(), Arc::new(())),
+                1 => DocumentLease::directory(f.clone(), relative.into(), Arc::new(())),
+                _ => DocumentLease::selected_file_named(
+                    f.clone(),
+                    relative.into(),
+                    name.into(),
+                    Arc::new(()),
+                ),
+            }
+        };
+        let answer = run_document(&g, Some(&provider), OPS[op], path, None);
+        let action = match answer {
+            Ok(FsResult::Names(names)) => {
+                assert_eq!(names, ["entry"]);
+                20
+            }
+            Ok(FsResult::Stat(st)) => {
+                assert!(st.is_directory && st.size == 0);
+                21
+            }
+            Ok(FsResult::Text(p)) => {
+                assert_eq!(std::path::Path::new(&p), dir.path().join("chosen"));
+                22
+            }
+            Ok(FsResult::Bytes(data)) => {
+                assert_eq!(data, b"abc");
+                0
+            }
+            Ok(FsResult::Done) => {
+                assert!(!dir.path().join("chosen").exists());
+                0
+            }
+            Err(FsError::PermissionDenied(_)) => 101,
+            Err(FsError::IsDirectory(_)) => 104,
+            Err(FsError::Io(e)) if e.contains("ENOTDIR") => 105,
+            Err(FsError::Io(e)) if e.contains("EEXIST") => 107,
+            other => panic!("{i}: {other:?}"),
+        };
+        test(&format!("leased_{i}"),&format!("var layout: FixedArray[u32,4]=fixed_new()\n\tvar storage: FixedArray[u8,64]=fixed_new()\n\tif not efs_lease_store(target: {tag},relative: {},name: {},edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false\n\treturn efs_provider(op: {op},copy: false)=={} and efs_lease_request(op: {op},path: {},layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)=={action}",bytes(relative.as_bytes()),bytes(name.as_bytes()),access.load(Ordering::SeqCst),bytes(path.as_bytes())));
+    }
+}

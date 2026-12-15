@@ -1,0 +1,2 @@
+fn la_line_record_bounds(line: LaLineRecord) -> LaLayoutRect:
+	return LaLayoutRect(x: line.origin.x, y: line.origin.y, width: line.used, height: line.height)

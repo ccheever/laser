@@ -1,0 +1,277 @@
+// Live grants and tentative retirements occupy separate, opaque buffers.
+// The first word is the used byte count. The next eight bytes retain the
+// global nonce through clears. A zeroed buffer is an empty book.
+// Each record has a length, collection, nonce, grant, capture and four
+// framed values (ticket without its nonce, prefix, lower and upper cuts).
+// A retirement of an entire collection has only length and collection.
+fn col_ticket_end(src: Slice[u8]) -> u32:
+	if src.len<12: return 12
+	let stop=col_u32(src:,at: 0)
+	if stop<12: return 12
+	return stop
+
+fn col_ticket_part(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	let a=col_be32(edit dst:,at:,value: src.len)
+	let b=col_copy(edit dst:,at: at+4,src:)
+	return at+4+src.len
+
+fn col_ticket_oldest(src: Slice[u8], id: u32) -> u64:
+	facets no_gc, fuel
+	var i: u32=12
+	let end=col_ticket_end(src:)
+	while i<end:
+		if col_u32(src:,at: i+4)==id: return col_u64(src:,at: i+24)
+		i+=col_u32(src:,at: i)
+	return 18446744073709551615
+
+// Mode 0 capture, 1 retire interval, 2 retire collection. Result 0
+// requests capacity without consuming the nonce, 2 full, 3 exhausted.
+@export_abi
+pub fn col_ticket_add(edit dst: Slice[u8], mode,id: u32, grant,seq: u64, wire,prefix,lo,hi: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=col_ticket_end(src: dst)
+	var nonce: u64=0
+	if mode==0:
+		var count: u32=0
+		var i: u32=12
+		while i<end:
+			if col_u32(src: dst,at: i+4)==id: count+=1
+			i+=col_u32(src: dst,at: i)
+		if count>=64: return 2
+		if dst.len>=12: nonce=col_u64(src: dst,at: 4)
+		if nonce==18446744073709551615: return 3
+		nonce+=1
+	var size: u64=8
+	if mode!=2: size=48+as_u64(wire.len)+as_u64(prefix.len)+as_u64(lo.len)+as_u64(hi.len)
+	if as_u64(end)+size>as_u64(dst.len): return 0
+	let n=as_u32(size)
+	let a=col_be32(edit dst:,at: end,value: n)
+	let b=col_be32(edit dst:,at: end+4,value: id)
+	if mode!=2:
+		let c=col_be64(edit dst:,at: end+8,value: nonce)
+		let d=col_be64(edit dst:,at: end+16,value: grant)
+		let e=col_be64(edit dst:,at: end+24,value: seq)
+		let p=col_ticket_part(edit dst:,at: end+32,src: wire)
+		let l=col_ticket_part(edit dst:,at: p,src: prefix)
+		let h=col_ticket_part(edit dst:,at: l,src: lo)
+		let z=col_ticket_part(edit dst:,at: h,src: hi)
+	if mode==0:
+		let f=col_be64(edit dst:,at: 4,value: nonce)
+	let done=col_be32(edit dst:,at: 0,value: end+n)
+	return 1
+
+fn col_ticket_cuts(src: Slice[u8], at: u32, prefix,lo,hi: Slice[u8], query,forward: bool) -> bool:
+	let p=at+36+col_u32(src:,at: at+32)
+	let pn=col_u32(src:,at: p)
+	let l=p+4+pn
+	let ln=col_u32(src:,at: l)
+	let h=l+4+ln
+	let hn=col_u32(src:,at: h)
+	let start=src.tail(l+4).take(ln)
+	let stop=src.tail(h+4).take(hn)
+	let book=src.tail(p+4).take(pn)
+	if query: return col_covers(prefix: book,lo: start,hi: stop,wanted: prefix,cut: lo,before: not forward)
+	return col_eq(a: prefix,b: book) and base_compare(a: start,b: hi)<0 and base_compare(a: lo,b: stop)<0
+
+@export_abi
+pub fn col_ticket_covers(src: Slice[u8],id: u32,prefix,cut: Slice[u8],forward: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=12
+	let end=col_ticket_end(src:)
+	while i<end:
+		if col_u32(src:,at: i+4)==id and col_ticket_cuts(src:,at: i,prefix:,lo: cut,hi: cut,query: true,forward:): return true
+		i+=col_u32(src:,at: i)
+	return false
+
+// 0 untouched collection, 1 disjoint, 2 invalidated.
+fn col_ticket_retired(src,edits: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	let id=col_u32(src:,at: at+4)
+	let p=at+36+col_u32(src:,at: at+32)
+	let pn=col_u32(src:,at: p)
+	let l=p+4+pn
+	let ln=col_u32(src:,at: l)
+	let h=l+4+ln
+	let hn=col_u32(src:,at: h)
+	var seen: u32=0
+	var i: u32=12
+	let end=col_ticket_end(src: edits)
+	while i<end:
+		let n=col_u32(src: edits,at: i)
+		if col_u32(src: edits,at: i+4)==id:
+			seen=1
+			if n==8: return 2
+			if col_ticket_cuts(src: edits,at: i,prefix: src.tail(p+4).take(pn),lo: src.tail(l+4).take(ln),hi: src.tail(h+4).take(hn),query: false,forward: false): return 2
+		i+=n
+	return seen
+
+@export_abi
+pub fn col_ticket_valid(src,edits,wire: Slice[u8],grant,nonce: u64) -> bool:
+	facets no_gc, fuel
+	var i: u32=12
+	let end=col_ticket_end(src:)
+	while i<end:
+		if col_u64(src:,at: i+8)==nonce:
+			if col_u64(src:,at: i+16)!=grant: return false
+			let n=col_u32(src:,at: i+32)
+			if not col_eq(a: src.tail(i+36).take(n),b: wire): return false
+			return col_ticket_retired(src:,edits:,at: i)!=2
+		i+=col_u32(src:,at: i)
+	return false
+
+// Apply pending retirements (0), cancel a validated nonce (1), end the
+// grant (2), or clear (3). The nonce high water mark survives all modes.
+@export_abi
+pub fn col_ticket_filter(edit live: Slice[u8],edits: Slice[u8],mode: u32,which: u64) -> u32:
+	facets no_gc, fuel
+	let end=col_ticket_end(src: live)
+	var i: u32=12
+	var j: u32=12
+	var visits: u32=0
+	while i<end:
+		let n=col_u32(src: live,at: i)
+		var remove=true
+		if mode==0:
+			let state=col_ticket_retired(src: live,edits:,at: i)
+			if state!=0: visits+=1
+			remove=state==2
+		else if mode==1:
+			remove=col_u64(src: live,at: i+8)==which
+		else if mode==2:
+			remove=col_u64(src: live,at: i+16)==which
+		if not remove:
+			if i!=j:
+				for k in 0..<n:
+					live[j+k]=live[i+k]
+			j+=n
+		i+=n
+	if live.len>=12:
+		let done=col_be32(edit dst: live,at: 0,value: j)
+	return visits
+
+// A removal index holds [count, bytes used, offsets in (id,key) order].
+// Records are packed in arrival order as [id, stamp, key size, key].
+// The pending index belongs only to the attempted batch.
+fn col_stamp_count(index: Slice[u32]) -> u32:
+	if index.len<2: return 0
+	return index[0]
+
+fn col_stamp_cmp(data: Slice[u8],p,id: u32,key: Slice[u8]) -> i32:
+	let book=col_u32(src: data,at: p)
+	if book<id: return -1
+	if book>id: return 1
+	let n=col_u32(src: data,at: p+12)
+	return base_compare(a: data.tail(p+16).take(n),b: key)
+
+fn col_stamp_seek(index: Slice[u32],data: Slice[u8],id: u32,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var l: u32=2
+	var r=2+col_stamp_count(index:)
+	while l<r:
+		let m=l+((r-l)>>1)
+		if col_stamp_cmp(data:,p: index[m],id:,key:)<0:
+			l=m+1
+		else:
+			r=m
+	return l
+
+@export_abi
+pub fn col_stamp(index: Slice[u32],data: Slice[u8],id: u32,key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let i=col_stamp_seek(index:,data:,id:,key:)
+	if i>=2+col_stamp_count(index:): return 0
+	let p=index[i]
+	if col_stamp_cmp(data:,p:,id:,key:)!=0: return 0
+	return col_u64(src: data,at: p+4)
+
+fn col_stamp_put(edit index: Slice[u32],edit data: Slice[u8],id: u32,key: Slice[u8],stamp: u64) -> bool:
+	facets no_gc, fuel
+	let i=col_stamp_seek(index:,data:,id:,key:)
+	let n=col_stamp_count(index:)
+	if i<2+n and col_stamp_cmp(data:,p: index[i],id:,key:)==0:
+		let p=index[i]
+		if stamp<=col_u64(src: data,at: p+4): return true
+		return col_be64(edit dst: data,at: p+4,value: stamp)
+	if index.len<=2+n or as_u64(index[1])+16+as_u64(key.len)>as_u64(data.len): return false
+	let pos=index[1]
+	let a=col_be32(edit dst: data,at: pos,value: id)
+	let b=col_be64(edit dst: data,at: pos+4,value: stamp)
+	let stop=col_ticket_part(edit dst: data,at: pos+12,src: key)
+	var j=2+n
+	while j>i:
+		index[j]=index[j-1]
+		j-=1
+	index[i]=pos
+	index[0]=n+1
+	index[1]=stop
+	return true
+
+@export_abi
+pub fn col_ticket_record(live: Slice[u8],index: Slice[u32],data: Slice[u8],edit pending: Slice[u32],edit keys: Slice[u8],id: u32,key: Slice[u8],stamp: u64) -> u32:
+	facets no_gc, fuel
+	if stamp<=col_ticket_oldest(src: live,id:): return 1
+	if stamp<=col_stamp(index:,data:,id:,key:): return 2
+	if not col_stamp_put(edit index: pending,edit data: keys,id:,key:,stamp:): return 0
+	return 2
+
+@export_abi
+pub fn col_ticket_protected(index: Slice[u32],data: Slice[u8],pending: Slice[u32],keys: Slice[u8],id: u32,key: Slice[u8],capture: u64) -> bool:
+	facets no_gc, fuel
+	let newer=col_stamp(index: pending,data: keys,id:,key:)
+	if newer!=0: return newer>capture
+	return col_stamp(index:,data:,id:,key:)>capture
+
+fn col_ticket_prune(live: Slice[u8],edit index: Slice[u32],edit data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=col_stamp_count(index:)
+	if n==0: return true
+	var i: u32=0
+	var j: u32=0
+	let end=index[1]
+	// Delete index entries first. Remaining keys can still be found
+	// by binary search while moving the surviving bytes to the front.
+	var count: u32=0
+	for k in 0..<n:
+		let p=index[k+2]
+		let id=col_u32(src: data,at: p)
+		if col_u64(src: data,at: p+4)>col_ticket_oldest(src: live,id:):
+			index[2+count]=p
+			count+=1
+	if count==n: return true
+	index[0]=count
+	while i<end and count>0:
+		let id=col_u32(src: data,at: i)
+		let len=col_u32(src: data,at: i+12)
+		let size=16+len
+		if col_u64(src: data,at: i+4)>col_ticket_oldest(src: live,id:):
+			if i!=j:
+				let slot=col_stamp_seek(index:,data:,id:,key: data.tail(i+16).take(len))
+				index[slot]=j
+				for k in 0..<size:
+					data[j+k]=data[i+k]
+			j+=size
+		i+=size
+	index[1]=j
+	return true
+
+// Reserve for the worst case before touching live state. Status zero
+// asks the caller for more backing space. Otherwise return visits+1.
+@export_abi
+pub fn col_ticket_publish(edit live: Slice[u8],edit index: Slice[u32],edit data: Slice[u8],edits: Slice[u8],pending: Slice[u32],keys: Slice[u8],mode: u32,which: u64) -> u32:
+	facets no_gc, fuel
+	let n=col_stamp_count(index: pending)
+	if n>0:
+		if as_u64(col_stamp_count(index:))+as_u64(n)+2>as_u64(index.len): return 0
+		if as_u64(index[1])+as_u64(pending[1])>as_u64(data.len): return 0
+	var visits: u32=0
+	if mode!=0 or col_ticket_end(src: edits)>12:
+		visits=col_ticket_filter(edit live:,edits:,mode:,which:)
+		let done=col_ticket_prune(live:,edit index:,edit data:)
+	for k in 0..<n:
+		let p=pending[k+2]
+		let id=col_u32(src: keys,at: p)
+		let stamp=col_u64(src: keys,at: p+4)
+		let len=col_u32(src: keys,at: p+12)
+		if stamp>col_ticket_oldest(src: live,id:):
+			let ok=col_stamp_put(edit index:,edit data:,id:,key: keys.tail(p+16).take(len),stamp:)
+	return 1+visits

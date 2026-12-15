@@ -7,6 +7,9 @@ pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u
 	var ordered: Arena[sfOp]=arena_new(0)
 	var digits: Arena[u8]=arena_new(0)
 	var b: Arena[u8]=arena_new(0)
+	if not b.fill(input.len,0): return SF_NONE
+	for j in 0..<input.len:
+		b[j]=input[j]
 	var dst: Arena[u8]=arena_new(0)
 	var p: u32=0
 	while p<input.len:
@@ -17,9 +20,7 @@ pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u
 		let n=input.read_u32_le(p+9)
 		p+=13
 		if n>input.len-p or kind>4 or at>SF_NONE-4096 or n>SF_NONE-4096-at: return SF_NONE
-		let start=b.len
-		for j in 0..<n:
-			if not b.push(input[p+j]): return SF_NONE
+		let start=p
 		p+=n
 		if kind==0:
 			if sf_find(files: files,id: id)!=SF_NONE or sf_add(edit files: files,id: id,p: start,n: n,stable: true)!=0: return SF_NONE

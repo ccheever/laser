@@ -1,0 +1,18 @@
+@export_abi
+pub fn test_gd_listing_conflict() -> bool:
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var requests: FixedArray[u32, 9]=fixed_new()
+	rows[4]=1
+	rows[5]=17
+	rows[8]=2
+	rows[9]=17
+	rows[11]=1
+	let conflict=gd_listing(rows: rows.as_slice(), keys: 1, bake: 5, edit requests: requests.as_mut_slice())
+	if conflict.code!=7 or conflict.written!=0: return false
+	rows[9]=19
+	let bounds=gd_listing(rows: rows.as_slice(), keys: 0, bake: 5, edit requests: requests.as_mut_slice())
+	if bounds.code!=2 or bounds.at!=2: return false
+	let ok=gd_listing(rows: rows.as_slice(), keys: 1, bake: 5, edit requests: requests.as_mut_slice())
+	if ok.written!=3 or requests.at(8)!=5 or requests.at(5)!=GD_NONE: return false
+	let f=gd_fields(form: 1, first: 3, count: 2, total: 5, marker: GD_DESCRIBED)
+	return gd_told(fields: f, index: 1)==4 and gd_told(fields: f, index: 2)==GD_NONE

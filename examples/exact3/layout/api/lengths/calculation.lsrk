@@ -1,0 +1,307 @@
+// An ID indexes the live prefix of the session's seven-word expression rows.
+// The builder takes eight-word prefix instructions. Word zero distinguishes
+// linear (0), number (1), and an operator (2..8 with arity in bits 8..31).
+record LaCalcTable:
+	count: u32
+	compare: bool
+
+record LaCalcResult:
+	error: u32
+	id: u32
+
+record LaCalcInfo:
+	error: u32
+	power: i32
+	nodes: u32
+	reads: bool
+	invalid: bool
+
+record LaCalcRange:
+	low: f64
+	high: f64
+
+const LA_CALC_BAD: u32=1
+const LA_CALC_TYPE: u32=2
+const LA_CALC_FULL: u32=3
+const LA_CALC_NODES: u32=64
+
+fn la_lengths_float(data: Slice[u32], at: u32) -> f64:
+	return f64_from_bits(as_u64(data[at])|(as_u64(data[at+1])<<32))
+
+fn la_lengths_read_expr(data: Slice[u32], at: u32) -> LaCalcExpression:
+	let p=LaAuthoredPercentage(coeff_lo: data[at+4], coeff_hi: data[at+5], exponent: as_i32(data[at+6]))
+	return LaCalcExpression(px: la_lengths_float(data:, at:), fraction: la_lengths_float(data:, at: at+2), percent: p)
+
+fn la_lengths_write_expr(edit data: Slice[u32], at: u32, expr: LaCalcExpression) -> bool:
+	let x=f64_to_bits(expr.px)
+	let y=f64_to_bits(expr.fraction)
+	data[at]=as_u32(x)
+	data[at+1]=as_u32(x>>32)
+	data[at+2]=as_u32(y)
+	data[at+3]=as_u32(y>>32)
+	data[at+4]=expr.percent.coeff_lo
+	data[at+5]=expr.percent.coeff_hi
+	data[at+6]=as_u32(expr.percent.exponent)
+	return true
+
+fn la_lengths_px(px: f64) -> LaCalcExpression:
+	return LaCalcExpression(px:, fraction: 0.0, percent: la_percentage_parts(coefficient: 0, exponent: 0))
+
+fn la_lengths_reads(expr: LaCalcExpression) -> bool:
+	return expr.fraction!=0.0 or not la_authored_percentage_is_zero(expr.percent)
+
+fn la_lengths_infinite(value: f64) -> bool:
+	return (f64_to_bits(value)&0x7fffffffffffffff)==0x7ff0000000000000
+
+fn la_lengths_invalid(expr: LaCalcExpression) -> bool:
+	return expr.px!=expr.px or expr.fraction!=expr.fraction or la_lengths_infinite(expr.fraction)
+
+fn la_calc_value_from_calc_expression(expr: LaCalcExpression) -> LaCalcTerm:
+	let comparison=LaCalcComparison(binary: false, operation: 0, length_power: 1, arguments: LaSpan(start: 0, count: 0), nodes: 1)
+	return LaCalcTerm(tag: LaCalcValue.Linear, linear: expr, number: 0.0, comparison:)
+
+fn la_calc_value_compare(function: u32, powers: Slice[u32], nodes: u32) -> LaCalcInfo:
+	facets fuel
+	var info=LaCalcInfo(error: LA_CALC_BAD, power: 0, nodes:, reads: false, invalid: false)
+	if function>LA_CALC_FUNCTION_CLAMP or powers.len==0 or nodes>LA_CALC_NODES: return info
+	if function==LA_CALC_FUNCTION_CLAMP and powers.len!=3: return info
+	let first=powers[0]
+	for i in 1..<powers.len:
+		if powers[i]!=first: return info
+	info.power=as_i32(first)
+	info.error=0
+	return info
+
+fn la_calc_value_binary(op: u32, a,b: i32, nodes: u32) -> LaCalcInfo:
+	var info=LaCalcInfo(error: 0, power: a, nodes:, reads: false, invalid: false)
+	if op==LA_CALC_OPERATOR_MULTIPLY:
+		info.power=a+b
+	else:
+		if op==LA_CALC_OPERATOR_DIVIDE:
+			info.power=a-b
+		else:
+			if a!=b:
+				info.error=LA_CALC_TYPE
+				return info
+	if nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE: info.error=LA_CALC_BAD
+	return info
+
+// Reduce dimensions from the right so popping visits children left to right.
+// All node counts include their header. No table mutation during validation.
+fn la_calc_validate(program: Slice[u32]) -> LaCalcInfo:
+	facets fuel
+	let n=program.len/8
+	var info=LaCalcInfo(error: LA_CALC_BAD, power: 0, nodes: n, reads: false, invalid: false)
+	if n==0 or (program.len%8)!=0: return info
+	// A binary constructor checks additive dimensions before checking
+	// the aggregate size. Each of its two inputs can already have 64 nodes.
+	if n>129: return info
+	if n>LA_CALC_NODES and (program[0]&255)<5: return info
+	var powers: FixedArray[u32, 129]=fixed_new()
+	var depth: u32=0
+	for i in 0..<n:
+		let at=(n-1-i)*8
+		let code=program[at]
+		var power: i32=0
+		if code==0:
+			let term=la_calc_value_from_calc_expression(la_lengths_read_expr(data: program, at: at+1))
+			if la_lengths_invalid(term.linear): info.invalid=true
+			if la_lengths_reads(term.linear): info.reads=true
+			power=1
+		if code>1:
+			let tag=code&255
+			let count=code>>8
+			if tag<2 or tag>8 or count==0 or count>depth: return info
+			depth=depth-count
+			var result=info
+			if tag<=4:
+				result=la_calc_value_compare(function: tag-2, powers: powers.as_slice().tail(depth).take(count), nodes: count+1)
+			else:
+				if count!=2: return info
+				result=la_calc_value_binary(op: tag-5, a: as_i32(powers[depth+1]), b: as_i32(powers[depth]), nodes: 3)
+			if result.error!=0: return result
+			power=result.power
+		powers[depth]=as_u32(power)
+		depth+=1
+	if depth==1 and n<=LA_CALC_NODES:
+		info.error=0
+		info.power=as_i32(powers[0])
+	return info
+
+fn la_calc_value_reads_basis(program: Slice[u32]) -> bool:
+	return la_calc_validate(program).reads
+
+fn la_lengths_linear_at(expr: LaCalcExpression, basis: i32) -> f64:
+	let raw=(expr.px*64.0)+(expr.fraction*i32_to_f64(basis))+la_authored_percentage_raw_units(p: expr.percent, basis:)
+	return raw/64.0
+
+fn la_lengths_min(a,b: f64) -> f64:
+	if b<a or a!=a: return b
+	return a
+
+fn la_lengths_max(a,b: f64) -> f64:
+	if b>a or a!=a: return b
+	return a
+
+fn la_calc_scalar(tag: u32, a,b: f64) -> f64:
+	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
+	if tag==1: return la_lengths_min(a:, b:)
+	if tag==2: return la_lengths_max(a:, b:)
+	if tag==4: return a+b
+	if tag==5: return a-b
+	if tag==6: return a*b
+	return a/b
+
+fn la_calc_single(x: f64) -> LaCalcRange:
+	return LaCalcRange(low: x, high: x)
+
+fn la_calc_combine(tag: u32, a,b: LaCalcRange, bounds: bool) -> LaCalcRange:
+	let x=la_calc_scalar(tag:, a: a.low, b: b.low)
+	if not bounds: return la_calc_single(x)
+	let inf=f64_from_bits(0x7ff0000000000000)
+	let all=LaCalcRange(low: -inf, high: inf)
+	if tag==7 and b.low<=0.0 and b.high>=0.0: return all
+	let y=la_calc_scalar(tag:, a: a.low, b: b.high)
+	let z=la_calc_scalar(tag:, a: a.high, b: b.low)
+	let w=la_calc_scalar(tag:, a: a.high, b: b.high)
+	if x!=x or y!=y or z!=z or w!=w: return all
+	let low=la_lengths_min(a: la_lengths_min(a: la_lengths_min(a: x, b: y), b: z), b: w)
+	let high=la_lengths_max(a: la_lengths_max(a: la_lengths_max(a: x, b: y), b: z), b: w)
+	return LaCalcRange(low:, high:)
+
+// Mode 0 folds independent terms, 1 evaluates against a physical basis,
+// and 2 propagates intervals. Single precision applies below min/max/clamp.
+fn la_calc_leaf(term: LaCalcExpression, comparison: bool, mode: u32, basis: i32, largest: f64) -> LaCalcRange:
+	if mode==0: return la_calc_single(term.px)
+	if mode==2:
+		let end=term.px+((term.fraction+la_authored_percentage_fraction(term.percent))*largest)
+		return LaCalcRange(low: la_lengths_min(a: term.px, b: end), high: la_lengths_max(a: term.px, b: end))
+	let reads=la_lengths_reads(term)
+	if not comparison:
+		if reads: return la_calc_single(la_lengths_linear_at(expr: term, basis:))
+		return la_calc_single(term.px)
+	let px=f64_to_f32(term.px)
+	if not reads: return la_calc_single(f32_to_f64(px))
+	let b=f64_to_f32(lu_pixels(basis))
+	let hundred: f32=100.0
+	let pct=f64_to_f32(la_authored_percentage_fraction(term.percent)*100.0)
+	let amount=px+((pct/hundred)*b)+(f64_to_f32(term.fraction)*b)
+	return la_calc_single(f32_to_f64(amount))
+
+// Each pending frame keeps a running left fold and the first operand
+// for clamp. The loop advances a row or pops a completed frame.
+fn la_calc_walk(rows: Slice[u32], id,mode: u32, basis: i32, largest: f64, edit visits: u32) -> LaCalcRange:
+	facets fuel
+	var headers: FixedArray[u32, 64]=fixed_new()
+	var used: FixedArray[u32, 64]=fixed_new()
+	var lows: FixedArray[u64, 64]=fixed_new()
+	var highs: FixedArray[u64, 64]=fixed_new()
+	var first_low: FixedArray[u64, 64]=fixed_new()
+	var first_high: FixedArray[u64, 64]=fixed_new()
+	var depth: u32=0
+	var comparisons: u32=0
+	let bad=la_calc_single(f64_from_bits(0x7ff8000000000000))
+	for i in 0..<64:
+		let index=id+i
+		if index>=rows.len/7: return bad
+		let row=la_lengths_read_expr(data: rows, at: index*7)
+		if la_lengths_infinite(row.fraction) and row.px>=1.0:
+			let code=as_u32(f64_to_i32_sat(row.px))
+			headers[depth]=code
+			used[depth]=0
+			if (code&7)<=3: comparisons+=1
+			depth+=1
+		else:
+			visits+=1
+			var v=la_calc_leaf(term: row, comparison: comparisons!=0, mode:, basis:, largest:)
+			while depth>0:
+				let k=depth-1
+				let tag=headers[k]&7
+				let count=headers[k]>>3
+				let j=used[k]
+				if j==0:
+					first_low[k]=f64_to_bits(v.low)
+					first_high[k]=f64_to_bits(v.high)
+				else:
+					let acc=LaCalcRange(low: f64_from_bits(lows[k]), high: f64_from_bits(highs[k]))
+					if tag==3:
+						if j==2:
+							let first=LaCalcRange(low: f64_from_bits(first_low[k]), high: f64_from_bits(first_high[k]))
+							let upper=la_calc_combine(tag: 1, a: acc, b: v, bounds: mode==2)
+							v=la_calc_combine(tag: 2, a: first, b: upper, bounds: mode==2)
+					else:
+						v=la_calc_combine(tag:, a: acc, b: v, bounds: mode==2)
+				if j+1<count:
+					used[k]=j+1
+					lows[k]=f64_to_bits(v.low)
+					highs[k]=f64_to_bits(v.high)
+					break
+				if tag<=3: comparisons-=1
+				depth=k
+			if depth==0: return v
+	return bad
+
+fn la_calc_result(px: f64) -> f64:
+	if px!=px: return 0.0
+	return la_lengths_min(a: lu_pixels(LU_MAX), b: la_lengths_max(a: lu_pixels(LU_MIN), b: px))
+
+fn la_calc_table_upper_bound(rows: Slice[u32], id: u32, largest: f64) -> f64:
+	var visits: u32=0
+	return la_calc_walk(rows:, id:, mode: 2, basis: 0, largest:, edit visits:).high
+
+fn la_resolve_comparison(rows: Slice[u32], id: u32, basis: i32) -> f64:
+	let entry=la_lengths_read_expr(data: rows, at: id*7)
+	if not la_lengths_infinite(entry.fraction) or not (entry.px>=1.0): return f64_from_bits(0x7ff8000000000000)
+	var visits: u32=0
+	let v=la_calc_walk(rows:, id:, mode: 1, basis:, largest: 0.0, edit visits:)
+	return la_calc_result(v.low)
+
+fn la_calc_flatten(program: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	let n=program.len/8
+	if n>rows.len/7: return 0
+	for i in 0..<n:
+		let at=i*8
+		let code=program[at]
+		var term=la_lengths_read_expr(data: program, at: at+1)
+		if code==1: term=la_lengths_px(term.px)
+		if code>1:
+			term=la_lengths_px(u32_to_f64(((code&255)-1)+((code>>8)*8)))
+			term.fraction=f64_from_bits(0x7ff0000000000000)
+		let _=la_lengths_write_expr(edit data: rows, at: i*7, expr: term)
+	return n
+
+fn la_calc_install(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32], length: bool) -> LaCalcResult:
+	facets fuel
+	let info=la_calc_validate(program)
+	if info.error!=0: return LaCalcResult(error: info.error, id: 0)
+	if length and info.power!=1: return LaCalcResult(error: LA_CALC_TYPE, id: 0)
+	let id=table.count
+	let limit=rows.len/7
+	if id>=limit: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+	let start=id*7
+	var value=la_lengths_px(f64_from_bits(0x7ff8000000000000))
+	if info.power==1 and not info.invalid:
+		if program[0]==0:
+			value=la_lengths_read_expr(data: program, at: 1)
+		else:
+			if info.reads:
+				if info.nodes>limit-id: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+				let n=la_calc_flatten(program:, edit rows: rows.tail_mut(start))
+				table.count=id+n
+				table.compare=true
+				return LaCalcResult(error: 0, id:)
+			var local: FixedArray[u32, 448]=fixed_new()
+			let n=la_calc_flatten(program:, edit rows: local.as_mut_slice())
+			var visits: u32=0
+			let v=la_calc_walk(rows: local.as_slice().take(n*7), id: 0, mode: 0, basis: 0, largest: 0.0, edit visits:)
+			value=la_lengths_px(la_calc_result(v.low))
+	let _=la_lengths_write_expr(edit data: rows, at: start, expr: value)
+	table.count=id+1
+	return LaCalcResult(error: 0, id:)
+
+fn la_calc_table_insert_length(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
+	return la_calc_install(edit table:, edit rows:, program:, length: true)
+
+fn la_calc_table_insert_value(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
+	return la_calc_install(edit table:, edit rows:, program:, length: false)

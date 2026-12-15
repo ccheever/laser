@@ -1,0 +1,62 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "panel-monitor",
+  "commands": [
+    [
+      "cargo test --offline --locked -p panel-monitor --no-run --message-format=json",
+      0
+    ],
+    [
+      "$LASER build app.lsrk --release --lean --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c app.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/harvest.rs -o $WORK/harvest --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib",
+      0
+    ],
+    [
+      "./harvest",
+      0
+    ],
+    [
+      "$LASER test replay.lsrk",
+      0
+    ],
+    [
+      "$LASER build replay.lsrk --release --lean --target=wasm32 -o app.wasm",
+      0
+    ],
+    [
+      "node $APP/oracle/wasm.js",
+      0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ]
+  ],
+  "rung3": {
+    "dependents": 0,
+    "status": "open"
+  },
+  "rust_tests": 0,
+  "rung1": {
+    "approved": 80,
+    "sites": 123,
+    "residual": 43
+  },
+  "vectors_sha256": "74e2f84c2cf25e1e2d76d708d2b7b3ecf6cf067267d87c171f33d537fdc0ef28",
+  "rung2": {
+    "native_sanitized_pilot": 1,
+    "wasm": 1,
+    "refused": [
+      "dst[p]=37"
+    ]
+  }
+}

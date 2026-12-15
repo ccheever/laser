@@ -1,0 +1,80 @@
+@export_abi
+pub fn test_ibx_source_0() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactDelivery", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_1() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactViewport", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_2() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactPage", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_3() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactSurface", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_4() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactCanvasPerformance", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_5() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactTime", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_6() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactTransport", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_7() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactMIDI", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_8() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactActivities", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_9() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"startActivity", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_10() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"updateActivity", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_11() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"endActivity", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_12() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactAccount", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_13() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactSignIn", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_14() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactSignOut", module_row: false, fetch: false)==false
+@export_abi
+pub fn test_ibx_source_15() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"ping", module_row: false, fetch: false)==true
+@export_abi
+pub fn test_ibx_source_16() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"exactFake", module_row: false, fetch: false)==true
+@export_abi
+pub fn test_ibx_source_17() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"process", module_row: false, fetch: false)==true
+@export_abi
+pub fn test_ibx_source_18() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"read", module_row: false, fetch: true)==false
+@export_abi
+pub fn test_ibx_source_19() -> bool:
+	facets no_gc, fuel
+	return ibx_app_source(name: b"send", module_row: true, fetch: false)==false

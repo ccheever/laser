@@ -1,0 +1,94 @@
+// Rust lines() removes CR only before LF. The first pass establishes
+// extent before the second pass can refuse spelling or a ragged row.
+fn gt_line(text: Slice[u8],start: u32) -> GtLine:
+	facets fuel
+	var i=start
+	var width: u32=0
+	while i<text.len:
+		if text[i]==10:
+			if i>start and text[i-1]==13: return GtLine(end: i-1,after: i+1,width: width-1)
+			return GtLine(end: i,after: i+1,width:)
+		if (as_u32(text[i])&192)!=128: width+=1
+		i+=1
+	return GtLine(end: i,after: i,width:)
+
+fn gt_legend(book: Slice[u32]) -> bool:
+	facets fuel
+	if book.len%2!=0: return false
+	let pairs=book.len/2
+	for i in 0..<pairs:
+		let ch=book[i*2]
+		if ch==10 or ch==13 or ch>1114111 or (ch>=55296 and ch<=57343) or book[i*2+1]>1048575: return false
+		for j in 0..<i:
+			if book[j*2]==ch: return false
+	return true
+
+fn gt_translate(book: Slice[u32],key,side: u32) -> u32:
+	facets fuel
+	let pairs=book.len/2
+	for i in 0..<pairs:
+		if book[i*2+side]==key: return book[i*2+(1-side)]
+	return GT_NONE
+
+// Triples of (x,y,cell). Only a successful nonnegative count publishes.
+@export_abi
+pub fn gt_parse(x,y: i32,text: Slice[u8],book: Slice[u32],edit writes: Slice[i32]) -> i64:
+	facets fuel
+	if not gt_legend(book): return -1
+	if base_validate(text)!=as_u64(text.len): return -5
+	var height: u32=0
+	var width: u32=0
+	var start: u32=0
+	while start<text.len:
+		let line=gt_line(text:,start:)
+		if start==0: width=line.width
+		start=line.after
+		height+=1
+	if height>2147483647 or width>2147483647: return -4
+	if x>2147483647-as_i32(width) or y>2147483647-as_i32(height): return -4
+	start=0
+	var k: u32=0
+	var row=y+as_i32(height)
+	while start<text.len:
+		let line=gt_line(text:,start:)
+		if line.width!=width: return -2
+		row=row-1
+		var col=x
+		while start<line.end:
+			let s=base_scalar(s: text,at: start)
+			let value=gt_translate(book:,key: as_u32(s),side: 0)
+			if value==GT_NONE: return -3
+			if writes.len-k<3: return -6
+			writes[k]=col
+			writes[k+1]=row
+			writes[k+2]=as_i32(value)
+			col+=1
+			start=as_u32(s>>32)
+			k+=3
+		start=line.after
+	return as_i64(k)
+
+@export_abi
+pub fn gt_spell(rows: Slice[i32],x,y,right,top: i32,book: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if x>right or y>top: return -401
+	if x==right: return 0
+	var row=top
+	var n: u32=0
+	while row>y:
+		row=row-1
+		if n>0:
+			if n==dst.len: return -6
+			dst[n]=10
+			n+=1
+		var col=x
+		while col<right:
+			let value=gt_get(rows:,x: col,y: row)
+			let ch=gt_translate(book:,key: as_u32(value),side: 1)
+			if ch==GT_NONE: return -3
+			let next=base_encode_scalar(x: ch,at: n,edit dst:)
+			if next== -1: return -6
+			if next<0: return -1
+			n=as_u32(next)
+			col+=1
+	return as_i64(n)

@@ -3,6 +3,6 @@
 import os
 import sys
 
-os.execv("/usr/bin/clang", ["clang"] + [
-    "-fuse-ld=/usr/bin/ld" if arg == "-fuse-ld=lld" else arg for arg in sys.argv[1:]
+os.execv(os.environ["FH_CLANG"], ["clang"] + [
+    "-fuse-ld="+os.environ["FH_LINKER"] if arg == "-fuse-ld=lld" else arg for arg in sys.argv[1:]
 ])

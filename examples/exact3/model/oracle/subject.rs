@@ -140,7 +140,7 @@ fn observation(s: &str) -> Observation {
         .map(|_| (read(&mut t), read(&mut t)))
         .collect();
     assert!(t.next().is_none());
-    let requests = parse_requests(&format!("exact-requests 2\n{}", s.trim_start())).unwrap();
+    let requests = parse_requests(&format!("exact-requests 2\n{}", s.trim())).unwrap();
     Observation {
         session,
         generation,

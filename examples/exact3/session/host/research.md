@@ -70,3 +70,75 @@ were all rejected and the Wasm runner passed all 172 cases. The two
 crate tests include a compile-fail doctest. The real host-engine
 dependent passed 14 tests. This does not exercise every carrier or
 establish that the entire host is replaceable.
+
+[observed] At the steering merge the actual joins had no duplicate
+declarations, unbound calls, dynamic eq_at needles, signed 64-bit
+slices, exported arenas or arithmetic with f32 literals. The largest
+local in any replay was the painted 24 KiB buffer. The linker now
+sets an explicit stack. A scan checks the production and test joins
+before execution. The adjusted checkout paths passed native and Wasm
+builds with the reference omitted. The base files matched snapshot 002
+byte for byte and moved to that numbered directory.
+
+[observed] The steering pass removed the 127-level timing restriction.
+The unused tail of the output loan holds the current object or array
+frames. The clocks, path, serialization, open and append transitions
+are explicit. The adapter supplies the borrowed Value shape, clock and
+I/O results and forwards a failure using the K-selected panic prefix.
+The reference and overlay run child processes for missing paths, open
+failure and two actual appends. Private tests cover the unobservable
+clock and write failures, tagged input validation and a depth of 160.
+The checkpoint overlay matched 164 answers and passed both host tests
+and all 14 host-engine tests. The original timing body is entirely gone.
+
+[observed] The registry now dispatches the six carrier variants through
+a tagged record and a K match. The public launch adapter asks K which
+borrowed trait view or replay operation is available. Revision reads
+consume requests in order, including optional fallback, design, entry
+and read failure. The checkpoint passed 2 host and 14 dependent tests
+and replayed the 164 answers. The callbacks themselves are still open
+implementations and include arbitrary user-supplied Rust plans.
+
+[observed] read_reply now forwards fill, interruption and failure
+completions to K. A short loan requests the full charge with no input
+consumed. K owns the copy, newline, limit, retry and diagnostic bytes.
+Request headers are length-prefixed pairs. No serde_json comparison
+is involved. All 164 integrated answers and 16 package tests matched.
+The open Host trait and its wire and borrowed fix lifetimes stay Rust.
+
+[observed] K now accepts Stage sequences as well as objects. Twenty
+file reads checked successful values and exact error strings against the
+pinned derived reader, including duplicate and missing fields, bad types,
+tuples and multiline offsets. Host and dependent tests passed 2 and 14
+with 191 trace vectors. This is not general serde diagnostic parity.
+Binding the end of the numeric scan before the loop resolved a Lean
+cutpoint rejection.
+
+[observed] Selection.change now lends length-prefixed typed identity
+fields, including separate absent and empty enclosing lists, with no
+Rust JSON equality route. Debug uses a frozen Unicode table and emits
+compact and alternate presentations. Nine comparisons, nine compact
+and nine pretty results from Rust exercise callers, anchors, keys,
+combining marks, escapes, and enclosing identity hidden from Debug.
+Rust still stores public record payloads and serde implementations.
+
+[observed] Build records share one typed transport for Display and
+compact JSON. K projects all steps including optional publication and
+old ranges, with or without timing fields. The adapter asks K for the
+stripped record and deserializes it for the caller. The original
+Serialize and Deserialize implementations on the public types remain.
+Twelve wire vectors compare exact bytes. The checkpoint passed 232
+answers and both Rust packages, including the original serialization
+test. The portable vectors cover omitted, zero and maximum milliseconds.
+
+[observed] Lease operations issue requests for directory creation, open,
+lock, probe, read, liveness, write, rename, enumeration and unlink.
+K orders list handles stably and encodes Stored including escaped tokens.
+The scratch run checked the actual file bytes, stale release, a failed
+temporary write, repair after a failed release and sorted live listings.
+Both packages passed and all 235 trace vectors matched. The adapter
+retains OS handles, raw PID/time token acquisition, and the derived
+flattening decoder on reads. The private tests exercise every request
+and a failed completion at each step. The first concurrent mutation run
+used a dash in a module filename. The C emitter copied it into a symbol
+and Clang refused the program. The runner now uses underscores.

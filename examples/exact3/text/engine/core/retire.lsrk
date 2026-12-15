@@ -1,0 +1,55 @@
+// The logical list always includes the final page, even an empty tail.
+// An accepted request consumes its list. The host retains ownership on
+// refusal and supplies an opaque iterator ID on retry.
+record TeRetirement:
+	handle: u32
+	page: u32
+	remaining: u32
+	stage: u32
+
+fn te_retirement(handle: u32) -> TeRetirement:
+	return TeRetirement(handle:, page: 0, remaining: 0, stage: 0)
+
+fn te_parts_retire(edit job: TeRetirement, full: u32, edit fifo: Slice[u64]) -> i32:
+	facets no_gc
+	if job.stage!=0 or full>16777215 or fifo.len==0: return -1
+	let count=full+1
+	let old=as_u32(fifo[0])
+	if old>=fifo.len: return -1
+	let upper=LaOptionalId(present: true, id: count)
+	if not la_fragment_arena_retire_values(edit fifo:, handle: job.handle, upper:): return 0
+	if old==as_u32(fifo[0]):
+		job.page=count
+		job.stage=2
+		return 1
+	job.stage=1
+	job.remaining=count
+	return 2
+
+// The adapter executes the chosen handoff against its real fragment
+// arena. A single free entry is sufficient for one iterator request.
+@export_abi
+pub fn te_retire_decision(full: u32) -> i32:
+	facets no_gc
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var job=te_retirement(0)
+	return te_parts_retire(edit job:, full:, edit fifo: fifo.as_mut_slice())
+
+// A successful iterator step enqueues another turn. An empty result
+// consumes one final step. Leave unrelated work for its own handler.
+fn te_retire_step(edit job: TeRetirement, edit fifo: Slice[u64]) -> i64:
+	facets no_gc
+	if job.stage!=1 or fifo.len<2: return -1
+	let request=la_graph_pair(hi: LA_GRAPH_ITEMS, lo: job.handle)
+	if la_graph_front(fifo)!=request: return -1
+	let more=job.remaining!=0
+	let next=LaOptionalId(present: more, id: job.handle)
+	let none=LaOptionalId(present: false, id: 0)
+	if not la_graph_complete(edit fifo:, request:, first: next, second: none, directory: false): return -1
+	if not more:
+		job.stage=2
+		return -2
+	let page=job.page
+	job.page+=1
+	job.remaining-=1
+	return as_i64(page)

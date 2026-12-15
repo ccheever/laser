@@ -1,0 +1,138 @@
+// Two compressed radix trees over id and (hash,id). Adapted from
+// examples/directory.lsrk. Nodes are six words, with a shared leaf.
+// Header: next ID, two roots, free node chain, next unused word.
+// Keep the free list independent of IDs so no stale cursor names a reuse.
+const LA_LINE_LEAF: u32=96
+
+fn la_lines_id_page_key_slot(id: u32) -> LaPageKey:
+	return la_u32_page_key_slot(id)
+
+fn la_line_hash_key(tree: Slice[u32], p: u32) -> u64:
+	return as_u64(tree[p+2])|(as_u64(tree[p+3])<<32)
+
+fn la_line_side(hash: u64, id, bit: u32) -> u32:
+	if bit<32: return (id>>bit)&1
+	return as_u32(hash>>(bit-32))&1
+
+fn la_line_split(hash: u64, id: u32, tree: Slice[u32], leaf, root: u32) -> u32:
+	if root==2:
+		let other=la_line_hash_key(tree:, p: leaf)
+		if hash!=other: return 95-clz64(hash^other)
+	return 63-clz64(as_u64(id^tree[leaf+1]))
+
+fn la_line_descend(tree: Slice[u32], root: u32, hash: u64, id: u32) -> u32:
+	facets fuel
+	var p=tree[root]
+	for j in 0..<96:
+		if p==0 or tree[p]==LA_LINE_LEAF: break
+		p=tree[p+1+la_line_side(hash:, id:, bit: tree[p])]
+	return p
+
+fn la_line_find(tree: Slice[u32], id: u32) -> u32:
+	if tree.len<5: return 0
+	let p=la_line_descend(tree:, root: 1, hash: 0, id:)
+	if p!=0 and tree[p+1]==id: return p
+	return 0
+
+// Retrace to the insertion point. A zero turn leaves a greater subtree
+// on the right. Only the last such turn can supply the next higher key.
+fn la_line_lower(tree: Slice[u32], hash: u64, id: u32) -> u32:
+	facets fuel
+	let leaf=la_line_descend(tree:, root: 2, hash:, id:)
+	if leaf==0: return 0
+	if tree[leaf+1]==id and la_line_hash_key(tree:, p: leaf)==hash: return leaf
+	let split=la_line_split(hash:, id:, tree:, leaf:, root: 2)
+	var p=tree[2]
+	var higher: u32=0
+	for j in 0..<96:
+		let bit=tree[p]
+		if bit==LA_LINE_LEAF or bit<split: break
+		let side=la_line_side(hash:, id:, bit:)
+		if side==0: higher=tree[p+2]
+		p=tree[p+1+side]
+	if la_line_side(hash:, id:, bit: split)!=0: p=higher
+	if p==0: return 0
+	for i in 0..<96:
+		if tree[p]==LA_LINE_LEAF: break
+		p=tree[p+1]
+	if la_line_hash_key(tree:, p: p)!=hash: return 0
+	return p
+
+fn la_line_node(edit tree: Slice[u32]) -> u32:
+	let node=tree[3]
+	if node!=0:
+		tree[3]=tree[node]
+		return node
+	var p=tree[4]
+	if p==0: p=5
+	if p>tree.len or tree.len-p<6: return 0
+	tree[4]=p+6
+	return p
+
+fn la_line_free_node(edit tree: Slice[u32], p: u32) -> bool:
+	if p==0: return false
+	tree[p]=tree[3]
+	tree[3]=p
+	return true
+
+fn la_line_link(edit tree: Slice[u32], root, fresh, branch: u32, hash: u64, id: u32) -> bool:
+	facets fuel
+	let leaf=la_line_descend(tree:, root:, hash:, id:)
+	if leaf==0:
+		tree[root]=fresh
+		return true
+	let split=la_line_split(hash:, id:, tree:, leaf:, root:)
+	var link=root
+	for i in 0..<96:
+		let p=tree[link]
+		let bit=tree[p]
+		if bit==LA_LINE_LEAF or bit<split: break
+		link=p+1+la_line_side(hash:, id:, bit:)
+	let side=la_line_side(hash:, id:, bit: split)
+	tree[branch]=split
+	tree[branch+1+side]=fresh
+	tree[branch+2-side]=tree[link]
+	tree[link]=branch
+	return true
+
+fn la_line_insert(edit tree: Slice[u32], hash: u64, block: u32) -> u32:
+	let fresh=la_line_node(edit tree:)
+	if fresh==0: return 0
+	var a: u32=0
+	var b: u32=0
+	if tree[1]!=0:
+		a=la_line_node(edit tree:)
+		b=la_line_node(edit tree:)
+		if a==0 or b==0:
+			let saved=la_line_free_node(edit tree:, p: a)
+			let reset=la_line_free_node(edit tree:, p: fresh)
+			return 0
+	let id=tree[0]
+	tree[fresh]=LA_LINE_LEAF
+	tree[fresh+1]=id
+	tree[fresh+2]=as_u32(hash)
+	tree[fresh+3]=as_u32(hash>>32)
+	tree[fresh+4]=block
+	let by_id=la_line_link(edit tree:, root: 1, fresh:, branch: a, hash: 0, id:)
+	let by_value=la_line_link(edit tree:, root: 2, fresh:, branch: b, hash:, id:)
+	tree[0]=id+1
+	return fresh
+
+fn la_line_unlink(edit tree: Slice[u32], root, leaf: u32, hash: u64, id: u32) -> bool:
+	facets fuel
+	var link=root
+	var parent: u32=0
+	var other: u32=0
+	for i in 0..<96:
+		let p=tree[link]
+		if p==leaf: break
+		let side=la_line_side(hash:, id:, bit: tree[p])
+		parent=link
+		other=p+2-side
+		link=p+1+side
+	if parent==0:
+		tree[root]=0
+		return true
+	let branch=tree[parent]
+	tree[parent]=tree[other]
+	return la_line_free_node(edit tree:, p: branch)

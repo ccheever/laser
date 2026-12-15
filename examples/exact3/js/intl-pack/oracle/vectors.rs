@@ -1,6 +1,7 @@
 use exact_js_intl_pack::*;
 fn main() {
     writer();
+    errors();
     println!("\n@export_abi\npub fn test_jp_languages() -> bool:\n\tfacets no_gc, fuel");
     for name in [
         "en-US",
@@ -105,5 +106,54 @@ fn writer() {
         println!("\n@export_abi\npub fn test_jp_calendar_{i}() -> bool:\n\tif jp_calendar(b{name:?})!={mask}: return false");
         let p = exact_js_intl_catalogue::PostcardBlobProvider::from_bytes(&blob).unwrap();
         println!("\tvar count: u32=0\n\tfor j in 0..<91:\n\t\tif jp_enabled(coll: false, calendar: {mask}, marker: j): count+=1\n\tif count!={}: return false\n\treturn true",p.marker_count());
+    }
+}
+
+fn errors() {
+    for (i, tag) in [
+        "en-u-c8",
+        "en-u-aa-b1",
+        "en-1901-1901",
+        "de-1996-1901-1996",
+        "en-t-k0",
+        "en-t-en-k0",
+        "en-t-en-k0-x",
+        "en-t-k0-k1-foo",
+        "en-!",
+        "en-x-a",
+        "en-u-sd-gbsct",
+        "en-u-sd-ustx",
+        "es-u-sd-mxcmx",
+        "zh-u-sd-twfoo",
+        "en-001-u-sd-001z",
+        "en-u-sd-ustx-abc",
+        "en-u-sd-ustx-sd-ustx",
+        "de-1996-1901",
+        "sl-rozaj-biske-1994",
+        "en-t-fr-latn-FR-k0-abc",
+        "en-u-ca-roc-u-co-phonebk",
+        "en-0-abc",
+        "en-u-a",
+        "zh-Hant-HK-u-sd-hkxxx",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let locales = [tag];
+        let got = pack_collator(Some(&locales));
+        if let Err(message) = got {
+            println!("\n@export_abi\npub fn test_jp_error_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\tvar text: FixedArray[u8, 160]=fixed_new()");
+            println!("\tlet code=jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())");
+            println!("\tlet n=jp_locale_error(collator: false, tag: b{tag:?}, status: code, edit dst: text.as_mut_slice())");
+            println!(
+                "\tif n!={}: return false\n\treturn text.as_slice().eq_at(0,{})",
+                message.len(),
+                lit(message.as_bytes())
+            );
+        } else {
+            println!("\n@export_abi\npub fn test_jp_accept_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())==0");
+        }
     }
 }

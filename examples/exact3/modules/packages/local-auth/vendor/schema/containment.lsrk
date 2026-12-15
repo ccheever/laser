@@ -1,0 +1,73 @@
+fn ms_same_artifact(s: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	return ms_equal(s:, a: a+5, b: b+5) and ms_equal(s:, a: ms_next(s:, p: a+5), b: ms_next(s:, p: b+5))
+
+// 0 means contained, 1 means different schema or command list, 2 means new.
+fn ms_entry_change(s: Slice[u8], entries, entry: u32) -> u32:
+	facets no_gc, fuel
+	var p=entries+5
+	let end=ms_next(s:, p: entries)
+	var change: u32=2
+	while p<end:
+		if ms_equal(s:, a: p, b: entry): return 0
+		var same=true
+		for i in 0..<6:
+			if i==4: continue
+			if not ms_equal(s:, a: ms_at(s:, p:, i:), b: ms_at(s:, p: entry, i:)):
+				same=false
+				break
+		if same: change=1
+		p=ms_next(s:, p:)
+	return change
+
+fn ms_reason(s: Slice[u8], entry, change: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if change==3: return ms_put(edit dst:, edit n:, v: b"candidate targets an artifact absent from the linked binary release")
+	let a=entry+5
+	let b=ms_at(s:, p: entry, i: 5)
+	let c=ms_next(s:, p: a)
+	let d=ms_next(s:, p: c)
+	if not ms_fmt(s:, fmt: b"$0::$1 ($2/$3) ", a:, b:, c:, d:, edit dst:, edit n:): return false
+	if change==1: return ms_put(edit dst:, edit n:, v: b"changed target_schema_digest from linked binary")
+	return ms_put(edit dst:, edit n:, v: b"is not linked in this artifact")
+
+fn ms_violation(s: Slice[u8], candidate, entry, change: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_uint(value: ms_ord(s:, p: candidate+5), edit dst:, edit n:): return false
+	if not ms_value(s:, p: ms_next(s:, p: candidate+5), edit dst:, edit n:): return false
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_reason(s:, entry:, change:, edit dst:, edit n:): return false
+	let done=ms_finish(edit dst:, start:, n:)
+	if change==3: return ms_field(s:, fmt: b"publish a new native binary build that includes this artifact", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:)
+	return ms_field(s:, fmt: b"ship a new native binary build before pushing a bundle that reaches this native surface", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+@export_abi
+pub fn ms_check_ota_containment(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let end=ms_next(s:, p: 5)
+	var cand=end+5
+	var n: u32=0
+	while cand<s.len:
+		var p: u32=10
+		var base=MS_NONE
+		while p<end:
+			if ms_same_artifact(s:, a: p, b: cand): base=p
+			p=ms_next(s:, p:)
+		if base==MS_NONE:
+			if not ms_violation(s:, candidate: cand, entry: 0, change: 3, edit dst:, edit n:): return -1
+		else:
+			let entries=ms_at(s:, p: base, i: 2)
+			let changes=ms_at(s:, p: cand, i: 2)
+			let stop=ms_next(s:, p: changes)
+			p=changes+5
+			while p<stop:
+				let change=ms_entry_change(s:, entries:, entry: p)
+				if change!=0:
+					if not ms_violation(s:, candidate: cand, entry: p, change:, edit dst:, edit n:): return -1
+				p=ms_next(s:, p:)
+		cand=ms_next(s:, p: cand)
+	if n==0: return 0
+	return -3-as_i64(n)

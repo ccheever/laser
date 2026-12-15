@@ -1,0 +1,198 @@
+record SpacePoint3:
+	x: f32
+	y: f32
+	z: f32
+
+
+record SpaceWide3:
+	x: f64
+	y: f64
+	z: f64
+
+
+record SpaceBox3:
+	lo: SpacePoint3
+	hi: SpacePoint3
+
+
+record SpaceBasis3:
+	x: SpaceWide3
+	y: SpaceWide3
+	z: SpaceWide3
+
+
+record SpaceBoxSide:
+	low: f32
+	high: f32
+
+
+record SpaceComponentRange:
+	near: f64
+	far: f64
+
+
+record SpaceRaySpan:
+	enter: f64
+	exit: f64
+	face: u32
+
+
+record SpaceGridKey:
+	x: i32
+	y: i32
+	z: i32
+
+
+record SpaceCellSpan:
+	lo: SpaceGridKey
+	hi: SpaceGridKey
+	ok: u32
+
+record SpaceRow:
+	slot: u32
+	chain: u32
+	id: u32
+	generation: u32
+	mask: u32
+	box: SpaceBox3
+	span: SpaceCellSpan
+	first: u32
+	live: bool
+
+record SpaceRequest:
+	kind: u32
+	a: SpacePoint3
+	b: SpacePoint3
+	origin: SpaceWide3
+	direction: SpaceWide3
+	ball: SpaceBox3
+	maximum: f64
+	k: u32
+	every: bool
+	mask: u32
+	except: u32
+	generation: u32
+
+record SpacePick:
+	id: u32
+	generation: u32
+	near: f64
+	far: f64
+	face: u32
+
+record SpaceAnswer:
+	id: u32
+	generation: u32
+	distance: f32
+	point: SpacePoint3
+	normal: SpacePoint3
+	error: u32
+
+record SpaceCell:
+	key: SpaceGridKey
+	first: u32
+	count: u32
+	mask: u32
+	next: u32
+
+record SpaceMember:
+	row: u32
+	cell: u32
+	next: u32
+	prev: u32
+	other: u32
+	sides: u8
+
+record SpaceIndex:
+	bounds: SpaceCellSpan
+	window: SpaceCellSpan
+	dirty: bool
+	laid: u64
+	probes: u64
+	crowded_cell: SpaceGridKey
+	crowded: u32
+	size: f32
+	coarse: u32
+	offsets: bool
+	held: u32
+	free: u32
+	error: u32
+	rows: u64
+	moved: u64
+	edits: u64
+	cells: u64
+	entries: u64
+	exact: u64
+	pruned: u64
+	selected: u64
+	fallback: u64
+
+record SpaceProgress:
+	error: u32
+	done: u32
+	written: u32
+	remaining: u32
+	index: SpaceIndex
+
+record SpaceEdge:
+	a: u32
+	b: u32
+
+record SpaceEntry:
+	id: u32
+	generation: u32
+	mask: u32
+	bounds: SpaceBox3
+	error: u32
+
+record SpaceComponents:
+	t: SpacePoint3
+	xyz: SpacePoint3
+	scalar: f32
+	scale: SpacePoint3
+	half: SpacePoint3
+	offset: SpacePoint3
+	columns: SpaceColumns
+	position: SpacePoint3
+	matrix: bool
+	layers: bool
+
+record SpaceColumns:
+	x: SpacePoint3
+	y: SpacePoint3
+	z: SpacePoint3
+
+record SpaceReading:
+	base: f64
+	last: f64
+	base_ratio: f64
+	last_ratio: f64
+	slower: bool
+	found: bool
+
+record SpaceRun:
+	mask: u32
+	base: u32
+	used: u32
+	room: u32
+
+record SpaceItem:
+	lo: SpacePoint3
+	hi: SpacePoint3
+	id: u32
+	sides: u8
+
+record SpaceCost:
+	error: u32
+	at: u32
+	compared: u32
+	moved: u32
+	growth: u64
+	allocations: u32
+	masks: bool
+
+// Logical capacities of the two outer vectors, separate from the physical
+// capacities of the backing arenas. Growth charges use initialized lengths.
+record SpaceRunBudget:
+	active: u32
+	spares: u32

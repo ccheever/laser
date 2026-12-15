@@ -13,10 +13,10 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 419,
+        "approved": 422,
         "residual": 77,
-        "total": 496,
-        "functions": 80
+        "total": 499,
+        "functions": 81
       },
       "wasm_checks": 14,
       "wasm_lean": {
@@ -35,8 +35,8 @@
         "rustc -O oracle/main.rs && oracle"
       ],
       "harvest_checks": 5,
-      "three_arm_tests": 15,
-      "runtime_mutations_rejected": 10,
+      "three_arm_tests": 16,
+      "runtime_mutations_rejected": 11,
       "native_comparisons": [
         "100000 tick intervals matched",
         "24 full tracks, 1200 header probes and 7 invalid metadata inputs matched",
