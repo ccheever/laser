@@ -8,7 +8,6 @@ mac_disk_job
 mac_editor_excluded
 mac_has_prop
 mac_image_job
-mac_launch_insert
 mac_menu_placement
 mac_pack_record
 mac_publish

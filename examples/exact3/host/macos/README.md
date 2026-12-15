@@ -76,11 +76,12 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | --- | --- |
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
-| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
+| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and four deliberate faults |
 | `./check.sh wasm` | Execute the exported K cases in Node on wasm32 |
 | `./check.sh generated` | Run both seeded million-input loops against pinned Rust |
 | `./check.sh native` | Compare emitters, web and publication operations and worker plans |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
+| `./check.sh probe` | Compare the supplemental Rust answers and require each of the 21 individual bypasses to break an assertion |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
 | `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
@@ -97,8 +98,17 @@ The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
 The fault check skips each observed ABI entry in a separate process and
-reruns a passing libtest case. It records assertion failures separately
-from missing checked returns. See integration.json for the cases.
+reruns a passing libtest case. If the original tests still pass, an
+independent comparison against stock Rust must fail on that bypass.
+A missing completion alone fails the gate. The additional comparisons
+never contribute to the original test counts or case coverage.
+See [the audit response](AUDIT-RESPONSE.md) for the measured scope.
+
+Two link plans replay in full bytes. All 257 plans also replay both
+outputs by length and FNV-1a digest on each K arm and wasm32. The
+native harvest checks the bytes before accepting the recorded digest.
+The launch probe times 1,000, 10,000 and 50,000 names and paths against
+Rust, including duplicate rejection and exact PathBuf order.
 Run `python3 -B oracle/ledger.py` to verify the source inventory, coverage,
 observed completions, pins, sweep rows and survivor notes. After collecting
 new separate samples, `--refresh-sweeps` updates only that evidence field.

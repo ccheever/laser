@@ -57,9 +57,9 @@ The joined K sources emit the two files from immutable selected-plan facts.
 The projection order lives in oracle/adapter/flags.rs. All 257 native pairs
 matched the linked reference byte for byte, including the all-on and
 all-off plans and a seeded mixture with computed and literal font weights.
-Two representative pairs also replay on every K arm. The compact native
-mutation screen compares lengths and FNV checksums of those same 514
-outputs. The normal oracle always compares full bytes before recording a
+Two representative pairs also replay in full bytes on every K arm.
+All 514 outputs replay by length and FNV-1a over every byte. The native
+mutation screen uses the same compact vectors. The normal oracle always compares full bytes before recording a
 checksum. The random flags stress combinations beyond admitted plans.
 They cannot measure whether plan selection itself is correct.
 
@@ -154,10 +154,15 @@ Each contributes a fragment and an entitlement comparison.
 
 Launch source requests inspect four components without following links,
 open the directory, read a member and request file type only for Swift
-paths. K inserts each accepted path into sorted packed storage. A short
-loan leaves earlier paths unchanged. The shim carries ReadDir and
-DirEntry, supplies capacity and decodes committed paths. K selects the next module
-and emits launch refusals. Rust supplies path operations and OS errors.
+paths. On a successful file check the shim retains a path handle.
+K merges runs of doubling width by comparing the two paths at the
+current cursors. The driver moves each selected handle once per pass
+and exchanges buffers on request. This also orders the development
+cache input, including non-UTF-8 file names. No packed module buffer
+is needed. Validation uses a local arena of offsets and a max heap.
+Adjacent equal maxima reject duplicates. On allocation failure the
+unindexed suffix is checked against its prefixes without extra storage.
+The first file error and manifest order are unchanged.
 The reader comparison exercised 55 checks including invalid bytes,
 links outside the app, inline content, missing roots and duplicate keys.
 The resource copier retains Rust directory handles and ICU folding.
