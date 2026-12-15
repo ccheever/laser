@@ -1,3 +1,185 @@
+const JP_SMALL: Slice[u8]=b"\x02\x00\x00\x00\x03\x00\x00\x00\xc9)g>\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff1CE\x84\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xb8\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00L\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x1c\x02\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\xb8\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00L\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x1c\x02\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00"
+const JP_PAYLOAD: Slice[u8]=b"\x00\x00\x00\x00\x06\x00\x00\x00\x0c\x00\x00\x00\x02\x00\x00\x00\x0b\xff\x02\x00\x00\x00*\xff\x02\x00\x00\x001\xff"
+fn jp_replay(tag, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	if jp_add(tag: b"und", edit keep: keep.as_mut_slice())!=0: return false
+	if tag.len>0:
+		if jp_add(tag:, edit keep: keep.as_mut_slice())!=0: return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: tag.len==0, calendar: 0, keep: keep.as_slice(), edit dst: buf.as_mut_slice())
+	if n!=want.len: return false
+	for i in 0..<want.len:
+		if buf[i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_jp_short() -> bool:
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var buf: FixedArray[u8, 9]=fixed_new()
+	return jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit dst: buf.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_pack_0() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x03\x02\x0b\xff\x02\x2a\xff\x02\x31\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x04\x02\x64\x65\x00\x01\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00\x07\x7a\x68\x2d\x48\x61\x6e\x74\x00\x02\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x04\x02\x64\x65\x00\x01\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00\x07\x7a\x68\x2d\x48\x61\x6e\x74\x00\x02"): return false
+	return true
+
+@export_abi
+pub fn test_jp_pack_1() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"en-US", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x02\x0b\xff\x02\x2a\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00"): return false
+	return true
+
+@export_abi
+pub fn test_jp_pack_2() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"de-DE", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x02\x0b\xff\x02\x2a\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x64\x65\x00\x01\x03\x75\x6e\x64\x00\x00\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x64\x65\x00\x01\x03\x75\x6e\x64\x00\x00"): return false
+	return true
+
+@export_abi
+pub fn test_jp_pack_3() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"fr", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x01\x02\x0b\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x01\x03\x75\x6e\x64\x00\x00\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x01\x03\x75\x6e\x64\x00\x00"): return false
+	return true
+
+@export_abi
+pub fn test_jp_pack_4() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"EN-us-x-y", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x02\x0b\xff\x02\x2a\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x02\x65\x6e\x00\x01\x03\x75\x6e\x64\x00\x00"): return false
+	return true
+
+@export_abi
+pub fn test_jp_pack_5() -> bool:
+	facets no_gc, fuel
+	if not jp_replay(tag: b"zh-Hant-HK", want: b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x02\x0b\xff\x02\x31\xff\x02\x31\x43\x45\x84\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x03\x75\x6e\x64\x00\x00\x07\x7a\x68\x2d\x48\x61\x6e\x74\x00\x01\xc9\x29\x67\x3e\x01\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x02\x03\x75\x6e\x64\x00\x00\x07\x7a\x68\x2d\x48\x61\x6e\x74\x00\x01"): return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_0() -> bool:
+	if jp_calendar(b"gregory")!=1: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 1, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_1() -> bool:
+	if jp_calendar(b"BUDDHIST")!=2: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 2, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_2() -> bool:
+	if jp_calendar(b"chinese")!=4: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 4, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_3() -> bool:
+	if jp_calendar(b"coptic")!=8: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 8, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_4() -> bool:
+	if jp_calendar(b"dangi")!=16: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 16, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_5() -> bool:
+	if jp_calendar(b"ethiopian")!=32: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 32, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_6() -> bool:
+	if jp_calendar(b"hebrew")!=64: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 64, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_7() -> bool:
+	if jp_calendar(b"indian")!=128: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 128, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_8() -> bool:
+	if jp_calendar(b"islamic")!=256: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 256, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_9() -> bool:
+	if jp_calendar(b"japanese")!=512: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 512, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_10() -> bool:
+	if jp_calendar(b"persian")!=1024: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 1024, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_11() -> bool:
+	if jp_calendar(b"roc")!=2048: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 2048, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_12() -> bool:
+	if jp_calendar(b"hijri")!=256: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 256, marker: j): count+=1
+	if count!=58: return false
+	return true
+
+@export_abi
+pub fn test_jp_calendar_13() -> bool:
+	if jp_calendar(b"gregorian")!=0: return false
+	var count: u32=0
+	for j in 0..<91:
+		if jp_enabled(coll: false, calendar: 0, marker: j): count+=1
+	if count!=55: return false
+	return true
 
 @export_abi
 pub fn test_jp_languages() -> bool:

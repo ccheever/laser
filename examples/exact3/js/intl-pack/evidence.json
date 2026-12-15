@@ -7,39 +7,70 @@
   "setup": [
     "clang -dumpversion"
   ],
-  "source_sha256": "6ecf12bf7a1a44b659bdeb6ba3c902774c07fd423245c8edc6b676034ba8fe72",
+  "source_sha256": "9be66cd2a3a1159c90b7b68672a03d57fe6c0d35737b25eb5143569abe1be44c",
   "rung1": [
     "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
   ],
   "native64": {
-    "approved": 2,
-    "residual": 1
+    "approved": 92,
+    "residual": 91
   },
   "rung2": [
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
     "$LASER test $WORK/jp_tests.lsrk --json",
     "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 -o $WORK/jp.wasm",
-    "node /home/ccheever/k-port/lanes/js-intl-pack-and2/laser/examples/exact3/js/intl-pack/../api/oracle/wasm.js $WORK/jp.wasm",
+    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
+    "node $RUNNER/wasm.js $WORK/jp.wasm",
+    "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
+    "node oracle/full.js $WORK/jp.wasm $WORK/ref/js/intl-pack",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json"
   ],
-  "tests": 1,
+  "native_differential": 48,
+  "tests": 22,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "e9c0aa0a9c6fac75eaa9ff93d46a0216a8751089998bf35f6587e9634f122dcb",
-  "assertions": 12,
+  "vectors_sha256": "2d11192be4be07e94945a6512b37fa9aceaa03c36a5a732699af97101c0fb39a",
+  "assertions": 50,
   "rejected": [
     "n>=2\tn>2",
-    "i>=3\ti>3"
+    "i>=3\ti>3",
+    "JP_LOCALES[pos])!=n\tJP_LOCALES[pos])==n",
+    "if ids[slot]==0\tif ids[slot]!=1",
+    "ids[slot]-1\tids[slot]-0",
+    "x=x>>7\tx=x>>8",
+    "first+ordinal\tfirst+j",
+    "marker<55\tmarker<56",
+    "return 256\treturn 257"
   ],
   "wasm32": {
-    "approved": 2,
-    "residual": 1,
-    "passed": 1
+    "approved": 92,
+    "residual": 91,
+    "passed": 22,
+    "full_assets": 4
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
+  ],
+  "exact-js-intl-pack": {
+    "passed": 3,
+    "ignored": 0
+  },
+  "exact-js-ibex": {
+    "passed": 170,
+    "ignored": 1
   }
 }

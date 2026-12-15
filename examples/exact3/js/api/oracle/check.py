@@ -54,7 +54,9 @@ def example(kind):
     if short=="ja" and kind=="vectors":
         case=(ref/"tests/seeded.rs").read_text()
         (examples/"stub.inc").write_text("use exact_plan::Value;\n"+case[case.index("struct StubEngine"):case.index("#[test]")])
-    if kind=='bench':
+    if short=='jp' and kind!='vectors':
+        shutil.copyfile('oracle/adapter/pack.rs',examples/'pack.inc')
+    if kind in ('bench','native'):
         (ref/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("K_LIB"));println!("cargo:rustc-link-lib=static='+short+'");}\n')
     else:
         (ref/'build.rs').unlink(missing_ok=True)
@@ -69,8 +71,11 @@ def proof(src, arch):
 
 code='\n'.join(Path(f).read_text() for f in Path('oracle/modules').read_text().split())
 src=work/(short+'.lsrk')
-src.write_text(code)
-e['source_sha256']=sha(code.encode())
+production=code
+if short=='jp':
+    production+='\n'+Path('baked.lsrk').read_text()+Path('entry.lsrk').read_text()
+src.write_text(production)
+e['source_sha256']=sha(production.encode())
 e['native64']=proof(src,'native64')
 run(laser,'build',src,'--lean','--release','--target=native64','--emit-abi',work,
     '--static-lib',work/('lib'+short+'.a'))
@@ -82,6 +87,10 @@ if sys.argv[1:]==['bench']:
     sys.exit()
 
 phase='rung2'
+if Path('oracle/native.rs').exists():
+    native=example('native')
+    Path('oracle/native.txt').write_text(native)
+    e['native_differential']=len(native.splitlines())
 vectors=example('vectors')
 if Path("oracle/helpers.lsrk").exists(): vectors=Path("oracle/helpers.lsrk").read_text()+vectors
 file=Path('oracle/vectors.txt')
@@ -101,10 +110,13 @@ print(name,e['native64'],stats['passed'],'tests',flush=True)
 path=work/(short+'_tests.lsrk')
 wasm=work/(short+'.wasm')
 e['wasm32']=proof(src,'wasm32')
-run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)
+run(laser,'build',path,'--lean','--release','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',wasm)
 n=int(run('node',Path(__file__).with_name('wasm.js'),wasm).split()[-1])
 assert n==e['tests']
 e['wasm32']['passed']=n
+if short=="jp":
+    run(laser,"build",src,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
+    e["wasm32"]["full_assets"]=int(run("node","oracle/full.js",wasm,ref))
 for row in Path('oracle/mutations.tsv').read_text().splitlines():
     old,new=row.split('\t')
     assert old in code,old
