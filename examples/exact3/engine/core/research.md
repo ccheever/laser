@@ -130,3 +130,84 @@ live at peak and two K requests with 4,096 bytes at peak. Both ended
 at zero live bytes. This counts malloc, calloc, realloc and free during
 the workload. It excludes stack and inline storage, allocator overhead,
 the input allocation and temporary old storage during reallocation.
+
+## Adapter experiment
+
+The adapter links generated no_std bindings as a separate library so
+that exact-core keeps its unsafe-code ban. The original source tree and
+test files stay unchanged. A temporary copy swaps the implementations
+of Window2D, TableWork and VM action. For the closure-shaped TableWork
+interface the Rust Cell holds an opaque array between calls. K decodes,
+publishes and reads the counts. The released Rust API still needs its
+owned strings and delta vectors, so the adapter copies K's result bytes
+and pairs into those types. The viewport binding uses a private session
+and RefCell. Its Rust auto traits and debug formatting can differ from
+the original. It is scaffolding for the named suites.
+
+A copied window may be at 0..0 on both axes with live sticky cells
+after a scroll. Replaying only that range on a newly opened owner
+would leave the map empty. The adapter now explicitly restores the map
+and then the IDs. Its separate clone probe compares four snapshots,
+16 further steps and 256 cell lookups with unmodified Rust.
+
+The primary suites exercise the Rust interface in debug. The passing
+core suite reaches K scroll, held bits and counter publication. The
+passing SDUI host suite reaches counter publication through CoreSession.
+The profile records entry counts per package. It does not show that
+every method or release configuration was exercised. In particular,
+the original core-eval and core-data suites pass without entering those
+profiled K exports. That is why the host suite matters. The plan tests
+exercise action faults too, but the full plan suite has a census failure.
+
+The compiler that builds the detached harness must match the one
+that built exact-core. Resolving rustc in scratch selected 1.93.1 and
+led to E0514 and E0282 in the first range trial. The scripts now ask
+rustup in the pinned workspace for rustc 1.100.1. In an exploratory
+layout run, concurrent builds for two scratch workspaces shared a
+target directory. Rustdoc could not find the exact_core crate (E0463).
+Serial execution resolved that error. An earlier live edit of the
+adapter driver also produced a shell syntax error at `do` after the
+Cargo commands. The clean invocation uses the committed script throughout.
+
+## Stock controls
+
+The pinned core release test reports `CoreSession: 1552 > 1512 bytes`.
+LayoutSeam measured 128 bytes against 96 in the same diagnostic. The
+debug suite passes. No size threshold or struct in Rust was changed.
+
+The core-plan census computes 83 apps, 103 plans and 16 fixtures against
+81, 101 and 16 stored at the pin. The stock and adapted candidate ledgers
+both hash to
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+The fixture lists and ledger were left intact.
+
+## Interpreting profiles
+
+The final serial package run recorded seven calls to K scroll in the
+core tests and 40,670 counter publications in the SDUI host tests.
+An earlier host run reported 40,674. The tests can run concurrently
+inside each package. Use the profiles to establish execution. The
+counters are unsuitable for comparing work or timing across runs.
+The full ordered differential uses exact values independently.
+
+| Adapter suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-core | 233 | 0 | 0 |
+| exact-sdui-host | 17 | 0 | 0 |
+| exact-core-eval | 25 | 0 | 0 |
+| exact-core-data | 10 | 0 | 0 |
+| exact-core-http | 6 | 1 | 0 |
+| exact-core-layout | 122 | 2 | 1 |
+| exact-core-plan | 457 | 1 | 0 |
+
+The adapter join received 143 approved and 92 residual sites.
+The nonzero overall exit includes supplementary and stock failures.
+The full failing assertion text is in [evidence.json](evidence.json).
+
+Both remaining control suites reproduced the adapter failures on stock
+Rust. HTTP extra_linear_row_work observed (2, 4, 0, 1) against
+(2, 10, 0, 1). The layout census has no place for
+`LayoutJob::txn_set_text_style`. The long ASCII run observed two
+65,544-byte allocations against three expected. No assertion, count
+or test selection in the integrated suites was changed. The stock
+layout control targets those two failing tests explicitly.
