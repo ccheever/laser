@@ -227,6 +227,7 @@ impl<E: Engine> Host<E> {
                 b'l' => {
                     accepted(e.deliver(&self.cap.take().unwrap(), response(&body(n, Op::Boot))))
                 }
+                b'c' => data = body(n, op),
                 b'n' | b't' => {
                     data = body(n, if cmd == b'n' { Op::Boot } else { op });
                     s.body_bytes = data.len();
