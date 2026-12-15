@@ -109,18 +109,20 @@ def factories(src,capture):
 def markup(src,capture):
     path=src/'markup.rs'
     s=path.read_text()
-    table=Path('oracle/adapter/pieces.rs').read_text()
+    table=Path('oracle/adapter/pieces.rs').read_text().replace('exact_markdown::','crate::shapes_markdown::')
     if capture:
         s=s.replace('fn parse(source:', 'fn stock_parse(source:')
-        s+='\n'+table+'\n'+Path('oracle/content.rs').read_text()
+        i=s.index('        if atom.is_some()')
+        j=s.index('        let mut style',i)
+        a=s.index('        let trimmed_href =')
+        b=s.index('        let make =',a)
+        # Run the original atom guard and URL predicate on independent service completions.
+        probe=s[i:j].replace('atom.is_some()', 'atom')+s[a:b].replace('role == exact_markdown::Role::Link','is_link').replace('crate::sanitize::admit_url_scheme(&href, crate::sanitize::UrlSink::Href, &[])\n                .is_ok()', 'admitted')
+        probe=probe[:probe.index('url::Url::parse')]+probe[probe.index('matches!(u.scheme()'):].replace('u.scheme()', 'scheme').replace('"));','");')
+        s+='\n'+Path("oracle/stock-pieces.rs").read_text()+'\n'+Path('oracle/content.rs').read_text().replace('// STOCK LINK',probe)
     else:
         s=s[:s.index('struct Node {')]+s[s.index('pub(crate) fn content'):s.index('fn parse(source:')]
-        i=table.index('        fields.extend([piece.text')
-        j=table.index(']);',i)+3
-        table=table[:i]+"""        let metrics=crate::shapes_bridge::emit(33,&[piece.scale.to_bits(),piece.indent.to_bits()],&[]);
-        let (scale,indent)=metrics.split_once(',').unwrap();
-        fields.extend([piece.text,href.to_owned(),scale.to_owned(),indent.to_owned()]);"""+table[j:]
-        s+=table.replace('exact_markdown::','crate::shapes_markdown::')+'\n'+Path('oracle/adapter/content.rs').read_text()
+        s+=table+'\n'+Path('oracle/adapter/content.rs').read_text()
     path.write_text(s)
 
 def rows(src,capture):

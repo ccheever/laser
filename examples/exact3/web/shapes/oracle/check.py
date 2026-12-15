@@ -101,14 +101,23 @@ if mode=='bench':
     from bench import benchmark
     benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
     sys.exit()
-if mode not in ('capture','check','differential','resume','regenerate'):
+if mode in ('generate','check'):
+    build()
+    (work/'generated.tsv').unlink(missing_ok=True)
+if mode not in ('generate','capture' ,'check','differential','resume','regenerate'):
     raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
 if mode in ('resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
-    log['oracle']=suites(work,True,run)
+    log['oracle']=suites(work,True,run,generated=mode in ("check","generate"))
     (work/'capture.json').write_text(json.dumps(log['oracle']))
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
+if mode in ('check','generate'):
+    n,errors=map(int,(work/'generated.tsv').read_text().split())
+    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8'])
+    assert n>=1000000 and 0<errors<n
+    print(log['generated'],flush=True)
+    if mode=='generate': sys.exit()
 rows,log['observed']=harvest(work)
 expected=set(Path('oracle/cases.txt').read_text().splitlines())
 assert all(log['observed'][case] for case in expected), expected-log['observed'].keys()

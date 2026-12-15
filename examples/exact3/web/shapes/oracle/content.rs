@@ -56,3 +56,29 @@ fn shapes_extra_attributes() {
         crate::observe::record(30, &[2, 4, 8, 0], &["-->", href, "", ""], &content.rows(4));
     }
 }
+
+#[test]
+fn shapes_extra_links() {
+    fn original(atom:bool, is_link:bool, href:&str, admitted:bool, scheme:&str)->Result<bool,String>{
+        // STOCK LINK
+        Ok(link)
+    }
+    for (atom,is_link,href) in [(true,true,"x"),(false,false,"x"),(false,true,""),(false,true,"  \u{3000}"),(false,true,"\u{2003}a  b\r\n"),(false,true,"μ"),(false,true," /a "), (false,true,"x"),(false,true,"\ta"),(false,true,"a ")] {
+        let mut a=[atom as u32,is_link as u32,0];
+        let event=match original(atom,is_link,href,true,"https"){
+            Ok(true)=>format!("Q{}",href.trim()),
+            Ok(false)=>"S".into(),
+            Err(e)=>format!("E{e}")
+        };
+        crate::observe::record(34,&a,&[href,""],&event);
+        if event.starts_with('Q'){
+            for scheme in ["http","https","tel","mailto","ftp","httpx","mailto:","tel1",""]{
+                for allowed in [false,true] {
+                    a[2]=1+allowed as u32;
+                    let ok=original(atom,is_link,href,allowed,scheme).unwrap();
+                    crate::observe::record(34,&a,&[href,scheme],if ok {"A"}else{"S"});
+                }
+            }
+        }
+    }
+}

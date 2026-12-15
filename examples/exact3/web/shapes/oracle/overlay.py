@@ -29,7 +29,7 @@ def install(src, capture):
 '''
     path.write_text(s[:at]+replacement+s[end:])
 
-def prepare(work, capture, run):
+def prepare(work, capture, run, generated=False):
     tree=work/("stock-tree" if capture else "workspace")
     rust=Path(os.environ['RUST_TREE'])
     if not tree.exists():
@@ -50,6 +50,19 @@ def prepare(work, capture, run):
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')
+    if generated:
+        code=Path('oracle/adapter/bridge.rs').read_text()+"""
+pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
+    k::web_shapes_emit(1,&[0],&[0,0,b.len() as u32],b,out).unwrap()
+}
+"""
+        (work/'probe.rs').write_text(code)
+        run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
+            '-L','native='+str(work),'-l','static=shapes',work/'probe.rs','-o',
+            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+        from markdown import library
+        library(work,run)
+        lib.write_text(lib.read_text()+'\n#[cfg(test)] extern crate shapes_bridge; #[cfg(test)] extern crate shapes_markdown;\n')
     build=web/'build.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("TMPDIR"));
@@ -63,6 +76,12 @@ def prepare(work, capture, run):
     shapes(web/"src",capture)
     views(web/"src",capture)
     bindings(web/"src",capture)
+    if generated:
+        with (web/'src/markup.rs').open('a') as f:
+            f.write('\n#[cfg(test)] mod generated { use super::record_region_link;\n')
+            for name in ['adapter/pieces.rs','adapter/content.rs','generated.rs']:
+                f.write((Path('oracle')/name).read_text().replace('exact_markdown::','crate::shapes_markdown::')+'\n')
+            f.write('}\n')
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
         with (web/"src/markup-row.rs").open("a") as f: f.write(Path("oracle/row_cases.rs").read_text())
@@ -70,8 +89,8 @@ def prepare(work, capture, run):
     path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
     return tree
 
-def suites(work, capture, run, full=False):
-    tree=prepare(work,capture,run)
+def suites(work, capture, run, full=False,generated=False):
+    tree=prepare(work,capture,run,generated)
     env=environment()
     name='stock' if capture else ('adapter' if full else 'focused')
     if capture:
