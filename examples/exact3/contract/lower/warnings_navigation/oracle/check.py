@@ -23,7 +23,7 @@ def run(tag,*cmd,cwd=work):
     print(tag,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     Path(tag+'.log').write_text(p.stdout)
-    if p.returncode:sys.exit(p.stdout[:1300]+p.stdout[-1300:])
+    if p.returncode:sys.exit(p.stdout if len(p.stdout)<2600 else p.stdout[:1300]+p.stdout[-1300:])
     return p.stdout
 def dependencies(test=False):
     action=['test','--no-run'] if test else ['build']
@@ -124,12 +124,18 @@ def replay(name,corpus):
     tests=suite(corpus)
     path=Path(name+'.lsrk')
     path.write_text(source+tests)
-    log=run(name+'-parity',laser,'test',path,'--pilot-fuel','200000000')
-    print(log[-240:],flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert passed==total and total>=tests.count('pub fn test_cl_wn_')>0
-    if mode=='replay':return
     names=re.findall(r'pub fn (test_cl_wn_\w+)',tests)
+    result=json.loads(run(name+'-parity',laser,'test',path,'--pilot-fuel','200000000',
+        '--native-timeout-ms','3600000','--json'))
+    assert result['ok'] and result['entry_errors']==0 and result['failed']==0
+    entry,=result['entries']
+    assert Path(entry['path'])==path and entry['status']=='complete'
+    assert all(t['status']=='passed' for t in entry['tests'])
+    passed=result['passed']
+    assert passed==len(entry['tests']) and names
+    assert set(names)<={t['name'] for t in entry['tests']}
+    print(name,passed,result['arms'],flush=True)
+    if mode=='replay':return
     path.write_text(source+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
     run(name+'-wasm',laser,'build',path,'--release','--lean','--target=wasm32',*[f for n in names for f in ['--wasm-export','laser_'+n]])
     run(name+'-node','node',src/'wasm.js',str(len(names)),name+'.wasm')
@@ -164,6 +170,7 @@ if not mode:
         if not result['retained']:
             commands.append('kmutate '+result['file']+' --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"')
     commands.append('WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture')
+    assert run('laser-final',laser,'--version')==version,'compiler changed during check'
     out=work/'evidence.json'
     out.write_text(json.dumps(report,indent=2)+'\n')
     print('Evidence',out,flush=True)
