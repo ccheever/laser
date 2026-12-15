@@ -26,7 +26,11 @@ impl AuthConfig {
     pub(crate) fn checked(&self) -> Result<([u64; 135], Vec<u8>), AuthError> {
         let mut scopes = Vec::new();
         for s in &self.scopes {
-            scopes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+            scopes.extend(
+                u32::try_from(s.len())
+                    .map_err(|_| invalid(6))?
+                    .to_le_bytes(),
+            );
             scopes.extend_from_slice(s.as_bytes());
         }
         let mut tmp = vec![

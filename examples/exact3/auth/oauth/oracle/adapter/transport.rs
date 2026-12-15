@@ -10,7 +10,7 @@ impl TokenResponse {
     pub fn from_json(body: &[u8]) -> Result<Self, AuthError> {
         let mut words = [0; 10];
         let mut buf = vec![0; body.len().min(32768)];
-        if !ffi::oa_token(body, &mut words, &mut buf).unwrap() {
+        if !ffi::oa_token(body, &mut words, &mut buf).unwrap_or(false) {
             return Err(AuthError::InvalidTokenResponse);
         }
         Ok(Self {
@@ -33,7 +33,7 @@ impl TokenResponse {
         self
     }
     pub fn refusal(status: u16, body: &[u8]) -> AuthError {
-        AuthError::from_tag(ffi::oa_refusal(status.into(), body).unwrap())
+        AuthError::from_tag(ffi::oa_refusal(status.into(), &body[..body.len().min(32769)]).unwrap())
     }
 }
 pub trait TokenTransport {

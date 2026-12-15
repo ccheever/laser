@@ -41,8 +41,8 @@ const OA_ACCOUNT: u32=133
 @export_abi
 pub fn oa_save(edit m: Slice[u64],edit d: Slice[u8],k: u32,s: Slice[u8]) -> bool:
   facets no_gc, fuel
+  if m[0]>as_u64(d.len) or as_u64(s.len)>as_u64(d.len)-m[0]: return false
   let p=as_u32(m[0])
-  if p>d.len or s.len>d.len-p: return false
   for i in 0..<s.len:
     d[p+i]=s[i]
   m[k]=oa_span(p:,n: s.len)
@@ -200,7 +200,7 @@ fn oa_project(edit m: Slice[u64],edit d: Slice[u8]) -> unit:
 // bytes, a second serialized record and two staging names.
 @export_abi
 pub fn oa_room(used: u64) -> u64:
-  return used*14+2048
+  return oa_capacity(used:,factor: 14,extra: 2048)
 
 // Transfer exactly the externally live fields into a fresh bank. A detached
 // request keeps its form and store identity. A retained completion also
@@ -241,4 +241,8 @@ pub fn oa_entropy(action: u32) -> u32:
 
 @export_abi
 pub fn oa_bank_room(used: u64) -> u64:
-  return used*2+1
+  return oa_capacity(used:,factor: 2,extra: 1)
+
+fn oa_capacity(used,factor,extra: u64) -> u64:
+  if used>(4294967295-extra)/factor: return 0
+  return used*factor+extra

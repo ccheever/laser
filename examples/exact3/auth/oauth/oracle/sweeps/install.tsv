@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+install.lsrk	7	1	not oa_token(s: d.tail(oa_at(x)).take(oa_len(x)),edit t: t.as_mut_slice(),edit dst: w)	true	refused	8	if not oa_token(s: d.tail(oa_at(x)).take(oa_len(x)),edit t: t.as_mut_slice(),edit dst: w): return OA_InvalidTokenResponse
+install.lsrk	11	1	!=	==	refused	7	if y!=0:
+install.lsrk	11	1	y!=0	false	refused	6	if y!=0:
+install.lsrk	12	1	not oa_save(edit m:,edit d:,k: OA_ACCESS+i,s: w.tail(oa_at(y)).take(oa_len(y)))	true	refused	8	if not oa_save(edit m:,edit d:,k: OA_ACCESS+i,s: w.tail(oa_at(y)).take(oa_len(y))): return OA_Storage
+install.lsrk	15	1	!=	==	refused	7	if t[5]!=0:
+install.lsrk	16	1	not	(removed)	SURVIVED	9	if t[4]==0 and not refresh: return OA_ExpiredToken
+install.lsrk	19	1	m[32]!=0	false	SURVIVED	9	if m[32]!=0:
+install.lsrk	39	1	m[51]==OA_MAX	true	refused	7	if m[51]==OA_MAX: return OA_GenerationExhausted
+install.lsrk	51	1	!=	==	refused	7	if token!=0:
+install.lsrk	51	1	token!=0	false	refused	9	if token!=0:
+install.lsrk	66	1	expiry!=0	false	SURVIVED	8	if expiry!=0: return oa_done(edit m:,e: expiry)
+install.lsrk	76	1	e!=0	true	SURVIVED	8	if e!=0: return oa_done(edit m:,e:)
+install.lsrk	88	1	!=	==	refused	8	if e!=0:
+install.lsrk	90	1	pc==86	false	SURVIVED	8	if pc==86:
+install.lsrk	95	1	==	!=	SURVIVED	8	if m[35]!=0 or (pc==89 and e==OA_StorageIndeterminate): m[7]=1
+install.lsrk	95	1	!=	==	SURVIVED	9	if m[35]!=0 or (pc==89 and e==OA_StorageIndeterminate): m[7]=1
+install.lsrk	95	1	==	!=	SURVIVED	9	if m[35]!=0 or (pc==89 and e==OA_StorageIndeterminate): m[7]=1
+install.lsrk	96	1	==	!=	SURVIVED	7	if pc==87 and m[35]==0 and e!=OA_StorageIndeterminate: return oa_prewrite(edit m:,e:)
+install.lsrk	96	1	!=	==	SURVIVED	8	if pc==87 and m[35]==0 and e!=OA_StorageIndeterminate: return oa_prewrite(edit m:,e:)
+install.lsrk	99	1	pc==81	false	refused	8	if pc==81:
+install.lsrk	101	1	error!=0	true	refused	6	if error!=0: return oa_prewrite(edit m:,e: error)
+install.lsrk	107	1	rev==OA_MAX	true	refused	9	if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+install.lsrk	107	1	==	!=	refused	7	if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+install.lsrk	118	1	==	!=	refused	8	if pc==82:
+install.lsrk	120	1	==	!=	SURVIVED	7	if m[OA_PREV]==0: return oa_done(edit m:,e: OA_CredentialRecovery)
+install.lsrk	122	1	m[59]!=0	false	SURVIVED	7	if m[59]!=0:
+install.lsrk	127	1	==	!=	refused	6	if pc==83:
+install.lsrk	128	1	not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59])	false	SURVIVED	8	if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59]): return oa_done(edit m:,e: OA_CredentialRecovery)
+install.lsrk	128	1	not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59])	true	SURVIVED	8	if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59]): return oa_done(edit m:,e: OA_CredentialRecovery)
+install.lsrk	130	1	or	and	SURVIVED	8	if pc==82 or pc==83:
+install.lsrk	131	1	oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_PREV],b: m[OA_PREV_REFRESH])	false	SURVIVED	7	if oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_PREV],b: m[OA_PREV_REFRESH]): return oa_done(edit m:,e: OA_InvalidTokenResponse)
+install.lsrk	146	1	pc==85	true	refused	8	if pc==85:
+install.lsrk	146	1	==	!=	refused	6	if pc==85:
+install.lsrk	146	1	pc==85	false	refused	8	if pc==85:
+install.lsrk	159	1	pc==86	false	refused	8	if pc==86:
+install.lsrk	161	1	pc==85 or pc==86	true	refused	8	if pc==85 or pc==86:
+install.lsrk	167	1	==	!=	refused	8	if pc==87:
+install.lsrk	173	1	pc==88	true	refused	7	if pc==88:
+install.lsrk	173	1	==	!=	refused	9	if pc==88:
+install.lsrk	184	1	==	!=	refused	8	if m[35]==0:

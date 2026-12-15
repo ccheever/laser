@@ -5,6 +5,12 @@ sys.argv[1:]=["replay"]
 # Use the identical input ordering, imports and text as the full replay.
 from run import raw, vectors, work, laser
 suite={
+    'session': 'session_|install_previous',
+    'flow': 'flow_|clock_resume|session_header',
+    'install': 'install_',
+    'refresh': 'refresh_|detach|retry_schedule',
+    'guards': 'config_guards|transport_guards|browser_|session_projection|clock_resume',
+    'browser': 'browser_|query_windows|empty_authorization',
     'lib': 'key_|short|utf8',
     'error': 'error_|storage_error_map|retry_schedule|diagnostic',
     'config': 'cfg_|normal_|config_|callback_|query_|scheme_',

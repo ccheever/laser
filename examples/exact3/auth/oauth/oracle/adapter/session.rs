@@ -141,6 +141,9 @@ impl Frame {
         self.m[14] = op;
         loop {
             let size = ffi::oa_room(self.m[0]).unwrap() as usize;
+            if size == 0 {
+                return Err(AuthError::Storage);
+            }
             work.resize(size, 0);
             self.d.resize(size, 0);
             let action = ffi::oa_step(&mut self.m, &mut self.d, &mut work).unwrap();

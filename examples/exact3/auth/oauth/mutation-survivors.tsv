@@ -3,3 +3,8 @@ lib.lsrk	5	dst.len<64	false	base_hex checks dst.len against twice the 32 byte di
 error.lsrk	41	>=	>	Only e = 65536 takes a different path. HTTP 0 is neither 429 nor at least 500 and 65536 is outside every retryable non-HTTP tag. Both paths return false.
 record.lsrk	113	ev!=5	false	At an object key base_pull emits 4 (already handled), 5 or a sticky parser error. On error the next pull cannot supply any value accepted by a field. No result is published.
 record.lsrk	167	<	<=	base_digits returns at least one byte even for zero, or a negative error. It never returns zero.
+config.lsrk	43	>=	>	First hex digit only (offset 38). gr_hex returns 16 on invalid input. A high nibble of 16 narrows to a control byte 0..15 and the next guard rejects it. The low-nibble mutation fails.
+config.lsrk	351	p==gr_NONE	false	oa_port propagates the failure sentinel through gr_put and oa_digits. With no path the result is that sentinel. With a path the first gr_put refuses the sentinel without writing.
+transport.lsrk	70	root!=3 and root!=1	false	For a primitive root the next base_pull gives end or error. No valid positional field can follow it. A syntax error stays sticky. Both paths refuse and publish no token.
+transport.lsrk	83	false	true	The key event already validated the complete escaped string. Decoding never grows beyond its raw encoding. The input-sized buffer has consumed only decoded bytes from preceding fields, so this negative count is unreachable.
+session.lsrk	112	>	>=	At equality both branches leave m[31] equal to the same revision. No effect or allocation occurs.
