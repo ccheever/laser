@@ -115,7 +115,7 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,372 source lines
+The differential, build and measurement harness under oracle has 1,375 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

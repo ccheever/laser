@@ -464,3 +464,22 @@ failed two and ignored 130. The native overlay recorded 142,467 insertions,
 queries. The filtered paragraph run made no band calls. All expected data
 and tests stayed unchanged. Both commands exited 1 with
 `Two paragraph-edge failures on both stock Rust and K adapter`.
+
+## Shared math and API session at 57ddbe47c
+
+The upstream length manifest retired its private power helper. The block
+join and sizing driver now use the five libm sources from snapshot 005
+in the order listed by layout/api. The license accompanies the files.
+After txn the join includes the API's session projection and boundary.
+All 134 vendored K files matched the upstream bytes. The native build
+approved 7,826 out of 13,302 Lean sites, and rustc built its generated
+bindings. The separate sizing run matched all 10,301 committed calls
+in 233 three-arm batches and on both Wasm builds. Lean approved 813
+out of 1,064 sizing sites on native64 and wasm32.
+
+The prior combined run exercised the earlier dependency snapshot and
+passed 436 enabled tests with 67 ignored. The full check can outlast a
+coordinator merge. It now hashes the source files and fixture inputs
+before checking, then verifies the digest again before publishing.
+I tested that changing source changes the digest and writing evidence
+does not. The latest full rerun uses a separate copy under scratch.

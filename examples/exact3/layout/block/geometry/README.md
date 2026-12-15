@@ -98,5 +98,5 @@ block sizes. A fixed offer with a false definite bit must retain measured
 height proof. Each of 15,120 distinct rows starts with its input byte
 count and ends with 25 reply words. The checks compare every word.
 
-The 2,835 lines of harness code and 439 adapter lines in oracle are
+The 2,836 lines of harness code and 439 adapter lines in oracle are
 excluded from ported source.
