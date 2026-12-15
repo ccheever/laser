@@ -429,6 +429,21 @@ fn cs_verify_resolve(data: Slice[u8]) -> bool:
       if n!=0: return false
     else:
       if n!=18 or not cs_matches(data:, pos:, word: b"captured free call"): return false
+    var free: u32=1
+    if method: free=0
+    plans[0]=CS_NONE
+    order[0]=CS_NONE
+    order[1]=CS_NONE
+    let bad=cs_p_call_plans(free:, host: (flags>>2)&1, text: text.as_slice(), declared: declared.as_slice().take(3), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+    if bad.status!=CS_NONE or plans[0]!=CS_NONE or order[0]!=CS_NONE: return false
+    let public=cs_p_call_plans(free:, host: (flags>>2)&1, text: text.as_slice(), declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(edits))
+    if public.status!=0 or public.value!=edits or plans[0]!=mode: return false
+    if edits!=0 and (order[0]!=11 or order[1]!=12): return false
+    if mode==CS_CALL_SHADOW or mode==CS_CALL_METHOD_LATER:
+      let needed=cs_p_method_error(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n-1))
+      if needed!=CS_NONE: return false
+      let length=cs_p_method_error(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n))
+      if length!=n or not cs_matches(data:, pos:, word: dst.as_slice().take(n)): return false
     pos+=n
   return pos==data.len
 

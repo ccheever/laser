@@ -1300,3 +1300,18 @@ All 140 captures matched. The 79 parity tests, eight new mutations
 and 168 integration tests passed. Wasm covered 320 combinations
 and 24 short loans. Both targets approved 1,805 of 2,954 sites
 with 1,149 residual.
+
+## File close and deferred calls
+
+The installed parser now loans all declared functions, shapes and
+component actions, plus hidden names and pending calls, to K.
+K selects free-call edits, rejects shadowing methods and marks
+cross-file action decisions for deferral. Rust retains typed errors
+and writes the chosen edits in K order. A mixed six-call test checks
+that skipped names do not shift the selected IDs.
+
+All 128 original call-resolution probes matched the installed
+parser and Wasm. Wasm also matched 56 diagnostic strings and 60
+short loans. All 80 parity tests, eight new mutations and 168
+integrations passed. Both targets approved 1,828 of 2,982 sites,
+leaving 1,154 residual.

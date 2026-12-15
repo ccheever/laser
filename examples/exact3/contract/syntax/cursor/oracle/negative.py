@@ -386,5 +386,13 @@ seeds=[
     ('decl_result_first', 'if p.first_refused: state[2]=1', 'if p.first_refused: state[2]=0', 'cursor_decl_result'),
     ('decl_result_capacity', 'if r.status==CS_TOKEN_FULL or r.status==CS_OVERFLOW: return invalid', 'if r.status==CS_OVERFLOW: return invalid', 'cursor_decl_result'),
     ('decl_result_empty', 'no_components: empty!=0, edit hidden:', 'no_components: empty==0, edit hidden:', 'cursor_decl_result'),
+    ('plans_free', 'p.free=free\n  p.methods=count-free', 'p.free=0\n  p.methods=count-free', 'resolve'),
+    ('plans_methods', 'p.methods=count-free', 'p.methods=0', 'resolve'),
+    ('plans_host', 'calls:, host: host!=0, edit plans:', 'calls:, host: host==0, edit plans:', 'resolve'),
+    ('plans_message', 'return cs_p_shadow_message(name:, plan:, edit dst:)', 'return cs_p_shadow_message(name:, plan: 2, edit dst:)', 'resolve'),
+    ('plans_edits', 'return CsResult(status: CS_OK, value: p.edits)', 'return CsResult(status: CS_OK, value: 0)', 'resolve'),
+    ('plans_bounds', 'or keys[2*i+1]>size', 'or keys[2*i+1]>size+1', 'cursor_call_batch'),
+    ('plans_range', 'if calls[j+3]>calls[j+4]: return invalid', 'if calls[j+3]<calls[j+4]: return invalid', 'cursor_call_batch'),
+    ('plans_retry', 'if r.status!=CS_OK: return r\n  return CsResult(status: CS_OK, value: p.edits)', 'if r.status!=CS_OK: return invalid\n  return CsResult(status: CS_OK, value: p.edits)', 'cursor_call_batch'),
 ]
 run(tests,seeds)

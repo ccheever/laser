@@ -732,3 +732,18 @@ cursor, number of hidden name pairs and first-component refusal bit.
 Each pair contains keyword and name token indices. Retry CS_NONE
 with more pair storage after checking the token and state loans.
 Only the published count makes hidden names visible.
+
+## Pending calls at file close
+
+cs_p_call_plans receives the count of free calls, a flag for
+components with external members, and the declared, hidden and
+pending name loans. Free calls precede methods. Each row has a
+name byte range, an in-block flag and a range of pending edit IDs.
+The value returned on success is the number of selected edits.
+Append that prefix to the existing order.
+
+Plan 0 drops the pending call. Plan 1 keeps the original free-call
+diagnostic. Plan 2 reports a method shadowed by a local declaration.
+Plans 3 and 4 defer a free call and a method respectively. For
+plans 2 and 4, cs_p_method_error returns the message length or
+CS_NONE for insufficient space. Keep the original error spans.

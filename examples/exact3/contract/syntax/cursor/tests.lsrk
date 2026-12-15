@@ -887,3 +887,34 @@ pub fn test_cs_cursor_decl_result() -> bool:
   if limit.status!=CS_D_STOP or limit.value!=20 or state[0]!=7: return false
   let end=cs_p_decl_result(start: 10, pos: 10, failed: 0, recover: 1, previous: 2, recovered: 1, empty: 0, first: 1, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
   return end.status==CS_D_CLOSE and end.value==3 and state[0]==10 and state[1]==0 and state[2]==1
+
+pub fn test_cs_cursor_call_batch() -> bool:
+  var declared: FixedArray[u32, 2]=fixed_new()
+  var hidden: FixedArray[u32, 2]=fixed_new()
+  var calls: FixedArray[u32, 30]=fixed_new()
+  var plans: FixedArray[u32, 6]=fixed_new()
+  var order: FixedArray[u32, 4]=fixed_new()
+  declared[0]=0
+  declared[1]=1
+  hidden[0]=1
+  hidden[1]=2
+  for i in 0..<6:
+    calls[i*5]=i
+    calls[i*5+1]=i+1
+    calls[i*5+2]=0
+    calls[i*5+3]=i*2
+    calls[i*5+4]=i*2+2
+  calls[17]=1
+  calls[27]=1
+  let short=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1))
+  if short.status!=CS_TOKEN_FULL or short.value!=0: return false
+  let ok=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if ok.status!=0 or ok.value!=2 or order[0]!=4 or order[1]!=5: return false
+  if plans[0]!=0 or plans[1]!=0 or plans[2]!=1 or plans[3]!=3 or plans[4]!=2 or plans[5]!=4: return false
+  calls[29]=0
+  let invalid=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if invalid.status!=CS_NONE: return false
+  calls[29]=12
+  hidden[1]=7
+  let bad=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  return bad.status==CS_NONE

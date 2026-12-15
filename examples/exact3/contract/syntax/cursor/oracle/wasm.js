@@ -1090,3 +1090,39 @@ console.log(importCases,"Wasm import lines,",importPairs,"names,",importShort,"s
   }
   console.log(cases,"Wasm declaration completions,",short,"short loans matched")
 }
+
+let planMessages=0, planShort=0
+const planCases=repairCases("resolve",(u32,bytes)=>{
+  const name=bytes(), flags=u32(), mode=u32(), edits=u32(), message=bytes()
+  mem.set(name,source)
+  mem[source+name.length]=88
+  const keys=new Uint32Array(mem.buffer,events,4)
+  keys.set([0,name.length+Number(!(flags&1)),0,name.length+Number(!(flags&2))])
+  new Uint32Array(mem.buffer,stack,5).set([0,name.length,(flags>>3)&1,11,13])
+  const plan=new Uint32Array(mem.buffer,nodes,1)
+  const ids=new Uint32Array(mem.buffer,order,2)
+  const run=n=>api.laser_cs_p_call_plans(Number(!(flags&16)),(flags>>2)&1,
+    pair(0,source,name.length+1),pair(1,events,2),pair(2,events+8,2),
+    pair(3,stack,5),pair(4,nodes,1),pair(5,order,n),out)
+  if(edits) {
+    assert.equal(run(edits-1),0)
+    assert.equal(words[25],0)
+    assert.notEqual(words[24],0)
+    planShort++
+  }
+  plan[0]=0xffffffff
+  assert.equal(run(edits),0)
+  assert.deepEqual([words[24],words[25],plan[0]],[0,edits,mode])
+  if(edits) assert.deepEqual([...ids],[11,12])
+  if(mode===2 || mode===4) {
+    const report=n=>api.laser_cs_p_method_error(pair(0,source,name.length),mode,pair(1,addr,n),out)
+    assert.equal(report(message.length-1),0)
+    assert.equal(words[24],0xffffffff)
+    planShort++
+    assert.equal(report(message.length),0)
+    assert.equal(words[24],message.length)
+    assert(mem.subarray(addr,addr+message.length).equals(message))
+    planMessages++
+  }
+})
+console.log(planCases,"Wasm resolution plans,",planMessages,"diagnostics,",planShort,"short loans matched")

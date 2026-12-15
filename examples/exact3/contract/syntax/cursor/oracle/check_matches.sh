@@ -4,6 +4,7 @@
     source "$src/oracle/compile.sh"
     mkdir match_probe
     cp -R work/contract/syntax/src match_probe/lib
+    cat "$group_src/oracle/edit_expose.rs" >> match_probe/lib/migrate.rs
     cd match_probe
     python3 -B - "$group_src/oracle" <<'PY'
 from pathlib import Path
@@ -13,7 +14,7 @@ def function(file, signature):
     text=(root/file).read_text()
     start=text.index(signature)
     return text[start:text.index("\n}", start)+2]+"\n"
-capture="".join("/// Capture the installed "+kind+" statement.\n"+function("parser_expose.rs","pub fn "+kind+"_capture(") for kind in ("match","branch","args","literal","declaration"))
+capture="".join("/// Capture the installed "+kind+" statement.\n"+function("parser_expose.rs","pub fn "+kind+"_capture(") for kind in ("match","branch","args","literal","declaration","resolve"))
 assert capture.count("blocks::CstSink::default()")==3
 with Path("lib/parser.rs").open("a") as out:
     out.write("\n"+capture.replace("blocks::CstSink::default()","blocks::CstSink::with_tokens(&p.tokens)"))
@@ -21,9 +22,9 @@ with Path("lib/parser.rs").open("a") as out:
     out.write("/// Installed after else capture.\n"+function("parser_expose.rs","pub fn after_else_capture("))
 with Path("driver.rs").open("w") as out:
     out.write("use cs_capture as contract_syntax; use cs_capture::parser;\n")
-    for name in ("put","text","arg_span","matches","branches","arguments","literals","spans","use_decl","uses","declarations"):
+    for name in ("put","text","arg_span","matches","branches","arguments","literals","spans","use_decl","uses","declarations","resolve_calls"):
         out.write(function("control.rs","fn "+name+"("))
-    out.write("fn main() { matches(); branches(); arguments(); literals(); uses(); declarations() }\n")
+    out.write("fn main() { matches(); branches(); arguments(); literals(); uses(); declarations(); resolve_calls() }\n")
 PY
     motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
     rustc --edition 2024 -C panic=abort --crate-name cs_capture --crate-type rlib \
@@ -38,6 +39,7 @@ PY
     cmp ../literals.bin literals.bin
     cmp ../uses.bin uses.bin
     cmp ../declarations.bin declarations.bin
+    cmp ../resolve.bin resolve.bin
     cmp ../after_else.bin after_else.bin
 )
 (

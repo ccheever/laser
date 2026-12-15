@@ -179,4 +179,6 @@ replace("parser.rs", "                Err(e) => {\n                    errors.pu
 
 """)
 replace("parser.rs", "    /// What the declaration refused", "    /// One top-level declaration",
-        (adapter / "recover.rs").read_text() + "\n")
+        (adapter / "recover.rs").read_text() + "\n" + (adapter / "resolve.rs").read_text() + "\n")
+replace("parser.rs", "                    let declared = |name:", "                    let mut message = [0; 80];",
+        "                    let deferred = self.resolve_calls(&file, &mut errors);\n")
