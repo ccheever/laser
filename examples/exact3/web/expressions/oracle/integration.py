@@ -12,6 +12,20 @@ def install(work,run,stage):
     orig=Path(os.environ['RUST_TREE'])/'web/src'
     adapter=Path('oracle/adapter')
     dataset=(orig/'dataset.rs').read_text()
+    dataset=dataset[:dataset.index('fn dataset_reads_runtime')]+(adapter/'walk.rs').read_text()+dataset[dataset.index('fn constant_dataset'):]
+    dataset=dataset[:dataset.index('pub(crate) fn surface_colors')]+(adapter/'colors.rs').read_text()+dataset[dataset.index('pub(crate) fn snapshot_words'):]
+    dataset=dataset[:dataset.index('    !crate::active::walk(plan, inputs)')]+'''
+    walk_inputs(plan,inputs,false).0&2==0
+}
+fn status_text(plan:&Plan,code:Code)->bool {
+    crate::expr_k::web_dataset_status(plan.code(code)).unwrap()
+}
+'''+dataset[dataset.rindex('#[cfg(test)]'):]
+    active=(orig/'active.rs').read_text()
+    a=active.index('    visit(plan, codes, |i, pending|',active.index('pub(crate) fn reached('))
+    b=active.index('    reached\n        .into_iter()',a)
+    (src/'active.rs').write_text(active[:a]+
+        '    reached.extend(crate::expr::dataset::walk_inputs(plan,codes,true).1);\n'+active[b:])
     a=dataset.index('pub(super) fn definitions()')
     b=dataset.index('fn lower(plan:',a)
     (src/'dataset.rs').write_text(dataset[:a]+(adapter/'definitions.rs').read_text()+'\n'+dataset[b:])
@@ -48,9 +62,20 @@ def install(work,run,stage):
     build.write_text((orig.parent/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EXPR_LIB"));
     println!("cargo:rerun-if-changed={}/libexpr_k.rlib",env!("EXPR_LIB"));'''))
+    binding=work/'expressions.rs'
+    if 'commands' in stage:
+        binding=work/'observed.rs'
+        def trace(m):
+            return m[0]+'\n    if trace_enabled(){eprintln!("EXPR_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
+        binding.write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',trace,(work/'expressions.rs').read_text())+'''
+fn trace_enabled()->bool {
+    static ENABLED:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    *ENABLED.get_or_init(||std::env::var_os("EXPR_TRACE").is_some())
+}
+''')
     run(stage,'rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','expr_k','-L','native='+str(work),
         '-l','static=expressions',adapter/'lib.rs','-o',work/'libexpr_k.rlib',
-        env=dict(os.environ,BINDINGS=str(work/'expressions.rs')))
+        env=dict(os.environ,BINDINGS=str(binding)))
     return tree
 
 def integrate(work,run,stage,resume=False,relink=False):
@@ -64,7 +89,7 @@ def integrate(work,run,stage,resume=False,relink=False):
             s=s.replace(env[key],'$'+key)
         return s
     failures=[]
-    selected=[('expressions','exact-static-web',['--lib','--','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
+    selected=[('expressions','exact-static-web',['--lib','--','--nocapture','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
     if resume: selected=[]
     import itertools
     jobs=itertools.chain(selected,batches(tree,work))
@@ -73,19 +98,36 @@ def integrate(work,run,stage,resume=False,relink=False):
         if relink: name="relinked_"+name
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',package]+args
         if sys.platform=='linux': cmd=['python3','-B','../oracle/offline.py']+cmd
-        label=clean(' '.join(cmd))
+        tracing=name.endswith("expressions")
+        label=clean(('EXPR_TRACE=1 ' if tracing else '')+' '.join(cmd))
         stage['commands'].append(label)
         print(label,flush=True)
         path=work/(name+'.log')
         with path.open('w') as log:
-            result=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
+            result=subprocess.run(cmd,env=dict(env,EXPR_TRACE="1") if tracing else env,stdout=log,stderr=subprocess.STDOUT)
         output=path.read_text()
         counts=totals(output)
         if name.startswith("web"): release(output)
         stage[name]=dict(counts,exit=result.returncode)
+        if tracing and counts.get('passed') and not result.returncode:
+            from collections import Counter, defaultdict
+            seen=defaultdict(Counter)
+            for case,entry in re.findall(r'EXPR_CALL (\S+) (web_\w+)',output):
+                seen[case][entry]+=1
+            assert seen
+            calls=dict(command=label,passed=counts['passed'],observed=seen)
+            Path('oracle/calls.json').write_text(json.dumps(calls,indent=2,sort_keys=True)+'\n')
+            stage[name].update(direct=len(seen),trace='oracle/calls.json')
         print(name,stage[name],flush=True)
         if result.returncode or (not counts.get('passed') and name!='doc' and not counts.get('ignored')):
             stage[name]['output']=diagnostics(name,output,clean)
+            control='stock-'+package+'.txt'
+            stock=Path('../oracle/failures',control)
+            names=re.findall(r'(?m)^test (.+) \.\.\. FAILED$',output)
+            if names and stock.exists():
+                data=stock.read_text()
+                stage[name]['matched_stock']=dict(control=control,observed=len(names),
+                    missing=[case for case in names if f'test {case} ... FAILED' not in data])
             failures.append(name)
         (work/'integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
         if not counts and name=='expressions': break
