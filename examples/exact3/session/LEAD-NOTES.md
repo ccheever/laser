@@ -446,3 +446,12 @@ routes of ses_archive_receive, retain the two positional tape channels
 in pages and index each through K. Keep the compact spill header on the
 wide route. The session API still needs to project a paged Requested and
 the engine must lend the capability. No local redeclaration is needed.
+
+## archive
+
+For AbandonedStore.borrows in abandoned.rs use SesArchiveBorrow and
+ses_borrow_empty, ses_borrow_replace, ses_borrow_lookup and
+ses_borrow_retire from shared/borrows.lsrk with the one-based RAM slot.
+Keep a record per slot on the original lock. Spill the displaced entry
+before recycling its pages. A borrowed Rust projection must still live
+until the next exclusive write. The session API owns that projection.

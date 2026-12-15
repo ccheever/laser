@@ -1,0 +1,26 @@
+from "types.lsrk" import SesAbandoned
+
+// Append in the order of the RAM slots issued by ses_archive_receive.
+// Zero in requested means a retired projection. No generation wraps.
+pub record SesArchiveBorrow:
+	entry: SesAbandoned
+	generation: u64
+
+pub fn ses_borrow_empty() -> SesArchiveBorrow:
+	return SesArchiveBorrow(entry: SesAbandoned(capability: 0,requested: 0,sequence: 0),generation: 0)
+
+pub fn ses_borrow_replace(edit cell: SesArchiveBorrow, entry: SesAbandoned, edit displaced: SesAbandoned) -> bool:
+	if entry.requested==0 or entry.capability==0 or cell.generation==18446744073709551615: return false
+	displaced=cell.entry
+	cell.entry=entry
+	cell.generation+=1
+	return true
+
+pub fn ses_borrow_lookup(cell: SesArchiveBorrow, generation: u64) -> u32:
+	if cell.generation!=generation: return 0
+	return cell.entry.requested
+
+pub fn ses_borrow_retire(edit cell: SesArchiveBorrow, generation: u64) -> bool:
+	if ses_borrow_lookup(cell:,generation:)==0: return false
+	cell.entry=SesAbandoned(capability: 0,requested: 0,sequence: 0)
+	return true

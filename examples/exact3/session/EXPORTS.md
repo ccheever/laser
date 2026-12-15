@@ -178,3 +178,12 @@ adds one immutable page in word channel 0 or byte channel 1.
 ses_pages_address resolves a logical u64 index to a nonzero page handle
 in the high word and offset in the low word. A missing address is zero.
 Keep backing pages with the entry through displacement and spill.
+
+## Retained slots
+
+Import SesAbandoned from `types.lsrk` and
+SesArchiveBorrow(entry, generation) from `shared/borrows.lsrk`.
+Start each cell with ses_borrow_empty. ses_borrow_replace returns the
+displaced descriptor and invalidates earlier generations. Use
+ses_borrow_lookup and ses_borrow_retire with the issued generation.
+A failed replacement preserves the previous slot and output.
