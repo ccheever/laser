@@ -39,3 +39,17 @@ only for a wide span before the eighth attempt. The host retains localtime_r,
 launch scope, secure source and SDK handles. Negative clock steps require
 the max-with-zero behavior even when a sample is NaN. This section adds
 calls on the measured boot path. End-to-end timing remains open.
+
+## Product and collection
+
+[observed] The same clock disagreement can arise at selection or after
+the product binds its archive. The scratch adapter follows ao_collection
+until it receives an explicit refusal or handoff. The projected case reads
+before calling the registry. Engine origin supplies the bit projection,
+Apple session the link checks and file-host the partition hash. A single
+K state is a u32 stage. At this boundary Rust still holds the plan,
+registry, closures, link function pointers and the actual store handle.
+The scanner packs borrowing views into three temporary vectors, an
+allocation regression relative to Rust's direct scan. Recording a stage
+is cheap, but each transition crosses the ABI. The integrated path
+needs separate measurement.

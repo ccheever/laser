@@ -34,6 +34,14 @@ def source():
     return '\n'.join([
         section('engine/origin-state/time','const OS_MAX_CLOCK','const OS_SEED'),
         section('engine/origin-state/time','pub fn os_clock','@export_abi'),
+        Path('vendor/engine/origin/types.lsrk').read_text(),
+        section('engine/origin/links','fn eo_from_bits','// Plan facts'),
+        section('engine/origin/links','pub fn eo_unbits','// Digests'),
+        section('apple/links','pub fn apple_links_select','// BorderGrid'),
+        Path('vendor/apple/links.lsrk').read_text().split('// Probe the plan')[1].split('\n',1)[1],
+        section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
+        Path('lib.lsrk').read_text(),
+        Path('collection.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
@@ -112,7 +120,7 @@ def overlay(tree,features,additions,adapt=False):
     return work/'suite'
 
 def harvest(tree):
-    exe=overlay(tree,[],{'clock.rs':Path('oracle/clock.rs').read_text()})
+    exe=overlay(tree,[],{'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/origin/src/attempt.rs,265,src,untouched,0,,Interface only
+apple/origin/src/attempt.rs,265,src,partial,1,collection.lsrk,Pre-lease requests and partition. Rust retains typed plans and launch closures
 apple/origin/src/clock.rs,226,src,partial,2,clock.lsrk,Boot and bracket retries and wall arithmetic. Rust retains clock callbacks and launch scope
-apple/origin/src/collection.rs,65,src,untouched,0,,Interface only
+apple/origin/src/collection.rs,65,src,partial,1,collection.lsrk,Pre-lease requests and partition. Rust retains typed plans and launch closures
 apple/origin/src/directory.rs,171,src,untouched,0,,Interface only
-apple/origin/src/lib.rs,451,src,untouched,0,,Interface only
+apple/origin/src/lib.rs,451,src,partial,1,lib.lsrk,Product clock and registry. Rust holds callable links and engine forwarding
 apple/origin/src/presentation.rs,718,src,untouched,0,,Interface only
 apple/origin/src/startup_tests.rs,826,test,untouched,0,,Interface only
 apple/origin/tests/support/identifiers.rs,181,test,untouched,0,,Interface only

@@ -55,12 +55,12 @@
     }
   ],
   "lean": {
-    "approved": 3,
-    "residual": 8
+    "approved": 26,
+    "residual": 15
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 58,
-  "tests": 60,
+  "vectors": 101,
+  "tests": 105,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
