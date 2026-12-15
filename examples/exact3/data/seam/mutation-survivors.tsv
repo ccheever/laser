@@ -5,3 +5,4 @@ canvas.lsrk	20	<	<=	This branch handles only renderer failures. Every nonzero di
 canvas.lsrk	56	false	true	Every frame cause is a fixed ASCII identifier. JS quoting only adds escapes for U+2028 and U+2029 here. The separate surface string test exercises that distinction.
 canvas.lsrk	96	>	>=	This is the comparison of p with dst.len. Equality makes dst.len-p zero and the following check rejects any space below five. The other comparison on this line was killed.
 canvas.lsrk	104	p==SEAM_NONE	false	The failed append leaves the maximum u32 offset. It is rejected by the next capacity test on another named row, propagated by gr_put on another positional row, or rejected by the final length check.
+encoding.lsrk	117	>=	>	The inner duplicate scan only visits complete earlier strings before the current key. Skipping whitespace after a previous string stops at or before the opening quote of the current key, strictly before the input end.

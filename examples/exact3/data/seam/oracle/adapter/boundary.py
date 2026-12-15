@@ -54,3 +54,5 @@ def install(replace):
         ('restore_surface','&name.into(),&bytes,0,None'),('listen','address,&[],0,Some(options)'),
         ('continuation','"",&[],token,None')]):
         replace('request',fn,f'crate::wire::request_new({tag},{args})')
+    replace("encoding","push_to",'''out.push_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''')
+    replace("encoding","fmt",'''f.write_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''','impl std::fmt::Display for Num')

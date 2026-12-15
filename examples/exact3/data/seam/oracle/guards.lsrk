@@ -414,3 +414,25 @@ fn seam_guard_auth_policy() -> bool:
 	let grant=b"auth.session https://x.test"
 	let n=seam_test_auth(op: 3,s: b"https://x.test/sign",b: b"https://other.test/.exact/auth/callback",c: grant,d: grant,e: b"https://other.test",x: false,y: true,edit dst: dst.as_mut_slice())
 	return n>0 and n<256 and gr_starts(s: dst.as_slice().take(n),p: b"outside the app's grants (auth.callback")
+
+fn seam_guard_encoding_edge() -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u8,1]=fixed_new()
+	var six: FixedArray[u8,6]=fixed_new()
+	var a: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	if seam_quote(s: b"x",js: false,edit dst: one.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if seam_quote(s: b"\xe2\x80\xa8",js: true,edit dst: six.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if seam_quote(s: b"\x01",js: false,edit dst: six.as_mut_slice(),at: 0)!=SEAM_NONE: return false
+	if not seam_encoding_duplicate(s: b"{\x22z\x22:[],\x22a\x22:1,\x22a\x22:2}",edit a: a.as_mut_slice(),edit b: b.as_mut_slice()): return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\uE000\x22}",key: b"a",edit dst: a.as_mut_slice())!=SEAM_NONE: return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\u0000\x22}",key: b"a",edit dst: a.as_mut_slice())!=SEAM_NONE: return false
+	return seam_encoding_str(s: b"{\x22a\x22:\x22xy\x22}",key: b"a",edit dst: one.as_mut_slice())==SEAM_NONE
+
+fn seam_guard_encoding_end() -> bool:
+	facets no_gc, fuel
+	var bits: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if not seam_numeric(s: b"1",edit bits: bits.as_mut_slice()) or bits[0]!=f64_to_bits(1.0): return false
+	let k=seam_encoding_str(s: b"{\x22a\x22:\x22\\f\x22}",key: b"a",edit dst: dst.as_mut_slice())
+	return k==1 and dst[0]==12

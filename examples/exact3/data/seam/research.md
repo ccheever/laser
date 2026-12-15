@@ -466,3 +466,11 @@ Empty storage differs from no storage and zero continuation differs
 from no continuation. The integrated replay including the auth changes
 matched 1,750 records after 192 replacements. Subsequent arbitrary work
 and callback retention remain outside this slab.
+
+### Encoding
+
+The Display and Piece implementations now use the same K number writer
+as positional Plan JSON. Fourteen Rust outputs include the two zeros,
+nonfinite values, the shortest subnormal and large integers. The replay
+also distinguishes escaped form feed, high surrogates with bad low halves,
+truncated output and duplicate names following a nested container.

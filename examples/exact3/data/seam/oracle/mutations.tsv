@@ -126,3 +126,6 @@ request_preload	if end==SEAM_NONE: return 5	if end==SEAM_NONE: return 4
 canvas	if named: dst[0]=6	if named: dst[0]=5
 store/socket	b" exceeds 256 operations"	b" wrong count"
 store/presence	if mode==3 and	if mode==2 and
+encoding	return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)	return seam_fetch_number(bits:,mode: 1,at: 0,edit dst:)
+request	if tag==2: limit=65536	if tag==2: limit=65537
+auth	if not present: return SEAM_NONE	if present: return SEAM_NONE
