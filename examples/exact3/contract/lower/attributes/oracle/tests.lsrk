@@ -191,3 +191,20 @@ pub fn test_cl_attributes_malformed() -> bool:
   let tagged=cl_classify_subject(outcome:0,reference:0,inferred:1,payload:2)
   let extra=cl_resolve_arm_bindings(kind:tagged,variant:b"Foo",name:b"bar",ordinal:1,fields:1,offset:1,index:0)
   return extra.tag==CL_NONE
+
+fn cl_attributes_guard_case(tag,name: Slice[u8],only: bool,hint: Slice[u8],kind: u32,bits: u64,msg: Slice[u8]) -> bool:
+  var dst: FixedArray[u8,768]=fixed_new()
+  for i in 0..<2:
+    let r=cl_attrs_guard(tag:,name:,second:i==1,module:false,svg:false,only:,hint:,kind:,bits:,edit dst:dst.as_mut_slice())
+    if r!=0: return cl_attributes_result(r:,dst:dst.as_slice(),expected:msg,pos:0)
+  return msg.len==0
+
+pub fn test_cl_attributes_publish() -> bool:
+  var row: FixedArray[u32,6]=fixed_new()
+  if cl_handlers_step(count:2,action:7,ordinal:CL_NONE,offset:0,length:0,edit row:row.as_mut_slice().take_mut(5))!=CL_NONE-1: return false
+  if cl_handlers_step(count:2,action:7,ordinal:CL_NONE,offset:0,length:0,edit row:row.as_mut_slice())!=0: return false
+  if cl_handlers_step(count:2,action:7,ordinal:1,offset:42,length:3,edit row:row.as_mut_slice())!=CL_NONE-1: return false
+  if cl_handlers_step(count:2,action:7,ordinal:0,offset:42,length:3,edit row:row.as_mut_slice())!=1: return false
+  if row[0]!=1 or row[1]!=CL_NONE or row[2]!=42 or row[3]!=3: return false
+  if cl_handlers_step(count:2,action:7,ordinal:1,offset:50,length:8,edit row:row.as_mut_slice())!=CL_NONE: return false
+  return row[0]==2 and row[1]==7 and row[4]==50 and row[5]==8

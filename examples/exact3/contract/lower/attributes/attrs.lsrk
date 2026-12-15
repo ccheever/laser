@@ -28,6 +28,7 @@ pub fn cl_check_owner_clearance(a: Slice[u8], edit dst: Slice[u8]) -> u64:
 
 // Explicit binding dispatch before valued target lookup. The editor uses
 // the same special cases as the builder. Zero continues to tag resolution.
+@export_abi
 pub fn cl_attrs(tag,name: Slice[u8]) -> u32:
   if not cl_text(tag) or not cl_text(name): return CL_NONE
   if cl_same(a:name,b:b"decorations"): return 1
@@ -60,3 +61,53 @@ pub fn cl_attributes_transfer_valid(seen: u32) -> bool:
   if (seen&96)!=0: return seen==96
   if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
   return (seen&12)==0 or (seen&12)==12
+
+// Stage zero precedes the shorthand and control producers. A successful
+// reply requests those checks. Stage one runs after both have accepted.
+@export_abi
+pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
+  if not cl_text(tag) or not cl_text(name) or not cl_text(hint): return CL_TAGS_BAD
+  if not second:
+    let iframe=cl_same(a:tag,b:b"iframe")
+    let image=cl_same(a:tag,b:b"image")
+    let sandbox=cl_same(a:name,b:b"sandbox")
+    let load=cl_same(a:name,b:b"load")
+    let message=cl_same(a:name,b:b"message")
+    let src=cl_same(a:name,b:b"src")
+    let media=cl_same(a:tag,b:b"video") or cl_same(a:tag,b:b"audio")
+    let special=(message and cl_same(a:tag,b:b"canvas")) or (load and image)
+    if not iframe and ((src and not media) or ((load or message or sandbox) and not special and not module)):
+      if image and src: return cl_attributes_error(p:0,msg:b"lower-attr-tag\x00write the source as the image's first argument, `image url`: an `image` takes no `src`",edit dst:)
+      let fmt=b"lower-attr-tag\x00`\x01` belongs to \x02, not `\x03`"
+      if message: return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe` or `canvas`",c:tag,edit dst:)
+      if load: return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe`, `image` or a native module",c:tag,edit dst:)
+      return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe`",c:tag,edit dst:)
+    if not svg and not module and only:
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`\x01` is an SVG element's attribute; it does nothing on `\x02`\x03",a:name,b:tag,c:hint,edit dst:)
+    return 0
+  if cl_same(a:name,b:b"alt") and not cl_same(a:tag,b:b"image"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`alt` belongs to `image`, not `\x01`; another element's accessible name is `aria-label`",a:tag,b:b"",c:b"",edit dst:)
+  if not svg and not module and cl_same(a:name,b:b"mask"):
+    return cl_attributes_error(p:0,msg:b"lower-attr-tag\x00`mask` masks SVG elements so far; a box takes `mask-image` (a gradient)",edit dst:)
+  let head=cl_same(a:tag,b:b"head")
+  let status=cl_same(a:name,b:b"status")
+  let meta=cl_same(a:name,b:b"description") or cl_same(a:name,b:b"image") or cl_same(a:name,b:b"canonical")
+  let field=meta or status or cl_same(a:name,b:b"robots") or cl_same(a:name,b:b"edited") or (head and cl_same(a:name,b:b"title"))
+  if field!=head:
+    if field: return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`\x01` belongs to `head`, not `\x02`",a:name,b:tag,c:b"",edit dst:)
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`head` takes only title, description, image, canonical, robots, status, edited; `\x01` is not one",a:name,b:b"",c:b"",edit dst:)
+  if cl_same(a:name,b:b"document") and not cl_same(a:tag,b:b"scroll"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`document` belongs to `scroll`, not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+  if status:
+    let n=f64_from_bits(bits)
+    if kind!=4 or (n!=404.0 and n!=410.0 and n!=503.0): return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`status` is 404, 410 or 503, as a literal: the page answers with it",edit dst:)
+  let area=cl_same(a:tag,b:b"textarea")
+  let input=area or cl_same(a:tag,b:b"input")
+  if input and cl_same(a:name,b:b"text-transform"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`text-transform` does not apply to `\x01`: a field shows what was typed on every host (the web's form controls reset it too); transform the value instead",a:tag,b:b"",c:b"",edit dst:)
+  if not cl_tags_paragraph(tag):
+    if not input and cl_same(a:name,b:b"selectionchange"):
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`selectionchange` belongs to `text`: it reports the part of the reader's text selection inside one paragraph, not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+    if not area and cl_same(a:name,b:b"markup"):
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`markup` belongs to `text` (the reader) or `textarea` (the editor), not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+  return 0

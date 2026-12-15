@@ -270,4 +270,19 @@ pub(crate) fn observe(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
     let a=attrs("press=true").pop().unwrap();
     let err=l.handler("button","press",None,&a,scope,0,&mut Vec::new()).err();
     answer("action",format!("cl_attributes_action_case(name:b\"\",form:0,ai:4294967295,msg:{})",diag(err)));
+
+    for (tag,word) in [
+        ("image","src=x"),("view","src=x"),("view","message=?"),("view","load=?"),("view","sandbox=x"),
+        ("view","alt=x"),("view","mask=x"),("view","description=x"),("head","height=#5"),("view","document=true"),
+        ("head","status=#400"),("head","status=#404"),("head","status=#410"),("head","status=#503"),
+        ("input","text-transform=x"),("textarea","text-transform=x"),("view","selectionchange=?"),
+        ("view","markup=x"),("view","mode=x")
+    ]{
+        let a=attrs(word).pop().unwrap();
+        let err=l.attr(tag,None,&a,scope,0,&mut Vec::new(),&mut Vec::new(),&mut None,None,&[]).err();
+        let (kind,bits)=match &a.value{Expr::Number(n,_)=>(4,n.to_bits()),_=>(0,0)};
+        let only=svg::svg_only_prop(&a.name);
+        let hint=lint::react_native(&a.name).unwrap_or_default();
+        answer("guard",format!("cl_attributes_guard_case(tag:{},name:{},only:{only},hint:{},kind:{kind},bits:{bits},msg:{})",lit(tag),lit(&a.name),lit(hint),diag(err)));
+    }
 }

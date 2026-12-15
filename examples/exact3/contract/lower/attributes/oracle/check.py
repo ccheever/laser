@@ -98,6 +98,8 @@ faults=[
     ('if not found: return 0','if found: return 0','body'),
     ('name:b"pancancel"','name:b"nocancel"','explicit'),
     ('b"popover"','b"popovers"','toggle'),
+    ('n!=404.0','n!=403.0','guard'),
+    ('row[at+1]=length','row[at+1]=offset','publish'),
     ('b"submit"','b"send"','handler'),
     ('b"reorderdrop"','b"reorder"','payload'),
     ('b"placeholder"','b"missing"','nav'),

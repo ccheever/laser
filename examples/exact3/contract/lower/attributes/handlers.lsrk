@@ -63,3 +63,22 @@ pub fn cl_handlers_param_name(i: u32,edit dst: Slice[u8]) -> u32:
 pub fn cl_handlers_next(count,completed: u32) -> u32:
   if completed>=count: return CL_NONE
   return completed
+
+// Private assembly state in words [completed, action, offset, length, ...].
+// A fresh call has no reply. Each successful expression call contributes
+// one range, and the final reply publishes the action with its full list.
+@export_abi
+pub fn cl_handlers_step(count,action,ordinal,offset,length: u32,edit row: Slice[u32]) -> u32:
+  if row.len<2 or count>(row.len-2)/2: return CL_NONE-1
+  if ordinal==CL_NONE:
+    row[0]=0
+    row[1]=CL_NONE
+  else:
+    if ordinal!=row[0] or ordinal>=count or row[1]!=CL_NONE: return CL_NONE-1
+    let at=2+ordinal*2
+    row[at]=offset
+    row[at+1]=length
+    row[0]=ordinal+1
+  let next=cl_handlers_next(count:,completed:row[0])
+  if next==CL_NONE: row[1]=action
+  return next

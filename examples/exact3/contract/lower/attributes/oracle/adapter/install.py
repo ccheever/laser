@@ -48,7 +48,18 @@ def install(lower):
     code=code[:code.index('        let (name, args)')]+(here/'action.rs').read_text()+code[code.index('        let valid = contract_analyze'):]
     code=code.replace('if ai < self.root.actions.len()', 'if reply[1]==1')
     code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
+    code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
     handlers.write_text(code)
+    code=attrs.read_text()
+    start=code.index('        match a.name.as_str()')
+    stop=code.index('        let Some(mut target)',start)
+    special=code[start:stop].replace('match a.name.as_str()', 'match cl_ffi::cl_attrs(tag.as_bytes(),a.name.as_bytes()).unwrap()')
+    for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
+        assert name+' =>' in special
+        special=special.replace(name+' =>',str(index)+' =>')
+    code=code[:start]+special+code[stop:]
+    start=code.index('        let module = native::is_module_tag')
+    attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
 def probes(lower):
     with (lower/'routes.rs').open('a') as f:
         f.write('''

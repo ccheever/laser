@@ -35,3 +35,11 @@ handler on that action. The checks cover closed ternary IDs, redirects
 with repeated guards in private state, and the override order of nested
 frames. The private arm and guard projections do not replace the entry
 visitor. No speed claim follows from these tests.
+
+The 621-answer check passed 91 tests on all four builds, 205 lower tests,
+25 core-eval tests and 26 skipped-entry probes. Handler progress advances
+after each successful expression, retaining the action sentinel until the
+last code range. The tag gate runs twice to preserve which error wins
+around the shorthand and control producers. A sampled sweep now refuses
+all eight faults in each of the four revised modules. The earlier guard
+extent, handler UTF-8 and missing arm boundary survivors have direct tests.

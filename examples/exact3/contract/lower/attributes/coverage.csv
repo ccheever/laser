@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/attrs.rs,690,src,partial,3,attrs.lsrk shared.lsrk,Pan and clearance. Binding builder still Rust.
-contract/lower/src/handlers.rs,172,src,partial,3,handlers.lsrk shared.lsrk,Toggle and event validation and signature choice. Argument assembly remains Rust.
+contract/lower/src/attrs.rs,690,src,partial,3,attrs.lsrk shared.lsrk,Dispatch and tag checks plus pan and clearance. Rust owns binding builder.
+contract/lower/src/handlers.rs,172,src,partial,3,handlers.lsrk shared.lsrk,Toggle and event validation and signature choice. K publishes code ranges. Rust handles arity service and parameter names.
 contract/lower/src/match_view.rs,831,src,partial,3,match_view.lsrk,Inherited defaults plus arm state. Builder and recursive visits remain Rust.
 contract/lower/src/routes.rs,1327,src,partial,3,routes.lsrk shared.lsrk,Route policy and navigation predicates. Rust owns declaration builder and tab traversal.
 contract/lower/src/scroll_bounds.rs,163,src,complete,3,scroll_bounds.lsrk shared.lsrk,All predicates and diagnostics over tag streams.
