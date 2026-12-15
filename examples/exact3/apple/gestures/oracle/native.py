@@ -2,7 +2,7 @@
 import os, shutil, subprocess, sys
 from pathlib import Path
 d=Path(os.environ["TMPDIR"])
-rust=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust")
+rust=Path(os.environ.get("RUST_TREE") or Path(os.environ.get("LANE_ROOT","."))/"rust")
 tree=d/"integrated"
 target=d/"native-target"
 
@@ -17,8 +17,3 @@ def cargo():
             '--config','profile.dev.debug=0','--no-fail-fast',
             '-p','exact-apple-session','-p','exact-apple-images','--features','gestures']
 
-if __name__=="__main__":
-    prepare()
-    cmd=cargo()
-    print(cmd,flush=True)
-    sys.exit(subprocess.call(cmd,cwd=tree,env=dict(os.environ,RUSTFLAGS="--cfg exact_native",RUSTDOCFLAGS="--cfg exact_native")))

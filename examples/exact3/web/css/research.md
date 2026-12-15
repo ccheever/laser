@@ -17,3 +17,21 @@ then checks UTF-8. Rust allocates its own String. The shared process
 peaked at 2,244,608 bytes. There is no separate peak for either arm.
 The observed range for Rust alone spans 1.39 to 362 ms. K took 6.16 to
 262 ms. This does not establish parity.
+
+## Declaration normalization
+
+K validates both strings and builds a stable sequence in a local arena.
+The last value in each complete group is retained separately. An authored
+shorthand shares the group's position but stays after the collapsed
+longhands. K scans quotes, escapes, nested parentheses and Unicode trim
+boundaries. The closed name index is committed data from the styles
+group's Print rows. A reversed sequence exercises all printed names.
+The isolated reference takes the private functions unchanged and rebuilds
+their style lookup from the same frozen registry. A wrong registry could
+affect both. The full publication comparison must check this dependency.
+
+The three-build run reached 108 tests. An optimized native comparison
+matched one million seeded cases. Partial array import support required
+a local value record. A first join failed with
+`K line 182: place native imports before all declarations`.
+The harness now collects imports before declarations, matching the lead.

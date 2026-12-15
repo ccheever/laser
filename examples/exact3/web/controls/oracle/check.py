@@ -134,10 +134,13 @@ def oracle_counts():
     assert stage['stock']==stage['harvest']
     stage['vectors']=results.verify_vectors(work)
 
-def sample():
-    import mutate
-    mutate.audit(work,6)
-    return results.mutations(work),mutate.directed(work)
+def sample(limit):
+    import mutate,regress
+    mutate.audit(work,limit)
+    sample=results.mutations(work,limit)
+    replay=regress.regress(work,regress.load(Path('oracle/regress.tsv')))
+    assert all(ok for row in replay for _,ok in row['columns'])
+    return sample,mutate.directed(work),replay
 
 def indirect(info,log):
     import fixtures
@@ -166,7 +169,8 @@ def linked():
         info=stage[label]=results.analyze(work,label)
         if label=='private' and not code:
             assert info['passed']==ev['rung2']['admission']['passed']
-            results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin'])
+            stage['plans']=audit.plans(work)
+            results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin','web_control_request','web_control_value','ce_lower','ce_drive'])
         if label=='assigned' and not code:
             stage['indirect']=indirect(info,(work/'assigned.log').read_text())
         print(label,info.get('passed'),info.get('failed'),info['calls'],flush=True)
@@ -214,14 +218,20 @@ if __name__=='__main__':
     stage=ev['rung2']=dict(commands=[])
     if mode=='bench':reader()
     if mode!='k':
+        import engine,evaluator
+        stage['evaluator']=engine.build(work,run)
+        stage['evaluator']['replay']=evaluator.test(work)
+    if mode!='k':
         baseline()
         regenerate()
     replay_all(k)
     if mode=='k':sys.exit()
-    stage['commands'].extend(['python3 -B oracle/mutate.py 6','mutate.directed()'])
+    limit=40 if mode=='check' else 6
+    stage['commands'].extend([f'python3 -B oracle/mutate.py {limit}',
+                              'python3 -B oracle/regress.py','mutate.directed()'])
     from concurrent.futures import ThreadPoolExecutor
     pool=ThreadPoolExecutor(max_workers=1)
-    mutations=pool.submit(sample)
+    mutations=pool.submit(sample,limit)
     import joined
     stage['commands'].append('python3 -B oracle/joined.py')
     stage['embed_join']=joined.test(work)
@@ -230,7 +240,7 @@ if __name__=='__main__':
         stage=ev['rung3']=dict(commands=[])
         stage['passed']=linked()
         record()
-    ev['rung2']['mutations'],ev['rung2']['directed']=mutations.result()
+    ev['rung2']['mutations'],ev['rung2']['directed'],ev['rung2']['regressions']=mutations.result()
     pool.shutdown()
     record()
     if mode=='check':sys.exit(0 if stage['passed'] else 1)

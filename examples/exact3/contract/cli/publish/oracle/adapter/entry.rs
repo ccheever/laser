@@ -1,0 +1,53 @@
+// A separate test build, after the untouched suite. Compare all observations
+// first on the stock tree and then with the actual public adapters.
+#[test]
+fn publish_entry_observations() {
+    use std::{
+        fs,
+        time::{Duration, SystemTime},
+    };
+    let dir = std::env::temp_dir().join(format!("entry-observations-{}", std::process::id()));
+    fs::create_dir_all(dir.join(".shells")).unwrap();
+    fs::create_dir_all(dir.join("logic")).unwrap();
+    let output = dir.join("output");
+    crate::publish_plan(&output, b"first", std::iter::empty()).unwrap();
+    assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"first"[..]));
+    crate::publish_plan_output(&output, Some(b"second"), std::iter::empty()).unwrap();
+    assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"second"[..]));
+    let decl = dir.join(".shells/surfaces.json");
+    fs::write(&decl, r#"{"app":[{"name":"title"}]}"#).unwrap();
+    fs::write(dir.join(".shells/keys.json"), r#"{"app":{"k":["accept"]}}"#).unwrap();
+    let args = crate::surface::arguments(&dir).unwrap().unwrap_or_default();
+    assert_eq!(args.get("app"), Some(&vec!["title".to_string()]));
+    let keys = crate::surface::keys(&dir);
+    assert_eq!(
+        keys.get("app").and_then(|k| k.get("k")),
+        Some(&vec!["accept".to_string()])
+    );
+    fs::File::open(&decl)
+        .unwrap()
+        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1234))
+        .unwrap();
+    let path = dir.join("logic/lib.rs");
+    fs::write(&path, "").unwrap();
+    assert_eq!(crate::surface::newer_rust(&dir), Some(path.clone()));
+    assert_eq!(
+        crate::surface::newer_rust_than(&dir, ".shells/surfaces.json"),
+        Some(path)
+    );
+    let mut plan = crate::compile(include_str!("../../corpus/surface.contract")).unwrap();
+    plan.resources[0].args.len = 0;
+    assert!(
+        matches!(crate::surface::shape(&plan),Err(crate::BakeError::Lint{message,..}) if message.contains("takes exactly one"))
+    );
+    let app = dir.join("app.contract");
+    fs::write(&app, "component App:\n  view:\n    text \"Hello\"\n").unwrap();
+    fs::write(
+        dir.join("app.json"),
+        r#"{"app":{"id":"com.example.publish","name":"Publish"}}"#,
+    )
+    .unwrap();
+    let plan = crate::compile_path(&app).unwrap();
+    assert_eq!(plan.app_id, "com.example.publish");
+    fs::remove_dir_all(dir).unwrap();
+}

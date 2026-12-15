@@ -127,7 +127,8 @@ Rust schema, build step or source is needed for the K-only build.
   records, and the text payload. K decides which tables count, which
   rows are upserts and which keys are removed. The adapter executes
   those commands on the caller's maps and copies out scene records.
-  Merge passes the current candidate and incoming row to ce_merge_sides.
+  K requests a whole-table move for an empty destination. Otherwise
+  the adapter passes the candidate and incoming row to ce_merge_sides.
   Erase passes the lower bound to ce_remove_rows or ce_remove_table_key.
 * Native paint input is a loan of tagged columns. K selects owned lists
   even when empty. It packs stop options, serializes shadow and motion
@@ -162,8 +163,8 @@ The nine implementation files contain 1,534 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 3,497 lines (1,775 Rust, 1,118 Python, 589 K, 15 JS).
-* The adapter has 1,274 lines (526 Rust, 748 Python).
+* The oracle has 3,494 lines (1,775 Rust, 1,115 Python, 589 K, 15 JS).
+* The adapter has 1,285 lines (526 Rust, 759 Python).
 * The shell check driver has 25 lines.
 
 See research.md for working storage and REPORT.md for measured results.

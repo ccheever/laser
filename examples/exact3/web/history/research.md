@@ -1,134 +1,106 @@
-# History port findings
+# Static history port findings
 
-## First commit marker
+## What changed in the second pass
 
-The reference harness compiles the two private persistence functions
-verbatim. It takes actual script lines from three turn templates and adds
-empty, partial, repeated, Unicode and seeded cases. 51 byte pairs plus an
-invalid input test passed on all arms. Both seeded changes failed. This
-first slice has no full crate differential yet. The caller owns capacity.
-The writer reserves each part before copying and preserves a refusal.
-Named positions and the sticky signed result keep later additions from
-publishing a partial write (LLP 0037, Where writing the port took attention).
+Variable byte comparisons in bytes, route_instances and web_keep now
+check offset and remaining length before a byte loop. A suffix that differs
+only at its last byte, a short suffix, an empty match at the end and an
+offset past the end have distinct tests. The earlier compiler accepted
+some of these even on a mismatch. The compiler used for this run checks
+unresolved calls and duplicate definitions. The history sources use no
+float literals in f32 arithmetic or Slice[i64]. The wasm32 build fits
+the default stack. The sibling routing helper retains its own bounded
+eq_at comparisons and is exercised by the generated session differential.
 
-See baseline.txt for seven raw pairs from ./check.sh bench. The K call
-validates UTF-8 at entry, while Rust already has a String. The first pair
-took 48.7 ms in K and 2.8 ms in Rust over ten thousand scripts. Process
-peak RSS includes the harness. Results on a shared host and the difference
-in input ownership preclude a parity claim. Keep shipping Rust.
+Shared types come from the lead's types.lsrk. Internal joins and source
+records are private to history. The helper and consumer functions share
+one translation unit, since a function taking an arena or internal
+record cannot cross this ABI. The public boundary uses u32 words,
+byte spans and indices. Base snapshot 006 provides JSON quoting, decimal
+parsing and rendering, Unicode, SHA-256, radix and ASCII operations.
+The sanitizer owns fragment wrapping. The routing group owns the template
+selector in vendor/web/routing_bytes.lsrk. The plan owner still decodes
+the bytecode. The current routespec pattern splitter does not produce
+the plan, action access sets or mounted view.
 
-## Router moves and script specialization
+## Data flow
 
-The scratch crate adds a private test under routes and a lexical replacement
-probe inside route_instances. The shipping functions and all test files
-remain verbatim. K keeps operand origins in an arena and joins saved branch
-stacks by pc. A mismatch drops the proof. The arity bytes include the
-hidden locale, checked against Stdlib at the pin. The two-arena approach
-retains obsolete snapshots to call exit. Deeply branching code needs a
-memory trial. K uses base scalar boundaries and alphanumeric tables for
-the JS token scan and the sanitize sibling for fragment and tab sinks.
-The harness needed Option::Some to avoid an Opcode name collision.
+* Fragment tracing builds a union graph. At each branch K merges saved
+  stack and local origins. It traces only the returned value or requested
+  destination. The branch condition contributes no characters. The
+  action table now includes the sibling's transitive StoreSlot accesses.
+  The plan-wide Rust write cache is unnecessary for correctness. The
+  isolated adapter repacks accesses on every query.
+* The instance schedule is a stream of tagged operations. A host owns
+  the in-progress census and supplies the output of a view, expression,
+  hook, template or binding operation. K picks the sequence, including
+  reverse slot edits and the cold stop. The token scan uses Rust-compatible
+  Unicode identifier boundaries and skips quoted strings with escapes.
+  The reference harness records decisions and separately compares strings.
+  The end-to-end test remains the check for interaction across requests.
+* Kept slots use explicit component paths and arm indices. Guards restrict
+  the sorted set of possible routes. The type walker caches raw SHA-256
+  values by index before applying the 64-level limit, just as Rust does.
+  Child digests are serialized as decimal JSON arrays. A second ordered
+  tuple pass removes ambiguous declarations and preserves disjoint ones.
+  K builds the scope document and emits the leading sixteen hex digits.
+  The order of template choices matters when one branch contains another.
+* Split activation consumes the complete plan binding table. The cold
+  path returns tab indices into a live snapshot. Witness requests pass
+  completed observations back to K in document order. That lets K stop
+  before a later boot that could fail. Width parsing compares the bits of
+  finite positive values and treats NaN, infinities and signed zeros as
+  absent, matching the Rust filter. Visit id parsing also covers the
+  largest u64, a leading plus, overflow and invalid text.
+* The scroll code follows arm parents, resolves lexical frame indices and
+  distinguishes a tab region used by a stack from an unrelated repetition.
+  The tab helper requests constant evaluation only for unselected When
+  regions with an accessibility role binding. It consumes finite labels
+  and event names from the sibling projection and admission APIs.
+* The settings decoder receives a tagged Value tree. It walks fields in
+  the input order and defers missing-field errors until a struct ends.
+  Positional struct inputs, nonzero u32 values, missing namespace fallback,
+  rejection of unknown fields and nested Legacy paths are explicit K
+  decisions. A fixed validation stack is bounded by the schema. Invalid
+  deeper values stop at their first wrong tag. The host transfers the
+  input tree iteratively. No serde derive or from_value runs in the
+  adapter. Rust's escaped diagnostic spelling uses a committed range table
+  regenerated over all Unicode scalars during the check.
 
-## Resource, window and split output
+## Evidence and limitations
 
-K owns the keep index mask, first matching source, case-insensitive header
-test and page, head and runtime rewrites. Inputs come from sibling resource
-and auth facts. The exact-plan encoder remains upstream. Window hashing
-serializes a route parent as four little-endian bytes. Sparse window and
-split maps choose keys in byte order, retaining query order and last
-policy. FNV and SHA-256 are distinct. JS literals in K come from the
-reference templates at the pin. No build step reads Rust to build K.
-The Rust probe compiles the with_window case verbatim. The first expanded
-run passed 268 vectors on wasm32 and 269 tests on all laser test arms.
-An early focused adapter run also passed the three back_hint, ten
-mechanism_matrix and seven multi_window_1212 tests. It had the same
-four failing library tests as stock Rust. A trial of exact-session-web
-failed with E0463 for history_ffi. See the saved log. The full build uses
-an isolated target directory and the direct exact-web-routes-check client.
+The control builds the original pin. A separate scratch tree adds private
+probes and reads the original fixtures. The linked tree replaces bodies
+and leaves all Rust tests in place. The three Cargo targets are separate
+because a restored archive timestamp previously caused a stale probe
+binary to be reused. The application digest tests need a git index of
+the supplied apps. A scratch index supplies those paths without changing
+the archive. No pinned fixture, expected diagnostic or ratchet is updated.
 
-## Persistence and settings
+The native differential generates one million cases per entry. The
+script grammar combines anchors, quote delimiters, escapes, line breaks,
+control bytes, non-ASCII identifiers and adjacent tokens. Width and id
+inputs include extreme exponent and digit runs. The settings generator
+builds typed trees with valid and invalid sequences, objects, numbers,
+missing members, empty keys and nested paths. It compares normalized
+typed results or full diagnostics. The reference is Rust's original
+types, compiled only in the oracle. For invalid UTF-8 at a Rust str
+boundary the reference is from_utf8 rejection.
 
-The harvest now includes the actual darkMode and tags fixture from
-static_data_pages and the resizable, fixed, link-window and standalone
-window plans. All 312 vectors matched in wasm32, native, sanitizer and
-Pilot. The typed domain checks include missing slot, empty and reserved
-legacy key, valid fallback namespace and namespace punctuation. The
-manifest shape and serde rejection text still belong to Rust. The K
-runtime distinguishes an unsupported decoder from a short scratch loan
-using an explicit leading result tag. Persistent types reuse the Exact3
-ordinals and list bound fact. No plan type or borrow crosses a call.
+The bypass check compiles the same forwarding loop with an early return
+before the K call. The unmodified forwarding path must match every
+committed answer. Skipping each distinct writer in turn must produce a
+specific byte mismatch. Closure mutation tests select the writer's full
+transitive set of K helpers and matching committed cases. Every unchanged
+closure must pass. See mutation-results.tsv and mutation-survivors.tsv for
+the sampled sites and the rationale for equivalent edits. These samples
+do not exhaust all source mutations. A passing replay cannot establish
+browser behavior or make a failing Rust suite green.
 
-## Scroll composition
-
-In the assembly trial K specializes the fixed route session, capture,
-restoration, retry, list, heading, commit, receipt and path templates.
-The parent still supplies private path and frame facts. Twenty-five
-additional byte vectors matched, including split placement, retained
-scroll, rows and document windows. The tests caught an allocation
-mistake in the first wasm host (see the lane blockers). All script
-bytes are committed K literals. The fixed includes and choices are
-expanded into ordinary K branches, leaving markers for downstream phases.
-
-## Source tracing and focus selection
-
-Fragment flow uses a worklist of slot and derive bodies. K records
-the values on forward edges, merges live stack and local shapes and
-builds a union graph for sources. Walking it backwards excludes a
-condition that contributes no characters. Hash fragments, stored values,
-encoded components and malformed stack paths exercise different outcomes.
-The K scanner tests action instructions directly. The reference memoizes
-the transitive access index on the plan. The scanner has no way to attach
-that cache to the lead's WebFacts handle in this checkout.
-
-The slot pass follows arm parents, treats component frames separately
-and emits numeric depths in reached order. The Rust oracle takes the
-depth and locals statements verbatim. It is weaker than an end-to-end
-comparison of the instrumented view. The tab table has one parent edge
-per node and arm. This avoids borrowed plan addresses in the K walk.
-A list with multiple possible roles allows the walk to continue to an
-outer list. For a list whose sole possible role is tablist, it stops.
-
-## Width and ordering
-
-K groups split declarations by ascending minimum width, preserves
-declaration order within a group and emits distinct ancestor pairs after
-single-pane rules. Small tables are rescanned to avoid a fixed table
-size. Nested grouping is quartic in the worst case. Undeclared splits
-use finite positive f64 widths. Unsigned bit order agrees with numerical
-order on that domain. Snapshot 006 supplies the parser, display, Unicode
-whitespace, string comparison and digest code. The private helpers
-for numbers, inline quoting and sparse script concatenation are in
-bytes.lsrk. No platform libm entry point is used.
-
-## Failure evidence
-
-A missing Rust input, a K refusal, a compiler rejection, a test
-failure and a surviving mutation have distinct meanings. The first
-audit missed a cross-file table helper and part of the digest because
-the selected tests omitted their callers. I added callers and persisted
-lists with bounds and variants, a mixed kept slot, a conditional raw
-fragment and malformed tab and namespace rows. Short buffers are tried
-before the exact-size call for every nonempty answer. A successful
-short call fails the test. This is still a sample of the mutation space.
-The complete stock and linked commands are expensive on the shared host.
-See REPORT.md for scope, counts and any failures. No shipping change
-or comparison against an installed browser is claimed.
-
-## Final scope
-
-The final K supports 29 differentiated entry points. The tab classifier
-now consumes raw finite roles and event names. The scroll frame pass
-uses the router slot and the key and subject instruction triples. It
-consults the lexical region supplied by the projection owner. A client
-pass selects back, select and reset calls and classifies resource and
-session facts. All 499 byte vectors passed. With the six extra
-boundary tests all three Laser arms passed 505 cases.
-
-The full linked run used the previous K revision. It traced 2,044,162
-static-web calls and 32,941 dependent calls. The latest adapter ran the
-focused static-web targets and the complete dependent. Looking at the
-call counts, an adapter that repacks a full plan for each site is a poor
-performance model. Caching immutable rows at the publication owner
-would avoid that overhead. The present benchmark measures only the
-first-acceptance writer. The two matching control failure sets include
-byte and fixture expectations. They do not demonstrate a green release.
+The expensive operations are repeated plan packing, retained source
+snapshots, per-call scratch, repeated linear scans and calls into sibling
+Rust APIs. The linked diagnostic trace also charges file I/O to this
+harness. It is unsuitable for benchmarking. The paired first-acceptance
+workload starts with a valid Rust String. K checks UTF-8 and crosses an
+ABI at each insertion. Use the raw pairs and process RSS for this one
+workload only. There is no whole-application performance claim.

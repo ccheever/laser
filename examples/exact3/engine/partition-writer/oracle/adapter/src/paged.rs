@@ -211,7 +211,7 @@ impl<'a, D: StoreDirectory> PagedWriter<'a, D> {
         let prior = recovered
             .map(|c| [c.id, c.page as u64, c.next as u64])
             .unwrap_or_default();
-        let live = ffi::pw_recover(&mut self.state, seq, prior[0], prior[1] as u32).unwrap();
+        let live = ffi::pw_recover(&mut self.state, seq, prior[0], u32::try_from(prior[1]).unwrap()).unwrap();
         #[cfg(test)]
         {
             self.attempted_first = None;
