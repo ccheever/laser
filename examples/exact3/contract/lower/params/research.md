@@ -265,3 +265,17 @@ another reason to avoid drawing a speed conclusion. All checksums agree.
 The supplemental CLI and explore-engine controls ran on the base 004
 adapter. The final standalone verification, reference replay and main
 adapter rebuild use base 005 in a separate scratch tree.
+
+The additional exact-explore-engine run passed 94 tests, including the
+generated runner schedules and search. Six census tests failed and one
+test was ignored. The control command
+`cargo test --offline --locked -p exact-explore-engine --test census`
+failed the identical six tests in the unmodified tree. They include
+`EnvViewport::resize_with_sample: missing step mapping or named exception`
+and a parser reporting "unexpected content, expected nothing".
+The API source, explorer source, tests and findings.toml used by that
+census match byte for byte. The additional doc target also exited with
+`error[E0463]: can't find crate for exact_core_engine` during the next
+base rebuild. oracle/supplement.json reports observed test names and
+counts. A doc compilation failure does not appear as a failed test name.
+This dependent earns no coverage credit.

@@ -108,3 +108,10 @@ scratch/target/cl_params/contract.log and scratch/target/cl_params/focus.log.
 The complete preflight target passed all 77 tests on an immediate rerun
 using the same overlay, two test threads and unchanged assertions. The
 initial lock error is retained above and in oracle/cli-comparison.json.
+
+The additional explore-engine adapter run observed 94 passes, 6 failures
+and 1 ignored test. An unchanged Rust census rerun reproduced all six
+failures. They concern a missing viewport mapping and fixture parsing.
+The doc target also failed to find exact_core_engine during an overlapping
+build. See oracle/supplement.json, scratch/ref-census and
+scratch/target/cl_params/explore.log. No rung is based on this suite.
