@@ -1,6 +1,7 @@
 from "gm_transfers.lsrk" import gm_transfers_reserve, gm_transfers_budget, gm_transfers_run
 fn gm_test_reserve(len, align, cursor, cap, free, used: u64, a: u32, key, at, next, after, pos: u64) -> bool:
 	var p: FixedArray[u64, 5]=fixed_new()
+	p[1]=89
 	let first=gm_transfers_reserve(length: len, alignment: align, cursor:, capacity: cap, active: cap!=0, bucket: false, free: 0, used: 0, edit plan: p.as_mut_slice())
 	if first==0: return a==0 and p[1]==at and p[2]==next and after==used
 	if first!=1 or p[0]!=key: return false

@@ -13,3 +13,4 @@ def source(root):
 faults=[("length<=capacity","length<capacity"),("free-used-1","free-used"),
         ("b[1]+3","b[1]+2"),("b[0]>=b[1]","b[0]>b[1]"),
         ("row+255","row+254"),("height-y: h=height-y","height-y: h=height")]
+faults += [("plan[1]=0","plan[2]=0")]
