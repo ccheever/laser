@@ -169,3 +169,19 @@ LSR0002 and the region-only join gave "mixed indentation" on a tabbed
 Plan source. The standalone join now expands those tabs as in the root
 build. Each repeat checks the time of the new ledger so a previous
 output cannot stand in for the failed invocation.
+
+## Mutation audit
+
+The 12 final kmutate tables in oracle/mutations were collected on
+335a4d45 with seed 1 and up to 40 faults per file. 455 of 460 were
+refused and none timed out. The five unchanged outcomes are explained
+in mutation-survivors.tsv. A fresh script checks the selected source
+lines, counts, results and explanations against the manifests. Repeat
+the sweep after any production or test change. The final stage of
+the policy audit added a test that a restricted property is refused
+even when a caller supplies a numeric-sides fact intended for styles.
+
+The repository gate passed all 22 budget regressions, issue formatting
+and LLP metadata checks. Integration and differential runs used the
+pinned source checkout only as read-only input to the scratch staging
+driver. No Rust build step generates production K.

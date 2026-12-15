@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	7	1	!=	==	refused	5	if n==0 or full.len==0 or full.len%3!=0 or selected.len%3!=0: return 5
+projection.lsrk	7	1	!=	==	refused	4	if n==0 or full.len==0 or full.len%3!=0 or selected.len%3!=0: return 5
+projection.lsrk	10	1	<	<=	refused	0	for i in 1..<n:
+projection.lsrk	14	1	parent==CL_NONE	true	refused	2	if parent==CL_NONE: continue
+projection.lsrk	14	1	parent==CL_NONE	false	refused	5	if parent==CL_NONE: continue
+projection.lsrk	15	1	parent>=i	false	refused	4	if parent>=i: return 5
+projection.lsrk	17	1	ancestor==CL_NONE	true	refused	3	if ancestor==CL_NONE: continue
+projection.lsrk	24	1	<	<=	refused	4	if j<i: rank+=1
+projection.lsrk	29	1	==	!=	refused	2	if full[q]==ancestor and full[q+1]==selected[p+1] and full[q+2]==selected[p+2]:
+projection.lsrk	29	1	==	!=	refused	4	if full[q]==ancestor and full[q+1]==selected[p+1] and full[q+2]==selected[p+2]:
+projection.lsrk	29	1	==	!=	refused	4	if full[q]==ancestor and full[q+1]==selected[p+1] and full[q+2]==selected[p+2]:
+projection.lsrk	29	1	full[q]==ancestor and full[q+1]==selected[p+1] and full[q+2]==selected[p+2]	true	refused	4	if full[q]==ancestor and full[q+1]==selected[p+1] and full[q+2]==selected[p+2]:
+projection.lsrk	43	1	name[i]==35	true	refused	2	if name[i]==35: mark=i
+projection.lsrk	46	1	start<name.len and name[start]==43	true	refused	3	if start<name.len and name[start]==43: start+=1
+projection.lsrk	46	1	==	!=	refused	3	if start<name.len and name[start]==43: start+=1
+projection.lsrk	49	1	<	<=	refused	0	for i in start..<name.len:
+projection.lsrk	51	1	<	<=	refused	4	if c<48 or c>57: return name.len
+projection.lsrk	51	1	c<48 or c>57	true	refused	3	if c<48 or c>57: return name.len
+projection.lsrk	53	1	>	>=	refused	4	if acc>4294967295: return name.len
+projection.lsrk	62	1	full.len%5!=0 or selected.len%5!=0	false	refused	3	if full.len%5!=0 or selected.len%5!=0: return 5
+projection.lsrk	62	1	!=	==	refused	3	if full.len%5!=0 or selected.len%5!=0: return 5
+projection.lsrk	62	1	!=	==	refused	4	if full.len%5!=0 or selected.len%5!=0: return 5
+projection.lsrk	63	1	indices.len<selected.len/5	true	refused	4	if indices.len<selected.len/5: return 2
+projection.lsrk	63	1	indices.len<selected.len/5	false	refused	3	if indices.len<selected.len/5: return 2
+projection.lsrk	67	1	selected[p+2]>=mapping.len	false	refused	4	if selected[p+2]>=mapping.len: return 1
+projection.lsrk	73	1	full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner	false	refused	4	if full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner: continue
+projection.lsrk	73	1	full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner	true	refused	3	if full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner: continue
+projection.lsrk	73	1	!=	==	refused	3	if full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner: continue
+projection.lsrk	73	1	or	and	refused	3	if full[q]!=selected[p] or full[q+1]!=selected[p+1] or full[q+2]!=owner: continue
+projection.lsrk	74	1	==	!=	refused	4	if first==CL_NONE:
+projection.lsrk	74	1	first==CL_NONE	true	refused	3	if first==CL_NONE:
+projection.lsrk	78	1	first==CL_NONE	true	refused	4	if first==CL_NONE: return 1
+projection.lsrk	78	1	==	!=	refused	3	if first==CL_NONE: return 1
+projection.lsrk	81	1	true	false	refused	3	if first!=i: changed=true
+projection.lsrk	88	1	requests!=0	false	refused	3	if requests!=0: return true
+projection.lsrk	89	1	states.len!=0 and states[states.len-1]!=0	true	refused	2	if states.len!=0 and states[states.len-1]!=0: return true
+projection.lsrk	90	1	and	or	refused	4	if actions.len!=0 and actions[actions.len-1]!=0: return true
+projection.lsrk	92	1	resources[i]!=0	true	refused	3	if resources[i]!=0: return true
+projection.lsrk	92	1	true	false	refused	3	if resources[i]!=0: return true
+projection.lsrk	93	1	false	true	refused	3	return false
