@@ -27,20 +27,21 @@ the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The seventeen individual receipts and the base rows
-give 29 complete files, 45 partial files, 78 replayed tests and 14
-untouched files. All seventeen group receipts use 2f0700f0.
-The active compiler is 9d7587d8. The highest rungs from zero through three
-contain 14, 0, 49 and 103 files respectively. The full combined
-rerun is pending. See [the merge notes](LEAD-NOTES.md#merge-2cd2451f3).
+unported methods. The current counts are provisional.
+[Looks](looks/coverage.csv) lists spare.rs as partial at rung zero
+without a K file. The strict ledger rejects that row. The table counts
+it as untouched pending a correction. The 17 group receipts use
+2f0700f0. The active compiler is 9d7587d8. The highest rungs from
+zero through three contain 15, 1, 52 and 98 files respectively.
+The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 29 | 6,426 |
-| Partial | 45 | 22,614 |
-| Replayed | 78 | 20,649 |
+| Complete | 25 | 4,724 |
+| Partial | 49 | 24,316 |
+| Replayed | 77 | 20,458 |
 | Adapter | 0 | 0 |
-| Untouched | 14 | 5,392 |
+| Untouched | 15 | 5,583 |
 | Total | 166 | 55,081 |
 
 For the newline audit use `python3 oracle/ledger.py --groups --newlines`

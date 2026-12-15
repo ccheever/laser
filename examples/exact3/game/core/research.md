@@ -940,3 +940,11 @@ let this test use the production decoder and the ordinary block
 comparator unchanged. That full record passed on native, ASan/UBSan
 and Pilot in 6.04 seconds. A small local arena also built for
 freestanding Wasm. A borrowed arena parameter still cannot lend.
+
+[observed] At 3b5476346, Archives withdrew two full autosave claims.
+Looks downgraded name work and restarts, and withdrew the spare
+model. Views reduced view.rs to rung 1. The strict inventory rejects
+the combination of partial, rung zero and an empty path for spare.rs.
+I counted it as untouched in a disposable copy for the provisional
+table. No group files or validation rules changed. The 166 paths
+total 55,081 assigned lines with 4,724 in 25 complete files.
