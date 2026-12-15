@@ -23,8 +23,8 @@ a panic on that result. The input byte limit takes precedence over
 plan lookup in observed mode. In the vectors a dot denotes zero bytes
 and a dash denotes a refused operation.
 
-The harness comprises 200 Rust adapter lines, 482 other Rust oracle lines,
-26 benchmark lines, 403 Python lines, 121 K test lines and 16 JavaScript lines. Generated bindings live in scratch.
+The harness comprises 200 Rust adapter lines, 489 other Rust oracle lines,
+26 benchmark lines, 425 Python lines, 127 K test lines and 16 JavaScript lines. Generated bindings live in scratch.
 
 ## Reproduction
 
@@ -85,3 +85,8 @@ sanitizer, Pilot and wasm suites. The current sample is in
 `mutation-survivors.tsv` explains equivalent changes across audits.
 A refusal can occur during checking, compilation or replay, including
 a replay that exceeds the four-second execution limit.
+
+The full check also runs stock Rust and compares the integration counts,
+failed names and assertion values with the overlay. Four dependent tests
+fail on both sides at this pin. The final integration assertion remains
+active. See AUDIT-RESPONSE.md and the stock field in evidence.json.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+orbit.lsrk	10	1	end<=as_u64(dst.len)	true	refused	3	if end<=as_u64(dst.len):
+orbit.lsrk	10	1	end<=as_u64(dst.len)	false	refused	4	if end<=as_u64(dst.len):
+orbit.lsrk	10	1	<=	<	refused	3	if end<=as_u64(dst.len):
+orbit.lsrk	22	1	<	<=	refused	0	for k in 0..<i:
+orbit.lsrk	24	1	old==0	true	refused	3	if old==0: continue
+orbit.lsrk	27	1	not	(removed)	refused	3	if not vfy_same(a: entity,b: data.take(mid).tail(rows[j+1])): continue
+orbit.lsrk	28	1	first==i	true	refused	2	if first==i: first=k
+orbit.lsrk	28	1	first==i	false	refused	2	if first==i: first=k
+orbit.lsrk	29	1	vfy_same(a: spelling,b: data.take(rows[j+3]).tail(mid))	true	refused	3	if vfy_same(a: spelling,b: data.take(rows[j+3]).tail(mid)): return old-1
+orbit.lsrk	38	1	!=	==	refused	2	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32	false	refused	3	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	<	<=	refused	3	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	or	and	refused	6	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	or	and	refused	5	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	<	<=	refused	4	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	38	1	or	and	refused	4	if rows.len%6!=0 or table.len<rows.len/3 or counts.len<2 or digest.len<32: return 0
+orbit.lsrk	50	1	>	>=	refused	2	if lo>mid or mid>hi or hi>data.len: return 0
+orbit.lsrk	50	1	or	and	refused	3	if lo>mid or mid>hi or hi>data.len: return 0
+orbit.lsrk	53	1	tag==0	true	refused	4	if tag==0:
+orbit.lsrk	55	1	tag==1 or tag==2	true	refused	3	else if tag==1 or tag==2:
+orbit.lsrk	55	1	==	!=	refused	2	else if tag==1 or tag==2:
+orbit.lsrk	57	1	tag==2	false	refused	3	if tag==2: p=vfy_le(edit dst: bytes,at: p,n: length,width: 4)
+orbit.lsrk	57	1	==	!=	refused	3	if tag==2: p=vfy_le(edit dst: bytes,at: p,n: length,width: 4)
+orbit.lsrk	58	1	tag==3	true	refused	3	else if tag==3:
+orbit.lsrk	58	1	tag==3	false	refused	3	else if tag==3:
+orbit.lsrk	66	1	==	!=	refused	2	else if tag==6: p=vfy_le(edit dst: bytes,at: p,n: 49,width: 1)
+orbit.lsrk	66	1	tag==6	true	refused	4	else if tag==6: p=vfy_le(edit dst: bytes,at: p,n: 49,width: 1)
+orbit.lsrk	67	1	==	!=	refused	3	else if tag==7 or tag==8:
+orbit.lsrk	67	1	tag==7 or tag==8	false	refused	3	else if tag==7 or tag==8:
+orbit.lsrk	67	1	or	and	refused	3	else if tag==7 or tag==8:
+orbit.lsrk	72	1	<=	<	refused	5	else if tag<=16:
+orbit.lsrk	74	1	tag==10	true	refused	2	if tag==10: p=vfy_le(edit dst: bytes,at: p,n: length,width: 1)
+orbit.lsrk	74	1	tag==10	false	refused	5	if tag==10: p=vfy_le(edit dst: bytes,at: p,n: length,width: 1)
+orbit.lsrk	75	1	tag==11	false	refused	3	if tag==11:
+orbit.lsrk	79	1	tag>=15	true	refused	3	if tag>=15: p=vfy_le(edit dst: bytes,at: p,n: length,width: 4)
+orbit.lsrk	82	1	>	>=	refused	2	if p>as_u64(bytes.len): return 1
+orbit.lsrk	96	1	end<start or end>data.len	false	refused	4	if end<start or end>data.len: return 0
+orbit.lsrk	97	1	distinct[i]>k	false	refused	2	if distinct[i]>k: k=distinct[i]
+orbit.lsrk	97	1	distinct[i]>k	true	refused	4	if distinct[i]>k: k=distinct[i]
+orbit.lsrk	98	1	i!=0	false	refused	4	if i!=0: p=vfy_append(edit dst:,at: p,data: b", ")

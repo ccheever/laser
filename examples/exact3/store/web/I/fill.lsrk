@@ -1,0 +1,74 @@
+// A chain retains a current image and a block loan until its last
+// in-range entry is consumed. The three words are the current request,
+// end flag and eligible rows. Responses depend on the last request.
+// 1 next part, 2 read resident image, 3 open, 4 cursor probe,
+// 5 forward read, 6 cached pointer read, 7 regular read, 8 limit,
+// 9 skip entry, 10 release, 11 retry part, 12 retry cursor, 0 done.
+@export_abi
+pub fn sw_fill_next(edit s: Slice[u32], open_part, cached, bounded, resident, pointers: bool, reply: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=3 or s[0]>10: return SW_NONE
+	let prior=s[0]
+	if prior==0 and (s[1]!=0 or s[2]!=0): return 0
+	if prior==1:
+		if reply==SW_NONE:
+			s[1]=1
+			return 0
+		if reply==0: return 11
+		if reply==2:
+			s[0]=2
+			return 2
+		s[0]=3
+		return 3
+	if prior==2:
+		if reply==0:
+			return 11
+		s[0]=3
+		return 3
+	if prior==4:
+		if reply==3:
+			s[0]=7
+			if cached and pointers: s[0]=6
+			if bounded and not resident: s[0]=5
+			return s[0]
+		if reply==1 and not cached: return 0
+		s[0]=10
+		if reply==2 and not cached: s[0]=9
+		return s[0]
+	if prior>=5 and prior<=7:
+		if prior==5 and reply==0: return 12
+		if cached:
+			s[0]=8
+			return 8
+	if prior==8:
+		s[2]=reply
+		if reply!=0: return 0
+	s[0]=4
+	if not open_part: s[0]=1
+	return s[0]
+
+// Rewind a listed part only when the image did not open. A stalled
+// cursor already holds its part. Reopening for the diagnostic seed
+// starts the same forward part again with a fresh seek.
+@export_abi
+pub fn sw_fill_retry(next: u32, listed, opened, reverse, seed: bool) -> u32:
+	if not listed or next==0: return SW_NONE
+	if seed and (not opened or reverse): return SW_NONE
+	return next-1
+
+// Row loans are held across pauses. A complete call transfers them
+// all and clears the job's row count. Never grow on pause or return.
+@export_abi
+pub fn sw_fill_rows(edit s: Slice[u32], filled, present: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=2 or s[0]>s[1]: return SW_NONE
+	if not filled: return 0
+	if not present:
+		s[0]=0
+		s[1]=0
+		return 1
+	let n=sw_job_storage(count: s[0], capacity: s[1])
+	if n==SW_NONE: return SW_NONE
+	s[1]=n
+	s[0]+=1
+	return 2

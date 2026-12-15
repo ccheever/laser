@@ -1,0 +1,85 @@
+// A snapshot projection is an array of {path, style: [...], component: [...]}.
+// Unparseable files keep their path but have no declarations.
+fn cli_fe_source(path: Slice[u8]) -> bool:
+	return path.len>=9 and path.eq_at(path.len-9,b".contract")
+
+fn cli_fe_declares(s: Slice[u8], p: u32, key,name: Slice[u8]) -> bool:
+	facets fuel
+	let q=cli_fe_get(s:, p:, key:)
+	if q==CLI_FE_NONE or s[q]!=2: return false
+	var i=q+5
+	let end=cli_fe_end(s:, p: q)
+	while i<end:
+		if cli_fe_is(s:, p: i, name:): return true
+		i=cli_fe_end(s:, p: i)
+	return false
+
+fn cli_fe_target(kind,name: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	let _=cli_fe_byte(edit w:, edit dst:, x: 96)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: kind)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 32)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: name)
+	return cli_fe_byte(edit w:, edit dst:, x: 96)
+
+@export_abi
+pub fn cli_file_of(s,named,name: Slice[u8], explicit,component: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or s[0]!=2 or base_validate(named)!=as_u64(named.len) or base_validate(name)!=as_u64(name.len): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	if explicit:
+		let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+		let _=cli_fe_put(edit w:, edit dst:, bytes: named)
+		return cli_fe_done(w)
+	if component: return cli_fe_select(s:, name:, kind: b"component", edit dst:)
+	return cli_fe_select(s:, name:, kind: b"style", edit dst:)
+
+fn cli_fe_select(s,name,kind: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=CliFeWriter(n: 0, status: 0)
+	var matches: Arena[u32]=arena_new(0)
+	var i: u32=5
+	while i<s.len:
+		let p=cli_fe_get(s:, p: i, key: b"path")
+		if p==CLI_FE_NONE or s[p]!=1: return -2
+		let path=s.tail(p+5).take(cli_fe_read(s:, i: p+1))
+		if cli_fe_source(path) and cli_fe_declares(s:, p: i, key: kind, name:):
+			if not matches.push(p): return -3
+		i=cli_fe_end(s:, p: i)
+	if matches.len==1:
+		let p=matches.at(0)
+		let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+		let _=cli_fe_put(edit w:, edit dst:, bytes: s.tail(p+5).take(cli_fe_read(s:, i: p+1)))
+		return cli_fe_done(w)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 1)
+	if matches.len==0:
+		let _=cli_fe_put(edit w:, edit dst:, bytes: b"no file of the app declares ")
+		let _=cli_fe_target(kind:, name:, edit w:, edit dst:)
+		if kind.len==5:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b" (a node's own row is \x60set-row\x60's at its place, LLP 1122 T5)")
+	else:
+		let _=cli_fe_target(kind:, name:, edit w:, edit dst:)
+		let _=cli_fe_put(edit w:, edit dst:, bytes: b" is declared in ")
+		for j in 0..<matches.len:
+			let p=matches.at(j)
+			if j>0:
+				let _=cli_fe_put(edit w:, edit dst:, bytes: b" and ")
+			let _=cli_fe_byte(edit w:, edit dst:, x: 96)
+			let _=cli_fe_put(edit w:, edit dst:, bytes: s.tail(p+5).take(cli_fe_read(s:, i: p+1)))
+			let _=cli_fe_byte(edit w:, edit dst:, x: 96)
+		let _=cli_fe_put(edit w:, edit dst:, bytes: b": name the \x60file\x60")
+	return cli_fe_done(w)
+
+@export_abi
+pub fn cli_edit_files(s,path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or s[0]!=2 or base_validate(path)!=as_u64(path.len): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	if cli_fe_source(path):
+		var i: u32=5
+		while i<s.len:
+			if cli_fe_is(s:, p: cli_fe_get(s:, p: i, key: b"path"), name: path):
+				let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+				return cli_fe_done(w)
+			i=cli_fe_end(s:, p: i)
+	let _=cli_fe_error(edit w:, edit dst:, a: b"\x60", b: path, c: b"\x60 is no Contract source of the app's own: a package's file, or one outside the app, is edited in its own project")
+	return cli_fe_done(w)

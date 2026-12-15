@@ -1,0 +1,212 @@
+@export_abi
+pub fn test_g3_model_admission() -> bool:
+	facets fuel
+	var state: FixedArray[u64,29]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var transfers: FixedArray[u32,2]=fixed_new()
+	let cat=G3_MODEL_SCENE
+	let id=cat.read_u64_le(36)
+	let pic=cat.read_u64_le(100)
+	let bad=g3_model_assets_group(cat:, group: 31, bound: 255, registered: false, moving: false, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())
+	if bad.status!=832: return false
+	if g3_model_assets_group(cat:, group: 31, bound: 255, registered: true, moving: false, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice()).status!=838: return false
+	var tiny: FixedArray[u32,1]=fixed_new()
+	let need=g3_model_assets_group(cat:, group: 31, bound: 256, registered: true, moving: false, edit state: state.as_mut_slice(), edit order: tiny.as_mut_slice(), edit slots: slots.as_mut_slice())
+	if need.status!=1 or need.detail!=2 or need.remaining!=26: return false
+	let ok=g3_model_assets_group(cat:, group: 31, bound: 256, registered: true, moving: true, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())
+	if ok.status!=0 or ok.completed!=1 or ok.remaining!=26 or ok.detail!=2: return false
+	let w=g3_model_arrival_wanted(cat:, state: state.as_slice(), order: order.as_slice(), slots: slots.as_slice(), start: 0)
+	if w.detail!=1 or w.completed!=id or w.remaining!=7: return false
+	let no=g3_model_arrival_record(cat:, data: b"", digest: id, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())
+	if no.status!=835 or no.completed!=7 or no.detail!=0: return false
+	let m=g3_model_arrival_record(cat:, data: G3_MODEL_MESH, digest: id, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())
+	if m.status!=0 or m.detail!=1 or transfers[0]!=0 or m.remaining!=2: return false
+	let p=g3_model_arrival_wanted(cat:, state: state.as_slice(), order: order.as_slice(), slots: slots.as_slice(), start: 0)
+	if p.detail!=2 or p.completed!=pic or p.remaining!=13: return false
+	let wait=g3_model_arrival_next(order: order.as_slice(), edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())
+	if wait.status!=4 or wait.detail!=0 or state[20]!=0: return false
+	let a=g3_model_arrival_record(cat:, data: G3_MODEL_PIXELS, digest: pic, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())
+	if a.status!=0 or a.detail!=1 or transfers[0]!=1: return false
+	let next=g3_model_arrival_next(order: order.as_slice(), edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())
+	return next.status==4 and next.detail==1 and next.completed==0 and next.remaining==1
+
+fn g3_test_model_open(edit state: Slice[u64], plan: Slice[u32]) -> bool:
+	facets fuel
+	var spans: FixedArray[u32,7]=fixed_new()
+	var row: FixedArray[u8,128]=fixed_new()
+	let open=g3_model_arrival_open(data: G3_MODEL_MESH, plan:, edit state:, edit spans: spans.as_mut_slice())
+	if open.status!=0 or open.detail!=0 or open.completed!=1 or open.remaining!=1: return false
+	let p=g3_model_arrival_material(cat: G3_MODEL_SCENE, data: G3_MODEL_MESH, spans: spans.as_slice(), part: 0, edit dst: row.as_mut_slice())
+	if p.status!=0 or p.detail!=0 or p.completed!=0: return false
+	for i in 0..<128:
+		if row[i]!=G3_MODEL_PAYLOAD[i]: return false
+	return true
+
+fn g3_test_model_index_rows(event: Slice[u8], first,n,second: u32) -> bool:
+	facets fuel
+	if n!=3 or event.read_u32_le(4)!=first or event.read_u32_le(48)!=3 or event.read_u32_le(52)!=second: return false
+	var words: FixedArray[u32,6]=fixed_new()
+	if not g3_model_arrival_indices(data: G3_MODEL_MESH, first:, count: n, edit dst: words.as_mut_slice()): return false
+	for i in 0..<3:
+		if words[i]!=event.read_u32_le(8+4*i) or words[3+i]!=event.read_u32_le(56+4*i): return false
+	return true
+
+fn g3_test_model_rectangle(event: Slice[u8], rect: Slice[u32]) -> bool:
+	for j in 0..<7:
+		if rect[j]!=event.read_u32_le(4+j*4): return false
+	return true
+
+fn g3_test_model_batch(input: Slice[u8], pos,end,mask: u32, plan,order: Slice[u32], edit state: Slice[u64], edit slots: Slice[u32], edit resident: Slice[u64], edit rect: Slice[u32]) -> u64:
+	facets fuel
+	let cat=G3_MODEL_SCENE
+	var cursor=pos
+	var cursor_mask=mask
+	for attempt in 0..<128:
+		let next=g3_model_arrival_next(order: order, edit state: state, edit slots: slots)
+		if next.status!=4 or next.detail==0: return 0
+		if next.detail==2:
+			let f=g3_model_arrival_finish(plan: plan, unwritten: cursor_mask, culling: true, edit state: state)
+			if f.detail==0: break
+			if cursor>=end: return 0
+			if f.detail==6:
+				if input.read_u32_le(cursor)!=6 or input.read_u32_le(cursor+4)!=as_u32(f.completed): return 0
+				cursor_mask=as_u32(f.remaining)
+				cursor+=48
+				continue
+			if f.detail!=7: return 0
+			if f.completed!=0:
+				if input.read_u32_le(cursor)!=7: return 0
+				cursor+=48
+			if cursor>=end or input.read_u32_le(cursor)!=8: return 0
+			cursor+=48
+			break
+		if next.detail==1 and next.completed==0:
+			if not g3_test_model_open(edit state: state, plan: plan): return 0
+		if next.detail!=1 and next.detail!=3: return 0
+		let q=g3_model_arrival_step(cat:, data: G3_MODEL_PIXELS, plan: plan, geometry: true, edit state: state, edit resident: resident, edit rect: rect)
+		if q.status!=4: return 0
+		if q.detail==0: break
+		if q.detail==1: continue
+		if cursor>=end: return 0
+		let event=input.tail(cursor)
+		let first=as_u32(q.completed)
+		let n=as_u32(q.remaining)
+		if q.detail!=event.read_u32_le(0): return 0
+		if q.detail==2:
+			if first!=event.read_u32_le(4) or n*36!=event.read_u32_le(8) or rect[0]!=40+36*first: return 0
+		if q.detail==3:
+			if not g3_test_model_index_rows(event:, first:, n:, second: rect[0]): return 0
+			cursor+=48
+		if q.detail==4 and (first!=0 or n!=1 or event.read_u32_le(4)!=9): return 0
+		if q.detail==5:
+			if not g3_test_model_rectangle(event:, rect: rect): return 0
+			if first!=event.read_u32_le(32) or n!=event.read_u32_le(36): return 0
+		cursor+=48
+	return as_u64(cursor)|(as_u64(cursor_mask)<<32)
+
+fn g3_test_model_transfer(tag,offset: u32) -> bool:
+	facets fuel
+	let cat=G3_MODEL_SCENE
+	var plan: FixedArray[u32,17]=fixed_new()
+	let ready=g3_model_assets_new(cat:, astc: true, bc: false, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice())
+	if ready.status!=0: return false
+	var mask=plan[12]
+	var state: FixedArray[u64,29]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var resident: FixedArray[u64,24]=fixed_new()
+	var rect: FixedArray[u32,7]=fixed_new()
+	if tag==3 or tag==5: resident[1]=2
+	let init=g3_model_assets_group(cat:, group: 31, bound: 256, registered: true, moving: false, edit state: state.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())
+	if init.status!=0: return false
+	// The sealed provider input is checked separately by test_g3_model_admission.
+	state[1]=2
+	order[1]=1
+	slots[0]=2
+	slots[13]=2
+	let config=g3_model_arrival_state(cmd: 1, value: tag, debug: tag!=5, edit state: state.as_mut_slice())
+	if config.group_id!=31 or config.bound!=256: return false
+	let input=G3_MODEL_TRANSFERS.tail(offset)
+	let steps=input.read_u32_le(0)
+	var cursor: u32=4
+	if steps>128: return false
+	for t in 0..<128:
+		if t==steps: break
+		let h=input.tail(cursor)
+		cursor+=48
+		let end=cursor+48*h.read_u32_le(16)
+		let budget=h.read_u32_le(4)
+		let _=g3_model_arrival_state(cmd: 0, value: budget, debug: false, edit state: state.as_mut_slice())
+		let start=g3_model_arrival_state(cmd: 2, value: 0, debug: false, edit state: state.as_mut_slice())
+		if start.written!=0 or start.bound!=as_u64(budget): return false
+		let next=g3_test_model_batch(input:, pos: cursor, end:, mask:, plan: plan.as_slice(), order: order.as_slice(), edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), edit resident: resident.as_mut_slice(), edit rect: rect.as_mut_slice())
+		cursor=as_u32(next)
+		mask=as_u32(next>>32)
+		let after=g3_model_arrival_state(cmd: 3, value: 0, debug: false, edit state: state.as_mut_slice())
+		if cursor!=end or after.written!=as_u64(h.read_u32_le(8)) or as_u32(after.done)!=h.read_u32_le(12): return false
+	let reset=g3_model_arrival_state(cmd: 2, value: 0, debug: false, edit state: state.as_mut_slice())
+	let end=g3_model_arrival_next(order: order.as_slice(), edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())
+	return reset.written==0 and reset.done==1 and end.status==0 and mask==0 and resident[1]==2
+
+@export_abi
+pub fn test_g3_model_material_rows() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,7]=fixed_new()
+	var payload: FixedArray[u8,128]=fixed_new()
+	for i in 0..<32:
+		let r=G3_MODEL_FACTORS.tail(i*524)
+		let data=r.take(392)
+		if ga_model(b: data, edit spans: spans.as_mut_slice())!=0: return false
+		let q=g3_model_arrival_material(cat: G3_MODEL_SCENE, data:, spans: spans.as_slice(), part: 0, edit dst: payload.as_mut_slice())
+		if q.status!=0 or q.detail!=r.read_u32_le(520): return false
+		for j in 0..<128:
+			if payload[j]!=r[392+j]: return false
+	return true
+
+@export_abi
+pub fn test_g3_model_arrival_limits() -> bool:
+	facets fuel
+	var state: FixedArray[u64,29]=fixed_new()
+	var plan: FixedArray[u32,17]=fixed_new()
+	var spans: FixedArray[u32,7]=fixed_new()
+	var words: FixedArray[u32,6]=fixed_new()
+	var rect: FixedArray[u32,7]=fixed_new()
+	var resident: FixedArray[u64,24]=fixed_new()
+	var payload: FixedArray[u8,128]=fixed_new()
+	let cat=G3_MODEL_SCENE
+	let data=G3_MODEL_MESH
+	if g3_model_assets_new(cat:, astc: true, bc: false, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice()).status!=0: return false
+	if g3_model_arrival_indices(data: b"", first: 0, count: 3, edit dst: words.as_mut_slice()): return false
+	if g3_model_arrival_indices(data:, first: 0, count: 2, edit dst: words.as_mut_slice()): return false
+	if g3_model_arrival_indices(data:, first: 1, count: 3, edit dst: words.as_mut_slice()): return false
+	if g3_model_arrival_indices(data:, first: 4, count: 0, edit dst: words.as_mut_slice()): return false
+	if g3_model_arrival_indices(data: data.take(159), first: 0, count: 3, edit dst: words.as_mut_slice()): return false
+	if not g3_model_arrival_indices(data: data.take(160), first: 0, count: 3, edit dst: words.as_mut_slice()): return false
+	if not g3_model_arrival_indices(data:, first: 3, count: 0, edit dst: words.as_mut_slice()): return false
+	if g3_model_arrival_open(data:, plan: plan.as_slice(), edit state: state.as_mut_slice(), edit spans: spans.as_mut_slice()).status!=1: return false
+	state[20]=2
+	state[13]=2
+	if g3_model_arrival_open(data:, plan: plan.as_slice(), edit state: state.as_mut_slice(), edit spans: spans.as_mut_slice()).status!=837: return false
+	state[20]=1
+	if g3_model_arrival_open(data: b"", plan: plan.as_slice(), edit state: state.as_mut_slice(), edit spans: spans.as_mut_slice()).status!=820: return false
+	if not g3_test_model_open(edit state: state.as_mut_slice(), plan: plan.as_slice()): return false
+	if ga_model(b: data, edit spans: spans.as_mut_slice())!=0: return false
+	let bad=g3_model_arrival_material(cat:, data:, spans: spans.as_slice(), part: 1, edit dst: payload.as_mut_slice())
+	if bad.status!=834: return false
+	let no=g3_model_arrival_material(cat: cat.take(0), data:, spans: spans.as_slice(), part: 0, edit dst: payload.as_mut_slice())
+	if no.status!=837: return false
+	if g3_model_arrival_step(cat:, data:, plan: plan.as_slice(), geometry: false, edit state: state.as_mut_slice(), edit resident: resident.as_mut_slice(), edit rect: rect.as_mut_slice()).status!=832: return false
+	state[20]=2
+	state[18]=0
+	if g3_model_arrival_step(cat:, data: b"", plan: plan.as_slice(), geometry: false, edit state: state.as_mut_slice(), edit resident: resident.as_mut_slice(), edit rect: rect.as_mut_slice()).status!=820: return false
+	plan[6]=1
+	if g3_model_arrival_step(cat:, data: G3_MODEL_PIXELS, plan: plan.as_slice(), geometry: false, edit state: state.as_mut_slice(), edit resident: resident.as_mut_slice(), edit rect: rect.as_mut_slice()).status!=836: return false
+	state[20]=0
+	state[16]=15
+	if g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 1, culling: true, edit state: state.as_mut_slice()).detail!=0: return false
+	state[16]=16
+	let white=g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 1, culling: true, edit state: state.as_mut_slice())
+	if white.detail!=6 or white.completed!=0 or white.remaining!=0 or state[17]!=16: return false
+	let done=g3_model_arrival_finish(plan: plan.as_slice(), unwritten: 0, culling: false, edit state: state.as_mut_slice())
+	return done.detail==7 and done.completed==0

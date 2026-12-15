@@ -12,7 +12,8 @@ pub fn sc_plan(edit state: Slice[u64], tag: u32, ticks: u64, offsets: Slice[u64]
 		rows[1]=state[0]
 		rows[2]=state[1]
 		return 1
-	if tag==7 or tag>11: return SC_NONE
+	if tag==7: return 4294967294
+	if tag>11: return SC_NONE
 	var queue=sc_step(tag)
 	var tick=state[0]
 	var n: u32=0
@@ -37,7 +38,7 @@ pub fn sc_plan(edit state: Slice[u64], tag: u32, ticks: u64, offsets: Slice[u64]
 			rows[n*3+1]=tick
 			rows[n*3+2]=0
 			n+=1
-	if state[1]>4294967295-as_u64(n): return SC_NONE
+	if state[1]>18446744073709551615-as_u64(n): return SC_NONE
 	state[0]=tick
 	state[1]=state[1]+as_u64(n)
 	return n

@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-modules = ('contacts', 'wire', 'state', 'development', 'commands')
+modules = tuple(Path(f).stem for f in (root/'join').read_text().splitlines()) + ('commands',)
 
 
 def rows(path):
@@ -34,7 +34,8 @@ def check(directory):
                 survivors.append(key(row))
         refused = sum(r['result']=='refused' for r in samples)
         results[module] = dict(seeded=len(samples), refused=refused, survived=len(samples)-refused)
-    assert sorted(survivors) == sorted(map(key, allowed)), survivors
+    # The ledger covers every survivor of the full runs; a sample sees some.
+    assert set(survivors) <= set(map(key, allowed)), sorted(set(survivors)-set(map(key, allowed)))
     return dict(files=results, survivors=allowed, timed_out=0, seed=1)
 
 

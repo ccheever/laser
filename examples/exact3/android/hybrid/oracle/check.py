@@ -1,5 +1,6 @@
 """Reproduce the hybrid lead differential outside either source tree."""
 import csv
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,10 @@ LOG = []
 
 
 def run(cmd, cwd=WORK, **kw):
-    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT").replace(str(WORK.parent), "$CARGO_TARGET_DIR")
+    show = " ".join(map(str, cmd))
+    for src,var in ((WORK,"$WORK"),(ROOT,"$ROOT"),(LASER,"$LASER"),
+                    (os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")):
+        show=show.replace(str(src),var).replace(str(Path(src).resolve()),var)
     print("+", show, flush=True)
     LOG.append(show)
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, **kw)
@@ -46,34 +50,56 @@ def assignments():
             groups[row["group"]] = names
             seen.update(names)
     assert seen == files.keys()
-    with (ROOT / "coverage.csv").open() as fp:
-        rows = list(csv.DictReader(fp))
-    assert sorted(r["rust_path"] for r in rows) == sorted(groups["lead"])
-    for row in rows:
-        assert files[row["rust_path"]] == int(row["rust_lines"])
-        assert all((ROOT / path).is_file() for path in row["k_paths"].split())
-    counts = {"lead": len(rows)}
+    counts = {}
+    totals = {}
     for group in combined.groups():
-        if group == "lead":
-            continue
-        table = ROOT / group / "coverage.csv"
-        if not table.is_file():
-            continue
-        with table.open() as fp:
+        folder = ROOT if group == "lead" else ROOT / group
+        with (folder / "coverage.csv").open() as fp:
             owned = list(csv.DictReader(fp))
         assert sorted(row["rust_path"] for row in owned) == sorted(groups[group]), group
         for row in owned:
-            assert files[row["rust_path"]] == int(row["rust_lines"]), row["rust_path"]
+            n = files[row["rust_path"]]
+            assert n == int(row["rust_lines"]), row["rust_path"]
+            assert row["kind"] in ("src", "test")
+            assert row["status"] in ("untouched", "partial", "adapter", "complete", "replayed")
+            paths = row["k_paths"].split()
+            assert all((folder / path).is_file() for path in paths), paths
+            rung = int(row["rung"])
+            assert 0 <= rung <= 4 and (not rung or paths), row
+            item = totals.setdefault(rung, dict(src=0, test=0, lines=0))
+            item[row["kind"]] += 1
+            item["lines"] += n
         counts[group] = len(owned)
     return dict(groups=len(groups), files=len(seen), lines=sum(files.values()),
-                coverage_rows=counts, lead_files=len(rows),
-                lead_lines=sum(int(r["rust_lines"]) for r in rows))
+                coverage_rows=counts, by_rung=totals, lead_files=counts["lead"],
+                lead_lines=sum(files[name] for name in groups["lead"]))
+
+
+
+_lease = None
+
+
+def release_workspace():
+    # The remaining mutation checks read only the group's own K output.
+    global _lease
+    if _lease is not None:
+        _lease.close()
+        _lease=None
 
 
 def workspace():
+    # Cargo can drop its build lock before rustdoc reads the dependency
+    # artifacts. Keep one stable path and one writer until the process
+    # has finished all tests, including any subsequent adapter rebuild.
+    global _lease
+    shared = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "android_hybrid"
+    shared.mkdir(parents=True, exist_ok=True)
+    if _lease is None:
+        _lease = (shared / "oracle.lock").open("a")
+        fcntl.flock(_lease, fcntl.LOCK_EX)
     # Keep paths seen by env! and include_str! identical relative to the workspace.
     source = Path(os.environ["RUST_TREE"]).resolve()
-    tree = WORK / "stock"
+    tree = shared / "stock"
     if tree.exists():
         shutil.rmtree(tree)
     tree.mkdir()
@@ -251,6 +277,7 @@ def main():
     assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile","hints"}
     assert all(n>=1_000_000 for n,count in evidence["native_comparisons"].values())
     evidence["adapter"] = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG)
+    release_workspace()
     LOG.append("$LASER test replay.lsrk for each fault in oracle/mutations.py")
     evidence["rung2"] = dict(refused=mutations.directed(WORK,LASER))
     evidence["mechanical"] = dict(

@@ -1,0 +1,56 @@
+fn web_styles_font_batch(records, text, want: Slice[u8], missing: u8) -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 18]=fixed_new()
+	for i in 0..<18:
+		rows[i]=records.read_u16_le(i*2)
+	var failed: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=web_styles_families(rows: rows.as_slice(), text:, edit dst: dst.as_mut_slice().take_mut(want.len), edit failed: failed.as_mut_slice())
+	if n!=as_i64(want.len) or failed[0]!=missing or not dst.as_slice().eq_at(0,want): return false
+	return web_styles_families(rows: rows.as_slice(), text:, edit dst: dst.as_mut_slice().take_mut(want.len-1), edit failed: failed.as_mut_slice())== -1
+
+pub fn test_web_styles_family_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 18]=fixed_new()
+	var failed: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if web_styles_path_key(b"")!=0 or web_styles_path_key(b"/")!=1 or web_styles_path_key(b"ab")!=0: return false
+	if web_styles_families(rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice().take_mut(0))!= -1: return false
+	if web_styles_families(rows: rows.as_slice().take(17), text: b"", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())!= -3: return false
+	if web_styles_families(rows: rows.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())!=0: return false
+	if web_styles_families(rows: rows.as_slice().take(0), text: b"x", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())!= -3: return false
+	rows[3]=1
+	rows[12]=1
+	if web_styles_families(rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())<=0 or failed[0]!=0: return false
+	for i in 0..<3:
+		rows[i]=1
+		if web_styles_families(rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())!= -3: return false
+		rows[i]=0
+	rows[2]=1
+	if web_styles_families(rows: rows.as_slice(), text: b"x", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())!= -3: return false
+	return web_styles_families(rows: rows.as_slice(), text: b"\xff", edit dst: dst.as_mut_slice(), edit failed: failed.as_mut_slice())== -2
+
+pub fn test_web_styles_stack_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_styles_stack(rows: rows.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_styles_stack(rows: rows.as_slice().take(5), text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_stack(rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	rows[1]=1
+	rows[3]=1
+	rows[4]=1
+	if web_styles_stack(rows: rows.as_slice(), text: b"x", edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b",x"): return false
+	rows[1]=0
+	rows[3]=0
+	rows[2]=1
+	if web_styles_stack(rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=3: return false
+	rows[0]=1
+	if web_styles_stack(rows: rows.as_slice(), text: b"a", edit dst: dst.as_mut_slice())!= -3: return false
+	rows[3]=6
+	if web_styles_stack(rows: rows.as_slice(), text: b"aseri", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_stack(rows: rows.as_slice(), text: b"aserifx", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_stack(rows: rows.as_slice(), text: b"aserif", edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
+	if web_styles_stack(rows: rows.as_slice(), text: b"aserif", edit dst: dst.as_mut_slice().take_mut(9))!=9: return false
+	if not dst.as_slice().eq_at(0,b"\"a\",serif"): return false
+	return web_styles_stack(rows: rows.as_slice(), text: b"\xffserif", edit dst: dst.as_mut_slice())== -2

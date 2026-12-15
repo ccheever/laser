@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-cmap.lsrk	11	1	all	true	refused	6	if all:
+cmap.lsrk	11	1	all	true	refused	3	if all:
 cmap.lsrk	14	1	<	<=	refused	0	for i in 0..<n:
-cmap.lsrk	21	1	start>65535	true	refused	6	if start>65535: return 65536
-cmap.lsrk	29	1	start>lo	false	refused	6	if start>lo: lo=start
-cmap.lsrk	30	1	end<hi	false	refused	6	if end<hi: hi=end
+cmap.lsrk	21	1	start>65535	true	refused	2	if start>65535: return 65536
+cmap.lsrk	29	1	start>lo	false	refused	2	if start>lo: lo=start
+cmap.lsrk	30	1	end<hi	false	refused	2	if end<hi: hi=end
 cmap.lsrk	31	1	<	<=	refused	0	for x in lo..<hi+1:
-cmap.lsrk	36	1	g==0	true	refused	6	if g==0: continue
-cmap.lsrk	36	1	g==0	false	refused	5	if g==0: continue
-cmap.lsrk	39	1	not	(removed)	refused	5	if not all: return gid
-cmap.lsrk	55	1	off+8>as_u64(d.len)	false	refused	6	if off+8>as_u64(d.len): return 65536
-cmap.lsrk	60	1	end<low	true	refused	6	if end<low: continue
-cmap.lsrk	60	1	<	<=	refused	5	if end<low: continue
-cmap.lsrk	61	1	start>high	false	refused	6	if start>high:
-cmap.lsrk	61	1	>	>=	refused	6	if start>high:
-cmap.lsrk	66	1	not all	true	refused	6	if not all:
-cmap.lsrk	66	1	not	(removed)	refused	6	if not all:
-cmap.lsrk	68	1	or	and	refused	6	if gid>65535 or gid==0: return 65536
-cmap.lsrk	72	1	>	>=	SURVIVED	6	if start>lo: lo=start
-cmap.lsrk	72	1	start>lo	false	refused	6	if start>lo: lo=start
-cmap.lsrk	72	1	start>lo	true	refused	6	if start>lo: lo=start
-cmap.lsrk	73	1	<	<=	SURVIVED	5	if end<hi: hi=end
-cmap.lsrk	73	1	end<hi	true	refused	6	if end<hi: hi=end
+cmap.lsrk	36	1	g==0	true	refused	60	if g==0: continue
+cmap.lsrk	36	1	g==0	false	refused	2	if g==0: continue
+cmap.lsrk	39	1	not	(removed)	refused	2	if not all: return gid
+cmap.lsrk	55	1	off+8>as_u64(d.len)	false	refused	2	if off+8>as_u64(d.len): return 65536
+cmap.lsrk	60	1	end<low	true	refused	3	if end<low: continue
+cmap.lsrk	60	1	<	<=	refused	2	if end<low: continue
+cmap.lsrk	61	1	start>high	false	refused	2	if start>high:
+cmap.lsrk	61	1	>	>=	refused	2	if start>high:
+cmap.lsrk	66	1	not all	true	refused	2	if not all:
+cmap.lsrk	66	1	not	(removed)	refused	2	if not all:
+cmap.lsrk	68	1	or	and	refused	2	if gid>65535 or gid==0: return 65536
+cmap.lsrk	72	1	>	>=	SURVIVED	2	if start>lo: lo=start
+cmap.lsrk	72	1	start>lo	false	refused	2	if start>lo: lo=start
+cmap.lsrk	72	1	start>lo	true	refused	2	if start>lo: lo=start
+cmap.lsrk	73	1	<	<=	SURVIVED	2	if end<hi: hi=end
+cmap.lsrk	73	1	end<hi	true	refused	2	if end<hi: hi=end
 cmap.lsrk	74	1	<	<=	refused	0	for x in as_u32(lo)..<as_u32(hi)+1:
-cmap.lsrk	76	1	gid>0 and gid<=65535	false	refused	5	if gid>0 and gid<=65535:
-cmap.lsrk	76	1	gid>0 and gid<=65535	true	refused	7	if gid>0 and gid<=65535:
+cmap.lsrk	76	1	gid>0 and gid<=65535	false	refused	3	if gid>0 and gid<=65535:
+cmap.lsrk	76	1	gid>0 and gid<=65535	true	refused	2	if gid>0 and gid<=65535:
 cmap.lsrk	85	1	<	<=	refused	0	for i in 0..<n:
-cmap.lsrk	89	1	encoding>65535	true	refused	6	if encoding>65535: return 65536
-cmap.lsrk	89	1	>	>=	refused	6	if encoding>65535: return 65536
-cmap.lsrk	89	1	encoding>65535	false	SURVIVED	6	if encoding>65535: return 65536
-cmap.lsrk	90	1	!=	==	refused	6	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
-cmap.lsrk	90	1	!=	==	refused	6	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
-cmap.lsrk	90	1	platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10))	true	refused	6	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
-cmap.lsrk	90	1	!=	==	refused	6	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
-cmap.lsrk	90	1	!=	==	refused	5	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
-cmap.lsrk	92	1	offset>as_u64(d.len)	true	refused	6	if offset>as_u64(d.len): return 65536
-cmap.lsrk	95	1	>	>=	refused	5	if fmt>65535: return 65536
-cmap.lsrk	99	1	==	!=	refused	7	else if fmt==12:
-cmap.lsrk	102	1	!=	==	refused	5	if all or glyph!=0: return glyph
-cmap.lsrk	116	1	ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0	true	refused	5	if ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0: return false
-cmap.lsrk	116	1	true	false	refused	6	if ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0: return false
+cmap.lsrk	89	1	encoding>65535	true	refused	2	if encoding>65535: return 65536
+cmap.lsrk	89	1	>	>=	refused	2	if encoding>65535: return 65536
+cmap.lsrk	89	1	encoding>65535	false	SURVIVED	3	if encoding>65535: return 65536
+cmap.lsrk	90	1	!=	==	refused	2	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+cmap.lsrk	90	1	!=	==	refused	2	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+cmap.lsrk	90	1	platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10))	true	refused	2	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+cmap.lsrk	90	1	!=	==	refused	3	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+cmap.lsrk	90	1	!=	==	refused	3	if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+cmap.lsrk	92	1	offset>as_u64(d.len)	true	refused	2	if offset>as_u64(d.len): return 65536
+cmap.lsrk	95	1	>	>=	refused	2	if fmt>65535: return 65536
+cmap.lsrk	99	1	==	!=	refused	2	else if fmt==12:
+cmap.lsrk	102	1	!=	==	refused	2	if all or glyph!=0: return glyph
+cmap.lsrk	116	1	ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0	true	refused	2	if ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0: return false
+cmap.lsrk	116	1	true	false	refused	2	if ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0: return false

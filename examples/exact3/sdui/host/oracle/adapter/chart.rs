@@ -18,18 +18,22 @@ pub fn scrub_nearest(targets:&[ChartHitTarget],pointer_x:f32)->Option<&ChartHitT
     targets.get(k::sh_scrub(&x,pointer_x).unwrap() as usize)
 }
 pub fn encode_base64(bytes:&[u8])->String {
-    let mut b=vec![0;bytes.len().div_ceil(3)*4];
+    let capacity=bytes.len().div_ceil(3).checked_mul(4).unwrap();
+    crate::bridge::count(capacity).expect("base64 exceeds the K slice range");
+    let mut b=vec![0;capacity];
     let size=k::sh_base64(bytes,&mut b).unwrap();
     assert_eq!(size as usize,b.len());
     String::from_utf8(b).unwrap()
 }
 pub fn encode_hit_targets_wire(targets:&[ChartHitTarget])->String {
+    crate::bridge::count(targets.len().checked_mul(7).unwrap()).expect("target tape exceeds the K slice range");
     let mut labels=vec![];
     let mut t=vec![];
     for x in targets {
         t.extend([x.x.to_bits() as u64,x.y.to_bits() as u64,x.series_idx as u64,x.point_idx as u64,
                   x.raw_x.to_bits(),x.raw_y.to_bits(),put(&mut labels,x.label.as_bytes())]);
     }
+    crate::bridge::extent(labels.len(),120*targets.len()).expect("hit text exceeds the K slice range");
     let mut buf=vec![0;labels.len()+120*targets.len()];
     let answer=k::sh_hits(&t,&labels,&mut buf).unwrap();
     assert_eq!(answer as u32,0);

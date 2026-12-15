@@ -17,11 +17,22 @@ fn cl_poll_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	var state: FixedArray[u32, 6]=fixed_new()
 	var hist: FixedArray[u32, 260]=fixed_new()
 	var part: FixedArray[u8, 4096]=fixed_new()
+	var pos: FixedArray[u64, 1]=fixed_new()
 	var offset: u32=0
 	var copying=false
 	var p: u32=0
 	while p<dst.len:
 		let result=cl_edit_poll(value: value.as_slice().take(len), previous: old.as_slice().take(oldlen), has_previous: mode!=0, pending: p!=0, copying:, same_call: true, same_arguments: true, compared: offset)
+		var n=len-offset
+		if n>4096:
+			n=4096
+		var prev: u32=0
+		var at: u32=0
+		if oldlen==len:
+			prev=n
+			at=offset
+		let wide=cl_edit_window(block: value.as_slice().tail(offset).take(n), prior: old.as_slice().tail(at).take(prev), total: as_u64(len), previous_len: as_u64(oldlen), present: mode!=0, pending: p!=0, copying:, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())
+		if wide!=as_u32(result>>32) or pos[0]!=as_u64(as_u32(result)): return 8
 		offset=as_u32(result)
 		let action=as_u32(result>>32)
 		if action>6: return 7

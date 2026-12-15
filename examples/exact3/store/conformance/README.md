@@ -9,7 +9,7 @@ in Rust test files and stay with the tests.
 |---|---|---|
 | generate::Generator, new, pick, key_index, value, next | sc_init, sc_pick, sc_index, sc_value, sc_next | K advances SplitMix64 and owns the key pool and step layout in exclusive byte loans. The caller drops the loans after the last step. |
 | Step::Commit, Get, Many, Range, Space, Maintain, Takeover | sc_next tags 1 through 7 | K publishes one step at a time. Borrowed keys expire before the next step. |
-| drive, private drive_with_batch | sc_drive, sc_request, sc_handover, sc_finish, sc_invalid, sc_target, sc_probe | K owns schedule progress, the reference registry, handovers, maintenance, invalid inputs, reopen and destroy. Rust holds opaque caller handles. |
+| drive, private drive_with_batch | sc_drive, sc_request, sc_batch_entry, sc_handover, sc_finish, sc_invalid, sc_target, sc_probe | K owns schedule progress, the reference registry, handovers, maintenance, invalid inputs, reopen and destroy. Rust holds opaque caller handles. |
 | drive_interleaved_many | sc_request, sc_interleave, sc_snapshot, sc_reply | K orders the calls, supplies keys and values and checks both snapshots. The host moves the writer into the supplied callback once. |
 | Difference { seed, step, operation, detail }, Display, Debug | sc_drive, sc_finish, sc_reply, sc_refusal, sc_unsatisfied, sc_preview, sc_difference, sc_display | K selects failure and formats UTF-8. Rust maps request tags to static operation labels, supplies typed Debug bytes and returns the Rust struct. |
 | private rows, range_read, Check | sc_remember, sc_collect, sc_decode, sc_end_visit, sc_visitor, sc_stale_row, sc_view, sc_space, sc_maintenance | K stores spans and row data in growable loans and selects error precedence. Each visitor releases the row before the next request. |
@@ -38,8 +38,12 @@ unbounded. Keys and values use little-endian u32 lengths. An all-ones
 value length means delete. A zero returned offset refuses a bad loan
 before publication. Discard all work after an ABI trap.
 
-The reference registry is local to one drive. Its two lease slots and
-three 128 KiB buffers cover this generator only. K validates and sorts
+The reference registry is local to one drive. Its two lease slots
+support the current and successor handles. The host grows each byte
+loan for the current registry and incoming packet. The offset array
+is sized from the live byte count and requested range limit. Allocation
+failure or an unrepresentable byte count returns Full. K validates
+reference operations before calling the external builder, sorts
 the submitted entries, stages the merge and publishes on success.
 ScRequest carries a task tag and command bounds. sc_request selects
 the next external action. The script state holds step, enumeration index
@@ -56,8 +60,8 @@ The host owns backing allocations, Rust result values, static request
 names and callback lifetimes. The separate memory fixture uses explicit
 close and supports only the named and next-writer tests.
 
-The Rust oracle and benchmark total 501 lines. Rust adapters total
-1,324 lines including 102 for the additional memory fixture. Generated
+The Rust oracle and benchmark total 645 lines. Rust adapters total
+1,366 lines including 107 for the additional memory fixture. Generated
 bindings, orchestration, the Wasm runner and unchanged vendor files are
 excluded from the translated source count.
 
@@ -80,7 +84,7 @@ sample from the crate directory, run
 ```sh
 for file in *.lsrk
 do
-    kmutate "$file" --root . --max 40 --seed 1 --run './check.sh mutate'
+    kmutate "$file" --root . --max 40 --seed 5 --run './check.sh mutate'
 done
 ```
 
@@ -98,3 +102,11 @@ Each direct adapter entry needs a caller in the actual tests or fixtures.
 The runner bypasses one call at a time and requires its caller to fail
 with the injected contract error. The original bindings are restored
 after the probe.
+
+
+A second runtime probe lets each call finish, then changes its successful
+return. The check requires a failing caller or a mismatch with the Rust
+transcript. See `AUDIT-RESPONSE.md` for the individual findings and
+the coverage of these probes. The seed 1 sample is retained in
+`oracle/kmutate.tsv`. The expanded sample uses seed 5 and is recorded in
+`oracle/kmutate-5.tsv`.

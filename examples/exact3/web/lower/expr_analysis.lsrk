@@ -1,0 +1,111 @@
+from "text.lsrk" import base_validate, base_compare
+
+// The plan supplies the type projection, including Option<Number>.
+@export_abi
+pub fn web_lower_capture_thunk(unsettled, numeric: bool, name: Slice[u8]) -> bool:
+	facets fuel
+	if not unsettled or not numeric or name.len<10: return false
+	return base_validate(name)==as_u64(name.len) and name.eq_at(0,b"@argument:")
+
+// The active walker supplies a single traversal of bindings, regions and
+// handlers. The plan owner caches this reduction once per plan.
+@export_abi
+pub fn web_lower_indexed(ops: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<ops.len:
+		if ops[i]==47: return true
+	return false
+
+// Each row contains the instruction pc, opcode and first operand. The
+// greatest end is sufficient because only callback presence matters.
+@export_abi
+pub fn web_lower_reused(ops: Slice[u32], id: u32) -> bool:
+	facets fuel
+	var depth: u32=0
+	var read=false
+	var end: u32=0
+	if ops.len%3!=0: return false
+	for i in 0..<ops.len/3:
+		let at=i*3
+		let pc=ops[at]
+		let op=ops[at+1]
+		let arg=ops[at+2]
+		if end<=pc: end=0
+		if op==37: depth+=1
+		if op==39:
+			if depth==0: break
+			depth=depth-1
+		if (op==48 or op==49) and arg>end: end=arg
+		if op==38 and arg==id:
+			if read or end!=0: return true
+			read=true
+	return false
+
+// Scope bits local to the analysis request. The expression owner carries
+// the remaining fields and handles unchanged.
+@export_abi
+pub fn web_lower_constant(flags: u32) -> u32:
+	return flags|5
+
+@export_abi
+pub fn web_lower_id_text(flags: u32) -> u32:
+	return (flags|9)&0xfffffff9
+
+@export_abi
+pub fn web_lower_navigation_hints(ok: bool, errors, forwards: u32) -> bool:
+	return ok and errors==0 and forwards==2
+
+@export_abi
+pub fn web_lower_extended(op, arg: u32) -> bool:
+	if op==33: return arg!=4
+	return op==1 or op==3 or op==5 or op==30 or (op>=21 and op<=27)
+
+// Postorder entry rows hold the two choice handles (both zero for a
+// leaf), address start and byte count. The sentinel start skips non-text
+// values. Publish a sorted, unique hint delta as pairs of byte offsets
+// and lengths. A shared subtree need only be visited once.
+@export_abi
+pub fn web_lower_hint_values(entries: Slice[u32], root: u32, text: Slice[u8], edit hints: Slice[u32]) -> i64:
+	facets fuel
+	if entries.len%4!=0 or root==0 or root>entries.len/4: return -3
+	var live: Arena[u8]=arena_new(0)
+	for i in 0..<root+1:
+		if not live.push(0): return -1
+	live[root]=1
+	var n: u32=0
+	var handle=root
+	while handle!=0:
+		let visit=live.at(handle)
+		handle=handle-1
+		if visit==0: continue
+		let at=handle*4
+		let yes=entries[at]
+		let no=entries[at+1]
+		if yes!=0 or no!=0:
+			if yes==0 or no==0 or yes>handle or no>handle: return -3
+			live[yes]=1
+			live[no]=1
+			continue
+		let start=entries[at+2]
+		let size=entries[at+3]
+		if start==0xffffffff: continue
+		if start>text.len or size>text.len-start: return -3
+		let value=text.tail(start).take(size)
+		if base_validate(value)!=as_u64(size): return -2
+		var j: u32=0
+		var duplicate=false
+		while j<n:
+			let cmp=base_compare(a: value, b: text.tail(hints[j]).take(hints[j+1]))
+			if cmp==0: duplicate=true
+			if cmp<=0: break
+			j+=2
+		if duplicate: continue
+		if hints.len-n<2: return -1
+		var k=n
+		while k>j:
+			k=k-1
+			hints[k+2]=hints[k]
+		hints[j]=start
+		hints[j+1]=size
+		n+=2
+	return as_i64(n/2)

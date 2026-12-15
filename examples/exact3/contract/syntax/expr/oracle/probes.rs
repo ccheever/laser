@@ -3,12 +3,95 @@
 use super::*;
 use crate::ast::vnext::RefinementTarget;
 use std::fmt::Write;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::AtomicBool;
 
 pub static SKIP: AtomicBool = AtomicBool::new(false);
-pub static CALLED: AtomicBool = AtomicBool::new(false);
-pub fn counted<T>(x: T) -> T {
-    CALLED.store(true, Relaxed);
+pub static RUST_HEADER: AtomicBool = AtomicBool::new(false);
+
+// Each instrumented adapter entry owes its own successful ABI call. Save
+// that obligation across child requests, even recursive ones. Expanding
+// the token stream and decoding a diagnostic never count as parsing.
+type Route = (&'static str, u32);
+thread_local! {
+    static PENDING: std::cell::Cell<Option<Route>> = const { std::cell::Cell::new(None) };
+    static MISSED: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+    static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub fn reset() {
+    assert!(PENDING.get().is_none());
+    MISSED.set(None);
+    SEEN.set(false);
+}
+
+pub fn visited() -> bool {
+    SEEN.get() && MISSED.get().is_none()
+}
+
+pub fn missed() -> Option<&'static str> {
+    MISSED.get()
+}
+
+pub(super) struct Entry(&'static str, Option<Route>);
+
+impl Drop for Entry {
+    fn drop(&mut self) {
+        if PENDING.replace(self.1).is_some() && MISSED.get().is_none() {
+            MISSED.set(Some(self.0));
+        }
+    }
+}
+
+pub(super) fn enter(name: &'static str) -> Entry {
+    let route = match name {
+        "expr" => ("cs_ex_parse", 0),
+        "parse_match_pattern" => ("cs_ex_parse", 1),
+        "id_type" => ("cs_ex_parse", 2),
+        "parse_duration_expr" => ("cs_ex_parse", 3),
+        "arrow_params" => ("cs_ex_parse", 4),
+        "arrow" => ("cs_ex_parse", 5),
+        "arrow_ahead" => ("cs_ex_look", 0),
+        "is_enum_match_ahead" => ("cs_ex_look", 1),
+        "is_slate_enum_eq_ahead" => ("cs_ex_look", 2),
+        "at_slashdash" => ("cs_ex_look", 3),
+        "eat_block_colon" => ("cs_ex_look", 4),
+        "built" => ("cs_ex_bound", 0),
+        "record_expression" => ("cs_ex_occurrence", 0),
+        "apply_physical_unit" => ("cs_ex_suffix", 0),
+        "canonical_html_tag" => ("cs_p_canonical_html_tag", 0),
+        "format_unit_number" => ("cs_ex_format", 0),
+        "wrap_for_empty" => ("cs_p_wrap_for_empty", 0),
+        "slate_type_decl" => ("cs_ex_next", 1),
+        "slate_enum_eq_decl" => ("cs_ex_next", 2),
+        "eat_tag_hash_id" => ("cs_ex_next", 3),
+        "parse_slate_style_when" => ("cs_ex_next", 4),
+        "eat_block_colon_newline" => ("cs_ex_next", 5),
+        "apply_optional_suffix" => ("cs_ex_next", 6),
+        "parse_optional_refinement" => ("cs_ex_next", 7),
+        "parse_enum_vocab" => ("cs_ex_next", 8),
+        "parse_action_type" => ("cs_ex_next", 9),
+        "parse_component_inline_params" => ("cs_ex_next", 10),
+        "parse_directional_member" => ("cs_ex_next", 11),
+        "parse_paren_element_args" => ("cs_ex_next", 12),
+        "parse_component_call_args" => ("cs_ex_next", 13),
+        "skip_slashdash_node" => ("cs_ex_next", 14),
+        "node_hole" => ("cs_ex_next", 15),
+        "node_empty" => ("cs_ex_next", 16),
+        "view_rest_let" => ("cs_ex_next", 17),
+        "parse_view_let_header" => ("cs_ex_next", 18),
+        "node_section" => ("cs_ex_next", 19),
+        "node_with_style" => ("cs_ex_next", 20),
+        "finalize_element" => ("cs_ex_next", 21),
+        _ => panic!("missing ABI route for {name}"),
+    };
+    Entry(name, PENDING.replace(Some(route)))
+}
+
+pub(super) fn counted<T>(name: &'static str, mode: u32, x: T) -> T {
+    if PENDING.get() == Some((name, mode)) {
+        PENDING.set(None);
+        SEEN.set(true);
+    }
     x
 }
 
@@ -71,7 +154,12 @@ pub fn run(mode: &str, src: &str, i: u32, seed: u32) -> Option<String> {
         }
         "apply_physical_unit" => {
             p.next();
-            put!(p.apply_physical_unit(Expr::Number(n, at)))
+            let value = if flag {
+                Expr::Ident("x".into(), at)
+            } else {
+                Expr::Number(n, at)
+            };
+            put!(p.apply_physical_unit(value))
         }
         "canonical_html_tag" => put!(vnext::canonical_html_tag(if flag {
             src.into()

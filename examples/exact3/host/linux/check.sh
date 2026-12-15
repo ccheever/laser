@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ulimit -c 0
+export CARGO_PROFILE_RELEASE_LTO=false
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     export CARGO_TARGET_DIR="$(mktemp -d)"

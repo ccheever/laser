@@ -1,0 +1,166 @@
+// Exponent text must fit i64 even when the mantissa is zero. Retain
+// significant digits only so an arbitrarily long zero tail is exact.
+@export_abi
+pub fn core_basis_points(s: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if s.len==0: return -1
+	let neg=s[0]==45
+	var i: u32=0
+	if neg or s[0]==43: i=1
+	var dot=false
+	var digits: u32=0
+	var fraction: u32=0
+	var zeros: u32=0
+	var value: u32=0
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		if c==101 or c==69: break
+		if c==46 and not dot:
+			dot=true
+			continue
+		if c<48 or c>57: return -1
+		digits+=1
+		if dot: fraction+=1
+		if c==48:
+			zeros+=1
+		else:
+			if value!=0:
+				while zeros!=0:
+					if value>214748364: return -1
+					value=value*10
+					zeros-=1
+			zeros=0
+			let d=as_u32(c)-48
+			if value>(2147483647-d)/10: return -1
+			value=value*10+d
+	if digits==0: return -1
+	var exponent: i64=0
+	if s[i-1]==101 or s[i-1]==69:
+		var exp: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: s.tail(i), is_signed: true, edit dst: exp.as_mut_slice())!=0: return -1
+		exponent=as_i64(exp[0])
+	if value==0: return 0
+	if neg: return -1
+	// A slice has at most 2^32-1 digits. No decimal shift outside
+	// this wider interval can be brought back into [0,9].
+	if exponent>4294967305 or exponent< -4294967305: return -1
+	let shift=exponent+2-as_i64(fraction)+as_i64(zeros)
+	if shift<0 or shift>9: return -1
+	let count=as_u32(shift)
+	for j in 0..<count:
+		if value>214748364: return -1
+		value=value*10
+	return as_i32(value)
+
+fn core_literal_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// Split CSS ASCII whitespace. Ratio tokens also split before and
+// after a slash. An empty span at the end means exhaustion.
+fn core_literal_token(s: Slice[u8], pos: u32, ratio: bool) -> CoreRange:
+	facets no_gc, fuel
+	var i=pos
+	while i<s.len and core_literal_space(s[i]):
+		i+=1
+	let start=i
+	while i<s.len and not core_literal_space(s[i]):
+		if ratio and s[i]==47:
+			if i==start: i+=1
+			break
+		i+=1
+	return CoreRange(start:, end: i)
+
+fn core_literal_trim(s: Slice[u8]) -> CoreRange:
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		if as_u32(next)==0xffffffff: return CoreRange(start: 0, end: 0)
+		if not base_whitespace(as_u32(next)):
+			if start==s.len: start=i
+			end=as_u32(next>>32)
+		i=as_u32(next>>32)
+	return CoreRange(start:, end:)
+
+@export_abi
+pub fn core_clears(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	let r=core_literal_trim(s)
+	let value=s.tail(r.start).take(r.end-r.start)
+	return value.len==0 or base_compare(a: value, b: b"inherit")==0 or base_compare(a: value, b: b"unset")==0 or base_compare(a: value, b: b"initial")==0
+
+// Each list is a sequence of nonempty NUL terminated tokens.
+fn core_literal_word(s, words: Slice[u8], fold: bool) -> i32:
+	facets no_gc, fuel
+	var start: u32=0
+	var ordinal: i32=0
+	for i in 0..<words.len:
+		if words[i]!=0: continue
+		let token=words.tail(start).take(i-start)
+		if fold:
+			if base_ascii_eq(a: s, b: token): return ordinal
+		else:
+			if base_compare(a: s, b: token)==0: return ordinal
+		start=i+1
+		ordinal+=1
+	return -1
+
+@export_abi
+pub fn core_scrollbar_width(s: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	return core_literal_word(s:, words: b"auto\x00thin\x00none\x00", fold: false)
+
+const CORE_SNAP_WORDS: Slice[u8]=b"none\x00start\x00end\x00center\x00"
+const CORE_SNAP_BLOCK: Slice[u8]=b"\x00\x01\x02\x03\x00\x00\x00\x01\x01\x01\x02\x02\x02\x03\x03\x03"
+const CORE_SNAP_INLINE: Slice[u8]=b"\x00\x01\x02\x03\x01\x02\x03\x00\x02\x03\x00\x01\x03\x00\x01\x02"
+
+@export_abi
+pub fn core_scroll_snap_align_along(code: u8, vertical: bool) -> u8:
+	var index=as_u32(code)
+	if index>15: index=15
+	if vertical: return CORE_SNAP_BLOCK[index]
+	return CORE_SNAP_INLINE[index]
+
+@export_abi
+pub fn core_scroll_snap_type_axes(code: u8) -> u8:
+	var bits: u8=0
+	if code==1 or code==3 or code==4 or code==6: bits=bits|1
+	if code==2 or code==3 or code==5 or code==6: bits=bits|2
+	if code>=1 and code<=3: bits=bits|4
+	return bits
+
+fn core_snap_words(s: Slice[u8], align: bool) -> i32:
+	facets no_gc, fuel
+	let a=core_literal_token(s:, pos: 0, ratio: false)
+	if a.start==a.end: return -1
+	let b=core_literal_token(s:, pos: a.end, ratio: false)
+	if core_literal_token(s:, pos: b.end, ratio: false).start!=s.len: return -1
+	let first=s.tail(a.start).take(a.end-a.start)
+	let second=s.tail(b.start).take(b.end-b.start)
+	if align:
+		let block=core_literal_word(s: first, words: CORE_SNAP_WORDS, fold: true)
+		if block<0 or second.len==0: return block
+		let inline_word=core_literal_word(s: second, words: CORE_SNAP_WORDS, fold: true)
+		for i in 0..<16:
+			if as_i32(CORE_SNAP_BLOCK[i])==block and as_i32(CORE_SNAP_INLINE[i])==inline_word: return as_i32(i)
+		return -1
+	let axis=core_literal_word(s: first, words: b"none\x00x\x00y\x00both\x00", fold: true)
+	if axis==0 and second.len==0: return 0
+	if axis<1: return -1
+	if second.len==0 or base_ascii_eq(a: second, b: b"proximity"): return axis+3
+	if base_ascii_eq(a: second, b: b"mandatory"): return axis
+	return -1
+
+@export_abi
+pub fn core_scroll_snap_type(s: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	return core_snap_words(s:, align: false)
+
+@export_abi
+pub fn core_scroll_snap_align(s: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	return core_snap_words(s:, align: true)

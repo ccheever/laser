@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/layout_seam/driver.rs,381,src,partial,1,../types.lsrk driver.lsrk refusal.lsrk oracle/env_tests.lsrk oracle/refusal_tests.lsrk,Overlap scroll travel and refusal identity. Driver callbacks remain Rust.
-engine/core/src/layout_seam/eligibility.rs,474,src,partial,1,eligibility.lsrk bindings.lsrk oracle/gap_tests.lsrk,Binding inspection and caption paint solver and tree refusal passes. Computed style facts supplied by host.
-engine/core/src/layout_seam/env.rs,351,src,partial,1,env.lsrk oracle/env_tests.lsrk,Canonical viewport fold regions validation and units. Host maps public diagnostic strings.
-engine/core/src/layout_seam/kind.rs,186,src,partial,1,../types.lsrk kind.lsrk oracle/kind_tests.lsrk,Wire bounds control sizes and classifications plus all parent and child pairs.
-engine/core/src/layout_seam/points.rs,307,src,partial,1,../types.lsrk points.lsrk oracle/points_tests.lsrk,Point receipts and font flags plus streaming collapse and clamped grid measurements. Host gathers lines and runs.
-engine/core/tests/layout_seam/font_range.rs,544,test,partial,1,oracle/refusal_tests.lsrk ../fonts/range.lsrk,Exact and rounded boundaries and binary32 fractions. Full producer matrix needs session.
-engine/core/tests/layout_seam/limits.rs,149,test,partial,1,oracle/refusal_tests.lsrk points.lsrk,Million point field and area and signed minimum em. Page work and turn refusals need session.
-engine/core/src/vm.rs,95,src,partial,1,../types.lsrk loader.lsrk dispatch.lsrk admission.lsrk oracle/plan_tests.lsrk oracle/admission_tests.lsrk,Step stack and mount budgets signed division and ordered admission totals. Public Rust maps and error formatting at host.
-engine/core/src/vm/dispatch.rs,152,src,partial,1,dispatch.lsrk oracle/plan_tests.lsrk,Text and arithmetic VM plus yield and stack requests. Caller supplies storage.
-engine/core/src/vm/layout.rs,280,src,partial,1,../types.lsrk layout.lsrk compile.lsrk intern.lsrk oracle/plan_tests.lsrk oracle/compile_tests.lsrk,LAY1 and LAY2 decode and encode plus v1 constants and code. K interns texts. Output backing still in Rust.
-engine/core/src/vm/loader.rs,100,src,partial,1,loader.lsrk layout.lsrk oracle/plan_tests.lsrk,Section validation and constant offsets with linked table decisions.
-engine/core/tests/support/interim_plan.rs,3,test,partial,1,oracle/plan_tests.lsrk,Interim text fixture loaded and executed from shipped bytes.
-engine/core/examples/text_plan_size.rs,18,example,partial,1,oracle/plan_tests.lsrk dispatch.lsrk,Text fixture load and emit. Boot publication and revision take remain in session.
+engine/core/src/layout_seam/driver.rs,381,src,partial,2,../types.lsrk driver.lsrk refusal.lsrk oracle/env_tests.lsrk oracle/refusal_tests.lsrk,Overlap scroll travel and refusal identity. Driver callbacks remain Rust.
+engine/core/src/layout_seam/eligibility.rs,474,src,partial,2,eligibility.lsrk bindings.lsrk oracle/gap_tests.lsrk,Binding inspection and caption paint solver and tree refusal passes. Computed style facts supplied by host.
+engine/core/src/layout_seam/env.rs,351,src,partial,2,env.lsrk oracle/env_tests.lsrk,Canonical viewport fold regions validation and units. Host maps public diagnostic strings.
+engine/core/src/layout_seam/kind.rs,186,src,complete,3,../types.lsrk kind.lsrk oracle/kind_tests.lsrk,Wire bounds control sizes and classifications plus all parent and child pairs.
+engine/core/src/layout_seam/points.rs,307,src,partial,2,../types.lsrk points.lsrk oracle/points_tests.lsrk,Point receipts and font flags plus streaming collapse and clamped grid measurements. Host gathers lines and runs.
+engine/core/tests/layout_seam/font_range.rs,544,test,partial,2,oracle/refusal_tests.lsrk ../fonts/range.lsrk,Exact and rounded boundaries and binary32 fractions. Full producer matrix needs session.
+engine/core/tests/layout_seam/limits.rs,149,test,partial,2,oracle/refusal_tests.lsrk points.lsrk,Million point field and area and signed minimum em. Page work and turn refusals need session.
+engine/core/src/vm.rs,95,src,partial,2,../types.lsrk loader.lsrk dispatch.lsrk admission.lsrk oracle/plan_tests.lsrk oracle/admission_tests.lsrk,Step stack and mount budgets signed division and ordered admission totals. Public Rust maps and error formatting at host.
+engine/core/src/vm/dispatch.rs,152,src,partial,2,dispatch.lsrk oracle/plan_tests.lsrk,Text and arithmetic VM plus yield and stack requests. Caller supplies storage.
+engine/core/src/vm/layout.rs,280,src,partial,2,../types.lsrk layout.lsrk compile.lsrk intern.lsrk oracle/plan_tests.lsrk oracle/compile_tests.lsrk,LAY1 and LAY2 decode and encode plus v1 constants and code. K interns texts. Output backing still in Rust.
+engine/core/src/vm/loader.rs,100,src,complete,3,loader.lsrk layout.lsrk oracle/plan_tests.lsrk,Section validation and constant offsets with linked table decisions.
+engine/core/tests/support/interim_plan.rs,3,test,partial,2,oracle/plan_tests.lsrk,Interim text fixture loaded and executed from shipped bytes.
+engine/core/examples/text_plan_size.rs,18,example,partial,2,oracle/plan_tests.lsrk dispatch.lsrk,Text fixture load and emit. Boot publication and revision take remain in session.

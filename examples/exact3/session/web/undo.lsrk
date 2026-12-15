@@ -91,3 +91,33 @@ pub fn sw_reopen(name, revision: Slice[u8], edit dst: Slice[u8]) -> i64:
 	let d=host_quote(edit w:, edit dst:, s: revision)
 	let e=host_write(edit w:, edit dst:, s: b"}")
 	return host_result(w)
+
+// Each output row borrows a path and text by one-based index. Text 0
+// refers to the splice. Host equality follows Path's platform semantics.
+// Design reloads omit the root. A missing source is an invariant failure,
+// distinct from short destination storage, and publishes no rows.
+pub fn sw_overlays(design: bool, same_path: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var first: u32=0
+	var replace=same_path.len
+	if design:
+		if same_path.len==0: return 0
+		first=1
+	else:
+		for i in 0..<same_path.len:
+			if same_path[i]!=0:
+				replace=i
+				break
+		if replace==same_path.len: return -1
+	let count=same_path.len-first
+	if rows.len/2<count: return -2
+	for i in 0..<count:
+		let index=i+first
+		rows[2*i]=index+1
+		rows[2*i+1]=index+1
+		if index==replace: rows[2*i+1]=0
+	return as_i64(count)
+
+// Only a plain token has a value which can be restored without a range.
+pub fn sw_restorable(token, ranged: bool) -> bool:
+	return token and not ranged

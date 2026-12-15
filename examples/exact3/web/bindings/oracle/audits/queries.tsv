@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queries.lsrk	9	1	last.op!=40 or plan_sticky_failed(r) or r.pos!=data.len	false	refused	1	if last.op!=40 or plan_sticky_failed(r) or r.pos!=data.len: return 0
+queries.lsrk	17	1	<=	<	refused	2	if id<14 or id==22 or (id>=24 and id<=27) or (id>=49 and id<=52): result=1
+queries.lsrk	18	1	and	or	refused	1	if (id>=108 and id<=110) or (id>=112 and id<=115) or id==181: result=1
+queries.lsrk	18	1	and	or	refused	1	if (id>=108 and id<=110) or (id>=112 and id<=115) or id==181: result=1
+queries.lsrk	19	1	(id>=194 and id<=197) or (id>=207 and id<=210)	true	refused	1	if (id>=194 and id<=197) or (id>=207 and id<=210): result=1
+queries.lsrk	20	1	(id>=243 and id<=246) or (id>=248 and id<=251) or id==253	false	refused	2	if (id>=243 and id<=246) or (id>=248 and id<=251) or id==253: result=1
+queries.lsrk	21	1	id<6 or (id>=20 and id<=22) or (id>=24 and id<=27) or id==37 or id==38 or id==60 or id==61	false	refused	2	if id<6 or (id>=20 and id<=22) or (id>=24 and id<=27) or id==37 or id==38 or id==60 or id==61: result+=2
+queries.lsrk	21	1	and	or	refused	1	if id<6 or (id>=20 and id<=22) or (id>=24 and id<=27) or id==37 or id==38 or id==60 or id==61: result+=2
+queries.lsrk	21	1	>=	>	refused	2	if id<6 or (id>=20 and id<=22) or (id>=24 and id<=27) or id==37 or id==38 or id==60 or id==61: result+=2
+queries.lsrk	27	1	id>=2 and id<=7	true	refused	4	if id>=2 and id<=7: return true
+queries.lsrk	28	1	or	and	refused	1	if id==20 or (id>=22 and id<=24) or id==28: return true
+queries.lsrk	28	1	==	!=	refused	3	if id==20 or (id>=22 and id<=24) or id==28: return true
+queries.lsrk	28	1	==	!=	refused	1	if id==20 or (id>=22 and id<=24) or id==28: return true
+queries.lsrk	29	1	and	or	refused	2	if id>=33 and id<=41: return true
+queries.lsrk	29	1	true	false	refused	1	if id>=33 and id<=41: return true
+queries.lsrk	30	1	>=	>	refused	3	if (id>=45 and id<=47) or id==49 or id==62: return true
+queries.lsrk	30	1	==	!=	refused	1	if (id>=45 and id<=47) or id==49 or id==62: return true
+queries.lsrk	30	1	and	or	refused	1	if (id>=45 and id<=47) or id==49 or id==62: return true
+queries.lsrk	38	1	r.pos<data.len	false	refused	1	while r.pos<data.len:
+queries.lsrk	40	1	plan_sticky_failed(r)	false	SURVIVED	1	if plan_sticky_failed(r): return false
+queries.lsrk	44	1	false	true	refused	1	if id>=owned.len or owned[id]!=0: return false
+queries.lsrk	46	1	and	or	refused	1	if op>2 and op!=10 and op!=47 and op!=21 and op!=22 and op!=27 and op!=40: return false
+queries.lsrk	46	1	!=	==	refused	1	if op>2 and op!=10 and op!=47 and op!=21 and op!=22 and op!=27 and op!=40: return false
+queries.lsrk	46	1	>	>=	refused	1	if op>2 and op!=10 and op!=47 and op!=21 and op!=22 and op!=27 and op!=40: return false
+queries.lsrk	46	1	!=	==	refused	5	if op>2 and op!=10 and op!=47 and op!=21 and op!=22 and op!=27 and op!=40: return false
+queries.lsrk	51	1	ids[i]==id	true	refused	2	if ids[i]==id: return true
+queries.lsrk	71	1	node>nodes.len/4	false	refused	1	if node>nodes.len/4: return false
+queries.lsrk	73	1	nodes[k+2]!=0	true	refused	1	if nodes[k+2]!=0: return false
+queries.lsrk	79	1	!=	==	refused	1	if arms[k+2]!=0: return false
+queries.lsrk	82	1	node==0 and arm==0	true	refused	1	if node==0 and arm==0: return true
+queries.lsrk	82	1	true	false	refused	1	if node==0 and arm==0: return true
+queries.lsrk	82	1	==	!=	refused	1	if node==0 and arm==0: return true
+queries.lsrk	83	1	false	true	refused	1	return false
+queries.lsrk	88	1	!=	==	refused	1	if nodes.len%4!=0 or arms.len%3!=0: return false
+queries.lsrk	88	1	!=	==	refused	1	if nodes.len%4!=0 or arms.len%3!=0: return false
+queries.lsrk	91	1	==	!=	refused	1	if nodes[i*4+3]==1 and web_bindings_visible(nodes:, arms:, site: i): return true
+queries.lsrk	92	1	false	true	refused	1	return false
+queries.lsrk	116	1	>	>=	refused	1	if h+s+d+r>as_i64(dst.len): return -1
+queries.lsrk	116	1	h+s+d+r>as_i64(dst.len)	false	refused	1	if h+s+d+r>as_i64(dst.len): return -1
+queries.lsrk	119	1	!=	==	refused	1	if marks.at(id)!=0:

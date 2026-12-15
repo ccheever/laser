@@ -2,8 +2,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "scope": "walk",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "reproduce": "./check.sh",
   "rungs": {
@@ -17,17 +17,17 @@
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_visit_spans"
       ],
       "walk": {
-        "approved": 173,
+        "approved": 174,
         "residual": 259,
-        "total": 432,
-        "sha256": "b72f0aafeee142a067999cfdb0b0d9464a7a2cb100665d583f1320e50f799f6d",
-        "wasm_bytes": 18444
+        "total": 433,
+        "sha256": "c3654bf581a4dda19f3f10f91bd67e8e29e725e11e017979847e47c084c4ee98",
+        "wasm_bytes": 18375
       },
       "joined": {
-        "approved": 1483,
-        "residual": 1035,
-        "total": 2518,
-        "sha256": "5ee5fd672dba6f5c606164b6b072167c86f05f5a814f901a58a9742db757ad7f",
+        "approved": 1539,
+        "residual": 1067,
+        "total": 2606,
+        "sha256": "98588024ae5e4dba0185a519618679fddc60098d478daa5b1b07713705cc1332",
         "wasm_bytes": 15812
       },
       "join": "python3 -B ../oracle/join.py <scratch> lex tree members walk"
@@ -59,19 +59,21 @@
           "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
         }
       },
-      "three_arm": 27,
-      "output": "3-arm parity test cases.lsrk: 27/27 passed (Native -O3 == ASan/UBSan == Pilot) in 36059.91 ms",
+      "three_arm": 31,
+      "output": "3-arm parity test cases.lsrk: 31/31 passed (Native -O3 == ASan/UBSan == Pilot) in 26976.80 ms",
       "wasm": {
         "queries": 309,
         "locations": 158
       },
       "mutations": {
-        "count": 27,
+        "count": 31,
         "names": [
           "empty",
           "order",
           "spelling",
           "padding",
+          "fixed_limit",
+          "fixed_recovery",
           "opposite",
           "match",
           "arm",
@@ -91,6 +93,8 @@
           "source_cmp",
           "source",
           "replies",
+          "list_exact",
+          "list_full",
           "request_limit",
           "maps_limit",
           "opaque_map",
@@ -111,6 +115,7 @@
         "spans": 315517
       },
       "spelling": {
+        "endpoints": 6,
         "comparisons": 1000000
       }
     },
@@ -132,12 +137,13 @@
         "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
       ],
       "skipped_calls_refused": {
-        "count": 12,
+        "count": 13,
         "names": [
           "cs_binds_is_empty",
           "cs_binds_at",
           "cs_binds_contains",
           "cs_walk_arm",
+          "cs_walk_fixed_pop",
           "cs_walk_pop",
           "cs_walk_collect",
           "cs_step_span",
@@ -147,7 +153,11 @@
           "cs_walk_dispatch",
           "cs_walk_map_step"
         ]
-      }
+      },
+      "matched_panics": [
+        "front",
+        "back"
+      ]
     }
   },
   "reference_lines": {

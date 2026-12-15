@@ -177,3 +177,55 @@ impl<K, V> DoubleEndedIterator for Walk<'_, K, V> {
         self.take_one(true)
     }
 }
+
+// Consuming iteration moves each payload out of the selected leaf. The
+// order and removal rules are the same as for borrowed iteration.
+pub struct Drain<K, V>(Map<K, V>);
+impl<K, V> Iterator for Drain<K, V> {
+    type Item = (K, V);
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.0.is_empty() {
+            return None;
+        }
+        Some(self.0.remove_at(0, 0))
+    }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.0.len(), Some(self.0.len()))
+    }
+}
+impl<K, V> DoubleEndedIterator for Drain<K, V> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        if self.0.is_empty() {
+            return None;
+        }
+        let leaf = self.0.rest.len();
+        let slot = self.0.leaf(leaf).len() - 1;
+        Some(self.0.remove_at(leaf, slot))
+    }
+}
+impl<K, V> IntoIterator for Map<K, V> {
+    type Item = (K, V);
+    type IntoIter = Drain<K, V>;
+    fn into_iter(self) -> Self::IntoIter {
+        Drain(self)
+    }
+}
+impl<K, V> Map<K, V> {
+    fn cardinality(&self) -> (usize, bool) {
+        let mut a = [0; 10];
+        a[2] = self.first.len() as u64;
+        a[4] = self.rest.len() as u64;
+        a[6] = self.len as u64;
+        let present = ca_boundary::ffi::ca_leaf_action(5, &mut a).unwrap();
+        (a[6] as usize, present == 0)
+    }
+    pub fn len(&self) -> usize {
+        self.cardinality().0
+    }
+    pub fn is_empty(&self) -> bool {
+        self.cardinality().1
+    }
+    pub fn clear(&mut self) {
+        self.retain(|_, _| false);
+    }
+}

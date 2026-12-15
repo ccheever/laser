@@ -50,3 +50,23 @@ pub fn mac_present(refresh, press, animations: u32, edit dst: Slice[u8]) -> u32:
 		if n<dst.len: dst[n]=3
 		n+=1
 	return n
+
+// 1 load config, 2 workspace, 3 resources, 4 launch, 5 reader, 6 native
+// views, 7 providers. These fail fast. Presentation (8), clipboard (9)
+// and optional linking (10) accumulate refusals in that order.
+@export_abi
+pub fn mac_admit(previous: u32, failed, origin, links, any_refusal: bool) -> u32:
+	facets no_gc
+	if previous>10: return 0
+	if previous>=1 and previous<=7 and failed: return 11
+	if previous<9: return previous+1
+	if previous==9 and links and not origin: return 10
+	if any_refusal: return 12
+	return 13
+
+@export_abi
+pub fn mac_clipboard(required, origin: bool) -> u32:
+	facets no_gc
+	if not required: return 0
+	if origin: return 1
+	return 2

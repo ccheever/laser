@@ -4,14 +4,17 @@ import sys
 from pathlib import Path
 import subprocess,os
 
+# check.py reads its work directory from TMPDIR; the probe writes only here.
+os.environ.setdefault('TMPDIR',str(Path.cwd()))
+
 from check import library, replay, laser
 tags={
-    'activation':'scan events', 'bridge':'pins pairs icon tuples', 'capabilities':'cap display unknown beyond',
+    'activation':'scan events', 'bridge':'pins pairs icon tuples mode_limit', 'capabilities':'cap display unknown beyond',
     'debug':'shape', 'decorations':'faces decode encode styles map_error value', 'design':'older batch notice snapshot parse json digest shape tokens',
-    'fonts':'members intern stack binding', 'head':'head inactive tabs field', 'keyframes':'frames',
+    'fonts':'members intern stack binding truncate', 'head':'head inactive tabs field covered', 'keyframes':'frames',
     'layout':'structure', 'lib':'panel', 'paint':'paint syntax handle', 'props':'prop',
     'roles':'color role paint handle profile', 'schema':'scan binding panel', 'structure':'structure',
-    'styles':'mode style unset', 'theme':'theme edits paint role', 'uses':'grant scan units',
+    'styles':'mode mode_limit style unset', 'theme':'theme edits paint role', 'uses':'grant scan units',
     'wake':'wake', 'writer':'decode encode json paint value', 'types':'head panel scan',
 }
 parts=tags[Path(sys.argv[1]).stem].split()

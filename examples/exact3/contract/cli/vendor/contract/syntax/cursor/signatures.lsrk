@@ -125,3 +125,36 @@ fn cs_p_signature_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head
   if code==CS_SIG_EQUAL: return cs_p_expected_message(tokens:, text:, word: b"=", id: r.value, option_case: false, edit dst:)
   if action: return cs_p_expected_message(tokens:, text:, word: b"action", id: r.value, option_case: false, edit dst:)
   return cs_p_expected_message(tokens:, text:, word: b"fn", id: r.value, option_case: false, edit dst:)
+
+// Request one typed child at a time. Modes 0 and 1 step through a
+// function and an action. Mode 2 resumes after the function return
+// type and its optional refinement. The caller publishes a parameter
+// only after the child succeeds.
+@export_abi
+pub fn cs_p_signature_step(head, pos, mode, count: u32, tokens: Slice[u32], text: Slice[u8], edit params, edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let size=tokens.len/11
+  if tokens.len%11!=0 or pos>=size or head>pos or mode>2 or state.len<2: return invalid
+  if tokens[(size-1)*11]!=CS_T_EOF or count>params.len/2: return invalid
+  if mode==2 and pos<=head+1: return invalid
+  for i in 0..<count:
+    if params[2*i]>=pos: return invalid
+  var p=cs_p_init(size)
+  p.pos=pos
+  var r=invalid
+  if mode==2:
+    r=cs_p_fn_body(edit p:, tokens:, text:)
+  else:
+    r=cs_p_signature_next(edit p:, tokens:, text:, head:, action: mode==1, params:, count:)
+  var n=r.value
+  if r.status==CS_SIG_TYPED or r.status==CS_SIG_BARE:
+    let add=cs_p_signature_add(request: r, type_id: count, count:, edit params:)
+    if add.status!=CS_OK: return invalid
+  else if r.status!=CS_SIG_ACTION and r.status!=CS_SIG_RETURN and r.status!=CS_SIG_INLINE and r.status!=CS_SIG_BLOCK:
+    n=cs_p_signature_message(p:, tokens:, text:, head:, action: mode==1, r:, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=CS_NONE
+  if p.pos>head+1: state[1]=head+1
+  return CsResult(status: r.status, value: n)
