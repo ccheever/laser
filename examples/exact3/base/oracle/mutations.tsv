@@ -19,3 +19,7 @@ table	if not bytes or	if bytes or
 vector	status=3	status=2
 vector	dst[i]=v.at(i)	dst[i]=v.at(0)
 vector	dst[i*2+1]=pair.second	dst[i*2+1]=pair.first
+codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
+codec	return y-87	return y-88
+codec	dst[at+3]=61	dst[at+3]=60
+codec	(b&15)!=0	(b&14)!=0

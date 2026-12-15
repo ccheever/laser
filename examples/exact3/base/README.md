@@ -14,7 +14,7 @@ and measurements. There are no assigned Exact3 source files.
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
-| codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | planned |
+| codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | 4,096 traces and all hex pairs |
 | json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
 | digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | planned |
 
@@ -86,3 +86,10 @@ length below status 0 success, 1 empty pop, 2 invalid source, 3 full or
 4 allocation failure. An extension rolls back before the next command.
 Return final count or -1 before mutation for missing trace space.
 Native only. The runner records the known Wasm compiler failure.
+
+## Codec
+
+hex emits lowercase, unhex accepts either case. encode64 and decode64
+use the standard padded alphabet and reject nonzero discarded bits.
+All return a byte length, -1 for short output or -2 for invalid input.
+Publish only on success. Decoding can leave scratch bytes on error.
