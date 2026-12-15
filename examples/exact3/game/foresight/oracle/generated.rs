@@ -5,6 +5,14 @@ mod port_ffi { include!(concat!(env!("S"), "/abi/port.rs")); }
 mod k {
     use super::{Identity, Tick, PlayableMoment, MomentRefusal, MAX_MOMENT_BYTES, port_ffi};
     include!("adapter/moment.rs");
+    pub fn streamed_decode(p:&[u8],id:Option<Identity>)->Result<PlayableMoment,MomentRefusal> {
+        Ok(scan_windows(p,None,id,&mut Vec::new())?.unwrap())
+    }
+    pub fn streamed_inject(p:&[u8],m:&PlayableMoment)->Result<Vec<u8>,MomentRefusal> {
+        let mut output=Vec::new();
+        scan_windows(p,Some(m),None,&mut output)?;
+        Ok(output)
+    }
 }
 include!(concat!(env!("S"),"/crc.rs"));
 
@@ -72,8 +80,8 @@ fn compose(i: usize, s: &mut u64, m: &PlayableMoment) -> Vec<u8> {
 
 fn main() {
     let mut s=SEED;
-    let mut counts=[0usize;3];
-    let mut ok=[0usize;3];
+    let mut counts=[0usize;5];
+    let mut ok=[0usize;5];
     // Compare the complete compressed representation, not only inflated pixels.
     let mut large=0usize;
     let mut edges=SEED;
@@ -87,6 +95,8 @@ fn main() {
             let offset=actual.iter().zip(&reference).position(|(a,b)|a!=b);
             panic!("PNG case {large} seed={SEED:#x} {w}x{h} first difference {offset:?}, lengths {} {}",actual.len(),reference.len());
         }
+        assert_eq!(k::decode_playable_png(&actual,Some(m.identity)),decode_playable_png(&reference,Some(m.identity)));
+        assert_eq!(k::inject_moment_into_png(&actual,&m),inject_moment_into_png(&reference,&m));
         large+=1;
     }
     for i in 0..1_000_000 {
@@ -122,7 +132,9 @@ fn main() {
         }
         compare!(0,"decode",decode_playable_png(&png,check),k::decode_playable_png(&png,check));
         compare!(1,"inject",inject_moment_into_png(&png,&m),k::inject_moment_into_png(&png,&m));
+        compare!(3,"streamed_decode",decode_playable_png(&png,check),k::streamed_decode(&png,check));
+        compare!(4,"streamed_inject",inject_moment_into_png(&png,&m),k::streamed_inject(&png,&m));
         compare!(2,"encode",encode_playable_png(w,h,&rgba,&m),k::encode_playable_png(w,h,&rgba,&m));
     }
-    println!("{{\"seed\":\"{SEED:#x}\",\"operations\":[\"decode\",\"inject\",\"encode\"],\"compared\":{counts:?},\"accepted\":{ok:?},\"image_edges\":{large}}}");
+    println!("{{\"seed\":\"{SEED:#x}\",\"operations\":[\"decode\",\"inject\",\"encode\",\"streamed_decode\",\"streamed_inject\"],\"compared\":{counts:?},\"accepted\":{ok:?},\"image_edges\":{large}}}");
 }
