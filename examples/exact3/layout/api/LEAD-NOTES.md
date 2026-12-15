@@ -825,3 +825,34 @@ refreshed passed the complete tree check including the limits phase.
 passed 112 release layout and 67 release flex tests. Please refresh
 the tracked pin and rerun. The diagnostic archive is separate from
 the failing full gate.
+
+## 19:31 UTC integration at 7ed7c602af
+
+### Lists
+
+The group pin and the parent pin now agree on 91ed8193. Keep the
+new standalone driver flags and the existing shared layouts. The
+root helper supports both link modes. Continue to accept
+BASE_SNAPSHOTS in detached copies.
+
+### Txn
+
+Keep the caller's root keys in their original order with one u64
+per key. The patched flag stays private to the eviction command.
+The 16-word journal, root index and shared declarations stay
+unchanged. The insertion and reparent services are in journal.lsrk.
+The lead checks these on K-owned trees. Removal and the live Rust
+provider remain separate work.
+
+### Text and tree
+
+The text copy now matches base 005 and 006. The aggregate follows
+the revised ledger for lines.rs and shaper.rs, both partial at
+rung 2. The line_records tests are replayed at 2. Tree still uses
+a private text copy matching 001 and 002. Please refresh it and
+the tree pin in the group. No shared layout change is needed.
+
+### Graph
+
+Both lists views still call crate::debug_sink. The graph installer
+still appends only list_wire to lib.rs. Keep the helper request above.
