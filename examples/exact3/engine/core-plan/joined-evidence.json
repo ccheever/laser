@@ -175,16 +175,16 @@
         "lists",
         "session"
       ],
-      "sha256": "feaa43b9a7285a33c921afb5384da9506338590437c4d6af9f9b93ed98538980",
-      "lean_approved": 5110,
-      "lean_residual": 5019
+      "sha256": "b5d1c174db66839d7604c86398268bef7d3012d20db1fcd5286d9bcd242385c8",
+      "lean_approved": 5119,
+      "lean_residual": 5020
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 5110,
-      "lean_residual": 5019
+      "lean_approved": 5119,
+      "lean_residual": 5020
     },
     {
       "step": "regions",

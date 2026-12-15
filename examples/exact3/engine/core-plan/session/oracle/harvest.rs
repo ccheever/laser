@@ -145,6 +145,7 @@ include!("site.rs");
 include!("canonical.rs");
 include!("components.rs");
 include!("visits.rs");
+include!("order.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -183,6 +184,8 @@ fn main() {
     visible_reads();
     component_arguments();
     visible_subject();
+    design_walks();
+    canvas_walks();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

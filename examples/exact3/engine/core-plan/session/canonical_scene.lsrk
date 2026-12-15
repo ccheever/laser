@@ -21,6 +21,14 @@ fn cp_session_scene(edit walk: Arena[u64], op: u32, text: Slice[u8], children: S
 		if not cp_session_children(edit walk:, base: 0, depth: 0, children:): return 6
 		msg[0]=0
 		msg[2]=0
+	else if op==69:
+		// Read-only preorder for canvas evaluation and design updates.
+		let size=walk.len
+		if size<2 or walk.at(size-1)!=msg[0]: return 8
+		let level=walk.at(size-2)
+		if not cp_session_children(edit walk:, base: size-2, depth: level+1, children:): return 6
+		msg[0]=0
+		msg[2]=level
 	else:
 		let n=walk.len
 		if n<2 or msg[0]!=walk.at(n-1) or msg[1]>0x100000000 or msg[3]>1: return 8

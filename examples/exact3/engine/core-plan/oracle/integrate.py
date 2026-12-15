@@ -203,6 +203,10 @@ def adapted_session(work, dest, env, records):
     if not visits or re.findall(r"^K scene (\d+) (\d+) (\d+) (\d+)$", log, re.M) != visits:
         raise RuntimeError("canonical scene traversal differs from Rust")
     item["scene_visits"] = len(visits)
+    preorder = [(r[4], r[6]) for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "69"]
+    if not preorder or re.findall(r"^K preorder (\d+) ([0-9,]+)$", log, re.M) != preorder:
+        raise RuntimeError("canvas or design preorder differs from stock")
+    item["preorder_steps"] = len(preorder)
     for name in dict.fromkeys(r[0] for r in scene):
         wanted.extend([("0", r[4].split(",")[1]) for r in scene
                        if r[0] == name and r[4].split(",")[2] == "0"] * 2)

@@ -200,6 +200,7 @@ def install(root):
     install_canonical(hooks)
     install_observer(hooks)
     install_walk(hooks)
+    install_order(hooks)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -526,3 +527,20 @@ def install_walk(hooks):
                 }
                 if cursor[0] == 0 { break; }
             }""")
+
+
+def install_order(hooks):
+    source = hooks.read_text()
+    for signature in ("evaluate_canvas_surfaces", "replace_design_plan"):
+        start = source.index("    pub fn " + signature + "(")
+        end = source.index("\n    }", start)
+        method = source[start:end]
+        stack = method.index("let mut stack: Vec<SlotId>")
+        loop = method.index("while let Some(slot) = stack.pop() {", stack)
+        body = method.index("\n", loop)
+        tail = method.index("let order = reader.child_order(slot);", body)
+        close = method.index("\n        }" if signature == "evaluate_canvas_surfaces" else "\n            }", tail)
+        method = (method[:stack] + "for slot in self.port.preorder(roots, &reader) {"
+                  + method[body:tail].rstrip() + method[close:])
+        source = source[:start] + method + source[end:]
+    hooks.write_text(source)

@@ -1032,3 +1032,30 @@ impl Port {
         chain
     }
 }
+
+impl Port {
+    pub(super) fn preorder<'a>(
+        &'a self,
+        roots: &[SlotId],
+        reader: &'a exact_core::scene_delta::ReaderProjection,
+    ) -> impl Iterator<Item = SlotId> + 'a {
+        let pack = |id: SlotId| (id.generation as u64) << 32 | id.slot as u64;
+        let mut ids: Vec<_> = roots.iter().copied().map(pack).collect();
+        let mut msg = [0; 10];
+        assert_eq!(self.0.borrow_mut().send(0, 61, &[], &ids, &mut msg).unwrap(), 0);
+        core::iter::from_fn(move || {
+            if msg[0] == 0 { return None; }
+            let bits = msg[1];
+            let slot = SlotId { slot: bits as u32, generation: (bits >> 32) as u32 };
+            let order = reader.child_order(slot);
+            ids.clear();
+            ids.extend((0..order.len()).filter_map(|i| order.get(i)).map(pack));
+            msg[0] = bits;
+            assert_eq!(self.0.borrow_mut().send(0, 69, &[], &ids, &mut msg).unwrap(), 0);
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K preorder {bits} {},{},{}", msg[0], msg[1], msg[2]);
+            }
+            Some(slot)
+        })
+    }
+}

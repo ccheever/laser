@@ -506,3 +506,14 @@ in word 6. The answer gives the next kind and id, new caller count,
 remaining bindings, links and an evaluate flag. Evaluate the current
 row before following the next request. Kind 0 in the reply ends
 the walk. A component selects an index into the enclosing use chain.
+
+## Canvas and design traversal
+
+To traverse without serializing, start with op 61 and use op 69
+for each returned slot. Supply its generation and id packed in
+word 0 and lend its children in document order. Word 0 indicates
+another visit, word 1 holds the next slot and word 2 holds the
+depth of the slot just visited. The current slot must match the
+stack top. Empty and repeated roots are valid. Canvas evaluation
+and design replacement consume the resulting order. Rust retains
+the surface expressions, geometry and style patch publication.

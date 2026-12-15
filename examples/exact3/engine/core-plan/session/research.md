@@ -759,3 +759,20 @@ already used by the router. The new helper is cp_session_failure_visit.
 The first adapter build refused an ambiguous replacement because
 canvas evaluation also used the same occurrence lookup. The edit
 now includes the surrounding slot loop and matches exactly once.
+
+## Canvas evaluation and design replacement
+
+The two design contracts and token changes are from
+display_length_guard_keeps_its_choice_when_the_design_changes.
+The fixture checks the same panel slot, both heights and the
+retained label. The canvas fixture selects one drawer and checks
+argument values, empty roots, nested views and repeated roots.
+The overlay consumed exactly the 32 expected preorder slots and
+matched all 3,031 operations with SHA-256
+52f18d7a0afdf0ae4303377851c753ed0d4f67c51906eed1346ffd52a2af4f79.
+Both targets passed 208/208. All five targeted mutations failed.
+
+The mounted suites passed routes 5/5, state 2/2 and regions 34/34.
+The original page failure and display design tests passed one each.
+The cost phases passed four and ignored one, holding 154,936 bytes
+for one row and 81,683,020 bytes for 10,000 rows.

@@ -869,3 +869,21 @@ pub fn test_cp_read_cursor() -> bool:
 	msg[4]=0x100000000
 	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=0: return false
 	return msg[0]==2 and msg[1]==0xffffffff and msg[6]==0
+
+pub fn test_cp_order_stale() -> bool:
+	facets no_gc, fuel
+	var walk: Arena[u64]=arena_new(0)
+	var roots: FixedArray[u64,2]=fixed_new()
+	roots[0]=0x100000008
+	roots[1]=0x200000008
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_session_scene(edit walk:, op: 69, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_scene(edit walk:, op: 61, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=roots[1]
+	if cp_session_scene(edit walk:, op: 69, text: b"", children: roots.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=roots[0]
+	if cp_session_scene(edit walk:, op: 69, text: b"", children: roots.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=roots[1] or msg[2]!=0: return false
+	msg[0]=roots[1]
+	if cp_session_scene(edit walk:, op: 69, text: b"", children: roots.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return walk.len==0 and msg[0]==0 and msg[1]==0

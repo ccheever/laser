@@ -378,3 +378,11 @@ EDITS.update({
     "walk_new_empty_use": ("if depth==0: return 0", "if depth==0: return 8"),
     "walk_new_subject": ("msg[6]=1\n\telse:\n\t\tmsg[6]=0", "msg[6]=0\n\telse:\n\t\tmsg[6]=0"),
 })
+
+EDITS.update({
+    "order_new_slot": ("walk.at(size-1)!=msg[0]", "as_u32(walk.at(size-1))!=as_u32(msg[0])"),
+    "order_new_depth": ("depth: level+1, children:", "depth: level, children:"),
+    "order_new_read": ("msg[2]=level", "msg[2]=level+1"),
+    "order_new_last": ("if size<2 or walk.at(size-1)", "if size<=2 or walk.at(size-1)"),
+    "order_new_finish": ("msg[0]=0\n\t\tmsg[2]=level", "msg[0]=1\n\t\tmsg[2]=level"),
+})
