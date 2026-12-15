@@ -1,0 +1,277 @@
+// Preserve the original verified diff across approval. Only a successful
+// recheck can issue a commit, and only commit success advances the epoch.
+fn mcp_record(s: Slice[u8], name, reg, args: u32, edit dst: Slice[u8], at: u32, dry: bool, outcome: Slice[u8], committed: bool, receipt: u32, reads, rows, fields: u64) -> u32:
+	var n=mcp_put(edit dst:, at:, text: b"\n[")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	if dry:
+		n=mcp_put(edit dst:, at: n, text: b"\"dry_run\",\"")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"\"invoke\",\"")
+	n=mcp_put(edit dst:, at: n, text: outcome)
+	n=mcp_put(edit dst:, at: n, text: b"\",")
+	n=mcp_bool(edit dst:, at: n, value: committed)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	if mcp_present(s:, p: receipt):
+		n=mcp_put(edit dst:, at: n, text: b"\"")
+		let end=mcp_end(s:, p: receipt)-1
+		let start=receipt+1
+		for i in start..<end:
+			if n<dst.len: dst[n]=op_digit(op_nibble(s[i]))
+			n+=1
+		n=mcp_put(edit dst:, at: n, text: b"\"")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"null")
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_num(edit dst:, at: n, v: reads)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_num(edit dst:, at: n, v: rows)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_num(edit dst:, at: n, v: fields)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	if reg!=0: n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"null")
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+fn mcp_commit_limit(st: Slice[u64], rows, fields: u64) -> u32:
+	if st[5]>=st[1]: return 1
+	if st[6]>st[2] or rows>st[2]-st[6]: return 2
+	if st[7]>st[3] or fields>st[3]-st[7]: return 3
+	return 0
+
+fn mcp_dry(s: Slice[u8], reg, name, args, event, labels: u32, edit dst: Slice[u8]) -> u64:
+	let changes=mcp_get(s:, p: event, key: b"changes")
+	let rows=mcp_get(s:, p: event, key: b"rows")
+	let fields=mcp_get(s:, p: event, key: b"fields")
+	let v=mcp_get(s:, p: event, key: b"v")
+	let code=mcp_get(s:, p: event, key: b"code")
+	let effect=mcp_get(s:, p: event, key: b"effect")
+	let hex=mcp_get(s:, p: event, key: b"receipt")
+	let reads=mcp_get(s:, p: event, key: b"reads")
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"{\"changed_fields\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: fields)
+	n=mcp_put(edit dst:, at: n, text: b",\"changed_rows\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: rows)
+	n=mcp_put(edit dst:, at: n, text: b",\"changes\":")
+	n=mcp_rows(s:, labels:, rows: changes, count: mcp_count(s:, p: changes), mode: 1, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"effect\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: effect)
+	n=mcp_put(edit dst:, at: n, text: b",\"handoff_url\":")
+	n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+	let ok=mcp_is(s:, p: v, word: b"changed") or mcp_is(s:, p: v, word: b"unchanged")
+	n=mcp_put(edit dst:, at: n, text: b",\"ok\":")
+	n=mcp_bool(edit dst:, at: n, value: ok)
+	n=mcp_put(edit dst:, at: n, text: b",\"operation\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"read_count\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: reads)
+	n=mcp_put(edit dst:, at: n, text: b",\"receipt\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: hex)
+	n=mcp_put(edit dst:, at: n, text: b",\"refusal_code\":")
+	n=mcp_refusal(s:, reg:, code:, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"verdict\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: v)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return mcp_done(tag: 2, n:)
+
+fn mcp_invoke(s: Slice[u8], c: McpCall, st: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let a=c.args
+	let tool=c.name
+	let dry=mcp_is(s:, p: tool, word: b"dry_run")
+	var key=mcp_extra(s:, obj: a, keys: b"operation args receipt")
+	if dry: key=mcp_extra(s:, obj: a, keys: b"operation args")
+	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)
+	let name=mcp_get(s:, p: a, key: b"operation")
+	let args=mcp_get(s:, p: a, key: b"args")
+	var n: u32=0
+	if mcp_tag(s:, p: name)!=34:
+		n=mcp_inner(edit dst:, at: n, s:, p: tool)
+		n=mcp_put(edit dst:, at: n, text: b" requires string `operation`")
+		return mcp_done(tag: 6, n:)
+	if mcp_tag(s:, p: args)!=123:
+		n=mcp_inner(edit dst:, at: n, s:, p: tool)
+		n=mcp_put(edit dst:, at: n, text: b" requires object `args`")
+		return mcp_done(tag: 6, n:)
+	let receipt=mcp_get(s:, p: a, key: b"receipt")
+	if mcp_present(s:, p: receipt):
+		if mcp_tag(s:, p: receipt)!=34: return mcp_bad(edit dst:, text: b"invoke `receipt` must be a 64-character hex string")
+		var digest: FixedArray[u8, 32]=fixed_new()
+		if not op_from_hex(src: s.tail(receipt+1).take(mcp_width(s:, p: receipt)-2), edit dst: digest.as_mut_slice()):
+			n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"error\":\"invalid_receipt\",\"message\":\"receipt must be a 64-character hexadecimal SHA-256 digest\",\"ok\":false}")
+			n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b"invalid_receipt", committed: false, receipt: 0, reads: 0, rows: 0, fields: 0)
+			return mcp_done(tag: 3, n:)
+	let ops=mcp_get(s:, p: c.cfg, key: b"o")
+	let reg=mcp_lookup(s:, p: ops, name:)
+	let status=mcp_params(s:, reg:, args:)
+	if reg==0 or status!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{")
+		if not dry:
+			n=mcp_put(edit dst:, at: n, text: b"\"committed\":false,")
+		if reg==0:
+			n=mcp_put(edit dst:, at: n, text: b"\"error\":\"unknown_operation\",\"ok\":false,\"operation\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: name)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			return mcp_done(tag: 3, n:)
+		n=mcp_put(edit dst:, at: n, text: b"\"error\":\"invalid_arguments\",\"message\":\"")
+		n=mcp_reason(s:, status:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b"\",\"ok\":false,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b"invalid_arguments", committed: false, receipt:, reads: 0, rows: 0, fields: 0)
+		return mcp_done(tag: 3, n:)
+	let event=mcp_begin(s:, p: c.events)
+	if event==0:
+		n=mcp_request(s:, name:, reg:, args:, receipt:, epoch: c.epoch, edit dst:, at: 0)
+		if dry: return mcp_done(tag: 14, n:)
+		return mcp_done(tag: 15, n:)
+	let approval=mcp_next(s:, p: event)
+	let recheck=mcp_next(s:, p: approval)
+	let commit=mcp_next(s:, p: recheck)
+	let hex=mcp_get(s:, p: event, key: b"receipt")
+	let rd=mcp_get(s:, p: event, key: b"reads")
+	let reads=mcp_uint(s:, p: rd)
+	var result=event
+	var audit_receipt=receipt
+	if recheck!=0:
+		result=recheck
+		audit_receipt=hex
+	let err=mcp_get(s:, p: result, key: b"err")
+	let denial=mcp_get(s:, p: result, key: b"denial")
+	if err!=0 or denial!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{")
+		if not dry:
+			n=mcp_put(edit dst:, at: n, text: b"\"committed\":false,")
+		if err!=0:
+			n=mcp_put(edit dst:, at: n, text: b"\"error\":\"read_error\",\"message\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: err)
+			n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"operation\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: name)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b"read_error", committed: false, receipt: hex, reads:, rows: 0, fields: 0)
+		else:
+			n=mcp_denial(s:, reg:, denial:, epoch: c.epoch, edit dst:, at: n)
+			n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"operation\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: name)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			let label=mcp_begin(s:, p: denial)
+			var charged=reads
+			if dry: charged=0
+			n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: s.tail(label+1).take(mcp_width(s:, p: label)-2), committed: false, receipt: audit_receipt, reads: charged, rows: 0, fields: 0)
+		return mcp_done(tag: 3, n:)
+	let labels=mcp_get(s:, p: c.cfg, key: b"l")
+	if dry: return mcp_dry(s:, reg:, name:, args:, event:, labels:, edit dst:)
+	let v=mcp_get(s:, p: event, key: b"v")
+	let effect=mcp_get(s:, p: event, key: b"effect")
+	if mcp_is(s:, p: v, word: b"unchanged"):
+		let write=mcp_is(s:, p: effect, word: b"mutating")
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"effect\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: effect)
+		n=mcp_put(edit dst:, at: n, text: b",\"handoff_url\":")
+		n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":true,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"receipt\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: hex)
+		if write:
+			n=mcp_put(edit dst:, at: n, text: b",\"unchanged\":true}")
+			n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"unchanged", committed: false, receipt: hex, reads:, rows: 0, fields: 0)
+		else:
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"read_only", committed: false, receipt: hex, reads:, rows: 0, fields: 0)
+		return mcp_done(tag: 2, n:)
+	if not mcp_is(s:, p: v, word: b"changed"):
+		let code=mcp_get(s:, p: event, key: b"code")
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"ok\":false,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"refusal_code\":")
+		n=mcp_refusal(s:, reg:, code:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"verdict\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: v)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: s.tail(v+1).take(mcp_width(s:, p: v)-2), committed: false, receipt: hex, reads:, rows: 0, fields: 0)
+		return mcp_done(tag: 3, n:)
+	let r=mcp_get(s:, p: event, key: b"rows")
+	let f=mcp_get(s:, p: event, key: b"fields")
+	let rows=mcp_uint(s:, p: r)
+	let fields=mcp_uint(s:, p: f)
+	let changes=mcp_get(s:, p: event, key: b"changes")
+	let dim=mcp_commit_limit(st:, rows:, fields:)
+	if dim!=0:
+		var requested: u64=1
+		if dim==2: requested=rows
+		if dim==3: requested=fields
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"denial\":\"session_budget_exceeded\",\"detail\":")
+		n=mcp_budget_detail(edit dst:, at: n, dim:, used: st[dim+4], limit: st[dim], requested:)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"session_budget_exceeded", committed: false, receipt: hex, reads:, rows:, fields:)
+		return mcp_done(tag: 3, n:)
+	if approval==0:
+		let delegate=mcp_get(s:, p: c.cfg, key: b"d")
+		n=mcp_put(edit dst:, at: n, text: b"[")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_named(s:, reg:, args:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: hex)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: r)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: f)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_rows(s:, labels:, rows: changes, count: mcp_count(s:, p: changes), mode: 2, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: delegate)
+		n=mcp_put(edit dst:, at: n, text: b"]")
+		return mcp_done(tag: 16, n:)
+	if mcp_present(s:, p: approval):
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"denial\":\"approval_denied\",\"message\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: approval)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"approval_denied", committed: false, receipt: hex, reads:, rows:, fields:)
+		return mcp_done(tag: 3, n:)
+	if recheck==0:
+		n=mcp_request(s:, name:, reg:, args:, receipt: hex, epoch: c.epoch, edit dst:, at: 0)
+		return mcp_done(tag: 17, n:)
+	if commit==0:
+		n=mcp_put(edit dst:, at: n, text: b"[")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: changes)
+		n=mcp_put(edit dst:, at: n, text: b"]")
+		return mcp_done(tag: 18, n:)
+	if mcp_present(s:, p: commit):
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"error\":\"commit_error\",\"message\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: commit)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"operation\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"commit_error", committed: false, receipt: hex, reads:, rows:, fields:)
+		return mcp_done(tag: 3, n:)
+	var epoch=c.epoch
+	if epoch!=0xffffffffffffffff: epoch+=1
+	n=mcp_put(edit dst:, at: n, text: b"{\"changed_fields\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: f)
+	n=mcp_put(edit dst:, at: n, text: b",\"changed_rows\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: r)
+	n=mcp_put(edit dst:, at: n, text: b",\"commit_epoch\":")
+	n=mcp_num(edit dst:, at: n, v: epoch)
+	n=mcp_put(edit dst:, at: n, text: b",\"committed\":true,\"effect\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: effect)
+	n=mcp_put(edit dst:, at: n, text: b",\"handoff_url\":")
+	n=mcp_url(s:, reg:, args:, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"ok\":true,\"operation\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"receipt\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: hex)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b"committed", committed: true, receipt: hex, reads:, rows:, fields:)
+	return mcp_done(tag: 2, n:)

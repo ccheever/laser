@@ -1,4 +1,3 @@
-        let mut kept=Some(kept);
         let mut left=Vec::new();
         let mut restored=Vec::new();
         let mut second=Vec::new();
@@ -68,7 +67,6 @@
                 Ok(())
             })();
             if let Err(error)=result {
-                if cmd==5 {return Err(error)}
                 failed=Some(error);
             }
             match cmd {
@@ -78,15 +76,15 @@
                     return Ok(());
                 }
                 12=>return Err(failed.unwrap()),
-                13=>return Err("speculative rollback output left before confirmation".into()),
+                13=>return Err(sc_rollback_message(13,0,"","")),
                 14=>{
                     let (tick,_,_,save)=&expected[index];
                     let difference=first_difference(save,&self.sim.save()).map_err(|e|e.to_string())?
-                        .map(|d|d.describe(&self.registration)).unwrap_or_else(||"emitted output differs".to_owned());
-                    return Err(format!("rollback diverged at tick {}: first difference: {difference}",tick.0))
+                        .map(|d|d.describe(&self.registration));
+                    return Err(sc_rollback_message(if difference.is_some(){14}else{18},tick.0,difference.as_deref().unwrap_or(""),""))
                 }
-                15=>return Err(format!("rollback delivery differs from uninterrupted output: expected {left:?}; saw {restored:?}")),
-                16=>return Err(format!("rollback delivered output twice: second delivery {second:?}")),
+                15=>return Err(sc_rollback_message(15,0,&format!("{left:?}"),&format!("{restored:?}"))),
+                16=>return Err(sc_rollback_message(16,0,&format!("{second:?}"),"")),
                 _=>unreachable!(),
             }
         }

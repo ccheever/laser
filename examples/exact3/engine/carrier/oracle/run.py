@@ -9,7 +9,7 @@ pkg, dep = {'style': ('exact-style', 'exact-engine-origin-development'),
 env = os.environ
 work = Path(env['CARGO_TARGET_DIR']).resolve().parent / ('port_' + name)
 work.mkdir(exist_ok=True)
-env.update(TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true')
+env.update(CARGO_TARGET_DIR=str(Path(env["CARGO_TARGET_DIR"])/name), TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true')
 laser = env['LASER']
 tree = work / 'exact'
 ref = Path(env.get('RUST_TREE') or Path(env['LANE_ROOT'])/'rust').resolve()

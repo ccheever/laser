@@ -89,3 +89,5 @@ if sys.argv[1]=="parity":
     sys.path.insert(0,"geometry/oracle")
     from overlay import install
     install(dst, False)
+    from metric_overlay import metrics
+    metrics(dst, False)

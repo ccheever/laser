@@ -33,3 +33,12 @@ fn st_project(v: GMV3,p: u32) -> GMV3:
 	if p==1: return GMV3(x: v.x,y: v.y,z: st_zero)
 	if p==2: return GMV3(x: v.x,y: st_zero,z: v.z)
 	return v
+
+// Preserve raw limits across builder operations, including signed zero.
+// Only the execution plane is suppressed by the pitch fault.
+@export_abi
+pub fn st_limits(speed,rate,hz,plane,fault: u32) -> StConfig:
+	let code=st_limits_new(speed:,rate:,hz:)
+	var effective=plane
+	if fault==2: effective=0
+	return StConfig(code:,speed:,rate:,hz:,plane:,effective:,fault:)

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/replay/examples/replay_wasm.rs,96,example,partial,2,wasm.lsrk,Case and limit results. Rust performs typed and game effects
-game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,Digest and record chain. Interval and range checks. Rust owns records
+game/replay/examples/replay_wasm.rs,96,example,complete,2,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
+game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,K lookup and frame wire and schema and ordered validation and folds. Rust owns capsule graph
 game/replay/src/cause.rs,186,src,complete,2,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Part grammar and envelope. Rust materializes fields and saves
 game/replay/src/events.rs,463,src,partial,2,events.lsrk,Shared core wire walk and replay category. Metadata and text pending
@@ -11,9 +11,9 @@ game/replay/src/recorder.rs,546,src,partial,2,recorder.lsrk,K growth and observe
 game/replay/src/refusal.rs,142,src,complete,2,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,621,src,partial,2,replay.lsrk,K request and boundary checks. Rust owns Sim and playback
 game/replay/src/rollback.rs,521,src,partial,2,rollback.lsrk,K admission and catch-up requests and rollback decisions. Rust owns staged objects
-game/replay/src/rule.rs,223,src,partial,2,rule.lsrk,K policy and pause shape walk and supply state. Rust carries arguments and Sim
+game/replay/src/rule.rs,223,src,complete,2,types.lsrk rule.lsrk,K policy and claim state and queue retry and supply cursor. Host supplies Sim and event handles
 game/replay/src/search.rs,243,src,complete,2,types.lsrk search.lsrk,K owns Probe requests and sorted frame cursors. External Probe and core first_difference supply answers
-game/replay/src/text.rs,284,src,partial,2,text.lsrk,K uses base 003 radix for line and token parsing. Rust renders and builds frame payloads
+game/replay/src/text.rs,284,src,complete,2,types.lsrk text.lsrk,K renders and parses lines and frame spans. Host projects binary parts and events
 game/replay/tests/acceptance.rs,1163,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
 game/replay/tests/budget.rs,85,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified
 game/replay/tests/codec/checkpoint_order.rs,77,test,untouched,0,,Rust suite or fixture in overlay. Full case coverage against K alone unverified

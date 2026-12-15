@@ -60,4 +60,106 @@ fn vectors() {
         )
         .unwrap();
     }
+
+    for (i, (key, g, extras, word)) in [
+        ("notation", 1, "", "standard"),
+        ("notation", 1, "", "compact"),
+        ("notation", 1, "", "cost"),
+        (
+            "compactDisplay",
+            2,
+            "export const notation='compact';",
+            "short",
+        ),
+        (
+            "compactDisplay",
+            2,
+            "export const notation='compact';",
+            "long",
+        ),
+        ("style", 3, "", "decimal"),
+        ("style", 3, "", "percent"),
+        ("style", 3, "export const currency='EUR';", "currency"),
+        (
+            "currencyDisplay",
+            4,
+            "export const style='currency', currency='EUR';",
+            "narrowSymbol",
+        ),
+        (
+            "currencyDisplay",
+            4,
+            "export const style='currency', currency='EUR';",
+            "code",
+        ),
+        (
+            "currencyDisplay",
+            4,
+            "export const style='currency', currency='EUR';",
+            "symbol",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (mut vm, obj) = options(&format!("{extras} export const {key}='{word}';"));
+        let r = vm.push_root(obj);
+        let tag = match parse_number_options(&mut vm, r) {
+            Err(_) => 0,
+            Ok(o) => match g {
+                1 => {
+                    if matches!(o.notation, NumberNotation::Standard) {
+                        1
+                    } else {
+                        2
+                    }
+                }
+                2 => {
+                    if matches!(o.notation, NumberNotation::CompactShort) {
+                        1
+                    } else {
+                        2
+                    }
+                }
+                3 => match o.style {
+                    NumberStyle::Decimal => 1,
+                    NumberStyle::Percent => 2,
+                    _ => 3,
+                },
+                _ => match o.style {
+                    NumberStyle::Currency { display, .. } => match display {
+                        CurrencyDisplay::Symbol => 1,
+                        CurrencyDisplay::NarrowSymbol => 2,
+                        _ => 3,
+                    },
+                    _ => panic!(),
+                },
+            },
+        };
+        writeln!(f,"@export_abi\npub fn test_ibx_opt_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn ibx_option({g},true,b{word:?})=={tag}").unwrap();
+    }
+    for (i, (value, tag, payload)) in [
+        ("null", 1, 0),
+        ("NaN", 2, f64::NAN.to_bits()),
+        ("-0", 2, (-0_f64).to_bits()),
+        ("Infinity", 2, f64::INFINITY.to_bits()),
+        ("''", 3, 0),
+        ("'a'", 3, 1),
+        ("{}", 4, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (mut vm, obj) = options(&format!("export const b={value};"));
+        let yes = read_opt_bool(&mut vm, obj, "b").unwrap().unwrap();
+        writeln!(f,"@export_abi\npub fn test_ibx_truth_{i}() -> bool:\n\treturn ibx_truth({tag},{payload})=={yes}").unwrap();
+    }
+    for (a, b) in [(3, 2), (3, 3), (3, 4)] {
+        let (mut vm, obj) = options(&format!(
+            "export const minimumFractionDigits={a}, maximumFractionDigits={b};"
+        ));
+        let r = vm.push_root(obj);
+        let ok = parse_number_options(&mut vm, r).is_ok();
+        writeln!(f,"@export_abi\npub fn test_ibx_pair_{b}() -> bool:\n\treturn ibx_digits(minimum: {a},maximum: {b})=={ok}").unwrap();
+    }
 }

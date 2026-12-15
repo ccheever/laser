@@ -75,7 +75,15 @@ def build():
 
 prepare(rust,work,run)
 sources = Path('oracle/order').read_text().splitlines()
-body = '\n'.join(canonical(re.sub(r'(?m)^from .*$', '', Path(p).read_text())) for p in sources)
+def module(p):
+    raw=Path(p).read_text()
+    if p=='vendor/schema/support.lsrk':
+        # These two functions share a file with the full schema generator.
+        # Link just the unchanged lookup and its private implementation.
+        raw=raw[raw.index('fn ms_support_lookup('):raw.index('fn ms_rejected_option(')]
+    return canonical(re.sub(r'(?m)^from .*$', '', raw))
+
+body = '\n'.join(module(p) for p in sources)
 src = d/'port.lsrk'
 src.write_text(body)
 examples = crate/'examples'

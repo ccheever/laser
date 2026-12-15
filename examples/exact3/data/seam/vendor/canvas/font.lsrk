@@ -1,3 +1,4 @@
+@export_abi
 fn canvas_baseline_shift(raw: Slice[f64],baseline: u32) -> f64:
 	if baseline==0: return raw[7]
 	if baseline==1: return raw[9]
@@ -6,6 +7,7 @@ fn canvas_baseline_shift(raw: Slice[f64],baseline: u32) -> f64:
 	if baseline==5: return -raw[8]
 	return 0.0
 
+@export_abi
 fn canvas_align_fraction(align: u32,rtl: bool) -> f64:
 	if align==4: return 0.5
 	if align==3 or (align==0 and rtl) or (align==1 and not rtl): return 1.0
@@ -50,3 +52,27 @@ fn canvas_estimate(chars,spaces: u32,size,letter,word: f64,edit raw: Slice[f64])
 	raw[9]=size*0.8
 	raw[10]= -size*0.2
 	return
+
+@export_abi
+fn canvas_measure(s: Slice[u8],size,letter,word: f64,edit raw: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if raw.len<11: return false
+	var at=0
+	var n=0
+	var spaces=0
+	while at<s.len:
+		let pair=base_scalar(s:,at:)
+		if as_u32(pair)==0xffffffff: return false
+		if as_u32(pair)==32: spaces+=1
+		at=as_u32(pair>>32)
+		n+=1
+	let _=canvas_estimate(chars: n,spaces:,size:,letter:,word:,edit raw:)
+	return true
+
+@export_abi
+fn canvas_prepare_text(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not canvas_utf8(s) or dst.len<s.len: return false
+	for i in 0..<s.len:
+		dst[i]=as_u8(canvas_prepare(as_u32(s[i])))
+	return true

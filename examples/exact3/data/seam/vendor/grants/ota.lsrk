@@ -8,24 +8,24 @@ fn gr_has_entitlement(j: Slice[u32],d: Slice[u8],app,entry: u32) -> bool:
 
 fn gr_ota_grants(j: Slice[u32],d: Slice[u8],i,pkg: u32,rows: Slice[u32],t: Slice[u8],store: Slice[u32],count: u32,wt: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,4096]=fixed_new()
 	var n=p
 	let total=j[i+9]
 	for k in 0..<total:
 		let g=gr_get(rows: rows.tail(j[i+8]),i: k)
 		if gr_set_covers_grant(rows: store,count:,wt:,nt: t,n: g): continue
-		let len=gr_label(g:,t:,edit dst: buf.as_mut_slice())
-		if len>buf.len: return gr_NONE
-		let label=buf.as_slice().take(len)
 		n=gr_newline(edit dst:,n:)
 		if pkg==0:
-			n=gr_format(edit dst:,p: n,fmt: b"OTA app grant `$` exceeds store binary ceiling",a: label,b: b"")
+			n=gr_put(edit dst:,p: n,s: b"OTA app grant `")
 		else:
 			let name=d.tail(j[pkg+4]).take(j[pkg+5])
-			n=gr_format(edit dst:,p: n,fmt: b"OTA package `$` grant `%` exceeds store binary ceiling",a: name,b: label)
+			n=gr_format(edit dst:,p: n,fmt: b"OTA package `$` grant `",a: name,b: b"")
+		if n>dst.len: return gr_NONE
+		let len=gr_label(g:,t:,edit dst: dst.tail_mut(n))
+		if len>dst.len-n: return gr_NONE
+		n=gr_put(edit dst:,p: n+len,s: b"` exceeds store binary ceiling")
 	return n
 
-fn gr_ota(j: Slice[u32],d: Slice[u8],root,ceiling: u32,rows: Slice[u32],t: Slice[u8],store: Slice[u32],count: u32,wt: Slice[u8],edit dst: Slice[u8]) -> u32:
+pub fn gr_ota(j: Slice[u32],d: Slice[u8],root,ceiling: u32,rows: Slice[u32],t: Slice[u8],store: Slice[u32],count: u32,wt: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let app=gr_field(j:,d:,i: root,key: b"app")
 	let pkgs=gr_field(j:,d:,i: root,key: b"packages")
