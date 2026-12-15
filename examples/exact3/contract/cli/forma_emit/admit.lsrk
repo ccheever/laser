@@ -62,7 +62,7 @@ fn cli_fe_pass(s: Slice[u8], mode: u32, p0: i64, edit dst: Slice[u8]) -> i64:
 	while i<n:
 		let raw=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
 		let name=raw.tail(cli_fe_binding(raw))
-		if name.len>(0xffffffff-at)/4: return -3
+		if not cli_fe_fits(at:, bytes: name.len): return -3
 		let limit=at+4*name.len
 		while buf.len<limit:
 			if not buf.push(0): return -3
@@ -86,3 +86,7 @@ fn cli_fe_pass(s: Slice[u8], mode: u32, p0: i64, edit dst: Slice[u8]) -> i64:
 		i+=step
 		at=end
 	return p
+
+// Uppercase can expand a scalar. Check the reserve before multiplying.
+fn cli_fe_fits(at, bytes: u32) -> bool:
+	return bytes<=(0xffffffff-at)/4

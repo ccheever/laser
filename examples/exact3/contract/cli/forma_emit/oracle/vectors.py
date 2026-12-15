@@ -1,7 +1,7 @@
 from pathlib import Path
 import json, re
 
-groups=['generate','export','import','css']
+groups=['generate','export','import','css','plan']
 
 def encode(work,root,capture):
     for group in groups:

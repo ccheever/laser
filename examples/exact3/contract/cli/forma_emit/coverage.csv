@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma_export.rs,349,src,partial,2,arguments.lsrk writer.lsrk export.lsrk,Options and baseline paths digest checks ordering retention and charges. Rust owns export and filesystem sequence.
 contract/cli/src/forma_gen.rs,622,src,partial,2,arguments.lsrk writer.lsrk names.lsrk generate.lsrk admit.lsrk,Options and five file writers plus admission. Rust supplies eligible tokens and CSS values and manages files.
-contract/cli/src/forma_import.rs,542,src,partial,2,arguments.lsrk writer.lsrk import.lsrk,Options and marks-only classification plus Op JSON. Rust owns request decoding and import planning.
-contract/cli/src/forma_import_css.rs,582,src,partial,2,arguments.lsrk writer.lsrk css.lsrk,Options importance scope and value. Rust owns declarations cascade rendering recheck and write.
+contract/cli/src/forma_import.rs,542,src,partial,2,arguments.lsrk writer.lsrk import.lsrk plan.lsrk,Options marks-only Op JSON prefix and request validation. Rust owns decoding dispatch and baseline recognition.
+contract/cli/src/forma_import_css.rs,582,src,partial,2,arguments.lsrk writer.lsrk css.lsrk markers.lsrk,Options importance scope value and block replacement. Rust owns declarations cascade recheck and write.
 contract/cli/tests/it/forma_gen.rs,295,test,partial,0,generate.lsrk admit.lsrk,All distinct app designs captured. Two types tests exercise sibling emit.
 contract/cli/tests/it/forma_gen_golden.rs,9,test,replayed,2,generate.lsrk,First design generates the Rust golden. Compared through the Rust oracle.
 contract/cli/tests/it/forma_icons.rs,1125,test,untouched,0,,Compiler layout and evaluation paths outside this group.

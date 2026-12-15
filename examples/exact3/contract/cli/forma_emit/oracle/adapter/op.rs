@@ -80,3 +80,23 @@ fn operation(op: &Op) -> Vec<u8> {
     };
     crate::fe::packet(tag,flags,&fields.iter().map(String::as_str).collect::<Vec<_>>())
 }
+
+fn request_fields(req: &Value, design: Option<&str>) -> Vec<u8> {
+    fn tag(value: &Value) -> u8 {
+        match value {
+            Value::Null => 0,
+            Value::String(_) => 1,
+            Value::Array(_) => 2,
+            _ => 3,
+        }
+    }
+    let kind = req["kind"].as_str().unwrap_or("");
+    let fields=["kind","sources","name","source"].map(|k|tag(&req[k]));
+    let flags=usize::from(!req["marks"].is_null()) + 2*usize::from(design.is_some())
+        + 4*usize::from(req["resolved"]==true);
+    let files=req["sources"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let types:Vec<_>=files.iter().take(256).map(|f|[tag(&f["name"]),tag(&f["text"])]).collect();
+    let mut strings=vec![kind,std::str::from_utf8(&fields).unwrap()];
+    strings.extend(types.iter().map(|t|std::str::from_utf8(t).unwrap()));
+    crate::fe::packet(flags,files.len(),&strings)
+}

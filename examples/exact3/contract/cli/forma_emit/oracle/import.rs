@@ -36,3 +36,40 @@ fn capture_fe_import() {
     }
     crate::fe::save("import.json",rows);
 }
+
+#[test]
+fn capture_fe_plan() {
+    let mut rows=Vec::new();
+    let pair=json!({"name":"theme.css","text":""});
+    let many=vec![pair.clone();256];
+    for req in [
+        json!(null), json!({"kind":[]}),json!({"marks":false}),
+        json!({"kind":"astryx","sources":[]}),json!({"kind":"astryx","resolved":true}),
+        json!({"kind":"tailwind","name":true}),json!({"kind":"pen","source":[]}),
+        json!({"kind":"shadcn","sources":true}),json!({"kind":"dtcg","sources":[]}),
+        json!({"kind":"dtcg","sources":[pair.clone(),{}]}),
+        json!({"kind":"dtcg","sources":[{"name":1,"text":""}]}),
+        json!({"kind":"dtcg","sources":[{"name":"x","text":true}]}),
+        json!({"kind":"tailwind","sources":[pair.clone(),pair.clone()]}),
+        json!({"kind":"x","sources":many}),
+        json!({"kind":"dtcg","sources":vec![pair.clone();257]}),
+    ] {
+        let error=plan(&req,None,&[]).unwrap_err();
+        rows.push(("plan",request_fields(&req,None),error["message"].as_str().unwrap().to_string()));
+    }
+    for req in [json!({"kind":"tailwind","source":""}),json!({"kind":"tailwind","sources":[pair]})] {
+        assert!(plan(&req,None,&[]).is_ok());
+        rows.push(("plan",request_fields(&req,None),String::new()));
+    }
+    let src="forma app\n";
+    let design=exact_forma::parse(src).unwrap();
+    for prefix in ["".to_string(),"a".repeat(127),"雪".repeat(128),"雪".repeat(129),"a".repeat(129)] {
+        let answer=match import_with("unknown",&[],Some(&prefix),&design,src,&[],None) {
+            Some(Err(errors))=>errors[0].message.clone(),
+            None=>String::new(),
+            _=>unreachable!(),
+        };
+        rows.push(("fe_prefix",prefix.into_bytes(),answer));
+    }
+    crate::fe::save("plan.json",rows);
+}

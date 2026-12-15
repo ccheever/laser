@@ -3,10 +3,8 @@ import assert from 'node:assert/strict';
 
 const {instance} = await WebAssembly.instantiate(readFileSync("emit.wasm"));
 const k = instance.exports;
-// Reserve a caller frame below the current stack top. Arena allocations
-// may grow memory, so reacquire the output view after each call.
-const frame = k.__stack_pointer.value - 16384;
-k.__stack_pointer.value = frame;
+// Host and arenas each own only pages they grow themselves.
+const frame = k.memory.grow(1) * 65536;
 const src = frame + 32, dst = src + 4096, ret = frame + 16;
 let count = 0;
 function compare(key, input, answer) {
@@ -36,7 +34,7 @@ function compare(key, input, answer) {
     }
     count++;
 }
-for (const group of ['names','generate','export','import','css','arguments']) {
+for (const group of ['names','generate','export','import','css','plan','arguments']) {
     const lines = readFileSync(new URL(group+'.txt',import.meta.url),'utf8').split('\n');
     for (const line of lines.filter(Boolean)) {
         const [a,b,c] = line.split(' ');

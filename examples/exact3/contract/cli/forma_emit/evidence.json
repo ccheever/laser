@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
@@ -8,14 +8,14 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 982,
-        "residual": 574
+        "approved": 1090,
+        "residual": 620
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 982,
-        "residual": 574
+        "approved": 1090,
+        "residual": 620
       }
     ],
     "2": [
@@ -44,16 +44,20 @@
         "exit": 0
       },
       {
+        "command": "node $GROUP/oracle/wasm.mjs",
+        "exit": 0
+      },
+      {
         "command": "$LASER test tests.lsrk",
         "exit": 0,
-        "passed": 439,
-        "total": 439
+        "passed": 497,
+        "total": 497
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
-        "passed": 91,
-        "total": 439,
+        "passed": 98,
+        "total": 497,
         "refused": true
       },
       {
@@ -83,6 +87,7 @@
   },
   "sweep": "1112064 inputs per mapping",
   "parser_sweep": "1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
+  "wasm": "578 wasm comparisons",
   "names": 87,
   "generate": {
     "forma_gen_typescript": 15,
@@ -104,7 +109,13 @@
   "css": {
     "fe_importance": 20,
     "fe_css_value": 20,
-    "fe_scope": 11
+    "fe_scope": 11,
+    "fe_without": 12,
+    "fe_render_css": 22
+  },
+  "plan": {
+    "plan": 17,
+    "fe_prefix": 5
   },
   "arguments": {
     "forma_gen_run": 19,
@@ -112,6 +123,6 @@
     "forma_import_run": 19,
     "forma_import_css_run": 19
   },
-  "bypassed_entries": 23,
-  "rejected_cases": 348
+  "bypassed_entries": 27,
+  "rejected_cases": 399
 }

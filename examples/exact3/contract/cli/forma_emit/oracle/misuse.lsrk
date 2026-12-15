@@ -29,3 +29,8 @@ pub fn test_cli_fe_quote_refusal() -> bool:
 	var buf: FixedArray[u8,4]=fixed_new()
 	if cli_fe_quote(edit dst: buf.as_mut_slice(), p: 2, s: b"a")!=-1: return false
 	return cli_fe_quote(edit dst: buf.as_mut_slice(), p: 1, s: b"\xff")==-2
+
+pub fn test_cli_fe_at_reserve_limit() -> bool:
+	if not cli_fe_fits(at: 0xfffffffb, bytes: 1): return false
+	if cli_fe_fits(at: 0xfffffffc, bytes: 1): return false
+	return cli_fe_fits(at: 0, bytes: 1073741823) and not cli_fe_fits(at: 0, bytes: 1073741824)

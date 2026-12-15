@@ -42,7 +42,6 @@ def append(module,*files):
 def capture():
     global dest
     dest=tree/cli/'fe_capture'
-    shutil.rmtree(tree/cli/'tests/fe_oracle',ignore_errors=True)
     (tree/cli/'Cargo.toml').write_text((rust/cli/'Cargo.toml').read_text()+'\n[[test]]\nname="fe_oracle"\npath="fe_capture/main.rs"\n')
     if dest.exists(): shutil.rmtree(dest)
     shutil.copytree(source,dest)
@@ -55,7 +54,7 @@ def capture():
     append('forma_gen','adapter/design.rs','generate.rs')
     append('forma_export','adapter/entries.rs','export.rs')
     append('forma_import','adapter/op.rs','import.rs')
-    append('forma_import_css','css.rs')
+    append('forma_import_css','adapter/markers.rs','css.rs')
 
 def replace(module,start,stop,body):
     f=dest/(module+'.rs')
@@ -67,7 +66,6 @@ def replace(module,start,stop,body):
 def install():
     global dest
     dest=tree/cli/'src'
-    shutil.rmtree(tree/cli/'tests/fe_oracle',ignore_errors=True)
     reference()
     (dest/'main.rs').open('a').write('\nmod fe;\n')
     (tree/cli/'build.rs').write_text('''fn main() {
@@ -78,12 +76,14 @@ def install():
 }''')
     shutil.copyfile(work/'abi/emit.rs',dest/'emit.rs')
     append('fe','adapter/packet.rs','adapter/call.rs')
+    replace('forma_gen','use std::fmt::Write;', 'use std::path','')
     replace('forma_gen','pub fn camel','/// One token as','')
     replace('forma_gen','/// Each full tuple','pub fn run','')
     replace('forma_gen','    binding: String,','    kind: String,','')
     replace('forma_gen','/// What a token','/// The tokens a binding','')
     replace('forma_gen','            binding: binding','            kind:','')
     append('forma_gen','adapter/design.rs','adapter/generate.rs')
+    replace('forma_export','const KEPT_BYTES:', '/// The baselines kept','')
     replace('forma_export','pub fn baselines','/// A directory','')
     replace('forma_export','fn kept_files','#[cfg(test)]','')
     replace('forma_export','    let digest = exact_forma','    // A new file','''    let digest = exact_forma::export::digest(exported).unwrap_or_default();
@@ -101,10 +101,20 @@ def install():
                  .replace('kept_within(design, KEPT_BYTES)','kept_within(design, ffi::cli_fe_limit().unwrap())'))
     append('forma_export','adapter/entries.rs','adapter/export.rs')
     replace('forma_import','pub(crate) fn marks_only','/// One import','')
-    replace('forma_import','pub fn op_json','#[cfg(test)]','')
+    replace('forma_import','/// An operation as','#[cfg(test)]','')
+    replace('forma_import','    // A held re-import recomputed:', '    if !request["marks"]', (adapter/'request.rs').read_text())
+    replace('forma_import','    let kind = field("kind")','    // A baseline the client carries',(adapter/'files.rs').read_text())
+    replace('forma_import','    if prefix.is_some_and','    Some(match kind', '''    let why=crate::fe::text(crate::fe::ffi::cli_fe_prefix,prefix.unwrap_or("").as_bytes());
+    if !why.is_empty() {
+        return Some(Err(vec![exact_forma::Diagnostic {
+            id:"forma-import-source",message:why,line:1,col:1,
+        }]));
+    }''')
     append('forma_import','adapter/op.rs','adapter/import.rs')
-    replace('forma_import_css','fn importance','/// The source\'s name','')
-    append('forma_import_css','adapter/css.rs')
+    replace('forma_import_css','/// A declaration\'s value without','/// The source\'s name','')
+    replace('forma_import_css','fn without_block','/// A token\'s mark','')
+    replace('forma_import_css','/// The indent of the',None,'')
+    append('forma_import_css','adapter/markers.rs','adapter/css.rs')
     append('fe','adapter/args.rs')
     for mod,(stop,bindings) in commands.items():
         body='''pub fn run(args: &[String]) -> ExitCode {

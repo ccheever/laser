@@ -22,24 +22,40 @@ fn main() {
     words.dedup();
     match std::env::args().nth(1).as_deref() {
         Some("bench")=>{
-            for round in 0..6 {
-                for arm in [round%2,1-round%2] {
-                    let mut total=0;
-                    let start=Instant::now();
-                    for _ in 0..500 {
-                        for word in &words {
-                            let w=black_box(*word);
-                            let value=if arm==0 {screaming(w).into_bytes()} else {
-                                let mut dst=vec![0;w.len()*4+1];
-                                let n=ffi::cli_screaming(w.as_bytes(),&mut dst).unwrap();
-                                assert!(n>=0);
-                                dst.truncate(n as usize);
-                                dst
-                            };
-                            total+=black_box(value).len();
-                        }
+            for (label,reference,native) in [
+                ("camel",camel as fn(&str)->String,ffi::cli_camel as fn(&[u8],&mut [u8])->_),
+                ("screaming",screaming,ffi::cli_screaming),
+            ] {
+                let produce=|word:&str, k:bool| {
+                    if !k {return reference(word).into_bytes();}
+                    let mut dst=vec![0;word.len()*4+1];
+                    let n=native(word.as_bytes(),&mut dst).unwrap();
+                    assert!(n>=0);
+                    dst.truncate(n as usize);
+                    dst
+                };
+                let mut capacity=[0;2];
+                let mut peak=[0;2];
+                for w in &words {
+                    let outputs=[produce(w,false),produce(w,true)];
+                    assert_eq!(outputs[0],outputs[1]);
+                    for (arm,v) in outputs.iter().enumerate() {
+                        capacity[arm]+=v.capacity();
+                        peak[arm]=peak[arm].max(v.capacity());
                     }
-                    println!("{round} {} {} {total}",["rust","k"][arm],start.elapsed().as_nanos());
+                }
+                println!("capacity {label} {} {} {} {}",capacity[0],capacity[1],peak[0],peak[1]);
+                for round in 0..15 {
+                    for arm in [round%2,1-round%2,2] {
+                        let mut total=0;
+                        let start=Instant::now();
+                        for _ in 0..500 {
+                            for word in &words {
+                                total+=black_box(produce(black_box(word),arm==1)).len();
+                            }
+                        }
+                        println!("{label} {round} {} {} {total}",["rust","k","control"][arm],start.elapsed().as_nanos());
+                    }
                 }
             }
         }

@@ -60,3 +60,29 @@ whole_var implementations. The lower dependency is staged from unchanged
 sections in vendor/lower to avoid unrelated numeric parsers. cli_fe_trim
 implements Unicode trim and cli_fe_squash joins whitespace runs. These
 helpers need no language extension.
+
+## Measurement rule for the repeat
+
+[inferred] Compare each K mapping including its generated native binding
+and output allocation with the pinned optimized Rust body including its
+String allocation. Use 500 passes over the same ordered 87 words per
+sample, 15 alternating pairs and a second Rust time per pair for noise.
+Report median paired K/Rust and a seeded 95% percentile bootstrap interval
+for this host only. Compare output capacities outside timing. Retain Rust if
+either workload regresses, noise masks the difference or the integrated
+command remains unmeasured.
+
+## Request admission and marker replacement
+
+[observed] K now validates the typed header for an import plan and checks
+the prefix before dispatch. It preserves validation order, including marks
+before kind and the Astryx condition before source shape. The adapter still
+extracts Value type tags. A missing or null field has tag zero. No grant or
+pending transaction is carried across this boundary.
+
+[observed] K scans lines directly. An absent block returns the original
+bytes. Only a replacement normalizes CRLF. A second pass selects indentation,
+inserts the generated block and gives the evaluator the first token line.
+An outside failure or recheck is still handled by the CLI in Rust.
+The caller drops the output on refusal and never retains arena views.
+No syntax change is needed for either pass.
