@@ -1,10 +1,10 @@
-import os, shutil, subprocess, re
+import os, shutil, hashlib
 from pathlib import Path
 from bench import binding
 
 HERE=Path(__file__).parent
 
-def adapt(ws,command,debug_only=False):
+def adapt(ws,command,core):
     work=ws.mirror('adapted')
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:
@@ -20,9 +20,11 @@ def adapt(ws,command,debug_only=False):
     values=orig[orig.index('/// Stride'):orig.index('/// Persistent chunked')]
     values+=orig[orig.index('/// Sparse checkpoint'):orig.index('pub(crate) trait LanesTable')]
     path.write_text((HERE/'lane_view.rs').read_text().replace('// VALUES',values))
-    for module in ['child_list']:
-        if (HERE/(module+'.rs')).exists():
-            shutil.copyfile(HERE/(module+'.rs'),src/(module+'.rs'))
+    shutil.copyfile(HERE/'child_list.rs',src/'child_list.rs')
+    # Cargo cannot see the generated binding behind --extern. Force a
+    # fresh dependent link when the underlying K archive changes.
+    with (src/'lib.rs').open('a') as f:
+        f.write('// '+hashlib.sha256((ws.OUT/'liblists.a').read_bytes()).hexdigest()+'\n')
     for package in ('api','grid'):
         for file in (ws.RUST/f'layout/{package}/tests').rglob('*.rs'):
             assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
@@ -32,6 +34,18 @@ def adapt(ws,command,debug_only=False):
     debug=command(*cmd,cwd=work,env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')})
     print(debug)
     assert '6 passed' in debug
-    if debug_only: return
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
+    env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')}
+    tree=command('cargo','tree','--offline','--locked','-p','exact-layout-grid',cwd=work,env=env)
+    assert str(work/'layout/api') in tree,tree
+    args=core.rust(work,env=env)
+    command('rustc',*args,f'-Ldependency={ws.OUT}',HERE.parent/'make.rs','-o',ws.OUT/'recheck',cwd=ws.RUST)
+    check=ws.OUT/'recheck-output'
+    check.mkdir(exist_ok=True)
+    for name in ['inputs','placed']:
+        shutil.copyfile(ws.OUT/name,check/name)
+    command(ws.OUT/'recheck',cwd=check)
+    for name in ['cases','hashes','children','groups','lanes','intern']:
+        assert (check/name).read_bytes()==(ws.OUT/name).read_bytes(),name
+    print('Adapter reproduced all six Rust vector streams')
     return results+[dict(command=' '.join(cmd),passed=6,failed=0,ignored=0)]
