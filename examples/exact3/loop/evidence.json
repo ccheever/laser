@@ -14,16 +14,16 @@
     "lines": 43294,
     "coverage": {
       "0": {
-        "files": 8,
-        "lines": 2817
+        "files": 7,
+        "lines": 2781
       },
       "1": {
-        "files": 1,
-        "lines": 320
+        "files": 0,
+        "lines": 0
       },
       "2": {
-        "files": 4,
-        "lines": 1757
+        "files": 6,
+        "lines": 2113
       },
       "3": {
         "files": 0,
@@ -87,15 +87,15 @@
     "fresh": 976
   },
   "rung2": {
-    "distinct": 776,
+    "distinct": 770,
     "kinds": {
       "deps": 14,
-      "scan": 725,
+      "scan": 719,
       "defaults": 1,
       "resource": 36
     },
     "command": "laser test replay.lsrk --json",
-    "tests": 78,
+    "tests": 77,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -162,7 +162,7 @@
       "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool": {
         "defaults": 23,
         "dependencies": 9,
-        "next": 177,
+        "next": 176,
         "reserved": 56
       },
       "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings": {
@@ -241,7 +241,10 @@
         "units/table_checks.lsrk": "e5c86ec163b4dbb1fe88031f08975e3720fc75ad1134c9ee3c54632d162befc8",
         "units/budget.lsrk": "25dc545a50132db737bcbad27fc4d6e142fd75a253e64d28018bb4c49fcf19e2",
         "units/rank.lsrk": "e303fe2c0b732de2f21725124d93255242446f26c9d13eb7a4936d4941218cb0",
-        "units/closure.lsrk": "5efc1f5fc6875abf0832a9179b25b235029e4299b2f2ce05c909de439589c2cc"
+        "units/closure.lsrk": "5efc1f5fc6875abf0832a9179b25b235029e4299b2f2ce05c909de439589c2cc",
+        "units/triggers.lsrk": "55200fe3979ef9500b0bafce02a5693f840f3d1c9e86d4ad662fab701516191d",
+        "units/diagnostic.lsrk": "40bdd032ebe455255c7e32eb56202869a5148320bf021e0c1d6bce11286f71bc",
+        "units/escapes.lsrk": "5eb94611e93ed7e166aeabb1792fb5793f2df7525d9eb96e58492011481b13c8"
       }
     },
     "absent": [
@@ -270,7 +273,9 @@
           "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
           "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-          "source_sha256": "910d026814e96c11c0f770e05e88ded7b736449b9897e7f76cdfc0782432d5c6",
+          "source_sha256": "e510c41a5d8280993aa103f4501d188f59d3d7bef6f27f22206e18bfe58adb0b",
+          "base_text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "trigger_sha256": "a93874f7e85ec213369b8894e70f4a2e4f643c79254f08c8305e5ec93e90238e",
           "graph_sha256": "c049103fb8198b748b18ac084e4bc0da8b3e1bddb5c788b128c0ec7bcddc3329",
           "rank_sha256": "49afcfb075bd1a392f5295c01e10293c2ff34e6e6a155ac86026018161496a73",
           "events_sha256": "f9a61d52c30ae1ec51f0f521335cdeae0f64576bb8da82427210a160f3acb681",
@@ -278,23 +283,28 @@
           "rung1": {
             "native": {
               "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
-              "approved": 126,
-              "residual": 180
+              "approved": 239,
+              "residual": 283
             },
             "wasm32": {
               "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
-              "approved": 126,
-              "residual": 180
+              "approved": 239,
+              "residual": 283
             }
           },
+          "unicode": {
+            "command": "rustc --edition 2021 -O oracle/escapes.rs -o escapes && ./escapes",
+            "scalars": 1112064
+          },
           "oracle": {
-            "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
-            "passed": 7,
+            "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
+            "passed": 8,
             "cases": [
               "units::budget::lo_price_cases",
               "units::budget::lo_rank_cases",
               "units::lo_boundaries",
               "units::lo_graph_cases",
+              "units::lo_trigger_cases",
               "units::table_checks::blocking_policy_refuses_each_invariant",
               "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
               "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
@@ -302,13 +312,20 @@
             "recorded": 4919
           },
           "comparison": {
+            "triggers": {
+              "cases": 18,
+              "queries": 394,
+              "messages": 272,
+              "wasm": 40,
+              "command": "node oracle/triggers.js units.wasm both oracle/triggers.jsonl triggers.jsonl"
+            },
             "closures": {
               "distinct": 168,
               "wasm": 370,
               "command": "node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl"
             },
             "command": "laser test replay.lsrk --json",
-            "passed": 466,
+            "passed": 756,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -327,11 +344,47 @@
             "wasm": 9816,
             "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
           },
+          "trigger_sweep": {
+            "command": "kmutate $FILE --root . --run 'bash check.sh step' --max 500 --jobs 2 --timeout 40",
+            "seeded": 215,
+            "refused": 215,
+            "explained": 0,
+            "timeout": 0
+          },
+          "diagnostic_sweep": {
+            "command": "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message' --max 500 --jobs 2 --timeout 40",
+            "seeded": 162,
+            "refused": 161,
+            "explained": 1,
+            "timeout": 0
+          },
+          "trigger_faults": {
+            "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/triggers.js fault.wasm $MODE oracle/triggers.jsonl",
+            "refused": [
+              "dot",
+              "stat",
+              "charge",
+              "ordered",
+              "cancel",
+              "generation",
+              "quote",
+              "hex",
+              "explanation",
+              "invalid"
+            ]
+          },
           "prior_sweep": {
             "command": "kmutate $FILE --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40",
             "seeded": 275,
             "refused": 269,
             "explained": 6,
+            "timeout": 0
+          },
+          "price_sweep": {
+            "command": "kmutate $FILE --root . --run 'bash check.sh price-fault' --max 500 --jobs 2 --timeout 40",
+            "seeded": 352,
+            "refused": 343,
+            "explained": 9,
             "timeout": 0
           },
           "rank_sweep": {
@@ -415,6 +468,7 @@
             "price_events": 1000000,
             "rankings": 1000000,
             "closures": 1000000,
+            "triggers": 1000000,
             "entries": [
               "gate",
               "hourly_host",
@@ -451,8 +505,17 @@
               "price_start",
               "price_event",
               "rank",
-              "closure"
-            ]
+              "closure",
+              "trigger_step",
+              "trigger_message"
+            ],
+            "trigger_probe": {
+              "command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept",
+              "refused": [
+                "trigger_step",
+                "trigger_message"
+              ]
+            }
           },
           "stock_diagnostic": {
             "command": "bash check.sh stock",
@@ -468,13 +531,13 @@
     "group_round_trips": 2,
     "native": {
       "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --json",
-      "approved": 204,
-      "residual": 220
+      "approved": 317,
+      "residual": 323
     },
     "wasm32": {
       "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm --json",
-      "approved": 204,
-      "residual": 220
+      "approved": 317,
+      "residual": 323
     },
     "test": {
       "command": "laser test combined.lsrk --json",
@@ -493,10 +556,12 @@
       "node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl",
       "node units/oracle/budget.js loop.wasm units/oracle/events.jsonl",
       "node units/oracle/rank.js loop.wasm units/oracle/rank.tsv",
-      "node units/oracle/graph.js loop.wasm units/oracle/graph.jsonl"
+      "node units/oracle/graph.js loop.wasm units/oracle/graph.jsonl",
+      "node units/oracle/triggers.js loop.wasm both units/oracle/triggers.jsonl"
     ],
     "price_events": 836,
     "rankings": 71,
-    "closures": 185
+    "closures": 185,
+    "trigger_runs": 20
   }
 }

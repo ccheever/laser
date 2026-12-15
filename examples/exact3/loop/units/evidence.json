@@ -83,7 +83,7 @@
     "timeout": 0
   },
   "diagnostic_sweep": {
-    "command": "kmutate $FILE --root . --run 'bash check.sh message' --max 500 --jobs 2 --timeout 40",
+    "command": "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message' --max 500 --jobs 2 --timeout 40",
     "seeded": 162,
     "refused": 161,
     "explained": 1,
@@ -239,7 +239,14 @@
       "closure",
       "trigger_step",
       "trigger_message"
-    ]
+    ],
+    "trigger_probe": {
+      "command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept",
+      "refused": [
+        "trigger_step",
+        "trigger_message"
+      ]
+    }
   },
   "stock_diagnostic": {
     "command": "bash check.sh stock",

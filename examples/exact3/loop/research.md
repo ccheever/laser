@@ -303,3 +303,15 @@ events, 71 ranking calls and 185 dependency queries alongside all 503
 field checks. Schedule had 776 distinct answers in 78 batches and the
 units suite passed 466 batches in each arm. The coverage snapshot in
 this run preceded the final budget mutation sweep at 30bc1f244.
+
+## Joined trigger paths
+
+The 15:14 UTC merge again reported 3b5476346. The full check at
+999c7dd05 passed 77 scheduler batches and 756 unit batches per arm,
+then 89 records with 503 fields in the joined graph. Both joined
+targets reported 317 approvals and 323 residual sites. Wasm replayed
+the 20 frozen trigger runs alongside scheduler calls, unit queries,
+price events, ranking calls and package queries. The combined evidence
+now includes both refusals of the exact trigger case with one K call
+bypassed at a time. Six rows cover 2,113 Rust lines at rung 2. Seven
+rows remain at zero. The other writers have no coverage table here yet.
