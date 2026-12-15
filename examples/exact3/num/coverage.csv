@@ -1,9 +1,9 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 num/src/date.rs,41,untouched,,,Gregorian calendar
 num/src/js.rs,195,untouched,,,JavaScript printing and tests
-num/src/lib.rs,566,partial,lib.lsrk,oracle/check.rs,CSS syntax only. Rust owns parsing and conversion
+num/src/lib.rs,566,partial,decimal.lsrk writer.lsrk lib.lsrk,oracle/check.rs,Parser errors CSS and basis points. Rust still owns printer Big operations
 num/src/piece.rs,155,untouched,,,pieces and templates
 num/src/piece_tests.rs,128,untouched,,,piece tests
-num/src/tests.rs,383,partial,tests.lsrk,test_num_css_number,CSS syntax subset only
+num/src/tests.rs,383,complete,tests.lsrk oracle/replay.lsrk,oracle/fixtures.py,All nine groups including full seeded sweeps
 num/src/text.rs,495,untouched,,,float writing
 num/src/text_tests.rs,212,untouched,,,writer tests

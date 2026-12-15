@@ -23,3 +23,15 @@ tests passed. No fetch needed. Initial driver builds hit
 `Unknown attribute kind (105)` reading LLVM 23 bitcode in Apple's
 LLVM 21. Compile emitted C with contraction disabled, archive via
 llvm-ar and match the Rust release profile including ThinLTO.
+
+[observed] Parser checkpoint. The reader from examples/decimal needed
+only local names and a private entry. The pin puts parsing in lib.rs.
+720,318 strings matched both widths on native64 and Wasm32, including
+all original seeds and loop counts. The 11 direct tests passed three
+arms and the first ten mutations failed. 20,000 additional CSS tuples
+and 20,000 basis-point inputs matched natively. Lean approved 124/216
+sites in the library. The slow reader's two fixed limb arrays avoid
+allocation. Output cursors count required bytes even after refusal.
+Partial bytes past the old cursor have no meaning on failure. Initial
+mutation script quoting produced a Python SyntaxError on line 13.
+Correcting the quotes allowed all ten checks to run.
