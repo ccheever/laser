@@ -1,5 +1,5 @@
-// Emit the complete module. Only printable ASCII other than quote and
-// backslash can pass through a K byte literal without escaping.
+// Escape at signs so schema prose cannot become a Laser reference
+// annotation. Quote and backslash also need escapes in the byte literal.
 @export_abi
 fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
@@ -7,7 +7,7 @@ fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 	var n=sc_copy(edit dst:,pos:0,s:b"const SC_ROM: Slice[u8]=b\x22")
 	for i in 0..<rom.len:
 		let c=rom[i]
-		if c>=32 and c<127 and c!=34 and c!=92:
+		if c>=32 and c<127 and c!=34 and c!=64 and c!=92:
 			n=sc_byte(edit dst:,pos:n,c:)
 		else:
 			n=sc_copy(edit dst:,pos:n,s:b"\x5cx")
@@ -23,8 +23,8 @@ fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 @export_abi
 fn test_sc_source() -> bool:
 	facets fuel
-	let raw=b" A\x22\x5c\x7e\x7f\xff\x00"
-	let expected=b"const SC_ROM: Slice[u8]=b\x22 A\x5cx22\x5cx5c~\x5cx7f\x5cxff\x5cx00\x22\x0aconst SC_DIGEST: u64=42\x0a"
+	let raw=b" A@\x22\x5c\x7e\x7f\xff\x00"
+	let expected=b"const SC_ROM: Slice[u8]=b\x22 A\x5cx40\x5cx22\x5cx5c~\x5cx7f\x5cxff\x5cx00\x22\x0aconst SC_DIGEST: u64=42\x0a"
 	var dst: FixedArray[u8,128]=fixed_new()
 	for i in 0..<expected.len:
 		if sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-i))!=SC_SHORT: return false

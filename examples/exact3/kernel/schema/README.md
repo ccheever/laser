@@ -46,26 +46,40 @@ The generated enum families are AlignContent, AlignItems, AlignSelf, AnimationTr
 
 ## Reproduce
 
-Run these commands in this crate directory on the provisioned macOS lane. The scripts source the lane environment themselves. They use the pinned Laser and Lean executables, Cargo with the reference workspace toolchain, Python 3, Node, Apple clang and llvm-ar. All intermediate products go in the lane scratch directory.
+Run from the crate directory. Export LASER and LASER_LEAN_CHECK for the pinned binaries, plus writable CARGO_TARGET_DIR and LASER_CACHE_DIR directories. Use Python 3, Bash, clang and an archiver (llvm-ar on macOS). All intermediate files go under the supplied build and cache directories.
 
 ~~~sh
-source /Users/ccheever/k-port/lanes/kernel-schema/lane-env.sh
+./check.sh k-only
+~~~
+
+This joins the committed K modules and builds the native64 static library and wasm32 module with Lean. Neither a Rust tree nor an oracle run is needed. The files are in $CARGO_TARGET_DIR/exact-schema-k/native and $CARGO_TARGET_DIR/exact-schema-k/library.wasm.
+
+For the full check and benchmark, set RUST_TREE to the root of the pinned Exact3 tree and RUSTUP_TOOLCHAIN to 1.100.1. Supply K_PIN or the compiler-pin file under KPORT. The full check uses Node, rustup and the offline, locked Cargo dependencies. The compiler revision for this run is dc92ac9bdf9c69cb80b57c2959c232341494323a.
+
+~~~sh
 ./check.sh
 ./check.sh bench
 ~~~
 
-The first command after setup regenerates the Rust answers with offline locked Cargo dependencies, compares them byte for byte with oracle/vectors.tsv, builds the K libraries and runs the checks. It replaces evidence.json, including the compiler pin, Exact3 pin, host, Lean counts, test counts, differential groups, mutation refusals and integrated results. The Rust archive has no Git metadata, so the gate also checks the SHA-256 of the 24 inputs concatenated in coverage order. The separate bench command runs the seeded alert workload. See research.md for the single lane run.
+The gate checks the SHA-256 of the 24 reference inputs in coverage order. It builds K with the reference environment removed, regenerates both oracle/vectors.tsv and rom.lsrk in scratch, compares them byte for byte with the committed files, then runs the replay, verification, native comparisons, Wasm tests, mutations and integration suites. It replaces evidence.json. The separate benchmark prints paired alert timings and process peak RSS in bytes.
 
 ## Generating the K source
 
-1. Run build/generate.py with env.sh sourced. It compiles the K JSON reader in build/json.lsrk and calls sc_compile on kernel/tables/schema.json. K writes a tagged byte image. Offset zero means absent, offset one starts the root, and array or object directories contain little-endian child offsets. Field order and literal UTF-8 survive indexing.
-2. The build driver quotes those bytes as the K constant SC_ROM. The K audit module validates the schema including the Markdown bindings in kernel/tables/scale-measured.md. It sorts keys, strips prose and the two excluded metadata fields, appends the production sections of the 12 pinned codec inputs in build.rs order and hashes the canonical stream. The driver appends SC_DIGEST to scratch/rom.lsrk. File transport, quoting, allocation of build buffers and compiler invocation are Python work. Parsing, validation, lookup, projections and SHA-256 are K work.
-3. Join the files named in modules in order, substituting scratch/rom.lsrk for rom. This is the runtime. Common records live in types.lsrk. join.py also appends the replay helpers and grouped test functions for this experiment. The family-name list it writes for the Rust oracle has no role in generating K. Shared base files are unchanged at vendor/base/SNAPSHOT.
-4. K reads the same rows directly, including role membership, style flags, enum families, alias resolution and the per-column fallback rules. Type and method names on the Rust side become family bytes and functions on portable wire values. Use table_find with the metrics table in place of generated metric constants. No generated Rust or Rust schema library is required by the K runtime.
+The K reader in build/json.lsrk generates the schema image from kernel/tables/schema.json. The two constants SC_ROM and SC_DIGEST are committed in rom.lsrk. To check regeneration from the reference inputs alone, run the following with the full check environment.
+
+~~~sh
+bash -c 'source env.sh && python3 build/generate.py && cmp rom.lsrk "$S/rom.lsrk"'
+~~~
+
+1. sc_compile indexes the JSON into tagged bytes. Zero means absent. The root starts at one. Array and object directories contain little-endian child offsets. Field order and literal UTF-8 survive indexing.
+2. sc_source in build/emit.lsrk writes a provisional K module with a zero digest. The K audit validates the indexed schema and the Markdown bindings in kernel/tables/scale-measured.md. K sorts keys, omits prose and excluded metadata, appends the production portions of the 12 pinned codec inputs in build.rs order, and hashes the canonical byte stream. These Rust sources are digest inputs during regeneration.
+3. sc_source escapes the image and writes the final K module with the computed decimal digest. Python supplies files, buffers and compiler calls. The source emitter test checks escaping, exact capacity and every shorter capacity for a mixed byte sample.
+4. join.py concatenates the local files named in modules, including the committed rom.lsrk. With --replay it appends the K harness and grouped test predicates. The Rust oracle alone uses the family list from oracle/record.sh. Shared base files match vendor/base/SNAPSHOT.
+5. K reads the indexed rows directly. Wire values and family bytes take the place of generated Rust types. Use table_find on metrics in place of generated metric indices. The runtime resolves roles, style flags, enum families, aliases and column fallbacks without a host callback.
 
 ## Calling conventions
 
-- Table names match JSON keys. Indices start at zero. Pass SC_NONE as the column of a string-only row. Empty text has length zero. Output lengths are bytes. A missing string or a short destination returns SC_NONE. rgba uses 2^32 to distinguish refusal from opaque white. Numeric table fields use NaN for absence. Scale columns are iOS, Mac, neutral, Material, terminal. The source tag follows the Rust variant order. The terminal uses cells, Full has no numeric payload, and all other cells are pixels.
+- Table names match JSON keys. Indices start at zero. Pass SC_NONE as the column of a string-only row. Empty text has length zero. Output lengths are bytes. For byte writers such as sc_output and sc_symbol, SC_NONE (0xffffffff) means absent or invalid and SC_SHORT (0xfffffffe) means insufficient space. Discard a short prefix and retry with more space. The symbol adapter doubles capacity on SC_SHORT. The packed alert result instead uses u64::MAX - 1 for refusal and an all-ones half for an absent field. rgba uses 2^32 to distinguish refusal from opaque white. Numeric table fields use NaN for absence. Scale columns are iOS, Mac, neutral, Material, terminal. The source tag follows the Rust variant order. The terminal uses cells, Full has no numeric payload, and all other cells are pixels.
 - Metric columns follow Column. The low byte of metric selects number, text, em or rem. Bits 8 through 9 give the kind, bit 10 marks a length and the high half counts CSS bytes. Style returns its codec in the low byte and five flags in declaration order. Mask values are four u64 words. The mask constructor modes and bit conventions are beside the functions.
 - Text inputs are UTF-8 slices. Record spans borrow validated backing storage, with exclusive ends. The caller owns that storage and the output buffers. K manages all cursors and fixed scratch space. A tag list consists of pairs of u32 words, with the tag big-endian and an axis value carried by its binary32 bits. Zero pairs represent normal. A successful font parse returns the pair count. Status 17 through 22 select errors and 23 signals invalid input or storage. Pass only the committed prefix to the getter and writer.
 - The header tree uses preorder facts and exclusive subtree ends. header needs 10 + 3 × node count words. It returns 1 for a result, 0 for no shape and 2 for invalid tree or capacity. Discard all output on refusal. The output slots, fact presence flags and other packed layouts are documented at their K functions. A trap discards the unpublished call and leaves its charge unknown.
@@ -74,6 +88,10 @@ The first command after setup regenerates the Rust answers with offline locked C
 
 Coverage applies to the pinned input and the K interface above. The build is specialized to the pin, including the 13 body sizes, fixed IDs, codec list and existing JSON number spellings. It is not a general serde_json replacement. The reader bounds nesting at 64 and the driver supplies 8192 child references. Invalid inputs report rule numbers or refusal values instead of reproducing Rust panic strings. The host still reads and writes files and invokes tools. The portable library has no host callbacks.
 
-The adapter presents the Rust surface used by the original embedded tests and exact-scene-images. It borrows declarations, translates representations and forwards to the K static library. The dependent uses the K-backed IdHasher. Other clients may require more adapter methods. The original Rust bodies are linked only by the oracle. Embedded tests live in source files, so there is no separate test-file row.
+## Integration coverage
 
-Scaffolding under oracle/ comprises 829 lines of harness code including replay, integration driver excluded, 214 adapter lines (169 Rust and 45 Python), 946 recorded predicate lines and 30 mutation definitions. None counts toward the 5,876 assigned Rust lines. Compiler-generated bindings remain in scratch.
+The adapter compiles the five original embedded test modules and the real exact-scene-images tests. It borrows enum declarations and the LIST_ROW_INSET constant from the generated Rust interface. K supplies the runtime decisions. Rust translates ABI values, exposes the committed pair prefix, recovers borrowed slices and owns the returned Rust allocations. The dependent calls the K-backed IdHasher. It exercises no other schema module.
+
+Only confirmation and font_features are claimed at rung 3. K computes alert classification and text, feature parsing, error text, lookup and CSS. Other adapter calls cover parts of enum, node, metric, symbol and font variation handling. Those files remain at rung 2 because the integrated surface omits methods. See AUDIT-RESPONSE.md for the division of evidence. No separate test file occurs in the assigned source list.
+
+Scaffolding under oracle/ includes 1,299 lines of harness code, 219 lines of adapter code (174 Rust and 45 Python), 1,793 recorded predicates and 67 ordinary mutation definitions. The checked hash overflow probe is separate. Generated ABI bindings live in scratch. None of this scaffolding counts toward the 5,876 assigned Rust lines.
