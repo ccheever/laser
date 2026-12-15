@@ -9,4 +9,4 @@ plan/analysis/src/rows.rs,38,src,complete,2,rows.lsrk plan.lsrk,Ancestry and ali
 plan/analysis/src/surface_record.rs,401,src,complete,2,surface_record.lsrk reader.lsrk decode.lsrk,Strict JSON shape and answer
 plan/analysis/src/tools.rs,117,src,complete,2,scans.lsrk tools.lsrk,Send scan and typed arguments
 plan/analysis/src/viewport.rs,755,src,complete,2,viewport.lsrk format.lsrk,Grid diagnostics and facts
-plan/analysis/src/viewport_reads.rs,568,src,untouched,0,,Interface only
+plan/analysis/src/viewport_reads.rs,568,src,complete,2,viewport_reads.lsrk media.lsrk,Selected publication scans and media projections

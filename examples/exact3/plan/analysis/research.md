@@ -62,3 +62,11 @@ of eight u32 words per node, decoded text and 33 shape frames. Matching
 89 cases includes duplicate escaped keys, surrogate pairs, list maxima,
 missing records and published host fields. Nine seeded faults failed.
 The vectors exercise the size message without embedding a 16 MiB literal.
+
+Viewport reads use operand offsets into the immutable bytecode and a
+two-ended stack for temporaries and locals. K counts equal Code pairs,
+marks reachable derives and subtracts paired action and argument uses.
+The adapter passes each_code as a complete field projection. The key
+uses exact-num's ShortestDebug for whole sizes. The 35 scan and 483
+projection cases passed, with 14 rejected mutations including a two-hop
+derive. Comparison and media order are observable.

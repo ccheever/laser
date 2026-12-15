@@ -57,6 +57,8 @@ def rust(name,libs,*extra):
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
+modules['reads']='vendor/plan/types vendor/base/number types common format plan viewport viewport_reads'
+modules['project']='vendor/plan/types vendor/base/text vendor/base/number vendor/num/records vendor/num/decimal vendor/num/writer vendor/num/digits vendor/num/text common format viewport media'
 modules['surface']='vendor/plan/types vendor/plan/reader vendor/base/number vendor/num/records vendor/num/decimal types common format plan lib canvas_performance surface_record strings reader decode'
 modules['check']='vendor/plan/types vendor/base/text vendor/base/number vendor/base/json common format tools'
 modules['values']='vendor/plan/types vendor/plan/reader vendor/base/number common format plan lib canvas_performance surface_record values'
@@ -127,6 +129,13 @@ def main():
     rust('main',libs)
     for name,parts in modules.items():
         if len(sys.argv)==1 or name in sys.argv: check(name,parts)
+    if len(sys.argv)==1 or 'integrated' in sys.argv:
+        from integrate import integrate
+        parts='vendor/plan/types vendor/plan/reader vendor/plan/page vendor/base/text vendor/base/number vendor/base/json vendor/num/records vendor/num/decimal vendor/num/writer vendor/num/digits vendor/num/text types common format space strings page device_table device oracle/linked delivery plan lib canvas_performance surface_record values reader decode rows row_deps scans tools viewport viewport_reads media'
+        body=join_raw(parts)
+        body='\n'.join(l for l in body.splitlines() if not l.startswith('from '))+'\n'
+        build('integrated',body)
+        integrate(root,src,work,artifacts(False),flags,run,evidence,os.environ['PA_RUSTC'])
     evidence['ok']=True
 try: main()
 finally:

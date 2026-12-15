@@ -62,3 +62,17 @@ surface	if b==116 or b==102	if b==116 or b==101
 surface	exactSurface takes	exactSurface accepts
 surface	if error==19:	if error==20:
 surface	if y<56320 or y>57343	if y<56321 or y>57343
+reads	if op==23 or op==24: return op+2	if op==23 or op==24: return op
+reads	else if op==8:	else if op==61:
+reads	if op==37:	if op==36:
+reads	if x<argc:	if x>argc:
+reads	if next==0: return 0	if next==0: return 1
+reads	if w[seen+i]!=1:	if w[seen+i]!=2:
+reads	if op==0 and n!=0:	if op==2:
+project	if op==21: return equal	if op==21: return not equal
+project	if id==9: return pa_add	if id==10: return pa_add
+project	if query and j==22:	if query and j==21:
+project	if reads[i]!=0:	if reads[i]==0:
+project	id<24 and reads[id]!=0	id<24 and reads[id]==0
+project	s: b"Unit"	s: b"UNIT"
+project	if op==2: return pa_key	if op==9: return pa_key
