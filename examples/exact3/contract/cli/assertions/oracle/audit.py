@@ -10,7 +10,7 @@ def audit(root,work,run,report,modules):
     for name in modules:
         (stage/name).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/name,stage/name)
-    for name in ['audit_run.py','pages_test.lsrk','values_test.lsrk','join.py']:
+    for name in ['audit_run.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','join.py']:
         shutil.copyfile(root/'oracle'/name,stage/name)
     known=set()
     with (root/'mutation-survivors.tsv').open() as f:
@@ -20,6 +20,7 @@ def audit(root,work,run,report,modules):
     seen=set()
     for name in modules:
         if '/' in name or name in report.get('skip',[]): continue
+        (stage/'subject').write_text(name)
         cmd=('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
              +'exec python3 audit_run.py')
         path=work/(name+'.tsv')

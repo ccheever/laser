@@ -62,3 +62,24 @@ public mismatch, NaN and condition messages come from contract::compile.
 The generated replay tests exact and one-byte-short destinations.
 Independent of this pass, the page-only adapted suite had exactly the
 same 116 named failures as stock.
+
+## Scenario actions
+
+The K transaction maps each slot to an immutable old handle or a
+staged replacement. The caller supplies payload cells and runs the
+external evaluator. K checks declared writes and selects the snapshot
+through action, validation, commit and rollback. The fixture in
+assert_scenarios.rs constructs the original two-slot plan in the Rust
+oracle. K replays its write-read-write sequence on three input triples.
+The end-to-end Rust unit test runs the real bytecode over the adapted
+scope. K also classifies route and clock references, checks refinement
+values, scores lifted names and refuses the 65th action. The component
+walk, substitution and wrapper synthesis remain in Rust. Replaying a
+snapshot does not establish an independent end-to-end K compiler.
+
+The first adapted suite with all three source modules in use matched
+the stock failure list. Two seeded changes to the route substitution
+guard made native execution stop advancing. Terminated the specific
+stuck test children and added a CPU bound to new mutation runs. A
+surviving NaN comparison warranted new differential vectors for every
+value paired with infinity.

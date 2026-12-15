@@ -23,7 +23,7 @@ fn assertion_vectors() {
         let bytes=hex(&prefix(x));
         println!("format\t{bytes}\t{}",hex(format_value(x).as_bytes()));
         println!("finite\t{bytes}\t{}",value_is_finite(x));
-        for y in [Some(x),None,Some(&Bool(false)),Some(&Number(0.))] {
+        for y in [Some(x),None,Some(&Bool(false)),Some(&Number(0.)),Some(&Number(f64::INFINITY))] {
             let code=match y {
                 Some(y) => match exact_core_eval::equal(x,y) {
                     Some(true)=>0, None=>2,

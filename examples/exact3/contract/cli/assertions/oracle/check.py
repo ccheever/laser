@@ -50,7 +50,7 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
+    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','harvest_scenarios.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -71,6 +71,19 @@ def harvest():
     scenario=(cli/'src/assert_scenarios.rs').read_text()
     original+=vn[vn.index('pub(crate) fn format_value'):vn.index('fn eval_code')]
     original+=scenario[scenario.index('fn value_is_finite'):scenario.index('fn check_state_invariants')]
+    original+="""
+use exact_plan::{Plan,SlotsId};
+use exact_core_eval::{lower,run,Scope,Step,Trap};
+use std::rc::Rc;
+use contract_syntax::{Expr,Component,Span};
+use contract::CompileError;
+"""
+    original+=vn[vn.index('pub(crate) fn assert_err'):vn.index('/// Evaluate all top-level')]
+    original+=scenario[scenario.index('const MAX_ASSERT'):scenario.index('/// Evaluate every')]
+    original+=scenario[scenario.index('fn check_expr_purity'):scenario.index('fn stmts_use_route')]
+    original+=scenario[scenario.index('fn find_lifted_action'):scenario.index('fn snapshot_slots')]
+    fixture=scenario[scenario.index('let mut plan = Plan::default()'):scenario.index('let mut sc = PureScenario::boot(plan)')]
+    (work/'snapshot.rs').write_text('fn fixture() -> Plan {\n'+fixture+'plan\n}\n')
     suite=(cli/'tests/vnext/llp1223_002.rs').read_text()
     for name,var in [('nan','nan_eq'),('mismatch','mismatch')]:
         (work/(name+'.contract')).write_text(suite.split('let '+var+' = r#"',1)[1].split('"#;',1)[0])

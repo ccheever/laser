@@ -6,3 +6,12 @@ mutations=[
     ('derive','b"@data_"','b"@Data_"'),
     ('finite','tag==0 and (s.read_u64_le(p+1)','tag==1 and (s.read_u64_le(p+1)'),
 ]
+mutations += [
+    ('range','n>=f64_from_bits(low)','n>f64_from_bits(low)'),
+    ('snapshot','state[1]==0 or state[1]==3','state[1]==3'),
+    ('permission','state[2+slot]!=1','state[2+slot]==1'),
+    ('rollback','else: state[1]=3','else: state[1]=2'),
+    ('turn','turns>=CLI_MAX_ASSERT_TURNS','turns>CLI_MAX_ASSERT_TURNS'),
+    ('lifted','name[orig.len]==35','name[orig.len]!=35'),
+    ('effects','b"performanceNow"','b"performanceNoW"'),
+]

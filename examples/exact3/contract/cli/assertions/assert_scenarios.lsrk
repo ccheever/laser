@@ -25,3 +25,102 @@ pub fn cli_assert_refinement(s: Slice[u8], kind: u32, low, high: u64) -> u32:
 		if not (n>=f64_from_bits(low) and n<=f64_from_bits(high)): return 2
 	if kind==2 and (s[0]==2 or s[0]==14) and s.read_u32_le(1)==0: return 2
 	return 0
+
+// Slots are handles into the caller's leased Value array. The first n
+// cells are the pre-action snapshot. The second n receive staged payloads.
+// K owns the allow map, selection and publication. Rewriting the same
+// slot replaces the same payload. 0xffffffff is never a handle.
+const CLI_SC_MISSING: u32=0xffffffff
+const CLI_SC_DENIED: u32=0xfffffffe
+
+@export_abi
+pub fn cli_scenario_begin(n: u32, allowed: Slice[u32], edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.len<2 or n>(state.len-2)/2: return false
+	for i in 0..<allowed.len:
+		if allowed[i]>=n: return false
+	state[0]=n
+	state[1]=0
+	for i in 0..<n:
+		state[2+i]=0
+		state[2+n+i]=i
+	for i in 0..<allowed.len: state[2+allowed[i]]=1
+	return true
+
+fn cli_scenario_valid(state: Slice[u32]) -> bool:
+	return state.len>=2 and state[0]<=(state.len-2)/2
+
+@export_abi
+pub fn cli_scenario_store(slot: u32, edit state: Slice[u32]) -> u32:
+	if not cli_scenario_valid(state:) or state[1]!=0: return CLI_SC_MISSING
+	let n=state[0]
+	if slot>=n or state[2+slot]!=1: return CLI_SC_DENIED
+	let handle=n+slot
+	state[2+handle]=handle
+	return handle
+
+@export_abi
+pub fn cli_scenario_read(slot: u32, state: Slice[u32]) -> u32:
+	if not cli_scenario_valid(state:) or slot>=state[0]: return CLI_SC_MISSING
+	if state[1]==0 or state[1]==3: return slot
+	if state[1]>3: return CLI_SC_MISSING
+	let id=state[2+state[0]+slot]
+	if id!=slot and id!=state[0]+slot: return CLI_SC_MISSING
+	return id
+
+// Phase 0 executes against the snapshot, 1 checks proposed values and
+// recomputes derives, 2 commits, 3 rolls back. A rejected derive must
+// trigger recomputation against the old snapshot.
+@export_abi
+pub fn cli_scenario_resume(ok: bool, edit state: Slice[u32]) -> u32:
+	if not cli_scenario_valid(state:) or state[1]>=2: return CLI_SC_MISSING
+	if ok: state[1]+=1
+	else: state[1]=3
+	return state[1]
+
+@export_abi
+pub fn cli_eval_scenarios(turns: u32, action: bool) -> u32:
+	if not action: return turns
+	if turns>=CLI_MAX_ASSERT_TURNS: return CLI_SC_MISSING
+	return turns+1
+
+// A lifted derive must be ownerless. Exact names take precedence even
+// when a suffixed candidate appears first.
+@export_abi
+pub fn cli_assert_lifted(name, orig: Slice[u8], owned: bool) -> u32:
+	facets no_gc, fuel
+	if owned or name.len<orig.len or not name.eq_at(0,orig): return 0
+	if base_validate(s: name)!=as_u64(name.len) or base_validate(s: orig)!=as_u64(orig.len): return 0
+	if name.len==orig.len: return 2
+	if name[orig.len]==35: return 1
+	return 0
+
+fn cli_assert_nav(name: Slice[u8]) -> bool:
+	if name.len==2: return name.eq_at(0,b"go")
+	if name.len==3: return name.eq_at(0,b"pop")
+	if name.len==4: return name.eq_at(0,b"back") or name.eq_at(0,b"push") or name.eq_at(0,b"open")
+	if name.len==5: return name.eq_at(0,b"reset")
+	if name.len==6: return name.eq_at(0,b"select")
+	if name.len==7: return name.eq_at(0,b"replace")
+	return false
+
+// 1 is a route read, 2 the now identifier, 3 an effectful call.
+// Route inspection and action purity inspect different sets of names.
+@export_abi
+pub fn cli_assert_effect(name, route: Slice[u8], call, routing: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(s: name)!=as_u64(name.len) or base_validate(s: route)!=as_u64(route.len): return 4
+	if routing:
+		if call and cli_assert_nav(name:): return 1
+		if not call and name.len==route.len and name.eq_at(0,route): return 1
+		return 0
+	if not call:
+		if name.len==3 and name.eq_at(0,b"now"): return 2
+		return 0
+	if cli_assert_nav(name:): return 3
+	if name.len==3 and name.eq_at(0,b"now"): return 3
+	if name.len==14 and name.eq_at(0,b"performanceNow"): return 3
+	if name.len==9 and name.eq_at(0,b"exactTime"): return 3
+	if name.len==5 and name.eq_at(0,b"frame"): return 3
+	if name.len==7 and name.eq_at(0,b"measure"): return 3
+	return 0

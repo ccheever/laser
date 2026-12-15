@@ -4,13 +4,20 @@ import os, subprocess, sys
 def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
-def generate():
-    lines = [Path('pages_test.lsrk').read_text(),Path('values_test.lsrk').read_text()]
+def generate(subject=None):
+    families={'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+              'vnext.lsrk':['assert','compare','format','derive','slot'],
+              'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
+    lines=[]
+    if subject in (None,'route_pages.lsrk'): lines.append(Path('pages_test.lsrk').read_text())
+    if subject in (None,'vnext.lsrk'): lines.append(Path('values_test.lsrk').read_text())
+    if subject in (None,'assert_scenarios.lsrk'): lines.append(Path('scenario_test.lsrk').read_text())
     paths=['pub fn test_cli_page_claims() -> bool:', '\tfacets no_gc, fuel',
            '\tvar words: FixedArray[u32,2048]=fixed_new()',
            '\tif not cli_page_begin(edit h: words.as_mut_slice()): return false']
     for i,line in enumerate(Path('vectors.tsv').read_text().splitlines()):
         kind,*args,want = line.split('\t')
+        if subject and kind not in families[subject]: continue
         if kind=='path':
             mode,owner,pattern,raw,url,key,other=args
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
@@ -20,7 +27,17 @@ def generate():
             rhs=lit(args[1] if len(args)>1 else '')
             lines.append(f'\treturn cli_check_value(lhs: {lit(args[0])},rhs: {rhs},expected: {lit(want)},format: {str(kind=="format").lower()})')
             continue
-        if kind=='finite':
+        if kind=='snapshot':
+            a,b,n,left=args
+            lines.append(f'\treturn cli_check_snapshot(a: {a},b: {b},next: {n},left: {left},right: {want})')
+            continue
+        if kind=='turn':
+            call=f'cli_eval_scenarios(turns: {args[0]},action: true)'
+        elif kind=='effect':
+            call=f'cli_assert_effect(name: {lit(args[0])},route: b"nav",call: {args[1]},routing: {args[2]})'
+        elif kind=='lift':
+            call=f'cli_assert_lifted(name: {lit(args[0])},orig: b"act",owned: false)'
+        elif kind=='finite':
             call=f'cli_value_is_finite(s: {lit(args[0])})'
         elif kind=='compare':
             call=f'cli_assert_compare(lhs: {lit(args[0])},rhs: {lit(args[1])})'
@@ -35,7 +52,8 @@ def generate():
         else:
             raise ValueError(kind)
         lines.append(f'\treturn {call}=={want}')
-    return '\n'.join(lines+paths+['\treturn true'])+'\n'
+    if subject in (None,'route_pages.lsrk'): lines+=paths+['\treturn true']
+    return '\n'.join(lines)+'\n'
 
 if __name__=='__main__':
     source = Path('assertions.lsrk').read_text()

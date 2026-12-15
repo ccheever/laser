@@ -2,6 +2,7 @@
 include!("original.rs");
 include!("harvest_pages.rs");
 include!("harvest_values.rs");
+include!("harvest_scenarios.rs");
 use std::hint::black_box;
 
 fn segment(s: &[u8]) -> u32 {
@@ -59,6 +60,7 @@ fn main() {
     }
     page_vectors();
     assertion_vectors();
+    scenario_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
 }
 mod k { include!("abi/assertions.rs"); }
