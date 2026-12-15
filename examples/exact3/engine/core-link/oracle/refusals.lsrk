@@ -118,3 +118,8 @@ pub fn test_cl_grid_variable_needles() -> bool:
 	if cl_func(s: b"xalc(2px)", prefix: b"calc("): return false
 	if cl_func(s: b"calc(", prefix: b"calc("): return false
 	return cl_func(s: b"calc(0px)", prefix: b"calc(")
+
+@export_abi
+pub fn test_cl_development_preserve_unknown_bit() -> bool:
+	facets fuel
+	return as_u32(cl_development(base: 1, tabs: b"", accounts: false))==131073

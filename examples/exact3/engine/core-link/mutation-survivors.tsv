@@ -1,0 +1,4 @@
+file	line	was	became	reason
+development.lsrk	12	32	33	The low bit of sources is already set by 31. OR with 32 and 33 gives 63 in both cases.
+development.lsrk	13	64	65	The low bit of both 31 and 63 is one. OR with 64 or 65 therefore yields 95 or 127 identically.
+fonts.lsrk	39	<	<=	base_padded returns -1 on failure or at plus at least four on success for width 4. Zero is unreachable.

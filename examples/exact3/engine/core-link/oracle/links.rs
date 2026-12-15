@@ -70,6 +70,21 @@ fn driver(p: &Plan) {
 }
 pub fn cases(root: &Path) {
     collections(root);
+    let source = std::fs::read_to_string(root.join("engine/core-link/src/development.rs")).unwrap();
+    for (name, account) in [("const DATA:", false), ("static ACCOUNT_SOURCES:", true)] {
+        let expr = source
+            .split_once(name)
+            .unwrap()
+            .1
+            .split_once('=')
+            .unwrap()
+            .1
+            .split_once(';')
+            .unwrap()
+            .0;
+        let expr = expr.split_whitespace().collect::<String>();
+        println!("{}", serde_json::json!(["dev_catalogue", account, expr]));
+    }
     for name in ["requests", "src3-items"] {
         let file = root.join(format!("apps/web-fixture/{name}/app.contract"));
         let p = contract::compile(&std::fs::read_to_string(file).unwrap()).unwrap();

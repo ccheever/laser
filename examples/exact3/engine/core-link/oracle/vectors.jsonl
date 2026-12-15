@@ -686,6 +686,8 @@
 ["collection",[0,0,0,0,1,0],"exact_engine_origin::CollectionLinks::FLAT.with_projected_order()"]
 ["collection",[1,0,0,0,1,0],"exact_engine_origin::CollectionLinks::NOTEBOOK"]
 ["collection",[0,1,1,1,0,0],"exact_engine_origin::CollectionLinks::FLAT.with_mapped_fields().with_served_order()"]
+["dev_catalogue",false,"SOURCES.with_members().with_pages().with_viewport().with_host_facts().with_page()"]
+["dev_catalogue",true,"DATA.with_accounts()"]
 ["product",[0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],128,"Some(exact_core_plan::HTTP_SENDS)"]
 ["product",[0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],128,"Some(const { &exact_core_plan::READS.with_members() })"]
 ["product",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],524288,"Some(const { &exact_core_plan::READS.with_pages() })"]

@@ -119,7 +119,7 @@ def main():
         path=root/name
         contents=provider(path) if name.startswith('vendor/engine/core-eval/') or '/native/' in name or name.endswith('/motion.lsrk') else path.read_text()
         if name.endswith('/bytecode/vendor/selected.lsrk'):
-            contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 005
+            contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 006
         src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'
     if mode!='replay':
         (work/'cl.lsrk').write_text(src)
@@ -129,6 +129,11 @@ def main():
             return
         evidence['rustc']=run(0,'rustc','--version').strip()
         assert evidence['exact3']
+        if mode in ('check','integration','cross'):
+            (work/'catalogue.rs').write_text((root/'oracle/adapter/catalogue.rs').read_text())
+            run(2,'rustc','--edition=2021','-Lnative=abi','-lstatic=cl','catalogue.rs','-o','catalogue')
+            generated=run(2,'./catalogue')
+            (work/'catalogue.txt').write_text(generated)
         if mode=='integration':
             rust_build()
             from adapter.overlay import integrate

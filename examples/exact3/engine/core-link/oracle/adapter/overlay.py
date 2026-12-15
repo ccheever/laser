@@ -25,7 +25,7 @@ def prepare(root,rust,work):
     let n=bridge::ffi::cl_emit_collection(&bridge::product::collection(plan),&mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()""")
     (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
-    shutil.copyfile(adapter/'development.rs',src/'development.rs')
+    (src/'development.rs').write_text((adapter/'development.rs').read_text()+(work/'catalogue.txt').read_text())
     (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
     shutil.copyfile(adapter/'tier2.rs',src/'tier2.rs')
     with (src/'bridge.rs').open('a') as f:

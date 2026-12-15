@@ -171,10 +171,19 @@ def case(row):
         check('cl_layout_link('+args+', edit dst: dst.as_mut_slice())',len(word))
         lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
         return lines
+    elif op=='dev_catalogue':
+        account,expr=args
+        lines.append(f'var dst: FixedArray[u8, {len(expr)}]=fixed_new()')
+        call=f'cl_dev_catalogue(accounts: {flag(account)},edit dst: dst.as_mut_slice()'
+        check(call+f'.take_mut({len(expr)-1}))',4294967295)
+        check(call+')',len(expr))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(expr)})')
+        return lines
     elif op=='dev':
         mask,tabs,accounts,want,separate,theme=args
         lines.append(f'let result=cl_development(base: {mask}, tabs: {literal(tabs)}, accounts: {flag(accounts)})')
         check('as_u32(result)',want)
+        check('as_u32(result>>32)',31+32*separate+64*theme)
         check('((result&137438953472)!=0)',separate)
         check('((result&274877906944)!=0)',theme)
     elif op=='tier':
@@ -201,7 +210,7 @@ def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
         groups={'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
-                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
+                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))
         tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
