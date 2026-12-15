@@ -18,3 +18,9 @@ record PtPoint:
 	x: f32
 	y: f32
 	valid: bool
+
+record PtJson:
+	pos: u32
+	used: u32
+	tag: u32
+	value: u64

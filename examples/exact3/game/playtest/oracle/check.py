@@ -46,6 +46,8 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    (work/"game.rs").write_text((src/"session_tests.rs").read_text().split("struct StubLookProvider")[0])
+    (work/"flick.rs").write_text("pub(crate) fn resolve_flick_params"+(src/"gestures.rs").read_text().split("pub(crate) fn resolve_flick_params")[1].split("impl<G:")[0])
     snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
     (work/"snapshot.rs").write_text("{"+snap+"snap}")
     (work/"actionability.rs").write_text((src/"actionability.rs").read_text().split("\n",1)[1])

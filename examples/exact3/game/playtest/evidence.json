@@ -120,6 +120,81 @@
       "status": 1
     },
     {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
       "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
       "cwd": "$PORT",
       "status": 0
@@ -153,18 +228,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 130,
-        "residual": 95
+        "approved": 166,
+        "residual": 109
       },
       "wasm32": {
-        "approved": 130,
-        "residual": 95
+        "approved": 166,
+        "residual": 109
       }
     },
     "2": {
-      "tests": 8,
-      "wasm": "8 wasm tests passed",
-      "vectors": 122,
+      "tests": 17,
+      "wasm": "17 wasm tests passed",
+      "vectors": 298,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
@@ -177,18 +252,35 @@
         "owners\tverdict=6\tverdict=2",
         "owners\tr.right>rect.right\tr.right<rect.right",
         "owners\tif duplicate: continue\tif not duplicate: continue",
-        "owners\t(flags&4)!=0\t(flags&4)==0",
+        "owners\t(flags&4)!=0 and pt_finite\t(flags&4)==0 and pt_finite",
         "owners\tdst[at+9+count]=cursor+j\tdst[at+9+count]=j",
-        "owners\tif not pt_valid(rect): return empty\tif pt_valid(rect): return empty"
+        "owners\tif not pt_valid(rect): return empty\tif pt_valid(rect): return empty",
+        "flick\thz<=0.0\thz<0.0",
+        "flick\tms<=0.0\tms<=100.0",
+        "flick\tn: u64=4\tn: u64=5",
+        "flick\tpt_u64_double(n)/hz\tpt_u64_double(n)*hz",
+        "flick\t18446744073709551616.0: return 18446744073709551615\t18446744073709551616.0: return 18446744073709551614",
+        "gesture\ttotal>limit\ttotal<limit",
+        "gesture\tif release: final_phase=2\tif release: final_phase=1",
+        "gesture\toffset=total\toffset=steps",
+        "gesture\tx+(f32_to_f64(b)-x)\tx-(f32_to_f64(b)-x)",
+        "gesture\tif release: n=2\tif release: n=1",
+        "gesture\tvw>4294967295.0\tvw<4294967295.0",
+        "gesture\tf64_round((f32_to_f64(x)/d)*64.0)\tf64_round((f32_to_f64(x)/d)*32.0)",
+        "gesture\tif not pt_finite(x) or not pt_finite(y): return 2\tif not pt_finite(x) or not pt_finite(y): return 3",
+        "gesture\tsx>2147483647.0\tsx>0.0",
+        "gesture\tif not pt_finite(scale) or scale<=0.0: return 3\tif not pt_finite(scale) or scale<=0.0: return 2"
       ]
     }
   },
   "passed": true,
   "vectors": {
     "owners": 42,
+    "flick": 96,
+    "gesture": 80,
     "codec": 80
   },
-  "vectors_sha256": "cdeebe2ac747387135b9e19c890c86d8c281480cb5add0a04880c85edd757069",
+  "vectors_sha256": "ec1f42b37b58dd4972be2f76f9f3594ae2caa24421618b347ff367140eac391a",
   "integration": {
     "exact-game-playtest": 19,
     "exact-game-drift": 16

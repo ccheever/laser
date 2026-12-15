@@ -34,3 +34,14 @@ initially passed because the visible point equaled the center. A distinct
 point and an infinite rectangle close that hole. K retains a quadratic
 scan, with extra byte packing absent in Rust. This is a correctness
 experiment. No actionability speed claim.
+
+## Gesture schedules
+
+K requests space for six u64 words per event plus two words of status.
+It performs duration rounding, velocity projection, exact endpoint or
+interpolated movement, dwell and 1/64-point conversion. The original
+tests supply the game and adapter for 80 drive comparisons. Another
+96 cases use the crate's private resolver verbatim. Leases and the
+transaction around Sim are still Rust at this checkpoint. The first
+integration attempt had a nonunique mutation selector after adding
+the flags argument. Qualifying it to the point check fixed the harness.

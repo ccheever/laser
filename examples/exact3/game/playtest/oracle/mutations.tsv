@@ -9,6 +9,21 @@ owners	groups>=cap	groups>cap
 owners	verdict=6	verdict=2
 owners	r.right>rect.right	r.right<rect.right
 owners	if duplicate: continue	if not duplicate: continue
-owners	(flags&4)!=0	(flags&4)==0
+owners	(flags&4)!=0 and pt_finite	(flags&4)==0 and pt_finite
 owners	dst[at+9+count]=cursor+j	dst[at+9+count]=j
 owners	if not pt_valid(rect): return empty	if pt_valid(rect): return empty
+flick	hz<=0.0	hz<0.0
+flick	ms<=0.0	ms<=100.0
+flick	n: u64=4	n: u64=5
+flick	pt_u64_double(n)/hz	pt_u64_double(n)*hz
+flick	18446744073709551616.0: return 18446744073709551615	18446744073709551616.0: return 18446744073709551614
+gesture	total>limit	total<limit
+gesture	if release: final_phase=2	if release: final_phase=1
+gesture	offset=total	offset=steps
+gesture	x+(f32_to_f64(b)-x)	x-(f32_to_f64(b)-x)
+gesture	if release: n=2	if release: n=1
+gesture	vw>4294967295.0	vw<4294967295.0
+gesture	f64_round((f32_to_f64(x)/d)*64.0)	f64_round((f32_to_f64(x)/d)*32.0)
+gesture	if not pt_finite(x) or not pt_finite(y): return 2	if not pt_finite(x) or not pt_finite(y): return 3
+gesture	sx>2147483647.0	sx>0.0
+gesture	if not pt_finite(scale) or scale<=0.0: return 3	if not pt_finite(scale) or scale<=0.0: return 2

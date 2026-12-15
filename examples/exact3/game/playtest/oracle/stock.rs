@@ -31,6 +31,7 @@ fn codec(src:&[u8], decode:bool) {
 
 fn main() {
     looks();
+    game::gestures();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
     let corrupt=fixture.split("base64_encode(b\"").nth(1).unwrap().split('"').next().unwrap();
     codec(corrupt.as_bytes(),false);
@@ -87,6 +88,74 @@ fn looks() {
             3=>{snap.seen[0].visible_pixels=Some(1);snap.seen[0].visible_point_px=Some([17.,21.]);}
             4=>{snap.seen[0].rect_px=[f32::INFINITY,1.,2.,3.];snap.seen[0].visible_point_px=None;}
             _=>snap.seen.clear()
+        }
+    }
+}
+
+mod game {
+    use exact_game_playtest::*;
+    include!(concat!(env!("WORK"),"/game.rs"));
+    include!(concat!(env!("WORK"),"/flick.rs"));
+    pub fn gestures(){
+        for flags in 0u32..16 {
+            for hz in [0.0,60.0,1.0e120] {
+                for ms in [-1.0,100.0] {
+                    let mut row=flags.to_le_bytes().to_vec();
+                    let from=[100.,100.];
+                    let pair=[600.,0.];
+                    let result=resolve_flick_params(from,(flags&1!=0).then_some(pair),(flags&2!=0).then_some(pair),(flags&4!=0).then_some(6),(flags&8!=0).then_some(ms),hz);
+                    row.extend(hz.to_le_bytes());
+                    row.extend(ms.to_le_bytes());
+                    match result{
+                        Ok(([x,y],n))=>{row.push(0);row.extend(n.to_le_bytes());row.extend(x.to_le_bytes());row.extend(y.to_le_bytes());}
+                        Err(PlaytestError::InvalidScale(s))=>row.push(if s.contains("tick_hz"){1}else{3}),
+                        Err(PlaytestError::InvalidJson(s))=>row.push(if s.contains("steps"){2}else if s.contains("not both"){4}else{5}),
+                        Err(PlaytestError::NonFiniteInput(_))=>row.push(7),
+                        _=>unreachable!()
+                    }
+                    super::emit("flick",&row);
+                }
+            }
+        }
+        for kind in [0u32,4,5,6]{
+            for release in [true,false]{
+                for (n,h,x,z,w) in [(4u64,0u64,10f32,1f32,100u32),(4,2,50.,2.,200),(1,0,-0.0078125,1.,16),(1,0,1.,f32::NAN,16),(2,0,f32::INFINITY,1.,1),(0,0,2.,2.,16),(6001,0,1.,1.,1),(3,0,f32::MAX,1.,1),(1,0,1.,1.,u32::MAX),(1,u64::MAX,2.,1.,16)] {
+                    let mut s=new_session();
+                    let a=[x,10.];
+                    let b=if kind==6 {a}else{[50.,50.]};
+                    let size=[w,100];
+                    let p=Player(0);
+                    let v=ViewId(0);
+                    let r=match kind{
+                        0=>s.pointer(p,v,PointerPhase::Down,x,10.,size,z),
+                        4=>s.flick_leased(p,v,a,b,n,release,size,z,None),
+                        5=>s.detent_drag_leased(p,v,a,b,n,h,release,size,z,None),
+                        _=>s.longpress_leased(p,v,a,n,release,size,z,None),
+                    };
+                    let mut row=kind.to_le_bytes().to_vec();
+                    for i in [x,10.,b[0],b[1],z] {row.extend(i.to_le_bytes());}
+                    row.extend(w.to_le_bytes());
+                    row.extend(n.to_le_bytes());
+                    row.extend(h.to_le_bytes());
+                    row.push(release as u8);
+                    match r{
+                        Ok(())=>{
+                            row.push(0);
+                            let d:RecordedDrive=exact_game_data::decode(&s.export_drive_bytes().unwrap()).unwrap();
+                            for i in d.inputs{
+                                let exact_game_core::InputKind::Pointer(pt)=i.event.kind else{panic!()};
+                                for v in [i.event.at.0,match pt.phase{PointerPhase::Down=>0,PointerPhase::Move=>1,PointerPhase::Up=>2,_=>3},pt.position[0] as u32 as u64,pt.position[1] as u32 as u64,pt.view_size[0] as u64,pt.view_size[1] as u64]{row.extend(v.to_le_bytes());}
+                            }
+                        }
+                        Err(PlaytestError::BudgetExceeded{requested,..})=>{row.push(1);row.extend(requested.to_le_bytes());}
+                        Err(PlaytestError::NonFiniteInput(_))=>row.push(2),
+                        Err(PlaytestError::InvalidScale(_))=>row.push(3),
+                        Err(PlaytestError::InvalidCoordinate(s))=>row.push(if s.starts_with("pointer"){4}else{5}),
+                        Err(e)=>panic!("{e}")
+                    }
+                    super::emit("gesture",&row);
+                }
+            }
         }
     }
 }
