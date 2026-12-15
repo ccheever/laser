@@ -154,6 +154,7 @@ seed("policy_first", "gc_schema_new", "if s.code!=0: return s", "if false: retur
 seed("descriptor_sequence", "gc_schema_new", "if s.lists==0:", "if false:")
 seed("descriptor_sequence", "gc_schema_new", "if s.capabilities!=makers:", "if false:")
 seed("kind_limit", "gc_schema_index_layouts", "kind>16", "kind>17")
+seed("declared_depth", "gc_schema_row_shape", "depth: 0", "depth: 64")
 seed("store_limits", "gc_schema_run_budget", "total>budget", "total>=budget")
 seed("store_limits", "gc_schema_run_budget", "total>ceiling", "total>=ceiling")
 seed("store_limits", "gc_schema_run_budget", "pages*336", "pages*335")

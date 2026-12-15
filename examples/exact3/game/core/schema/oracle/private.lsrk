@@ -380,3 +380,25 @@ pub fn test_gc_schema_store_limits() -> bool:
 	if gc_schema_charge(n: 1, remaining: 1, payload: 18446744073709551615, offset: 64)!=1210: return false
 	if gc_schema_charge(n: 3195648, remaining: 0, payload: 0, offset: 64)!=0: return false
 	return gc_schema_charge(n: 3195649, remaining: 0, payload: 0, offset: 64)==1610
+
+fn gc_schema_depth(depth: u32) -> bool:
+	var header: FixedArray[u8, 201]=fixed_new()
+	var bytes: FixedArray[u8, 201]=fixed_new()
+	var scratch: FixedArray[u8, 201]=fixed_new()
+	var nodes: FixedArray[u64, 1608]=fixed_new()
+	var caps: FixedArray[u32, 201]=fixed_new()
+	for i in 0..<201:
+		header[i]=14
+		bytes[i]=1
+	header[depth]=1
+	bytes[depth]=42
+	let types=header.as_slice()
+	let src=bytes.as_slice()
+	let good=gc_registration_read_rows(shape: types.take(depth+1), caps: caps.as_slice(), count: 1, src: src.take(depth+1), store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if good.code!=0 or good.written!=depth+1 or scratch[depth]!=42: return false
+	let short=gc_registration_read_rows(shape: types.take(depth+1), caps: caps.as_slice(), count: 1, src: src.take(depth), store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if short.code!=1 or short.at!=depth or short.written!=0: return false
+	return true
+
+pub fn test_gc_schema_declared_depth() -> bool:
+	return gc_schema_depth(64) and gc_schema_depth(65) and gc_schema_depth(200)

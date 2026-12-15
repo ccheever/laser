@@ -1,3 +1,35 @@
+// The caller supplies a typed declaration, not an untrusted save header.
+// Parse each node with the shared wire grammar. Unlike saved headers,
+// declared types have no depth cap. Word 7 in each open node holds the
+// number of children left. Word 6 points back to its parent.
+fn gc_schema_row_shape(src: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	facets no_gc, fuel
+	var r=gd_reader()
+	var parent=GD_NONE
+	var p: u32=0
+	let limit=nodes.len/8+1
+	for i in 0..<limit:
+		let children=gd_schema_node(edit r:, src:, edit nodes:, p:, parent:, depth: 0)
+		if r.code!=0: return r
+		var q=p
+		p+=8
+		if children!=0:
+			nodes[q+7]=as_u64(children)
+			parent=q
+			continue
+		for j in 0..<limit:
+			nodes[q+4]=as_u64(p)
+			let least=gd_least(nodes:, p: q)
+			nodes[q+5]=least
+			if parent==GD_NONE: return r
+			let left=nodes[parent+7]-1
+			nodes[parent+7]=left
+			if left!=0: break
+			q=parent
+			parent=as_u32(nodes[q+6])
+	r.code=8
+	return r
+
 // Fixed capacities accompany the shape. They are intentionally absent
 // from the wire encoding. A growing list must consume at least one byte
 // per element. A fixed sequence can have zero-width elements.
@@ -5,17 +37,13 @@ fn gc_schema_cap(edit r: GDReader, cap, length: u32) -> bool:
 	if length<=cap: return true
 	return gd_schema_error(edit r:, code: 6, ty: as_u64(cap), tag: length)
 
-fn gc_schema_value(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], caps: Slice[u32], edit dst: Slice[u8]) -> bool:
+fn gc_schema_value(edit r: GDReader, src: Slice[u8], edit nodes: Slice[u64], caps: Slice[u32], edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	// An enum and its selected variant share a frame at value time.
-	var stack: FixedArray[u32, 195]=fixed_new()
-	var top: u32=0
 	var p: u32=0
 	while true:
 		let kind=as_u32(nodes[p])
 		let start=r.pos
 		var n: u32=0
-		var fields: u32=0
 		var cap=GD_NONE
 		if p/8<caps.len: cap=caps[p/8]
 		if kind<11:
@@ -47,23 +75,24 @@ fn gc_schema_value(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], caps: Sl
 				p=gd_variant(edit r:, src:, nodes:, p:)
 				if r.code!=0: return false
 			n=as_u32(nodes[p+2])
-			fields=1
 		if r.code!=0: return false
 		if n>0:
-			stack[top]=p+8
-			stack[top+1]=n
-			stack[top+2]=fields
-			top+=3
-		for i in 0..<66:
-			if top==0: return true
-			let left=stack[top-2]
-			if left==0:
-				top=top-3
-				continue
-			p=stack[top-3]
-			if stack[top-1]!=0: stack[top-3]=as_u32(nodes[p+4])
-			stack[top-2]=left-1
-			break
+			nodes[p+7]=as_u64(n)
+			p+=8
+			continue
+		// Ascend completed parents, advancing only across record fields.
+		// An enum has already consumed its selected variant's tag.
+		while true:
+			let parent=as_u32(nodes[p+6])
+			if parent==GD_NONE: return true
+			let outer=nodes[parent]
+			if outer!=16:
+				let left=nodes[parent+7]-1
+				nodes[parent+7]=left
+				if left!=0:
+					if outer>=15: p=as_u32(nodes[p+4])
+					break
+			p=parent
 	return false
 
 // Registration constructs a dense allocator and one contiguous column
@@ -112,7 +141,7 @@ pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32,
 	if scratch.len<src.len:
 		let full=gd_error(edit r:, code: 8, at: 0, why: 0)
 		return r
-	let decoded=gd_shape_decode(src: shape, edit nodes:)
+	let decoded=gc_schema_row_shape(src: shape, edit nodes:)
 	if decoded.code!=0: return decoded
 	if decoded.pos!=shape.len:
 		let bad=gd_error(edit r:, code: 2, at: decoded.pos, why: 8)
@@ -123,7 +152,7 @@ pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32,
 	for i in 0..<src.len: scratch[i]=src[i]
 	if nodes[5]!=0:
 		for i in 0..<count:
-			if not gc_schema_value(edit r:, src:, nodes:, caps:, edit dst: scratch): break
+			if not gc_schema_value(edit r:, src:, edit nodes:, caps:, edit dst: scratch): break
 	if gd_end(edit r:, limit: src.len):
 		r.written=src.len
 	else:
