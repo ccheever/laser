@@ -1,0 +1,8 @@
+file	line	was	became	reason
+sync.lsrk	14	<	<=	When the byte lengths are equal either assignment leaves the common prefix length unchanged.
+sync.lsrk	30	true	false	All three calls discard the return value of the row copy. The only observed effect is the copied row.
+fit.lsrk	82	<	<=	At equality the assignment stores the same positive near plane.
+fit.lsrk	83	>	>=	At equality the assignment stores the same positive near plane.
+fit.lsrk	90	fov>2.85	false	The public pose domain bounds outer by 1.3962634 radians, hence the doubled angle never reaches 2.85.
+fit.lsrk	90	>	>=	The additional assignment at equality stores the same positive f32.
+fit.lsrk	139	<=	<	Scope, owner and part ranks in the retained bank are unique, so two distinct lights cannot compare equal on this key.

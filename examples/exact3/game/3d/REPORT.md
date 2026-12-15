@@ -1302,3 +1302,18 @@ residual checks. The native adapter rejected all 400 early returns.
 The new vectors include 96 shadow configurations, 16 mip biases and
 20 mesh admissions. The fit tests cover the view cache, signed zero,
 refitting, missing fits, publication and forgetting views.
+
+All 50 original example, steady, light, override and cascade cases
+selected in this stage passed the debug bridge. Their traces include
+the K fit operations. The aggregate began at 12:09.
+
+## Atlas mutation follow-up
+
+The independent seed-1 runs rejected 40 of 40 config changes, 34 of
+40 sync changes and 32 of 40 fit changes, with no timeouts. Seven
+equivalent changes are recorded in atlas/mutation-survivors.tsv.
+The additional checks exercise malformed edit streams, an empty
+bank, unknown operations, removal of an absent key, an invalid
+atlas and both exponent boundaries for squared distance. All 11
+batches and the 105 directed refusals passed after those additions
+with 386 approvals and 309 residual checks per target.

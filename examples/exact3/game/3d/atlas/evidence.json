@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_atlas_config laser_test_g3_atlas_register laser_test_g3_atlas_text laser_test_g3_atlas_scenes laser_test_g3_atlas_signals laser_test_g3_atlas_timeline laser_test_g3_atlas_keys laser_test_g3_atlas_refusals laser_test_g3_atlas_distance",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_atlas_config laser_test_g3_atlas_register laser_test_g3_atlas_text laser_test_g3_atlas_scenes laser_test_g3_atlas_signals laser_test_g3_atlas_timeline laser_test_g3_atlas_keys laser_test_g3_atlas_refusals laser_test_g3_atlas_distance laser_test_g3_atlas_edits laser_test_g3_atlas_boundaries",
       "exit": 0
     },
     {
@@ -81,6 +81,7 @@
             "atlas_size: 1024, tile_size: 255"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -94,6 +95,7 @@
             "field==1: x.atlas_size"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -107,6 +109,7 @@
             "field==0: x.tile_size"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -120,6 +123,7 @@
             "field==4: x.max_tiles"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -133,6 +137,7 @@
             "field==2: x.bias"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -146,6 +151,7 @@
             "field==0: x.normal_bias"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -159,6 +165,7 @@
             "n>8 and n<=limit"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -172,13 +179,14 @@
             "n<limit and (n&(n-1))"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -197,6 +205,7 @@
             "(n&(n-1))!=0"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -210,6 +219,7 @@
             "if lamps: return 5"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -223,6 +233,7 @@
             "limit: 1024): return 1"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -236,6 +247,7 @@
             "limit: 4096) or c.atlas_size"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -249,6 +261,7 @@
             "c.atlas_size<=c.tile_size"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -262,6 +275,7 @@
             "c.max_tiles<=1"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -275,6 +289,7 @@
             "c.max_tiles>=64"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -288,6 +303,7 @@
             "c.max_tiles>=grid*grid"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -301,6 +317,7 @@
             "false"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -314,13 +331,14 @@
             "f32_from_bits(c.bias)<=0.0"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -339,6 +357,7 @@
             "false"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -352,6 +371,7 @@
             "f32_from_bits(c.normal_bias)<=0.0"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_config",
             "test_g3_atlas_register",
             "test_g3_atlas_scenes"
@@ -446,7 +466,7 @@
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -520,6 +540,7 @@
             "keys[a+k]>keys[b+k]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -533,6 +554,7 @@
             "keys[a+k]<keys[b+k]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -546,6 +568,7 @@
             "if l>r: return 0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -559,6 +582,7 @@
             "if l<r: return 2"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -572,13 +596,14 @@
             "if na>nb: return 0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -597,6 +622,7 @@
             "if na<nb: return 2"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -610,6 +636,7 @@
             "if keys[a+7]>keys[b+7]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -623,6 +650,7 @@
             "if keys[a+7]<keys[b+7]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_keys",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
@@ -636,6 +664,7 @@
             "bank[4+dst*25+j]=0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -648,6 +677,8 @@
             "false or"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_scenes",
             "test_g3_atlas_timeline"
@@ -661,6 +692,8 @@
             "f32_from_bits(radius)<0.05"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_scenes",
             "test_g3_atlas_timeline"
@@ -674,6 +707,8 @@
             "false or"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_scenes",
             "test_g3_atlas_timeline"
@@ -687,6 +722,8 @@
             "f32_from_bits(outer)>=f32_from_bits(G3_MAX_SPOT_OUTER)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_scenes",
             "test_g3_atlas_timeline"
@@ -700,6 +737,7 @@
             "let roll=bank[1]!=0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -712,12 +750,13 @@
             "bank[2]==lo or bank[3]!=hi"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -736,6 +775,7 @@
             "bank[3]==hi"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -748,6 +788,7 @@
             "keys[8*i+1]!=view"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -760,6 +801,7 @@
             "bank[a+5+j]=0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -772,6 +814,7 @@
             "if forget:\n\t\tbank[1]=1"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -784,6 +827,7 @@
             "part: kind==3"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -796,6 +840,7 @@
             "if not reset: bank[a+5+j]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -808,6 +853,7 @@
             "if edits[row+1]!=0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -820,6 +866,7 @@
             "if reset and not found: bank[a+5+j]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -832,6 +879,7 @@
             "bank[a+2]=edits[row+3]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -844,12 +892,13 @@
             "bank[a+3]=edits[row+2]"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -868,6 +917,7 @@
             "bank[a+4]=1\n\t\tif bank[a+1]==0"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -880,6 +930,7 @@
             "marker=count"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -892,6 +943,7 @@
             "if err==0: return err\n\t\t\tbank[a+4]=1"
           ],
           "cases": [
+            "test_g3_atlas_edits",
             "test_g3_atlas_refusals",
             "test_g3_atlas_timeline"
           ]
@@ -974,7 +1026,7 @@
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1048,6 +1100,7 @@
             "gm_v3_length_squared(d)*100.0"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_distance",
             "test_g3_atlas_scenes"
           ]
@@ -1060,6 +1113,7 @@
             "if exp==255 and (v&0x7fffff)!=0: return 1"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_distance",
             "test_g3_atlas_scenes"
           ]
@@ -1072,6 +1126,7 @@
             "if exp>=191: return 1"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_distance",
             "test_g3_atlas_scenes"
           ]
@@ -1084,6 +1139,7 @@
             "return sig<<(exp-149)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_distance",
             "test_g3_atlas_scenes"
           ]
@@ -1096,11 +1152,12 @@
             "if face%2==0: v= -1.0"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1119,6 +1176,7 @@
             "if face<=2: return GMV3"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1130,6 +1188,7 @@
             "if face<=4: return GMV3"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1141,6 +1200,7 @@
             "m[4+r]=f32_to_bits(v.z*scale)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1152,6 +1212,7 @@
             "var near=far*0.02"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1163,6 +1224,7 @@
             "if near<0.02: near=0.01"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1174,6 +1236,7 @@
             "if near>0.15: near=0.16"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1185,6 +1248,7 @@
             "1.0/(1.0+1.0*texel)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1196,6 +1260,7 @@
             "focal=1.0/gm_tan(fov*0.4)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1207,6 +1272,7 @@
             "if face==2: up=g3_atlas_axis(face+2)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1218,11 +1284,12 @@
             "let a=near/(far-near)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1241,6 +1308,7 @@
             "let b=(far*near)/(far+near)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1252,6 +1320,7 @@
             "slot/grid*tile"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1263,6 +1332,7 @@
             "slot%grid*tile"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1274,6 +1344,7 @@
             "m[20]=c.normal_bias"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1285,6 +1356,7 @@
             "m[21]=c.bias"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1296,6 +1368,7 @@
             "m[22]=f32_to_bits(inv)"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1307,6 +1380,7 @@
             "if last>d or (last==d"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1318,6 +1392,7 @@
             "last==d and lights[work[prev]]>=lights[p]"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1329,6 +1404,7 @@
             "var needed: u32=5"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1340,11 +1416,12 @@
             "if lights[p+1]==2: needed=2"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 19,
+      "passed": 21,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1363,6 +1440,7 @@
             "if used+needed>=cap:"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1374,6 +1452,7 @@
             "dropped+=2\n\t\t\tcontinue"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1385,6 +1464,7 @@
             "if work[a-3]>=lights[p]"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1396,6 +1476,7 @@
             "work[a+2]=f32_to_bits(g3_cluster_float(used))"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         },
@@ -1407,11 +1488,12 @@
             "work[0]=used"
           ],
           "cases": [
+            "test_g3_atlas_boundaries",
             "test_g3_atlas_scenes"
           ]
         }
       ],
-      "passed": 14,
+      "passed": 16,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1433,7 +1515,7 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 9,
+        "passed": 11,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1443,7 +1525,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 9
+        "wasm": 11
       },
       "mutations_refused": 105
     }

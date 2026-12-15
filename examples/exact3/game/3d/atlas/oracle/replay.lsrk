@@ -231,3 +231,32 @@ pub fn test_g3_atlas_distance() -> bool:
 	if g3_atlas_distance(point: huge, camera: z)!=0xffffffffffffffff: return false
 	let invalid=GMV3(x: f32_from_bits(0x7fc00000), y: 1.0, z: 1.0)
 	return g3_atlas_distance(point: invalid, camera: z)==0
+
+@export_abi
+pub fn test_g3_atlas_edits() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,8]=fixed_new()
+	var edits: FixedArray[u32,14]=fixed_new()
+	var b: FixedArray[u32,29]=fixed_new()
+	if g3_atlas_sync(keys: keys.as_slice().take(0), bytes: b"", edits: edits.as_slice().take(0), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice().take_mut(4))!=0: return false
+	if g3_atlas_sync(keys: keys.as_slice().take(1), bytes: b"", edits: edits.as_slice().take(0), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	if g3_atlas_sync(keys: keys.as_slice().take(0), bytes: b"", edits: edits.as_slice().take(1), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	edits[0]=4
+	if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice(), tick: 1, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	edits[0]=1
+	if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice(), tick: 1, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=0: return false
+	return b[0]==0
+
+@export_abi
+pub fn test_g3_atlas_boundaries() -> bool:
+	facets fuel
+	let z=gm_v3_zero()
+	if g3_atlas_distance(point: GMV3(x: 0.04, y: 0.0, z: 0.0), camera: z)!=1: return false
+	if g3_atlas_distance(point: GMV3(x: 150000000.0, y: 0.0, z: 0.0), camera: z)!=0xffffffffffffffff: return false
+	var work: FixedArray[u32,49]=fixed_new()
+	var pixels: FixedArray[u32,64]=fixed_new()
+	var gpu: FixedArray[u8,1536]=fixed_new()
+	var cam: FixedArray[u32,3]=fixed_new()
+	let bad=g3_atlas_set(c: g3_atlas_config(), field: 0, word: 0)
+	let q=g3_local_shadows_fit(c: bad, cam: cam.as_slice(), lights: cam.as_slice().take(0), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	return q.tiles_allocated==GD_NONE
