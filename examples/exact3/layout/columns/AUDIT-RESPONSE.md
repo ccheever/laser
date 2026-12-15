@@ -77,3 +77,23 @@ require an actual test failure in the three-arm runner.
   column index and nonnegative i32 extra cannot overflow u32. See
   [survivors](mutation-survivors.tsv) for that bound and the separate
   [kmutate sample](mutation-results.tsv) for each implementation file.
+
+## Verification
+
+The full [check](check.sh) passed from an archive of 39834a954 on Linux
+x86-64 at compiler 2f0700f0. It also built the owner with RUST_TREE unset.
+The [evidence](evidence.json) records 289 tests in each K build, all 24
+independent seeds rejected and 55 of 55 substituted diagnostics detected.
+The crossing, absent-width and first-line seeds failed two, one and two
+tests respectively. All six bypasses failed at runtime. Stock and native
+observers produced identical bytes over 182,026 steps.
+The original columns suite passed all 22 tests. The default block suite
+passed 181 and ignored four. One supplemental ignored case still fails
+identically on both trees, as documented in [REPORT.md](REPORT.md).
+
+The new sweep sampled 608 edits across all 16 implementation files.
+Of these, 603 produced nonzero exits, including compile failures, and
+none timed out. I reapplied the five survivors with the extended frame
+vectors. All five remained equivalent on inspection. Each edit has an
+[explanation](mutation-survivors.tsv) and a [replay row](oracle/retrials.tsv).
+The original review's m8 is additional to the five.
