@@ -10,7 +10,14 @@ def run(*cmd, cwd=s, fail=False):
         raise RuntimeError(cmd)
     return p.stdout
 
-src='\n'.join(Path(x).read_text() for x in Path('modules').read_text().split())
+from mutate import declarations
+def join(line):
+    path,*names=line.split()
+    data=Path(path).read_text()
+    if not names: return data
+    decls=declarations(data)
+    return '\n'.join(decls[k] for k in names)
+src='\n'.join(join(line) for line in Path('modules').read_text().splitlines())
 (s/'tiles.lsrk').write_text(src)
 lean=json.loads(run(laser,'verify','tiles.lsrk','--lean','--json'))
 assert lean['ok'] and lean['lean_certify_ok']
@@ -23,7 +30,7 @@ for line in run(*cargo,cwd=game).splitlines():
     if not line.startswith('{'): continue
     a=json.loads(line)
     if a['reason']=='compiler-artifact': args+=['-L','dependency='+str(Path(a['filenames'][0]).parent)]
-    if a['reason']=='compiler-artifact' and a['target']['name'] in ['exact_game_tiles','exact_game_core','exact_game_collide']:
+    if a['reason']=='compiler-artifact' and a['target']['name'] in ['exact_game_tiles','exact_game_core','exact_game_collide','exact_game_render_core','exact_game_2d','exact_game_asset']:
         lib=Path(a['filenames'][0])
         args+=['-L',str(lib.parent), '--extern',a['target']['name']+'='+str(lib)]
 run('rustc','--edition=2021','-O','-C','overflow-checks=yes',Path('oracle/main.rs').resolve(),*args,
@@ -44,15 +51,8 @@ for i,t in enumerate(tests,1): wasm+=f'\tif not {t}(): return {i}\n'
 run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
 run('node',Path('oracle/wasm.mjs').resolve())
 if mode=='replay': sys.exit()
-killed=[]
-for line in Path('oracle/mutations.tsv').read_text().splitlines():
-    name,old,new=line.split('\t')
-    assert old in src,old
-    (s/'fault.lsrk').write_text(src.replace(old,new,1)+'\n'+vectors)
-    log=run(laser,'test','fault.lsrk',fail=True)
-    assert 'FAIL' in log, log[-500:]
-    print('refused',name,flush=True)
-    killed.append(name)
+from mutate import mutate
+killed=mutate(src,vectors,laser,s,Path('oracle/mutations.tsv').read_text().splitlines())
 evidence=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],
     functions=lean['total_fns'],approved=lean['lean_approved_sites'],residual=lean['lean_total_sites']-lean['lean_approved_sites']),

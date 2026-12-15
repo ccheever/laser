@@ -1,0 +1,208 @@
+// Look words are layer, order tag (0 key or 1 y), order key, blend.
+// Flags select the development faults rebuild, forget, unscoped,
+// retain slots, ignore alpha, ignore blend and unchecked frames.
+@export_abi
+pub fn gt_style(edit style: Slice[i32]) -> bool:
+	if style.len<4: return false
+	for i in 0..<4: style[i]=0
+	return true
+
+@export_abi
+pub fn gt_policy(flags: u32) -> u32:
+	var policy: u32=0
+	if (flags&4)==0: policy=policy|1
+	if (flags&16)==0: policy=policy|2
+	return policy
+
+@export_abi
+pub fn gt_dirty(rows,before,style,prior,slots: Slice[i32],flags: u32,edit keys: Slice[i32]) -> i32:
+	facets fuel
+	if style.len==0: return 0
+	var rebuild=prior.len==0 or (flags&1)!=0
+	if not rebuild:
+		for i in 0..<4:
+			if style[i]!=prior[i]: rebuild=true
+	if not rebuild: return gt_changes(a: rows,b: before,edit keys:)
+	let count=gt_count(rows)
+	var n: u32=0
+	for i in 0..<count:
+		if keys.len-n<2: return -1
+		keys[n]=rows[i*66]
+		keys[n+1]=rows[i*66+1]
+		n+=2
+	if (flags&2)==0:
+		let live=as_u32(slots[0])
+		for j in 0..<live:
+			let x=slots[3+j*3]
+			let y=slots[4+j*3]
+			if gt_lookup(rows:,x:,y:)==GT_NONE:
+				if keys.len-n<2: return -1
+				keys[n]=x
+				keys[n+1]=y
+				n+=2
+	return as_i32(n/2)
+
+fn gt_drawn(rows: Slice[i32],pos: u32) -> bool:
+	if pos==GT_NONE: return false
+	for i in 2..<66:
+		if (rows[pos+i]&65535)!=0: return true
+	return false
+
+// Cache header holds live count, next part and free count. The sorted
+// (x,y,base) directory ends before the 1024-entry stack at word 3075.
+@export_abi
+pub fn gt_preflight(rows,keys,slots: Slice[i32],flags: u32) -> u32:
+	facets fuel
+	if slots.len<4099 or keys.len%2!=0: return 400
+	let live=as_u32(slots[0])
+	var total=slots[0]
+	let count=keys.len/2
+	for i in 0..<count:
+		let x=keys[i*2]
+		let y=keys[i*2+1]
+		var had=false
+		for j in 0..<live:
+			if slots[j*3+3]==x and slots[j*3+4]==y:
+				had=true
+				break
+		let draw=(flags&8)!=0 or gt_drawn(rows:,pos: gt_lookup(rows:,x:,y:))
+		if draw and not had: total+=1
+		if not draw and had: total=total-1
+	if total>1024: return 406
+	return 0
+
+fn gt_slot(edit slots: Slice[i32],x,y: i32,draw: bool) -> i32:
+	facets fuel
+	var live=as_u32(slots[0])
+	var free_count=as_u32(slots[2])
+	var j: u32=0
+	while j<live and gt_less(x: slots[j*3+3],y: slots[j*3+4],u: x,v: y): j+=1
+	let at=j*3+3
+	let had=j<live and slots[at]==x and slots[at+1]==y
+	var base: i32=0
+	if had: base=slots[at+2]
+	if not draw:
+		if not had: return -1
+		live=live-1
+		let limit=live*3+3
+		for k in at..<limit: slots[k]=slots[k+3]
+		slots[3075+free_count]=base
+		free_count+=1
+	else:
+		if not had:
+			if live>=1024: return -406
+			if free_count>0:
+				free_count=free_count-1
+				base=slots[3075+free_count]
+			else:
+				base=slots[1]
+				slots[1]=base+64
+			var k=live*3+3
+			while k>at:
+				k=k-1
+				slots[k+3]=slots[k]
+			slots[at]=x
+			slots[at+1]=y
+			slots[at+2]=base
+			live+=1
+	slots[0]=as_i32(live)
+	slots[2]=as_i32(free_count)
+	return base
+
+fn gt_pass(rows,keys: Slice[i32],flags,pass,start: u32,edit slots: Slice[i32],edit events: Slice[i32]) -> i32:
+	facets fuel
+	var n=start
+	let count=keys.len/2
+	for i in 0..<count:
+		let x=keys[2*i]
+		let y=keys[2*i+1]
+		let draw=(flags&8)!=0 or gt_drawn(rows:,pos: gt_lookup(rows:,x:,y:))
+		if draw!=(pass==1): continue
+		let base=gt_slot(edit slots:,x:,y:,draw:)
+		if base== -1: continue
+		if base<0: return base
+		events[n]=base
+		events[n+1]=x
+		events[n+2]=y
+		events[n+3]=as_i32(1-pass)
+		n+=4
+	return as_i32(n/4)
+
+// Input keys are unique and obtained from gt_dirty. The caller invokes
+// this after preflight. Events are (part base,x,y,release). On teardown
+// there is no rebuild charge and the whole cache is released.
+@export_abi
+pub fn gt_plan(rows,keys: Slice[i32],flags: u32,drop_layer: bool,edit slots: Slice[i32],edit events: Slice[i32]) -> i32:
+	facets fuel
+	if slots.len<4099: return -400
+	let live=as_u32(slots[0])
+	if drop_layer:
+		if events.len/4<live: return -1
+		for j in 0..<live:
+			events[j*4]=slots[5+j*3]
+			events[j*4+1]=slots[3+j*3]
+			events[j*4+2]=slots[4+j*3]
+			events[j*4+3]=1
+		slots[0]=0
+		slots[1]=0
+		slots[2]=0
+		return as_i32(live)
+	let count=keys.len/2
+	if count>events.len/4: return -1
+	let removed=gt_pass(rows:,keys:,flags:,pass: 0,start: 0,edit slots:,edit events:)
+	if removed<0: return removed
+	return gt_pass(rows:,keys:,flags:,pass: 1,start: as_u32(removed)*4,edit slots:,edit events:)
+
+
+// Write all parts including removals so an invisible replacement cannot
+// leave an old payload. Preserve the two f32 additions at far coordinates.
+@export_abi
+pub fn gt_sprites(rows,event,style: Slice[i32],flags: u32,edit cmds: Slice[i32]) -> bool:
+	if event.len<4 or cmds.len<512: return false
+	let x=event[1]
+	let y=event[2]
+	let pos=gt_lookup(rows:,x:,y:)
+	let half: f32=0.5
+	for i in 0..<64:
+		let at=i*8
+		cmds[at]=event[0]+as_i32(i)
+		cmds[at+1]= -1
+		cmds[at+2]=0
+		cmds[at+3]=0
+		if event[3]!=0: continue
+		cmds[at+2]=as_i32(f32_to_bits(gt_narrow(x*8)+gt_narrow(as_i32(i%8))+half))
+		cmds[at+3]=as_i32(f32_to_bits(gt_narrow(y*8)+gt_narrow(as_i32(i/8))+half))
+		if pos==GT_NONE: continue
+		let cell=rows[pos+2+i]
+		let id=cell&65535
+		if id==0: continue
+		cmds[at+1]=id-1
+		cmds[at+4]=shr_arith(cell,16)&(GT_FLIP_X|GT_FLIP_Y)
+		cmds[at+5]=style[3]
+		if (flags&32)!=0: cmds[at+5]=0
+		cmds[at+6]=style[0]
+		cmds[at+7]=style[2]
+	return true
+
+// Use stable owner tokens supplied with the report. Row order is first sight.
+@export_abi
+pub fn gt_report(producer: Slice[u8],known: bool,owner,x,y: i32,rect: Slice[f32],edit groups: Slice[i32],used: u32) -> u32:
+	facets fuel
+	if producer.len!=5 or not producer.eq_at(0,b"tiles") or not known: return used
+	for i in 0..<used:
+		let at=i*8
+		if groups[at]!=owner or groups[at+1]!=x or groups[at+2]!=y: continue
+		groups[at+3]=groups[at+3]+1
+		for k in 0..<4:
+			let old=f32_from_bits(as_u32(groups[at+4+k]))
+			let v=rect[k]
+			if old!=old or (k<2 and v<old) or (k>=2 and v>old): groups[at+4+k]=as_i32(f32_to_bits(v))
+		return used
+	if used>=groups.len/8: return GT_NONE
+	let at=used*8
+	groups[at]=owner
+	groups[at+1]=x
+	groups[at+2]=y
+	groups[at+3]=1
+	for k in 0..<4: groups[at+4+k]=as_i32(f32_to_bits(rect[k]))
+	return used+1

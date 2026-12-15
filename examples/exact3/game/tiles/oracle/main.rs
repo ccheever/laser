@@ -1,3 +1,4 @@
+mod picture;
 mod queries;
 mod layer;
 use exact_game_tiles::*;
@@ -45,6 +46,7 @@ fn main() {
     if std::env::args().nth(1).is_some() {return bench()}
     layer::vectors();
     queries::vectors();
+    picture::vectors();
     println!("pub fn test_crossings() -> bool:");
     for (down,b,t) in crossings() {
         println!("\tif gt_crosses_top(down: {down}, bottom: f64_from_bits({}), top: f64_from_bits({}))!={}: return false",b.to_bits(),t.to_bits(),crosses_top(down,b,t));

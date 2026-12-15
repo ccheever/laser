@@ -1,0 +1,50 @@
+// The fixture requests common::digest. A native run publishes the
+// formatted value, a wasm run compares the scenario pin instead.
+@export_abi
+pub fn gt_fixture(hash: u64,wasm: bool,edit dst: Slice[u8]) -> u32:
+	if wasm:
+		if hash!=0x6db0ca6627821aa9: return 1
+		return 0
+	if dst.len<19: return 2
+	dst[0]=48
+	dst[1]=120
+	let n=gd_hex16(edit dst: dst.tail_mut(2),n: hash)
+	dst[18]=10
+	return n+3
+
+@export_abi
+pub fn gt_pixels(edit dst: Slice[u8]) -> u32:
+	var empty: FixedArray[u32,1]=fixed_new()
+	return ga_write_picture(w: 2,h: 2,sampling: 0,border: 0,form: 0,a: 1,rows: 1,rects: empty.as_slice().take(0),src: b"\x28\xb4\x3c\xff\x28\xb4\x3c\xff\x28\xb4\x3c\xff\x28\xb4\x3c\xff",edit dst:)
+
+@export_abi
+pub fn gt_catalogue(bytes: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var entry: FixedArray[u64,17]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	entry[0]=10
+	entry[1]=ga_hash(bytes)
+	entry[2]=gd_fnv1a(b"start")
+	entry[3]=as_u64(bytes.len)
+	entry[4]=1
+	entry[5]=2
+	entry[9]=1
+	entry[10]=0xffffffff
+	entry[13]=2
+	entry[14]=2
+	entry[15]=1
+	entry[16]=1
+	return ga_write_catalogue(layer: 2,near: 0,linear: 0,entries: entry.as_slice(),rects: empty.as_slice().take(0),variants: entry.as_slice().take(0),edit dst:)
+
+// Requests after presentation. 1 waiting sync, 2 record, 3 upload rows,
+// 4 arrival sync, 5 read report. Halt on a failed completion.
+@export_abi
+pub fn gt_arrival(wait: bool,completed: u32,ok: bool) -> u32:
+	if not ok or completed>5: return 0
+	if completed==0 and not wait: return 2
+	if completed==5: return 0
+	return completed+1
+
+@export_abi
+pub fn gt_arrived(tint: Slice[u8],count: u32) -> u32:
+	if count==0 or tint.len!=4 or not tint.eq_at(0,b"\x28\xb4\x3c\xff"): return 0
+	return count
