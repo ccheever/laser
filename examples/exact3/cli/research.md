@@ -112,11 +112,11 @@ and checking the expected outputs before the timer starts.
 
 | Path | Median ns | Peak RSS bytes | Paired change vs current Rust (95%) | Paired change vs two-pass Rust (95%) |
 |---|---:|---:|---:|---:|
-| Current Rust code | 8,821,875 | 9,322,496 | reference | |
-| Rust noise control | 8,757,292 | 9,306,112 | +0.76% [−7.42, +5.52] | |
-| Two-pass Rust | 1,028,625 | 8,929,280 | −88.26% [−88.69, −87.78] | reference |
-| K with prepared rows | 2,305,375 | 8,978,432 | −75.11% [−76.73, −71.91] | +122.18% [+104.79, +136.35] |
-| K with projection | 3,261,708 | 9,043,968 | −63.18% [−65.50, −60.08] | +206.05% [+197.68, +241.30] |
+| Current Rust code | 9,803,334 | 9,355,264 | reference | |
+| Rust noise control | 9,722,542 | 9,289,728 | −1.65% [−8.25, +0.85] | |
+| Two-pass Rust | 1,055,666 | 8,945,664 | −89.19% [−89.44, −88.23] | reference |
+| K with prepared rows | 2,487,417 | 8,978,432 | −74.66% [−75.73, −73.94] | +130.02% [+115.07, +144.36] |
+| K with projection | 3,670,333 | 9,011,200 | −63.34% [−65.49, −62.06] | +228.80% [+216.79, +251.62] |
 
 [inferred] Keep shipping Rust. The two-pass Rust control is substantially
 faster on both comparisons. K pays for packed offset reads and checked
