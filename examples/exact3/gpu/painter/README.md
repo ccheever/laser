@@ -106,7 +106,7 @@ adapted Rust. Metal examples and platform-only tests require macOS.
 Geometry uses native arenas that the freestanding Wasm runtime lacks.
 [Research notes](research.md) give the measurement limits.
 
-The harness has 7,962 physical source lines across the Python, Rust, K,
-JavaScript and C files in oracle, including adapter, boundaries and the
-math reference, plus the shell entry point in that count. The harness,
+The adapter has 2,318 physical Rust and Python lines. The rest of the
+harness has 5,644 source lines in oracle and check.sh including the K
+boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.
