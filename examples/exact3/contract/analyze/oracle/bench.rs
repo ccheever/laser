@@ -3,7 +3,7 @@ pub fn bench(){
     let s=super::feeds().remove(3);
     let f=contract_syntax::parse(&s).unwrap();
     let ck=contract_types::check(&f,|_|false).unwrap();
-    let doc=super::Doc::expanded(&f,&ck.expanded);
+    let doc=super::Doc::checked(&ck);
     let n=doc.data.len();
     eprintln!("page-clock bytes {n}");
     for round in 0..9 {
@@ -17,7 +17,7 @@ pub fn bench(){
                 } else {
                     let mut w=vec![0;n];
                     let mut d=vec![0;512];
-                    let count=ca_ffi::ffi::ca_run(2,black_box(&doc.data),&mut w,&mut d).unwrap();
+                    let count=ca_ffi::ffi::ca_run(7,black_box(&doc.data),&mut w,&mut d).unwrap();
                     assert!(count>0 && count<512);
                     black_box((&d[..count as usize],w));
                 }

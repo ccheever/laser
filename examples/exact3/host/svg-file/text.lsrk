@@ -6,3 +6,45 @@ fn svg_at(s: Slice[u8],p: u32,t: Slice[u8]) -> bool:
 
 fn svg_eq(s,t: Slice[u8]) -> bool:
 	return s.len==t.len and svg_at(s:,p: 0,t:)
+
+fn svg_end(s: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	var p=s.len
+	while p>i:
+		var j=p-1
+		while j>i and (s[j]&192)==128:
+			j-=1
+		if not svg_white(as_u32(base_scalar(s:,at: j))): break
+		p=j
+	return p
+
+fn svg_find(s: Slice[u8],i: u32,c: u8) -> u32:
+	for p in i..<s.len:
+		if s[p]==c: return p
+	return s.len
+
+fn svg_ascii_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn svg_skip(s: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len and svg_ascii_space(s[p]):
+		p+=1
+	return p
+
+fn svg_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn svg_ci(s,t: Slice[u8]) -> bool:
+	if s.len!=t.len: return false
+	for i in 0..<s.len:
+		if svg_lower(s[i])!=t[i]: return false
+	return true
+
+fn svg_hex(c: u8) -> u32:
+	if c>=48 and c<=57: return as_u32(c)-48
+	let x=svg_lower(c)
+	if x>=97 and x<=102: return as_u32(x)-87
+	return 16

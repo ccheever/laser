@@ -5,40 +5,56 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "d53c3d3b0e85edf8843147b86bb6a0f71bdbce8bd85b10433028f354efe03124",
+    "sha256": "9e0fd96c51f42613cb5a12bf4f9e6afd480a3c8478716245c3e9b72ac6767005",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 8,
-      "residual": 0,
-      "functions": 4
+      "approved": 13,
+      "residual": 4,
+      "functions": 6
     }
   },
   "rung2": {
     "commands": [
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release -p exact-forma --example name",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example name",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example selectors",
       "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/dotted.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_step.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_state.lsrk --json"
     ],
     "vectors": {
-      "names": 716
+      "names": 716,
+      "selectors": 81
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1,
+    "passed": 3,
     "refused": [
       "initial_digit",
       "empty_segment",
       "dotted",
-      "hyphens"
+      "hyphens",
+      "selector_limit",
+      "selector_start",
+      "selector_empty",
+      "selector_step",
+      "selector_reset",
+      "selector_capacity",
+      "selector_state"
     ]
   },
   "wasm32": {
@@ -49,17 +65,50 @@
       "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
     ],
     "wasm32": {
-      "approved": 8,
-      "residual": 0,
-      "functions": 4
+      "approved": 13,
+      "residual": 4,
+      "functions": 6
     },
-    "forma_bytes": 1480,
-    "replay_bytes": 14277,
+    "forma_bytes": 2107,
+    "replay_bytes": 18804,
     "tests": [
-      "laser_test_forma_names"
+      "laser_test_forma_names",
+      "laser_test_forma_subsets",
+      "laser_test_forma_subset_retry"
     ]
   },
   "rung3": {
-    "suites": {}
+    "suites": {
+      "stock": {
+        "exact-forma": {
+          "passed": 279,
+          "ignored": 0
+        },
+        "contract-lower": {
+          "passed": 205,
+          "ignored": 3
+        }
+      },
+      "integrated": {
+        "exact-forma": {
+          "passed": 279,
+          "ignored": 0
+        },
+        "contract-lower": {
+          "passed": 205,
+          "ignored": 3
+        }
+      }
+    },
+    "bypassed": [
+      "selectors.rs",
+      "lex.rs::is_name"
+    ],
+    "commands": [
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p contract-lower -- --test-threads=4"
+    ]
   }
 }

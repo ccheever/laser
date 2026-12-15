@@ -75,7 +75,15 @@ def replay(name, code, vectors):
         if module!=name: continue
         assert code.count(old)==1, (line,code.count(old))
         path = work/(name+'_bad.lsrk')
-        path.write_text(code.replace(old,new,1)+vectors)
+        # Run each mutation against the matching group. The unchanged
+        # implementation always replays every group above.
+        target=vectors
+        if name=='format':
+            if old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
+                target='\n@export_abi\npub fn test_intl_cache'+vectors.split('pub fn test_intl_cache')[1]
+            else:
+                target=vectors.split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
+        path.write_text(code.replace(old,new,1)+target)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
         assert result['failed'],line
         row['rejected'].append([old,new])
@@ -83,7 +91,7 @@ def replay(name, code, vectors):
     log = row['wasm_commands'] = []
     row['wasm32'] = proof(src,'wasm32')
     wasm = work/(name+'.wasm')
-    run(laser,'build',src,'--lean','--release','--target=wasm32','-o',wasm)
+    run(laser,'build',src,'--lean','--release','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',wasm)
     n = int(run('node','oracle/wasm.js',wasm).split()[-1])
     assert n==tests['passed']
     row['wasm32']['passed'] = n
@@ -105,10 +113,15 @@ def pack():
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     Path('oracle/pack/vectors.txt').write_text(vectors)
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number blob fallback load catalogue plural list number'),vectors)
+    replay('format',joined('vendor/base/text vendor/base/number blob fallback load catalogue plural list number relative locale compact currency cache session'),vectors)
 
 def joined(names):
-    return ''.join(Path(name+'.lsrk').read_text() for name in names.split())
+    code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
+    definitions=re.findall(r'\bfn (intl_\w+)\(',code)
+    assert len(definitions)==len(set(definitions))
+    missing=set(re.findall(r'\b(intl_\w+)\(',code))-set(definitions)
+    assert not missing,missing
+    return code
 
 if sys.argv[1:]==['format']:
     pack()
@@ -153,6 +166,17 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     assert len(cases)==5 and 'tests::seeded_invalid_collator_blob_is_refused' in cases,out
     evidence[label]=dict(catalogue=4,collator=1,cases=cases)
     print(label,cases)
+    folder=path/'intl/examples'
+    folder.mkdir(exist_ok=True)
+    shutil.copy('oracle/probe.rs',folder)
+    output=run('cargo','run',*cargo,'--manifest-path',path/'Cargo.toml','--example','probe',
+               env=dict(os.environ,INTL_WORK=str(work),INTL_ASSET=str(work/'data/pruned.bin')))
+    (work/(label+'.txt')).write_text(output)
+    evidence[label]['public_lines']=len(output.splitlines())
+    evidence[label]['public_sha256']=digest(output)
+    if label=='reference': reference_output=output
+    else: assert output==reference_output, 'compare reference.txt and integrated.txt in '+str(work)
+    print(label,len(output.splitlines()),'public results')
 assert evidence['reference']==evidence['integrated']
 assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

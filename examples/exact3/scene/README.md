@@ -89,15 +89,18 @@ Rust producer still owns diffing real table sets and projected installation.
 
 ## Replay
 
-From the scene lane root, run these Bash commands in the supplied environment.
+Run from this directory with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE set. RUST_TREE points to the pinned workspace
+containing scene/. The default compiler and Exact3 pins are recorded in
+oracle/check.py. Override them with COMPILER_PIN and EXACT3_PIN when testing
+a different revision. Use a build directory outside the Rust source tree.
 
 ```bash
-source ./lane-env.sh
-cd laser/examples/exact3/scene
+./check.sh build   # K only, also works without RUST_TREE
 ./check.sh
 ```
 
-The check regenerates fixtures under `$LANE_ROOT/scratch`, builds the
+The check regenerates fixtures under `$CARGO_TARGET_DIR/scene-check`, builds the
 stock Rust rlibs offline, joins the K sources in oracle/join.py order,
 runs the three-arm replay, verifies both targets with Lean and runs the
 native comparison, Wasm and mutations. Finally it installs forwarding
@@ -132,3 +135,10 @@ per slot, stack space for max(slot count, dirty count) u32 values and
 one changed cell per non-root slot. A short loan returns u32::MAX
 before writes. Keep slots stable until removal. A snapshot integration
 must map arbitrary node IDs to these slots. The oracle uses identity slots.
+
+For native router selection, retain the visits and roots while the index
+is live. Pass zeroed or reusable caller storage to scene_positions. Its
+return value is the number of visits read or u64::MAX on a short loan or
+order overflow. The caller passes the resulting immutable slots with
+the same visits to scene_present. Its low word is order and its high
+word is the presented route. Missing selections preserve both words.

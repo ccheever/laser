@@ -37,3 +37,29 @@ pub fn protocols(q:&Request)->Result<(),String> {
         _=>panic!("bad protocol loan"),
     }
 }
+
+pub fn span(s:&str,v:u64)->Option<&str>{
+    (v!=0).then(||&s[(v>>32) as usize..][..v as u32 as usize])
+}
+pub fn optional(n:usize,write:impl FnOnce(&mut [u8])->Result<u32,seam_k::LaserError>)->Option<String>{
+    let mut b=vec![0;n];
+    let count=write(&mut b).unwrap();
+    if count==u32::MAX{return None}
+    b.truncate(count as usize);
+    Some(String::from_utf8(b).unwrap())
+}
+pub type Cache=(Vec<u32>,Vec<u8>,[u32;4]);
+pub fn environment(name:&str,read:impl Fn(&str)->Option<String>,cache:&mut Cache)->Option<String>{
+    let (rows,data,state)=cache;
+    let mut ready=false;
+    let mut v=String::new();
+    loop{
+        match seam_k::seam_launch_env_value(name.as_bytes(),cfg!(any(target_os="android",target_arch="wasm32")),ready,v.as_bytes(),rows,data,state).unwrap(){
+            0=>return None,
+            1=>{v=read(name).unwrap_or_default();ready=true;}
+            2=>return Some(String::from_utf8(data[state[2] as usize..][..state[3] as usize].to_vec()).unwrap()),
+            3=>{rows.resize(rows.len()+4,0);data.resize(data.len()+name.len()+v.len(),0);}
+            _=>unreachable!()
+        }
+    }
+}

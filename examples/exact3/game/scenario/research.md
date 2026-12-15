@@ -46,3 +46,41 @@ playtest checks including input_click_owner_and_drive_parity. Generated
 bindings live in a separate rlib so forbid(unsafe_code) remains intact.
 The K continuation issues requests to a Rust Sim. The schema, load callback,
 actual ticks, decoding, raw storage and Rust error text remain outside K.
+
+## Visibility and feedback
+
+The renderer fixture from why.rs is an extra harvesting test. It routes
+real entity and instance owners into the public Rust function, then varies
+layer, depth, equality, cover and clip. The K record selector needs no
+allocation. It returns borrowed indices into the report, which the adapter
+projects into enum fields. No Rust classification, geometry, equality
+or sorting remains in that operation. The 98 percent boundary first failed
+both native arms (7/9 batches passed, pilot=Ok(1) arm1=0 arm2=0 for both why
+batches). Explicit f32 thresholds fixed promotion in C. See lane BLOCKERS.md.
+The 64 classifications pass in all arms, including Wasm and integration.
+The fixed join remains necessary for ScRect fields of type f32 and Wasm.
+
+Feedback uses an append-only row log with an explicit count. A scan
+per event builds a four-bit set, and ordered filtering preserves duplicates
+in policy requirements. Seven cases cover both Rust unit fixtures and
+saturation. This trades the original lookup for quadratic work on long
+histories. Rust still interns generic keys, owns strings, supplies growth
+and materializes results. Neither component was timed in isolation.
+
+## Schedule minimization and sweeps
+
+The K shrinker owns stable ordering (base 002 order), deletion granularity,
+budget checks, candidate admission, earliest failure and hash retention.
+It explicitly requests a fresh fork, input or step plus predicate. The
+caller discards the continuation on a host failure and releases the child
+before asking for another. Nine schedules compare every predicate tick,
+hit count, returned hash, credit and surviving input order to Rust. Zero
+credit still permits the first evaluation. Hitting the limit between
+whole passes is distinct from exhaustion inside a pass. This is one game,
+not an independent test of checkpoint isolation or allocation refusal.
+
+The original jump fixtures yield 29 traces and four sorted sequences.
+An original candidate index is the secondary order even when results
+arrive worker first. The adapter still collects the samples and drives
+the scoped Rust threads and game callbacks. No integrated timing claim.
+The current K snapshot does not supply those calls.

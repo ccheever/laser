@@ -1,0 +1,327 @@
+// Leaf calls operate on one counted argument vector. The result is either
+// an encoded value, UTF-8 text or split text and its exclusive endpoints.
+const CE_ITER: u32=4294967291
+const CE_RANGE_ERROR: u32=4294967290
+const CE_PATH: u32=4294967289
+
+fn ce_charge(edit f: CeFrame, n: u32) -> bool:
+	f.fuel+=as_u64(n)
+	return f.fuel<=65536
+
+fn ce_num_out(edit dst: Slice[u8], bits: u64) -> u32:
+	var w=ce_writer(4294967295)
+	if not ce_value_number(edit dst:, edit w:, raw: bits): return w.err
+	return w.pos
+
+fn ce_bool_out(edit dst: Slice[u8], yes: bool) -> u32:
+	if dst.len<2: return CE_SPACE
+	dst[0]=1
+	dst[1]=0
+	if yes: dst[1]=1
+	return 2
+
+fn ce_maybe(edit dst: Slice[u8], ok: bool, raw: u64) -> u32:
+	if dst.len==0: return CE_SPACE
+	dst[0]=3
+	if not ok: return 1
+	var w=ce_writer(4294967295)
+	if not ce_byte(edit dst:, edit w:, b: 5): return w.err
+	if not ce_value_number(edit dst:, edit w:, raw:): return w.err
+	return w.pos
+
+fn ce_js_space(c: u32) -> bool:
+	return (c>=9 and c<=13) or c==32 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288 or c==65279
+
+fn ce_trim(s: Slice[u8]) -> CeSpan:
+	facets fuel
+	var p: u32=0
+	var a=s.len
+	var z=s.len
+	while p<s.len:
+		let c=ce_scalar(s:, i: p)
+		if not ce_js_space(c):
+			if a==s.len: a=p
+			z=p+ce_width(c)
+		p+=ce_width(c)
+	return CeSpan(a:, z:)
+
+fn ce_parse(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let x=ce_dec_read_decimal(s:, single: false)
+	var ok=x.status==0 and (x.bits&CE_ABS)<CE_INF
+	if ok and (x.bits&CE_ABS)==0:
+		for i in 0..<s.len:
+			if s[i]==69 or s[i]==101: break
+			if s[i]>=49 and s[i]<=57: ok=false
+	return ce_maybe(edit dst:, ok:, raw: x.bits)
+
+fn ce_uri(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let digits=b"0123456789ABCDEF"
+	var w=ce_writer(67108864)
+	for i in 0..<s.len:
+		let b=as_u32(s[i])
+		if (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95 or b==46 or b==33 or b==126 or b==42 or b==39 or b==40 or b==41:
+			if not ce_byte(edit dst:, edit w:, b:): return w.err
+		else:
+			if not ce_byte(edit dst:, edit w:, b: 37): return w.err
+			if not ce_byte(edit dst:, edit w:, b: as_u32(digits[b>>4])): return w.err
+			if not ce_byte(edit dst:, edit w:, b: as_u32(digits[b&15])): return w.err
+	return w.pos
+
+fn ce_calendar_key(s: Slice[u8], p: u32) -> u32:
+	if s.read_u32_le(p+1)!=10 or s[p+9]!=45 or s[p+12]!=45: return CE_BAD
+	let y=ce_parse_uint(s:, span: CeSpan(a: p+5, z: p+9))
+	let m=ce_parse_uint(s:, span: CeSpan(a: p+10, z: p+12))
+	let d=ce_parse_uint(s:, span: CeSpan(a: p+13, z: p+15))
+	if y>9999 or m==0 or m>12 or d==0 or d>31: return CE_BAD
+	if (m==4 or m==6 or m==9 or m==11) and d==31: return CE_BAD
+	if m==2 and (d>29 or (d==29 and (y%4!=0 or (y%100==0 and y%400!=0)))): return CE_BAD
+	return (y*12+m-1)*32+d
+
+fn ce_calendar(s: Slice[u8], b, c: u32, edit dst: Slice[u8]) -> u32:
+	if s[5]!=2 or s[b]!=2: return CE_BAD
+	var unit: i64=32
+	if ce_is(s:, p: c, word: b"years"):
+		unit=384
+	else:
+		if not ce_is(s:, p: c, word: b"months"): return CE_BAD
+	let x=ce_calendar_key(s:, p: 5)
+	let y=ce_calendar_key(s:, p: b)
+	let distance=as_i64(y)-as_i64(x)
+	return ce_maybe(edit dst:, ok: x!=CE_BAD and y!=CE_BAD, raw: f64_to_bits(i64_to_f64(distance/unit)))
+
+fn ce_round_op(id: u32, raw: u64) -> u64:
+	if (raw&CE_ABS)>=0x4330000000000000: return raw
+	let x=f64_from_bits(raw)
+	var r=i64_to_f64(f64_to_i64_sat(x))
+	if r>x: r=r-1.0
+	if (id==46 and r<x) or (id==47 and x-r>=0.5): r=r+1.0
+	if r==0.0: return raw&0x8000000000000000
+	return f64_to_bits(r)
+
+fn ce_math(edit f: CeFrame, id: u32, s: Slice[u8], b: u32, edit dst: Slice[u8]) -> u32:
+	if s[5]!=0: return CE_BAD
+	let raw=s.read_u64_le(6)
+	let x=f64_from_bits(raw)
+	if id==52 or id==53: return ce_num_out(edit dst:, bits: ce_trig(raw:, cosine: id==53))
+	if id==5 or id==46 or id==47: return ce_num_out(edit dst:, bits: ce_round_op(id:, raw:))
+	if id==6 or id==7:
+		if s[b]!=0: return CE_BAD
+		let other=s.read_u64_le(b+1)
+		let y=f64_from_bits(other)
+		if x!=x or y!=y: return ce_num_out(edit dst:, bits: CE_NAN)
+		if id==6 and (x>y or (x==y and (raw>>63)==0)): return ce_num_out(edit dst:, bits: raw)
+		if id==7 and (x<y or (x==y and (raw>>63)!=0)): return ce_num_out(edit dst:, bits: raw)
+		return ce_num_out(edit dst:, bits: other)
+	if id!=57: return CE_BAD
+	if (raw&CE_ABS)>=CE_INF:
+		f.detail=1
+		return CE_RANGE_ERROR
+	if x<0.0 or ce_round_op(id: 5, raw:)!=raw: return CE_RANGE_ERROR
+	if x>65536.0: return CE_ITER
+	let n=as_u32(f64_to_i64_sat(x))
+	if not ce_charge(edit f:, n:): return CE_ITER
+	var w=ce_writer(4294967295)
+	if not ce_list_head(edit dst:, edit w:, count: n): return w.err
+	for i in 0..<n:
+		if not ce_value_number(edit dst:, edit w:, raw: f64_to_bits(i64_to_f64(as_i64(i)))): return w.err
+	return w.pos
+
+fn ce_items(edit f: CeFrame, id: u32, s: Slice[u8], b, c: u32, edit dst: Slice[u8], edit aux: Slice[u32]) -> u32:
+	let count=s.read_u32_le(6)
+	let tail=s.tail(5)
+	let xs=tail.take(b-5)
+	if id==54:
+		if not ce_charge(edit f:, n: count): return CE_ITER
+		return ce_sum(s: xs, edit dst:)
+	if id==58:
+		let n=ce_flat_len(xs)
+		if n==CE_BAD: return CE_BAD
+		if not ce_charge(edit f:, n: count+n): return CE_ITER
+		return ce_flat(s: xs, edit dst:)
+	if id==24 or id==33:
+		var i: i64=0
+		if id==33:
+			if s[b]!=0: return CE_BAD
+			i=f64_to_i64_sat(f64_from_bits(s.read_u64_le(b+1)))
+			if i<0: i=i+as_i64(count)
+		if i<0 or i>=as_i64(count): return ce_maybe(edit dst:, ok: false, raw: 0)
+		let p=ce_nth(s: xs, at: 0, i: as_u32(i))
+		var w=ce_writer(4294967295)
+		if not ce_byte(edit dst:, edit w:, b: 5): return w.err
+		if not ce_copy(edit dst:, edit w:, s: xs, a: p, z: ce_end(s: xs, at: p)): return w.err
+		return w.pos
+	let rest=s.tail(b)
+	let key=rest.take(c-b)
+	if id==22 or id==40:
+		let at=ce_find(s: xs, t: key, strict: id==40)
+		var n=count
+		var number: i64=-1
+		if at!=CE_BAD:
+			n=at+1
+			number=as_i64(at)
+		if not ce_charge(edit f:, n:): return CE_ITER
+		if id==22: return ce_bool_out(edit dst:, yes: at!=CE_BAD)
+		return ce_num_out(edit dst:, bits: f64_to_bits(i64_to_f64(number)))
+	if id==28:
+		if not ce_charge(edit f:, n: count): return CE_ITER
+		if s[b]!=2: return CE_BAD
+		var progress: FixedArray[u32, 1]=fixed_new()
+		let status=ce_join(s: xs, sep: key.tail(5), initial: 0, limit: 67108864, edit dst:, edit progress: progress.as_mut_slice())
+		if status!=0: return status
+		f.detail=1
+		return progress[0]
+	if id==36:
+		if s[b]!=0 or s[c]!=0: return CE_BAD
+		let x=f64_from_bits(s.read_u64_le(b+1))
+		let y=f64_from_bits(s.read_u64_le(c+1))
+		let interval=ce_range(n: count, start: x, end: y)
+		if not ce_charge(edit f:, n: as_u32(interval)-as_u32(interval>>32)): return CE_ITER
+		return ce_list_slice(s: xs, x:, y:, edit dst:)
+	if s[b]!=14: return CE_BAD
+	if id==39:
+		if not ce_charge(edit f:, n: count+s.read_u32_le(b+1)): return CE_ITER
+		return ce_list_concat(s: xs, t: key, edit dst:)
+	if id==55 and s[c]==1: return ce_sort(s: xs, keys: key, desc: s[c+1]!=0, edit idx: aux, edit dst:)
+	return CE_BAD
+
+fn ce_call_text(edit f: CeFrame, id: u32, s: Slice[u8], b, c: u32, edit dst: Slice[u8], edit aux: Slice[u32]) -> u32:
+	let tail=s.tail(10)
+	let a=tail.take(b-10)
+	f.detail=1
+	var w=ce_writer(67108864)
+	if id==20 or id==21:
+		if id==21 and (a.len==0 or ce_is(s:, p: 5, word: b".") or ce_is(s:, p: 5, word: b"..")): return CE_PATH
+		return ce_uri(s: a, edit dst:)
+	if id==38 or id==56:
+		let n=base_case(s: a, upper: id==56, edit dst:)
+		if n<0: return CE_SPACE
+		return as_u32(n)
+	if id==23 or id==45:
+		let span=ce_trim(a)
+		let rest=a.tail(span.a)
+		let trimmed=rest.take(span.z-span.a)
+		if id==45:
+			f.detail=0
+			return ce_parse(s: trimmed, edit dst:)
+		if not ce_put(edit dst:, edit w:, s: trimmed): return w.err
+		return w.pos
+	if id==62:
+		let size=ce_escape(s: a, limit: 67108864, edit dst:)
+		if size!=CE_UNCHANGED: return size
+		if not ce_put(edit dst:, edit w:, s: a): return w.err
+		return w.pos
+	if id==36:
+		if s[b]!=0 or s[c]!=0: return CE_BAD
+		return ce_slice(s: a, start: f64_from_bits(s.read_u64_le(b+1)), end: f64_from_bits(s.read_u64_le(c+1)), edit dst:)
+	if b==s.len or s[b]!=2: return CE_BAD
+	let rest=s.tail(b+5)
+	let t=rest.take(c-b-5)
+	if id==37:
+		if s[c]!=2: return CE_BAD
+		return ce_replace_all(s: a, t:, repl: s.tail(c+5), limit: 67108864, edit dst:)
+	if id==41:
+		let n=ce_pieces(s: a, t:)
+		if not ce_charge(edit f:, n:): return CE_ITER
+		f.detail=2
+		return ce_split(s: a, t:, edit dst:, edit ends: aux)
+	f.detail=0
+	if id==34: return ce_bool_out(edit dst:, yes: ce_match(s: a, t:, i: 0))
+	if id==35: return ce_bool_out(edit dst:, yes: a.len>=t.len and ce_match(s: a, t:, i: a.len-t.len))
+	let index=ce_index_of(s: a, t:)
+	if id==22: return ce_bool_out(edit dst:, yes: index>=0)
+	if id==40: return ce_num_out(edit dst:, bits: f64_to_bits(i64_to_f64(index)))
+	return CE_BAD
+
+fn ce_apply(edit f: CeFrame, id: u32, plan, s: Slice[u8], edit dst: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+	f.detail=0
+	if f.op==33 and ((id>=8 and id<=19) or id==61): return ce_routes(edit f:, id:, plan:, args: s, edit dst:, edit h: aux)
+	if f.op==46:
+		f.detail=1
+		return ce_serialize(s:, edit dst:, edit text:, edit tmp: schema)
+	let n=s.read_u32_le(1)
+	if n==0: return CE_BAD
+	let b=ce_end(s:, at: 5)
+	var c=b
+	if b<s.len: c=ce_end(s:, at: b)
+	if id==1 or id==29 or id==30 or id==49 or id==50 or id==51:
+		f.detail=1
+		return ce_format(f: id, args: s, data: b"", edit dst:)
+	if id==48: return ce_calendar(s:, b:, c:, edit dst:)
+	let tag=s[5]
+	if id==2 or id==3:
+		if tag!=14 and tag!=2: return CE_BAD
+		var count=s.read_u32_le(6)
+		if id==3: return ce_bool_out(edit dst:, yes: count==0)
+		if tag==2: count=ce_length(s: s.tail(10), z: count)
+		return ce_num_out(edit dst:, bits: f64_to_bits(i64_to_f64(as_i64(count))))
+	if id==4:
+		f.detail=1
+		if tag==0: return ce_numeric(raw: s.read_u64_le(6), mode: 0, places: 0, edit dst:)
+		var w=ce_writer(67108864)
+		if tag==1 and not ce_bool(edit dst:, edit w:, bit: s[6]!=0): return w.err
+		if tag==2 and not ce_put(edit dst:, edit w:, s: s.tail(10)): return w.err
+		if tag!=1 and tag!=2: return CE_BAD
+		return w.pos
+	if id==5 or id==6 or id==7 or id==46 or id==47 or id==52 or id==53 or id==57:
+		return ce_math(edit f:, id:, s:, b:, edit dst:)
+	if tag==14 and (id==54 or id==58 or id==24 or id==33 or id==22 or id==40 or id==28 or id==36 or id==39 or id==55): return ce_items(edit f:, id:, s:, b:, c:, edit dst:, edit aux:)
+	if tag==2: return ce_call_text(edit f:, id:, s:, b:, c:, edit dst:, edit aux:)
+	return CE_BAD
+
+fn ce_write_call(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, tmp: Slice[u8], aux: Slice[u32], n: u32) -> u32:
+	if n==CE_PATH: return 16
+	if n==CE_ITER: return 14
+	if n==CE_RANGE_ERROR: return 15
+	if n==CE_BAD: return 4
+	if n==CE_SPACE: return CE_SPACE
+	if n==CE_LONG: return 10
+	let pos=w.pos
+	if f.detail==2:
+		if not ce_list_head(edit dst: h, edit w:, count: n): return w.err
+		var p: u32=0
+		for i in 0..<n:
+			let end=aux[i]
+			if not ce_byte(edit dst: h, edit w:, b: 2): return w.err
+			if not ce_word(edit dst: h, edit w:, u: end-p): return w.err
+			if not ce_copy(edit dst: h, edit w:, s: tmp, a: p, z: end): return w.err
+			p=end
+	else:
+		if f.detail==1:
+			if n>67108864: return 10
+			if not ce_byte(edit dst: h, edit w:, b: 2): return w.err
+			if not ce_word(edit dst: h, edit w:, u: n): return w.err
+		if not ce_copy(edit dst: h, edit w:, s: tmp, a: 0, z: n): return w.err
+	if h[pos]==14 or h[pos]==13:
+		let size=ce_size(s: h, at: pos)
+		if size.err!=0: return size.err
+	return ce_push(edit f:, edit mem:, p: pos)
+
+fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], id, arity: u32) -> u32:
+	var count=arity
+	if f.op==46:
+		if arity>(f.sp-f.base)/2: return 2
+		count=arity*2
+	else:
+		if ce_roster(id)!=arity: return 1
+		if arity>f.sp-f.base: return 17
+	f.sp-=count
+	if f.op==33 and (id==0 or id==31 or id==32):
+		f.detail=id
+		return 133
+	let start=w.pos
+	if not ce_list_head(edit dst: h, edit w:, count:): return w.err
+	for i in 0..<count:
+		let a=mem[f.sp+i]
+		if not ce_dup(edit h:, edit w:, a:, z: ce_end(s: h, at: a)): return w.err
+	var result: u32=0
+	if true:
+		let rest=h.tail(start)
+		result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
+	w.pos=start
+	if result<CE_PATH and f.detail==3:
+		f.detail=result
+		f.sp+=1
+		return 165
+	let status=ce_write_call(edit f:, edit mem:, edit h:, edit w:, tmp:, aux:, n: result)
+	if status==0 and id==14 and f.op==33: return 166
+	return status

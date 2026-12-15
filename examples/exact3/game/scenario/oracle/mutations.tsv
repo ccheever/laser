@@ -7,3 +7,18 @@ drive	if inputs[next]<tick: return 13	if inputs[next]<tick: return 12
 drive	if loaded: return 1	if not loaded: return 1
 command	b"write"	b"wrote"
 command	n: emitted)	n: world)
+why	cover>=threshold	cover>threshold
+why	other_layer>layer	other_layer<layer
+why	edges+=4	edges+=2
+why	if best==SC_NONE: return 5	if best==SC_NONE: return 2
+why	if data[20+i]!=data[at+4+i]: return false	if data[20+i]==data[at+4+i]: return false
+feedback	log[p]!=log[at]	log[p]==log[at]
+feedback	log[at+1]<=window	log[at+1]<window
+feedback	if explicit: n=named.len	if not explicit: n=named.len
+shrink	st[1]=1	st[1]=2
+shrink	st[9]=1	st[9]=0
+shrink	st[8]=hash	st[8]=0
+trace	step=i+1	step=i+2
+trace	let scale: f32=0.1	let scale: f32=0.2
+trace	target)<=ticks	target)>ticks
+rank	|as_u64(indices[i])	|as_u64(~indices[i])

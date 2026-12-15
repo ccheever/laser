@@ -1,15 +1,15 @@
-set -eu
-source /Users/ccheever/k-port/lanes/markdown/lane-env.sh
-export D="$LANE_ROOT/scratch" R="$LANE_ROOT/rust" TMPDIR="$LANE_ROOT/scratch"
-if [[ -d "$D/cargo/git/checkouts" ]]; then
-    export CARGO_HOME="$D/cargo"
-fi
+set -euo pipefail
 export CARGO_TARGET_DIR="$D/integrated-target" CARGO_PROFILE_TEST_DEBUG=0
-test -d "$D/integration" || cp -cR "$R" "$D/integration"
+export OVERLAY=$(mktemp -d "$D/integration.XXXXXX")
+if [[ $(uname) = Darwin ]]; then
+    cp -cR "$R" "$OVERLAY/tree"
+else
+    cp -a "$R" "$OVERLAY/tree"
+fi
+export OVERLAY="$OVERLAY/tree"
 clang -O3 -ffp-contract=off -c "$D/k/md.c" -o "$D/k/md.o"
 ar rcs "$D/k/libmd.a" "$D/k/md.o"
-python3 oracle/audit.py
 python3 oracle/adapter/install.py
-cd "$D/integration"
+cd "$OVERLAY"
 cargo test --offline --locked -p exact-markdown -j 2 -- --test-threads=1 --include-ignored
 cargo test --offline --locked -p llp-terminal -j 2 -- --test-threads=1

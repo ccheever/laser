@@ -97,3 +97,24 @@ def install(src,replace):
                         f32::from(cached.width).to_bits(),f32::from(cached.height).to_bits(),origin,
                         &g.color.map(f32::to_bits),&mut record).unwrap());
                     instances.extend(record);''')
+    file=src/'glyph.rs'
+    splice(file,'struct Shelf {','/// Dual-atlas shelf-packing',(here/'atlas.rs').read_text())
+    replace(file,'pub fn cached_count(', '(self.alpha.words[4]+self.color.words[4]) as usize')
+    replace(file,'pub(crate) fn glyph_upload_staging_bytes(', '''u32::try_from(gp_engine::gp_staging(bitmap.width,bitmap.height,
+        bitmap.format==GlyphFormat::Rgba8).unwrap()).unwrap()''')
+    color_body='''let mut dst=[0;4];
+        assert!(gp_engine::gp_ink(u32::from_be_bytes([c.r,c.g,c.b,c.a]),1.,false,&mut dst).unwrap());
+        dst.map(f32::from_bits)'''
+    replace(src/'gpu_blur.rs','pub(crate) fn premul_color(',color_body)
+    replace(src/'glyph.rs','pub(crate) fn run_premul_color(','''let c=default_color;
+        let mut dst=[0;4];
+        let rgba=if color_rgba==0 {u32::from_be_bytes([c.r,c.g,c.b,c.a])}else{color_rgba};
+        assert!(gp_engine::gp_ink(rgba,1.,false,&mut dst).unwrap());
+        dst.map(f32::from_bits)''')
+    replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1.,false',',alpha,false')+'})')
+    file=src/'destination.rs'
+    replace(file,'pub(crate) fn entry(', '''let e=gp_copy::gp_entry(self as u32).unwrap();
+        (e!=u32::MAX).then_some(e as usize)''')
+    splice(file,"/// The spans of one shape","/// The most a list","")
+    file.write_text(file.read_text().split("/// A list's destination reads as they are planned")[0]
+        +(here/'copies.rs').read_text())

@@ -45,3 +45,8 @@ for @fixture/location and @fixture/motion. The other failure reports
 `not suggested without existing block: caltrain: chooseScheme writes only none`.
 No installs in this lane. No independent assessment. Astra, Fable and
 Neon seats remain open under the lane fence.
+
+The same four failures reproduced with stock Rust. Additional dependent
+attempts stopped at an engine fixture missing Links.clipboard and the
+Apple source limits on Swift lines and static state. See lane BLOCKERS.md.
+No successful integrated dependent suite yet.

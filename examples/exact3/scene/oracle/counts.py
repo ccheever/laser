@@ -19,6 +19,11 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
+        if name=="positions":
+            n=word()
+            advance(4+n*8+8+(n+3)*80)
+            result["selections"]+=(n+3)*4
+            continue
         if name=="measure":
             start=cursor
             advance(8)
