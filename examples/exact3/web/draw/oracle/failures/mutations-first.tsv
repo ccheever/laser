@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+signature.lsrk	208	1	not web_draw_put(edit buf:,s: b"string `")	true	SURVIVED	22	if not web_draw_put(edit buf:,s: b"string `"): return false
+difference.lsrk	22	1	not	(removed)	SURVIVED	21	if not web_draw_put_span(edit buf:,s: a,span: x.name): return false
+signature.lsrk	74	1	false	true	SURVIVED	22	if pair!=1: return false

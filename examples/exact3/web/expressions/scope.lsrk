@@ -92,18 +92,23 @@ pub fn web_expr_budget(callbacks, stepped: bool, edit dst: Slice[u8]) -> i64:
 
 // Bit 0 runtime read, 1 join, 2 ordered, 3 may refuse, 4 optional.
 // Lower owns call classification. The checked input is the derive fact.
+fn web_expressions_policy_bits(op, id: u32, checked: bool) -> u8:
+	facets no_gc, fuel
+	var bits: u8=0
+	if web_dataset_runtime(op:, id:): bits=1
+	if op==33 and id==28: bits+=2
+	let refuses=op==28 or op==32 or (op==14 and id>1) or (op==33 and id<63 and web_call_can_refuse(as_u8(id))) or (op==7 and checked)
+	if refuses: bits+=8
+	if refuses or op==18 or op==19: bits+=4
+	if op==33 and id<63 and plan_bytecode_stdlib_returns_option(as_u8(id)): bits+=16
+	return bits
+
 @export_abi
 pub fn web_expr_policy(op, id: u32, checked: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if op>60 or (op==33 and id>=63): return -3
 	if dst.len==0: return -1
-	var bits: u8=0
-	if web_dataset_runtime(op:, id:): bits=1
-	if op==33 and id==28: bits+=2
-	let refuses=op==28 or op==32 or (op==14 and id>1) or (op==33 and web_call_can_refuse(as_u8(id))) or (op==7 and checked)
-	if refuses: bits+=8
-	if refuses or op==18 or op==19: bits+=4
-	if op==33 and plan_bytecode_stdlib_returns_option(as_u8(id)): bits+=16
+	let bits=web_expressions_policy_bits(op:, id:, checked:)
 	dst[0]=bits
 	let n=web_expr_budget(callbacks: op==48 or op==49, stepped: op==33 and plan_bytecode_stdlib_list_stepped(as_u8(id)), edit dst: dst.tail_mut(1))
 	if n<0: return n

@@ -1,0 +1,86 @@
+file	line	class	was	became	result	seconds	source
+sha256.lsrk	4	3	8	9	refused	1	fn crypto_sha256_start(edit h: FixedArray[u32,8]) -> unit:
+sha256.lsrk	4	3	8	7	refused	1	fn crypto_sha256_start(edit h: FixedArray[u32,8]) -> unit:
+sha256.lsrk	6	3	0	1	refused	6	h[0]=0x6a09e667
+sha256.lsrk	6	3	0x6a09e667	0x6a09e666	refused	7	h[0]=0x6a09e667
+sha256.lsrk	6	3	0x6a09e667	0x6a09e668	refused	6	h[0]=0x6a09e667
+sha256.lsrk	7	3	0xbb67ae85	0xbb67ae84	refused	6	h[1]=0xbb67ae85
+sha256.lsrk	7	3	0xbb67ae85	0xbb67ae86	refused	6	h[1]=0xbb67ae85
+sha256.lsrk	7	3	1	2	refused	6	h[1]=0xbb67ae85
+sha256.lsrk	7	3	1	0	refused	6	h[1]=0xbb67ae85
+sha256.lsrk	8	3	0x3c6ef372	0x3c6ef373	refused	6	h[2]=0x3c6ef372
+sha256.lsrk	8	3	0x3c6ef372	0x3c6ef371	refused	7	h[2]=0x3c6ef372
+sha256.lsrk	8	3	2	1	refused	6	h[2]=0x3c6ef372
+sha256.lsrk	8	3	2	3	refused	6	h[2]=0x3c6ef372
+sha256.lsrk	9	3	0xa54ff53a	0xa54ff53b	refused	7	h[3]=0xa54ff53a
+sha256.lsrk	9	3	0xa54ff53a	0xa54ff539	refused	6	h[3]=0xa54ff53a
+sha256.lsrk	9	3	3	4	refused	6	h[3]=0xa54ff53a
+sha256.lsrk	9	3	3	2	refused	6	h[3]=0xa54ff53a
+sha256.lsrk	10	3	0x510e527f	0x510e5280	refused	6	h[4]=0x510e527f
+sha256.lsrk	10	3	4	3	refused	6	h[4]=0x510e527f
+sha256.lsrk	10	3	0x510e527f	0x510e527e	refused	6	h[4]=0x510e527f
+sha256.lsrk	10	3	4	5	refused	6	h[4]=0x510e527f
+sha256.lsrk	11	3	5	6	refused	6	h[5]=0x9b05688c
+sha256.lsrk	11	3	0x9b05688c	0x9b05688d	refused	8	h[5]=0x9b05688c
+sha256.lsrk	11	3	5	4	refused	6	h[5]=0x9b05688c
+sha256.lsrk	11	3	0x9b05688c	0x9b05688b	refused	6	h[5]=0x9b05688c
+sha256.lsrk	12	3	6	7	refused	7	h[6]=0x1f83d9ab
+sha256.lsrk	12	3	6	5	refused	6	h[6]=0x1f83d9ab
+sha256.lsrk	12	3	0x1f83d9ab	0x1f83d9aa	refused	6	h[6]=0x1f83d9ab
+sha256.lsrk	12	3	0x1f83d9ab	0x1f83d9ac	refused	6	h[6]=0x1f83d9ab
+sha256.lsrk	13	3	0x5be0cd19	0x5be0cd18	refused	7	h[7]=0x5be0cd19
+sha256.lsrk	13	3	7	6	refused	7	h[7]=0x5be0cd19
+sha256.lsrk	13	3	7	8	refused	6	h[7]=0x5be0cd19
+sha256.lsrk	13	3	0x5be0cd19	0x5be0cd1a	refused	7	h[7]=0x5be0cd19
+sha256.lsrk	15	3	8	9	refused	1	fn crypto_sha256_part(edit h: FixedArray[u32,8],data: Slice[u8],before: u64,last: bool) -> unit:
+sha256.lsrk	15	3	8	7	refused	0	fn crypto_sha256_part(edit h: FixedArray[u32,8],data: Slice[u8],before: u64,last: bool) -> unit:
+sha256.lsrk	18	2	+	-	refused	6	let total=before+len
+sha256.lsrk	19	3	0	1	SURVIVED	6	var pad: u64=0
+sha256.lsrk	20	1	last	false	refused	7	if last: pad=72
+sha256.lsrk	20	1	last	true	refused	6	if last: pad=72
+sha256.lsrk	20	3	72	73	refused	6	if last: pad=72
+sha256.lsrk	20	3	72	71	refused	6	if last: pad=72
+sha256.lsrk	21	2	+	-	refused	5	let blocks=as_u32((len+pad)>>6)
+sha256.lsrk	21	2	>>	<<	refused	61	let blocks=as_u32((len+pad)>>6)
+sha256.lsrk	21	3	6	5	refused	6	let blocks=as_u32((len+pad)>>6)
+sha256.lsrk	21	3	6	7	refused	5	let blocks=as_u32((len+pad)>>6)
+sha256.lsrk	22	3	64	65	refused	1	var block: FixedArray[u8,64]=fixed_new()
+sha256.lsrk	22	3	64	63	refused	1	var block: FixedArray[u8,64]=fixed_new()
+sha256.lsrk	23	3	0	1	refused	6	var pos: u64=0
+sha256.lsrk	24	1	<	<=	refused	0	for b in 0..<blocks:
+sha256.lsrk	25	1	<	<=	refused	1	for i in 0..<64:
+sha256.lsrk	25	3	64	63	refused	6	for i in 0..<64:
+sha256.lsrk	25	3	64	65	refused	5	for i in 0..<64:
+sha256.lsrk	26	3	0	1	refused	7	var byte: u8=0
+sha256.lsrk	27	1	pos<len	false	refused	7	if pos<len:
+sha256.lsrk	27	1	<	<=	refused	6	if pos<len:
+sha256.lsrk	27	1	pos<len	true	refused	6	if pos<len:
+sha256.lsrk	29	1	==	!=	refused	7	else if pos==len:
+sha256.lsrk	29	1	pos==len	true	refused	6	else if pos==len:
+sha256.lsrk	29	1	pos==len	false	refused	7	else if pos==len:
+sha256.lsrk	30	3	128	127	refused	7	byte=128
+sha256.lsrk	30	3	128	129	refused	6	byte=128
+sha256.lsrk	32	3	1	2	refused	6	pos+=1
+sha256.lsrk	32	3	1	0	refused	6	pos+=1
+sha256.lsrk	33	1	last and b+1==blocks	false	refused	7	if last and b+1==blocks:
+sha256.lsrk	33	1	last and b+1==blocks	true	refused	7	if last and b+1==blocks:
+sha256.lsrk	33	1	and	or	refused	7	if last and b+1==blocks:
+sha256.lsrk	33	1	==	!=	refused	6	if last and b+1==blocks:
+sha256.lsrk	33	2	+	-	refused	6	if last and b+1==blocks:
+sha256.lsrk	33	3	1	2	refused	6	if last and b+1==blocks:
+sha256.lsrk	33	3	1	0	refused	6	if last and b+1==blocks:
+sha256.lsrk	34	1	<	<=	refused	1	for i in 0..<8:
+sha256.lsrk	34	3	8	9	refused	6	for i in 0..<8:
+sha256.lsrk	34	3	8	7	refused	6	for i in 0..<8:
+sha256.lsrk	35	2	-	+	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	2	>>	<<	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	2	<<	>>	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	2	+	-	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	7	6	refused	7	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	3	2	refused	7	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	3	4	refused	7	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	8	9	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	56	55	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	8	7	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	7	8	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))
+sha256.lsrk	35	3	56	57	refused	6	block[56+i]=as_u8((total<<3)>>((as_u32(7)-i)*8))

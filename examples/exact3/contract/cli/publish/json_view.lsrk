@@ -2,7 +2,7 @@
 // below are relative to that immutable compact document. A missing member
 // is the end offset, distinct from an explicit null.
 fn cli_pub_eq(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and cli_pub_match_at(s: a,offset: 0,word: b)
 
 fn cli_pub_end(s: Slice[u8], at: u32) -> u32:
 	facets fuel
@@ -41,13 +41,13 @@ fn cli_pub_get(s: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
 	while i<s.len and s[i]==34:
 		let end=cli_pub_end(s:, at: i)
 		if end>=s.len: return s.len
-		if end-i==key.len+2 and s.eq_at(i+1,key): return end+1
+		if end-i==key.len+2 and cli_pub_match_at(s:,offset: i+1,word: key): return end+1
 		i=cli_pub_next(s:, at: end+1)
 	return s.len
 
 fn cli_pub_is(s: Slice[u8], at: u32, token: Slice[u8]) -> bool:
 	if at>=s.len: return false
-	return cli_pub_end(s:, at:)-at==token.len and s.eq_at(at,token)
+	return cli_pub_end(s:, at:)-at==token.len and cli_pub_match_at(s:,offset: at,word: token)
 
 fn cli_pub_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
 	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
@@ -113,3 +113,10 @@ pub fn cli_publish_parse_error(s: Slice[u8], code, cursor: u32, edit dst: Slice[
 	p=cli_pub_dec(edit dst:,pos: p,n: col)
 	if p==0xffffffff: return -1
 	return as_i64(p)
+
+// A short window is a mismatch, including a position past the last byte.
+fn cli_pub_match_at(s: Slice[u8], offset: u32, word: Slice[u8]) -> bool:
+	if offset>s.len or word.len>s.len-offset: return false
+	for i in 0..<word.len:
+		if s[offset+i]!=word[i]: return false
+	return true

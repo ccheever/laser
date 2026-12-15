@@ -89,12 +89,13 @@ def verify_calls(info):
     assert rejected==required
     return len(rejected)
 
-def mutations(work):
+def mutations(work,limit=6,rechecked=()):
     def key(row):
         return tuple(row[f] for f in ['file','line','class','was','became'])
     with open('mutation-survivors.tsv') as stream:
         accepted={key(r) for r in csv.DictReader(stream,delimiter='\t') if r['reason']}
-    result=dict(seed=1172,limit_per_file=6,refused=0,survivors=[],counts={})
+    confirmed={key(r) for r in rechecked if r['columns'] and all(ok for _,ok in r['columns'])}
+    result=dict(seed=1172,limit_per_file=limit,refused=0,survivors=[],counts={})
     for src in sorted(Path('.').glob('*.lsrk')):
         assert (work/'seeds'/src).read_bytes()==src.read_bytes()
         with (work/(src.stem+'.tsv')).open() as stream:
@@ -103,6 +104,8 @@ def mutations(work):
         result['counts'][src.name]=len(rows)
         for row in rows:
             if row['result']=='refused':result['refused']+=1
+            elif row['result']=='SURVIVED' and key(row) in confirmed:
+                result.setdefault('refused_on_replay',[]).append(key(row))
             else:
                 assert row['result']=='SURVIVED' and key(row) in accepted,row
                 result['survivors'].append(key(row))
@@ -125,7 +128,7 @@ def bypass(work,run):
     source=(work/'observed.rs').read_text()
     invocations=[]
     names=[]
-    for name,args in re.findall(r'pub fn (web_control_\w+)\((.*?)\) -> Result',source):
+    for name,args in re.findall(r'pub fn (web_control_\w+|ce_drive|ce_lower|ce_rebase)\((.*?)\) -> Result',source):
         def value(item):
             kind=item.partition(': ')[2]
             if kind.startswith('&mut ['):return '&mut []'
@@ -133,7 +136,8 @@ def bypass(work,run):
             if kind.startswith('&'):return '&Default::default()'
             return 'Default::default()'
         values=','.join(map(value,filter(None,args.split(', '))))
-        invocations.append('let _=ffi::'+name+'('+values+');')
+        prefix='evaluator::' if name.startswith('ce_') else ''
+        invocations.append('let _='+prefix+'ffi::'+name+'('+values+');')
         needle='let st = unsafe { laser_'+name+'('
         assert source.count(needle)==1
         source=source.replace(needle,'if std::env::var("SKIP").as_deref()==Ok("'+name+'"){return Ok(Default::default());}\n    '+needle)
@@ -142,7 +146,7 @@ def bypass(work,run):
     src=work/'skipped.rs'
     src.write_text(source+'\nfn main(){\n'+'\n'.join(invocations)+'\n}\n')
     binary=work/'skipped'
-    run('rustc','-O','--edition=2021',src,'-L',work,'-lstatic=controls','-o',binary)
+    run('rustc','-O','--edition=2021',src,'-L',work,'-lstatic=controls','-lstatic=ce','-o',binary)
     path=work/'skipped.calls'
     rejected=0
     for name in ['',*names]:

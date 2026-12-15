@@ -20,7 +20,7 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2249,
+        "lean_approved": 2261,
         "lean_residual": 1049
       },
       {
@@ -34,7 +34,7 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2249,
+        "lean_approved": 2261,
         "lean_residual": 1049
       }
     ],
@@ -113,22 +113,22 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 193,
-        "operations": 3738,
+        "traces": 195,
+        "operations": 3866,
         "private": 45,
-        "passed": 238,
-        "tests": 238
+        "passed": 240,
+        "tests": 240
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 238",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 240",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 3738,
-        "traces": 193,
+        "operations": 3866,
+        "traces": 195,
         "private": 45,
-        "passed": 238,
-        "tests": 238
+        "passed": 240,
+        "tests": 240
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",

@@ -32,6 +32,26 @@ with (w/'generated.log').open('w') as log:
 rustc('oracle/text.rs','-O',*common,'-Lnative='+str(w),'-ldylib=camera','-o',w/'text')
 with (w/'text.log').open('w') as log:
     run(w/'text',stdout=log)
+# Seeded scenarios over random rig trees, stock against the adapter.
+import shutil
+shutil.copy('oracle/fuzz.rs',w)
+scenarios=os.environ.get('CAM_FUZZ','20000')
+fuzz={}
+for label,subject in [('stock',library('exact_game_camera')),('port',port)]:
+    exe=w/('fuzz-'+label)
+    rustc(w/'fuzz.rs','-O','-Cdebug-assertions=on',*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+    result=subprocess.run([exe],capture_output=True,env=dict(os.environ,CAM_FUZZ=scenarios))
+    if result.returncode: sys.exit('failed '+str(exe))
+    fuzz[label]=result.stdout
+if fuzz['stock']!=fuzz['port']:
+    a,b=fuzz['stock'].splitlines(),fuzz['port'].splitlines()
+    first=next(i for i,(x,y) in enumerate(zip(a+[b''],b+[b''])) if x!=y)
+    scenario=next(x for x in reversed(a[:first+1]) if x.startswith(b'scenario'))
+    sys.exit(f'fuzz transcripts differ at line {first+1} in {scenario.decode()}: {a[first][:120]!r} {b[first][:120]!r}')
+(w/'fuzz.out').write_bytes(fuzz['stock'])
+lines=fuzz['stock'].splitlines()
+(w/'fuzz.log').write_text(f"{sum(l.startswith(b'scenario') for l in lines)} {len(lines)} {sum(b' panic ' in l for l in lines)}\n")
+print('fuzz scenarios',scenarios,'lines',len(lines),flush=True)
 os.environ['VIEWS']=str(w/'views.rs')
 for name in ['rect','rigs']:
     adapter=w/(name+'-adapter')

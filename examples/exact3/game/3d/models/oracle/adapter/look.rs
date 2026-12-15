@@ -11,7 +11,7 @@ impl ModelLook {
         }
     }
 
-    fn factors(&self) -> k::G3Override {
+    pub(super) fn factors(&self) -> k::G3Override {
         let [base_r, base_g, base_b, base_a] = self.base.unwrap_or_default().map(f32::to_bits);
         let [emissive_r, emissive_g, emissive_b] =
             self.emissive.unwrap_or_default().map(f32::to_bits);

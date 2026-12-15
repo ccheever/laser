@@ -198,6 +198,98 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/consumer.rs -o $S/consumer -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$S/consumer",
+      "exit": 0
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -208,34 +300,38 @@
     "vendor/base/006/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
     "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
-  "checked_names": 126,
-  "source_sha256": "1aa4aae3bf9261dccbf7579ec3b4e4752e954e7a5ec58d6e9af5340d580ffb64",
+  "checked_names": 139,
+  "source_sha256": "a9b11760854d119550d9b0d041d92c1ec7be398daf2dbf62d891c0e7f55e7524",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 482,
-    "lean_total_sites": 805,
-    "residual": 323
+    "lean_approved_sites": 560,
+    "lean_total_sites": 912,
+    "residual": 352
   },
   "wasm32": {
-    "lean_approved_sites": 482,
-    "lean_total_sites": 805,
-    "residual": 323
+    "lean_approved_sites": 560,
+    "lean_total_sites": 912,
+    "residual": 352
   },
-  "vectors": 103,
-  "three_arm_passed": 114,
-  "wasm_passed": 103,
-  "wasm_total_passed": 114,
+  "vectors": 115,
+  "three_arm_passed": 133,
+  "wasm_passed": 115,
+  "wasm_total_passed": 133,
   "generated": {
     "seed": "0xe3a51c00773b42d1",
     "operations": [
       "decode",
       "inject",
-      "encode"
+      "encode",
+      "streamed_decode",
+      "streamed_inject"
     ],
     "compared": [
+      1000000,
+      1000000,
       1000000,
       1000000,
       1000000
@@ -243,8 +339,11 @@
     "accepted": [
       251216,
       531249,
-      999999
-    ]
+      999999,
+      251216,
+      531249
+    ],
+    "image_edges": 507
   },
   "mutations": [
     [
@@ -270,7 +369,7 @@
     [
       "0xedb88320",
       "0xedb88321",
-      12
+      18
     ],
     [
       "b+a",
@@ -285,7 +384,7 @@
     [
       "a!=logic",
       "a==logic",
-      2
+      4
     ],
     [
       "if requested==0: return 1",
@@ -320,7 +419,7 @@
     [
       "keys[j]<key",
       "keys[j]>key",
-      2
+      3
     ],
     [
       "found=i",
@@ -330,7 +429,7 @@
     [
       "if v!=1: return fs_result",
       "if v==1: return fs_result",
-      4
+      9
     ],
     [
       "if offsets[order[i]]>step",
@@ -350,7 +449,7 @@
     [
       "r.size>as_u64(dst.len)",
       "r.size>=as_u64(dst.len)",
-      1
+      2
     ],
     [
       "if request==3: return 4",
@@ -421,6 +520,111 @@
       "slot>=offsets.len",
       "false",
       1
+    ],
+    [
+      "if data.len<34:",
+      "if data.len<35:",
+      2
+    ],
+    [
+      "if n>65535: n=65535",
+      "if n>65535: n=65534",
+      4
+    ],
+    [
+      "if n>65535: n=65535",
+      "if n>65534: n=65534",
+      5
+    ],
+    [
+      "n!=as_u64(data.len-34)",
+      "n>as_u64(data.len-34)",
+      1
+    ],
+    [
+      "a!=logic or b!=content",
+      "a!=logic",
+      1
+    ],
+    [
+      "pixels>0x3fffffffffffffff",
+      "pixels>=0x3fffffffffffffff",
+      1
+    ],
+    [
+      "if save>4194270:",
+      "if save>=4194270:",
+      1
+    ],
+    [
+      "if n>left-12:",
+      "if n>=left-12:",
+      1
+    ],
+    [
+      "if n>4194304:",
+      "if n>=4194304:",
+      1
+    ],
+    [
+      "if col==stride:",
+      "if col>stride:",
+      1
+    ],
+    [
+      "if dst.len<20:",
+      "if dst.len<=20:",
+      1
+    ],
+    [
+      "if fs_known(key:,keys: known):",
+      "if false:",
+      1
+    ],
+    [
+      "if used[i]==0:",
+      "if used[i]!=0:",
+      3
+    ],
+    [
+      "if keys.len<=1: return as_u64(fs_match",
+      "if keys.len<1: return as_u64(fs_match",
+      1
+    ],
+    [
+      "if keys.len<=1: return as_u64(fs_match",
+      "if false: return as_u64(fs_match",
+      1
+    ],
+    [
+      "other.len!=used.len or count>keys.len or count>ticks.len",
+      "other.len!=used.len or count>=keys.len or count>ticks.len",
+      1
+    ],
+    [
+      "other.len!=used.len or count>keys.len or count>ticks.len",
+      "other.len!=used.len or count>keys.len or count>=ticks.len",
+      1
+    ],
+    [
+      "other.len!=used.len or count>keys.len or count>ticks.len",
+      "other.len!=used.len and count>keys.len or count>ticks.len",
+      2
+    ],
+    [
+      "other.len!=used.len or count>keys.len or count>ticks.len",
+      "other.len!=used.len or count>keys.len and count>ticks.len",
+      1
+    ],
+    [
+      "if n==0xffffffff: return n",
+      "if true: return n",
+      1
+    ],
+    [
+      "if n==0xffffffff: return n",
+      "if n!=0xffffffff: return n",
+      1
     ]
   ],
   "integration": {
@@ -445,6 +649,51 @@
       "command": "cargo test --offline --locked -p chronobounce",
       "passed": 7,
       "ignored": 0
+    },
+    "consumer": {
+      "command": "cargo run --offline --locked -p exact-game-foresight --example port_consumer",
+      "matched_lines": 6
+    },
+    "bindings": {
+      "checked_calls": 51,
+      "entered": [
+        "fs_active",
+        "fs_at_or_before",
+        "fs_block",
+        "fs_budget_default",
+        "fs_capture",
+        "fs_carry_complete",
+        "fs_carry_start",
+        "fs_charge",
+        "fs_chunk",
+        "fs_crc_more",
+        "fs_decode",
+        "fs_diverges",
+        "fs_due",
+        "fs_encode_playable_png",
+        "fs_end",
+        "fs_hitstop_new",
+        "fs_index",
+        "fs_payload",
+        "fs_plan",
+        "fs_png_plan",
+        "fs_prefix",
+        "fs_probe",
+        "fs_quota",
+        "fs_reason",
+        "fs_remaining",
+        "fs_remember",
+        "fs_resume",
+        "fs_sample_frame",
+        "fs_scan",
+        "fs_schedule",
+        "fs_trailer",
+        "fs_trigger",
+        "fs_window_capacity",
+        "fs_window_empty",
+        "fs_window_len"
+      ],
+      "unobserved": []
     }
   }
 }
