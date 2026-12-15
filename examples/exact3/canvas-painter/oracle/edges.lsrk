@@ -489,3 +489,41 @@ pub fn test_cp_count_precedence() -> bool:
 	if h[19]!=8 or h[20]!=4294967295 or h[21]!=0: return false
 	if cp_framed(s: s.take(8),edit h: h.as_mut_slice())!=4: return false
 	return cp_framed(s: s.take(7),edit h: h.as_mut_slice())==3
+
+pub fn test_cp_fill_reserve() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,320]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 3,y: 3,unit_present: false)!=0: return false
+	h[11]=10
+	// A close has a retained cost, even with no points to flatten.
+	if cp_verb(edit h: h.as_mut_slice(),g: 68,tag: 5,s: b"")!=0: return false
+	if cp_fill_at(edit h: h.as_mut_slice(),g: 68,shadow: false)!=0 or h[11]!=8: return false
+	h[0]=320
+	return cp_fill_at(edit h: h.as_mut_slice(),g: 68,shadow: false)==1000 and h[24]==324
+
+pub fn test_cp_clip_node() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,329]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 3,y: 3,unit_present: false)!=0: return false
+	h[73]=200
+	let z=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	var reply: FixedArray[u64,1]=fixed_new()
+	let status=cp_path(edit h: h.as_mut_slice(),g: 68,op: 52,s: z,reply: reply.as_slice().take(0))
+	return status==1000 and h[24]==335 and h[66]==0
+
+pub fn test_cp_cut_resume() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 3,y: 3,unit_present: true)!=0: return false
+	if cp_begin(edit h: h.as_mut_slice())!=0: return false
+	h[54]=7
+	let p=b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x40"
+	if cp_verb(edit h: h.as_mut_slice(),g: 68,tag: 0,s: p)!=0: return false
+	if cp_verb(edit h: h.as_mut_slice(),g: 68,tag: 1,s: p)!=0: return false
+	let s=b"EC2D\x01\x00\x00\x00\x33\x00\x00\x00\x00\x00\x00\x00"
+	var reply: FixedArray[u64,2]=fixed_new()
+	if cp_translate(edit h: h.as_mut_slice(),s:,reply: reply.as_slice().take(0))!=1002: return false
+	if h[16]!=2 or h[17]!=2 or h[23]!=8: return false
+	reply[1]=10
+	if cp_translate(edit h: h.as_mut_slice(),s:,reply: reply.as_slice())!=1003: return false
+	return h[16]==2 and h[17]==2 and h[74]!=0 and h[23]==16

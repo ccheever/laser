@@ -261,6 +261,15 @@ fn main() {
     ] {
         draw(&mut fresh(), ops);
     }
+    draw(
+        &mut fresh(),
+        &[
+            (MoveTo, &[1., 1.]),
+            (QuadTo, &[2., 6., 4., 4.]),
+            (CubicTo, &[6., 1., 9., 2., 7., 7.]),
+            (Stroke, &[]),
+        ],
+    );
     for repetition in 0..4 {
         let mut cx = fresh();
         let image = Image {
