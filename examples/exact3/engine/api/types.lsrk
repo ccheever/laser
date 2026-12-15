@@ -607,3 +607,15 @@ sum EaFailureTag:
 	Drawer
 	Unavailable
 	Full
+
+sum EaRoute:
+	Absent
+	Host
+	Default
+
+record EaDispatch:
+	serial: u64
+	outstanding: bool
+	method: u32
+	receiver: u32
+	payload: EaRange

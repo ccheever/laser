@@ -84,6 +84,43 @@ lib=splice(lib,'fn completions_held(', 'ea_k::ea_default_value(6,0).unwrap()!=0'
 lib=splice(lib,'fn retire_step(', 'ea_k::ea_default_value(21,0).unwrap()!=0')
 lib=splice(lib,'fn next_turn_index(', 'ea_k::ea_default_value(19,self.turns(0).len().try_into().unwrap()).unwrap()')
 lib=splice(lib,'fn post_worker(', 'match ea_k::ea_default_value(3,0).unwrap() {1=>Err(event),_=>unreachable!()}')
+lib=splice(lib,'fn forget_turns(', 'let _=ea_k::ea_default_value(20,0).unwrap();')
+lib=splice(lib,'pub fn observed_ms(', """
+    let bits=ea_k::ea_current_observation(self.observed_ms.to_bits()).unwrap();
+    (bits!=0).then(||f64::from_bits(!bits))
+""")
+lib=splice(lib,'pub fn into_parts(', '(self.event,ea_k::ea_capture_policy(0,false,self.secure_at_capture).unwrap())')
+lib=splice(lib,'fn from(event: Event)', 'Self{event,secure_at_capture:ea_k::ea_capture_policy(0,true,false).unwrap()}')
+lib=splice(lib,'pub fn observation(', """
+    Self{event:Event::Observed{record,value},secure_at_capture:ea_k::ea_capture_policy(0,false,secure_at_capture).unwrap()}
+""")
+lib=splice(lib,'pub fn text(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(2,0,node,0,text.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(2,text.len() as u64));
+    Self{event:Event::Text{node:w[2] as u32,text},secure_at_capture}
+""")
+lib=splice(lib,'pub fn key(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(0,target.revision,target.node,target.generation,
+        value.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(0,value.len() as u64));
+    let target=exact_scene::Target::new(w[1],w[2] as u32,w[3] as u32);
+    let kind=match w[4]{6=>exact_scene::NativeEvent::Key,_=>unreachable!()};
+    Self{event:Event::Native{target,kind,request:w[5],value},secure_at_capture}
+""")
+lib=splice(lib,'pub fn map_firing<G>', """
+    let tag=match &self {Self::Open(_)=>0,Self::Event(_)=>1,Self::Deliver(_)=>2,
+        Self::Edit(_)=>3,Self::ClockFired(_)=>4};
+    match (ea_k::ea_firing_request(tag).unwrap(),self) {
+        (true,Self::ClockFired(row))=>Cause::ClockFired(map(row)),
+        (false,Self::Open(row))=>Cause::Open(row),
+        (false,Self::Event(row))=>Cause::Event(row),
+        (false,Self::Deliver(row))=>Cause::Deliver(row),
+        (false,Self::Edit(row))=>Cause::Edit(row),
+        _=>unreachable!()
+    }
+""")
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()

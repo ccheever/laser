@@ -116,6 +116,7 @@ fn ea_mapping_vector(p: Slice[u8]) -> bool:
 	let c=EaCause(tag:, text:, event: 4, ticket: 8, firing: 9)
 	let t=EaTurn(index: 7, cause: c, reads: empty, writes: empty, verdict: EA_QUEUED, released: EaRange(start: 2, count: 2), cancelled: text, url: text, arrival: ea_arrival(2.0))
 	if ea_needs_firing(c)!=(p[8]!=0): return false
+	if ea_firing_request(tag)!=(p[8]!=0): return false
 	let mapped=ea_map_record(turn: t, firing: 14, arrival: ea_arrival(6.0))
 	if mapped.cause.tag!=p.read_u32_le(16) or mapped.index!=p.read_u64_le(40): return false
 	if mapped.released.count!=p.read_u32_le(48) or mapped.cancelled.count!=p.read_u32_le(56): return false
@@ -179,6 +180,10 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
 	if tag==14: return ea_issue_vector(p)
+	if tag==24: return ea_request_vector(p)
+	if tag==25:
+		let time=ea_decode_arrival(p.tail(16))
+		return time.ingress==p.read_u64_le(0) and time.observed==p.read_u64_le(8)
 	if tag==23: return ea_draw_wire_vector(p)
 	if tag==22: return ea_image_read_vector(p)
 	if tag==21:
@@ -310,10 +315,37 @@ fn ea_draw_wire_vector(p: Slice[u8]) -> bool:
 	let wire=body.tail(b+c)
 	let result=ea_list_read(s: wire, edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice())
 	if result!=as_i64(b)*2+as_i64(a): return false
-	var start: u32=0
-	for i in 0..<b:
-		start+=as_u32(body[i])
-		if start!=ends[i]: return false
+	if not ea_list_offsets(ends: ends.as_slice(), sizes: body.take(b)): return false
 	if base_compare(a: bytes.as_slice().take(c), b: body.tail(b).take(c))!=0: return false
 	let n=ea_list_wire(ends: ends.as_slice().take(b), bytes: bytes.as_slice().take(c), frame: a==1, edit dst: dst.as_mut_slice())
 	return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: wire)==0
+
+// Receiver outcomes are host completions. Check the API's part of the
+// exchange, including exactly which bytes stay live for the receiver.
+fn ea_request_vector(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let method=p.read_u32_le(0)
+	if method>52: return false
+	var table: FixedArray[u32,53]=fixed_new()
+	let receiver=method+17
+	table[method]=receiver
+	let storage=p.tail(16)
+	let request=EaEngineRequest(method:, row: 0, argument: 0, arrival: ea_absent())
+	var state=ea_closed_dispatch()
+	if ea_begin(edit state:, table: table.as_slice(), request:, payload: ea_range(storage), storage:)!=EA_QUEUED: return false
+	if not state.outstanding or state.receiver!=receiver or state.method!=method: return false
+	if base_compare(a: storage.tail(state.payload.start).take(state.payload.count), b: storage)!=0: return false
+	var result=p.read_u32_le(8)
+	if result==255: result=EA_ACCEPTED
+	if ea_complete(edit state:, serial: 1, receiver:, result:)!=result: return false
+	return not state.outstanding and state.payload.count==0
+
+fn ea_list_offsets(ends: Slice[u32], sizes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=sizes.len
+	if count>ends.len: return false
+	var start: u32=0
+	for i in 0..<count:
+		start+=as_u32(sizes[i])
+		if start!=ends[i]: return false
+	return true

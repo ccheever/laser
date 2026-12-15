@@ -6,6 +6,8 @@ ar rcs "$s/libengine_k.a" "$s/api.o"
 python3 oracle/adapter/install.py
 cd "$s/workspace"
 diff -r "$RUST_TREE/engine/api/tests" engine/api/tests
+diff -r "$RUST_TREE/engine/core-engine/src" engine/core-engine/src
+diff -r "$RUST_TREE/engine/origin/src" engine/origin/src
 for profile in default selected worker; do
     unset RUSTFLAGS
     package=exact-engine-api
