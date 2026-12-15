@@ -188,6 +188,7 @@ not free the rest of a source file.
 | PromiseContext | promise_context.lsrk | tui_promise_context | worker.rs |
 | PromiseHook | promise_hook.lsrk | tui_promise_hook | worker.rs |
 | SettledReply | settled_reply.lsrk | tui_settled_reply | worker.rs |
+| SourceSets | source_sets.lsrk | tui_source_sets | worker.rs |
 
 ### driver
 

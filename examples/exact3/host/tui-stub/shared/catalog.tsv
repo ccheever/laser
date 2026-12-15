@@ -35,3 +35,4 @@ CoalescerState	coalescer_state	TuiCoalescerStateRow
 PromiseContext	promise_context	TuiPromiseContextRow
 PromiseHook	promise_hook	TuiPromiseHookRow
 SettledReply	settled_reply	TuiSettledReplyRow
+SourceSets	source_sets	TuiSourceSetsRow
