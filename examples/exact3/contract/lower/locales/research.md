@@ -292,3 +292,41 @@ and the 200-session generation. Checksums of all 54 archived group
 files matched after the runs. I compared the new evidence against the
 joined production bytes, compiler binary, pins, rustc --version and
 committed vectors before copying it out of scratch.
+
+## Independent review follow-up on compiler 9d7587d8
+
+The independent review found matching unmodified answers, including
+the two extension-key cases its mutations exposed. Sixteen new
+Rust-derived cases put digits and letters on opposite sides of both
+guards. Replaying a scratch copy with M13 failed rtl_20. M14 failed
+rtl_30. The two faults are now permanent checks. The grammar also
+includes these key forms. See AUDIT-RESPONSE.md for the input matrix,
+shared data check, slices and the sampled faults.
+
+The group now compares variable strings with cl_same and the shared
+base_compare loop. The replay has a separate bounded byte comparison.
+A scratch version of number.lsrk with an extra comment was rejected
+as unpublished. In the first stale-file experiment, text.lsrk from
+005 matched 006 byte for byte and the small fixture proceeded to a
+missing join.py. The experiment with the older bytes from 003
+reported their newest matching snapshot as 004 and refused the stale
+copy before the join. The complete checkout reported 006 for all
+19 shared files.
+
+Two more arithmetic checks remain in the shared base_exact function
+than in the earlier group log. The production string comparison lost
+one slice check. All other residual counts by function and kind are
+unchanged. No vendored source was edited.
+
+From a git archive of 0b10b07c1, with RUST_TREE unset, the native
+static library and 721,202-byte release Wasm built and 147 three-arm
+tests passed. The [paired review samples](oracle/bench-review.csv)
+accepted 120,000 of 240,000 CSS numbers per sample. K's median was
+2.127 ms and Rust's 2.351 ms. The combined child peaked at 10,752 KiB
+including startup. The ranges overlap and the machine was shared.
+
+The full check refused all 23 targeted edits, including both reported
+mutations. The latest eight-file sweep recorded 38 refusals each in
+formats and direction, 39 in intersect and 40 each in live_time,
+frames, projection, strings and media. Both kmutate invocations
+exited 1 for the five documented equivalents. No run timed out.
