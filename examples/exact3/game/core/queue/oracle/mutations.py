@@ -38,6 +38,8 @@ faults=[
     ('gc_queue_finish','if accept_any','if not accept_any','framing'),
     ('gc_queue_content','registered:,','registered: false,','framing'),
     ('gc_sim_send','+21>','+21>=','framing'),
+    ('gc_sim_send','src: payload, text: false','src: payload, text: true','binary_frames'),
+    ('gc_sim_set_args','text: false','text: true','binary_frames'),
     ('gc_sim_set_args','+17>','+17>=','framing'),
     ('gc_queue_consume','event.tail(9), slots: true','event.tail(9), slots: false','anchors'),
     ('gc_queue_consume','held.tail(9), slots: true','held.tail(9), slots: false','anchors'),

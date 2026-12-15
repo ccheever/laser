@@ -230,3 +230,10 @@ pub fn test_gc_queue_page_bounds() -> bool:
 	if extra.status!=GC_QUEUE_INVALID: return false
 	if gc_queue_trim(log: first, through: 6, inclusive: true): return false
 	return gc_queue_trim(log: first, through: 7, inclusive: true)
+
+pub fn test_gc_queue_binary_frames() -> bool:
+	var a: FixedArray[u8, 22]=fixed_new()
+	let n=gc_sim_set_args(edit dst: a.as_mut_slice(), now: 7, same_type: true, encoded: b"\xff")
+	if n!=18 or a[17]!=255: return false
+	let m=gc_sim_send(edit dst: a.as_mut_slice(), now: 8, topic: b"", payload: b"\xff")
+	return m==22 and a[21]==255

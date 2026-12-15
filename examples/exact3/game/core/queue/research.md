@@ -247,3 +247,12 @@ The root aggregate ledger failed on Delivery's compiler pin before the
 merge of aa1a78cb3. After the merge the ledger passed and the 170-source
 join checked with zero diagnostics. The queue's production projection
 was byte-identical across this merge.
+
+Two more input mutations passed the Wasm replay by changing binary bytes
+to text at the writer. New framing cases use 0xff in a valid arguments
+body and a valid message payload. Neither is UTF-8. Both writes must
+succeed and preserve the byte. The final targeted replay passed all
+84 unmodified cases and rejected 53 changes. The first automatic sweeps
+reported one recording, three log and three input survivors. Rerunning
+the changed test sets rejected all 40 recording and all 40 log changes.
+The owner rejected all 24 available changes.
